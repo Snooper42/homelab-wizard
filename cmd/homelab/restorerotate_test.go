@@ -19,7 +19,8 @@ import (
 // the folders the job leaves out left out of the sample too; the jobs whose
 // files can't be compared (tonight's dumps, the secrets) are not offered.
 func TestRestoreSource(t *testing.T) {
-	root, media := repoCopy(t, "JELLYFIN_DATA_DIR=/srv/jellyfin", "SYNC_ROOT=./data/sync")
+	jellyfin := filepath.Join(t.TempDir(), "jellyfin") // absolute on every system
+	root, media := repoCopy(t, "JELLYFIN_DATA_DIR="+jellyfin, "SYNC_ROOT=./data/sync")
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -33,7 +34,7 @@ func TestRestoreSource(t *testing.T) {
 		"Homelab AppData":        {filepath.Join(root, "data", "appdata"), "/source/appdata/", []string{"duplicati"}},
 		"Homelab Stack Data":     {filepath.Join(root, "appdata"), "/source/homelab-appdata/", nil},
 		"Homelab Infrastructure": {filepath.Join(root, "stacks"), "/source/stacks/", nil},
-		"Homelab Jellyfin":       {"/srv/jellyfin", "/source/jellyfin/", []string{"cache", "transcodes", "log"}},
+		"Homelab Jellyfin":       {jellyfin, "/source/jellyfin/", []string{"cache", "transcodes", "log"}},
 		"Homelab Calibre":        {filepath.Join(media, "Books"), "/source/calibre/", nil},
 		"Homelab Files":          {filepath.Join(root, "data", "sync"), "/source/sync/", nil},
 	}
