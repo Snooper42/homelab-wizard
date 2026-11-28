@@ -111,6 +111,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `cmd/homelab/jobs.go` (`restoreSource`, `pickRestoreJob`, `onlineOnly`, `restoreDownloadLimit`), `cmd/homelab/restorerotate_test.go` (new), `docs/{Commands,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
 - **Open:** the nightly real-Docker run still restores Homelab AppData only, the one job its setup runs at once; another job's restore through the real server is for the Mac (`READY FOR MAC VERIFICATION` under ISSUE-0016).
 
+### PR 18: AdGuard Home's DNS is watched, not only its page (the owner's outage, Nov 28)
+
+- **Owner notice:** when AdGuard Home stops answering DNS while the internet works, the watchdog restarts it within about 4 minutes and alerts *restarted AdGuard Home (not answering DNS …)*; `./homelab watchdog` shows `adguard-home: not answering DNS` instead of a pass.
+- **Files:** `internal/dnsprobe/{dnsprobe,dnsprobe_test}.go` (new), `cmd/homelab/{dnscheck,dnscheck_test}.go` (new), `cmd/homelab/jobs.go` (`appChecks`), `cmd/homelab/agent.go` (the minute's probe), `docs/Known Issues.md` (ISSUE-0026), `.claude/prompts/owner.md`, `CHANGELOG.md`.
+- **Open:** `READY FOR MAC VERIFICATION` (ISSUE-0026). A restart helps a stuck AdGuard Home, not Docker's network itself broken; then the down alert stays until it answers, and the next restart waits 6 hours (`healEvery`). The probe adds about 1,500 lookups a day of `homelab-dns-check-….example.com` to AdGuard Home's query log.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

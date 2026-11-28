@@ -1,0 +1,172 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+)
+
+// No test asks real DNS: AdGuard Home and public DNS answer unless a test
+// says otherwise.
+func init() {
+	probeDNS = func(context.Context, string, time.Duration) error { return nil }
+}
+
+// fakeProbe answers for the addresses in down with an error, and for every
+// other address as working, until the test ends.
+func fakeProbe(t *testing.T, down ...string) *[]string {
+	t.Helper()
+	var asked []string
+	prev := probeDNS
+	probeDNS = func(_ context.Context, addr string, _ time.Duration) error {
+		asked = append(asked, addr)
+		for _, d := range down {
+			if d == addr {
+				return errors.New("i/o timeout")
+			}
+		}
+		return nil
+	}
+	t.Cleanup(func() { probeDNS = prev })
+	return &asked
+}
+
+func TestAdguardDNSAddr(t *testing.T) {
+	for _, c := range []struct {
+		env  map[string]string
+		want string
+	}{
+		{map[string]string{}, "127.0.0.1:53"},
+		{map[string]string{"LAN_BIND_IP": "0.0.0.0"}, "127.0.0.1:53"},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.16"}, "10.0.0.16:53"},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.16", "ADGUARD_DNS_BIND_IP": "10.0.0.20"}, "10.0.0.20:53"},
+	} {
+		if got := adguardDNSAddr(c.env); got != c.want {
+			t.Errorf("%v: %s, want %s", c.env, got, c.want)
+		}
+	}
+}
+
+func TestCheckDNSTellsAdguardFromTheInternet(t *testing.T) {
+	ctx, env := context.Background(), map[string]string{"LAN_BIND_IP": "10.0.0.16"}
+
+	fakeProbe(t)
+	if st, err := checkDNS(ctx, env, true); st != dnsOK || err != nil {
+		t.Errorf("answering: %v %v", st, err)
+	}
+
+	// Its upstream gone, public DNS fine: AdGuard Home's fault.
+	fakeProbe(t, "10.0.0.16:53")
+	if st, err := checkDNS(ctx, env, true); st != dnsAdguardDown || err == nil {
+		t.Errorf("AdGuard Home down: %v %v", st, err)
+	}
+	// One public resolver down is enough to go on.
+	fakeProbe(t, "10.0.0.16:53", "1.1.1.1:53")
+	if st, _ := checkDNS(ctx, env, true); st != dnsAdguardDown {
+		t.Errorf("one public resolver answering: %v", st)
+	}
+
+	// Nothing answers: the internet, and a restart would not help.
+	fakeProbe(t, append([]string{"10.0.0.16:53"}, publicResolvers...)...)
+	if st, _ := checkDNS(ctx, env, true); st != dnsOffline {
+		t.Errorf("offline: %v", st)
+	}
+
+	// Not asked to compare: public DNS is left alone.
+	asked := fakeProbe(t, "10.0.0.16:53")
+	if st, _ := checkDNS(ctx, env, false); st != dnsAdguardDown || len(*asked) != 1 {
+		t.Errorf("without public DNS: %v, asked %v", st, *asked)
+	}
+}
+
+func TestDNSWatchRunsTheWatchdogTwiceWhenAdguardStops(t *testing.T) {
+	var w dnsWatch
+	steps := func(hs ...dnsHealth) (runs []int) {
+		for i, h := range hs {
+			if w.step(h) {
+				runs = append(runs, i)
+			}
+		}
+		return runs
+	}
+	// Never answered since the agent started (not set up, or stopped):
+	// left to the watchdog's own round.
+	if runs := steps(dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown); len(runs) != 0 {
+		t.Fatalf("ran for an AdGuard Home that never answered: %v", runs)
+	}
+	// Working, then not: the second and fourth failing minute, then quiet.
+	runs := steps(dnsOK, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown)
+	if want := []int{2, 4}; len(runs) != 2 || runs[0] != want[0] || runs[1] != want[1] {
+		t.Fatalf("watchdog runs at %v, want %v", runs, want)
+	}
+	// Answering again starts over.
+	if runs := steps(dnsOK, dnsAdguardDown, dnsAdguardDown); len(runs) != 1 {
+		t.Errorf("after it answered again: %v", runs)
+	}
+	// The internet down: no early runs, and the count it had stays.
+	w = dnsWatch{}
+	if runs := steps(dnsOK, dnsAdguardDown, dnsOffline, dnsOffline, dnsAdguardDown); len(runs) != 1 || runs[0] != 4 {
+		t.Errorf("offline minutes counted: %v", runs)
+	}
+}
+
+func adguardRunning() []docker.FakeContainer {
+	return []docker.FakeContainer{
+		{Name: "homelab_network-adguard-home-1", Image: "adguard/adguardhome:latest", Running: true, Health: "healthy", Project: "homelab_network", Service: "adguard-home"},
+	}
+}
+
+// What happened on Nov 28, 2026: AdGuard Home up, its page fine, its DNS
+// gone. The watchdog says so, and restarts it on its second run.
+func TestWatchdogRestartsAdguardWhenItsDNSStops(t *testing.T) {
+	calls := fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	fakeProbe(t, "127.0.0.1:53")
+	restarts := func() int { return strings.Count(readCalls(t, calls), "restart adguard-home") }
+
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "adguard-home: not answering DNS") {
+		t.Fatalf("the DNS failure not shown:\n%s", out)
+	}
+	if n := restarts(); n != 0 {
+		t.Fatalf("restarted after one failing check (%d)", n)
+	}
+	out, _ = homelabCmd(t, root, "", "watchdog")
+	if n := restarts(); n != 1 || !strings.Contains(out, "restarted AdGuard Home (not answering DNS") {
+		t.Fatalf("not restarted on the second failing check (%d):\n%s", n, out)
+	}
+}
+
+// The internet down: AdGuard Home's check fails and says why, but a restart
+// would not help, so there is none.
+func TestWatchdogLeavesAdguardWhenTheInternetIsDown(t *testing.T) {
+	calls := fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	fakeProbe(t, append([]string{"127.0.0.1:53"}, publicResolvers...)...)
+
+	homelabCmd(t, root, "", "watchdog")
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "this machine's internet looks down") {
+		t.Errorf("why not said:\n%s", out)
+	}
+	if strings.Contains(readCalls(t, calls), "restart adguard-home") {
+		t.Error("restarted AdGuard Home with the internet down")
+	}
+}
+
+func TestWatchdogPassesAdguardWhenItsDNSAnswers(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	asked := fakeProbe(t)
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "✓ adguard-home") {
+		t.Errorf("AdGuard Home not passed:\n%s", out)
+	}
+	if len(*asked) != 1 || (*asked)[0] != "127.0.0.1:53" {
+		t.Errorf("asked %v, want AdGuard Home alone", *asked)
+	}
+}
