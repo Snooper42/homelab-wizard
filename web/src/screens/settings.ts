@@ -11,7 +11,6 @@ import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
 import { mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
 import { lastSteps, renderAppearance, stepsData } from './setup';
-import { progress } from '../setup/Checklist';
 import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { statusById } from './status';
@@ -445,8 +444,7 @@ function filterSettings() {
   for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Phones'], ['tailnetCard', 'Phones'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
   if (!onPhone() && $('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
-  const left = lastSteps.length ? progress(lastSteps).left : 0;
-  const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage, badges: left ? { [setupPage]: left } : undefined };
+  const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
   mountNav($('settingsNav'), nav);
   if (!onPhone()) mountPagePicker($('settingsPick'), nav);
   renderGeneral();

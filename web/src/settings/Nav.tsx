@@ -15,8 +15,6 @@ export interface NavProps {
   /** While searching: the matches on each page. */
   counts: Record<string, number> | null;
   pick: (page: string) => void;
-  /** Out of search: a page's own count (Setup's steps left), as a sidebar screen's. */
-  badges?: Record<string, number>;
 }
 
 /** Feather's icons (feathericons.com, MIT) for Settings' own pages, as every screen's menu in the sidebar has; an app's
@@ -35,11 +33,11 @@ const pageIcons: Record<string, string> = {
 };
 const machineIcon = 'M2 3h20v14H2zM8 21h8M12 17v4';
 
-function PageButton({ name, active, counts, badges, pick, inFold }: { name: string; active: string; counts: Record<string, number> | null; badges?: Record<string, number>; pick: (p: string) => void; inFold?: boolean }) {
+function PageButton({ name, active, counts, pick, inFold }: { name: string; active: string; counts: Record<string, number> | null; pick: (p: string) => void; inFold?: boolean }) {
   const icon = inFold ? '' : pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
   return (
     <button key={name} class={'pagebtn' + (inFold ? ' infold' : '') + (!counts && name === active ? ' active' : '') + (counts && !counts[name] ? ' nomatch' : '')} data-page={name} onClick={() => pick(name)}>
-      <span class="pagename">{icon && <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}<span>{name}</span></span>{!counts && badges?.[name] ? <span class="count">{String(badges[name])}</span> : <span class="n">{counts && counts[name] ? String(counts[name]) : ''}</span>}
+      <span class="pagename">{icon && <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}<span>{name}</span></span><span class="n">{counts && counts[name] ? String(counts[name]) : ''}</span>
     </button>
   );
 }
@@ -66,7 +64,7 @@ function PagePicker({ groups, active, counts, pick }: NavProps) {
   );
 }
 
-export function Nav({ groups, active, counts, pick, badges }: NavProps) {
+export function Nav({ groups, active, counts, pick }: NavProps) {
   // The folds opened or closed by hand; the others follow the page shown.
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const matches = (f: NavFold) => !!counts && f.pages.some((p) => counts[p]);
@@ -77,7 +75,7 @@ export function Nav({ groups, active, counts, pick, badges }: NavProps) {
       {groups.filter((g) => g.items.length).map((g) => [
         g.head && <div class="navhead" key={'h:' + g.head}>{g.head}</div>,
         ...g.items.map((item) => {
-          if (typeof item === 'string') return <PageButton key={item} name={item} active={active} counts={counts} badges={badges} pick={pick} />;
+          if (typeof item === 'string') return <PageButton key={item} name={item} active={active} counts={counts} pick={pick} />;
           const f = item, open = isOpen(f);
           const n = counts ? f.pages.reduce((sum, p) => sum + (counts[p] || 0), 0) : f.pages.length;
           return [

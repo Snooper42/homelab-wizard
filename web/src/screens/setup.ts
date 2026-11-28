@@ -312,8 +312,6 @@ const checklistActions: ChecklistActions = {
 // The Setup tab shows how many first-time steps are left.
 function setupBadge(left) {
   $('setupCount').textContent = left ? String(left) : '';
-  // Setup lives in Settings: Settings in the sidebar says how many steps are left.
-  $('settingsCount').textContent = left ? String(left) : '';
 }
 
 // The steps as last read (store.ts); a step that runs answers with them all.

@@ -529,7 +529,14 @@ async function toStatusPart(page, key) {
 /** Picks a screen as a person would: Backups through Status' menu, the rest by their button in the strip. */
 async function pickScreen(page, screen) {
   if (screen === 'backups') return toBackups(page);
+  if (screen === 'setup') return toSetup(page);
   await page.click(`nav button[data-screen="${screen}"]`);
+}
+/** Setup, a page of Settings (the owner, Nov 28): Settings first, then Setup in its list. */
+async function toSetup(page) {
+  if (!(await page.evaluate(() => !!document.querySelector('nav > button[data-screen="settings"].active')))) await page.click('nav > button[data-screen="settings"]');
+  await page.click('#settingsNav .pagebtn[data-page="Setup"]', { timeout: 5000 });
+  await page.waitForSelector('#setup.screen.active', { timeout: 5000 });
 }
 /** Backups, an item in Status' menu: Status first from another screen. */
 async function toBackups(page) {
@@ -2541,20 +2548,27 @@ const smokes = [
   } },
   // Setup is in the sidebar while something needs you; once every step is
   // done it leaves (owner, 29 Oct), and still opens from its shortcut.
-  { name: 'Setup leaves the sidebar once nothing needs you', screen: 'status', mock: { setup: setup.map((s) => ({ ...s, state: 'done' })) }, run: async (page) => {
+  // Setup is a page of Settings (the owner, Nov 28): never a button in the sidebar's strip, open or not; while it
+  // shows, Settings is lit and Setup is the page lit in Settings' list; another page there leaves it for Settings.
+  { name: 'Setup is a page of Settings once nothing needs you', screen: 'status', mock: { setup: setup.map((s) => ({ ...s, state: 'done' })) }, run: async (page) => {
     await page.waitForSelector('nav button[data-screen="setup"]', { state: 'hidden', timeout: 5000 });
     const mod = (await page.evaluate(() => navigator.platform)).startsWith('Mac') ? 'Meta' : 'Control';
     await page.keyboard.press(`${mod}+4`);
     await page.waitForSelector('#setup.active #checkTitle:text-is("Everything is set up")', { timeout: 5000 });
-    if (!(await page.isVisible('nav button[data-screen="setup"]'))) throw new Error('Setup, open, is not in the sidebar');
+    if (await page.isVisible('nav button[data-screen="setup"]')) throw new Error('Setup, open, is a button in the sidebar');
+    if ((await page.getAttribute('nav > button[data-screen="settings"]', 'aria-current')) !== 'page') throw new Error('Settings is not lit while Setup shows');
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="Setup"]', { timeout: 5000 });
     await page.waitForSelector('#checklist li.alldone:has-text("steps are done")');
-    await page.click('nav button[data-screen="status"]');
-    await page.waitForSelector('nav button[data-screen="setup"]', { state: 'hidden', timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="General"]');
+    await page.waitForSelector('#settings.screen.active', { timeout: 5000 });
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="General"]', { timeout: 5000 });
   } },
-  { name: 'Setup stays in the sidebar while a step is left', screen: 'status', run: async (page) => {
+  { name: 'Setup is a page of Settings while a step is left', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusRows tr', { timeout: 5000 });
     await page.waitForTimeout(300);
-    if (!(await page.isVisible('nav button[data-screen="setup"]'))) throw new Error('Setup left the sidebar with steps to do');
+    if (await page.isVisible('nav button[data-screen="setup"]')) throw new Error('Setup is a button in the sidebar');
+    await toSetup(page);
+    await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
   } },
   { name: "Setup's tiles: a stopped agent says so, and Start it starts it", screen: 'setup', mock: { health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'battery', keptAwake: true } }, run: async (page) => {
     await page.waitForSelector('#health-agent:has-text("Stopped")', { timeout: 5000 });
@@ -2566,7 +2580,7 @@ const smokes = [
     if (!(await page.evaluate(() => window.__MOCK.agentStarted))) throw new Error('Start it did not start the agent');
   } },
   // The phone's Status shows Setup's unfinished steps (Setup isn't one of its tabs; redesign-loop R10): how many are left,
-  // the next few by name, and Continue to Setup. Not on the computer, whose sidebar has Setup.
+  // the next few by name, and Continue to Setup. Not on the computer, whose Settings has Setup.
   { name: "The owner's phone: Status shows Setup's unfinished steps, and Continue opens Setup", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     const card = '#setupOnStatus .setuponstatus';
     await page.waitForSelector(`${card}:has-text("Finish setting up")`, { timeout: 5000 });
@@ -3565,8 +3579,9 @@ const smokes = [
   // Advanced; Automatic care has the updates' and self-repair's settings, Alerts what Notifications had.
   { name: 'Settings: the list as the redesign, with Automatic care and Alerts as pages', screen: 'settings', run: async (page) => {
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
-    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 6));
-    if (order.join() !== 'General,People,Phones,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
+    // Setup first, a page of Settings (the owner, Nov 28).
+    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 7));
+    if (order.join() !== 'Setup,General,People,Phones,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
     await page.click('#settingsNav .pagebtn[data-page="Automatic care"]');
     await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
     await page.waitForSelector('#setting-AUTO_ROLLBACK');
@@ -4586,7 +4601,7 @@ const smokes = [
     };
     const b = await rightClick('status');
     if ((await items()).join('|') !== 'Check again|Update all apps…|Back up now') throw new Error('Status: ' + (await items()).join(', '));
-    if ((await menu.getAttribute('aria-label')) !== 'Status') throw new Error('the menu is named ' + await menu.getAttribute('aria-label'));
+    if ((await menu.getAttribute('aria-label')) !== 'Home') throw new Error('the menu is named ' + await menu.getAttribute('aria-label'));
     const m = await menu.boundingBox();
     if (Math.abs(m.x - (b.x + 30)) > 2 || Math.abs(m.y - (b.y + b.height / 2)) > 2) throw new Error(`the menu opened at ${m.x},${m.y}, not at the pointer`);
     const missed = await page.$$eval('#contextMenu [role=menuitem]', (bs) => bs.filter((x) => { const r = x.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !at || !x.contains(at); }).map((x) => x.textContent.trim()));
@@ -4750,9 +4765,9 @@ const smokes = [
     await page.waitForSelector('#statusRows tr', { timeout: 5000 });
     await page.keyboard.press('?');
     await page.waitForSelector(`${sheet}:not([hidden])`, { timeout: 3000 });
-    if ((await heads()).join('|') !== 'On Status|Everywhere|The screens') throw new Error(`the sections: ${await heads()}`);
+    if ((await heads()).join('|') !== 'On Home|Everywhere|The screens') throw new Error(`the sections: ${await heads()}`);
     let said = await text();
-    for (const want of ['Start typing an app’s name', '⌘K The command palette', '⌘R Check the screen again', '⌘⇧H Hide every amount', '⌘2 Status', '⌘, Settings']) {
+    for (const want of ['Start typing an app’s name', '⌘K The command palette', '⌘R Check the screen again', '⌘⇧H Hide every amount', '⌘2 Home', '⌘, Settings']) {
       if (!said.includes(want)) throw new Error(`no "${want}" in: ${said}`);
     }
     if (said.includes('Ctrl') || /\bF1 /.test(said) || said.includes('F5')) throw new Error(`another system's keys on a Mac: ${said}`);
@@ -5315,15 +5330,15 @@ const smokes = [
         if (wide) throw new Error(`at text size ${zoom}, the screen scrolls sideways: ${wide}`);
       }
     } }))),
-  // Big text in the smallest window: the sidebar is a rail of icons, each still named, its count on it.
+  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it (the owner, Nov 28: no badges in the sidebar).
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }]]
     .map(([sys, m]) => ({ name: `The sidebar becomes icons when the text is big for the window, ${sys}`, screen: 'status', mock: m, run: async (page) => {
       await page.setViewportSize({ width: 860, height: 560 });
-      await page.waitForSelector('#statusCount:not(:empty)', { timeout: 5000 });
+      await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() !== '', null, { timeout: 5000 });
       const nav = async () => page.evaluate(() => {
         const n = document.querySelector('nav'), b = document.querySelector('nav button[data-screen="status"]'), label = b.querySelector('span:not(.count)'), count = b.querySelector('.count');
         const r = b.getBoundingClientRect(), c = count.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, countIn: c.left >= r.left - 1 && c.right <= r.right + 1 && c.top >= r.top - 1 && c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
+        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
       });
       const wide = await nav();
       // At text size 1 the screens are the strip's icons (each named for a screen reader) and the open screen's menu has its names.
@@ -5335,9 +5350,9 @@ const smokes = [
         const rail = await nav();
         if (rail.width > 80) throw new Error(`at text size ${zoom} the sidebar is still ${Math.round(rail.width)}px wide`);
         if (rail.label > 3) throw new Error(`at text size ${zoom} the screen names still show in the rail`);
-        if (!rail.countIn) throw new Error(`at text size ${zoom} Status' count is not on its icon`);
+        if (rail.badge) throw new Error(`at text size ${zoom} Home has a badge in the sidebar`);
         if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
-        if (await page.getByRole('button', { name: /^Status/ }).count() !== 1) throw new Error('the Status button lost its name');
+        if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
       }
       await toBackups(page);
     } })),
@@ -5547,7 +5562,7 @@ const smokes = [
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
     await page.waitForTimeout(200);
-    if (!(await page.isVisible('nav button[data-screen="status"] span:text-is("Status")'))) throw new Error('the sidebar lost its names in a wide window');
+    if (!(await page.isVisible('nav button[data-screen="status"] span:text-is("Home")'))) throw new Error('the sidebar lost its names in a wide window');
   } },
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }]].map(([sys, m]) => ({ name: `A screen's toolbar stays one line at big text, ${sys}`, screen: 'backups', mock: m, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });

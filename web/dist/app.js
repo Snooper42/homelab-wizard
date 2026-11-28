@@ -2959,14 +2959,14 @@
     Setup: "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3"
   };
   var machineIcon = "M2 3h20v14H2zM8 21h8M12 17v4";
-  function PageButton({ name, active: active2, counts, badges, pick, inFold }) {
+  function PageButton({ name, active: active2, counts, pick, inFold }) {
     const icon = inFold ? "" : pageIcons[name] || (/^This /.test(name) ? machineIcon : "");
     return /* @__PURE__ */ u3("button", { class: "pagebtn" + (inFold ? " infold" : "") + (!counts && name === active2 ? " active" : "") + (counts && !counts[name] ? " nomatch" : ""), "data-page": name, onClick: () => pick(name), children: [
       /* @__PURE__ */ u3("span", { class: "pagename", children: [
         icon && /* @__PURE__ */ u3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ u3("path", { d: icon }) }),
         /* @__PURE__ */ u3("span", { children: name })
       ] }),
-      !counts && badges?.[name] ? /* @__PURE__ */ u3("span", { class: "count", children: String(badges[name]) }) : /* @__PURE__ */ u3("span", { class: "n", children: counts && counts[name] ? String(counts[name]) : "" })
+      /* @__PURE__ */ u3("span", { class: "n", children: counts && counts[name] ? String(counts[name]) : "" })
     ] }, name);
   }
   function PagePicker({ groups: groups4, active: active2, counts, pick }) {
@@ -2986,7 +2986,7 @@
       ] })
     ] });
   }
-  function Nav({ groups: groups4, active: active2, counts, pick, badges }) {
+  function Nav({ groups: groups4, active: active2, counts, pick }) {
     const [picked, setPicked] = d2({});
     const matches3 = (f4) => !!counts && f4.pages.some((p3) => counts[p3]);
     const isOpen2 = (f4) => counts ? matches3(f4) : picked[f4.label] ?? f4.pages.includes(active2);
@@ -2995,7 +2995,7 @@
       groups4.filter((g2) => g2.items.length).map((g2) => [
         g2.head && /* @__PURE__ */ u3("div", { class: "navhead", children: g2.head }, "h:" + g2.head),
         ...g2.items.map((item) => {
-          if (typeof item === "string") return /* @__PURE__ */ u3(PageButton, { name: item, active: active2, counts, badges, pick }, item);
+          if (typeof item === "string") return /* @__PURE__ */ u3(PageButton, { name: item, active: active2, counts, pick }, item);
           const f4 = item, open5 = isOpen2(f4);
           const n3 = counts ? f4.pages.reduce((sum, p3) => sum + (counts[p3] || 0), 0) : f4.pages.length;
           return [
@@ -4873,8 +4873,7 @@
     for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Phones"], ["tailnetCard", "Phones"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
     if (!onPhone() && $("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
-    const left = lastSteps.length ? progress(lastSteps).left : 0;
-    const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage, badges: left ? { [setupPage]: left } : void 0 };
+    const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
     mountNav($("settingsNav"), nav);
     if (!onPhone()) mountPagePicker($("settingsPick"), nav);
     renderGeneral();
@@ -5610,7 +5609,6 @@
   };
   function setupBadge(left) {
     $("setupCount").textContent = left ? String(left) : "";
-    $("settingsCount").textContent = left ? String(left) : "";
   }
   var stepsData = store(() => go().Setup());
   stepsData.watch(() => {
