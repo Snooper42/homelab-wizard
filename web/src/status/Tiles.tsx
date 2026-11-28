@@ -17,6 +17,21 @@ function Square({ tone, words }: { tone: string; words?: string }) {
   return <i class={tone} {...on}>{card}</i>;
 }
 
+/** A strip of squares, oldest first, with what it spans under it: padded at the start to `slots` with empty outlines (a
+ * night not had yet), so two weeks are fourteen squares of one size whatever the days so far (the owner, Nov 28). */
+function Strip({ squares, slots, label, from, to }: { squares: { key: string; tone: string; words?: string }[]; slots: number; label: string; from: string; to: string }) {
+  const pad = Math.max(0, slots - squares.length);
+  return (
+    <span class="ovstrip">
+      <span class={'ovdays' + (slots > 7 ? ' fourteen' : '')} role="img" aria-label={label}>
+        {Array.from({ length: pad }, (_, i) => <i key={'pad' + i} class="slot" />)}
+        {squares.map((q) => <Square key={q.key} tone={q.tone} words={q.words} />)}
+      </span>
+      <span class="ovcap muted" aria-hidden="true"><span>{from}</span><span>{to}</span></span>
+    </span>
+  );
+}
+
 export function Tile({ label, value, sub, tone, id, title }: { label: string; value: ComponentChildren; sub: ComponentChildren; tone?: string; id?: string; title?: string }) {
   return (
     <Card kind={'tile' + (tone ? ' ' + tone : '')} id={id} title={title}>
@@ -58,7 +73,7 @@ function PauseButton({ paused, onPause }: { paused: boolean; onPause: (paused: b
       setBusy(false);
     }
   };
-  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume' : 'Pause'}</button>;
+  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume updates' : 'Pause updates'}</button>;
 }
 
 /** The phone companion before the scheduled jobs that run it: not counted yet. */
@@ -129,8 +144,20 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   const one = trouble.length === 1 ? trouble[0] : null;
   const outages = week ? week.days.filter((d) => d === 'warn' || d === 'bad').length : 0;
   const span = week && week.days.length > 7 ? 'in two weeks' : 'this week';
+  const days = week?.days.length || 14;
+  // The homelab's own looking-after stopped: no backup, check or update runs. Said across the top, with its Start, not as
+  // a line in This Mac's card (the owner, Nov 28: the worst news on the page was its smallest words).
+  const agentDown = !!mac && (mac.h.agent === 'stopped' || mac.h.agent === 'quit');
+  const shown = nights?.slice(-days) || [];
   return (
     <>
+      {agentDown && (
+        <Card kind="notice ovbanner" id="statusAgentDown">
+          <span class="ovbannertext"><strong>Backups and checks are stopped</strong>
+            <span class="muted">{mac!.h.agent === 'quit' ? 'Quit stopped them. ' : ''}Nothing is backed up tonight, and no one watches the apps, until they run again.</span></span>
+          <StartAgent id="startAgentMac" start={mac!.startAgent} label="Start them" cls="primary small" />
+        </Card>
+      )}
       <Card kind="tile ovcard" id="statusApps">
         <div class="anthead"><h2>Apps</h2></div>
         <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
@@ -150,15 +177,18 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
               {startAll && <button type="button" class="primary small" onClick={() => startAll(trouble)}><Icon name="start" />Start all</button>}
               {seeAll && <button type="button" class="btn small" onClick={seeAll}>See them</button>}
             </span>
-            : week ? <span class={'ovdays' + (week.days.length > 7 ? ' fourteen' : '')} role="img" aria-label={`${span === 'this week' ? 'This week' : 'The last two weeks'}: ${outages ? `${outages} days with an outage` : 'no outage'}`}>{week.days.map((d, i) => <Square key={i} tone={d} words={week.titles?.[i]} />)}</span>
+            : week ? <Strip squares={week.days.map((d, k) => ({ key: String(k), tone: d, words: week.titles?.[k] }))} slots={week.days.length}
+              label={`${span === 'this week' ? 'This week' : 'The last two weeks'}: ${outages ? `${outages} days with an outage` : 'no outage'}`}
+              from={`${week.days.length} days ago`} to="Today" />
             : <span class="antempty" />}
         </div>
       </Card>
       <Card kind="tile ovcard" id="statusBackups">
         <div class="anthead"><h2>{openBackups ? <button type="button" class="linkbtn ovtitle" onClick={openBackups}>Backups</button> : 'Backups'}</h2></div>
-        <div class={'antfig' + (backups?.skipped.length ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
-        <div class="antline muted">{backups?.skipped.length ? <span class="warn">{backups.skipped.join(', ')} skipped</span> : null}</div>
-        <div class="antfoot">{nights?.length ? <span class="ovdays" role="img" aria-label={`The last ${Math.min(14, nights.length)} nights`}>{nights.slice(-14).map((n) => <Square key={n.date} tone={nightTone(n)} words={nightWords(n, (id) => id)} />)}</span> : <span class="antempty" />}</div>
+        <div class={'antfig' + (backups?.skipped.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
+        <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length ? <span class="warn">{backups.skipped.join(', ')} skipped</span> : null}</div>
+        <div class="antfoot">{shown.length ? <Strip squares={shown.map((n) => ({ key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
+          label={`The last ${shown.length} ${shown.length === 1 ? 'night' : 'nights'}`} from={`${days} nights ago`} to="Last night" /> : <span class="antempty" />}</div>
       </Card>
       {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : (
         <Card kind="tile ovcard" id="statusMachine">
@@ -179,14 +209,14 @@ function MachineCard({ m, appsMemory, updates: u, onPause }: { m: MachineFacts; 
 
 function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
   const all = facts(mac);
-  const wrong = all.filter((f) => f.tone !== 'ok' && f.key !== 'disk');
   const stopped = mac.h.agent === 'stopped' || mac.h.agent === 'quit';
+  const wrong = all.filter((f) => f.tone !== 'ok' && f.key !== 'disk' && !(stopped && f.key === 'agent')); // a stopped agent is the banner's
   const d = (mac.i.disks || [])[0];
   const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
   return (
     <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} low={!!d?.low} u={u} onPause={onPause}
       line={<>{wrong.map((f, i) => <Fragment key={f.key}>{i ? ' · ' : ''}<span class={f.tone}>{f.short}</span></Fragment>)}</>}
-      extra={stopped ? <StartAgent id="startAgentMac" start={mac.startAgent} /> : null} memory={m?.memory} appsMemory={appsMemory} />
+      memory={m?.memory} appsMemory={appsMemory} />
   );
 }
 

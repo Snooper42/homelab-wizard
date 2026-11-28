@@ -138,6 +138,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `package.json`, `package-lock.json`, the three above, `web/dist/app.js`.
 - **Open:** Preact 11 is a major version: the full light smoke suite passed on it here, and CI runs both themes.
 
+### PR 22: Home's Overview on a bad day (Home audit F2 to F5)
+
+- **Owner notice:** with backups and checks stopped, Home says so across its top with *Start them* (not small words in This Mac's card), and the Backups card says none runs tonight; with OrbStack or Docker Desktop not running, Home names it and *Start* opens it; the squares in the Apps and Backups cards are one size, with what they span under them; *Fix it* says *Fix 2 apps* and names them on hover; This Mac's button says *Pause updates*.
+- **From:** the owner's picture of Home (Nov 28), and the audit's Overview screen (`.claude/prompts/sections/home.md`, F2 to F5).
+- **Files:** `web/src/status/Tiles.tsx`, `web/src/parts/Notes.tsx`, `web/src/screens/status.ts`, `web/src/setup/Health.tsx` (StartAgent's label), `web/dist/{app.js,style.css}`, `app/preview/shoot.mjs` (five cases added, one changed for the runtime's name), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
@@ -150,4 +156,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-The Home audit, screen by screen, from the Overview (`.claude/prompts/sections/home.md`). The owner's Mac run (`owner.md`) still stands for the reliability items.
+The Home audit, screen by screen: the Overview's F6 and F7 (a loading word, and the look suggestion), then Analytics (`.claude/prompts/sections/home.md`). The owner's Mac run (`owner.md`) still stands for the reliability items.

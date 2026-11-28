@@ -6335,6 +6335,43 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // The owner's Home, Nov 28 ("this still looks a bit like shit"): with backups and checks stopped, the worst news leads
+  // the page with its Start, not small words in This Mac's card; the Backups card says none runs tonight.
+  { name: 'Home: stopped backups and checks lead the page, with Start, said once', screen: 'status', mock: { statusOpen: '', health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'plugged', keptAwake: true } }, run: async (page) => {
+    const banner = page.locator('#statusAgentDown');
+    await banner.waitFor({ timeout: 5000 });
+    const top = await page.$$eval('#tiles > .card', (cs) => cs.map((c) => c.id));
+    if (top[0] !== 'statusAgentDown') throw new Error('the banner is not first: ' + top.join(', '));
+    const [b, apps] = await Promise.all([banner.boundingBox(), page.locator('#statusApps').boundingBox()]);
+    if (b.y + b.height > apps.y || b.width < apps.width * 2) throw new Error('the banner is not across the top');
+    if (await page.locator('#statusMac :text("Backups and checks stopped")').count()) throw new Error("This Mac's card still says it");
+    await page.waitForSelector('#statusBackups .antline .bad:has-text("None tonight")', { timeout: 5000 });
+    await banner.locator('button:has-text("Start them")').click();
+    await page.waitForFunction(() => window.__MOCK.agentStarted, null, { timeout: 5000 });
+  } },
+  // Backups' squares and the Apps card's are one size: three nights so far are three squares after four outlines, with
+  // what the strip spans under it (the owner's picture, Nov 28: three wide bars).
+  { name: 'Home: three nights of backups are squares the size of the days, after outlines, with what they span', screen: 'status', mock: { statusOpen: '',
+    status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) },
+    backups: { ...backups, nights: backups.nights.slice(-3) } }, run: async (page) => {
+    await page.waitForSelector('#statusBackups .ovdays i', { timeout: 5000 });
+    const strip = (id) => page.$$eval(`#${id} .ovdays i`, (is) => is.map((i) => [i.classList.contains('slot'), Math.round(i.getBoundingClientRect().width)]));
+    const [apps, nights] = await Promise.all([strip('statusApps'), strip('statusBackups')]);
+    if (nights.length !== apps.length) throw new Error(`${nights.length} night squares beside ${apps.length} days`);
+    if (nights.filter(([slot]) => slot).length !== apps.length - 3 || nights.slice(0, apps.length - 3).some(([slot]) => !slot)) throw new Error('not outlines first, then the three nights');
+    if (new Set([...apps, ...nights].map(([, w]) => w)).size !== 1) throw new Error('squares of different sizes: ' + JSON.stringify({ apps, nights }));
+    const cap = (await page.textContent('#statusBackups .ovcap')).replace(/\s+/g, ' ');
+    if (!/nights ago.*Last night/.test(cap)) throw new Error('the strip says: ' + cap);
+  } },
+  // Fix it says how many it fixes, and names them on hover; This Mac's button says what it pauses (the owner, Nov 28).
+  { name: "Home: Fix it says how many apps it fixes, and Pause says it's the updates", screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a, i) => ({ ...a, state: 'running', health: i === 1 ? 'unhealthy' : a.health === 'unhealthy' ? 'healthy' : a.health, settingsChanged: i === 2 })) } }, run: async (page) => {
+    const fix = page.locator('#fixIt:not([hidden])');
+    await fix.waitFor({ timeout: 5000 });
+    if ((await fix.textContent()).trim() !== 'Fix 2 apps') throw new Error('Fix it says ' + (await fix.textContent()));
+    const names = await fix.getAttribute('title');
+    if (!/: unwell/.test(names) || !/: its settings changed/.test(names)) throw new Error('its names: ' + names);
+    await page.waitForSelector('#statusMac button:text-is("Pause updates")', { timeout: 5000 });
+  } },
   // A bad day's one thing to click (the owner's Vision for Home, Nov 28): with the runtime not running, Home's note
   // starts it, then reads the apps again until it answers; one that won't start says why; the phone's page has no Start.
   { name: "With the runtime down, Home's Start opens it, and the apps come back once it answers", screen: 'status', mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {

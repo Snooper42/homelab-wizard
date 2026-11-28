@@ -1883,6 +1883,19 @@
     if (!words5) return /* @__PURE__ */ a3("i", { class: tone });
     return /* @__PURE__ */ a3("i", { class: tone, ...on2, children: card });
   }
+  function Strip({ squares, slots, label, from: from2, to }) {
+    const pad = Math.max(0, slots - squares.length);
+    return /* @__PURE__ */ a3("span", { class: "ovstrip", children: [
+      /* @__PURE__ */ a3("span", { class: "ovdays" + (slots > 7 ? " fourteen" : ""), role: "img", "aria-label": label, children: [
+        Array.from({ length: pad }, (_3, i3) => /* @__PURE__ */ a3("i", { class: "slot" }, "pad" + i3)),
+        squares.map((q2) => /* @__PURE__ */ a3(Square, { tone: q2.tone, words: q2.words }, q2.key))
+      ] }),
+      /* @__PURE__ */ a3("span", { class: "ovcap muted", "aria-hidden": "true", children: [
+        /* @__PURE__ */ a3("span", { children: from2 }),
+        /* @__PURE__ */ a3("span", { children: to })
+      ] })
+    ] });
+  }
   function Tile({ label, value, sub, tone, id: id2, title }) {
     return /* @__PURE__ */ a3(Card, { kind: "tile" + (tone ? " " + tone : ""), id: id2, title, children: [
       /* @__PURE__ */ a3("div", { class: "label", children: label }),
@@ -1900,7 +1913,7 @@
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: click, children: paused ? "Resume" : "Pause" });
+    return /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: click, children: paused ? "Resume updates" : "Pause updates" });
   }
   var awaitingJobs = (a4) => a4.id === "homelab-companion" && a4.state === "not running";
   function troubleLine(apps2) {
@@ -1929,7 +1942,20 @@
     const one = trouble2.length === 1 ? trouble2[0] : null;
     const outages2 = week2 ? week2.days.filter((d3) => d3 === "warn" || d3 === "bad").length : 0;
     const span = week2 && week2.days.length > 7 ? "in two weeks" : "this week";
+    const days = week2?.days.length || 14;
+    const agentDown = !!mac && (mac.h.agent === "stopped" || mac.h.agent === "quit");
+    const shown9 = nights?.slice(-days) || [];
     return /* @__PURE__ */ a3($2, { children: [
+      agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
+        /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
+          /* @__PURE__ */ a3("strong", { children: "Backups and checks are stopped" }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: [
+            mac.h.agent === "quit" ? "Quit stopped them. " : "",
+            "Nothing is backed up tonight, and no one watches the apps, until they run again."
+          ] })
+        ] }),
+        /* @__PURE__ */ a3(StartAgent, { id: "startAgentMac", start: mac.startAgent, label: "Start them", cls: "primary small" })
+      ] }),
       /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusApps", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "Apps" }) }),
         /* @__PURE__ */ a3("div", { class: "antfig" + (trouble2.length ? " warn" : ""), children: trouble2.length ? /* @__PURE__ */ a3($2, { children: [
@@ -1967,11 +1993,20 @@
             "Start all"
           ] }),
           seeAll && /* @__PURE__ */ a3("button", { type: "button", class: "btn small", onClick: seeAll, children: "See them" })
-        ] }) : week2 ? /* @__PURE__ */ a3("span", { class: "ovdays" + (week2.days.length > 7 ? " fourteen" : ""), role: "img", "aria-label": `${span === "this week" ? "This week" : "The last two weeks"}: ${outages2 ? `${outages2} days with an outage` : "no outage"}`, children: week2.days.map((d3, i3) => /* @__PURE__ */ a3(Square, { tone: d3, words: week2.titles?.[i3] }, i3)) }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] }) : week2 ? /* @__PURE__ */ a3(
+          Strip,
+          {
+            squares: week2.days.map((d3, k3) => ({ key: String(k3), tone: d3, words: week2.titles?.[k3] })),
+            slots: week2.days.length,
+            label: `${span === "this week" ? "This week" : "The last two weeks"}: ${outages2 ? `${outages2} days with an outage` : "no outage"}`,
+            from: `${week2.days.length} days ago`,
+            to: "Today"
+          }
+        ) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusBackups", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: openBackups ? /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn ovtitle", onClick: openBackups, children: "Backups" }) : "Backups" }) }),
-        /* @__PURE__ */ a3("div", { class: "antfig" + (backups?.skipped.length ? " warn" : ""), children: backups ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("div", { class: "antfig" + (backups?.skipped.length || agentDown ? " warn" : ""), children: backups ? /* @__PURE__ */ a3($2, { children: [
           backups.copied,
           /* @__PURE__ */ a3("span", { class: "muted", children: [
             " of ",
@@ -1979,11 +2014,20 @@
             " copied"
           ] })
         ] }) : "—" }),
-        /* @__PURE__ */ a3("div", { class: "antline muted", children: backups?.skipped.length ? /* @__PURE__ */ a3("span", { class: "warn", children: [
+        /* @__PURE__ */ a3("div", { class: "antline muted", children: agentDown ? /* @__PURE__ */ a3("span", { class: "bad", children: "None tonight: backups are stopped" }) : backups?.skipped.length ? /* @__PURE__ */ a3("span", { class: "warn", children: [
           backups.skipped.join(", "),
           " skipped"
         ] }) : null }),
-        /* @__PURE__ */ a3("div", { class: "antfoot", children: nights?.length ? /* @__PURE__ */ a3("span", { class: "ovdays", role: "img", "aria-label": `The last ${Math.min(14, nights.length)} nights`, children: nights.slice(-14).map((n3) => /* @__PURE__ */ a3(Square, { tone: nightTone(n3), words: nightWords(n3, (id2) => id2) }, n3.date)) }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        /* @__PURE__ */ a3("div", { class: "antfoot", children: shown9.length ? /* @__PURE__ */ a3(
+          Strip,
+          {
+            squares: shown9.map((n3) => ({ key: n3.date, tone: nightTone(n3), words: nightWords(n3, (id2) => id2) })),
+            slots: days,
+            label: `The last ${shown9.length} ${shown9.length === 1 ? "night" : "nights"}`,
+            from: `${days} nights ago`,
+            to: "Last night"
+          }
+        ) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
       ] }),
       mac ? /* @__PURE__ */ a3(MacCard, { mac, facts: machine, appsMemory, updates: u3, onPause }) : machine?.total ? /* @__PURE__ */ a3(MachineCard, { m: machine, appsMemory, updates: u3, onPause }) : /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusMachine", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "Updates" }) }),
@@ -1999,8 +2043,8 @@
   }
   function MacCard({ mac, facts: m3, appsMemory, updates: u3, onPause }) {
     const all = facts(mac);
-    const wrong = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk");
     const stopped2 = mac.h.agent === "stopped" || mac.h.agent === "quit";
+    const wrong = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
     const d3 = (mac.i.disks || [])[0];
     const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
     return /* @__PURE__ */ a3(
@@ -2017,7 +2061,6 @@
           i3 ? " · " : "",
           /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short })
         ] }, f4.key)) }),
-        extra: stopped2 ? /* @__PURE__ */ a3(StartAgent, { id: "startAgentMac", start: mac.startAgent }) : null,
         memory: m3?.memory,
         appsMemory
       }
@@ -2100,7 +2143,7 @@
     const words5 = disk2 ? [disk2, power && power.charAt(0).toLowerCase() + power.slice(1)].filter(Boolean).join(" · ") : power || "";
     return { words: words5, tone };
   }
-  function StartAgent({ id: id2, start }) {
+  function StartAgent({ id: id2, start, label = "Start it", cls = "small" }) {
     const [busy2, setBusy] = d2(false);
     const go3 = async () => {
       setBusy(true);
@@ -2110,7 +2153,7 @@
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ a3("button", { id: id2, class: "small", disabled: busy2, onClick: go3, children: busy2 ? "Starting…" : "Start it" });
+    return /* @__PURE__ */ a3("button", { id: id2, class: cls, disabled: busy2, onClick: go3, children: busy2 ? "Starting…" : label });
   }
   function HealthTiles(p3) {
     return /* @__PURE__ */ a3($2, { children: facts(p3).map((f4) => /* @__PURE__ */ a3(
@@ -9005,7 +9048,11 @@
       Promise.resolve(go().SetAttention(n3)).catch(() => {
       });
     }
-    $("fixIt").hidden = !(st.missing || st.apps.some((a4) => a4.health === "unhealthy" || a4.health === "restarting" || a4.notAnswering || a4.settingsChanged));
+    const fixable = st.apps.filter((a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || a4.notAnswering || a4.settingsChanged);
+    const fixN = Math.max(fixable.length, st.missing || 0);
+    $("fixIt").hidden = !fixN;
+    $("fixIt").textContent = fixN === 1 ? "Fix 1 app" : `Fix ${fixN} apps`;
+    $("fixIt").title = fixable.map((a4) => `${a4.name}: ${a4.settingsChanged && a4.state === "running" && a4.health !== "unhealthy" && !a4.notAnswering ? "its settings changed" : a4.state === "missing" ? "missing" : a4.notAnswering ? "not answering" : "unwell"}`).join("\n");
   }
   mountShowAll($("statusAllBox"));
   var lastStatus = null;

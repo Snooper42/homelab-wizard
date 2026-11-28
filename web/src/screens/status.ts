@@ -130,7 +130,12 @@ function renderTiles(st: api.Status) {
   }
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
-  $('fixIt').hidden = !(st.missing || st.apps.some((a) => a.health === 'unhealthy' || a.health === 'restarting' || a.notAnswering || a.settingsChanged));
+  // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).
+  const fixable = st.apps.filter((a) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || a.notAnswering || a.settingsChanged);
+  const fixN = Math.max(fixable.length, st.missing || 0);
+  $('fixIt').hidden = !fixN;
+  $('fixIt').textContent = fixN === 1 ? 'Fix 1 app' : `Fix ${fixN} apps`;
+  $('fixIt').title = fixable.map((a) => `${a.name}: ${a.settingsChanged && a.state === 'running' && a.health !== 'unhealthy' && !a.notAnswering ? 'its settings changed' : a.state === 'missing' ? 'missing' : a.notAnswering ? 'not answering' : 'unwell'}`).join('\n');
 }
 
 mountShowAll($('statusAllBox'));
