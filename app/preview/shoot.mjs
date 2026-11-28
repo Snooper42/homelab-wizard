@@ -6338,6 +6338,24 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // Backups' cards keep their contents inside their edges (Home audit B1: each app's last week of dots ran past the Each app
+  // card's edge, two dots cut off), on the computer's widths where Each app is two columns.
+  ...[[1280, 800], [1600, 900]].map(([w, h]) => ({ name: `Backups: every card keeps its contents inside its edges, ${w}px`, screen: 'backups', run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#copiesCard td.nights .dot', { timeout: 5000 });
+    const out = await page.evaluate(() => {
+      const res = [];
+      for (const card of document.querySelectorAll('#backups .card')) {
+        const cr = card.getBoundingClientRect();
+        for (const e of card.querySelectorAll('*')) {
+          const r = e.getBoundingClientRect();
+          if (r.width && e.checkVisibility() && (r.right > cr.right + 1 || r.left < cr.left - 1)) res.push(`${card.id || card.className}: ${e.className || e.tagName} ${Math.round(r.left)}–${Math.round(r.right)} outside ${Math.round(cr.left)}–${Math.round(cr.right)}`);
+        }
+      }
+      return res;
+    });
+    if (out.length) throw new Error(out.slice(0, 4).join('; '));
+  } })),
   // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
   // has its line. An app using no memory has no sliver of a bar (A3).
   { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
