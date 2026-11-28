@@ -145,10 +145,11 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Analytics:** *Recent* shows once an app has a line to draw, not a column of nothing before; an app using no memory has no sliver of a bar.
 - **Files:** `web/src/status/{Tiles,Analytics}.tsx`, `web/src/parts/Notes.tsx`, `web/src/screens/status.ts`, `web/src/setup/Health.tsx` (StartAgent's label), `web/dist/{app.js,style.css}`, `app/preview/shoot.mjs` (six cases added, one changed for the runtime's name), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
-### PR 23: Backups' dots inside their card, and who waits for a drive (Home audit B1, B2)
+### PR 23: Backups adds up, and Home's look pass (Home audit B1, B2, F6, F7, P1, S1), #992
 
 - **Owner notice:** on Backups, every app's last week of dots shows whole (two were cut off at the card's edge), and under *11 of 12 copied* it says *2 wait for the Hobbies drive*, so it and *Skipped 3* add up.
-- **Files:** `web/dist/style.css` (the dots' column sized to them), `web/src/backups/Backups.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (three cases added), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
+- **The look pass (the owner, Nov 28: "yeah just do them. make the call"):** *Reading the apps…* before a first reading; *Your apps* heads the list with *Show every app*; an app's page's *Stop for a while* and *Open on a phone* as icons; Subscriptions' pills explained on hover. A2 (Analytics' cards before three readings) not done: they fill within half a minute.
+- **Files:** `web/dist/{style.css,index.html,app.js}`, `web/src/backups/Backups.tsx`, `web/src/screens/status.ts`, `web/src/page/AppPage.tsx`, `web/src/status/Subscriptions.tsx`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
 ## Open risks
 
