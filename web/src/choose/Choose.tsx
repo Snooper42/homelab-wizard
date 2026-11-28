@@ -1,4 +1,4 @@
-import { Fragment, render } from 'preact';
+import { Fragment, render, type TargetedInputEvent } from 'preact';
 import { Icon } from '../Icon';
 import { Empty } from '../parts/Empty';
 import { AppMark } from '../parts/AppMark';
@@ -238,8 +238,12 @@ export function Inputs({ keys, meta, values, label, input, open }: InputsProps) 
           <Fragment key={k}>
           <label class="field">
             <span class="fieldName">{label(k)}</span>
-            <input type={secret ? 'password' : 'text'} value={values[k] || ''} autocomplete="off" spellcheck={false}
-              placeholder={m.set ? 'set already · leave empty to keep it' : 'not set yet'} onInput={(e) => input(k, e.currentTarget.value)} />
+            {(() => {
+              // A secret is typed hidden; Preact 11 types a password field apart from a text one.
+              const field = { value: values[k] || '', autocomplete: 'off', spellcheck: false, placeholder: m.set ? 'set already · leave empty to keep it' : 'not set yet',
+                onInput: (e: TargetedInputEvent<HTMLInputElement>) => input(k, e.currentTarget.value) };
+              return secret ? <input type="password" {...field} /> : <input type="text" {...field} />;
+            })()}
             {!walk && m.help && <span class="help">{m.help}</span>}
           </label>
           {walk && <Walk w={walk} open={open} />}

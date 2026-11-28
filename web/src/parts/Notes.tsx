@@ -1,16 +1,29 @@
 // Small notes the screens show: Status's line (or why Status is not
 // available), and what to do with a report once it is made.
 import { render } from 'preact';
+import { useState } from 'preact/hooks';
 import { Card } from './Card';
 
-/** Status's line under the cards; down: why Status could not be read. */
-export function StatusNote({ text, down }: { text: string; down?: string }) {
+/** Home's line under the cards; down: why Home could not read the apps. With the runtime not running (its name in
+ * runtime), start opens it from here, on the computer: a bad day's one thing to click (the owner, Nov 28). */
+export function StatusNote({ text, down, runtime, start }: { text: string; down?: string; runtime?: string; start?: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
   if (!down) return <>{text}</>;
+  const off = /not running/.test(down);
+  const name = runtime || 'The container runtime';
+  const click = async () => {
+    setBusy(true);
+    setFailed('');
+    try { await start!(); } catch (e) { setFailed(String((e as Error)?.message || e)); } finally { setBusy(false); }
+  };
   return (
     <Card kind="notice">
-      <strong>{/not running/.test(down) ? 'The container runtime is not running' : 'Home can’t read the apps right now'}</strong>
-      <div class="muted">{down}</div>
+      <strong>{off ? `${name} isn’t running` : 'Home can’t read the apps right now'}</strong>
+      {!(off && start) && <div class="muted">{down}</div>}
       <div class="muted">Every app is paused until it starts.</div>
+      {off && start && <div class="actions"><button type="button" class="primary small" disabled={busy} onClick={click}>{busy ? 'Starting…' : `Start ${runtime || 'it'}`}</button></div>}
+      {failed && <div class="bad">{failed}</div>}
     </Card>
   );
 }
@@ -26,5 +39,5 @@ export function ReportActions({ reveal, show, email }: { reveal: string; show: (
   );
 }
 
-export function mountStatusNote(el: Element, props: { text: string; down?: string }) { render(<StatusNote {...props} />, el); }
+export function mountStatusNote(el: Element, props: { text: string; down?: string; runtime?: string; start?: () => Promise<void> }) { render(<StatusNote {...props} />, el); }
 export function mountReportActions(el: Element, props: { reveal: string; show: () => void; email: () => void } | null) { render(props ? <ReportActions {...props} /> : null, el); }

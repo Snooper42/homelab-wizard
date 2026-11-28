@@ -12,6 +12,16 @@ Home answers one question the moment the app opens: **is everything all right, a
 
 | # | Screen | Severity | What | Status |
 |---|---|---|---|---|
+| F2 | Overview | UX | With the runtime not running, the note said only *The container runtime is not running* and gave the Terminal command, though the app can open OrbStack or Docker Desktop itself (`StartRuntime`). | Done |
+| F3 | Overview | UX | The owner's picture (Nov 28): *Backups and checks stopped*, the worst news on the page, was small red words in This Mac's card with a misaligned *Start it*, while Backups said *17 of 17 copied*. | Done |
+| F4 | Overview | UX | Backups' squares stretched to fill the card (three nights were three wide bars) beside the Apps card's fourteen days; neither strip said what it spans. | Done |
+| F5 | Overview | UX | *Fix it* didn't say what it fixes; This Mac's *Pause* didn't say it pauses the updates. | Done |
+| F6 | Overview | UX | With no reading yet (a first run), the page under the heading is blank while the apps are read: no *Reading the apps…*. A Mac with the agent shows its last reading, so it's rare. | Open (low) |
+| F7 | Overview | Look | *Show every app* floats alone between the cards and the categories; the cards' middles are empty on a good day. | Open (suggestion) |
+| A1 | Analytics | UX | *What each app uses* had a *Recent* column of nothing until three readings came (its first half minute, and on a phone that only reads now and then). | Done |
+| A2 | Analytics | Look | The Processor and Memory cards are half empty before three readings; Memory says *in use*, not of how much. | Open (suggestion) |
+| A3 | Analytics | Bug | An app using no memory drew a sliver of a bar beside *0 MB*. | Done |
+| S1 | Subscriptions | UX | The pills *Direct*, *Equivalent* and *Your own media* aren't explained anywhere on the page. | Open |
 | F1 | Settings (first run) | UX | The last session saw app pages (*Nginx Proxy Manager and CrowdSec*, *AdGuard Home*) listed under *This Mac*, above Advanced. Not reproduced in the preview with the catalog and status slowed to 1.5 s, sampled from 100 ms to 4 s: they stay under Advanced. Needs the owner's screenshot (`owner.md`). | Can't reproduce |
 
 ## Feature ideas
@@ -33,3 +43,6 @@ Home answers one question the moment the app opens: **is everything all right, a
 | The sidebar's one box (Home, Library, Finances), Setup in Settings, no badges, *Home ›* breadcrumbs (#989) | this section's first PR |
 | The interface says Home and Library everywhere; Backups' Skipped count; Settings' Library page | the same |
 | Alerts, buttons and the CLI say Home; Jellyfin's tile says how long it's been up | the same |
+| F2: with the runtime down, Home says which, and Start opens it | Overview's bad day PR |
+| F3 to F5: stopped backups lead the page; one size of square with what it spans; *Fix N apps*; *Pause updates* | the same |
+| A1, A3: Analytics' Recent once there's a line; no bar for no memory | the same |

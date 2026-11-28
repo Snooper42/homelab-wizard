@@ -113,6 +113,8 @@ export function Analytics({ trail, stats, history, totals, cores, disk, storage,
   const disked = Object.fromEntries((storage?.apps || []).map((f) => [f.app, f.bytes]));
   const ids = [...new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id) => byId[id] || catalog?.apps.some((a) => a.id === id));
   const rows = ids.sort((a, b) => (mem[b] || 0) - (mem[a] || 0) || (cpu[b] || 0) - (cpu[a] || 0));
+  // Recent, each app's line of its processor, once any has three readings: before that it was a column of nothing (Home audit A1).
+  const sparks = rows.some((id) => (past[id]?.length || 0) > 2);
   const most = Math.max(1, ...rows.map((id) => mem[id] || 0));
   const totalCpu = stats.reduce((s, x) => s + x.cpu, 0), totalMem = Object.values(mem).reduce((s, n) => s + n, 0);
   const busiest = [...rows].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
@@ -161,13 +163,13 @@ export function Analytics({ trail, stats, history, totals, cores, disk, storage,
       <Card kind="antapps" id="antApps">
         <div class="anthead"><h2>What each app uses</h2><span class="muted" /></div>
         {rows.length ? <table class="anttable">
-          <thead><tr><th>App</th><th>Memory now</th><th class="antspark">Recent</th><th class="num">Processor</th><th class="num">On disk</th></tr></thead>
+          <thead><tr><th>App</th><th>Memory now</th>{sparks && <th class="antspark">Recent</th>}<th class="num">Processor</th><th class="num">On disk</th></tr></thead>
           <tbody>
             {(all ? rows : rows.slice(0, 8)).map((id) => (
               <tr key={id} class={byId[id] ? 'topage' : undefined} onClick={byId[id] ? () => page(byId[id]) : undefined}>
                 <td><span class="antapp"><AppMark id={id} name={nameOf(id)} icon={icons?.[id] || ''} small />{nameOf(id)}</span></td>
-                <td><span class="antmem"><span class="antbar"><span style={{ width: `${Math.max(2, Math.round(((mem[id] || 0) / most) * 100))}%` }} /></span>{formatMem(mem[id] || 0)}</span></td>
-                <td class="antspark">{(past[id]?.length || 0) > 2 ? <Spark values={past[id]} w={120} h={18} title={`${nameOf(id)}'s processor, ${span.toLowerCase()}`} /> : null}</td>
+                <td><span class="antmem"><span class="antbar"><span style={{ width: `${mem[id] ? Math.max(2, Math.round((mem[id] / most) * 100)) : 0}%` }} /></span>{formatMem(mem[id] || 0)}</span></td>
+                {sparks && <td class="antspark">{(past[id]?.length || 0) > 2 ? <Spark values={past[id]} w={120} h={18} title={`${nameOf(id)}'s processor, ${span.toLowerCase()}`} /> : null}</td>}
                 <td class="num">{pct(share(cpu[id] || 0))}%</td>
                 <td class="num">{disked[id] ? formatDisk(disked[id]) : '—'}</td>
               </tr>
