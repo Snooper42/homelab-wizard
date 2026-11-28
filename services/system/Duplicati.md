@@ -10,13 +10,13 @@ Encrypted, versioned, deduplicated backups of everything that matters, written t
 | | |
 |---|---|
 | Service | `duplicati` in `compose/system.yaml` (project `homelab_system`) |
-| Image | `lscr.io/linuxserver/duplicati:latest` |
+| Image | `lscr.io/linuxserver/duplicati:v2.4.1.1_stable_2026-11-25-ls320` |
 | Category | System |
 | Starts with `./homelab up` | Yes (`./homelab up`) |
 | Address | https://backups.example.com (LAN, through Nginx Proxy Manager) |
 | On this machine | http://localhost:8200 (`DUPLICATI_PORT`) |
 | Data | `data/appdata/duplicati` → `/config`<br>`data/appdata, read-only` → `/source/appdata`<br>`appdata, read-only` → `/source/homelab-appdata`<br>`stacks, read-only` → `/source/stacks`<br>`~/.local/share/jellyfin, read-only` → `/source/jellyfin`<br>`/Volumes/Media/photos, read-only` → `/source/immich`<br>`/Volumes/Media/Books, read-only` → `/source/calibre`<br>`data/sync, read-only` → `/source/sync`<br>`recovery-staging` → `/staging`<br>`backups` → `/destination` |
-| Updates | Nightly at 4 AM, with a copy of its data first |
+| Updates | By hand. The homelab drives its API; set DUPLICATI_VERSION to a newer release after reading its notes, then ./homelab update duplicati and Backups › Test a restore |
 <!-- END homelab:generated -->
 
 ## Purpose

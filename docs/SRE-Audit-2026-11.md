@@ -22,10 +22,10 @@ Every fix here is `MERGED` at most. None is `VERIFIED` until the owner runs it o
 | M1 | Medium | Backups | Dumps and archives are renamed into place without `fsync` | Fixed (Nov 28) |
 | M2 | Medium | Restore | Putting a volume back empties it before extracting | Fixed (Nov 28) |
 | M3 | Medium | Rollback | Folders and volumes over `UPDATE_COPY_LIMIT` are not copied before an update | Open (by design, said) |
-| M4 | Medium | Restore | The nightly restore test samples Homelab AppData only | Open |
-| M5 | Medium | Secrets | `OLLAMA_HOST` can point off the machine while the CLI says "it stays here" | Open |
+| M4 | Medium | Restore | The nightly restore test samples Homelab AppData only | Fixed (Nov 28) for the file jobs |
+| M5 | Medium | Secrets | `OLLAMA_HOST` can point off the machine while the CLI says "it stays here" | Fixed (Nov 28) |
 | M6 | Medium | Security | The Beszel agent holds the raw Docker socket on the host network | Open (documented, N18) |
-| M7 | Medium | Backups | Duplicati is `:latest`, unpinned | Open (ISSUE-0016) |
+| M7 | Medium | Backups | Duplicati is `:latest`, unpinned | Fixed (Nov 28) |
 | M8 | Medium | Host | `diskspace.Mounted` is true on macOS for any folder that exists | Fixed (Nov 28) |
 
 ### C1: the phone's web page could wipe the homelab (Critical)
@@ -83,6 +83,9 @@ Every fix here is `MERGED` at most. None is `VERIFIED` until the owner runs it o
 **Fixed after the audit (Nov 28):**
 - **M1:** each dump and archive is written to the disk (`fsync`) before it is renamed into place, and its folder after (`internal/backup/backup.go`, `syncClose` and `keep`).
 - **M2:** putting a volume back reads the archive into a folder beside the contents first. Only once it has read whole do the old contents go and the new move in (`cmd/homelab/move.go`, `loadScript`, also used by `db upgrade`'s way back). Proven in `alpine:3` against real Docker: an archive cut short left the volume as it was.
+- **M4:** `restore-test --auto` without `--job` takes the job whose restore was tested longest ago, among those Duplicati has run: Photos, AppData, Stack Data, Infrastructure, Jellyfin, Calibre and Files each take their turn, sampled from where each lives here (`restoreSource`, `pickRestoreJob`). A job whose backup is over 2 GB online only in the cloud drive says so rather than download it all. Homelab Databases (its dumps are made again every night, so there is nothing settled to compare) and Homelab Secrets stay proven by the nightly CI `rebuild` and the live check's blind restore.
+- **M5:** Explain sends nothing to an Ollama that isn't on this machine (a loopback address, one of this machine's own, or a name all of whose addresses are) unless `HOMELAB_OLLAMA_ELSEWHERE=yes` allows it, and then says where the log goes instead of *it stays here* (`internal/explain/here.go`; `TestALogIsNotSentToAnotherMachine` asks a server that must never be reached).
+- **M7:** Duplicati's image is pinned to `v2.4.1.1_stable_2026-11-25-ls320` (`DUPLICATI_VERSION` in `.env`), the digest `:latest` had that day, so no install moves back a version. It is updated by hand, as Kopia and the socket proxy are, and `homelab rebuild` falls back to the same tag (`TestDuplicatiIsPinned`).
 - **M8:** on a Mac, a drive counts as mounted only when its folder is on another device from `/Volumes`, as on Linux. The macOS CI job's real disk image (`TestExternalDriveForReal`) checks it attached and detached.
 
 ## Area notes

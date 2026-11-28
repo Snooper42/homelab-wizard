@@ -147,7 +147,12 @@ func (h *homelab) explainLogs(ctx context.Context, client *docker.Client, a *cat
 	if err != nil {
 		return fmt.Errorf("reading %s's log: %w", a.ID, err)
 	}
-	h.ui.Info("asking %s on this machine what %s's log says (it stays here)", model, a.Name())
+	if there := explain.Elsewhere(ctx); there != "" {
+		// Allowed by HOMELAB_OLLAMA_ELSEWHERE=yes, else Model refused it.
+		h.ui.Info("asking %s on %s what %s's log says (it goes there, with passwords hidden: %s=yes)", model, there, a.Name(), explain.ElsewhereSetting)
+	} else {
+		h.ui.Info("asking %s on this machine what %s's log says (it stays here)", model, a.Name())
+	}
 	// Without .env's values, as the app and a phone send it: a log can print
 	// a password that no pattern finds (docs/SRE-Audit-2026-11.md, H4).
 	answer, err := explain.Explain(ctx, model, a.Name(), h.phoneLog(string(out)))

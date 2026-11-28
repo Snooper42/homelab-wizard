@@ -19,7 +19,9 @@ The reliability reset (Nov 27, 2026) fixed what's below against fakes. Nothing i
 
 ### 2. The live check (5 to 8 minutes; the first run downloads PostgreSQL 18, about 100 MB)
 
-    ./homelab doctor --live             # or: scripts/verify-mac-live.sh (a git checkout)
+    ./homelab doctor --live --cloud     # or: scripts/verify-mac-live.sh --cloud (a git checkout)
+
+`--cloud` adds one row: a small Duplicati backup written into your Proton Drive folder (`BACKUP_DESTINATION`), in a folder of its own named `homelab-verify-…`, restored from its files alone, then removed. Your own backups beside it are not read or changed. Leave `--cloud` off to keep everything in the throwaway workspace.
 
 **What a working Mac prints** (your sizes, versions and paths will differ):
 
@@ -34,11 +36,12 @@ The reliability reset (Nov 27, 2026) fixed what's below against fakes. Nothing i
       PASS    A database put back after a schema change   the dump from before an update's migration put back over it, …
       PASS    Immich's database dumped and restored       Immich's own database image: its dump loaded cleanly, vectors included
       PASS    Duplicati: a blind restore         a backup made with Duplicati came back from its files alone, every file the same
+      PASS    Duplicati: a blind restore from the backup folder   a backup written into BACKUP_DESTINATION (Proton Drive) came back …
       PASS    The scheduled agent (launchd)      the plist parses, only you can change it, it runs, and its PATH finds /Users/you/.orbstack/bin/docker
       PASS    Connected app: Sonarr              its key is readable and it answers at http://localhost:8989
       PASS    Disk space: homelab folder, …      412 GB free of 994 GB (41%); not filling (or too few days kept yet to tell)
 
-      11 passed, 0 failed, 0 skipped. …
+      12 passed, 0 failed, 0 skipped. …
 
 A `SKIP` is fine when it says why (no Duplicati installed, no connected apps running, Immich not installed). **Paste the whole table back**, FAILs included: each FAIL says what it found and what to do.
 
@@ -52,7 +55,7 @@ Paste all three back. Each promotes an item in `docs/Known Issues.md` from `READ
 
 | Your output | Promotes |
 |---|---|
-| Step 2: the backup, database and Duplicati rows PASS; step 3: backup and restore test | ISSUE-0003, ISSUE-0016 (backups and blind restore) |
+| Step 2: the backup, database and Duplicati rows PASS, *from the backup folder* included; step 3: backup and restore test | ISSUE-0003, ISSUE-0016 (backups and blind restore, through Proton Drive) |
 | Step 2: the launchd row PASS; step 3: *After a restart* | ISSUE-0005, ISSUE-0007 (scheduled jobs, start after a restart) |
 | Step 1 (the app updated and reopened); `./homelab update ntfy` then `./homelab rollback ntfy --apply` | ISSUE-0017 (updates and rollback) |
 | Step 2: every *Connected app* row PASS | ISSUE-0015 (app wiring) |
@@ -168,6 +171,9 @@ Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest 
 - **A dump load fails on any psql error but two (Phase 2, H1):** "current user cannot be dropped" and "role … already exists", which every `pg_dumpall --clean` load prints. If a real load on the Mac prints another harmless one, the rollback stops with the app left stopped and today's data kept. Paste its output and it is added to the list.
 - **A rollback that only partly put the data back leaves the app stopped (Phase 2, H2),** rather than starting it on a mix of both days. Starting it again is a click once someone has looked.
 - **The nightly backup fails when the photos' drive is unplugged (Phase 2, H5),** but only for a job that has backed up before, so a homelab without photos is never flagged.
+- **Duplicati is pinned to the version `:latest` was on Nov 28 (SRE audit M7):** `v2.4.1.1_stable_2026-11-25-ls320`, the same digest, so no Mac moves back a version. From now on a newer Duplicati is yours to choose (`DUPLICATI_VERSION` in `.env`, then `./homelab update duplicati` and Backups › Test a restore); the nightly update leaves it be.
+- **An Ollama on another computer is refused by default (SRE audit M5):** a household that runs Ollama on a second computer at home sets `HOMELAB_OLLAMA_ELSEWHERE=yes` beside `OLLAMA_HOST`. Refusing was safer than warning: the log has household names and paths in it even with the passwords hidden.
+- **The restore test's turn (SRE audit M4):** it skips a job when over 2 GB of that job's backup is kept online only in Proton Drive, and says to keep it on this computer, rather than pull down the photo library for a monthly test. Homelab Databases and Homelab Secrets are not in the rotation: tonight's dumps have nothing settled to compare, and the secrets are not restored into a folder for a test. Both are restored whole by the live check and the nightly CI rebuild.
 - **The computer's own Settings keeps *Take the homelab off this machine*** behind its typed confirmation: "local host access and explicit confirmation". Only the phone's web page lost it.
 
 ## Parked with lane R (paused)

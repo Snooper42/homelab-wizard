@@ -291,8 +291,12 @@ func (h *homelab) duplicatiImage() string {
 			return ref
 		}
 	}
-	return "lscr.io/linuxserver/duplicati:latest"
+	return duplicatiPinned
 }
+
+// duplicatiPinned is compose/system.yaml's Duplicati with no .env, for a
+// homelab folder whose catalog can't say.
+const duplicatiPinned = "lscr.io/linuxserver/duplicati:v2.4.1.1_stable_2026-11-25-ls320"
 
 // takeSecrets puts what the Secrets job restored in place: homelab.env as
 // .env (only this account may read it), and the household's records
