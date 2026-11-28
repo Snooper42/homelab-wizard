@@ -42,7 +42,7 @@ function Tile({ o, p, faded }: { o: Offer; p: SubscriptionsProps; faded?: boolea
     <li class={'subtile' + (faded ? ' faded' : '')}>
       <div class="subsvc">
         <Mark brand={brandOf(undefined, o.replaces)} name={service} size="lg" auto />
-        <span class="subsvcname"><strong>{service}</strong><span class={'pill ' + (o.kind === 'Direct' ? 'ok' : '')}>{o.kind}</span></span>
+        <span class="subsvcname"><strong>{service}</strong><span class={'pill ' + (o.kind === 'Direct' ? 'ok' : '')}>{kindWords(o.kind)}</span></span>
       </div>
       <div class="subcost"><span class="subbig">{money(o.monthly)}</span><span class="muted"> a month</span><span class="subyear">{dollars(o.annual)} a year</span></div>
       <button type="button" class="subby" onClick={() => p.open(o.apps[0])}>
@@ -56,6 +56,9 @@ function Tile({ o, p, faded }: { o: Offer; p: SubscriptionsProps; faded?: boolea
 /** The paid service an offer replaces, by its name without the note in brackets: two apps that replace one service count it once. */
 const serviceOf = (o: Offer) => o.replaces.replace(/\s*\(.*\)$/, '').trim().toLowerCase();
 const isLibrary = (o: Offer) => o.kind === 'Library';
+/** A replacement's kind as the page says it: "Library" (your own files played instead of the service's catalog) reads
+ * as Library, the sidebar's section, since Tidy Up took that name (the owner, Nov 28). */
+const kindWords = (kind: string) => (kind === 'Library' ? 'Your own media' : kind);
 
 /** The offers, one per paid service, with every app that can stand in for it (any one of them does). Its price, kind
  * and condition are the row the computer counts (`counted`, so this page and Status' yearly figure agree), else the

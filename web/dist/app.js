@@ -7978,7 +7978,7 @@
         /* @__PURE__ */ u3(Mark2, { brand: brandOf(void 0, o3.replaces), name: service, size: "lg", auto: true }),
         /* @__PURE__ */ u3("span", { class: "subsvcname", children: [
           /* @__PURE__ */ u3("strong", { children: service }),
-          /* @__PURE__ */ u3("span", { class: "pill " + (o3.kind === "Direct" ? "ok" : ""), children: o3.kind })
+          /* @__PURE__ */ u3("span", { class: "pill " + (o3.kind === "Direct" ? "ok" : ""), children: kindWords(o3.kind) })
         ] })
       ] }),
       /* @__PURE__ */ u3("div", { class: "subcost", children: [
@@ -8000,6 +8000,7 @@
   }
   var serviceOf = (o3) => o3.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
   var isLibrary = (o3) => o3.kind === "Library";
+  var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
   function perService(list) {
     const out = /* @__PURE__ */ new Map();
     for (const o3 of list) {
@@ -22000,7 +22001,7 @@ ${pays}
   }
   var clock2 = (at2) => new Date(at2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   var shelfUnit = { music: ["artist", "artists"], movies: ["film", "films"], tv: ["show", "shows"], books: ["author", "authors"], audiobooks: ["author", "authors"] };
-  var kindWords = { music: "music", movies: "films", tv: "TV", books: "books", audiobooks: "audiobooks" };
+  var kindWords2 = { music: "music", movies: "films", tv: "TV", books: "books", audiobooks: "audiobooks" };
   var listWords = (w3) => w3.length < 2 ? w3.join("") : w3.slice(0, -1).join(", ") + " and " + w3[w3.length - 1];
   function PlacesWidget({ d: d3, job: job2, act, first: first2 }) {
     const [drives, setDrives] = d2(null);
@@ -22029,7 +22030,7 @@ ${pays}
       const free = x3.total ? `${size(x3.free)} free. ` : "";
       if (x3.backups) return "Duplicati backs up to it, so your libraries stay off it";
       if (x3.current) return `${free}Your libraries are here now`;
-      if (x3.found.length) return `${free}Your ${listWords(x3.found.map((k3) => kindWords[k3]))} ${x3.found.length === 1 && x3.found[0] !== "books" && x3.found[0] !== "films" ? "is" : "are"} already here`;
+      if (x3.found.length) return `${free}Your ${listWords(x3.found.map((k3) => kindWords2[k3]))} ${x3.found.length === 1 && x3.found[0] !== "books" && x3.found[0] !== "films" ? "is" : "are"} already here`;
       if (x3.internal) return `${free}It fills up fast: better for a few things`;
       return x3.total ? `${free}Nothing here yet` : "A folder you chose";
     };
