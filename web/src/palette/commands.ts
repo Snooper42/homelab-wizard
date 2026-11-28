@@ -54,7 +54,7 @@ function sendable(): { link: string; title: string } | null {
   const p = here();
   if (!p) return null;
   if (p.screen === 'app' && p.app) return { link: 'homelab://app/' + p.app, title: statusById[p.app]?.name || p.app };
-  if (p.screen === 'status' || p.screen === 'backups') return { link: 'homelab://' + p.screen, title: p.screen === 'status' ? 'Status' : 'Backups' };
+  if (p.screen === 'status' || p.screen === 'backups') return { link: 'homelab://' + p.screen, title: p.screen === 'status' ? 'Home' : 'Backups' };
   if (p.screen === 'finances') {
     const tab = p.tab && finTabs[p.tab] ? p.tab : 'overview';
     return { link: tab === 'overview' ? 'homelab://finances' : 'homelab://finances/' + tab, title: tab === 'overview' ? 'Finances' : `Finances › ${finTabs[tab]}` };

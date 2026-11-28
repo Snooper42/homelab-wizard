@@ -2849,7 +2849,7 @@ const smokes = [
     if (thin.length) throw new Error(`values a few letters wide: ${thin.join(', ')}`);
   } },
   // Usability task 7, item 15: with an app stopped, the line atop Settings shows whole, above the heading, and its
-  // Open Status is uncovered and clicks through, at full width and at 320px with big text.
+  // Open Home is uncovered and clicks through, at full width and at 320px with big text.
   ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: the line on top shows whole, ${w}px`, screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
@@ -2859,7 +2859,7 @@ const smokes = [
       const line = document.getElementById('oneLine'), r = line.getBoundingClientRect(), btn = document.getElementById('oneOpen').getBoundingClientRect();
       const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && line.contains(e); };
       const out = [];
-      if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Status is covered');
+      if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Home is covered');
       if (!at(r.left + r.width / 2, r.bottom - 3)) out.push('the line’s lower edge is covered');
       const head = document.querySelector('#settings h1').getBoundingClientRect();
       if (head.top < r.bottom - 1) out.push('the heading sits over the line');
@@ -3608,7 +3608,7 @@ const smokes = [
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { timeout: 5000 });
   } },
   // Health in one line: at the top of every screen but Status, the one thing that needs you, or All well.
-  { name: 'Health in one line: on Backups the one app that needs a look, and Open Status', screen: 'backups', run: async (page) => {
+  { name: 'Health in one line: on Backups the one app that needs a look, and Open Home', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#oneLine.trouble:has-text("Mealie: Stopped")', { timeout: 5000 });
     await page.click('#oneOpen');
     await page.waitForSelector('#status.active', { timeout: 3000 });

@@ -1759,7 +1759,7 @@
   function jobsProblem(problem, waitingFor) {
     if (/DUPLICATI_PASSWORD is empty/.test(problem)) return "Shown here once DUPLICATI_PASSWORD is in Settings.";
     if (waitingFor) return `Duplicati waits for ${driveName(waitingFor)}: the jobs show here once it is plugged in.`;
-    if (/connection refused|dial tcp|no such host|timeout|EOF/i.test(problem)) return "Duplicati is not answering: start it on Status, and the jobs show here.";
+    if (/connection refused|dial tcp|no such host|timeout|EOF/i.test(problem)) return "Duplicati is not answering: start it on Home, and the jobs show here.";
     return problem;
   }
   function Jobs({ jobs, place: place2, problem, waitingFor, create }) {
@@ -2194,7 +2194,7 @@
   function StatusNote({ text: text2, down }) {
     if (!down) return /* @__PURE__ */ u3(S, { children: text2 });
     return /* @__PURE__ */ u3(Card, { kind: "notice", children: [
-      /* @__PURE__ */ u3("strong", { children: /not running/.test(down) ? "The container runtime is not running" : "Status is not available" }),
+      /* @__PURE__ */ u3("strong", { children: /not running/.test(down) ? "The container runtime is not running" : "Home can’t read the apps right now" }),
       /* @__PURE__ */ u3("div", { class: "muted", children: down }),
       /* @__PURE__ */ u3("div", { class: "muted", children: "Every app is paused until it starts." })
     ] });
@@ -2631,7 +2631,7 @@
         wall ? /* @__PURE__ */ u3("p", { id: "pairSay", children: [
           "Scan this with the TV’s or the wall screen’s camera, or open the link below in its browser, then tap ",
           /* @__PURE__ */ u3("strong", { children: "Pair" }),
-          ". It shows Status only, large, without buttons, and stays on. It never makes changes or shows Finances."
+          ". It shows Home only, large, without buttons, and stays on. It never makes changes or shows Finances."
         ] }) : /* @__PURE__ */ u3("p", { id: "pairSay", children: [
           "Scan this with the phone’s camera, then tap ",
           /* @__PURE__ */ u3("strong", { children: "Pair" }),
@@ -2667,7 +2667,7 @@
         wall && /* @__PURE__ */ u3("p", { class: "muted", children: [
           "Once it’s paired, ",
           /* @__PURE__ */ u3("strong", { children: "Money card only" }),
-          " beside it puts the next payday, what’s left after it, and the next 3 bills on its Status (their amounts hidden while Finances hides them)."
+          " beside it puts the next payday, what’s left after it, and the next 3 bills on its Home screen (their amounts hidden while Finances hides them)."
         ] }),
         /* @__PURE__ */ u3("button", { class: "small", onClick: done, children: "Done" })
       ] })
@@ -9049,7 +9049,7 @@
     mountSideMenu($("statusSide"), menu2);
     mountSideDropdown($("statusChips"), onPhone() ? {
       ...menu2,
-      label: "Status parts",
+      label: "Home’s pages",
       here: statusHere.startsWith("add:") ? "" : statusHere,
       shown: statusHere === "find" ? { key: "find", label: "All apps", icon: sideIcons.apps } : void 0
     } : null);
@@ -10461,7 +10461,7 @@
       /* @__PURE__ */ u3(CardHead, { title: "What CrowdSec stopped today", children: head && /* @__PURE__ */ u3("span", { class: "muted", children: head }) }),
       reading3 && /* @__PURE__ */ u3(Empty, { children: "Asking CrowdSec…" }),
       !s3 && !reading3 && /* @__PURE__ */ u3(Empty, { children: "CrowdSec can't be read: it and the proxy need to be running." }),
-      s3 && !s3.enforced && /* @__PURE__ */ u3(Rows, { children: /* @__PURE__ */ u3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Status › Protection › Fix reconnects them.` }) }),
+      s3 && !s3.enforced && /* @__PURE__ */ u3(Rows, { children: /* @__PURE__ */ u3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Home › Protection › Fix reconnects them.` }) }),
       s3 && (today.length ? /* @__PURE__ */ u3(Rows, { children: [
         today.map((a3, i3) => /* @__PURE__ */ u3(
           Row,
@@ -10555,7 +10555,7 @@
             disabled: busy2 || "alerts" in switching2,
             on: alerts,
             set: (v3) => on2.setting("alerts", v3),
-            sub: alerts ? `On your phone and ${p3.machine}` : "Shown on Status, without an alert"
+            sub: alerts ? `On your phone and ${p3.machine}` : "Shown on Home, without an alert"
           }
         ),
         a3.reach && /* @__PURE__ */ u3(
@@ -21679,7 +21679,7 @@ ${pays}
         kind: k3,
         title: `Tdarr is shrinking ${things(k3, withTdarr)}`,
         warn: away2,
-        sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Status)" : "",
+        sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)" : "",
         go: { label: "Collect", run: () => act.run(k3, "collect"), quiet: true }
       });
     } else if (k3 === "books") {
@@ -22857,7 +22857,7 @@ ${pays}
     const p3 = here2();
     if (!p3) return null;
     if (p3.screen === "app" && p3.app) return { link: "homelab://app/" + p3.app, title: statusById[p3.app]?.name || p3.app };
-    if (p3.screen === "status" || p3.screen === "backups") return { link: "homelab://" + p3.screen, title: p3.screen === "status" ? "Status" : "Backups" };
+    if (p3.screen === "status" || p3.screen === "backups") return { link: "homelab://" + p3.screen, title: p3.screen === "status" ? "Home" : "Backups" };
     if (p3.screen === "finances") {
       const tab3 = p3.tab && finTabs[p3.tab] ? p3.tab : "overview";
       return { link: tab3 === "overview" ? "homelab://finances" : "homelab://finances/" + tab3, title: tab3 === "overview" ? "Finances" : `Finances › ${finTabs[tab3]}` };
