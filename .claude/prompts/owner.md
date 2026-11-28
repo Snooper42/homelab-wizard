@@ -168,6 +168,7 @@ Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest 
 - **A dump load fails on any psql error but two (Phase 2, H1):** "current user cannot be dropped" and "role … already exists", which every `pg_dumpall --clean` load prints. If a real load on the Mac prints another harmless one, the rollback stops with the app left stopped and today's data kept. Paste its output and it is added to the list.
 - **A rollback that only partly put the data back leaves the app stopped (Phase 2, H2),** rather than starting it on a mix of both days. Starting it again is a click once someone has looked.
 - **The nightly backup fails when the photos' drive is unplugged (Phase 2, H5),** but only for a job that has backed up before, so a homelab without photos is never flagged.
+- **Duplicati is pinned to the version `:latest` was on Nov 28 (SRE audit M7):** `v2.4.1.1_stable_2026-11-25-ls320`, the same digest, so no Mac moves back a version. From now on a newer Duplicati is yours to choose (`DUPLICATI_VERSION` in `.env`, then `./homelab update duplicati` and Backups › Test a restore); the nightly update leaves it be.
 - **The computer's own Settings keeps *Take the homelab off this machine*** behind its typed confirmation: "local host access and explicit confirmation". Only the phone's web page lost it.
 
 ## Parked with lane R (paused)

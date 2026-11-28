@@ -87,6 +87,11 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** a rollback or a database upgrade's way back no longer empties an app's volume before its copy has read whole, so a copy cut short leaves the data as it was; a dump or archive the nightly backup made survives a power cut right after; and on the Mac an empty `/Volumes/<drive>` folder left behind no longer passes for the plugged-in drive.
 - **Files:** `cmd/homelab/{move,db}.go` (`loadScript`, `loadVolume` for both), `cmd/homelab/{loadvolume_unix,db,verifylive}_test.go`, `internal/backup/{backup,backup_test}.go` (`syncClose`, `keep`), `internal/diskspace/{diskspace,diskspace_test}.go`, `docs/SRE-Audit-2026-11.md`, `CHANGELOG.md`.
 - **Proven:** `loadScript` in BusyBox (`alpine:3`) against real Docker: an archive cut short left the volume as it was. M8's device check runs on the macOS CI job's real disk image (`TestExternalDriveForReal`).
+### PR 10: Duplicati pinned (SRE audit M7)
+
+- **Owner notice:** `./homelab apps` and Automation list Duplicati under *By hand*: the nightly update no longer moves it to a new release whose API the backups haven't been proven with. `.env` gains `DUPLICATI_VERSION`.
+- **Files:** `compose/system.yaml`, `.env.example`, `cmd/homelab/rebuild.go` (`duplicatiPinned`), `cmd/homelab/duplicatipin_test.go` (new), `test/realdocker/live_test.go` (pulls the catalog's image), `docs/Automation.md` and `services/system/Duplicati.md` (regenerated), `docs/{Known Issues,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
+- **Proven:** the pinned tag is the digest `:latest` had on Nov 28 (`sha256:d22ddc91…`), so no install moves back. The live check passes on it against real Docker.
 
 ## Open risks
 

@@ -25,7 +25,7 @@ Every fix here is `MERGED` at most. None is `VERIFIED` until the owner runs it o
 | M4 | Medium | Restore | The nightly restore test samples Homelab AppData only | Open |
 | M5 | Medium | Secrets | `OLLAMA_HOST` can point off the machine while the CLI says "it stays here" | Open |
 | M6 | Medium | Security | The Beszel agent holds the raw Docker socket on the host network | Open (documented, N18) |
-| M7 | Medium | Backups | Duplicati is `:latest`, unpinned | Open (ISSUE-0016) |
+| M7 | Medium | Backups | Duplicati is `:latest`, unpinned | Fixed (Nov 28) |
 | M8 | Medium | Host | `diskspace.Mounted` is true on macOS for any folder that exists | Fixed (Nov 28) |
 
 ### C1: the phone's web page could wipe the homelab (Critical)
@@ -83,6 +83,7 @@ Every fix here is `MERGED` at most. None is `VERIFIED` until the owner runs it o
 **Fixed after the audit (Nov 28):**
 - **M1:** each dump and archive is written to the disk (`fsync`) before it is renamed into place, and its folder after (`internal/backup/backup.go`, `syncClose` and `keep`).
 - **M2:** putting a volume back reads the archive into a folder beside the contents first. Only once it has read whole do the old contents go and the new move in (`cmd/homelab/move.go`, `loadScript`, also used by `db upgrade`'s way back). Proven in `alpine:3` against real Docker: an archive cut short left the volume as it was.
+- **M7:** Duplicati's image is pinned to `v2.4.1.1_stable_2026-11-25-ls320` (`DUPLICATI_VERSION` in `.env`), the digest `:latest` had that day, so no install moves back a version. It is updated by hand, as Kopia and the socket proxy are, and `homelab rebuild` falls back to the same tag (`TestDuplicatiIsPinned`).
 - **M8:** on a Mac, a drive counts as mounted only when its folder is on another device from `/Volumes`, as on Linux. The macOS CI job's real disk image (`TestExternalDriveForReal`) checks it attached and detached.
 
 ## Area notes

@@ -41,7 +41,7 @@ Check the agent with `./homelab schedule status` (installed, last exit code). Ea
 Every container falls into one of three groups, generated from the compose files: rebuilt (a locally built image), by hand (an `x-homelab` `pin` saying why, or a database or cache), or nightly (every other app). Each service note's table says the same for its app.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
-### Nightly (70)
+### Nightly (69)
 
 The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE`): for each app with a newer image it dumps its databases, copies its data, then pulls the image and recreates the container. Vaultwarden, Pocket ID, and CrowdSec (`hold: 3`) take a new image only once it has been out 3 days, counted from when the homelab first saw it, or once they have waited 14 days; `./homelab update <app>` takes it at once.
 
@@ -56,7 +56,6 @@ The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE
 | [Uptime Kuma](<../services/security/Uptime Kuma.md>) | `louislam/uptime-kuma:2` |
 | [ntfy](<../services/security/ntfy.md>) | `binwiederhier/ntfy:latest` |
 | [Pocket ID](<../services/security/Pocket ID.md>) | `ghcr.io/pocket-id/pocket-id:v2` |
-| [Duplicati](<../services/system/Duplicati.md>) | `lscr.io/linuxserver/duplicati:latest` |
 | [Homarr](<../services/system/Homarr.md>) | `ghcr.io/homarr-labs/homarr:latest` |
 | [Homepage](<../services/system/Homepage.md>) | `ghcr.io/gethomepage/homepage:latest` |
 | [Dozzle](<../services/system/Dozzle.md>) | `amir20/dozzle:latest` |
@@ -126,12 +125,13 @@ Built from a Dockerfile in this repository; `./homelab update <app>` rebuilds it
 |---|---|---|
 | [Nginx Proxy Manager](<../services/network/Nginx Proxy Manager.md>) | `dockerfiles/npm-crowdsec` | Carries the CrowdSec bouncer; pulling the upstream image would silently drop it |
 
-### By hand (29)
+### By hand (30)
 
 Left out of the nightly update, each for the reason given. Update with a backup first: `./homelab backup --apply`, then `./homelab update <app>` (or the steps in its note).
 
 | App | Image | Why |
 |---|---|---|
+| [Duplicati](<../services/system/Duplicati.md>) | `lscr.io/linuxserver/duplicati:v2.4.1.1_stable_2026-11-25-ls320` | The homelab drives its API; set DUPLICATI_VERSION to a newer release after reading its notes, then ./homelab update duplicati and Backups › Test a restore |
 | [Kopia](<../services/system/Kopia.md>) | `kopia/kopia:0.23.1` | A backup engine reads and writes every copy you keep; set KOPIA_VERSION to a newer release after reading its notes, then ./homelab update kopia |
 | `docker-socket-proxy` | `ghcr.io/tecnativa/docker-socket-proxy:v0.5.0` | It holds the Docker socket; set SOCKET_PROXY_VERSION to a newer release after reading its notes, then ./homelab update docker-socket-proxy |
 | [Beszel agent](<../services/system/Beszel agent.md>) | `docker.io/henrygd/beszel-agent:0.21.1` | It holds the Docker socket; set BESZEL_AGENT_VERSION to a newer release after reading its notes (keep it near Beszel's own version), then ./homelab update beszel-agent |
