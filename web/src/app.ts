@@ -23,7 +23,8 @@ import { onTabChange, tabbed } from './tabs';
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
   if (name === 'choose') { show('status'); pickStatusPart('find'); return; }
-  const picked = name === 'app' || name === 'backups' ? 'status' : name;
+  // An app's page and Backups are part of Home (status); Setup is a page of Settings.
+  const picked = name === 'app' || name === 'backups' ? 'status' : name === 'setup' ? 'settings' : name;
   const was = document.querySelector('.screen.active')?.id;
   // Where the screen being left was (place.ts); not the one the page starts on, before any is shown.
   if (placed && was !== name) leavePlace(was);
@@ -48,7 +49,8 @@ function freshen(name) {
   if (name === 'status' && onPhone()) stepsData.fresh(10 * minute);
   // Status too: a stale copy says why from its app's state.
   if (name === 'backups') { backupsData.fresh(minute); jobsData.fresh(minute); gapsData.fresh(minute).catch(() => {}); statusData.fresh(minute); }
-  if (name === 'setup') { hostData.fresh(minute); stepsData.fresh(minute); healthData.fresh(minute); statusData.fresh(minute); }
+  // Settings' list beside it in the sidebar, with Setup lit: read for it too.
+  if (name === 'setup') { hostData.fresh(minute); stepsData.fresh(minute); healthData.fresh(minute); statusData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
   if (name === 'settings') { hostData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
   if (name === 'tidy') tidyData.fresh(minute);
   if (name === 'finances') { financesData.fresh(minute); ledgerData.fresh(minute); if (onPhone()) sharedData.fresh(5 * minute); }

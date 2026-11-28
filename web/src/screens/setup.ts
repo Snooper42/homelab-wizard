@@ -11,7 +11,7 @@ import { store } from '../store';
 import { type FootProps, mountFoot } from '../parts/Foot';
 import { mountReportActions } from '../parts/Notes';
 import { cliFlow, pickStatusPart, statusData } from './status';
-import { drawSettings, form, showSettings } from './settings';
+import { drawSettings, form, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
 import { endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
@@ -266,12 +266,11 @@ function renderSetup(steps: setup.Step[]) {
 export function setupNav() {
   const btn = $1('nav button[data-screen="setup"]');
   if (!btn) return;
+  // A page of Settings now (settingsNavChanged): never a button in the sidebar's strip.
+  btn.hidden = true;
   const p = lastSteps.length ? progress(lastSteps) : null;
-  const i = hostData.value?.i;
-  const needed = !p || p.left > 0 || p.wait > 0 || !i?.rootOK || !i?.runtimeOK
-    || !$('setupClear').hidden || runningAll || !!runningStep || $('setup').classList.contains('active');
-  btn.hidden = !needed;
   drawSetupSide(p?.left);
+  settingsNavChanged();
 }
 
 // Setup's menu in the sidebar (parts/SideMenu): its steps, with how many are left, and this machine.
@@ -313,6 +312,8 @@ const checklistActions: ChecklistActions = {
 // The Setup tab shows how many first-time steps are left.
 function setupBadge(left) {
   $('setupCount').textContent = left ? String(left) : '';
+  // Setup lives in Settings: Settings in the sidebar says how many steps are left.
+  $('settingsCount').textContent = left ? String(left) : '';
 }
 
 // The steps as last read (store.ts); a step that runs answers with them all.
