@@ -177,8 +177,24 @@ func (h *homelab) agent(ctx context.Context, args []string) error {
 	// stats takes a second or two. A runtime that doesn't answer is said once, not every 5 minutes.
 	var sampling, sampleFailed atomic.Bool
 	var lastSample time.Time
+	// AdGuard Home's DNS every minute, beside the timetable too: when it
+	// stops answering, the watchdog runs at once rather than in up to 15
+	// minutes, and restarts it on its second run (dnscheck.go).
+	var probing, dnsEarly atomic.Bool
+	var dns dnsWatch
 	for {
 		now := time.Now()
+		if probing.CompareAndSwap(false, true) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				defer probing.Store(false)
+				st, _ := checkDNS(ctx, h.envMap(), dns.answered)
+				if dns.step(st) && ctx.Err() == nil {
+					dnsEarly.Store(true)
+				}
+			}()
+		}
 		if tidying.CompareAndSwap(false, true) {
 			wg.Add(1)
 			go func() {
@@ -200,9 +216,13 @@ func (h *homelab) agent(ctx context.Context, args []string) error {
 				}
 			}(now)
 		}
-		if due, woke := watchDue(now, lastWatch, lastTick); due {
-			if woke {
+		early := dnsEarly.Swap(false)
+		if due, woke := watchDue(now, lastWatch, lastTick); due || early {
+			switch {
+			case woke:
 				h.ui.Info("agent: awake again: checking every app now")
+			case early && !due:
+				h.ui.Warn("agent: AdGuard Home is not answering DNS: checking every app now")
 			}
 			lastWatch = now
 			_ = run("watchdog", "watchdog", "--quiet")

@@ -60,6 +60,7 @@ Paste all three back. Each promotes an item in `docs/Known Issues.md` from `READ
 | Step 1 (the app updated and reopened); `./homelab update ntfy` then `./homelab rollback ntfy --apply` | ISSUE-0017 (updates and rollback) |
 | Step 2: every *Connected app* row PASS | ISSUE-0015 (app wiring) |
 | Step 2: the *Disk space* rows match `df -h ~ /Volumes/Media` | ISSUE-0018 (disk readings and runway) |
+| `./homelab watchdog \| grep adguard-home` prints `✓ adguard-home`; the quiet-time test in ISSUE-0026 restarts it within about 5 minutes | ISSUE-0026 (AdGuard Home's DNS watched) |
 
 ### What the reset fixed (Critical and High)
 

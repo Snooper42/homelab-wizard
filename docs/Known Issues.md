@@ -35,6 +35,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0023 | Nextcloud's default port is the phone companion's | Low | Resolved |
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
+| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 
 ---
 
@@ -303,7 +304,15 @@ Found by the nightly run against real Docker (October 2026). `homelab rollback` 
 
 **Fixed (October 2026):** the install plan never hands a container the fixed port of an app that runs on the machine itself (the phone companion's 8099, Jellyfin's 8096), whether or not that app runs now; a `.env` that still says 8099 gets Nextcloud moved to a free port, and says why. A new `.env` starts Nextcloud on 8089. Jellyfin in a container still takes 8096, the port it stands in for.
 
-### ISSUE-0024: The homelab's own records in `data/` were not in the off-site backup
+### ISSUE-0026: AdGuard Home's DNS could stop while its page answered, unnoticed
+
+On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) for about 35 minutes. Its web page kept answering, which is all the watchdog checked, so nothing alerted or restarted it, and every device that used it lost the internet.
+
+**Fixed (`MERGED`, not `VERIFIED`):** AdGuard Home's watchdog check is now its DNS: a fresh name under `example.com` that no cache holds (`internal/dnsprobe`). When AdGuard Home doesn't answer and public DNS (1.1.1.1, 9.9.9.9) does, the check fails and the watchdog restarts it on its second failing run; the agent asks every minute and runs the watchdog early, so the restart comes about 4 minutes in. With public DNS down too, it says *this machine's internet looks down* and doesn't restart. `AUTO_HEAL=false` turns the restart off.
+
+**Verify:** `./homelab watchdog | grep adguard-home` prints `✓ adguard-home`. Then, at a quiet time (the house's DNS is down for about 5 minutes): in AdGuard Home, Settings › DNS settings, set the only upstream to `https://192.0.2.1/dns-query` (an address that never answers), Apply, and wait. Within about 5 minutes `./homelab history` (or the alert) says AdGuard Home was restarted for *not answering DNS*. Put your upstreams back and Apply.
+
+## ISSUE-0024: The homelab's own records in `data/` were not in the off-site backup
 
 Duplicati's jobs read `data/appdata`, not the files beside it in `data/`: the household (`people.json` and the welcome pages), the paired phones (`phones.json`), the apps' single sign-on settings (`data/sso`), the update history, Setup's ticked steps, and the savings history. A rebuild from the backups lost them.
 

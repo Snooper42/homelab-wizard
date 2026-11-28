@@ -1187,6 +1187,14 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 				missing = append(missing, s.ID)
 			}
 		}
+		// AdGuard Home's page can answer while its DNS does not
+		// (dnscheck.go): the DNS is what the house needs.
+		if s.ID == adguardID && s.State == "running" && r.OK() {
+			var restart bool
+			if r, restart = adguardDNSResult(ctx, env, r); restart {
+				unwell = append(unwell, s.ID)
+			}
+		}
 		out = append(out, r)
 	}
 	// Status leaves out an optional app without a container (not
