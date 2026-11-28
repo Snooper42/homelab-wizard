@@ -58,6 +58,9 @@ type liveRun struct {
 	containers []string
 	volumes    []string
 	results    []liveResult
+	// cloud is the folder --cloud made in BACKUP_DESTINATION
+	// (homelab-verify-<random>), removed at the end; "" without --cloud.
+	cloud string
 }
 
 func (r *liveRun) add(check, state, detail string) {
@@ -86,6 +89,7 @@ const verifyPostgresImage = "postgres:18-alpine"
 func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 	fs := newFlags("verify-live")
 	keep := fs.Bool("keep", false, "")
+	cloud := fs.Bool("cloud", false, "")
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
@@ -106,6 +110,9 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		r.cleanup()
 		if !*keep {
 			_ = os.RemoveAll(ws)
+			r.removeCloud()
+		} else if r.cloud != "" {
+			u.Info("kept %s in the backup folder: remove it once looked at", r.cloud)
 		}
 	}()
 
@@ -129,6 +136,13 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		{"A database put back after a schema change", r.postgresSchemaRollback, "the dump from before an update's migration put back over it, an app's session open: the database exactly as before"},
 		{"Immich's database dumped and restored", r.immichRoundTrip, "Immich's own database image: its dump loaded cleanly, vectors included"},
 		{"Duplicati: a blind restore", r.duplicatiRoundTrip, "a backup made with Duplicati came back from its files alone, every file the same"},
+	}
+	if *cloud {
+		steps = append(steps, struct {
+			name string
+			run  func(context.Context) error
+			ok   string
+		}{"Duplicati: a blind restore from the backup folder", r.duplicatiCloudRoundTrip, "a backup written into BACKUP_DESTINATION (Proton Drive) came back from its files alone, every file the same; its folder is removed"})
 	}
 	for _, s := range steps {
 		if !engineUp {
@@ -447,11 +461,52 @@ func (r *liveRun) immichRoundTrip(ctx context.Context) error {
 }
 
 func (r *liveRun) duplicatiRoundTrip(ctx context.Context) error {
+	return r.duplicatiRound(ctx, filepath.Join(r.ws, "dup-backup"), "dup")
+}
+
+// duplicatiCloudRoundTrip (--cloud) is the blind restore with its backup
+// written into BACKUP_DESTINATION, the household's Proton Drive folder, as
+// the nightly jobs are: Docker sharing that folder, the cloud drive keeping
+// what Duplicati wrote, and its placeholders fetched back. It writes only
+// into a new folder of its own there, homelab-verify-<random>, removed at
+// the end; the household's backups beside it are not read or changed.
+func (r *liveRun) duplicatiCloudRoundTrip(ctx context.Context) error {
+	env := r.h.envMap()
+	if env["BACKUP_DESTINATION"] == "" || env["BACKUP_DESTINATION"] == "./backups" {
+		return errors.New("BACKUP_DESTINATION is not the Proton Drive folder: Setup › Backups leave this machine, then run this again")
+	}
+	dest := r.h.hostPath(env["BACKUP_DESTINATION"])
+	if st, err := os.Stat(dest); err != nil || !st.IsDir() {
+		return fmt.Errorf("BACKUP_DESTINATION %s does not exist (is Proton Drive running?)", dest)
+	}
+	if _, err := r.client.ImageID(ctx, r.h.duplicatiImage()); err != nil {
+		return skipLive("Duplicati's image is not on this machine (install Duplicati first)")
+	}
+	dir, err := os.MkdirTemp(dest, r.tag+"-")
+	if err != nil {
+		return fmt.Errorf("making a folder in BACKUP_DESTINATION: %w", err)
+	}
+	r.cloud = dir
+	return r.duplicatiRound(ctx, dir, "cloud")
+}
+
+// removeCloud removes the folder --cloud made, and nothing else: it must be
+// this run's own homelab-verify-<random>-… folder.
+func (r *liveRun) removeCloud() {
+	if r.cloud != "" && strings.HasPrefix(filepath.Base(r.cloud), r.tag+"-") {
+		_ = os.RemoveAll(r.cloud)
+	}
+}
+
+// duplicatiRound backs up a few files into dest with Duplicati's own
+// command line, then restores them from dest's files alone. name keeps
+// each round's folders in the workspace apart.
+func (r *liveRun) duplicatiRound(ctx context.Context, dest, name string) error {
 	image := r.h.duplicatiImage()
 	if _, err := r.client.ImageID(ctx, image); err != nil {
 		return skipLive("Duplicati's image is not on this machine (install Duplicati first)")
 	}
-	src, dest, into := filepath.Join(r.ws, "dup-source"), filepath.Join(r.ws, "dup-backup"), filepath.Join(r.ws, "dup-restore")
+	src, into := filepath.Join(r.ws, name+"-source"), filepath.Join(r.ws, name+"-restore")
 	for _, d := range []string{filepath.Join(src, "documents"), dest} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err

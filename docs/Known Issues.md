@@ -99,7 +99,7 @@ Proton Drive on macOS stores its folder under `~/Library/CloudStorage` (a File P
 3. In Finder, right-click the backup folder › **Remove Download**, then `./homelab restore-test --auto`. It should say *downloaded N file(s) of …* and then pass.
 4. Paste both outputs back.
 
-Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a temporary folder.
+Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a temporary folder. With `--cloud` (`homelab doctor --live --cloud`) it also writes a small Duplicati backup into the Proton Drive folder itself, in a `homelab-verify-…` folder of its own, fetches its placeholders back, restores it from its files alone, and removes that folder (READY FOR MAC VERIFICATION).
 
 ## ISSUE-0004: Domain automation not yet run against the live services
 

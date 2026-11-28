@@ -99,6 +99,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Scope freeze:** `internal/explain` is frozen; the owner approved this one fix on Nov 28 (*Yes to everything*, M5).
 - **Files:** `internal/explain/{here,here_test}.go` (new), `internal/explain/explain.go`, `cmd/homelab/notes.go`, `docs/{Environment,Security,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
 
+### PR 12: the live check's `--cloud` round
+
+- **Owner notice:** `./homelab doctor --live --cloud` adds *Duplicati: a blind restore from the backup folder*: a backup written into the real Proton Drive folder, restored from its files alone, and its folder removed, so ISSUE-0003 is checked through the cloud drive itself.
+- **Files:** `cmd/homelab/{verifylive,verifylive_test}.go` (`duplicatiRound`, `duplicatiCloudRoundTrip`, `removeCloud`; `TestVerifyLiveCloud`), `scripts/verify-mac-live.sh`, `docs/{Commands,Known Issues}.md`, `.claude/prompts/owner.md`, `CHANGELOG.md`.
+- **Proven against real Docker (Linux):** 9 passed, 0 failed, with a stand-in cloud folder left holding only the household's own file.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

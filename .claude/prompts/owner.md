@@ -19,7 +19,9 @@ The reliability reset (Nov 27, 2026) fixed what's below against fakes. Nothing i
 
 ### 2. The live check (5 to 8 minutes; the first run downloads PostgreSQL 18, about 100 MB)
 
-    ./homelab doctor --live             # or: scripts/verify-mac-live.sh (a git checkout)
+    ./homelab doctor --live --cloud     # or: scripts/verify-mac-live.sh --cloud (a git checkout)
+
+`--cloud` adds one row: a small Duplicati backup written into your Proton Drive folder (`BACKUP_DESTINATION`), in a folder of its own named `homelab-verify-…`, restored from its files alone, then removed. Your own backups beside it are not read or changed. Leave `--cloud` off to keep everything in the throwaway workspace.
 
 **What a working Mac prints** (your sizes, versions and paths will differ):
 
@@ -34,11 +36,12 @@ The reliability reset (Nov 27, 2026) fixed what's below against fakes. Nothing i
       PASS    A database put back after a schema change   the dump from before an update's migration put back over it, …
       PASS    Immich's database dumped and restored       Immich's own database image: its dump loaded cleanly, vectors included
       PASS    Duplicati: a blind restore         a backup made with Duplicati came back from its files alone, every file the same
+      PASS    Duplicati: a blind restore from the backup folder   a backup written into BACKUP_DESTINATION (Proton Drive) came back …
       PASS    The scheduled agent (launchd)      the plist parses, only you can change it, it runs, and its PATH finds /Users/you/.orbstack/bin/docker
       PASS    Connected app: Sonarr              its key is readable and it answers at http://localhost:8989
       PASS    Disk space: homelab folder, …      412 GB free of 994 GB (41%); not filling (or too few days kept yet to tell)
 
-      11 passed, 0 failed, 0 skipped. …
+      12 passed, 0 failed, 0 skipped. …
 
 A `SKIP` is fine when it says why (no Duplicati installed, no connected apps running, Immich not installed). **Paste the whole table back**, FAILs included: each FAIL says what it found and what to do.
 
@@ -52,7 +55,7 @@ Paste all three back. Each promotes an item in `docs/Known Issues.md` from `READ
 
 | Your output | Promotes |
 |---|---|
-| Step 2: the backup, database and Duplicati rows PASS; step 3: backup and restore test | ISSUE-0003, ISSUE-0016 (backups and blind restore) |
+| Step 2: the backup, database and Duplicati rows PASS, *from the backup folder* included; step 3: backup and restore test | ISSUE-0003, ISSUE-0016 (backups and blind restore, through Proton Drive) |
 | Step 2: the launchd row PASS; step 3: *After a restart* | ISSUE-0005, ISSUE-0007 (scheduled jobs, start after a restart) |
 | Step 1 (the app updated and reopened); `./homelab update ntfy` then `./homelab rollback ntfy --apply` | ISSUE-0017 (updates and rollback) |
 | Step 2: every *Connected app* row PASS | ISSUE-0015 (app wiring) |
