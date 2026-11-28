@@ -540,7 +540,7 @@ function More({ p }: { p: AppPageProps }) {
 export function AppPage(p: AppPageProps) {
   return (
     <div class="apppage">
-      <Crumbs trail={p.on.from ? [{ label: 'Status', go: p.on.overview || p.on.back }, p.on.from] : [{ label: 'Status', go: p.on.back }]} here={p.a.name} />
+      <Crumbs trail={p.on.from ? [{ label: 'Home', go: p.on.overview || p.on.back }, p.on.from] : [{ label: 'Home', go: p.on.back }]} here={p.a.name} />
       <Header p={p} />
       <Facts p={p} />
       <div class="pagecols">

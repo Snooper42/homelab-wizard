@@ -1224,6 +1224,125 @@
   }
   var mountSetupOnStatus = (el3, props) => R(props.steps?.length ? /* @__PURE__ */ u3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
 
+  // web/src/parts/place.ts
+  function putAt(el3, left, top) {
+    el3.style.left = "0px";
+    el3.style.top = "0px";
+    const o3 = el3.getBoundingClientRect();
+    el3.style.left = "100px";
+    el3.style.top = "100px";
+    const p3 = el3.getBoundingClientRect();
+    const kx = (p3.left - o3.left) / 100 || 1, ky = (p3.top - o3.top) / 100 || 1;
+    el3.style.left = `${(left - o3.left) / kx}px`;
+    el3.style.top = `${(top - o3.top) / ky}px`;
+  }
+  function putInside(el3, x3, y3, up) {
+    const pad = 8;
+    const r3 = el3.getBoundingClientRect();
+    const left = Math.max(pad, Math.min(x3, innerWidth - r3.width - pad));
+    let top = y3;
+    if (y3 + r3.height > innerHeight - pad) top = Math.max(pad, (up ?? y3) - r3.height);
+    putAt(el3, left, top);
+  }
+  function scale(el3) {
+    const w3 = el3.offsetWidth;
+    return w3 ? el3.getBoundingClientRect().width / w3 : 1;
+  }
+  function fitMenu(m3, button) {
+    const s3 = m3.style;
+    s3.left = s3.right = s3.top = s3.bottom = s3.maxHeight = s3.overflowY = "";
+    const area = (m3.closest("main") || document.body).getBoundingClientRect();
+    const lo = Math.max(area.left, 0) + 4, hi = Math.min(area.right, innerWidth) - 4;
+    let r3 = m3.getBoundingClientRect();
+    if (r3.left < lo) {
+      s3.left = "0";
+      s3.right = "auto";
+      r3 = m3.getBoundingClientRect();
+    }
+    if (r3.right > hi) {
+      s3.right = "0";
+      s3.left = "auto";
+      r3 = m3.getBoundingClientRect();
+    }
+    if (r3.left < lo) {
+      s3.left = "0";
+      s3.right = "auto";
+    }
+    const b2 = (button || m3.parentElement).getBoundingClientRect();
+    const below = innerHeight - b2.bottom - 12, above = b2.top - 12;
+    if (r3.height <= below) return;
+    const k3 = scale(m3);
+    if (r3.height <= above || above > below) {
+      s3.top = "auto";
+      s3.bottom = "calc(100% + 6px)";
+      if (r3.height > above) {
+        s3.maxHeight = `${above / k3}px`;
+        s3.overflowY = "auto";
+      }
+    } else {
+      s3.maxHeight = `${below / k3}px`;
+      s3.overflowY = "auto";
+    }
+  }
+
+  // web/src/parts/Hover.tsx
+  var made = 0;
+  function useHoverCard(tip, { wide: wide2, side = "below", lazy } = {}) {
+    const [open5, setOpen] = d2(false);
+    const [id2] = d2(() => `hover-${++made}`);
+    const at2 = A2(null);
+    const box = A2(null);
+    const timer = A2(0);
+    const show4 = (soon2) => {
+      clearTimeout(timer.current);
+      if (soon2) setOpen(true);
+      else timer.current = window.setTimeout(() => setOpen(true), 250);
+    };
+    const hide = () => {
+      clearTimeout(timer.current);
+      setOpen(false);
+    };
+    _2(() => {
+      const t3 = at2.current, c4 = box.current;
+      if (!open5 || !t3 || !c4) return;
+      const r3 = t3.getBoundingClientRect(), cr = c4.getBoundingClientRect(), w3 = cr.width, h3 = cr.height, pad = 8;
+      let left, top;
+      if (side === "right") {
+        left = Math.min(r3.right + 8, innerWidth - w3 - pad);
+        top = Math.max(pad, Math.min(r3.top - 4, innerHeight - h3 - pad));
+      } else {
+        left = Math.max(pad, Math.min(r3.left, innerWidth - w3 - pad));
+        const below = r3.bottom + 6;
+        top = below + h3 > innerHeight - pad && r3.top - h3 - 6 > pad ? r3.top - h3 - 6 : below;
+        top = Math.max(pad, Math.min(top, innerHeight - h3 - pad));
+      }
+      putAt(c4, left, top);
+    }, [open5]);
+    const on2 = {
+      ref: at2,
+      "aria-describedby": id2,
+      onMouseEnter: () => show4(false),
+      onMouseLeave: hide,
+      onFocus: () => show4(true),
+      onBlur: hide,
+      onKeyDown: (e3) => {
+        if (e3.key === "Escape" && open5) {
+          e3.stopPropagation();
+          hide();
+        }
+      }
+    };
+    const card = /* @__PURE__ */ u3("span", { id: id2, role: "tooltip", class: "hovercard" + (wide2 ? " wide" : ""), ref: box, hidden: !open5, children: (!lazy || open5) && tip });
+    return { on: on2, card, show: show4, open: open5 };
+  }
+  function Hover({ label, cls = "", tip, wide: wide2, lazy }) {
+    const { on: on2, card, show: show4 } = useHoverCard(tip, { wide: wide2, lazy });
+    return /* @__PURE__ */ u3("span", { class: "hovers " + cls, tabIndex: 0, ...on2, onClick: () => show4(true), children: [
+      label,
+      card
+    ] });
+  }
+
   // web/src/status/stopFor.ts
   var iso = (d3) => d3.toISOString().replace(/\.\d{3}Z$/, "Z");
   var at = (now2, days, hour) => new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + days, hour);
@@ -1387,125 +1506,6 @@
         }
       ) })
     );
-  }
-
-  // web/src/parts/place.ts
-  function putAt(el3, left, top) {
-    el3.style.left = "0px";
-    el3.style.top = "0px";
-    const o3 = el3.getBoundingClientRect();
-    el3.style.left = "100px";
-    el3.style.top = "100px";
-    const p3 = el3.getBoundingClientRect();
-    const kx = (p3.left - o3.left) / 100 || 1, ky = (p3.top - o3.top) / 100 || 1;
-    el3.style.left = `${(left - o3.left) / kx}px`;
-    el3.style.top = `${(top - o3.top) / ky}px`;
-  }
-  function putInside(el3, x3, y3, up) {
-    const pad = 8;
-    const r3 = el3.getBoundingClientRect();
-    const left = Math.max(pad, Math.min(x3, innerWidth - r3.width - pad));
-    let top = y3;
-    if (y3 + r3.height > innerHeight - pad) top = Math.max(pad, (up ?? y3) - r3.height);
-    putAt(el3, left, top);
-  }
-  function scale(el3) {
-    const w3 = el3.offsetWidth;
-    return w3 ? el3.getBoundingClientRect().width / w3 : 1;
-  }
-  function fitMenu(m3, button) {
-    const s3 = m3.style;
-    s3.left = s3.right = s3.top = s3.bottom = s3.maxHeight = s3.overflowY = "";
-    const area = (m3.closest("main") || document.body).getBoundingClientRect();
-    const lo = Math.max(area.left, 0) + 4, hi = Math.min(area.right, innerWidth) - 4;
-    let r3 = m3.getBoundingClientRect();
-    if (r3.left < lo) {
-      s3.left = "0";
-      s3.right = "auto";
-      r3 = m3.getBoundingClientRect();
-    }
-    if (r3.right > hi) {
-      s3.right = "0";
-      s3.left = "auto";
-      r3 = m3.getBoundingClientRect();
-    }
-    if (r3.left < lo) {
-      s3.left = "0";
-      s3.right = "auto";
-    }
-    const b2 = (button || m3.parentElement).getBoundingClientRect();
-    const below = innerHeight - b2.bottom - 12, above = b2.top - 12;
-    if (r3.height <= below) return;
-    const k3 = scale(m3);
-    if (r3.height <= above || above > below) {
-      s3.top = "auto";
-      s3.bottom = "calc(100% + 6px)";
-      if (r3.height > above) {
-        s3.maxHeight = `${above / k3}px`;
-        s3.overflowY = "auto";
-      }
-    } else {
-      s3.maxHeight = `${below / k3}px`;
-      s3.overflowY = "auto";
-    }
-  }
-
-  // web/src/parts/Hover.tsx
-  var made = 0;
-  function useHoverCard(tip, { wide: wide2, side = "below", lazy } = {}) {
-    const [open5, setOpen] = d2(false);
-    const [id2] = d2(() => `hover-${++made}`);
-    const at2 = A2(null);
-    const box = A2(null);
-    const timer = A2(0);
-    const show4 = (soon2) => {
-      clearTimeout(timer.current);
-      if (soon2) setOpen(true);
-      else timer.current = window.setTimeout(() => setOpen(true), 250);
-    };
-    const hide = () => {
-      clearTimeout(timer.current);
-      setOpen(false);
-    };
-    _2(() => {
-      const t3 = at2.current, c4 = box.current;
-      if (!open5 || !t3 || !c4) return;
-      const r3 = t3.getBoundingClientRect(), cr = c4.getBoundingClientRect(), w3 = cr.width, h3 = cr.height, pad = 8;
-      let left, top;
-      if (side === "right") {
-        left = Math.min(r3.right + 8, innerWidth - w3 - pad);
-        top = Math.max(pad, Math.min(r3.top - 4, innerHeight - h3 - pad));
-      } else {
-        left = Math.max(pad, Math.min(r3.left, innerWidth - w3 - pad));
-        const below = r3.bottom + 6;
-        top = below + h3 > innerHeight - pad && r3.top - h3 - 6 > pad ? r3.top - h3 - 6 : below;
-        top = Math.max(pad, Math.min(top, innerHeight - h3 - pad));
-      }
-      putAt(c4, left, top);
-    }, [open5]);
-    const on2 = {
-      ref: at2,
-      "aria-describedby": id2,
-      onMouseEnter: () => show4(false),
-      onMouseLeave: hide,
-      onFocus: () => show4(true),
-      onBlur: hide,
-      onKeyDown: (e3) => {
-        if (e3.key === "Escape" && open5) {
-          e3.stopPropagation();
-          hide();
-        }
-      }
-    };
-    const card = /* @__PURE__ */ u3("span", { id: id2, role: "tooltip", class: "hovercard" + (wide2 ? " wide" : ""), ref: box, hidden: !open5, children: (!lazy || open5) && tip });
-    return { on: on2, card, show: show4, open: open5 };
-  }
-  function Hover({ label, cls = "", tip, wide: wide2, lazy }) {
-    const { on: on2, card, show: show4 } = useHoverCard(tip, { wide: wide2, lazy });
-    return /* @__PURE__ */ u3("span", { class: "hovers " + cls, tabIndex: 0, ...on2, onClick: () => show4(true), children: [
-      label,
-      card
-    ] });
   }
 
   // web/src/backups/Backups.tsx
@@ -1849,6 +1849,11 @@
   }
 
   // web/src/status/Tiles.tsx
+  function Square({ tone, words: words5 }) {
+    const { on: on2, card } = useHoverCard(words5 || "");
+    if (!words5) return /* @__PURE__ */ u3("i", { class: tone });
+    return /* @__PURE__ */ u3("i", { class: tone, ...on2, children: card });
+  }
   function Tile({ label, value, sub, tone, id: id2, title }) {
     return /* @__PURE__ */ u3(Card, { kind: "tile" + (tone ? " " + tone : ""), id: id2, title, children: [
       /* @__PURE__ */ u3("div", { class: "label", children: label }),
@@ -1933,7 +1938,7 @@
             "Start all"
           ] }),
           seeAll && /* @__PURE__ */ u3("button", { type: "button", class: "btn small", onClick: seeAll, children: "See them" })
-        ] }) : week2 ? /* @__PURE__ */ u3("span", { class: "ovdays" + (week2.days.length > 7 ? " fourteen" : ""), role: "img", "aria-label": `${span === "this week" ? "This week" : "The last two weeks"}: ${outages2 ? `${outages2} days with an outage` : "no outage"}`, children: week2.days.map((d3, i3) => /* @__PURE__ */ u3("i", { class: d3, title: week2.titles?.[i3] }, i3)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
+        ] }) : week2 ? /* @__PURE__ */ u3("span", { class: "ovdays" + (week2.days.length > 7 ? " fourteen" : ""), role: "img", "aria-label": `${span === "this week" ? "This week" : "The last two weeks"}: ${outages2 ? `${outages2} days with an outage` : "no outage"}`, children: week2.days.map((d3, i3) => /* @__PURE__ */ u3(Square, { tone: d3, words: week2.titles?.[i3] }, i3)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
       ] }),
       /* @__PURE__ */ u3(Card, { kind: "tile ovcard", id: "statusBackups", children: [
         /* @__PURE__ */ u3("div", { class: "anthead", children: /* @__PURE__ */ u3("h2", { children: openBackups ? /* @__PURE__ */ u3("button", { type: "button", class: "linkbtn ovtitle", onClick: openBackups, children: "Backups" }) : "Backups" }) }),
@@ -1949,7 +1954,7 @@
           backups.skipped.join(", "),
           " skipped"
         ] }) : null }),
-        /* @__PURE__ */ u3("div", { class: "antfoot", children: nights?.length ? /* @__PURE__ */ u3("span", { class: "ovdays", role: "img", "aria-label": `The last ${Math.min(14, nights.length)} nights`, children: nights.slice(-14).map((n3) => /* @__PURE__ */ u3("i", { class: nightTone(n3), title: nightWords(n3, (id2) => id2) }, n3.date)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
+        /* @__PURE__ */ u3("div", { class: "antfoot", children: nights?.length ? /* @__PURE__ */ u3("span", { class: "ovdays", role: "img", "aria-label": `The last ${Math.min(14, nights.length)} nights`, children: nights.slice(-14).map((n3) => /* @__PURE__ */ u3(Square, { tone: nightTone(n3), words: nightWords(n3, (id2) => id2) }, n3.date)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
       ] }),
       mac ? /* @__PURE__ */ u3(MacCard, { mac, facts: machine, appsMemory, updates: u4, onPause }) : machine?.total ? /* @__PURE__ */ u3(MachineCard, { m: machine, appsMemory, updates: u4, onPause }) : /* @__PURE__ */ u3(Card, { kind: "tile ovcard", id: "statusMachine", children: [
         /* @__PURE__ */ u3("div", { class: "anthead", children: /* @__PURE__ */ u3("h2", { children: "Updates" }) }),
@@ -8027,6 +8032,7 @@
     }
     const parts3 = [...byCat.entries()].sort((x3, y3) => y3[1] - x3[1]).map(([id2, n3], i3) => ({ id: id2, label: cats.find((c4) => c4.id === id2)?.label || "Your own", n: n3, tone: `var(--cat-${i3 % 8 + 1})` }));
     return /* @__PURE__ */ u3("div", { class: "subpage", children: [
+      p3.trail && /* @__PURE__ */ u3(Crumbs, { trail: p3.trail, here: "Subscriptions" }),
       /* @__PURE__ */ u3("div", { class: "row header", children: /* @__PURE__ */ u3("div", { children: [
         /* @__PURE__ */ u3("h1", { children: "Subscriptions" }),
         /* @__PURE__ */ u3("p", { class: "lead", children: p3.offers ? `${dollars(year)} a year · ${money3(month3)} a month` : "Reading the prices…" })
@@ -8292,7 +8298,7 @@
       ] })
     ] });
   }
-  function Analytics({ stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
+  function Analytics({ trail, stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
     const [all, setAll] = d2(false);
     const byId = Object.fromEntries(apps2.map((a3) => [a3.id, a3]));
     const nameOf = (id2) => byId[id2]?.name || catalog2?.apps.find((a3) => a3.id === id2)?.name || id2;
@@ -8325,6 +8331,7 @@
     const folders = (storage?.apps || []).reduce((s3, f4) => s3 + f4.bytes, 0);
     const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
     return /* @__PURE__ */ u3("div", { class: "antpage", children: [
+      trail && /* @__PURE__ */ u3(Crumbs, { trail, here: "Analytics" }),
       /* @__PURE__ */ u3("div", { class: "row header", children: /* @__PURE__ */ u3("div", { children: /* @__PURE__ */ u3("h1", { children: "Analytics" }) }) }),
       /* @__PURE__ */ u3("div", { class: "anttiles", children: [
         /* @__PURE__ */ u3(Card, { kind: "anttile", id: "antCpu", children: [
@@ -8846,7 +8853,7 @@
     }
     btn.disabled = false;
   };
-  R(k(Crumbs, { trail: [{ label: "Status", go: () => pickStatusPart("overview") }], here: "Backups" }), $("backupsCrumbs"));
+  R(k(Crumbs, { trail: [{ label: "Home", go: () => pickStatusPart("overview") }], here: "Backups" }), $("backupsCrumbs"));
 
   // web/src/screens/status.ts
   var offers = null;
@@ -9028,7 +9035,7 @@
   function drawStatusSide() {
     const onBackups = $("backups").classList.contains("active");
     const menu2 = {
-      label: "Status",
+      label: "Home",
       here: onBackups ? "backups" : statusHere,
       pick: pickStatusPart,
       items: [
@@ -9048,6 +9055,7 @@
     } : null);
   }
   var storeFrom = "overview";
+  var home = [{ label: "Home", go: () => pickStatusPart("overview") }];
   function drawStatusPart() {
     const section = $("status");
     if (statusHere.startsWith("add:")) {
@@ -9055,7 +9063,7 @@
       mountAnalytics($("statusPart"), null);
       mountCategoryPage($("statusPart"), null);
       const fromLabel = storeFrom === "find" ? "All apps" : statusParts.find((p3) => p3.id === storeFrom)?.label;
-      const trail = [{ label: "Status", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
+      const trail = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
       showStore(statusHere.slice(4), trail);
       return;
     }
@@ -9065,6 +9073,7 @@
       mountCategoryPage($("statusPart"), null);
       const disk2 = onPhone() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
       mountAnalytics($("statusPart"), {
+        trail: home,
         stats: lastStats,
         history: usageHistory,
         totals,
@@ -9098,6 +9107,7 @@
         });
       }
       mountSubscriptions($("statusPart"), {
+        trail: home,
         offers,
         running: new Set((lastStatus?.apps || []).filter((a3) => a3.state === "running").map((a3) => a3.id)),
         catalog,
@@ -9114,6 +9124,7 @@
       const sets = (catalog?.presets || []).filter((p3) => !p3.id.startsWith("stack:")).sort((x3, y3) => Number(!!y3.starter) - Number(!!x3.starter));
       mountCategoryPage($("statusPart"), {
         label: "All apps",
+        trail: home,
         apps: lastStatus.apps,
         add: (catalog?.apps || []).filter((x3) => x3.kind !== "helper" && !installed2.has(x3.id)),
         list: appList,
@@ -9143,7 +9154,7 @@
       apps: part.apps,
       add: part.add,
       list: appList,
-      trail: [{ label: "Status", go: () => pickStatusPart("overview") }],
+      trail: home,
       here: appList.companion ? "On the server" : "On " + thisMachine.replace(/^This/, "this"),
       install: (id2) => openInstall([id2]),
       addOwn: part.id === "own" ? openCustom : void 0
@@ -10581,7 +10592,7 @@
   }
   function AppPage(p3) {
     return /* @__PURE__ */ u3("div", { class: "apppage", children: [
-      /* @__PURE__ */ u3(Crumbs, { trail: p3.on.from ? [{ label: "Status", go: p3.on.overview || p3.on.back }, p3.on.from] : [{ label: "Status", go: p3.on.back }], here: p3.a.name }),
+      /* @__PURE__ */ u3(Crumbs, { trail: p3.on.from ? [{ label: "Home", go: p3.on.overview || p3.on.back }, p3.on.from] : [{ label: "Home", go: p3.on.back }], here: p3.a.name }),
       /* @__PURE__ */ u3(Header, { p: p3 }),
       /* @__PURE__ */ u3(Facts, { p: p3 }),
       /* @__PURE__ */ u3("div", { class: "pagecols", children: [
@@ -11469,8 +11480,8 @@
   function ThisMonthWidget({ v: v3, ledger }) {
     if (!ledger) return null;
     const all = ledger.transactions;
-    const home2 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
-    const amt = (t3) => home2.get(t3.id) ?? t3.amount;
+    const home3 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
+    const amt = (t3) => home3.get(t3.id) ?? t3.amount;
     const now2 = v3.today.slice(0, 7);
     const thisMonth = all.filter((t3) => t3.date.startsWith(now2) && !t3.to);
     const sum = (f4) => thisMonth.filter(f4).reduce((s3, t3) => s3 + amt(t3), 0);
@@ -11828,8 +11839,8 @@
     }, [picking]);
     if (!ledger) return /* @__PURE__ */ u3("div", { class: "fin", children: /* @__PURE__ */ u3(Empty, { children: "Reading…" }) });
     const all = ledger.transactions;
-    const home2 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
-    const amt = (t3) => home2.get(t3.id) ?? t3.amount;
+    const home3 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
+    const amt = (t3) => home3.get(t3.id) ?? t3.amount;
     const groupOf2 = new Map((v3.categories || []).filter((c4) => c4.parent).map((c4) => [c4.name.toLowerCase(), c4.parent]));
     const used = [...new Set(all.flatMap(catsOf))];
     const cats = [.../* @__PURE__ */ new Set([...used, ...used.map((c4) => groupOf2.get(c4.toLowerCase())).filter((g2) => !!g2)])].sort();
@@ -12712,10 +12723,10 @@
     const [boughtOn, setBoughtOn] = d2(a3?.boughtOn || "");
     const [holds, setHolds] = d2(a3?.holds || "");
     const fromPrice = kind === "car" ? carFromPrice({ bought: num(bought), boughtOn, holds }, todayISO()) : void 0;
-    const home2 = currencyCode();
+    const home3 = currencyCode();
     const [currency, setCurrency2] = d2(a3?.currency || "");
     const code2 = currency.trim().toUpperCase();
-    const foreign = !!code2 && code2 !== home2;
+    const foreign = !!code2 && code2 !== home3;
     const [xrate, setXrate] = d2(text(plan.rates?.[code2]));
     const typeCurrency = (c4) => {
       setCurrency2(c4);
@@ -12729,7 +12740,7 @@
     const loans = (plan.accounts || []).filter((q2) => q2.kind === "loan");
     const submit = (e3) => {
       e3.preventDefault();
-      const wrong = !name.trim() && !real2 ? "Give it a name, or pick its bank." : num(balance) < 0 && (owed(kind) || held2(kind)) ? "Type it without a minus." : kind === "card" && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === "card" && paidEach && num(spend) < 0 ? "Type the spending without a minus." : kind === "loan" && firstDue && !(num(original) > 0) ? "Type what was borrowed, or leave the first payment day empty." : kind === "loan" && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? "Type each payment, or leave the first payment day empty." : kind === "loan" && (num(term) < 0 || num(term) !== Math.round(num(term))) ? "The number of payments is a whole number, as 36." : kind === "loan" && (num(payment) < 0 || num(charge) < 0) ? "Type the payment and the charge without a minus." : kind === "car" && num(bought) < 0 ? "Type what it cost without a minus." : kind === "car" && num(bought) > 0 && !boughtOn ? "Pick the day it was bought, or leave what it cost empty." : foreign && !/^[A-Z]{3}$/.test(code2) ? "A currency is its three letters, as EUR." : foreign && !(num(xrate) > 0) ? `Type how many ${home2} one ${code2} is.` : "";
+      const wrong = !name.trim() && !real2 ? "Give it a name, or pick its bank." : num(balance) < 0 && (owed(kind) || held2(kind)) ? "Type it without a minus." : kind === "card" && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === "card" && paidEach && num(spend) < 0 ? "Type the spending without a minus." : kind === "loan" && firstDue && !(num(original) > 0) ? "Type what was borrowed, or leave the first payment day empty." : kind === "loan" && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? "Type each payment, or leave the first payment day empty." : kind === "loan" && (num(term) < 0 || num(term) !== Math.round(num(term))) ? "The number of payments is a whole number, as 36." : kind === "loan" && (num(payment) < 0 || num(charge) < 0) ? "Type the payment and the charge without a minus." : kind === "car" && num(bought) < 0 ? "Type what it cost without a minus." : kind === "car" && num(bought) > 0 && !boughtOn ? "Pick the day it was bought, or leave what it cost empty." : foreign && !/^[A-Z]{3}$/.test(code2) ? "A currency is its three letters, as EUR." : foreign && !(num(xrate) > 0) ? `Type how many ${home3} one ${code2} is.` : "";
       setProblem(wrong);
       if (wrong) return;
       const owesNow = read ? read.owed : num(balance);
@@ -12871,15 +12882,15 @@
           ", falling a little each month. What you type as its worth counts instead, and falls from the day you type it."
         ] }),
         /* @__PURE__ */ u3(Field, { label: { home: "Address", car: "Year and model", card: "Last 4 digits", checking: "Last 4 digits", savings: "Last 4 digits" }[kind] || "Note", children: /* @__PURE__ */ u3("input", { value: detail, onInput: input(setDetail) }) }),
-        /* @__PURE__ */ u3(Field, { label: `Currency, if not ${home2}`, children: /* @__PURE__ */ u3("input", { value: currency, onInput: input(typeCurrency), list: "finCurrencies", maxLength: 3, placeholder: home2, autocapitalize: "characters" }) }),
-        foreign && /* @__PURE__ */ u3(Field, { label: `1 ${code2} is, in ${home2}`, children: /* @__PURE__ */ u3("input", { inputmode: "decimal", value: xrate, onInput: input(setXrate), placeholder: "1.08" }) }),
+        /* @__PURE__ */ u3(Field, { label: `Currency, if not ${home3}`, children: /* @__PURE__ */ u3("input", { value: currency, onInput: input(typeCurrency), list: "finCurrencies", maxLength: 3, placeholder: home3, autocapitalize: "characters" }) }),
+        foreign && /* @__PURE__ */ u3(Field, { label: `1 ${code2} is, in ${home3}`, children: /* @__PURE__ */ u3("input", { inputmode: "decimal", value: xrate, onInput: input(setXrate), placeholder: "1.08" }) }),
         foreign && sign && num(xrate) > 0 && num(balance) !== 0 && /* @__PURE__ */ u3("p", { class: "formsub muted wide", children: [
           moneyIn(num(balance), code2),
           " is about ",
           money2(num(balance) * num(xrate)),
           " at this rate, typed in by you: Finances never looks a rate up."
         ] }),
-        /* @__PURE__ */ u3("datalist", { id: "finCurrencies", children: ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "SEK", "NOK", "DKK", "MXN", "INR"].filter((c4) => c4 !== home2).map((c4) => /* @__PURE__ */ u3("option", { value: c4 }, c4)) })
+        /* @__PURE__ */ u3("datalist", { id: "finCurrencies", children: ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "SEK", "NOK", "DKK", "MXN", "INR"].filter((c4) => c4 !== home3).map((c4) => /* @__PURE__ */ u3("option", { value: c4 }, c4)) })
       ] }),
       a3 && /* @__PURE__ */ u3(BalancesLately, { a: a3 }),
       /* @__PURE__ */ u3(Actions3, { busy: busy2, exists: !!a3, remove, close: props.close, problem, touched: touched2, uses, removeAll: () => without(true) })
@@ -17350,12 +17361,12 @@ ${pays}
     const moved = {};
     for (const p3 of v3.paydays || []) if (p3.moved?.length) moved[p3.date] = p3.moved;
     const txs = ledger?.transactions || [];
-    const home2 = new Map(inHome(v3.plan, txs).map((t3) => [t3.id, t3.amount]));
+    const home3 = new Map(inHome(v3.plan, txs).map((t3) => [t3.id, t3.amount]));
     const byDay2 = {};
     for (const t3 of txs) (byDay2[t3.date] ||= []).push(t3);
     const recorded = (date) => {
       const spent = byDay2[date] || [];
-      return { spent, net: spent.filter((t3) => !t3.to).reduce((n3, t3) => n3 + (home2.get(t3.id) ?? t3.amount), 0) };
+      return { spent, net: spent.filter((t3) => !t3.to).reduce((n3, t3) => n3 + (home3.get(t3.id) ?? t3.amount), 0) };
     };
     const out = {};
     const firstRead = (v3.days || [])[0]?.date;
@@ -20394,7 +20405,7 @@ ${pays}
         envelope = e3 || null;
         state2 = e3 ? "locked" : "plain";
         if (!e3) await keptForget();
-        else if (kept3?.pending) void home();
+        else if (kept3?.pending) void home2();
         else await remember(e3);
       } catch (e3) {
         if (isAway(e3) && kept3) {
@@ -20409,7 +20420,7 @@ ${pays}
     })();
   }
   var homing = null;
-  function home() {
+  function home2() {
     return homing ??= (async () => {
       let latest2;
       try {
@@ -20460,10 +20471,10 @@ ${pays}
       if (document.visibilityState === "hidden") lock();
     });
     window.addEventListener("online", () => {
-      if (offlineAt || kept3?.pending) void home();
+      if (offlineAt || kept3?.pending) void home2();
     });
     setInterval(() => {
-      if (offlineAt || kept3?.pending) void home();
+      if (offlineAt || kept3?.pending) void home2();
     }, 3e4);
     for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, touched, { passive: true, capture: true });
   }

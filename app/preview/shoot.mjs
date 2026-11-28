@@ -6840,15 +6840,19 @@ const smokes = [
   } },
   // Every screen's sidebar as Finances' (the owner, Nov 24): the homelab's screens a strip of icons, then the screen's own
   // menu (parts/SideMenu), then Settings and the computer's line at the foot; a pick in the menu goes to its part.
+  // The strip is one box of three, Home, Library and Finances, each its icon with its name under it (the owner, Nov 28);
+  // Setup is a page of Settings, with cases of its own.
   { name: "Every screen's sidebar is laid out as Finances': the icons in a strip, then its own menu", screen: 'status', run: async (page) => {
-    for (const [screen, menu, first] of [['status', '#statusSide', 'Overview'], ['setup', '#setupSide', 'Steps'], ['finances', '#finMenu', 'Dashboard'], ['tidy', '#tidyMenu', 'Overview']]) {
+    for (const [screen, menu, first] of [['status', '#statusSide', 'Overview'], ['finances', '#finMenu', 'Dashboard'], ['tidy', '#tidyMenu', 'Overview']]) {
       await page.click(`nav > button[data-screen="${screen}"]`);
       await page.waitForSelector(`#${screen}.active`, { timeout: 5000 });
       await page.waitForSelector(`${menu} [aria-current="page"]:has-text("${first}")`, { timeout: 5000 });
       const tops = [];
       for (const s of ['status', 'tidy', 'finances']) {
         const box = await page.locator(`nav > button[data-screen="${s}"]`).boundingBox();
-        if (!box || box.width > 60) throw new Error(`on ${screen}, the ${s} button is a whole line, not an icon`);
+        if (!box || box.width > 90) throw new Error(`on ${screen}, the ${s} button is a whole line, not one of the box's three`);
+        const name = await page.locator(`nav > button[data-screen="${s}"] > span:not(.count)`).boundingBox();
+        if (!name || name.width < 20 || name.y < box.y + box.height / 2) throw new Error(`on ${screen}, the ${s} button's name is not under its icon`);
         tops.push(Math.round(box.y));
       }
       if (new Set(tops).size !== 1) throw new Error(`on ${screen}, the icons are not one row: ${tops}`);
@@ -6873,7 +6877,7 @@ const smokes = [
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="backups"]', { timeout: 3000 });
     if (!(await page.isVisible('nav > button[data-screen="status"].active'))) throw new Error('Status is not the screen picked on Backups');
     for (const part of ['#copiesTile', '#restoreTile', '#offsiteTile', '#copiesCard']) if (!(await page.$(part))) throw new Error(`Backups' page has no ${part}`);
-    await page.click('#backupsCrumbs button.crumb:text-is("Status")');
+    await page.click('#backupsCrumbs button.crumb:text-is("Home")');
     await page.waitForSelector('#status.screen.active', { timeout: 3000 });
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 3000 });
   } },
@@ -9361,10 +9365,10 @@ const smokes = [
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
     await page.waitForSelector('#app.active .crumbs', { timeout: 5000 });
     const trail = async (root) => (await page.textContent(`${root} .crumbs ol`)).replace(/\s*›\s*/g, ' › ').trim();
-    if ((await trail('#app')) !== 'Status › Vikunja') throw new Error(`the app's page: ${await trail('#app')}`);
-    if ((await page.getAttribute('#app .crumbs .back', 'aria-label')) !== 'Back to Status') throw new Error('the back button is not named');
+    if ((await trail('#app')) !== 'Home › Vikunja') throw new Error(`the app's page: ${await trail('#app')}`);
+    if ((await page.getAttribute('#app .crumbs .back', 'aria-label')) !== 'Back to Home') throw new Error('the back button is not named');
     if ((await page.getAttribute('#app .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
-    await page.click('#app .crumbs button.crumb:text-is("Status")');
+    await page.click('#app .crumbs button.crumb:text-is("Home")');
     await page.waitForSelector('#status.active', { timeout: 5000 });
     // An account's page, under Net worth: the step's link goes up, as the back button does.
     await page.click('nav button[data-screen="finances"]');
@@ -9378,12 +9382,25 @@ const smokes = [
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
     if (await page.isVisible('#finRoot .fx-account')) throw new Error('the back button did not leave the account');
   } },
+  // Every page of Home but its overview opens with the same breadcrumbs, Home › the page, and Home goes back to the
+  // overview (the owner, Nov 28: Analytics and Subscriptions had none, a category's page and Backups had Status').
+  { name: "Breadcrumbs: every page of Home says Home › the page, and goes back", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    const trail = async () => (await page.textContent('.screen.active .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
+    for (const [key, name] of [['analytics', 'Analytics'], ['subscriptions', 'Subscriptions'], ['backups', 'Backups'], ['media', 'Media']]) {
+      await page.click(`#statusSide button[data-key="${key}"]`, { timeout: 5000 });
+      await page.waitForSelector(`.screen.active .crumbs [aria-current="page"]:has-text("${name}")`, { timeout: 5000 });
+      if ((await trail()) !== `Home › ${name}`) throw new Error(`${name}: ${await trail()}`);
+      await page.click('.screen.active .crumbs button.crumb:text-is("Home")');
+      await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 5000 });
+    }
+    if (await page.isVisible('#status .crumbs')) throw new Error('the overview has breadcrumbs');
+  } },
   { name: "Breadcrumbs on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
     await page.click('#statusAll', { timeout: 5000 });
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
     await page.waitForSelector('#app.active .crumbs .back', { timeout: 5000 });
-    if ((await page.textContent('#app .crumbs .back')).trim() !== 'Status') throw new Error(`the phone's back: ${await page.textContent('#app .crumbs .back')}`);
+    if ((await page.textContent('#app .crumbs .back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#app .crumbs .back')}`);
     if (await page.isVisible('#app .crumbs ol')) throw new Error('the trail shows on the phone');
   } },
   // Transactions opened from another view has Back to it: from Reports (a payee), and from the Dashboard (See all); picked

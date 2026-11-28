@@ -28,7 +28,7 @@ export interface CategoryPageProps {
   addLabel?: string;
   /** Apps that go with ones you run (All apps), first, as Choose apps suggested them. */
   goes?: api.App[];
-  /** Its breadcrumbs: Status, and back to it. */
+  /** Its breadcrumbs: Home, and back to it. */
   trail?: Crumb[];
   /** What Find an app starts with (typed on the overview). */
   find?: string;

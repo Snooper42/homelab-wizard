@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
+import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { brandOf, Mark } from '../finances/Mark';
 
 export interface Offer {
@@ -17,6 +18,8 @@ export interface Offer {
 }
 
 export interface SubscriptionsProps {
+  /** Its breadcrumbs: Home, and back to it. */
+  trail?: Crumb[];
   offers: Offer[] | null;
   /** The apps running now, by ID. */
   running: Set<string>;
@@ -87,6 +90,7 @@ export function Subscriptions(p: SubscriptionsProps) {
   const parts = [...byCat.entries()].sort((x, y) => y[1] - x[1]).map(([id, n], i) => ({ id, label: cats.find((c) => c.id === id)?.label || 'Your own', n, tone: `var(--cat-${(i % 8) + 1})` }));
   return (
     <div class="subpage">
+      {p.trail && <Crumbs trail={p.trail} here="Subscriptions" />}
       <div class="row header"><div><h1>Subscriptions</h1><p class="lead">{p.offers ? `${dollars(year)} a year · ${money(month)} a month` : 'Reading the prices…'}</p></div></div>
       <div class="subtop">
         <Card kind="subcard" id="subWhere">
