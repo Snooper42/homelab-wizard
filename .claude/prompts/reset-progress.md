@@ -130,10 +130,11 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** #989's and `claude/master-handoff-hygiene-7on3sb-home-words`' (above), plus `CLAUDE.md`, `.claude/prompts/{lanes,owner,reset-progress}.md`, `.claude/prompts/sections/home.md` (new), `internal/api/{native,status}.go`, `internal/api/nativesince_test.go` (new), `web/src/status/CategoryPage.tsx`, `app/preview/shoot.mjs`, the Status-to-Home words in `cmd/homelab/{apps,jobs,memory,pin}.go`, `internal/{notify/actions,wiring/{wiring,qbit,private},statusfolds/statusfolds,setup/setup}.go`, `tools/media/{media_common,tdarr_setup,video_engine}.py` and their tests.
 - **Open:** a native app's start comes from `lsof` and `ps` on the Mac: `READY FOR MAC VERIFICATION` (Jellyfin's tile after a restart says *Up a minute*).
 
-### PR 21: Preact 11 and TypeScript 7 (Dependabot's #981, finished)
+### PR 21: Preact 11 (Dependabot's #981, finished; TypeScript stays at 5.9)
 
 - **Owner notice:** nothing should look different. The app's screens run on Preact 11, the version Dependabot's #981 asked for, with every smoke case passing on it.
 - **Fixed:** the three places Preact 11's stricter types refused. A text field that is a password when it's a secret is now two fields (`web/src/choose/Choose.tsx`, `web/src/settings/Form.tsx`), and a mouse event's type is `preact`'s own (`web/src/status/AppList.tsx`).
+- **TypeScript stays at 5.9.3:** TypeScript 7 is the native compiler, and has no JavaScript API yet; `app/preview/words.mjs` reads the source with `ts.createSourceFile`, which it lacks (CI: *Cannot read properties of undefined (reading 'Latest')*). Dependabot will offer 7 again; it waits for that API or a rewrite of the words check.
 - **Files:** `package.json`, `package-lock.json`, the three above, `web/dist/app.js`.
 - **Open:** Preact 11 is a major version: the full light smoke suite passed on it here, and CI runs both themes.
 
