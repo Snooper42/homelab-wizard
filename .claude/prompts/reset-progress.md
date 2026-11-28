@@ -117,6 +117,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `internal/dnsprobe/{dnsprobe,dnsprobe_test}.go` (new), `cmd/homelab/{dnscheck,dnscheck_test}.go` (new), `cmd/homelab/jobs.go` (`appChecks`), `cmd/homelab/agent.go` (the minute's probe), `docs/Known Issues.md` (ISSUE-0026), `.claude/prompts/owner.md`, `CHANGELOG.md`.
 - **Open:** `READY FOR MAC VERIFICATION` (ISSUE-0026). A restart helps a stuck AdGuard Home, not Docker's network itself broken; then the down alert stays until it answers, and the next restart waits 6 hours (`healEvery`). The probe adds about 1,500 lookups a day of `homelab-dns-check-….example.com` to AdGuard Home's query log.
 
+### PR 19: Home, Library and Finances in one box; Setup a page of Settings; Home's breadcrumbs (the owner, Nov 28)
+
+- **Owner notice:** the sidebar's strip is one box of three, Home, Library and Finances, each its icon with its name under it and the one you're on raised; Setup is the first page in Settings; the sidebar has no badges; every page of Home (Analytics, Subscriptions, Backups, each category, an app's page) opens with *Home › the page*; a day's square in the Apps and Backups cards says its words in a card under it.
+- **The owner's decision (Nov 28):** after the reliability work, the Home section first, screen by screen, then Library, then Finances, each with its audit and a Mac test. This is Home's first pull request; the copy that still says *Status* elsewhere is next, in that pass.
+- **Files:** `web/dist/{index.html,style.css,app.js}`, `web/src/{app.ts,screens/{status,settings,setup,backups}.ts,settings/Nav.tsx,status/{Analytics,Subscriptions,Tiles,CategoryPage}.tsx,page/AppPage.tsx,tidy/Tidy.tsx,palette/{Shortcuts.tsx,commands.ts}}`, `app/preview/shoot.mjs`, `docs/images/app-*.png`, `CHANGELOG.md`.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
