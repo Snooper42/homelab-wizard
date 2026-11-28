@@ -4203,7 +4203,10 @@ const smokes = [
     const sq = await page.$$eval('#statusApps .ovdays i', (is) => is.map((i) => i.className));
     if (sq.length !== 14 || sq[3] !== 'none' || sq[9] !== 'warn' || sq.filter((c) => c === 'ok').length !== 12) throw new Error('the squares: ' + sq.join(' '));
     if ((await page.textContent('#statusApps .antline')).trim()) throw new Error('the Apps card has a line with nothing wrong');
-    if (!/1 app down/.test(await page.getAttribute('#statusApps .ovdays i >> nth=9', 'title') || '')) throw new Error('no words on the amber day');
+    // A day's words are in the app's own hover card (the owner, Nov 28), opened by focus as by the pointer.
+    const amber = await page.$eval('#statusApps .ovdays i >> nth=9', (i) => { i.focus(); return i.getAttribute('aria-describedby'); }).catch(() => null);
+    await page.waitForTimeout(80);
+    if (!amber || !/1 app down/.test((await page.textContent('#' + amber)) || '')) throw new Error('no words on the amber day');
     const boxes = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); }));
     if (new Set(boxes).size !== 1) throw new Error('the cards differ: ' + boxes.join(' | '));
   } },
@@ -5610,8 +5613,8 @@ const smokes = [
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) button.topage');
     await page.waitForSelector('#app.active', { timeout: 3000 });
     if (await page.evaluate(() => localStorage.getItem('homelab.statusSeen'))) throw new Error('an app’s page counted as leaving Status');
-    await page.click('nav button[data-screen=setup]');
-    await page.waitForSelector('#setup.active', { timeout: 3000 });
+    await page.click('nav button[data-screen=settings]'); // another screen (Setup is a page of Settings now)
+    await page.waitForSelector('#settings.active', { timeout: 3000 });
     // Meanwhile: Vikunja restarted, Navidrome updated, Mealie started, Immich stopped.
     await page.evaluate(() => {
       const now = new Date().toISOString();
@@ -5757,20 +5760,16 @@ const smokes = [
     });
     if (out.length) throw new Error(out.slice(0, 5).join('; '));
   } })),
-  // The icon sidebar: a two-digit count stays readable on its icon's corner.
-  ...[['Mac', 'MacIntel'], ['Windows', 'Win32'], ['Linux', 'Linux x86_64']].map(([os, platform]) => ({ name: `${os}: in the icon sidebar, a two-digit count is solid and on top of its icon`, screen: 'status', mock: { platform, status: { ...status, apps: status.apps.map((a, i) => (i < 16 ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
+  // The icon sidebar: no badge on an icon, even with sixteen apps stopped (the owner, Nov 28: "I don't like excessive
+  // badge indicators"). Home says what needs you at its top instead.
+  ...[['Mac', 'MacIntel'], ['Windows', 'Win32'], ['Linux', 'Linux x86_64']].map(([os, platform]) => ({ name: `${os}: in the icon sidebar, no badge on an icon, with sixteen apps stopped`, screen: 'status', mock: { platform, status: { ...status, apps: status.apps.map((a, i) => (i < 16 ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
     await page.waitForTimeout(400);
-    const c = await page.$eval('nav button[data-screen="status"] .count', (e) => {
-      const r = e.getBoundingClientRect(), bg = getComputedStyle(e).backgroundColor;
-      const alpha = /rgba?\(([^)]+)\)/.test(bg) ? (bg.match(/rgba?\(([^)]+)\)/)[1].split(/[,\s/]+/).filter(Boolean)[3] ?? '1') : '1';
-      const hit = document.elementFromPoint(r.left + 3, r.top + r.height / 2);
-      return { text: e.textContent, alpha: parseFloat(alpha), onTop: e.contains(hit), w: r.width };
-    });
-    if (!/^\d\d$/.test(c.text)) throw new Error(`the count says "${c.text}"`);
-    if (c.alpha < 1) throw new Error(`the count is see-through (alpha ${c.alpha})`);
-    if (!c.onTop) throw new Error('the icon covers the count');
+    await page.waitForSelector('nav button[data-screen="status"] .icon', { state: 'visible', timeout: 5000 });
+    const shown = await page.$$eval('nav .count', (cs) => cs.filter((c) => c.checkVisibility() && c.textContent.trim()).map((c) => `${c.closest('button')?.dataset.screen}: ${c.textContent}`));
+    if (shown.length) throw new Error('badges in the sidebar: ' + shown.join(', '));
+    if (!(await page.$$eval('#statusRows tr', (rs) => rs.filter((r) => /Stopped/.test(r.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on Home');
   } })),
   // Counts in words: "1 of the homelab's own apps is down", "7 other containers … aren't".
   ...[[1, 1, "1 of the homelab's own apps is down", '1 other container on this machine isn’t a catalog app.'], [3, 7, "3 of the homelab's own apps are down", '7 other containers on this machine aren’t catalog apps.']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
