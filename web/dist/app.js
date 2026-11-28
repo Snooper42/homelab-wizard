@@ -2960,7 +2960,7 @@
     "Reaching the apps": "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
     Storage: "M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01",
     Appearance: "M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10z",
-    "Tidy Up": "M3 6h18M7 12h10M10 18h4",
+    Library: "M3 6h18M7 12h10M10 18h4",
     Setup: "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3"
   };
   var machineIcon = "M2 3h20v14H2zM8 21h8M12 17v4";
@@ -4627,7 +4627,7 @@
   var settingsPage = "";
   var extraPages = ["General", "Appearance", "People", "Phones"];
   var keyPage = Object.fromEntries(["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "AUTO_ROLLBACK", "AUTO_HEAL", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"].map((k3) => [k3, "Automatic care"]));
-  var renamedSections = { Notifications: "Alerts", Domain: "Reaching the apps" };
+  var renamedSections = { Notifications: "Alerts", Domain: "Reaching the apps", "Tidy Up": "Library" };
   function settingsPages(list) {
     const norm = (t3) => t3.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_";
     const apps2 = (catalog?.apps || []).map((a3) => ({
@@ -4680,7 +4680,7 @@
   }
   var pageGroups = [
     ["", ["Setup", "General", "People", "Phones", "Automatic care", "Alerts", "Reaching the apps"]],
-    [thisMachine, [thisMachine, "Storage", "Appearance", "Tidy Up"]]
+    [thisMachine, [thisMachine, "Storage", "Appearance", "Library"]]
   ];
   var navGroups = [];
   function renderSettingsNav(pages) {

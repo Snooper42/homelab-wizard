@@ -276,7 +276,8 @@ const extraPages = ['General', 'Appearance', 'People', 'Phones'];
 
 const keyPage: Record<string, string> = Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
   .map((k) => [k, 'Automatic care']));
-const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Reaching the apps' };
+// Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
+const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Reaching the apps', 'Tidy Up': 'Library' };
 
 function settingsPages(list) {
   const norm = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
@@ -324,7 +325,7 @@ function settingsPages(list) {
 
 const pageGroups: [string, string[]][] = [
   ['', ['Setup', 'General', 'People', 'Phones', 'Automatic care', 'Alerts', 'Reaching the apps']],
-  [thisMachine, [thisMachine, 'Storage', 'Appearance', 'Tidy Up']],
+  [thisMachine, [thisMachine, 'Storage', 'Appearance', 'Library']],
 ];
 let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
