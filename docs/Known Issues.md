@@ -99,7 +99,7 @@ Proton Drive on macOS stores its folder under `~/Library/CloudStorage` (a File P
 3. In Finder, right-click the backup folder › **Remove Download**, then `./homelab restore-test --auto`. It should say *downloaded N file(s) of …* and then pass.
 4. Paste both outputs back.
 
-Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a temporary folder.
+Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a temporary folder. With `--cloud` (`homelab doctor --live --cloud`) it also writes a small Duplicati backup into the Proton Drive folder itself, in a `homelab-verify-…` folder of its own, fetches its placeholders back, restores it from its files alone, and removes that folder (READY FOR MAC VERIFICATION).
 
 ## ISSUE-0004: Domain automation not yet run against the live services
 
@@ -223,7 +223,7 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 
 ## ISSUE-0016: Duplicati jobs, restores, and repairs through its API not yet run against the real image
 
-`homelab duplicati setup` creates jobs (`POST /api/v1/backups`), runs and repairs them, and sets the alert URL as a default option (`PATCH /api/v1/serversettings`). `restore-test --auto` restores a sample, and Backups reads each job's next run from the proposed schedule in `/api/v1/serverstate`. All of this was written against Duplicati's current source and tested against fakes. The image is `lscr.io/linuxserver/duplicati:latest`, which may be an older 2.1 release with small API differences. A refused request fails with Duplicati's own message. Each job is created whole or not at all, and running the step again creates only the jobs still missing.
+`homelab duplicati setup` creates jobs (`POST /api/v1/backups`), runs and repairs them, and sets the alert URL as a default option (`PATCH /api/v1/serversettings`). `restore-test --auto` restores a sample, and Backups reads each job's next run from the proposed schedule in `/api/v1/serverstate`. All of this was written against Duplicati's current source and tested against fakes. The image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320` since Nov 28, SRE audit M7), so the nightly update can't change Duplicati's API under the jobs; a newer one is chosen by hand. A refused request fails with Duplicati's own message. Each job is created whole or not at all, and running the step again creates only the jobs still missing.
 
 **Verify:** Setup › **Create the backup jobs**: Duplicati's UI lists the jobs with the right sources, the `/destination/<folder>` targets, AES, and smart retention; Settings › Default options shows `send-http-url`; the first runs finish (Backups › Off-site jobs), and each job shows "next in N hours" matching Duplicati's own *Next scheduled task*. Then Backups › **Test a restore** passes and its tile says how long it took.
 

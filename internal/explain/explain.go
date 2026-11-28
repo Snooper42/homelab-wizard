@@ -1,6 +1,7 @@
 // Package explain asks the Ollama running on this machine what an app's
 // log says, in plain words: what went wrong, the likely cause, and what to
-// try. The log never leaves the machine.
+// try. The log never leaves the machine: an OLLAMA_HOST naming another
+// machine is refused unless HOMELAB_OLLAMA_ELSEWHERE=yes allows it (Here).
 package explain
 
 import (
@@ -109,6 +110,9 @@ func Model(ctx context.Context, want string) (string, error) {
 		} `json:"models"`
 	}
 	if err := call(ctx, http.MethodGet, "/api/tags", nil, &tags, 3*time.Second); err != nil {
+		if nh := (*NotHereError)(nil); errors.As(err, &nh) {
+			return "", err
+		}
 		return "", ErrNoOllama
 	}
 	if len(tags.Models) == 0 {
@@ -210,7 +214,11 @@ func call(ctx context.Context, method, path string, body, v any, timeout time.Du
 		}
 		r = bytes.NewReader(data)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, Base()+path, r)
+	base := Base()
+	if err := Here(ctx, base); err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, method, base+path, r)
 	if err != nil {
 		return err
 	}

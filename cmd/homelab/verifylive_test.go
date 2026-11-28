@@ -117,3 +117,47 @@ func TestVerifyLiveLaunchdNotInstalled(t *testing.T) {
 		t.Fatalf("%+v", r.results)
 	}
 }
+
+// --cloud runs the blind restore once more with its backup written into
+// BACKUP_DESTINATION, the household's Proton Drive folder, in a folder of
+// its own that is removed at the end: the household's backups beside it
+// are left exactly as they were. Without a cloud folder set it says how.
+func TestVerifyLiveCloud(t *testing.T) {
+	asOtherThanMac(t)
+	dest := t.TempDir()
+	household := filepath.Join(dest, "Homelab AppData", "duplicati-20261127T010000Z.dlist.zip.aes")
+	_ = os.MkdirAll(filepath.Dir(household), 0o755)
+	if err := os.WriteFile(household, []byte("the household's backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root, _ := repoCopy(t, "BACKUP_DESTINATION="+dest)
+	calls := fakeDocker(t, nil)
+	t.Setenv("FAKE_IMAGE_ID", "sha256:here")
+	t.Setenv("FAKE_PSQL_OUT", `psql:<stdin>:3: ERROR:  current user cannot be dropped\n`)
+	out, code := homelabCmd(t, root, "", "doctor", "--live", "--cloud")
+	if code != 0 || !regexp.MustCompile(`PASS\S*\s+Duplicati: a blind restore from the backup folder`).MatchString(out) {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+	}
+	if !strings.Contains(readCalls(t, calls), dest+string(os.PathSeparator)+"homelab-verify-") {
+		t.Errorf("the backup was not written into BACKUP_DESTINATION:\n%s", readCalls(t, calls))
+	}
+	entries, _ := os.ReadDir(dest)
+	if len(entries) != 1 || entries[0].Name() != "Homelab AppData" {
+		t.Errorf("BACKUP_DESTINATION after the run: %v, want only the household's own folder", entries)
+	}
+	if data, err := os.ReadFile(household); err != nil || string(data) != "the household's backup" {
+		t.Errorf("the household's backup changed: %q %v", data, err)
+	}
+
+	// Without --cloud, nothing is written there.
+	if out, code := homelabCmd(t, root, "", "doctor", "--live"); code != 0 || strings.Contains(out, "from the backup folder") {
+		t.Fatalf("without --cloud: exit %d\n%s", code, out)
+	}
+
+	// The local ./backups folder is no cloud folder: the row says what to set.
+	local, _ := repoCopy(t, "BACKUP_DESTINATION=./backups")
+	out, code = homelabCmd(t, local, "", "doctor", "--live", "--cloud")
+	if code == 0 || !strings.Contains(out, "BACKUP_DESTINATION is not the Proton Drive folder") {
+		t.Fatalf("with ./backups: exit %d\n%s", code, out)
+	}
+}

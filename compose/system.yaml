@@ -31,7 +31,10 @@ networks:
 services:
   duplicati:
     <<: *service
-    image: lscr.io/linuxserver/duplicati:latest
+    # Pinned: the homelab drives it through its API, and a new release can
+    # change that API under the backups (SRE audit M7). The default is what
+    # :latest was on Nov 25, 2026, so no install moves back a version.
+    image: lscr.io/linuxserver/duplicati:${DUPLICATI_VERSION:-v2.4.1.1_stable_2026-11-25-ls320}
     # Background work: it yields the CPU to the apps people are using
     # (shares count only while the CPU is busy; idle, it gets it all).
     cpu_shares: 256
@@ -60,6 +63,7 @@ services:
       same_job:
         kopia: "Meant to run beside it: Kopia keeps a second, independent copy on another drive."
       memory: 250
+      pin: The homelab drives its API; set DUPLICATI_VERSION to a newer release after reading its notes, then ./homelab update duplicati and Backups › Test a restore
       name: Duplicati
       login: [DUPLICATI_PASSWORD]
       recovery: [DUPLICATI_SECRETS_PASSPHRASE, DUPLICATI_PASSPHRASE]

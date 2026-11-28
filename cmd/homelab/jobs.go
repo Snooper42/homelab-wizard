@@ -428,12 +428,13 @@ func (h *homelab) rel(p string) string {
 
 // restoreTest checks a Duplicati restore against the live files. With
 // --auto it first asks Duplicati to restore a sample of settled files from
-// the newest version of a job (Homelab AppData by default).
+// the newest version of a job: --job, else the one tested longest ago
+// (pickRestoreJob), so each job's backup takes its turn.
 func (h *homelab) restoreTest(ctx context.Context, args []string) error {
 	fs := newFlags("restore-test")
 	sample := fs.Int("sample", 25, "")
 	auto := fs.Bool("auto", false, "")
-	job := fs.String("job", "Homelab AppData", "")
+	job := fs.String("job", "", "")
 	engine := fs.String("engine", "duplicati", "")
 	pos, err := parseFlags(fs, args)
 	if err != nil {
@@ -459,9 +460,97 @@ func (h *homelab) restoreTest(ctx context.Context, args []string) error {
 	return h.checkRestore(pos[0], pos[1], *sample, time.Time{}, backup.RestoreRun{})
 }
 
-// autoRestoreTest has Duplicati restore a dozen settled files from data/appdata
-// (spread across apps) into recovery-staging/restore-test, checks them
-// against the live files, and removes the restore when it passes.
+// restoreSource is where job j's files are on this machine, for a restore
+// test to compare its restore with: the folder, the path Duplicati reads it
+// at (/source/appdata/), and the top-level folders the job leaves out. ok is
+// false for a job whose files can't be compared: Homelab Databases' dumps
+// are made again every night, and Homelab Secrets is not restored into a
+// folder to be read (its own test is a rebuild).
+func (h *homelab) restoreSource(j duplicati.HomelabJob, env map[string]string) (dir, prefix string, skip []string, ok bool) {
+	if j.Secrets || j.Folder == "databases" || len(j.Sources) != 1 {
+		return "", "", nil, false
+	}
+	prefix = j.Sources[0]
+	switch {
+	case prefix == "/source/appdata/":
+		dir = appdata.Dir(h.root)
+	case prefix == "/source/homelab-appdata/":
+		dir = filepath.Join(h.root, "appdata")
+	case prefix == "/source/stacks/":
+		dir = filepath.Join(h.root, "stacks")
+	case j.Host != nil:
+		home, _ := os.UserHomeDir()
+		dir = h.hostPath(j.Host(env, home))
+	default:
+		return "", "", nil, false
+	}
+	for _, e := range j.Exclude {
+		if rest, found := strings.CutPrefix(e, prefix); found && rest != "" {
+			skip = append(skip, strings.SplitN(rest, "/", 2)[0])
+		}
+	}
+	return dir, prefix, skip, true
+}
+
+// pickRestoreJob is the job a restore test without --job restores from:
+// of the jobs Duplicati has run whose files can be compared, the one whose
+// last restore test is the oldest (never first, then in the night's
+// order), so Photos, Files and the rest are each tested in turn, not only
+// Homelab AppData (SRE audit M4).
+func (h *homelab) pickRestoreJob(jobs []duplicati.Job, env map[string]string) (duplicati.HomelabJob, error) {
+	ran := map[string]bool{}
+	for _, j := range jobs {
+		if !j.LastFinished.IsZero() {
+			ran[strings.ToLower(j.Name)] = true
+		}
+	}
+	last := map[string]time.Time{}
+	for _, r := range backup.LoadRestoreLog(h.restoreLogPath()).History {
+		if r.Engine == "" && r.When.After(last[strings.ToLower(r.Job)]) {
+			last[strings.ToLower(r.Job)] = r.When
+		}
+	}
+	var best *duplicati.HomelabJob
+	for i, j := range duplicati.HomelabJobs {
+		if _, _, _, ok := h.restoreSource(j, env); !ok || !ran[strings.ToLower(j.Name)] {
+			continue
+		}
+		if best == nil || last[strings.ToLower(j.Name)].Before(last[strings.ToLower(best.Name)]) {
+			best = &duplicati.HomelabJobs[i]
+		}
+	}
+	if best == nil {
+		return duplicati.HomelabJob{}, errors.New("no backup job has finished a run yet to test a restore from (Backups › Off-site jobs)")
+	}
+	return *best, nil
+}
+
+// restoreDownloadLimit is how much of a job's backup a restore test
+// downloads from the cloud drive first. A larger one (a photo library kept
+// online only) is tested through a rebuild instead, or once it is kept on
+// this Mac: a monthly test must not pull down the whole library.
+const restoreDownloadLimit = 2 << 30
+
+// onlineOnly is how many bytes under dir the cloud drive keeps online only
+// (datalessFile), what hydrateBackup would download.
+func onlineOnly(dir string) int64 {
+	var n int64
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if fi, err := d.Info(); err == nil && datalessFile(fi) {
+			n += fi.Size()
+		}
+		return nil
+	})
+	return n
+}
+
+// autoRestoreTest has Duplicati restore a dozen settled files from a job
+// (spread across its folders) into recovery-staging/restore-test, checks
+// them against the live files, and removes the restore when it passes.
+// job "" is pickRestoreJob's.
 func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 	env := h.envMap()
 	port := env["DUPLICATI_PORT"]
@@ -472,29 +561,54 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 	if err != nil {
 		return err
 	}
+	var j duplicati.HomelabJob
+	if job == "" {
+		jobs, err := c.Jobs(ctx, time.Now())
+		if err != nil {
+			return err
+		}
+		if j, err = h.pickRestoreJob(jobs, env); err != nil {
+			return err
+		}
+		h.ui.Info("testing %s: its restore was tested longest ago (--job picks another)", j.Name)
+	} else {
+		var names []string
+		for _, hj := range duplicati.HomelabJobs {
+			if strings.EqualFold(hj.Name, job) {
+				j = hj
+			}
+			if _, _, _, ok := h.restoreSource(hj, env); ok {
+				names = append(names, hj.Name)
+			}
+		}
+		if _, _, _, ok := h.restoreSource(j, env); !ok {
+			return fmt.Errorf("--job is one of: %s", strings.Join(names, ", "))
+		}
+	}
+	job = j.Name
+	original, prefix, skip, _ := h.restoreSource(j, env)
 	started := time.Now()
 	// The job's backup whole on this machine first, as a rebuild has it
 	// (hydrateBackup): a cloud drive's placeholders are not a restore test
 	// of the backup, only of the drive's sync.
-	for _, j := range duplicati.HomelabJobs {
-		if j.Name == job {
-			if err := h.hydrateBackup(ctx, filepath.Join(h.hostPath(cmp.Or(env["BACKUP_DESTINATION"], "./backups")), j.Folder)); err != nil {
-				return fmt.Errorf("%s: %w", job, err)
-			}
-		}
+	folder := filepath.Join(h.hostPath(cmp.Or(env["BACKUP_DESTINATION"], "./backups")), j.Folder)
+	if online := onlineOnly(folder); online > restoreDownloadLimit {
+		return fmt.Errorf("%s: %s of its backup is kept online only, more than a restore test downloads; set the cloud drive to keep %s on this computer, or test another job (--job)", job, diskspace.Size(uint64(online)), folder)
+	}
+	if err := h.hydrateBackup(ctx, folder); err != nil {
+		return fmt.Errorf("%s: %w", job, err)
 	}
 	h.ui.Step(1, 3, "Picking files to test")
-	original := appdata.Dir(h.root)
-	files, err := backup.SampleFiles(original, 12, time.Now(), rand.New(rand.NewSource(time.Now().UnixNano())), "duplicati") // #nosec G404 -- picks which backed-up files to test, nothing secret
+	files, err := backup.SampleFiles(original, 12, time.Now(), rand.New(rand.NewSource(time.Now().UnixNano())), skip...) // #nosec G404 -- picks which backed-up files to test, nothing secret
 	if err != nil {
 		return err
 	}
 	if len(files) < 2 {
-		return fmt.Errorf("data/appdata has too few settled files to test a restore with yet")
+		return fmt.Errorf("%s has too few settled files to test a restore with yet", h.rel(original))
 	}
 	paths := make([]string, len(files))
 	for i, f := range files {
-		paths[i] = "/source/appdata/" + f // data/appdata as Duplicati sees it
+		paths[i] = prefix + f // the folder as Duplicati sees it
 	}
 	staging := h.stagingDir("restore-test")
 	if err := clearRestore(staging); err != nil {

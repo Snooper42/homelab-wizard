@@ -8,6 +8,9 @@
 #
 #   scripts/verify-mac-live.sh            run it
 #   scripts/verify-mac-live.sh --keep     keep the workspace to look at
+#   scripts/verify-mac-live.sh --cloud    also back up into the Proton Drive
+#                                         folder (a folder of its own there,
+#                                         removed after) and restore from it
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
