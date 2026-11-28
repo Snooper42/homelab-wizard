@@ -2798,7 +2798,7 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   html.os-mac:not(.companion) .foot { border-top-color:var(--glow-1); }
 }
 .statuslead:has(> #statusAge[hidden]) { display:none; }
-/* The three sections, Home, Tidy Up and Finances, as one box across the top of the sidebar: each its icon with its
+/* The three sections, Home, Library (Tidy Up) and Finances, as one box across the top of the sidebar: each its icon with its
  * name under it, the one you are on raised inside the box (the owner, Nov 28). nav[aria-label] outweighs the Mac's
  * own sidebar button (padding, 14px text), which would cut the names short. Backups is part of Home, and Setup is
  * a page of Settings, so neither has a place here. The box is the nav's own ::before, under the three in its row: the computer's alone,

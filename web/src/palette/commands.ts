@@ -38,12 +38,12 @@ export function match(list: Command[], query: string): Command[] {
 
 const screenList: [string, string, string, string][] = [
   ['choose', 'Find an app', '1', 'install add apps choose'],
-  ['status', 'Status', '2', 'apps running'],
+  ['status', 'Home', '2', 'status apps running'],
   ['backups', 'Backups', '3', 'backup restore'],
   ['setup', 'Setup', '4', ''],
   ['settings', 'Settings', ',', 'preferences options'],
   ['finances', 'Finances', '6', 'money budget bills'],
-  ['tidy', 'Tidy Up', '7', 'media library music books films'],
+  ['tidy', 'Library', '7', 'tidy up media music books films'],
 ];
 
 /** Finances' tabs as a link and a phone name them. */

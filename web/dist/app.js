@@ -22352,7 +22352,7 @@ ${pays}
     return /* @__PURE__ */ u3(S, { children: [
       /* @__PURE__ */ u3("div", { class: "row header", children: [
         /* @__PURE__ */ u3("div", { children: [
-          /* @__PURE__ */ u3("h1", { children: "Tidy Up" }),
+          /* @__PURE__ */ u3("h1", { children: "Library" }),
           /* @__PURE__ */ u3("p", { class: "lead", children: say || "Your music, films, TV, books, and audiobooks: sorted, tagged, and lean" })
         ] }),
         /* @__PURE__ */ u3("div", { class: "toolbar tidytools", children: [
@@ -22720,12 +22720,12 @@ ${pays}
   // web/src/palette/Shortcuts.tsx
   var names4 = {
     choose: "Find an app",
-    status: "Status",
+    status: "Home",
     backups: "Backups",
     setup: "Setup",
     settings: "Settings",
     finances: "Finances",
-    tidy: "Tidy Up"
+    tidy: "Library"
   };
   function here(screen) {
     switch (screen) {
@@ -22767,12 +22767,12 @@ ${pays}
   }
   var screens = () => [
     [[mod + "1"], "Choose apps"],
-    [[mod + "2"], "Status"],
+    [[mod + "2"], "Home"],
     [[mod + "3"], "Backups"],
     [[mod + "4"], "Setup"],
     [[mod + ","], "Settings"],
     [[mod + "6"], "Finances"],
-    [[mod + "7"], "Tidy Up"]
+    [[mod + "7"], "Library"]
   ];
   function Table({ lines }) {
     return /* @__PURE__ */ u3("table", { class: "keys", children: /* @__PURE__ */ u3("tbody", { children: lines.map(([keys2, what2]) => /* @__PURE__ */ u3("tr", { children: [
@@ -22836,12 +22836,12 @@ ${pays}
   }
   var screenList = [
     ["choose", "Find an app", "1", "install add apps choose"],
-    ["status", "Status", "2", "apps running"],
+    ["status", "Home", "2", "status apps running"],
     ["backups", "Backups", "3", "backup restore"],
     ["setup", "Setup", "4", ""],
     ["settings", "Settings", ",", "preferences options"],
     ["finances", "Finances", "6", "money budget bills"],
-    ["tidy", "Tidy Up", "7", "media library music books films"]
+    ["tidy", "Library", "7", "tidy up media music books films"]
   ];
   var finTabs = { overview: "Dashboard", transactions: "Transactions", reports: "Reports", calendar: "Calendar", recurring: "Recurring", pay: "Paychecks", worth: "Net worth" };
   function sendable() {
