@@ -93,6 +93,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `compose/system.yaml`, `.env.example`, `cmd/homelab/rebuild.go` (`duplicatiPinned`), `cmd/homelab/duplicatipin_test.go` (new), `test/realdocker/live_test.go` (pulls the catalog's image), `docs/Automation.md` and `services/system/Duplicati.md` (regenerated), `docs/{Known Issues,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
 - **Proven:** the pinned tag is the digest `:latest` had on Nov 28 (`sha256:d22ddc91…`), so no install moves back. The live check passes on it against real Docker.
 
+### PR 11: Explain sends no log off the machine by surprise (SRE audit M5)
+
+- **Owner notice:** with `OLLAMA_HOST` naming another computer, `homelab logs <app> --explain` and **Explain this** say so and send nothing, instead of *it stays here*; `HOMELAB_OLLAMA_ELSEWHERE=yes` allows it, and the CLI then names where the log goes.
+- **Scope freeze:** `internal/explain` is frozen; the owner approved this one fix on Nov 28 (*Yes to everything*, M5).
+- **Files:** `internal/explain/{here,here_test}.go` (new), `internal/explain/explain.go`, `cmd/homelab/notes.go`, `docs/{Environment,Security,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

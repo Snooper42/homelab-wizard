@@ -169,6 +169,7 @@ Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest 
 - **A rollback that only partly put the data back leaves the app stopped (Phase 2, H2),** rather than starting it on a mix of both days. Starting it again is a click once someone has looked.
 - **The nightly backup fails when the photos' drive is unplugged (Phase 2, H5),** but only for a job that has backed up before, so a homelab without photos is never flagged.
 - **Duplicati is pinned to the version `:latest` was on Nov 28 (SRE audit M7):** `v2.4.1.1_stable_2026-11-25-ls320`, the same digest, so no Mac moves back a version. From now on a newer Duplicati is yours to choose (`DUPLICATI_VERSION` in `.env`, then `./homelab update duplicati` and Backups › Test a restore); the nightly update leaves it be.
+- **An Ollama on another computer is refused by default (SRE audit M5):** a household that runs Ollama on a second computer at home sets `HOMELAB_OLLAMA_ELSEWHERE=yes` beside `OLLAMA_HOST`. Refusing was safer than warning: the log has household names and paths in it even with the passwords hidden.
 - **The computer's own Settings keeps *Take the homelab off this machine*** behind its typed confirmation: "local host access and explicit confirmation". Only the phone's web page lost it.
 
 ## Parked with lane R (paused)
