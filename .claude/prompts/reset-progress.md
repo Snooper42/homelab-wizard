@@ -123,12 +123,19 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **The owner's decision (Nov 28):** after the reliability work, the Home section first, screen by screen, then Library, then Finances, each with its audit and a Mac test. This is Home's first pull request; the copy that still says *Status* elsewhere is next, in that pass.
 - **Files:** `web/dist/{index.html,style.css,app.js}`, `web/src/{app.ts,screens/{status,settings,setup,backups}.ts,settings/Nav.tsx,status/{Analytics,Subscriptions,Tiles,CategoryPage}.tsx,page/AppPage.tsx,tidy/Tidy.tsx,palette/{Shortcuts.tsx,commands.ts}}`, `app/preview/shoot.mjs`, `docs/images/app-*.png`, `CHANGELOG.md`.
 
-### PR 20: Home's first pass, finished (this pull request; #989 and its follow-up folded in)
+### PR 20: Home's first pass, finished, #990, merged (#989 and its follow-up folded in)
 
 - **Owner notice:** the sidebar is one box of Home, Library and Finances; every screen, alert, notification button (*Open Home*) and command-line message says Home and Library where it said Status and Tidy Up; Jellyfin's tile says how long it's been up, as every other app's does.
 - **Governance:** `CLAUDE.md` and `lanes.md` now run one session on one section at a time (Home first), and no session schedules others. Log: `.claude/prompts/sections/home.md`.
 - **Files:** #989's and `claude/master-handoff-hygiene-7on3sb-home-words`' (above), plus `CLAUDE.md`, `.claude/prompts/{lanes,owner,reset-progress}.md`, `.claude/prompts/sections/home.md` (new), `internal/api/{native,status}.go`, `internal/api/nativesince_test.go` (new), `web/src/status/CategoryPage.tsx`, `app/preview/shoot.mjs`, the Status-to-Home words in `cmd/homelab/{apps,jobs,memory,pin}.go`, `internal/{notify/actions,wiring/{wiring,qbit,private},statusfolds/statusfolds,setup/setup}.go`, `tools/media/{media_common,tdarr_setup,video_engine}.py` and their tests.
 - **Open:** a native app's start comes from `lsof` and `ps` on the Mac: `READY FOR MAC VERIFICATION` (Jellyfin's tile after a restart says *Up a minute*).
+
+### PR 21: Preact 11 and TypeScript 7 (Dependabot's #981, finished)
+
+- **Owner notice:** nothing should look different. The app's screens run on Preact 11, the version Dependabot's #981 asked for, with every smoke case passing on it.
+- **Fixed:** the three places Preact 11's stricter types refused. A text field that is a password when it's a secret is now two fields (`web/src/choose/Choose.tsx`, `web/src/settings/Form.tsx`), and a mouse event's type is `preact`'s own (`web/src/status/AppList.tsx`).
+- **Files:** `package.json`, `package-lock.json`, the three above, `web/dist/app.js`.
+- **Open:** Preact 11 is a major version: the full light smoke suite passed on it here, and CI runs both themes.
 
 ## Open risks
 

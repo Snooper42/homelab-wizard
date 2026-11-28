@@ -1,5 +1,10 @@
-import { render } from 'preact';
+import { render, type InputHTMLAttributes, type TargetedInputEvent } from 'preact';
 import { useState } from 'preact/hooks';
+
+/** A setting's text field: hidden as it's typed when it's a secret (Preact 11 types a password field apart from a text one). */
+function textField(secret: boolean, field: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role' | 'list'>) {
+  return secret ? <input type="password" {...field} /> : <input type="text" {...field} />;
+}
 
 export interface Page {
   name: string;
@@ -102,9 +107,9 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
   const label = p.label(s.key);
   const input = toggle
     ? <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={p.readOnly} checked={/^true$/i.test(value ?? kept ?? s.value)} onChange={(e) => edit(s.key, e.currentTarget.checked ? 'true' : 'false')} />
-    : <input type={s.secret ? 'password' : 'text'} autocomplete="off" spellcheck={false} aria-label={label} disabled={p.readOnly}
-        value={value ?? kept ?? (s.secret ? '' : s.value || '')} placeholder={s.secret ? (s.set ? 'set · leave empty to keep' : 'not set') : ''}
-        onInput={(e) => edit(s.key, e.currentTarget.value)} />;
+    : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
+        value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret ? (s.set ? 'set · leave empty to keep' : 'not set') : '',
+        onInput: (e: TargetedInputEvent<HTMLInputElement>) => edit(s.key, e.currentTarget.value) });
   const test = async () => {
     setTesting(true);
     setResult({ tone: 'muted', text: 'Testing…' });

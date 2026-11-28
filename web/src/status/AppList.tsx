@@ -1,4 +1,4 @@
-import { render, type JSX } from 'preact';
+import { render, type TargetedMouseEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { Icon } from '../Icon';
@@ -350,7 +350,7 @@ function StartAll({ g, p }: { g: Group; p: AppListProps }) {
   const [at, setAt] = useState(-1);
   const stopped = g.apps.filter((a) => startable(p, a) && p.catalog?.apps.find((c) => c.id === a.id)?.kind !== 'native');
   if (!stopped.length || p.companion) return null;
-  const go = (e: JSX.TargetedMouseEvent<HTMLButtonElement>) => {
+  const go = (e: TargetedMouseEvent<HTMLButtonElement>) => {
     e.stopPropagation(); // not the heading's fold
     setAt(0);
     p.on.startAll(stopped, setAt).finally(() => setAt(-1));
