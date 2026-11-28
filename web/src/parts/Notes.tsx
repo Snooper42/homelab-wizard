@@ -8,7 +8,7 @@ export function StatusNote({ text, down }: { text: string; down?: string }) {
   if (!down) return <>{text}</>;
   return (
     <Card kind="notice">
-      <strong>{/not running/.test(down) ? 'The container runtime is not running' : 'Status is not available'}</strong>
+      <strong>{/not running/.test(down) ? 'The container runtime is not running' : 'Home can’t read the apps right now'}</strong>
       <div class="muted">{down}</div>
       <div class="muted">Every app is paused until it starts.</div>
     </Card>

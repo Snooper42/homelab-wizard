@@ -62,7 +62,7 @@ const apps = catalog.apps
     health: a.kind === 'native' ? 'native' : a.id === 'mealie' ? '' : health[a.id] || 'healthy',
     url: urls[a.id], address: addresses[a.id],
     // Up since the last restart: most for days, a few recreated by updates.
-    since: a.kind === 'native' || a.id === 'mealie' ? undefined : new Date(Date.now() - (['vikunja', 'speedtest-tracker'].includes(a.id) ? 7.6 : 4 * 24) * 36e5).toISOString(),
+    since: a.id === 'mealie' ? undefined : new Date(Date.now() - (['vikunja', 'speedtest-tracker'].includes(a.id) ? 7.6 : 4 * 24) * 36e5).toISOString(),
     restarts: a.id === 'audiobookshelf' ? 3 : undefined,
     // Updated last night (the image before it is kept a week), or held after a rollback.
     updatedAt: ['vikunja', 'speedtest-tracker'].includes(a.id) ? new Date(Date.now() - 7.6 * 36e5).toISOString() : undefined,
@@ -529,7 +529,14 @@ async function toStatusPart(page, key) {
 /** Picks a screen as a person would: Backups through Status' menu, the rest by their button in the strip. */
 async function pickScreen(page, screen) {
   if (screen === 'backups') return toBackups(page);
+  if (screen === 'setup') return toSetup(page);
   await page.click(`nav button[data-screen="${screen}"]`);
+}
+/** Setup, a page of Settings (the owner, Nov 28): Settings first, then Setup in its list. */
+async function toSetup(page) {
+  if (!(await page.evaluate(() => !!document.querySelector('nav > button[data-screen="settings"].active')))) await page.click('nav > button[data-screen="settings"]');
+  await page.click('#settingsNav .pagebtn[data-page="Setup"]', { timeout: 5000 });
+  await page.waitForSelector('#setup.screen.active', { timeout: 5000 });
 }
 /** Backups, an item in Status' menu: Status first from another screen. */
 async function toBackups(page) {
@@ -1533,7 +1540,7 @@ const smokes = [
     if (await page.$('#tidy .tidyneeds button:text-is("Merge")')) throw new Error('Merge offered with nothing to merge');
   } },
   // Tdarr paused on battery: the shrinking row says it isn't answering, in amber, and Recent has no "collect stopped" lines.
-  { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Status (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
+  { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
     const row = '#tidy .tidyneeds li:has(strong:text-is("Tdarr is shrinking 4 films"))';
     await page.waitForSelector(`${row}:has-text("Tdarr isn't answering, so nothing is shrinking")`, { timeout: 5000 });
@@ -2384,6 +2391,9 @@ const smokes = [
     await page.waitForSelector('#needsYou li:has-text("Mealie"):has-text("stopped")', { timeout: 5000 });
     await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")');
     if (await page.locator('#needsYou li:has-text("Komga") button').count()) throw new Error('a paused copy offers a button');
+    // The count beside Skipped is the rows under it, the paused ones too.
+    const [count, rows] = await page.evaluate(() => [document.querySelector('#needsYou .bkcount')?.textContent.trim(), document.querySelectorAll('#needsYou .bkneedlist li').length]);
+    if (count !== String(rows)) throw new Error(`Skipped says ${count} over ${rows} rows`);
     await page.click('#needsYou li:has-text("Mealie") button:text-is("Start")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
@@ -2541,20 +2551,27 @@ const smokes = [
   } },
   // Setup is in the sidebar while something needs you; once every step is
   // done it leaves (owner, 29 Oct), and still opens from its shortcut.
-  { name: 'Setup leaves the sidebar once nothing needs you', screen: 'status', mock: { setup: setup.map((s) => ({ ...s, state: 'done' })) }, run: async (page) => {
+  // Setup is a page of Settings (the owner, Nov 28): never a button in the sidebar's strip, open or not; while it
+  // shows, Settings is lit and Setup is the page lit in Settings' list; another page there leaves it for Settings.
+  { name: 'Setup is a page of Settings once nothing needs you', screen: 'status', mock: { setup: setup.map((s) => ({ ...s, state: 'done' })) }, run: async (page) => {
     await page.waitForSelector('nav button[data-screen="setup"]', { state: 'hidden', timeout: 5000 });
     const mod = (await page.evaluate(() => navigator.platform)).startsWith('Mac') ? 'Meta' : 'Control';
     await page.keyboard.press(`${mod}+4`);
     await page.waitForSelector('#setup.active #checkTitle:text-is("Everything is set up")', { timeout: 5000 });
-    if (!(await page.isVisible('nav button[data-screen="setup"]'))) throw new Error('Setup, open, is not in the sidebar');
+    if (await page.isVisible('nav button[data-screen="setup"]')) throw new Error('Setup, open, is a button in the sidebar');
+    if ((await page.getAttribute('nav > button[data-screen="settings"]', 'aria-current')) !== 'page') throw new Error('Settings is not lit while Setup shows');
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="Setup"]', { timeout: 5000 });
     await page.waitForSelector('#checklist li.alldone:has-text("steps are done")');
-    await page.click('nav button[data-screen="status"]');
-    await page.waitForSelector('nav button[data-screen="setup"]', { state: 'hidden', timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="General"]');
+    await page.waitForSelector('#settings.screen.active', { timeout: 5000 });
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="General"]', { timeout: 5000 });
   } },
-  { name: 'Setup stays in the sidebar while a step is left', screen: 'status', run: async (page) => {
+  { name: 'Setup is a page of Settings while a step is left', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusRows tr', { timeout: 5000 });
     await page.waitForTimeout(300);
-    if (!(await page.isVisible('nav button[data-screen="setup"]'))) throw new Error('Setup left the sidebar with steps to do');
+    if (await page.isVisible('nav button[data-screen="setup"]')) throw new Error('Setup is a button in the sidebar');
+    await toSetup(page);
+    await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
   } },
   { name: "Setup's tiles: a stopped agent says so, and Start it starts it", screen: 'setup', mock: { health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'battery', keptAwake: true } }, run: async (page) => {
     await page.waitForSelector('#health-agent:has-text("Stopped")', { timeout: 5000 });
@@ -2566,7 +2583,7 @@ const smokes = [
     if (!(await page.evaluate(() => window.__MOCK.agentStarted))) throw new Error('Start it did not start the agent');
   } },
   // The phone's Status shows Setup's unfinished steps (Setup isn't one of its tabs; redesign-loop R10): how many are left,
-  // the next few by name, and Continue to Setup. Not on the computer, whose sidebar has Setup.
+  // the next few by name, and Continue to Setup. Not on the computer, whose Settings has Setup.
   { name: "The owner's phone: Status shows Setup's unfinished steps, and Continue opens Setup", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     const card = '#setupOnStatus .setuponstatus';
     await page.waitForSelector(`${card}:has-text("Finish setting up")`, { timeout: 5000 });
@@ -2835,7 +2852,7 @@ const smokes = [
     if (thin.length) throw new Error(`values a few letters wide: ${thin.join(', ')}`);
   } },
   // Usability task 7, item 15: with an app stopped, the line atop Settings shows whole, above the heading, and its
-  // Open Status is uncovered and clicks through, at full width and at 320px with big text.
+  // Open Home is uncovered and clicks through, at full width and at 320px with big text.
   ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: the line on top shows whole, ${w}px`, screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
@@ -2845,7 +2862,7 @@ const smokes = [
       const line = document.getElementById('oneLine'), r = line.getBoundingClientRect(), btn = document.getElementById('oneOpen').getBoundingClientRect();
       const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && line.contains(e); };
       const out = [];
-      if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Status is covered');
+      if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Home is covered');
       if (!at(r.left + r.width / 2, r.bottom - 3)) out.push('the line’s lower edge is covered');
       const head = document.querySelector('#settings h1').getBoundingClientRect();
       if (head.top < r.bottom - 1) out.push('the heading sits over the line');
@@ -3565,8 +3582,9 @@ const smokes = [
   // Advanced; Automatic care has the updates' and self-repair's settings, Alerts what Notifications had.
   { name: 'Settings: the list as the redesign, with Automatic care and Alerts as pages', screen: 'settings', run: async (page) => {
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
-    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 6));
-    if (order.join() !== 'General,People,Phones,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
+    // Setup first, a page of Settings (the owner, Nov 28).
+    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 7));
+    if (order.join() !== 'Setup,General,People,Phones,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
     await page.click('#settingsNav .pagebtn[data-page="Automatic care"]');
     await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
     await page.waitForSelector('#setting-AUTO_ROLLBACK');
@@ -3593,7 +3611,12 @@ const smokes = [
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { timeout: 5000 });
   } },
   // Health in one line: at the top of every screen but Status, the one thing that needs you, or All well.
-  { name: 'Health in one line: on Backups the one app that needs a look, and Open Status', screen: 'backups', run: async (page) => {
+  // On every screen but Home and its pages (Backups among them, the owner, Nov 28): on Settings, the one app that needs a look.
+  { name: 'Health in one line: on Settings the one app that needs a look, and Open Home; none on Backups', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#oneLine')) throw new Error('the line shows on Backups, a page of Home');
+    await page.click('nav button[data-screen="settings"]');
     await page.waitForSelector('#oneLine.trouble:has-text("Mealie: Stopped")', { timeout: 5000 });
     await page.click('#oneOpen');
     await page.waitForSelector('#status.active', { timeout: 3000 });
@@ -3607,7 +3630,7 @@ const smokes = [
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));
     await page.waitForSelector('#oneLine.trouble:has-text("4 apps need a look:"):has-text("and 2 more")', { timeout: 5000 });
   } },
-  { name: 'Health in one line: a failing check that is no app’s', screen: 'backups', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
+  { name: 'Health in one line: a failing check that is no app’s', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
     await page.waitForSelector('#oneLine.trouble:has-text("The watchdog’s check of crowdsec bouncer is failing"), #oneLine.trouble:has-text("check of crowdsec bouncer is failing")', { timeout: 5000 });
   } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {
@@ -4180,7 +4203,10 @@ const smokes = [
     const sq = await page.$$eval('#statusApps .ovdays i', (is) => is.map((i) => i.className));
     if (sq.length !== 14 || sq[3] !== 'none' || sq[9] !== 'warn' || sq.filter((c) => c === 'ok').length !== 12) throw new Error('the squares: ' + sq.join(' '));
     if ((await page.textContent('#statusApps .antline')).trim()) throw new Error('the Apps card has a line with nothing wrong');
-    if (!/1 app down/.test(await page.getAttribute('#statusApps .ovdays i >> nth=9', 'title') || '')) throw new Error('no words on the amber day');
+    // A day's words are in the app's own hover card (the owner, Nov 28), opened by focus as by the pointer.
+    const amber = await page.$eval('#statusApps .ovdays i >> nth=9', (i) => { i.focus(); return i.getAttribute('aria-describedby'); }).catch(() => null);
+    await page.waitForTimeout(80);
+    if (!amber || !/1 app down/.test((await page.textContent('#' + amber)) || '')) throw new Error('no words on the amber day');
     const boxes = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); }));
     if (new Set(boxes).size !== 1) throw new Error('the cards differ: ' + boxes.join(' | '));
   } },
@@ -4586,7 +4612,7 @@ const smokes = [
     };
     const b = await rightClick('status');
     if ((await items()).join('|') !== 'Check again|Update all apps…|Back up now') throw new Error('Status: ' + (await items()).join(', '));
-    if ((await menu.getAttribute('aria-label')) !== 'Status') throw new Error('the menu is named ' + await menu.getAttribute('aria-label'));
+    if ((await menu.getAttribute('aria-label')) !== 'Home') throw new Error('the menu is named ' + await menu.getAttribute('aria-label'));
     const m = await menu.boundingBox();
     if (Math.abs(m.x - (b.x + 30)) > 2 || Math.abs(m.y - (b.y + b.height / 2)) > 2) throw new Error(`the menu opened at ${m.x},${m.y}, not at the pointer`);
     const missed = await page.$$eval('#contextMenu [role=menuitem]', (bs) => bs.filter((x) => { const r = x.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !at || !x.contains(at); }).map((x) => x.textContent.trim()));
@@ -4750,9 +4776,9 @@ const smokes = [
     await page.waitForSelector('#statusRows tr', { timeout: 5000 });
     await page.keyboard.press('?');
     await page.waitForSelector(`${sheet}:not([hidden])`, { timeout: 3000 });
-    if ((await heads()).join('|') !== 'On Status|Everywhere|The screens') throw new Error(`the sections: ${await heads()}`);
+    if ((await heads()).join('|') !== 'On Home|Everywhere|The screens') throw new Error(`the sections: ${await heads()}`);
     let said = await text();
-    for (const want of ['Start typing an app’s name', '⌘K The command palette', '⌘R Check the screen again', '⌘⇧H Hide every amount', '⌘2 Status', '⌘, Settings']) {
+    for (const want of ['Start typing an app’s name', '⌘K The command palette', '⌘R Check the screen again', '⌘⇧H Hide every amount', '⌘2 Home', '⌘, Settings']) {
       if (!said.includes(want)) throw new Error(`no "${want}" in: ${said}`);
     }
     if (said.includes('Ctrl') || /\bF1 /.test(said) || said.includes('F5')) throw new Error(`another system's keys on a Mac: ${said}`);
@@ -5315,15 +5341,15 @@ const smokes = [
         if (wide) throw new Error(`at text size ${zoom}, the screen scrolls sideways: ${wide}`);
       }
     } }))),
-  // Big text in the smallest window: the sidebar is a rail of icons, each still named, its count on it.
+  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it (the owner, Nov 28: no badges in the sidebar).
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }]]
     .map(([sys, m]) => ({ name: `The sidebar becomes icons when the text is big for the window, ${sys}`, screen: 'status', mock: m, run: async (page) => {
       await page.setViewportSize({ width: 860, height: 560 });
-      await page.waitForSelector('#statusCount:not(:empty)', { timeout: 5000 });
+      await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() !== '', null, { timeout: 5000 });
       const nav = async () => page.evaluate(() => {
         const n = document.querySelector('nav'), b = document.querySelector('nav button[data-screen="status"]'), label = b.querySelector('span:not(.count)'), count = b.querySelector('.count');
         const r = b.getBoundingClientRect(), c = count.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, countIn: c.left >= r.left - 1 && c.right <= r.right + 1 && c.top >= r.top - 1 && c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
+        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
       });
       const wide = await nav();
       // At text size 1 the screens are the strip's icons (each named for a screen reader) and the open screen's menu has its names.
@@ -5335,9 +5361,9 @@ const smokes = [
         const rail = await nav();
         if (rail.width > 80) throw new Error(`at text size ${zoom} the sidebar is still ${Math.round(rail.width)}px wide`);
         if (rail.label > 3) throw new Error(`at text size ${zoom} the screen names still show in the rail`);
-        if (!rail.countIn) throw new Error(`at text size ${zoom} Status' count is not on its icon`);
+        if (rail.badge) throw new Error(`at text size ${zoom} Home has a badge in the sidebar`);
         if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
-        if (await page.getByRole('button', { name: /^Status/ }).count() !== 1) throw new Error('the Status button lost its name');
+        if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
       }
       await toBackups(page);
     } })),
@@ -5547,7 +5573,7 @@ const smokes = [
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
     await page.waitForTimeout(200);
-    if (!(await page.isVisible('nav button[data-screen="status"] span:text-is("Status")'))) throw new Error('the sidebar lost its names in a wide window');
+    if (!(await page.isVisible('nav button[data-screen="status"] span:text-is("Home")'))) throw new Error('the sidebar lost its names in a wide window');
   } },
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }]].map(([sys, m]) => ({ name: `A screen's toolbar stays one line at big text, ${sys}`, screen: 'backups', mock: m, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
@@ -5587,8 +5613,8 @@ const smokes = [
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) button.topage');
     await page.waitForSelector('#app.active', { timeout: 3000 });
     if (await page.evaluate(() => localStorage.getItem('homelab.statusSeen'))) throw new Error('an app’s page counted as leaving Status');
-    await page.click('nav button[data-screen=setup]');
-    await page.waitForSelector('#setup.active', { timeout: 3000 });
+    await page.click('nav button[data-screen=settings]'); // another screen (Setup is a page of Settings now)
+    await page.waitForSelector('#settings.active', { timeout: 3000 });
     // Meanwhile: Vikunja restarted, Navidrome updated, Mealie started, Immich stopped.
     await page.evaluate(() => {
       const now = new Date().toISOString();
@@ -5734,20 +5760,16 @@ const smokes = [
     });
     if (out.length) throw new Error(out.slice(0, 5).join('; '));
   } })),
-  // The icon sidebar: a two-digit count stays readable on its icon's corner.
-  ...[['Mac', 'MacIntel'], ['Windows', 'Win32'], ['Linux', 'Linux x86_64']].map(([os, platform]) => ({ name: `${os}: in the icon sidebar, a two-digit count is solid and on top of its icon`, screen: 'status', mock: { platform, status: { ...status, apps: status.apps.map((a, i) => (i < 16 ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
+  // The icon sidebar: no badge on an icon, even with sixteen apps stopped (the owner, Nov 28: "I don't like excessive
+  // badge indicators"). Home says what needs you at its top instead.
+  ...[['Mac', 'MacIntel'], ['Windows', 'Win32'], ['Linux', 'Linux x86_64']].map(([os, platform]) => ({ name: `${os}: in the icon sidebar, no badge on an icon, with sixteen apps stopped`, screen: 'status', mock: { platform, status: { ...status, apps: status.apps.map((a, i) => (i < 16 ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
     await page.waitForTimeout(400);
-    const c = await page.$eval('nav button[data-screen="status"] .count', (e) => {
-      const r = e.getBoundingClientRect(), bg = getComputedStyle(e).backgroundColor;
-      const alpha = /rgba?\(([^)]+)\)/.test(bg) ? (bg.match(/rgba?\(([^)]+)\)/)[1].split(/[,\s/]+/).filter(Boolean)[3] ?? '1') : '1';
-      const hit = document.elementFromPoint(r.left + 3, r.top + r.height / 2);
-      return { text: e.textContent, alpha: parseFloat(alpha), onTop: e.contains(hit), w: r.width };
-    });
-    if (!/^\d\d$/.test(c.text)) throw new Error(`the count says "${c.text}"`);
-    if (c.alpha < 1) throw new Error(`the count is see-through (alpha ${c.alpha})`);
-    if (!c.onTop) throw new Error('the icon covers the count');
+    await page.waitForSelector('nav button[data-screen="status"] .icon', { state: 'visible', timeout: 5000 });
+    const shown = await page.$$eval('nav .count', (cs) => cs.filter((c) => c.checkVisibility() && c.textContent.trim()).map((c) => `${c.closest('button')?.dataset.screen}: ${c.textContent}`));
+    if (shown.length) throw new Error('badges in the sidebar: ' + shown.join(', '));
+    if (!(await page.$$eval('#statusRows tr', (rs) => rs.filter((r) => /Stopped/.test(r.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on Home');
   } })),
   // Counts in words: "1 of the homelab's own apps is down", "7 other containers … aren't".
   ...[[1, 1, "1 of the homelab's own apps is down", '1 other container on this machine isn’t a catalog app.'], [3, 7, "3 of the homelab's own apps are down", '7 other containers on this machine aren’t catalog apps.']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
@@ -6825,15 +6847,19 @@ const smokes = [
   } },
   // Every screen's sidebar as Finances' (the owner, Nov 24): the homelab's screens a strip of icons, then the screen's own
   // menu (parts/SideMenu), then Settings and the computer's line at the foot; a pick in the menu goes to its part.
+  // The strip is one box of three, Home, Library and Finances, each its icon with its name under it (the owner, Nov 28);
+  // Setup is a page of Settings, with cases of its own.
   { name: "Every screen's sidebar is laid out as Finances': the icons in a strip, then its own menu", screen: 'status', run: async (page) => {
-    for (const [screen, menu, first] of [['status', '#statusSide', 'Overview'], ['setup', '#setupSide', 'Steps'], ['finances', '#finMenu', 'Dashboard'], ['tidy', '#tidyMenu', 'Overview']]) {
+    for (const [screen, menu, first] of [['status', '#statusSide', 'Overview'], ['finances', '#finMenu', 'Dashboard'], ['tidy', '#tidyMenu', 'Overview']]) {
       await page.click(`nav > button[data-screen="${screen}"]`);
       await page.waitForSelector(`#${screen}.active`, { timeout: 5000 });
       await page.waitForSelector(`${menu} [aria-current="page"]:has-text("${first}")`, { timeout: 5000 });
       const tops = [];
       for (const s of ['status', 'tidy', 'finances']) {
         const box = await page.locator(`nav > button[data-screen="${s}"]`).boundingBox();
-        if (!box || box.width > 60) throw new Error(`on ${screen}, the ${s} button is a whole line, not an icon`);
+        if (!box || box.width > 90) throw new Error(`on ${screen}, the ${s} button is a whole line, not one of the box's three`);
+        const name = await page.locator(`nav > button[data-screen="${s}"] > span:not(.count)`).boundingBox();
+        if (!name || name.width < 20 || name.y < box.y + box.height / 2) throw new Error(`on ${screen}, the ${s} button's name is not under its icon`);
         tops.push(Math.round(box.y));
       }
       if (new Set(tops).size !== 1) throw new Error(`on ${screen}, the icons are not one row: ${tops}`);
@@ -6858,7 +6884,7 @@ const smokes = [
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="backups"]', { timeout: 3000 });
     if (!(await page.isVisible('nav > button[data-screen="status"].active'))) throw new Error('Status is not the screen picked on Backups');
     for (const part of ['#copiesTile', '#restoreTile', '#offsiteTile', '#copiesCard']) if (!(await page.$(part))) throw new Error(`Backups' page has no ${part}`);
-    await page.click('#backupsCrumbs button.crumb:text-is("Status")');
+    await page.click('#backupsCrumbs button.crumb:text-is("Home")');
     await page.waitForSelector('#status.screen.active', { timeout: 3000 });
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 3000 });
   } },
@@ -7030,6 +7056,13 @@ const smokes = [
     await page.waitForSelector('#statusPart .cattile[data-app="mealie"] button:has-text("Start")', { timeout: 5000 });
     const line = await page.textContent('#statusPart .cattile[data-app="mealie"] .catline');
     if (!/^Stopped/.test(line)) throw new Error('its line: ' + line);
+  } },
+  // Jellyfin, the Mac's own app: its tile says how long it's been up, as every container's does (the owner, Nov 28).
+  { name: "Home: a native app's tile says how long it's been up, as the others do", screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="media"]', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile[data-app="jellyfin"] .catline', { timeout: 5000 });
+    const line = await page.textContent('#statusPart .cattile[data-app="jellyfin"] .catline');
+    if (line.trim() !== 'Up 4 days') throw new Error("Jellyfin's line: " + line);
   } },
   // Usability task 15, item 4: on the phone (390px, and 320px with text at 1.5×, which is 213px), back, the period's name
   // and forward on one line, the name wrapping between them.
@@ -9346,10 +9379,10 @@ const smokes = [
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
     await page.waitForSelector('#app.active .crumbs', { timeout: 5000 });
     const trail = async (root) => (await page.textContent(`${root} .crumbs ol`)).replace(/\s*›\s*/g, ' › ').trim();
-    if ((await trail('#app')) !== 'Status › Vikunja') throw new Error(`the app's page: ${await trail('#app')}`);
-    if ((await page.getAttribute('#app .crumbs .back', 'aria-label')) !== 'Back to Status') throw new Error('the back button is not named');
+    if ((await trail('#app')) !== 'Home › Vikunja') throw new Error(`the app's page: ${await trail('#app')}`);
+    if ((await page.getAttribute('#app .crumbs .back', 'aria-label')) !== 'Back to Home') throw new Error('the back button is not named');
     if ((await page.getAttribute('#app .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
-    await page.click('#app .crumbs button.crumb:text-is("Status")');
+    await page.click('#app .crumbs button.crumb:text-is("Home")');
     await page.waitForSelector('#status.active', { timeout: 5000 });
     // An account's page, under Net worth: the step's link goes up, as the back button does.
     await page.click('nav button[data-screen="finances"]');
@@ -9363,12 +9396,25 @@ const smokes = [
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
     if (await page.isVisible('#finRoot .fx-account')) throw new Error('the back button did not leave the account');
   } },
+  // Every page of Home but its overview opens with the same breadcrumbs, Home › the page, and Home goes back to the
+  // overview (the owner, Nov 28: Analytics and Subscriptions had none, a category's page and Backups had Status').
+  { name: "Breadcrumbs: every page of Home says Home › the page, and goes back", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    const trail = async () => (await page.textContent('.screen.active .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
+    for (const [key, name] of [['analytics', 'Analytics'], ['subscriptions', 'Subscriptions'], ['backups', 'Backups'], ['media', 'Media']]) {
+      await page.click(`#statusSide button[data-key="${key}"]`, { timeout: 5000 });
+      await page.waitForSelector(`.screen.active .crumbs [aria-current="page"]:has-text("${name}")`, { timeout: 5000 });
+      if ((await trail()) !== `Home › ${name}`) throw new Error(`${name}: ${await trail()}`);
+      await page.click('.screen.active .crumbs button.crumb:text-is("Home")');
+      await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 5000 });
+    }
+    if (await page.isVisible('#status .crumbs')) throw new Error('the overview has breadcrumbs');
+  } },
   { name: "Breadcrumbs on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
     await page.click('#statusAll', { timeout: 5000 });
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
     await page.waitForSelector('#app.active .crumbs .back', { timeout: 5000 });
-    if ((await page.textContent('#app .crumbs .back')).trim() !== 'Status') throw new Error(`the phone's back: ${await page.textContent('#app .crumbs .back')}`);
+    if ((await page.textContent('#app .crumbs .back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#app .crumbs .back')}`);
     if (await page.isVisible('#app .crumbs ol')) throw new Error('the trail shows on the phone');
   } },
   // Transactions opened from another view has Back to it: from Reports (a payee), and from the Dashboard (See all); picked

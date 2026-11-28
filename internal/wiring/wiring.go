@@ -109,7 +109,7 @@ func followContainers(apps map[string]App, report *detect.Report) {
 	}
 	p.Internal = "http://" + catalog.VPNApp + ":" + port
 	if _, g := report.State(catalog.VPNApp); g != nil && g.Container.ID != "" && !strings.HasPrefix(g.Container.ID, strings.TrimPrefix(mode, "container:")) {
-		p.Stale = "Prowlarr is still on the network of a VPN container that has since been replaced, so nothing can reach it. Start media automation again (homelab up, or Fix it on Status), then Connect apps."
+		p.Stale = "Prowlarr is still on the network of a VPN container that has since been replaced, so nothing can reach it. Start media automation again (homelab up, or Fix it on Home), then Connect apps."
 	}
 	apps[catalog.SearchApp] = p
 }

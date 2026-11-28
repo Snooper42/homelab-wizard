@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
+import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { Row, Rows } from '../parts/Row';
 import { ago, bytes } from '../format';
 import { Spark } from '../Spark';
@@ -23,6 +24,8 @@ export function recordTotals(t: Totals, stats: docker.Stat[], catalog: api.Catal
 }
 
 export interface AnalyticsProps {
+  /** Its breadcrumbs: Home, and back to it. */
+  trail?: Crumb[];
   stats: docker.Stat[];
   /** Each app's processor samples (Usage's), by compose service. */
   history: History;
@@ -93,7 +96,7 @@ function Chart({ values, kind, label, mark }: { values: number[]; kind: 'cpu' | 
   );
 }
 
-export function Analytics({ stats, history, totals, cores, disk, storage, apps, catalog, icons, page, pressure, stop }: AnalyticsProps) {
+export function Analytics({ trail, stats, history, totals, cores, disk, storage, apps, catalog, icons, page, pressure, stop }: AnalyticsProps) {
   const [all, setAll] = useState(false);
   const byId = Object.fromEntries(apps.map((a) => [a.id, a]));
   const nameOf = (id: string) => byId[id]?.name || catalog?.apps.find((a) => a.id === id)?.name || id;
@@ -127,6 +130,7 @@ export function Analytics({ stats, history, totals, cores, disk, storage, apps, 
   const photos = (storage?.photos || []).reduce((s, p) => s + p.bytes, 0);
   return (
     <div class="antpage">
+      {trail && <Crumbs trail={trail} here="Analytics" />}
       <div class="row header"><div><h1>Analytics</h1></div></div>
       <div class="anttiles">
         <Card kind="anttile" id="antCpu">

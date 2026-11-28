@@ -55,11 +55,11 @@ func Save(root string, open map[string]bool) error {
 	}
 	for name := range open {
 		if name == "" || len([]rune(name)) > maxName {
-			return errors.New("that isn't a group on Status")
+			return errors.New("that isn't a group on Home")
 		}
 		for _, c := range name {
 			if unicode.IsControl(c) {
-				return errors.New("that isn't a group on Status")
+				return errors.New("that isn't a group on Home")
 			}
 		}
 	}

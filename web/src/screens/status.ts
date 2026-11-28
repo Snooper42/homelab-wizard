@@ -201,18 +201,21 @@ export function statusSideChanged() { drawStatusSide(); }
 function drawStatusSide() {
   const onBackups = $('backups').classList.contains('active');
   const menu = {
-    label: 'Status', here: onBackups ? 'backups' : statusHere, pick: pickStatusPart,
+    label: 'Home', here: onBackups ? 'backups' : statusHere, pick: pickStatusPart,
     items: [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
       { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }, ...statusSide],
   };
   // The sidebar's, and on a phone's narrow page the same items as a row of chips atop Status (the tab bar has no room).
   mountSideMenu($('statusSide'), menu);
-  mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Status parts', here: statusHere.startsWith('add:') ? '' : statusHere,
+  mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Home’s pages', here: statusHere.startsWith('add:') ? '' : statusHere,
     shown: statusHere === 'find' ? { key: 'find', label: 'All apps', icon: sideIcons.apps } : undefined } : null);
 }
 /** Shows the overview, or the category picked, with the apps as last read. */
 /** The Status page an app's page to add was opened from (a category, All apps), for its breadcrumbs and Back. */
 let storeFrom = 'overview';
+/** Every page of Home but its overview opens with the same breadcrumbs, Home and back to it (the owner, Nov 28:
+ * Analytics and Subscriptions had none where a category's page and Backups had them). */
+const home = [{ label: 'Home', go: () => pickStatusPart('overview') }];
 function drawStatusPart() {
   const section = $('status');
   if (statusHere.startsWith('add:')) {
@@ -220,7 +223,7 @@ function drawStatusPart() {
     mountAnalytics($('statusPart'), null);
     mountCategoryPage($('statusPart'), null);
     const fromLabel = storeFrom === 'find' ? 'All apps' : statusParts.find((p) => p.id === storeFrom)?.label;
-    const trail = [{ label: 'Status', go: () => pickStatusPart('overview') }, ...(fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : [])];
+    const trail = [{ label: 'Home', go: () => pickStatusPart('overview') }, ...(fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : [])];
     showStore(statusHere.slice(4), trail);
     return;
   }
@@ -230,7 +233,7 @@ function drawStatusPart() {
     mountCategoryPage($('statusPart'), null);
     const disk = onPhone() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
-      stats: lastStats, history: usageHistory, totals, cores: onPhone() ? undefined : navigator.hardwareConcurrency || undefined,
+      trail: home, stats: lastStats, history: usageHistory, totals, cores: onPhone() ? undefined : navigator.hardwareConcurrency || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: lastStorage,
       apps: lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
@@ -245,7 +248,7 @@ function drawStatusPart() {
     mountCategoryPage($('statusPart'), null);
     if (!offersAsked) { offersAsked = true; Promise.resolve((go() as any).SavingsRows?.()).then((o) => { offers = o || []; if (statusHere === 'subscriptions') drawStatusPart(); }, () => { offers = []; }); }
     mountSubscriptions($('statusPart'), {
-      offers, running: new Set((lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: savingsHistory,
+      trail: home, offers, running: new Set((lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: savingsHistory,
       open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
     });
     return;
@@ -257,7 +260,7 @@ function drawStatusPart() {
     const installed = new Set(lastStatus.apps.map((a) => a.id));
     const sets = (catalog?.presets || []).filter((p) => !p.id.startsWith('stack:')).sort((x, y) => Number(!!y.starter) - Number(!!x.starter));
     mountCategoryPage($('statusPart'), {
-      label: 'All apps', apps: lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: appList,
+      label: 'All apps', trail: home, apps: lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
       here: appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
@@ -269,7 +272,7 @@ function drawStatusPart() {
   if (!part || !appList) { mountCategoryPage($('statusPart'), null); return; }
   wantIcons(part.apps.filter((a) => a.state !== 'missing' && !shippedLogo(a.id)).map((a) => a.id));
   mountCategoryPage($('statusPart'), {
-    label: part.label, apps: part.apps, add: part.add, list: appList, trail: [{ label: 'Status', go: () => pickStatusPart('overview') }],
+    label: part.label, apps: part.apps, add: part.add, list: appList, trail: home,
     here: appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,

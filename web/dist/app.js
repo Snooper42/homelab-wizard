@@ -1224,6 +1224,133 @@
   }
   var mountSetupOnStatus = (el3, props) => R(props.steps?.length ? /* @__PURE__ */ u3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
 
+  // web/src/parts/place.ts
+  function putAt(el3, left, top) {
+    el3.style.left = "0px";
+    el3.style.top = "0px";
+    const o3 = el3.getBoundingClientRect();
+    el3.style.left = "100px";
+    el3.style.top = "100px";
+    const p3 = el3.getBoundingClientRect();
+    const kx = (p3.left - o3.left) / 100 || 1, ky = (p3.top - o3.top) / 100 || 1;
+    el3.style.left = `${(left - o3.left) / kx}px`;
+    el3.style.top = `${(top - o3.top) / ky}px`;
+  }
+  function putInside(el3, x3, y3, up) {
+    const pad = 8;
+    const r3 = el3.getBoundingClientRect();
+    const left = Math.max(pad, Math.min(x3, innerWidth - r3.width - pad));
+    let top = y3;
+    if (y3 + r3.height > innerHeight - pad) top = Math.max(pad, (up ?? y3) - r3.height);
+    putAt(el3, left, top);
+  }
+  function scale(el3) {
+    const w3 = el3.offsetWidth;
+    return w3 ? el3.getBoundingClientRect().width / w3 : 1;
+  }
+  function fitMenu(m3, button) {
+    const s3 = m3.style;
+    s3.left = s3.right = s3.top = s3.bottom = s3.maxHeight = s3.overflowY = "";
+    const area = (m3.closest("main") || document.body).getBoundingClientRect();
+    const lo = Math.max(area.left, 0) + 4, hi = Math.min(area.right, innerWidth) - 4;
+    let r3 = m3.getBoundingClientRect();
+    if (r3.left < lo) {
+      s3.left = "0";
+      s3.right = "auto";
+      r3 = m3.getBoundingClientRect();
+    }
+    if (r3.right > hi) {
+      s3.right = "0";
+      s3.left = "auto";
+      r3 = m3.getBoundingClientRect();
+    }
+    if (r3.left < lo) {
+      s3.left = "0";
+      s3.right = "auto";
+    }
+    const b2 = (button || m3.parentElement).getBoundingClientRect();
+    const below = innerHeight - b2.bottom - 12, above = b2.top - 12;
+    if (r3.height <= below) return;
+    const k3 = scale(m3);
+    if (r3.height <= above || above > below) {
+      s3.top = "auto";
+      s3.bottom = "calc(100% + 6px)";
+      if (r3.height > above) {
+        s3.maxHeight = `${above / k3}px`;
+        s3.overflowY = "auto";
+      }
+    } else {
+      s3.maxHeight = `${below / k3}px`;
+      s3.overflowY = "auto";
+    }
+  }
+
+  // web/src/parts/Hover.tsx
+  var made = 0;
+  function useHoverCard(tip, { wide: wide2, side = "below", lazy } = {}) {
+    const [open5, setOpen] = d2(false);
+    const [id2] = d2(() => `hover-${++made}`);
+    const at2 = A2(null);
+    const box = A2(null);
+    const timer = A2(0);
+    const show4 = (soon2) => {
+      clearTimeout(timer.current);
+      if (soon2) setOpen(true);
+      else timer.current = window.setTimeout(() => setOpen(true), 250);
+    };
+    const hide = () => {
+      clearTimeout(timer.current);
+      setOpen(false);
+    };
+    _2(() => {
+      const t3 = at2.current, c4 = box.current;
+      if (!open5 || !t3 || !c4) return;
+      const r3 = t3.getBoundingClientRect(), cr = c4.getBoundingClientRect(), w3 = cr.width, h3 = cr.height, pad = 8;
+      let left, top;
+      if (side === "right") {
+        left = Math.min(r3.right + 8, innerWidth - w3 - pad);
+        top = Math.max(pad, Math.min(r3.top - 4, innerHeight - h3 - pad));
+      } else {
+        let lo = pad, hi = innerWidth - pad;
+        for (let e3 = c4.parentElement; e3; e3 = e3.parentElement) {
+          if (getComputedStyle(e3).overflowX === "visible") continue;
+          const b2 = e3.getBoundingClientRect();
+          lo = Math.max(lo, b2.left + pad);
+          hi = Math.min(hi, b2.right - pad);
+          break;
+        }
+        left = Math.max(lo, Math.min(r3.left, hi - w3));
+        const below = r3.bottom + 6;
+        top = below + h3 > innerHeight - pad && r3.top - h3 - 6 > pad ? r3.top - h3 - 6 : below;
+        top = Math.max(pad, Math.min(top, innerHeight - h3 - pad));
+      }
+      putAt(c4, left, top);
+    }, [open5]);
+    const on2 = {
+      ref: at2,
+      "aria-describedby": id2,
+      onMouseEnter: () => show4(false),
+      onMouseLeave: hide,
+      onFocus: () => show4(true),
+      onBlur: hide,
+      onKeyDown: (e3) => {
+        if (e3.key === "Escape" && open5) {
+          e3.stopPropagation();
+          hide();
+        }
+      }
+    };
+    const card = /* @__PURE__ */ u3("span", { id: id2, role: "tooltip", class: "hovercard" + (wide2 ? " wide" : ""), ref: box, hidden: !open5, children: (!lazy || open5) && tip });
+    return { on: on2, card, show: show4, open: open5 };
+  }
+  function Hover({ label, cls = "", tip, wide: wide2, lazy }) {
+    const { on: on2, card, show: show4 } = useHoverCard(tip, { wide: wide2, lazy });
+    return /* @__PURE__ */ u3("span", { class: "hovers " + cls, tabIndex: 0, ...on2, onClick: () => show4(true), children: [
+      label,
+      card
+    ] });
+  }
+
   // web/src/status/stopFor.ts
   var iso = (d3) => d3.toISOString().replace(/\.\d{3}Z$/, "Z");
   var at = (now2, days, hour) => new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + days, hour);
@@ -1389,125 +1516,6 @@
     );
   }
 
-  // web/src/parts/place.ts
-  function putAt(el3, left, top) {
-    el3.style.left = "0px";
-    el3.style.top = "0px";
-    const o3 = el3.getBoundingClientRect();
-    el3.style.left = "100px";
-    el3.style.top = "100px";
-    const p3 = el3.getBoundingClientRect();
-    const kx = (p3.left - o3.left) / 100 || 1, ky = (p3.top - o3.top) / 100 || 1;
-    el3.style.left = `${(left - o3.left) / kx}px`;
-    el3.style.top = `${(top - o3.top) / ky}px`;
-  }
-  function putInside(el3, x3, y3, up) {
-    const pad = 8;
-    const r3 = el3.getBoundingClientRect();
-    const left = Math.max(pad, Math.min(x3, innerWidth - r3.width - pad));
-    let top = y3;
-    if (y3 + r3.height > innerHeight - pad) top = Math.max(pad, (up ?? y3) - r3.height);
-    putAt(el3, left, top);
-  }
-  function scale(el3) {
-    const w3 = el3.offsetWidth;
-    return w3 ? el3.getBoundingClientRect().width / w3 : 1;
-  }
-  function fitMenu(m3, button) {
-    const s3 = m3.style;
-    s3.left = s3.right = s3.top = s3.bottom = s3.maxHeight = s3.overflowY = "";
-    const area = (m3.closest("main") || document.body).getBoundingClientRect();
-    const lo = Math.max(area.left, 0) + 4, hi = Math.min(area.right, innerWidth) - 4;
-    let r3 = m3.getBoundingClientRect();
-    if (r3.left < lo) {
-      s3.left = "0";
-      s3.right = "auto";
-      r3 = m3.getBoundingClientRect();
-    }
-    if (r3.right > hi) {
-      s3.right = "0";
-      s3.left = "auto";
-      r3 = m3.getBoundingClientRect();
-    }
-    if (r3.left < lo) {
-      s3.left = "0";
-      s3.right = "auto";
-    }
-    const b2 = (button || m3.parentElement).getBoundingClientRect();
-    const below = innerHeight - b2.bottom - 12, above = b2.top - 12;
-    if (r3.height <= below) return;
-    const k3 = scale(m3);
-    if (r3.height <= above || above > below) {
-      s3.top = "auto";
-      s3.bottom = "calc(100% + 6px)";
-      if (r3.height > above) {
-        s3.maxHeight = `${above / k3}px`;
-        s3.overflowY = "auto";
-      }
-    } else {
-      s3.maxHeight = `${below / k3}px`;
-      s3.overflowY = "auto";
-    }
-  }
-
-  // web/src/parts/Hover.tsx
-  var made = 0;
-  function useHoverCard(tip, { wide: wide2, side = "below", lazy } = {}) {
-    const [open5, setOpen] = d2(false);
-    const [id2] = d2(() => `hover-${++made}`);
-    const at2 = A2(null);
-    const box = A2(null);
-    const timer = A2(0);
-    const show4 = (soon2) => {
-      clearTimeout(timer.current);
-      if (soon2) setOpen(true);
-      else timer.current = window.setTimeout(() => setOpen(true), 250);
-    };
-    const hide = () => {
-      clearTimeout(timer.current);
-      setOpen(false);
-    };
-    _2(() => {
-      const t3 = at2.current, c4 = box.current;
-      if (!open5 || !t3 || !c4) return;
-      const r3 = t3.getBoundingClientRect(), cr = c4.getBoundingClientRect(), w3 = cr.width, h3 = cr.height, pad = 8;
-      let left, top;
-      if (side === "right") {
-        left = Math.min(r3.right + 8, innerWidth - w3 - pad);
-        top = Math.max(pad, Math.min(r3.top - 4, innerHeight - h3 - pad));
-      } else {
-        left = Math.max(pad, Math.min(r3.left, innerWidth - w3 - pad));
-        const below = r3.bottom + 6;
-        top = below + h3 > innerHeight - pad && r3.top - h3 - 6 > pad ? r3.top - h3 - 6 : below;
-        top = Math.max(pad, Math.min(top, innerHeight - h3 - pad));
-      }
-      putAt(c4, left, top);
-    }, [open5]);
-    const on2 = {
-      ref: at2,
-      "aria-describedby": id2,
-      onMouseEnter: () => show4(false),
-      onMouseLeave: hide,
-      onFocus: () => show4(true),
-      onBlur: hide,
-      onKeyDown: (e3) => {
-        if (e3.key === "Escape" && open5) {
-          e3.stopPropagation();
-          hide();
-        }
-      }
-    };
-    const card = /* @__PURE__ */ u3("span", { id: id2, role: "tooltip", class: "hovercard" + (wide2 ? " wide" : ""), ref: box, hidden: !open5, children: (!lazy || open5) && tip });
-    return { on: on2, card, show: show4, open: open5 };
-  }
-  function Hover({ label, cls = "", tip, wide: wide2, lazy }) {
-    const { on: on2, card, show: show4 } = useHoverCard(tip, { wide: wide2, lazy });
-    return /* @__PURE__ */ u3("span", { class: "hovers " + cls, tabIndex: 0, ...on2, onClick: () => show4(true), children: [
-      label,
-      card
-    ] });
-  }
-
   // web/src/backups/Backups.tsx
   var tookText = (s3) => s3 < 120 ? `${s3} seconds` : `${Math.round(s3 / 60)} minutes`;
   var shortPath = (p3) => {
@@ -1634,7 +1642,7 @@
       /* @__PURE__ */ u3(Card, { kind: "bkcard bkneeds", id: "needsYou", children: [
         /* @__PURE__ */ u3(CardHead, { title: /* @__PURE__ */ u3(S, { children: [
           "Skipped",
-          !!stale.length && /* @__PURE__ */ u3("span", { class: "bkcount", children: stale.length })
+          !!needs.length && /* @__PURE__ */ u3("span", { class: "bkcount", children: needs.length })
         ] }) }),
         needs.length ? /* @__PURE__ */ u3(Rows, { kind: "bkneedlist", children: needs.map((c4) => {
           const a3 = c4.app ? apps2?.[c4.app] : void 0;
@@ -1759,7 +1767,7 @@
   function jobsProblem(problem, waitingFor) {
     if (/DUPLICATI_PASSWORD is empty/.test(problem)) return "Shown here once DUPLICATI_PASSWORD is in Settings.";
     if (waitingFor) return `Duplicati waits for ${driveName(waitingFor)}: the jobs show here once it is plugged in.`;
-    if (/connection refused|dial tcp|no such host|timeout|EOF/i.test(problem)) return "Duplicati is not answering: start it on Status, and the jobs show here.";
+    if (/connection refused|dial tcp|no such host|timeout|EOF/i.test(problem)) return "Duplicati is not answering: start it on Home, and the jobs show here.";
     return problem;
   }
   function Jobs({ jobs, place: place2, problem, waitingFor, create }) {
@@ -1849,6 +1857,11 @@
   }
 
   // web/src/status/Tiles.tsx
+  function Square({ tone, words: words5 }) {
+    const { on: on2, card } = useHoverCard(words5 || "");
+    if (!words5) return /* @__PURE__ */ u3("i", { class: tone });
+    return /* @__PURE__ */ u3("i", { class: tone, ...on2, children: card });
+  }
   function Tile({ label, value, sub, tone, id: id2, title }) {
     return /* @__PURE__ */ u3(Card, { kind: "tile" + (tone ? " " + tone : ""), id: id2, title, children: [
       /* @__PURE__ */ u3("div", { class: "label", children: label }),
@@ -1933,7 +1946,7 @@
             "Start all"
           ] }),
           seeAll && /* @__PURE__ */ u3("button", { type: "button", class: "btn small", onClick: seeAll, children: "See them" })
-        ] }) : week2 ? /* @__PURE__ */ u3("span", { class: "ovdays" + (week2.days.length > 7 ? " fourteen" : ""), role: "img", "aria-label": `${span === "this week" ? "This week" : "The last two weeks"}: ${outages2 ? `${outages2} days with an outage` : "no outage"}`, children: week2.days.map((d3, i3) => /* @__PURE__ */ u3("i", { class: d3, title: week2.titles?.[i3] }, i3)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
+        ] }) : week2 ? /* @__PURE__ */ u3("span", { class: "ovdays" + (week2.days.length > 7 ? " fourteen" : ""), role: "img", "aria-label": `${span === "this week" ? "This week" : "The last two weeks"}: ${outages2 ? `${outages2} days with an outage` : "no outage"}`, children: week2.days.map((d3, i3) => /* @__PURE__ */ u3(Square, { tone: d3, words: week2.titles?.[i3] }, i3)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
       ] }),
       /* @__PURE__ */ u3(Card, { kind: "tile ovcard", id: "statusBackups", children: [
         /* @__PURE__ */ u3("div", { class: "anthead", children: /* @__PURE__ */ u3("h2", { children: openBackups ? /* @__PURE__ */ u3("button", { type: "button", class: "linkbtn ovtitle", onClick: openBackups, children: "Backups" }) : "Backups" }) }),
@@ -1949,7 +1962,7 @@
           backups.skipped.join(", "),
           " skipped"
         ] }) : null }),
-        /* @__PURE__ */ u3("div", { class: "antfoot", children: nights?.length ? /* @__PURE__ */ u3("span", { class: "ovdays", role: "img", "aria-label": `The last ${Math.min(14, nights.length)} nights`, children: nights.slice(-14).map((n3) => /* @__PURE__ */ u3("i", { class: nightTone(n3), title: nightWords(n3, (id2) => id2) }, n3.date)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
+        /* @__PURE__ */ u3("div", { class: "antfoot", children: nights?.length ? /* @__PURE__ */ u3("span", { class: "ovdays", role: "img", "aria-label": `The last ${Math.min(14, nights.length)} nights`, children: nights.slice(-14).map((n3) => /* @__PURE__ */ u3(Square, { tone: nightTone(n3), words: nightWords(n3, (id2) => id2) }, n3.date)) }) : /* @__PURE__ */ u3("span", { class: "antempty" }) })
       ] }),
       mac ? /* @__PURE__ */ u3(MacCard, { mac, facts: machine, appsMemory, updates: u4, onPause }) : machine?.total ? /* @__PURE__ */ u3(MachineCard, { m: machine, appsMemory, updates: u4, onPause }) : /* @__PURE__ */ u3(Card, { kind: "tile ovcard", id: "statusMachine", children: [
         /* @__PURE__ */ u3("div", { class: "anthead", children: /* @__PURE__ */ u3("h2", { children: "Updates" }) }),
@@ -2189,7 +2202,7 @@
   function StatusNote({ text: text2, down }) {
     if (!down) return /* @__PURE__ */ u3(S, { children: text2 });
     return /* @__PURE__ */ u3(Card, { kind: "notice", children: [
-      /* @__PURE__ */ u3("strong", { children: /not running/.test(down) ? "The container runtime is not running" : "Status is not available" }),
+      /* @__PURE__ */ u3("strong", { children: /not running/.test(down) ? "The container runtime is not running" : "Home can’t read the apps right now" }),
       /* @__PURE__ */ u3("div", { class: "muted", children: down }),
       /* @__PURE__ */ u3("div", { class: "muted", children: "Every app is paused until it starts." })
     ] });
@@ -2626,7 +2639,7 @@
         wall ? /* @__PURE__ */ u3("p", { id: "pairSay", children: [
           "Scan this with the TV’s or the wall screen’s camera, or open the link below in its browser, then tap ",
           /* @__PURE__ */ u3("strong", { children: "Pair" }),
-          ". It shows Status only, large, without buttons, and stays on. It never makes changes or shows Finances."
+          ". It shows Home only, large, without buttons, and stays on. It never makes changes or shows Finances."
         ] }) : /* @__PURE__ */ u3("p", { id: "pairSay", children: [
           "Scan this with the phone’s camera, then tap ",
           /* @__PURE__ */ u3("strong", { children: "Pair" }),
@@ -2662,7 +2675,7 @@
         wall && /* @__PURE__ */ u3("p", { class: "muted", children: [
           "Once it’s paired, ",
           /* @__PURE__ */ u3("strong", { children: "Money card only" }),
-          " beside it puts the next payday, what’s left after it, and the next 3 bills on its Status (their amounts hidden while Finances hides them)."
+          " beside it puts the next payday, what’s left after it, and the next 3 bills on its Home screen (their amounts hidden while Finances hides them)."
         ] }),
         /* @__PURE__ */ u3("button", { class: "small", onClick: done, children: "Done" })
       ] })
@@ -2955,7 +2968,8 @@
     "Reaching the apps": "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
     Storage: "M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01",
     Appearance: "M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10z",
-    "Tidy Up": "M3 6h18M7 12h10M10 18h4"
+    Library: "M3 6h18M7 12h10M10 18h4",
+    Setup: "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3"
   };
   var machineIcon = "M2 3h20v14H2zM8 21h8M12 17v4";
   function PageButton({ name, active: active2, counts, pick, inFold }) {
@@ -4621,7 +4635,7 @@
   var settingsPage = "";
   var extraPages = ["General", "Appearance", "People", "Phones"];
   var keyPage = Object.fromEntries(["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "AUTO_ROLLBACK", "AUTO_HEAL", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"].map((k3) => [k3, "Automatic care"]));
-  var renamedSections = { Notifications: "Alerts", Domain: "Reaching the apps" };
+  var renamedSections = { Notifications: "Alerts", Domain: "Reaching the apps", "Tidy Up": "Library" };
   function settingsPages(list) {
     const norm = (t3) => t3.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_";
     const apps2 = (catalog?.apps || []).map((a3) => ({
@@ -4673,13 +4687,13 @@
     return [...general, ...appPages];
   }
   var pageGroups = [
-    ["", ["General", "People", "Phones", "Automatic care", "Alerts", "Reaching the apps"]],
-    [thisMachine, [thisMachine, "Storage", "Appearance", "Tidy Up"]]
+    ["", ["Setup", "General", "People", "Phones", "Automatic care", "Alerts", "Reaching the apps"]],
+    [thisMachine, [thisMachine, "Storage", "Appearance", "Library"]]
   ];
   var navGroups = [];
   function renderSettingsNav(pages) {
     const installed2 = (name) => Object.values(statusById || {}).some((a3) => a3.name === name && a3.state !== "missing");
-    const general = [...pages.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["People", "Phones"] : extraPages];
+    const general = [...pages.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["People", "Phones"] : [setupPage, ...extraPages]];
     const apps2 = pages.filter((p3) => p3.kind === "app");
     const known3 = Object.keys(statusById || {}).length > 0;
     const mine = known3 ? apps2.filter((p3) => installed2(p3.name) || p3.name === "Other apps") : apps2;
@@ -4697,7 +4711,14 @@
       { head: "Advanced", items: [...loose2, ...folds, ...other, ...others2.length ? [{ label: "Apps you don't have", pages: others2.map((p3) => p3.name) }] : []] }
     ];
   }
+  var setupPage = "Setup";
+  var onSetup = () => !!$("setup")?.classList.contains("active");
   function pickSettingsPage(name) {
+    if (name === setupPage) {
+      show2("setup");
+      return;
+    }
+    if (onSetup()) show2("settings");
     settingsPage = name;
     $("settingsSearch").value = "";
     filterSettings();
@@ -4865,7 +4886,7 @@
     for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Phones"], ["tailnetCard", "Phones"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
     if (!onPhone() && $("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
-    const nav = { groups: navGroups, active: settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
+    const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
     mountNav($("settingsNav"), nav);
     if (!onPhone()) mountPagePicker($("settingsPick"), nav);
     renderGeneral();
@@ -4875,6 +4896,9 @@
     $("settingsAll").textContent = settingsShowAll ? "Show the everyday settings only" : `Show all settings (${sh.pageMore} more)`;
   }
   $("settingsSearch").oninput = filterSettings;
+  function settingsNavChanged() {
+    if (form) filterSettings();
+  }
   function showSettings(keys2) {
     settingsFocus = keys2;
     const kept6 = settingsData.at > 0;
@@ -5530,11 +5554,10 @@
   function setupNav() {
     const btn = $1('nav button[data-screen="setup"]');
     if (!btn) return;
+    btn.hidden = true;
     const p3 = lastSteps.length ? progress(lastSteps) : null;
-    const i3 = hostData.value?.i;
-    const needed = !p3 || p3.left > 0 || p3.wait > 0 || !i3?.rootOK || !i3?.runtimeOK || !$("setupClear").hidden || runningAll || !!runningStep || $("setup").classList.contains("active");
-    btn.hidden = !needed;
     drawSetupSide(p3?.left);
+    settingsNavChanged();
   }
   var setupHere = "steps";
   function drawSetupSide(left) {
@@ -7963,7 +7986,7 @@
         /* @__PURE__ */ u3(Mark2, { brand: brandOf(void 0, o3.replaces), name: service, size: "lg", auto: true }),
         /* @__PURE__ */ u3("span", { class: "subsvcname", children: [
           /* @__PURE__ */ u3("strong", { children: service }),
-          /* @__PURE__ */ u3("span", { class: "pill " + (o3.kind === "Direct" ? "ok" : ""), children: o3.kind })
+          /* @__PURE__ */ u3("span", { class: "pill " + (o3.kind === "Direct" ? "ok" : ""), children: kindWords(o3.kind) })
         ] })
       ] }),
       /* @__PURE__ */ u3("div", { class: "subcost", children: [
@@ -7985,6 +8008,7 @@
   }
   var serviceOf = (o3) => o3.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
   var isLibrary = (o3) => o3.kind === "Library";
+  var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
   function perService(list) {
     const out = /* @__PURE__ */ new Map();
     for (const o3 of list) {
@@ -8017,6 +8041,7 @@
     }
     const parts3 = [...byCat.entries()].sort((x3, y3) => y3[1] - x3[1]).map(([id2, n3], i3) => ({ id: id2, label: cats.find((c4) => c4.id === id2)?.label || "Your own", n: n3, tone: `var(--cat-${i3 % 8 + 1})` }));
     return /* @__PURE__ */ u3("div", { class: "subpage", children: [
+      p3.trail && /* @__PURE__ */ u3(Crumbs, { trail: p3.trail, here: "Subscriptions" }),
       /* @__PURE__ */ u3("div", { class: "row header", children: /* @__PURE__ */ u3("div", { children: [
         /* @__PURE__ */ u3("h1", { children: "Subscriptions" }),
         /* @__PURE__ */ u3("p", { class: "lead", children: p3.offers ? `${dollars(year)} a year · ${money3(month3)} a month` : "Reading the prices…" })
@@ -8080,7 +8105,7 @@
     if (pend && !pend.failed) return ["warn", pend.note || doing2[pend.action] || "Working…"];
     const [cls, words5] = stateOf(a3, p3.batteryPaused, p3.held);
     if (pend?.failed) return ["bad", `Could not ${pend.action}`];
-    if (cls === "ok" && a3.health === "native") return [cls, "Running"];
+    if (cls === "ok" && a3.health === "native" && !a3.since) return [cls, "Running"];
     return [cls, cls === "ok" && a3.since ? upFor(a3.since, now2) : words5];
   }
   function Tile3({ a: a3, p: p3, menu: menu2, setMenu }) {
@@ -8282,7 +8307,7 @@
       ] })
     ] });
   }
-  function Analytics({ stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
+  function Analytics({ trail, stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
     const [all, setAll] = d2(false);
     const byId = Object.fromEntries(apps2.map((a3) => [a3.id, a3]));
     const nameOf = (id2) => byId[id2]?.name || catalog2?.apps.find((a3) => a3.id === id2)?.name || id2;
@@ -8315,6 +8340,7 @@
     const folders = (storage?.apps || []).reduce((s3, f4) => s3 + f4.bytes, 0);
     const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
     return /* @__PURE__ */ u3("div", { class: "antpage", children: [
+      trail && /* @__PURE__ */ u3(Crumbs, { trail, here: "Analytics" }),
       /* @__PURE__ */ u3("div", { class: "row header", children: /* @__PURE__ */ u3("div", { children: /* @__PURE__ */ u3("h1", { children: "Analytics" }) }) }),
       /* @__PURE__ */ u3("div", { class: "anttiles", children: [
         /* @__PURE__ */ u3(Card, { kind: "anttile", id: "antCpu", children: [
@@ -8676,7 +8702,7 @@
     if (!el3 || !text2 || !btn) return;
     const on2 = document.querySelector(".screen.active")?.id;
     const said2 = trouble();
-    el3.hidden = !apps || on2 === "status" || on2 === "app";
+    el3.hidden = !apps || on2 === "status" || on2 === "app" || on2 === "backups";
     el3.classList.toggle("trouble", !!said2);
     text2.className = said2 ? "bad" : "ok";
     text2.textContent = said2 || "✓ All well";
@@ -8836,7 +8862,7 @@
     }
     btn.disabled = false;
   };
-  R(k(Crumbs, { trail: [{ label: "Status", go: () => pickStatusPart("overview") }], here: "Backups" }), $("backupsCrumbs"));
+  R(k(Crumbs, { trail: [{ label: "Home", go: () => pickStatusPart("overview") }], here: "Backups" }), $("backupsCrumbs"));
 
   // web/src/screens/status.ts
   var offers = null;
@@ -9018,7 +9044,7 @@
   function drawStatusSide() {
     const onBackups = $("backups").classList.contains("active");
     const menu2 = {
-      label: "Status",
+      label: "Home",
       here: onBackups ? "backups" : statusHere,
       pick: pickStatusPart,
       items: [
@@ -9032,12 +9058,13 @@
     mountSideMenu($("statusSide"), menu2);
     mountSideDropdown($("statusChips"), onPhone() ? {
       ...menu2,
-      label: "Status parts",
+      label: "Home’s pages",
       here: statusHere.startsWith("add:") ? "" : statusHere,
       shown: statusHere === "find" ? { key: "find", label: "All apps", icon: sideIcons.apps } : void 0
     } : null);
   }
   var storeFrom = "overview";
+  var home = [{ label: "Home", go: () => pickStatusPart("overview") }];
   function drawStatusPart() {
     const section = $("status");
     if (statusHere.startsWith("add:")) {
@@ -9045,7 +9072,7 @@
       mountAnalytics($("statusPart"), null);
       mountCategoryPage($("statusPart"), null);
       const fromLabel = storeFrom === "find" ? "All apps" : statusParts.find((p3) => p3.id === storeFrom)?.label;
-      const trail = [{ label: "Status", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
+      const trail = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
       showStore(statusHere.slice(4), trail);
       return;
     }
@@ -9055,6 +9082,7 @@
       mountCategoryPage($("statusPart"), null);
       const disk2 = onPhone() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
       mountAnalytics($("statusPart"), {
+        trail: home,
         stats: lastStats,
         history: usageHistory,
         totals,
@@ -9088,6 +9116,7 @@
         });
       }
       mountSubscriptions($("statusPart"), {
+        trail: home,
         offers,
         running: new Set((lastStatus?.apps || []).filter((a3) => a3.state === "running").map((a3) => a3.id)),
         catalog,
@@ -9104,6 +9133,7 @@
       const sets = (catalog?.presets || []).filter((p3) => !p3.id.startsWith("stack:")).sort((x3, y3) => Number(!!y3.starter) - Number(!!x3.starter));
       mountCategoryPage($("statusPart"), {
         label: "All apps",
+        trail: home,
         apps: lastStatus.apps,
         add: (catalog?.apps || []).filter((x3) => x3.kind !== "helper" && !installed2.has(x3.id)),
         list: appList,
@@ -9133,7 +9163,7 @@
       apps: part.apps,
       add: part.add,
       list: appList,
-      trail: [{ label: "Status", go: () => pickStatusPart("overview") }],
+      trail: home,
       here: appList.companion ? "On the server" : "On " + thisMachine.replace(/^This/, "this"),
       install: (id2) => openInstall([id2]),
       addOwn: part.id === "own" ? openCustom : void 0
@@ -10440,7 +10470,7 @@
       /* @__PURE__ */ u3(CardHead, { title: "What CrowdSec stopped today", children: head && /* @__PURE__ */ u3("span", { class: "muted", children: head }) }),
       reading3 && /* @__PURE__ */ u3(Empty, { children: "Asking CrowdSec…" }),
       !s3 && !reading3 && /* @__PURE__ */ u3(Empty, { children: "CrowdSec can't be read: it and the proxy need to be running." }),
-      s3 && !s3.enforced && /* @__PURE__ */ u3(Rows, { children: /* @__PURE__ */ u3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Status › Protection › Fix reconnects them.` }) }),
+      s3 && !s3.enforced && /* @__PURE__ */ u3(Rows, { children: /* @__PURE__ */ u3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Home › Protection › Fix reconnects them.` }) }),
       s3 && (today.length ? /* @__PURE__ */ u3(Rows, { children: [
         today.map((a3, i3) => /* @__PURE__ */ u3(
           Row,
@@ -10534,7 +10564,7 @@
             disabled: busy2 || "alerts" in switching2,
             on: alerts,
             set: (v3) => on2.setting("alerts", v3),
-            sub: alerts ? `On your phone and ${p3.machine}` : "Shown on Status, without an alert"
+            sub: alerts ? `On your phone and ${p3.machine}` : "Shown on Home, without an alert"
           }
         ),
         a3.reach && /* @__PURE__ */ u3(
@@ -10571,7 +10601,7 @@
   }
   function AppPage(p3) {
     return /* @__PURE__ */ u3("div", { class: "apppage", children: [
-      /* @__PURE__ */ u3(Crumbs, { trail: p3.on.from ? [{ label: "Status", go: p3.on.overview || p3.on.back }, p3.on.from] : [{ label: "Status", go: p3.on.back }], here: p3.a.name }),
+      /* @__PURE__ */ u3(Crumbs, { trail: p3.on.from ? [{ label: "Home", go: p3.on.overview || p3.on.back }, p3.on.from] : [{ label: "Home", go: p3.on.back }], here: p3.a.name }),
       /* @__PURE__ */ u3(Header, { p: p3 }),
       /* @__PURE__ */ u3(Facts, { p: p3 }),
       /* @__PURE__ */ u3("div", { class: "pagecols", children: [
@@ -11459,8 +11489,8 @@
   function ThisMonthWidget({ v: v3, ledger }) {
     if (!ledger) return null;
     const all = ledger.transactions;
-    const home2 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
-    const amt = (t3) => home2.get(t3.id) ?? t3.amount;
+    const home3 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
+    const amt = (t3) => home3.get(t3.id) ?? t3.amount;
     const now2 = v3.today.slice(0, 7);
     const thisMonth = all.filter((t3) => t3.date.startsWith(now2) && !t3.to);
     const sum = (f4) => thisMonth.filter(f4).reduce((s3, t3) => s3 + amt(t3), 0);
@@ -11818,8 +11848,8 @@
     }, [picking]);
     if (!ledger) return /* @__PURE__ */ u3("div", { class: "fin", children: /* @__PURE__ */ u3(Empty, { children: "Reading…" }) });
     const all = ledger.transactions;
-    const home2 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
-    const amt = (t3) => home2.get(t3.id) ?? t3.amount;
+    const home3 = new Map(inHome(v3.plan, all).map((t3) => [t3.id, t3.amount]));
+    const amt = (t3) => home3.get(t3.id) ?? t3.amount;
     const groupOf2 = new Map((v3.categories || []).filter((c4) => c4.parent).map((c4) => [c4.name.toLowerCase(), c4.parent]));
     const used = [...new Set(all.flatMap(catsOf))];
     const cats = [.../* @__PURE__ */ new Set([...used, ...used.map((c4) => groupOf2.get(c4.toLowerCase())).filter((g2) => !!g2)])].sort();
@@ -12702,10 +12732,10 @@
     const [boughtOn, setBoughtOn] = d2(a3?.boughtOn || "");
     const [holds, setHolds] = d2(a3?.holds || "");
     const fromPrice = kind === "car" ? carFromPrice({ bought: num(bought), boughtOn, holds }, todayISO()) : void 0;
-    const home2 = currencyCode();
+    const home3 = currencyCode();
     const [currency, setCurrency2] = d2(a3?.currency || "");
     const code2 = currency.trim().toUpperCase();
-    const foreign = !!code2 && code2 !== home2;
+    const foreign = !!code2 && code2 !== home3;
     const [xrate, setXrate] = d2(text(plan.rates?.[code2]));
     const typeCurrency = (c4) => {
       setCurrency2(c4);
@@ -12719,7 +12749,7 @@
     const loans = (plan.accounts || []).filter((q2) => q2.kind === "loan");
     const submit = (e3) => {
       e3.preventDefault();
-      const wrong = !name.trim() && !real2 ? "Give it a name, or pick its bank." : num(balance) < 0 && (owed(kind) || held2(kind)) ? "Type it without a minus." : kind === "card" && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === "card" && paidEach && num(spend) < 0 ? "Type the spending without a minus." : kind === "loan" && firstDue && !(num(original) > 0) ? "Type what was borrowed, or leave the first payment day empty." : kind === "loan" && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? "Type each payment, or leave the first payment day empty." : kind === "loan" && (num(term) < 0 || num(term) !== Math.round(num(term))) ? "The number of payments is a whole number, as 36." : kind === "loan" && (num(payment) < 0 || num(charge) < 0) ? "Type the payment and the charge without a minus." : kind === "car" && num(bought) < 0 ? "Type what it cost without a minus." : kind === "car" && num(bought) > 0 && !boughtOn ? "Pick the day it was bought, or leave what it cost empty." : foreign && !/^[A-Z]{3}$/.test(code2) ? "A currency is its three letters, as EUR." : foreign && !(num(xrate) > 0) ? `Type how many ${home2} one ${code2} is.` : "";
+      const wrong = !name.trim() && !real2 ? "Give it a name, or pick its bank." : num(balance) < 0 && (owed(kind) || held2(kind)) ? "Type it without a minus." : kind === "card" && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === "card" && paidEach && num(spend) < 0 ? "Type the spending without a minus." : kind === "loan" && firstDue && !(num(original) > 0) ? "Type what was borrowed, or leave the first payment day empty." : kind === "loan" && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? "Type each payment, or leave the first payment day empty." : kind === "loan" && (num(term) < 0 || num(term) !== Math.round(num(term))) ? "The number of payments is a whole number, as 36." : kind === "loan" && (num(payment) < 0 || num(charge) < 0) ? "Type the payment and the charge without a minus." : kind === "car" && num(bought) < 0 ? "Type what it cost without a minus." : kind === "car" && num(bought) > 0 && !boughtOn ? "Pick the day it was bought, or leave what it cost empty." : foreign && !/^[A-Z]{3}$/.test(code2) ? "A currency is its three letters, as EUR." : foreign && !(num(xrate) > 0) ? `Type how many ${home3} one ${code2} is.` : "";
       setProblem(wrong);
       if (wrong) return;
       const owesNow = read ? read.owed : num(balance);
@@ -12861,15 +12891,15 @@
           ", falling a little each month. What you type as its worth counts instead, and falls from the day you type it."
         ] }),
         /* @__PURE__ */ u3(Field, { label: { home: "Address", car: "Year and model", card: "Last 4 digits", checking: "Last 4 digits", savings: "Last 4 digits" }[kind] || "Note", children: /* @__PURE__ */ u3("input", { value: detail, onInput: input(setDetail) }) }),
-        /* @__PURE__ */ u3(Field, { label: `Currency, if not ${home2}`, children: /* @__PURE__ */ u3("input", { value: currency, onInput: input(typeCurrency), list: "finCurrencies", maxLength: 3, placeholder: home2, autocapitalize: "characters" }) }),
-        foreign && /* @__PURE__ */ u3(Field, { label: `1 ${code2} is, in ${home2}`, children: /* @__PURE__ */ u3("input", { inputmode: "decimal", value: xrate, onInput: input(setXrate), placeholder: "1.08" }) }),
+        /* @__PURE__ */ u3(Field, { label: `Currency, if not ${home3}`, children: /* @__PURE__ */ u3("input", { value: currency, onInput: input(typeCurrency), list: "finCurrencies", maxLength: 3, placeholder: home3, autocapitalize: "characters" }) }),
+        foreign && /* @__PURE__ */ u3(Field, { label: `1 ${code2} is, in ${home3}`, children: /* @__PURE__ */ u3("input", { inputmode: "decimal", value: xrate, onInput: input(setXrate), placeholder: "1.08" }) }),
         foreign && sign && num(xrate) > 0 && num(balance) !== 0 && /* @__PURE__ */ u3("p", { class: "formsub muted wide", children: [
           moneyIn(num(balance), code2),
           " is about ",
           money2(num(balance) * num(xrate)),
           " at this rate, typed in by you: Finances never looks a rate up."
         ] }),
-        /* @__PURE__ */ u3("datalist", { id: "finCurrencies", children: ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "SEK", "NOK", "DKK", "MXN", "INR"].filter((c4) => c4 !== home2).map((c4) => /* @__PURE__ */ u3("option", { value: c4 }, c4)) })
+        /* @__PURE__ */ u3("datalist", { id: "finCurrencies", children: ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "SEK", "NOK", "DKK", "MXN", "INR"].filter((c4) => c4 !== home3).map((c4) => /* @__PURE__ */ u3("option", { value: c4 }, c4)) })
       ] }),
       a3 && /* @__PURE__ */ u3(BalancesLately, { a: a3 }),
       /* @__PURE__ */ u3(Actions3, { busy: busy2, exists: !!a3, remove, close: props.close, problem, touched: touched2, uses, removeAll: () => without(true) })
@@ -17340,12 +17370,12 @@ ${pays}
     const moved = {};
     for (const p3 of v3.paydays || []) if (p3.moved?.length) moved[p3.date] = p3.moved;
     const txs = ledger?.transactions || [];
-    const home2 = new Map(inHome(v3.plan, txs).map((t3) => [t3.id, t3.amount]));
+    const home3 = new Map(inHome(v3.plan, txs).map((t3) => [t3.id, t3.amount]));
     const byDay2 = {};
     for (const t3 of txs) (byDay2[t3.date] ||= []).push(t3);
     const recorded = (date) => {
       const spent = byDay2[date] || [];
-      return { spent, net: spent.filter((t3) => !t3.to).reduce((n3, t3) => n3 + (home2.get(t3.id) ?? t3.amount), 0) };
+      return { spent, net: spent.filter((t3) => !t3.to).reduce((n3, t3) => n3 + (home3.get(t3.id) ?? t3.amount), 0) };
     };
     const out = {};
     const firstRead = (v3.days || [])[0]?.date;
@@ -20384,7 +20414,7 @@ ${pays}
         envelope = e3 || null;
         state2 = e3 ? "locked" : "plain";
         if (!e3) await keptForget();
-        else if (kept3?.pending) void home();
+        else if (kept3?.pending) void home2();
         else await remember(e3);
       } catch (e3) {
         if (isAway(e3) && kept3) {
@@ -20399,7 +20429,7 @@ ${pays}
     })();
   }
   var homing = null;
-  function home() {
+  function home2() {
     return homing ??= (async () => {
       let latest2;
       try {
@@ -20450,10 +20480,10 @@ ${pays}
       if (document.visibilityState === "hidden") lock();
     });
     window.addEventListener("online", () => {
-      if (offlineAt || kept3?.pending) void home();
+      if (offlineAt || kept3?.pending) void home2();
     });
     setInterval(() => {
-      if (offlineAt || kept3?.pending) void home();
+      if (offlineAt || kept3?.pending) void home2();
     }, 3e4);
     for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, touched, { passive: true, capture: true });
   }
@@ -21658,7 +21688,7 @@ ${pays}
         kind: k3,
         title: `Tdarr is shrinking ${things(k3, withTdarr)}`,
         warn: away2,
-        sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Status)" : "",
+        sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)" : "",
         go: { label: "Collect", run: () => act.run(k3, "collect"), quiet: true }
       });
     } else if (k3 === "books") {
@@ -21979,7 +22009,7 @@ ${pays}
   }
   var clock2 = (at2) => new Date(at2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   var shelfUnit = { music: ["artist", "artists"], movies: ["film", "films"], tv: ["show", "shows"], books: ["author", "authors"], audiobooks: ["author", "authors"] };
-  var kindWords = { music: "music", movies: "films", tv: "TV", books: "books", audiobooks: "audiobooks" };
+  var kindWords2 = { music: "music", movies: "films", tv: "TV", books: "books", audiobooks: "audiobooks" };
   var listWords = (w3) => w3.length < 2 ? w3.join("") : w3.slice(0, -1).join(", ") + " and " + w3[w3.length - 1];
   function PlacesWidget({ d: d3, job: job2, act, first: first2 }) {
     const [drives, setDrives] = d2(null);
@@ -22008,7 +22038,7 @@ ${pays}
       const free = x3.total ? `${size(x3.free)} free. ` : "";
       if (x3.backups) return "Duplicati backs up to it, so your libraries stay off it";
       if (x3.current) return `${free}Your libraries are here now`;
-      if (x3.found.length) return `${free}Your ${listWords(x3.found.map((k3) => kindWords[k3]))} ${x3.found.length === 1 && x3.found[0] !== "books" && x3.found[0] !== "films" ? "is" : "are"} already here`;
+      if (x3.found.length) return `${free}Your ${listWords(x3.found.map((k3) => kindWords2[k3]))} ${x3.found.length === 1 && x3.found[0] !== "books" && x3.found[0] !== "films" ? "is" : "are"} already here`;
       if (x3.internal) return `${free}It fills up fast: better for a few things`;
       return x3.total ? `${free}Nothing here yet` : "A folder you chose";
     };
@@ -22340,7 +22370,7 @@ ${pays}
     return /* @__PURE__ */ u3(S, { children: [
       /* @__PURE__ */ u3("div", { class: "row header", children: [
         /* @__PURE__ */ u3("div", { children: [
-          /* @__PURE__ */ u3("h1", { children: "Tidy Up" }),
+          /* @__PURE__ */ u3("h1", { children: "Library" }),
           /* @__PURE__ */ u3("p", { class: "lead", children: say || "Your music, films, TV, books, and audiobooks: sorted, tagged, and lean" })
         ] }),
         /* @__PURE__ */ u3("div", { class: "toolbar tidytools", children: [
@@ -22708,12 +22738,12 @@ ${pays}
   // web/src/palette/Shortcuts.tsx
   var names4 = {
     choose: "Find an app",
-    status: "Status",
+    status: "Home",
     backups: "Backups",
     setup: "Setup",
     settings: "Settings",
     finances: "Finances",
-    tidy: "Tidy Up"
+    tidy: "Library"
   };
   function here(screen) {
     switch (screen) {
@@ -22755,12 +22785,12 @@ ${pays}
   }
   var screens = () => [
     [[mod + "1"], "Choose apps"],
-    [[mod + "2"], "Status"],
+    [[mod + "2"], "Home"],
     [[mod + "3"], "Backups"],
     [[mod + "4"], "Setup"],
     [[mod + ","], "Settings"],
     [[mod + "6"], "Finances"],
-    [[mod + "7"], "Tidy Up"]
+    [[mod + "7"], "Library"]
   ];
   function Table({ lines }) {
     return /* @__PURE__ */ u3("table", { class: "keys", children: /* @__PURE__ */ u3("tbody", { children: lines.map(([keys2, what2]) => /* @__PURE__ */ u3("tr", { children: [
@@ -22824,19 +22854,19 @@ ${pays}
   }
   var screenList = [
     ["choose", "Find an app", "1", "install add apps choose"],
-    ["status", "Status", "2", "apps running"],
+    ["status", "Home", "2", "status apps running"],
     ["backups", "Backups", "3", "backup restore"],
     ["setup", "Setup", "4", ""],
     ["settings", "Settings", ",", "preferences options"],
     ["finances", "Finances", "6", "money budget bills"],
-    ["tidy", "Tidy Up", "7", "media library music books films"]
+    ["tidy", "Library", "7", "tidy up media music books films"]
   ];
   var finTabs = { overview: "Dashboard", transactions: "Transactions", reports: "Reports", calendar: "Calendar", recurring: "Recurring", pay: "Paychecks", worth: "Net worth" };
   function sendable() {
     const p3 = here2();
     if (!p3) return null;
     if (p3.screen === "app" && p3.app) return { link: "homelab://app/" + p3.app, title: statusById[p3.app]?.name || p3.app };
-    if (p3.screen === "status" || p3.screen === "backups") return { link: "homelab://" + p3.screen, title: p3.screen === "status" ? "Status" : "Backups" };
+    if (p3.screen === "status" || p3.screen === "backups") return { link: "homelab://" + p3.screen, title: p3.screen === "status" ? "Home" : "Backups" };
     if (p3.screen === "finances") {
       const tab3 = p3.tab && finTabs[p3.tab] ? p3.tab : "overview";
       return { link: tab3 === "overview" ? "homelab://finances" : "homelab://finances/" + tab3, title: tab3 === "overview" ? "Finances" : `Finances › ${finTabs[tab3]}` };
@@ -23263,7 +23293,7 @@ ${pays}
       pickStatusPart("find");
       return;
     }
-    const picked = name === "app" || name === "backups" ? "status" : name;
+    const picked = name === "app" || name === "backups" ? "status" : name === "setup" ? "settings" : name;
     const was = document.querySelector(".screen.active")?.id;
     if (placed2 && was !== name) leavePlace(was);
     if ((was === "status" || was === "app") && picked !== "status") leftStatus();
@@ -23302,6 +23332,7 @@ ${pays}
       stepsData.fresh(minute);
       healthData.fresh(minute);
       statusData.fresh(minute);
+      if (!Object.keys(changed3).length) settingsData.fresh(minute);
     }
     if (name === "settings") {
       hostData.fresh(minute);

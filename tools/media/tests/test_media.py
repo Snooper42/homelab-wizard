@@ -2100,7 +2100,7 @@ class TdarrSignIn(unittest.TestCase):
         td, _ = self.tdarr([RuntimeError("can't reach http://localhost:8265/api/v2/cruddb ([Errno 61] Connection refused)")], user="", password="")
         with self.assertRaises(mc.Expected) as e:
             td.status("/media/tv/x.mkv")
-        self.assertIn("Tdarr isn't answering at http://localhost:8265: start it from Status", str(e.exception))
+        self.assertIn("Tdarr isn't answering at http://localhost:8265: start it from Home", str(e.exception))
 
     def test_an_expected_stop_is_said_plainly(self):
         out = io.StringIO()

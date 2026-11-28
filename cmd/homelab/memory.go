@@ -89,7 +89,7 @@ func memoryAlert(m health.Memory, now time.Time) notify.Message {
 	if len(names) > 0 {
 		body += " The biggest: " + strings.Join(names, ", ") + "."
 	}
-	body += "\nStop one you don't need now from Status"
+	body += "\nStop one you don't need now from Home"
 	if len(m.Biggest) > 0 && m.Biggest[0].ID != "" {
 		body += " (or homelab stop " + m.Biggest[0].ID + ")"
 	}
