@@ -9061,6 +9061,7 @@
     $("fixIt").title = fixable.map((a4) => `${a4.name}: ${a4.settingsChanged && a4.state === "running" && a4.health !== "unhealthy" && !a4.notAnswering ? "its settings changed" : a4.state === "missing" ? "missing" : a4.notAnswering ? "not answering" : "unwell"}`).join("\n");
   }
   mountShowAll($("statusAllBox"));
+  mountStatusNote($("statusNote"), { text: "Reading the apps…" });
   var lastStatus = null;
   var automation = "media-automation";
   var automationSummary = "Finds and downloads what you ask for in Seerr";

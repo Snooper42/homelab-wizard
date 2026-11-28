@@ -139,6 +139,8 @@ function renderTiles(st: api.Status) {
 }
 
 mountShowAll($('statusAllBox'));
+// Before the first reading (a first run, with no last reading to show): said, not a blank page (Home audit F6).
+mountStatusNote($('statusNote'), { text: 'Reading the apps…' });
 
 // The app list from the status last loaded; opening or folding a category
 // is the list's own (AppList.tsx), so it never asks the runtime.

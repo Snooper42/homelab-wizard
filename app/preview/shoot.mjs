@@ -6349,6 +6349,15 @@ const smokes = [
     const stale = /^(\d+) skipped$/.test(chip) ? Number(chip.match(/^(\d+)/)[1]) : 1;
     if (stale + 2 !== skipped) throw new Error(`${chip} and 2 waiting, beside Skipped ${skipped}`);
   } },
+  // Home audit F6 and F7: before the first reading Home says it's reading, not a blank page; once read, Show every app is
+  // the right end of the categories' heading, not a link alone between the cards and the list.
+  { name: "Home: says it's reading before the first reading, then Your apps heads the list with Show every app", screen: 'status', mock: { statusOpen: '', statusDelay: 1500 }, run: async (page) => {
+    await page.waitForSelector('#statusNote:has-text("Reading the apps…")', { timeout: 1200 });
+    await page.waitForSelector('#statusAppsHead:visible', { timeout: 5000 });
+    if (await page.isVisible('#statusNote:has-text("Reading the apps")')) throw new Error('still says it is reading');
+    const [h, link] = await Promise.all([page.locator('#statusAppsHead').boundingBox(), page.locator('#statusAll').boundingBox()]);
+    if (Math.abs((h.y + h.height / 2) - (link.y + link.height / 2)) > 8) throw new Error('Show every app is not on the heading\'s line');
+  } },
   // Backups' cards keep their contents inside their edges (Home audit B1: each app's last week of dots ran past the Each app
   // card's edge, two dots cut off), on the computer's widths where Each app is two columns.
   ...[[1280, 800], [1600, 900]].map(([w, h]) => ({ name: `Backups: every card keeps its contents inside its edges, ${w}px`, screen: 'backups', run: async (page) => {

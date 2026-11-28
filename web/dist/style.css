@@ -399,6 +399,11 @@ table.grouped tr.grouphead .startall { margin-left:12px; text-transform:none; le
 table.grouped tr.grouphead .chev { display:inline-block; width:14px; color:var(--muted); }
 table.grouped tr.grouphead .names { display:block; margin:4px 0 0 14px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .statusbar { display:flex; align-items:baseline; gap:12px; justify-content:space-between; }
+/* The categories' heading, with Show every app at its right: the link stood alone between the cards and the list (Home
+ * audit F7). The note, when there is one, sits between them. */
+.statushead { flex:none; margin:0 0 10px; font-size:15px; font-weight:600; letter-spacing:-.01em; text-transform:none; color:var(--text); }
+.statusbar > .statusline { flex:1; min-width:0; }
+#status:has(#statusRows:empty) .statushead { display:none; }
 .filterbox { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
 .filterbox input { width:13em; max-width:100%; font-size:13px; padding:3px 8px; }
 .filterbox .filtercount { font-size:12px; }
