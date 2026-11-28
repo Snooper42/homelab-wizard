@@ -22,6 +22,9 @@ Home answers one question the moment the app opens: **is everything all right, a
 | A2 | Analytics | Look | The Processor and Memory cards are half empty before three readings; Memory says *in use*, not of how much. | Open (suggestion) |
 | A3 | Analytics | Bug | An app using no memory drew a sliver of a bar beside *0 MB*. | Done |
 | S1 | Subscriptions | UX | The pills *Direct*, *Equivalent* and *Your own media* aren't explained anywhere on the page. | Open |
+| B1 | Backups | Bug | *Each app*'s week of dots ran past the card's right edge (its column narrower than seven dots): two of every row's dots cut off. | Done |
+| B2 | Backups | UX | *11 of 12 copied · Mealie skipped* above *Skipped 3*: the apps waiting for a drive aren't in the count, and nothing said so. | Done |
+| P1 | An app's page | Look | Six actions across its header (Restart, Stop, Stop for a while, Open on a phone, Open, its settings). | Open (suggestion) |
 | F1 | Settings (first run) | UX | The last session saw app pages (*Nginx Proxy Manager and CrowdSec*, *AdGuard Home*) listed under *This Mac*, above Advanced. Not reproduced in the preview with the catalog and status slowed to 1.5 s, sampled from 100 ms to 4 s: they stay under Advanced. Needs the owner's screenshot (`owner.md`). | Can't reproduce |
 
 ## Feature ideas
@@ -43,6 +46,7 @@ Home answers one question the moment the app opens: **is everything all right, a
 | The sidebar's one box (Home, Library, Finances), Setup in Settings, no badges, *Home ›* breadcrumbs (#989) | this section's first PR |
 | The interface says Home and Library everywhere; Backups' Skipped count; Settings' Library page | the same |
 | Alerts, buttons and the CLI say Home; Jellyfin's tile says how long it's been up | the same |
-| F2: with the runtime down, Home says which, and Start opens it | Overview's bad day PR |
-| F3 to F5: stopped backups lead the page; one size of square with what it spans; *Fix N apps*; *Pause updates* | the same |
-| A1, A3: Analytics' Recent once there's a line; no bar for no memory | the same |
+| F2: with the runtime down, Home says which, and Start opens it | #991 |
+| F3 to F5: stopped backups lead the page; one size of square with what it spans; *Fix N apps*; *Pause updates* | #991 |
+| A1, A3: Analytics' Recent once there's a line; no bar for no memory | the same (#991) |
+| B1, B2: Backups' dots inside the card; who waits for a drive under last night's count | Backups' PR |

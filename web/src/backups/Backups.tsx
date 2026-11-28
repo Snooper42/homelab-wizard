@@ -145,6 +145,8 @@ export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTi
           chip={stale.length ? <span class="bkskipped">{stale.length === 1 ? `${stale[0].name} skipped` : `${stale.length} skipped`}</span> : undefined} />
         {!!o.nights?.length && <Nights nights={o.nights} name={(id) => copies.find((c) => c.app === id)?.name || apps?.[id]?.name || id} />}
         {!copies.length && <p class="bksub">None yet</p>}
+        {/* The apps waiting for a drive aren't in the count above: said here, so it and Skipped's below add up (Home audit B2). */}
+        {!!paused.length && <p class="bksub bkwaiting">{paused.length === 1 ? `${paused[0].name} waits` : `${paused.length} wait`} for {drivesOf(paused)}</p>}
         <dl class="bkfacts">
           <div><dt>Next</dt><dd>Tonight, 03:30</dd></div>
           <div><dt>{lastNight ? "Last night's size" : 'Its size'}</dt><dd>{size ? bytes(size) : '—'}</dd></div>

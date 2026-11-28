@@ -6338,6 +6338,17 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // Last night's count leaves out the apps waiting for a drive; it says so under it, so the count and Skipped's add up
+  // (Home audit B2: "11 of 12 copied · Mealie skipped" above "Skipped 3").
+  { name: "Backups: last night's count says who waits for a drive, so it and Skipped add up", screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#needsYou .bkcount', { timeout: 5000 });
+    const waiting = (await page.textContent('#copiesTile .bkwaiting')).trim();
+    if (waiting !== '2 wait for the Hobbies drive') throw new Error('it says: ' + waiting);
+    const skipped = Number(await page.textContent('#needsYou .bkcount'));
+    const chip = (await page.textContent('#copiesTile .bkskipped')).trim();
+    const stale = /^(\d+) skipped$/.test(chip) ? Number(chip.match(/^(\d+)/)[1]) : 1;
+    if (stale + 2 !== skipped) throw new Error(`${chip} and 2 waiting, beside Skipped ${skipped}`);
+  } },
   // Backups' cards keep their contents inside their edges (Home audit B1: each app's last week of dots ran past the Each app
   // card's edge, two dots cut off), on the computer's widths where Each app is two columns.
   ...[[1280, 800], [1600, 900]].map(([w, h]) => ({ name: `Backups: every card keeps its contents inside its edges, ${w}px`, screen: 'backups', run: async (page) => {

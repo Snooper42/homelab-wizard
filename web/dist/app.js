@@ -1645,6 +1645,11 @@
         ),
         !!o4.nights?.length && /* @__PURE__ */ a3(Nights, { nights: o4.nights, name: (id2) => copies.find((c4) => c4.app === id2)?.name || apps2?.[id2]?.name || id2 }),
         !copies.length && /* @__PURE__ */ a3("p", { class: "bksub", children: "None yet" }),
+        !!paused.length && /* @__PURE__ */ a3("p", { class: "bksub bkwaiting", children: [
+          paused.length === 1 ? `${paused[0].name} waits` : `${paused.length} wait`,
+          " for ",
+          drivesOf(paused)
+        ] }),
         /* @__PURE__ */ a3("dl", { class: "bkfacts", children: [
           /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: "Next" }),
