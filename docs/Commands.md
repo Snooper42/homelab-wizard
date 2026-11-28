@@ -205,7 +205,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab duplicati jobs           # each job's last and next run
 ./homelab kopia repository <folder>  # KOPIA_REPOSITORY: Kopia's second copy, never in Duplicati's folder; Kopia starts again there
 ./homelab backup-check             # Duplicati's own check of each backup (the agent runs it weekly, on Sundays)
-./homelab restore-test --auto      # Duplicati restores a sample; checked against the live files
+./homelab restore-test --auto      # Duplicati restores a sample of the job tested longest ago (--job "Homelab Photos" picks one); checked against the live files
 ./homelab restore-test --auto --engine kopia   # the same from Kopia's newest snapshot, when it is installed
 ./homelab restore-test recovery-staging/restore-test data/appdata
 ./homelab recovery-kit             # recovery-kit.html to print: where the backups and passphrases are, how to restore

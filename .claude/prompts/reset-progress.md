@@ -105,11 +105,19 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `cmd/homelab/{verifylive,verifylive_test}.go` (`duplicatiRound`, `duplicatiCloudRoundTrip`, `removeCloud`; `TestVerifyLiveCloud`), `scripts/verify-mac-live.sh`, `docs/{Commands,Known Issues}.md`, `.claude/prompts/owner.md`, `CHANGELOG.md`.
 - **Proven against real Docker (Linux):** 9 passed, 0 failed, with a stand-in cloud folder left holding only the household's own file.
 
+### PR 13: the restore test takes each backup job in turn (SRE audit M4)
+
+- **Owner notice:** Backups › **Test a restore** (and `./homelab restore-test --auto`) now says *testing Homelab Photos: its restore was tested longest ago*, and the next test takes another job, instead of always Homelab AppData.
+- **Files:** `cmd/homelab/jobs.go` (`restoreSource`, `pickRestoreJob`, `onlineOnly`, `restoreDownloadLimit`), `cmd/homelab/restorerotate_test.go` (new), `docs/{Commands,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
+- **Open:** the nightly real-Docker run still restores Homelab AppData only, the one job its setup runs at once; another job's restore through the real server is for the Mac (`READY FOR MAC VERIFICATION` under ISSUE-0016).
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
 - **Duplicati's own schedule:** a large job's `run-script-before-required` guard (PR 12) stops a run on an empty folder; it is proven against the real server on Linux, `READY FOR MAC VERIFICATION` with a real unplugged drive.
 - **M1 to M8** in the audit are recorded, not fixed.
+- **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up is a `run-script-before-required` guard on large jobs, which needs the real image (Phase 3, backups).
+- **M1 to M8:** M1, M2, M4 (the file jobs), M5, M7 and M8 are fixed after the audit (Nov 28); M3 and M6 stay as the audit records them (by design, and documented as N18).
 - **`make coverage` here** reads `internal/ports` at 82.7% (floor 83%). That package is unchanged, and this container runs as root, so its not-root branch goes unrun here. CI, which is not root, measures it. The floor is not lowered.
 - `lanes.md` rule 6 still applies to phone-facing changes. PR 2 only removes powers, as the owner decided on Nov 27.
 
