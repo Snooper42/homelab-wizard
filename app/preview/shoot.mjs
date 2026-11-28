@@ -3217,6 +3217,9 @@ const smokes = [
     const opened = await page.evaluate(() => window.__MOCK.opened || '');
     if (!opened.includes('/releases/tag/v0.15.0')) throw new Error(`opened ${opened}`);
     await page.click('nav button[data-screen="settings"]');
+    // The machine's facts are on its own page of Settings (General opens first since #935): there, a copy on Windows says
+    // Tray icon. Without opening it the case passed only while the card had not yet been put off the page.
+    await thisMachinePage(page);
     await page.waitForSelector('#hostInfo:has-text("Tray icon")');
   } },
   // On the Mac, where it was asked to try again before the new build was found again: the line is red, as a failure,
@@ -6335,8 +6338,86 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
+  // has its line. An app using no memory has no sliver of a bar (A3).
+  { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    // The page's clock, from a fresh load: Home samples every 10 seconds.
+    await page.clock.install();
+    await page.reload();
+    await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 });
+    await page.waitForSelector('#antApps .anttable tbody tr', { timeout: 5000 });
+    const heads = () => page.$$eval('#antApps thead th', (ths) => ths.map((t) => t.textContent));
+    if ((await heads()).includes('Recent')) throw new Error('Recent shows before any reading to draw: ' + (await heads()).join(', '));
+    const zero = await page.$$eval('#antApps tbody tr', (rs) => rs.filter((r) => /\b0 MB\b/.test(r.textContent)).map((r) => r.querySelector('.antbar span').style.width));
+    if (zero.some((w) => w !== '0%')) throw new Error('a bar for no memory: ' + zero.join(', '));
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    if (!(await heads()).includes('Recent')) throw new Error('no Recent once there are readings');
+    if (!(await page.locator('#antApps td.antspark svg').count())) throw new Error('no line in Recent');
+  } },
+  // The owner's Home, Nov 28 ("this still looks a bit like shit"): with backups and checks stopped, the worst news leads
+  // the page with its Start, not small words in This Mac's card; the Backups card says none runs tonight.
+  { name: 'Home: stopped backups and checks lead the page, with Start, said once', screen: 'status', mock: { statusOpen: '', health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'plugged', keptAwake: true } }, run: async (page) => {
+    const banner = page.locator('#statusAgentDown');
+    await banner.waitFor({ timeout: 5000 });
+    const top = await page.$$eval('#tiles > .card', (cs) => cs.map((c) => c.id));
+    if (top[0] !== 'statusAgentDown') throw new Error('the banner is not first: ' + top.join(', '));
+    const [b, apps] = await Promise.all([banner.boundingBox(), page.locator('#statusApps').boundingBox()]);
+    if (b.y + b.height > apps.y || b.width < apps.width * 2) throw new Error('the banner is not across the top');
+    if (await page.locator('#statusMac :text("Backups and checks stopped")').count()) throw new Error("This Mac's card still says it");
+    await page.waitForSelector('#statusBackups .antline .bad:has-text("None tonight")', { timeout: 5000 });
+    await banner.locator('button:has-text("Start them")').click();
+    await page.waitForFunction(() => window.__MOCK.agentStarted, null, { timeout: 5000 });
+  } },
+  // Backups' squares and the Apps card's are one size: three nights so far are three squares after four outlines, with
+  // what the strip spans under it (the owner's picture, Nov 28: three wide bars).
+  { name: 'Home: three nights of backups are squares the size of the days, after outlines, with what they span', screen: 'status', mock: { statusOpen: '',
+    status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) },
+    backups: { ...backups, nights: backups.nights.slice(-3) } }, run: async (page) => {
+    await page.waitForSelector('#statusBackups .ovdays i', { timeout: 5000 });
+    const strip = (id) => page.$$eval(`#${id} .ovdays i`, (is) => is.map((i) => [i.classList.contains('slot'), Math.round(i.getBoundingClientRect().width)]));
+    const [apps, nights] = await Promise.all([strip('statusApps'), strip('statusBackups')]);
+    if (nights.length !== apps.length) throw new Error(`${nights.length} night squares beside ${apps.length} days`);
+    if (nights.filter(([slot]) => slot).length !== apps.length - 3 || nights.slice(0, apps.length - 3).some(([slot]) => !slot)) throw new Error('not outlines first, then the three nights');
+    if (new Set([...apps, ...nights].map(([, w]) => w)).size !== 1) throw new Error('squares of different sizes: ' + JSON.stringify({ apps, nights }));
+    const cap = (await page.textContent('#statusBackups .ovcap')).replace(/\s+/g, ' ');
+    if (!/nights ago.*Last night/.test(cap)) throw new Error('the strip says: ' + cap);
+  } },
+  // Fix it says how many it fixes, and names them on hover; This Mac's button says what it pauses (the owner, Nov 28).
+  { name: "Home: Fix it says how many apps it fixes, and Pause says it's the updates", screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a, i) => ({ ...a, state: 'running', health: i === 1 ? 'unhealthy' : a.health === 'unhealthy' ? 'healthy' : a.health, settingsChanged: i === 2 })) } }, run: async (page) => {
+    const fix = page.locator('#fixIt:not([hidden])');
+    await fix.waitFor({ timeout: 5000 });
+    if ((await fix.textContent()).trim() !== 'Fix 2 apps') throw new Error('Fix it says ' + (await fix.textContent()));
+    const names = await fix.getAttribute('title');
+    if (!/: unwell/.test(names) || !/: its settings changed/.test(names)) throw new Error('its names: ' + names);
+    await page.waitForSelector('#statusMac button:text-is("Pause updates")', { timeout: 5000 });
+  } },
+  // A bad day's one thing to click (the owner's Vision for Home, Nov 28): with the runtime not running, Home's note
+  // starts it, then reads the apps again until it answers; one that won't start says why; the phone's page has no Start.
+  { name: "With the runtime down, Home's Start opens it, and the apps come back once it answers", screen: 'status', mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    const start = page.locator('#statusNote .notice button:has-text("Start OrbStack")');
+    await start.waitFor({ timeout: 5000 });
+    if (await page.isVisible('#statusNote .notice :text("open -a OrbStack")')) throw new Error('the Terminal hint shows beside Start');
+    await page.evaluate(() => { const was = window.go.main.App.StartRuntime; window.go.main.App.StartRuntime = () => { window.__MOCK.started = true; window.__MOCK.statusError = ''; return was(); }; });
+    await start.click();
+    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 10000 });
+    if (!(await page.evaluate(() => window.__MOCK.started))) throw new Error('Start did not ask the computer to start OrbStack');
+    if (await page.isVisible('#statusNote .notice')) throw new Error('the notice stayed after the runtime answered');
+  } },
+  { name: "With the runtime down, a Start that fails says why", screen: 'status', mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    await page.evaluate(() => { window.go.main.App.StartRuntime = () => Promise.reject(new Error('start it in Terminal: open -a OrbStack')); });
+    await page.click('#statusNote .notice button:has-text("Start OrbStack")', { timeout: 5000 });
+    await page.waitForSelector('#statusNote .notice .bad:has-text("start it in Terminal: open -a OrbStack")', { timeout: 5000 });
+    if (await page.isDisabled('#statusNote .notice button')) throw new Error('Start stayed busy after it failed');
+  } },
+  { name: "With the runtime down, the phone's page says so, with no Start", screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
+    if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start button on the phone');
+    if (!(await page.isVisible('#statusNote .notice :text("open -a OrbStack")'))) throw new Error('no word on how to start it');
+  } },
   { name: 'With the runtime down, Status says so, then shows the apps once it answers', screen: 'status', mock: { statusError: 'the container runtime is not running' }, run: async (page) => {
-    await page.waitForSelector('#statusNote .notice strong:has-text("The container runtime is not running")', { timeout: 5000 });
+    // Named for this machine's runtime (OrbStack in the preview), with Start beside it (the owner, Nov 28).
+    await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
     if (await page.isVisible('#statusRows tr')) throw new Error('rows show with the runtime down');
     await page.evaluate(() => { window.__MOCK.statusError = ''; window.__emit('status:changed'); });
     await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 5000 });

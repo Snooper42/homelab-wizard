@@ -63,10 +63,10 @@ export function machineLine(p: Pick<HealthProps, 'h' | 'i' | 'machine'>): { word
 }
 
 /** The agent's Start it: says why when it could not. */
-export function StartAgent({ id, start }: { id: string; start: () => Promise<void> }) {
+export function StartAgent({ id, start, label = 'Start it', cls = 'small' }: { id: string; start: () => Promise<void>; label?: string; cls?: string }) {
   const [busy, setBusy] = useState(false);
   const go = async () => { setBusy(true); try { await start(); } finally { setBusy(false); } };
-  return <button id={id} class="small" disabled={busy} onClick={go}>{busy ? 'Starting…' : 'Start it'}</button>;
+  return <button id={id} class={cls} disabled={busy} onClick={go}>{busy ? 'Starting…' : label}</button>;
 }
 
 /** Setup's four tiles. */

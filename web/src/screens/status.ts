@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
-import { drawFoot } from './setup';
+import { drawFoot, hostData } from './setup';
 import { mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { machineNow, onMachine } from '../status/machine';
 import { mountUndoNote } from '../status/UndoNote';
@@ -130,7 +130,12 @@ function renderTiles(st: api.Status) {
   }
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
-  $('fixIt').hidden = !(st.missing || st.apps.some((a) => a.health === 'unhealthy' || a.health === 'restarting' || a.notAnswering || a.settingsChanged));
+  // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).
+  const fixable = st.apps.filter((a) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || a.notAnswering || a.settingsChanged);
+  const fixN = Math.max(fixable.length, st.missing || 0);
+  $('fixIt').hidden = !fixN;
+  $('fixIt').textContent = fixN === 1 ? 'Fix 1 app' : `Fix ${fixN} apps`;
+  $('fixIt').title = fixable.map((a) => `${a.name}: ${a.settingsChanged && a.state === 'running' && a.health !== 'unhealthy' && !a.notAnswering ? 'its settings changed' : a.state === 'missing' ? 'missing' : a.notAnswering ? 'not answering' : 'unwell'}`).join('\n');
 }
 
 mountShowAll($('statusAllBox'));
@@ -452,6 +457,16 @@ function showCard(c) {
   }
 }
 
+// Starts the container runtime from Home's note, then reads the apps again until it answers (a minute and a half at
+// most: Docker Desktop can take that long). Its error, if it can't be opened, is the note's to show.
+async function startRuntime() {
+  await go().StartRuntime();
+  for (let i = 0; i < 45 && statusData.error; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    await statusData.load();
+  }
+}
+
 function drawStatus() {
   const kept = !statusData.error && statusData.value === remembered?.status;
   $('statusAge').hidden = !kept;
@@ -465,7 +480,7 @@ function drawStatus() {
     $('statusRows').closest('table').hidden = true;
     $('tiles').replaceChildren();
     const e: any = statusData.error;
-    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e) });
+    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: onPhone() ? undefined : startRuntime });
     return;
   }
   const st = statusData.value!;
