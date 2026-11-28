@@ -3217,6 +3217,9 @@ const smokes = [
     const opened = await page.evaluate(() => window.__MOCK.opened || '');
     if (!opened.includes('/releases/tag/v0.15.0')) throw new Error(`opened ${opened}`);
     await page.click('nav button[data-screen="settings"]');
+    // The machine's facts are on its own page of Settings (General opens first since #935): there, a copy on Windows says
+    // Tray icon. Without opening it the case passed only while the card had not yet been put off the page.
+    await thisMachinePage(page);
     await page.waitForSelector('#hostInfo:has-text("Tray icon")');
   } },
   // On the Mac, where it was asked to try again before the new build was found again: the line is red, as a failure,
