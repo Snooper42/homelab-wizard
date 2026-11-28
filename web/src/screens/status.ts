@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
-import { drawFoot } from './setup';
+import { drawFoot, hostData } from './setup';
 import { mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { machineNow, onMachine } from '../status/machine';
 import { mountUndoNote } from '../status/UndoNote';
@@ -452,6 +452,16 @@ function showCard(c) {
   }
 }
 
+// Starts the container runtime from Home's note, then reads the apps again until it answers (a minute and a half at
+// most: Docker Desktop can take that long). Its error, if it can't be opened, is the note's to show.
+async function startRuntime() {
+  await go().StartRuntime();
+  for (let i = 0; i < 45 && statusData.error; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    await statusData.load();
+  }
+}
+
 function drawStatus() {
   const kept = !statusData.error && statusData.value === remembered?.status;
   $('statusAge').hidden = !kept;
@@ -465,7 +475,7 @@ function drawStatus() {
     $('statusRows').closest('table').hidden = true;
     $('tiles').replaceChildren();
     const e: any = statusData.error;
-    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e) });
+    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: onPhone() ? undefined : startRuntime });
     return;
   }
   const st = statusData.value!;

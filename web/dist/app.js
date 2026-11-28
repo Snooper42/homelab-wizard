@@ -2220,12 +2220,29 @@
   }
 
   // web/src/parts/Notes.tsx
-  function StatusNote({ text: text2, down }) {
+  function StatusNote({ text: text2, down, runtime, start }) {
+    const [busy2, setBusy] = d2(false);
+    const [failed, setFailed] = d2("");
     if (!down) return /* @__PURE__ */ a3($2, { children: text2 });
+    const off2 = /not running/.test(down);
+    const name = runtime || "The container runtime";
+    const click = async () => {
+      setBusy(true);
+      setFailed("");
+      try {
+        await start();
+      } catch (e3) {
+        setFailed(String(e3?.message || e3));
+      } finally {
+        setBusy(false);
+      }
+    };
     return /* @__PURE__ */ a3(Card, { kind: "notice", children: [
-      /* @__PURE__ */ a3("strong", { children: /not running/.test(down) ? "The container runtime is not running" : "Home can’t read the apps right now" }),
-      /* @__PURE__ */ a3("div", { class: "muted", children: down }),
-      /* @__PURE__ */ a3("div", { class: "muted", children: "Every app is paused until it starts." })
+      /* @__PURE__ */ a3("strong", { children: off2 ? `${name} isn’t running` : "Home can’t read the apps right now" }),
+      !(off2 && start) && /* @__PURE__ */ a3("div", { class: "muted", children: down }),
+      /* @__PURE__ */ a3("div", { class: "muted", children: "Every app is paused until it starts." }),
+      off2 && start && /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { type: "button", class: "primary small", disabled: busy2, onClick: click, children: busy2 ? "Starting…" : `Start ${runtime || "it"}` }) }),
+      failed && /* @__PURE__ */ a3("div", { class: "bad", children: failed })
     ] });
   }
   function ReportActions({ reveal, show: show4, email }) {
@@ -9395,6 +9412,13 @@
         if (boardStatus) applyAnswers(boardStatus, boardAnswers);
     }
   }
+  async function startRuntime() {
+    await go().StartRuntime();
+    for (let i3 = 0; i3 < 45 && statusData.error; i3++) {
+      await new Promise((r3) => setTimeout(r3, 2e3));
+      await statusData.load();
+    }
+  }
   function drawStatus() {
     const kept6 = !statusData.error && statusData.value === remembered?.status;
     $("statusAge").hidden = !kept6;
@@ -9407,7 +9431,7 @@
       $("statusRows").closest("table").hidden = true;
       $("tiles").replaceChildren();
       const e3 = statusData.error;
-      mountStatusNote($("statusNote"), { text: "", down: String(e3 && e3.message || e3) });
+      mountStatusNote($("statusNote"), { text: "", down: String(e3 && e3.message || e3), runtime: hostData.value?.i.runtime, start: onPhone() ? void 0 : startRuntime });
       return;
     }
     const st = statusData.value;

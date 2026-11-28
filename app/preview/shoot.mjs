@@ -6335,8 +6335,32 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // A bad day's one thing to click (the owner's Vision for Home, Nov 28): with the runtime not running, Home's note
+  // starts it, then reads the apps again until it answers; one that won't start says why; the phone's page has no Start.
+  { name: "With the runtime down, Home's Start opens it, and the apps come back once it answers", screen: 'status', mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    const start = page.locator('#statusNote .notice button:has-text("Start OrbStack")');
+    await start.waitFor({ timeout: 5000 });
+    if (await page.isVisible('#statusNote .notice :text("open -a OrbStack")')) throw new Error('the Terminal hint shows beside Start');
+    await page.evaluate(() => { const was = window.go.main.App.StartRuntime; window.go.main.App.StartRuntime = () => { window.__MOCK.started = true; window.__MOCK.statusError = ''; return was(); }; });
+    await start.click();
+    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 10000 });
+    if (!(await page.evaluate(() => window.__MOCK.started))) throw new Error('Start did not ask the computer to start OrbStack');
+    if (await page.isVisible('#statusNote .notice')) throw new Error('the notice stayed after the runtime answered');
+  } },
+  { name: "With the runtime down, a Start that fails says why", screen: 'status', mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    await page.evaluate(() => { window.go.main.App.StartRuntime = () => Promise.reject(new Error('start it in Terminal: open -a OrbStack')); });
+    await page.click('#statusNote .notice button:has-text("Start OrbStack")', { timeout: 5000 });
+    await page.waitForSelector('#statusNote .notice .bad:has-text("start it in Terminal: open -a OrbStack")', { timeout: 5000 });
+    if (await page.isDisabled('#statusNote .notice button')) throw new Error('Start stayed busy after it failed');
+  } },
+  { name: "With the runtime down, the phone's page says so, with no Start", screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
+    if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start button on the phone');
+    if (!(await page.isVisible('#statusNote .notice :text("open -a OrbStack")'))) throw new Error('no word on how to start it');
+  } },
   { name: 'With the runtime down, Status says so, then shows the apps once it answers', screen: 'status', mock: { statusError: 'the container runtime is not running' }, run: async (page) => {
-    await page.waitForSelector('#statusNote .notice strong:has-text("The container runtime is not running")', { timeout: 5000 });
+    // Named for this machine's runtime (OrbStack in the preview), with Start beside it (the owner, Nov 28).
+    await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
     if (await page.isVisible('#statusRows tr')) throw new Error('rows show with the runtime down');
     await page.evaluate(() => { window.__MOCK.statusError = ''; window.__emit('status:changed'); });
     await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 5000 });
