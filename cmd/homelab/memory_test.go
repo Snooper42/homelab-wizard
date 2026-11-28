@@ -55,7 +55,7 @@ func TestMemoryAlert(t *testing.T) {
 	m.Used, m.Since = 7_500<<20, time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC)
 	m.Biggest = m.Biggest[1:]
 	msg := memoryAlert(m, m.Since.Add(15*time.Minute))
-	for _, w := range []string{"92% of the 8.0 GB", "for 15 minutes", "The biggest: Immich 2.5 GB, Duplicati 300 MB.", "from Status (or homelab stop immich-server)."} {
+	for _, w := range []string{"92% of the 8.0 GB", "for 15 minutes", "The biggest: Immich 2.5 GB, Duplicati 300 MB.", "from Home (or homelab stop immich-server)."} {
 		if !strings.Contains(msg.Body, w) {
 			t.Fatalf("alert lacks %q:\n%s", w, msg.Body)
 		}

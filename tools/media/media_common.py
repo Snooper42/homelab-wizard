@@ -858,7 +858,7 @@ class Tdarr:
             except RuntimeError as e:
                 if str(e).startswith("can't reach"):
                     # Tdarr isn't running (stopped, paused on battery, or out of memory): said plainly.
-                    raise Expected("Tdarr isn't answering at %s: start it from Status (Tdarr), then try again. "
+                    raise Expected("Tdarr isn't answering at %s: start it from Home (Tdarr), then try again. "
                                    "What's with it stays in its queue" % self.url)
                 if "answered 401" not in str(e):
                     raise

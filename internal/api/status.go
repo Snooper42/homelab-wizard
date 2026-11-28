@@ -122,6 +122,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 			s.State, s.Health = "not running", "native"
 			if NativeUp(ctx, n.Port) {
 				s.State = "running"
+				s.Since = NativeSince(ctx, n.Port)
 			} else if !NativeInstalled(n) {
 				continue // not on this machine: nothing to show
 			}

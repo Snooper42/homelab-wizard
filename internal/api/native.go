@@ -7,7 +7,9 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/install"
@@ -71,4 +73,57 @@ func nativeOnDisk(goos, id, name string, exists, onPath func(string) bool) bool 
 		}
 	}
 	return false
+}
+
+// NativeSince says when a running native app's process started (RFC 3339),
+// so its tile says how long it's been up, as a container's does: the
+// program listening on its port (lsof), and that program's start (ps).
+// "" when either can't say, as on Windows. Tests replace it.
+var NativeSince = func(ctx context.Context, port int) string {
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	// #nosec G204 -- a port number, not a caller's string
+	pids, err := exec.CommandContext(ctx, "lsof", "-nP", "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-t").Output()
+	if err != nil {
+		return ""
+	}
+	pid := firstPID(string(pids))
+	if pid == "" {
+		return ""
+	}
+	// #nosec G204 -- a process ID lsof printed, checked to be digits
+	out, err := exec.CommandContext(ctx, "ps", "-o", "lstart=", "-p", pid).Output()
+	if err != nil {
+		return ""
+	}
+	return startedAt(string(out), time.Local)
+}
+
+// firstPID is the first line of lsof -t's output when it is a process ID.
+func firstPID(out string) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(out), "\n")
+	line = strings.TrimSpace(line)
+	if line == "" {
+		return ""
+	}
+	for _, r := range line {
+		if r < '0' || r > '9' {
+			return ""
+		}
+	}
+	return line
+}
+
+// startedAt reads ps -o lstart's "Sat Nov 28 12:25:47 2026" (the machine's
+// own time) as RFC 3339 in UTC, "" when it isn't that.
+func startedAt(out string, loc *time.Location) string {
+	// Fields joins a padded day ("Nov  2") to one space, which _2 reads too.
+	t, err := time.ParseInLocation("Mon Jan _2 15:04:05 2006", strings.Join(strings.Fields(out), " "), loc)
+	if err != nil {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
 }

@@ -8097,7 +8097,7 @@
     if (pend && !pend.failed) return ["warn", pend.note || doing2[pend.action] || "Working…"];
     const [cls, words5] = stateOf(a3, p3.batteryPaused, p3.held);
     if (pend?.failed) return ["bad", `Could not ${pend.action}`];
-    if (cls === "ok" && a3.health === "native") return [cls, "Running"];
+    if (cls === "ok" && a3.health === "native" && !a3.since) return [cls, "Running"];
     return [cls, cls === "ok" && a3.since ? upFor(a3.since, now2) : words5];
   }
   function Tile3({ a: a3, p: p3, menu: menu2, setMenu }) {

@@ -53,7 +53,7 @@ func isAppID(id string) bool {
 }
 
 // DownButtons are the buttons on "an app is down": for one app, Restart
-// and Show Logs; for more than one, Open Status. Checks that aren't an app
+// and Show Logs; for more than one, Open Home. Checks that aren't an app
 // (a disk, the engine) get none.
 func DownButtons(failed []string, isApp func(string) bool) []Action {
 	var apps []string
@@ -68,13 +68,13 @@ func DownButtons(failed []string, isApp func(string) bool) []Action {
 	case 1:
 		return []Action{{"Restart", AppLink(apps[0], "restart")}, {"Show Logs", AppLink(apps[0], "logs")}}
 	default:
-		return []Action{{"Open Status", StatusLink}}
+		return []Action{{"Open Home", StatusLink}}
 	}
 }
 
 // StoppedButtons are the buttons on "stopped an app that kept restarting":
 // for one app, Show Logs (which says what to fix) and Start; for more, Open
-// Status.
+// Home.
 func StoppedButtons(stopped []string, isApp func(string) bool) []Action {
 	b := DownButtons(stopped, isApp)
 	if len(b) == 2 {

@@ -52,7 +52,7 @@ export function tileLine(a: api.AppStatus, p: Pick<AppListProps, 'pending' | 'ba
   if (pend && !pend.failed) return ['warn', pend.note || doing[pend.action] || 'Working…'];
   const [cls, words] = stateOf(a, p.batteryPaused, p.held);
   if (pend?.failed) return ['bad', `Could not ${pend.action}`];
-  if (cls === 'ok' && a.health === 'native') return [cls, 'Running'];
+  if (cls === 'ok' && a.health === 'native' && !a.since) return [cls, 'Running']; // its start isn't known (Windows)
   return [cls, cls === 'ok' && a.since ? upFor(a.since, now) : words];
 }
 

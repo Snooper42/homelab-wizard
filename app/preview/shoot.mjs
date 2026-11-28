@@ -62,7 +62,7 @@ const apps = catalog.apps
     health: a.kind === 'native' ? 'native' : a.id === 'mealie' ? '' : health[a.id] || 'healthy',
     url: urls[a.id], address: addresses[a.id],
     // Up since the last restart: most for days, a few recreated by updates.
-    since: a.kind === 'native' || a.id === 'mealie' ? undefined : new Date(Date.now() - (['vikunja', 'speedtest-tracker'].includes(a.id) ? 7.6 : 4 * 24) * 36e5).toISOString(),
+    since: a.id === 'mealie' ? undefined : new Date(Date.now() - (['vikunja', 'speedtest-tracker'].includes(a.id) ? 7.6 : 4 * 24) * 36e5).toISOString(),
     restarts: a.id === 'audiobookshelf' ? 3 : undefined,
     // Updated last night (the image before it is kept a week), or held after a rollback.
     updatedAt: ['vikunja', 'speedtest-tracker'].includes(a.id) ? new Date(Date.now() - 7.6 * 36e5).toISOString() : undefined,
@@ -1540,7 +1540,7 @@ const smokes = [
     if (await page.$('#tidy .tidyneeds button:text-is("Merge")')) throw new Error('Merge offered with nothing to merge');
   } },
   // Tdarr paused on battery: the shrinking row says it isn't answering, in amber, and Recent has no "collect stopped" lines.
-  { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Status (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
+  { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
     const row = '#tidy .tidyneeds li:has(strong:text-is("Tdarr is shrinking 4 films"))';
     await page.waitForSelector(`${row}:has-text("Tdarr isn't answering, so nothing is shrinking")`, { timeout: 5000 });
@@ -7057,6 +7057,13 @@ const smokes = [
     await page.waitForSelector('#statusPart .cattile[data-app="mealie"] button:has-text("Start")', { timeout: 5000 });
     const line = await page.textContent('#statusPart .cattile[data-app="mealie"] .catline');
     if (!/^Stopped/.test(line)) throw new Error('its line: ' + line);
+  } },
+  // Jellyfin, the Mac's own app: its tile says how long it's been up, as every container's does (the owner, Nov 28).
+  { name: "Home: a native app's tile says how long it's been up, as the others do", screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="media"]', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile[data-app="jellyfin"] .catline', { timeout: 5000 });
+    const line = await page.textContent('#statusPart .cattile[data-app="jellyfin"] .catline');
+    if (line.trim() !== 'Up 4 days') throw new Error("Jellyfin's line: " + line);
   } },
   // Usability task 15, item 4: on the phone (390px, and 320px with text at 1.5×, which is 213px), back, the period's name
   // and forward on one line, the name wrapping between them.
