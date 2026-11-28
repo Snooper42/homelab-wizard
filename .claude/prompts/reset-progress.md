@@ -138,11 +138,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `package.json`, `package-lock.json`, the three above, `web/dist/app.js`.
 - **Open:** Preact 11 is a major version: the full light smoke suite passed on it here, and CI runs both themes.
 
-### PR 22: Home's Overview on a bad day (Home audit F2 to F5)
+### PR 22: Home's Overview on a bad day, and Analytics' Recent (Home audit F2 to F5, A1, A3)
 
 - **Owner notice:** with backups and checks stopped, Home says so across its top with *Start them* (not small words in This Mac's card), and the Backups card says none runs tonight; with OrbStack or Docker Desktop not running, Home names it and *Start* opens it; the squares in the Apps and Backups cards are one size, with what they span under them; *Fix it* says *Fix 2 apps* and names them on hover; This Mac's button says *Pause updates*.
 - **From:** the owner's picture of Home (Nov 28), and the audit's Overview screen (`.claude/prompts/sections/home.md`, F2 to F5).
-- **Files:** `web/src/status/Tiles.tsx`, `web/src/parts/Notes.tsx`, `web/src/screens/status.ts`, `web/src/setup/Health.tsx` (StartAgent's label), `web/dist/{app.js,style.css}`, `app/preview/shoot.mjs` (five cases added, one changed for the runtime's name), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
+- **Analytics:** *Recent* shows once an app has a line to draw, not a column of nothing before; an app using no memory has no sliver of a bar.
+- **Files:** `web/src/status/{Tiles,Analytics}.tsx`, `web/src/parts/Notes.tsx`, `web/src/screens/status.ts`, `web/src/setup/Health.tsx` (StartAgent's label), `web/dist/{app.js,style.css}`, `app/preview/shoot.mjs` (six cases added, one changed for the runtime's name), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
 ## Open risks
 

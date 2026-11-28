@@ -8402,6 +8402,7 @@
     const disked = Object.fromEntries((storage?.apps || []).map((f4) => [f4.app, f4.bytes]));
     const ids = [.../* @__PURE__ */ new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id2) => byId[id2] || catalog2?.apps.some((a4) => a4.id === id2));
     const rows = ids.sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0) || (cpu[b] || 0) - (cpu[a4] || 0));
+    const sparks = rows.some((id2) => (past[id2]?.length || 0) > 2);
     const most = Math.max(1, ...rows.map((id2) => mem[id2] || 0));
     const totalCpu = stats.reduce((s3, x2) => s3 + x2.cpu, 0), totalMem = Object.values(mem).reduce((s3, n3) => s3 + n3, 0);
     const busiest = [...rows].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
@@ -8483,7 +8484,7 @@
           /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
             /* @__PURE__ */ a3("th", { children: "App" }),
             /* @__PURE__ */ a3("th", { children: "Memory now" }),
-            /* @__PURE__ */ a3("th", { class: "antspark", children: "Recent" }),
+            sparks && /* @__PURE__ */ a3("th", { class: "antspark", children: "Recent" }),
             /* @__PURE__ */ a3("th", { class: "num", children: "Processor" }),
             /* @__PURE__ */ a3("th", { class: "num", children: "On disk" })
           ] }) }),
@@ -8493,10 +8494,10 @@
               nameOf(id2)
             ] }) }),
             /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
-              /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(2, Math.round((mem[id2] || 0) / most * 100))}%` } }) }),
+              /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most * 100)) : 0}%` } }) }),
               formatMem(mem[id2] || 0)
             ] }) }),
-            /* @__PURE__ */ a3("td", { class: "antspark", children: (past[id2]?.length || 0) > 2 ? /* @__PURE__ */ a3(Spark, { values: past[id2], w: 120, h: 18, title: `${nameOf(id2)}'s processor, ${span.toLowerCase()}` }) : null }),
+            sparks && /* @__PURE__ */ a3("td", { class: "antspark", children: (past[id2]?.length || 0) > 2 ? /* @__PURE__ */ a3(Spark, { values: past[id2], w: 120, h: 18, title: `${nameOf(id2)}'s processor, ${span.toLowerCase()}` }) : null }),
             /* @__PURE__ */ a3("td", { class: "num", children: [
               pct(share4(cpu[id2] || 0)),
               "%"

@@ -6335,6 +6335,23 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
+  // has its line. An app using no memory has no sliver of a bar (A3).
+  { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    // The page's clock, from a fresh load: Home samples every 10 seconds.
+    await page.clock.install();
+    await page.reload();
+    await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 });
+    await page.waitForSelector('#antApps .anttable tbody tr', { timeout: 5000 });
+    const heads = () => page.$$eval('#antApps thead th', (ths) => ths.map((t) => t.textContent));
+    if ((await heads()).includes('Recent')) throw new Error('Recent shows before any reading to draw: ' + (await heads()).join(', '));
+    const zero = await page.$$eval('#antApps tbody tr', (rs) => rs.filter((r) => /\b0 MB\b/.test(r.textContent)).map((r) => r.querySelector('.antbar span').style.width));
+    if (zero.some((w) => w !== '0%')) throw new Error('a bar for no memory: ' + zero.join(', '));
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    if (!(await heads()).includes('Recent')) throw new Error('no Recent once there are readings');
+    if (!(await page.locator('#antApps td.antspark svg').count())) throw new Error('no line in Recent');
+  } },
   // The owner's Home, Nov 28 ("this still looks a bit like shit"): with backups and checks stopped, the worst news leads
   // the page with its Start, not small words in This Mac's card; the Backups card says none runs tonight.
   { name: 'Home: stopped backups and checks lead the page, with Start, said once', screen: 'status', mock: { statusOpen: '', health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'plugged', keptAwake: true } }, run: async (page) => {
