@@ -10417,19 +10417,22 @@
           /* @__PURE__ */ a3(
             MenuButton,
             {
-              label: "Stop for a while",
-              title: "Stop it now, and it starts again by itself later",
+              label: /* @__PURE__ */ a3($2, { children: [
+                /* @__PURE__ */ a3(Icon, { name: "clock" }),
+                /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" })
+              ] }),
+              title: "Stop for a while: it starts again by itself later",
               menuLabel: `Stop ${a4.name} for a while`,
               disabled: busy2,
-              cls: "btn change",
+              cls: "btn change iconish",
               items: stopChoices().map((c4) => ({ label: c4.label, onClick: () => on2.stopFor(c4.until) })),
               foot: "It starts again by itself then."
             }
           )
         ] }) : run2("start", "Start", "Start it")),
-        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone", disabled: busy2, onClick: on2.phone, children: [
+        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy2, onClick: on2.phone, children: [
           /* @__PURE__ */ a3(Icon, { name: "phone" }),
-          "Open on a phone"
+          /* @__PURE__ */ a3("span", { class: "sr", children: "Open on a phone" })
         ] }),
         a4.state === "running" && url && /* @__PURE__ */ a3("button", { class: "primary small", onClick: () => on2.open(url), children: "Open" }),
         /* @__PURE__ */ a3(GearButton, { name: a4.name, unsaved: p3.unkept || 0, open: on2.signIn })

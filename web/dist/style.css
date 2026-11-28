@@ -435,6 +435,9 @@ html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 .pill .dot { margin:0; box-shadow:none; }
 .pill.ok { background:var(--ok-soft); color:var(--ok); } .pill.warn { background:var(--warn-soft); color:var(--warn); } .pill.bad { background:var(--bad-soft); color:var(--bad); }
 .btngroup { display:inline-flex; }
+/* An app page's header buttons drawn as their icon, their words on hover and for a screen reader (Home audit P1). */
+.toolbar .btn.iconish { display:inline-flex; align-items:center; gap:2px; padding-left:9px; padding-right:9px; }
+.toolbar .btn.iconish .icon { width:16px; height:16px; }
 .btngroup > .btn { border-radius:0; } .btngroup > .btn + .btn { margin-left:-1px; }
 .btngroup > .btn:first-child { border-radius:8px 0 0 8px; } .btngroup > .btn:last-child { border-radius:0 8px 8px 0; }
 .btn.danger:hover, button.small.danger:hover { border-color:var(--bad); color:var(--bad); }
