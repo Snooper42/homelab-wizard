@@ -82,30 +82,30 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `internal/duplicati/{guard,guard_test,guard_unix_test}.go` (new), `internal/duplicati/create.go` (`NewJob.Guard`), `cmd/homelab/duplicati.go` (`ensureGuards`, on setup and on the nightly's missing-jobs pass), `docs/SRE-Audit-2026-11.md` (H5), `CHANGELOG.md`.
 - **Proven against the real `linuxserver/duplicati` server (Linux):** an empty source made no new version and left the guard's error as the job's last; with a photo, the next run made one. A job written back through the API keeps its real passphrase (the API returns it masked): its next backup opened with the real one and refused the mask.
 
-### PR 13: putting data back reads the whole copy first; dumps reach the disk; a leftover /Volumes folder (SRE audit M1, M2, M8)
+### PR 13: putting data back reads the whole copy first; dumps reach the disk; a leftover /Volumes folder (SRE audit M1, M2, M8), #986, merged
 
 - **Owner notice:** a rollback or a database upgrade's way back no longer empties an app's volume before its copy has read whole, so a copy cut short leaves the data as it was; a dump or archive the nightly backup made survives a power cut right after; and on the Mac an empty `/Volumes/<drive>` folder left behind no longer passes for the plugged-in drive.
 - **Files:** `cmd/homelab/{move,db}.go` (`loadScript`, `loadVolume` for both), `cmd/homelab/{loadvolume_unix,db,verifylive}_test.go`, `internal/backup/{backup,backup_test}.go` (`syncClose`, `keep`), `internal/diskspace/{diskspace,diskspace_test}.go`, `docs/SRE-Audit-2026-11.md`, `CHANGELOG.md`.
 - **Proven:** `loadScript` in BusyBox (`alpine:3`) against real Docker: an archive cut short left the volume as it was. M8's device check runs on the macOS CI job's real disk image (`TestExternalDriveForReal`).
-### PR 10: Duplicati pinned (SRE audit M7)
+### PR 14 (one pull request with 15 to 17): Duplicati pinned (SRE audit M7)
 
 - **Owner notice:** `./homelab apps` and Automation list Duplicati under *By hand*: the nightly update no longer moves it to a new release whose API the backups haven't been proven with. `.env` gains `DUPLICATI_VERSION`.
 - **Files:** `compose/system.yaml`, `.env.example`, `cmd/homelab/rebuild.go` (`duplicatiPinned`), `cmd/homelab/duplicatipin_test.go` (new), `test/realdocker/live_test.go` (pulls the catalog's image), `docs/Automation.md` and `services/system/Duplicati.md` (regenerated), `docs/{Known Issues,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
 - **Proven:** the pinned tag is the digest `:latest` had on Nov 28 (`sha256:d22ddc91…`), so no install moves back. The live check passes on it against real Docker.
 
-### PR 11: Explain sends no log off the machine by surprise (SRE audit M5)
+### PR 15 (with 14): Explain sends no log off the machine by surprise (SRE audit M5)
 
 - **Owner notice:** with `OLLAMA_HOST` naming another computer, `homelab logs <app> --explain` and **Explain this** say so and send nothing, instead of *it stays here*; `HOMELAB_OLLAMA_ELSEWHERE=yes` allows it, and the CLI then names where the log goes.
 - **Scope freeze:** `internal/explain` is frozen; the owner approved this one fix on Nov 28 (*Yes to everything*, M5).
 - **Files:** `internal/explain/{here,here_test}.go` (new), `internal/explain/explain.go`, `cmd/homelab/notes.go`, `docs/{Environment,Security,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
 
-### PR 12: the live check's `--cloud` round
+### PR 16 (with 14): the live check's `--cloud` round
 
 - **Owner notice:** `./homelab doctor --live --cloud` adds *Duplicati: a blind restore from the backup folder*: a backup written into the real Proton Drive folder, restored from its files alone, and its folder removed, so ISSUE-0003 is checked through the cloud drive itself.
 - **Files:** `cmd/homelab/{verifylive,verifylive_test}.go` (`duplicatiRound`, `duplicatiCloudRoundTrip`, `removeCloud`; `TestVerifyLiveCloud`), `scripts/verify-mac-live.sh`, `docs/{Commands,Known Issues}.md`, `.claude/prompts/owner.md`, `CHANGELOG.md`.
 - **Proven against real Docker (Linux):** 9 passed, 0 failed, with a stand-in cloud folder left holding only the household's own file.
 
-### PR 13: the restore test takes each backup job in turn (SRE audit M4)
+### PR 17 (with 14): the restore test takes each backup job in turn (SRE audit M4)
 
 - **Owner notice:** Backups › **Test a restore** (and `./homelab restore-test --auto`) now says *testing Homelab Photos: its restore was tested longest ago*, and the next test takes another job, instead of always Homelab AppData.
 - **Files:** `cmd/homelab/jobs.go` (`restoreSource`, `pickRestoreJob`, `onlineOnly`, `restoreDownloadLimit`), `cmd/homelab/restorerotate_test.go` (new), `docs/{Commands,SRE-Audit-2026-11}.md`, `.claude/prompts/owner.md` (an assumption), `CHANGELOG.md`.
@@ -123,4 +123,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-The owner's go (Nov 28): everything that needs no hardware, one PR each. In order: the Calibre-Web false alarm, the `app/tray` race and rule 9's `-race` timeout (#975); the live check in the nightly CI; a real Postgres rollback across a schema change in the nightly (Paperless 18, Immich 14 with its extensions); the live check on Postgres 18 and Immich's image; Duplicati's guard against an empty drive; M1, M2, M4 and M8; then M7 (pin Duplicati), M5 (Ollama off the machine) and the live check's `--cloud` mode. When the owner pastes the Mac run's output, that comes first.
+Everything the owner approved on Nov 28 that needs no hardware is in (PRs 9 to 17). Next is the owner's Mac run: `owner.md`, *Run This On Your Mac Tonight*, now with `./homelab doctor --live --cloud`. When its output is pasted back, promote each matching Known Issue to `VERIFIED` and fix any FAIL first. Left in the audit: M3 (by design) and M6 (documented as N18). With those, only polish remains in the backlog, which `CLAUDE.md` rule 2 says to escalate, not invent.
