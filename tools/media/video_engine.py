@@ -407,7 +407,7 @@ class VideoEngine:
             mc.die("Tdarr isn't set up for %s yet." % self.kind, "Run: homelab media tdarr setup --apply")
         self.clear_leftovers(td)
         if not td.ok():
-            mc.die("Tdarr isn't answering at %s." % td.url, "Start it from Status, then run this again.")
+            mc.die("Tdarr isn't answering at %s." % td.url, "Start it from Home, then run this again.")
         libs = td.libraries()
         if isinstance(libs, list) and lib_id not in {l.get("_id") for l in libs if isinstance(l, dict)}:
             # Tdarr's data was cleared, or it was installed again: the library Tidy Up made is gone, and

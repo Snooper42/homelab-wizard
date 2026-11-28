@@ -30,7 +30,16 @@ export function useHoverCard<T extends HTMLElement>(tip: ComponentChildren, { wi
       left = Math.min(r.right + 8, innerWidth - w - pad);
       top = Math.max(pad, Math.min(r.top - 4, innerHeight - h - pad));
     } else {
-      left = Math.max(pad, Math.min(r.left, innerWidth - w - pad));
+      // Whole inside what clips it sideways (the phone page's gutter), not only the window: a card pushed against the
+      // window's edge was cut off there.
+      let lo = pad, hi = innerWidth - pad;
+      for (let e = c.parentElement; e; e = e.parentElement) {
+        if (getComputedStyle(e).overflowX === 'visible') continue;
+        const b = e.getBoundingClientRect();
+        lo = Math.max(lo, b.left + pad); hi = Math.min(hi, b.right - pad);
+        break;
+      }
+      left = Math.max(lo, Math.min(r.left, hi - w));
       const below = r.bottom + 6;
       top = below + h > innerHeight - pad && r.top - h - 6 > pad ? r.top - h - 6 : below;
       // Room neither way: kept whole in the window, over the trigger's neighbours rather than cut off.

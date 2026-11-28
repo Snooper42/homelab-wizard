@@ -62,6 +62,10 @@ nav button.active, nav .finmenuitem.on { background:var(--nav-active); color:var
 nav button.active::before, nav .finmenuitem.on::before { content:""; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; border-radius:0 3px 3px 0; background:var(--sky); }
 nav .count { margin-left:auto; font-size:11px; font-weight:700; min-width:20px; padding:1px 7px; border-radius:999px; background:var(--amber); color:var(--amber-ink); text-align:center; }
 nav .count:empty { display:none; }
+/* No badges in the computer's sidebar (the owner, Nov 28: "I don't like excessive badge indicators"): each screen says
+ * what needs you at its top, and the watchdog alerts. A count of apps (Network 4) is a .total, plain text, and stays.
+ * The phone's page keeps its tab bar's (lane W). */
+html:not(.companion) nav .count { display:none !important; }
 .foot { margin-top:auto; font-size:12px; color:var(--nav-muted); padding:10px 8px 0; border-top:1px solid var(--nav-line); }
 html:not(.companion) nav > button[data-screen="settings"] { margin-top:auto; }
 html:not(.companion) nav:has(> button[data-screen="settings"]) .foot { margin-top:6px; }
@@ -2798,19 +2802,37 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   html.os-mac:not(.companion) .foot { border-top-color:var(--glow-1); }
 }
 .statuslead:has(> #statusAge[hidden]) { display:none; }
+/* The three sections, Home, Library (Tidy Up) and Finances, as one box across the top of the sidebar: each its icon with its
+ * name under it, the one you are on raised inside the box (the owner, Nov 28). nav[aria-label] outweighs the Mac's
+ * own sidebar button (padding, 14px text), which would cut the names short. Backups is part of Home, and Setup is
+ * a page of Settings, so neither has a place here. The box is the nav's own ::before, under the three in its row: the computer's alone,
+ * as the phone's page (lane W) shows only the sections a phone may open, so its strip stays unboxed. */
 @container window (min-width: 701px) {
-  html nav { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:2px; }
-  html nav:has(> button[data-screen="setup"]:not([hidden])) { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+  html:not(.companion) nav { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:0; }
   html nav > * { grid-column:1 / -1; }
-  html nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) { grid-column:auto; grid-row:2; justify-content:center; padding:8px 0; margin-bottom:10px; }
-  html nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) > span:not(.count) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  html nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) .count { position:absolute; top:0; right:2px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
-  html nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]).active::before { display:none; }
+  html:not(.companion) nav::before { content:""; grid-row:2; grid-column:1 / -1; margin-bottom:12px; border-radius:12px; background:color-mix(in srgb, var(--nav-text) 9%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nav-text) 10%, transparent); }
+  html.os-mac:not(.companion) nav::before { background:var(--shade-05); box-shadow:inset 0 0 0 1px var(--shade-06); }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
+  html:not(.companion) nav[aria-label="Screens"] > button[data-screen="status"] { grid-column:1; }
+  html:not(.companion) nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
+  html:not(.companion) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="choose"], [data-screen="backups"], [data-screen="setup"]) { display:none; }
+  /* The phone's page keeps its strip of icons as it was (lane W): only the sections a phone may open, no empty columns. */
+  html.companion nav { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:2px; }
+  html.companion nav:has(> button[data-screen="setup"]:not([hidden])) { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) { grid-column:auto; grid-row:2; justify-content:center; padding:8px 0; margin-bottom:10px; }
+  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) > span:not(.count) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) .count { position:absolute; top:0; right:2px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]).active::before { display:none; }
   html nav > .navbody { align-self:start; }
 }
 @media (forced-colors: active) {
   @container window (min-width: 701px) {
-    html nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+    html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+    html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
   }
 }
 html.companion nav .navbody { display:contents; }

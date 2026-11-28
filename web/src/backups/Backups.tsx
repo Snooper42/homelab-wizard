@@ -152,7 +152,8 @@ export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTi
         </dl>
       </Card>
       <Card kind="bkcard bkneeds" id="needsYou">
-        <CardHead title={<>Skipped{!!stale.length && <span class="bkcount">{stale.length}</span>}</>} />
+        {/* Its count is the rows it lists, the paused ones waiting for a drive as well (it said 1 over three rows). */}
+        <CardHead title={<>Skipped{!!needs.length && <span class="bkcount">{needs.length}</span>}</>} />
         {needs.length ? <Rows kind="bkneedlist">{needs.map((c) => {
           const a = c.app ? apps?.[c.app] : undefined;
           return <Row key={c.id} lead={<AppMark id={c.app} name={c.name} icon="" small />} dot={c.state === 'stale' ? 'bad' : 'warn'} title={c.name}
@@ -281,7 +282,7 @@ const jobMark: Record<string, [Tone, string]> = { ok: ['ok', 'Ran'], failed: ['b
 export function jobsProblem(problem: string, waitingFor?: string): string {
   if (/DUPLICATI_PASSWORD is empty/.test(problem)) return 'Shown here once DUPLICATI_PASSWORD is in Settings.';
   if (waitingFor) return `Duplicati waits for ${driveName(waitingFor)}: the jobs show here once it is plugged in.`;
-  if (/connection refused|dial tcp|no such host|timeout|EOF/i.test(problem)) return 'Duplicati is not answering: start it on Status, and the jobs show here.';
+  if (/connection refused|dial tcp|no such host|timeout|EOF/i.test(problem)) return 'Duplicati is not answering: start it on Home, and the jobs show here.';
   return problem;
 }
 

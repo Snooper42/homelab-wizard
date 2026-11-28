@@ -2,13 +2,15 @@
 
 **Read this first, every session.** Then `.claude/prompts/lanes.md`, then `.claude/prompts/owner.md`, then `.claude/prompts/reset-progress.md`. Nothing else in `.claude/prompts/` is read unless one of those four points at it.
 
-## Stop-the-line reliability reset (the owner, Nov 27, 2026)
+## Section focus (the owner, Nov 28, 2026)
 
-All feature work, visual redesigns, and layout or copy polish are **paused**. There is one lane, **Core Reliability**, and it runs the phases in `.claude/prompts/reset-progress.md` until every core flow is `VERIFIED` on the owner's Mac. Lanes R (Redesign), M (Money) and W (Phone Web) are paused; their loop files say **Paused: yes**.
+The reliability reset's work is done; what's left of it is the owner's Mac run (`owner.md`). We now improve **one section of the app at a time**: bugs, UX, a cleaner look, and features that make it deeper. The order is **Home**, then a Mac test, then **Library**, then a Mac test, then **Finances**, then **Settings**. The current section is named at the top of `.claude/prompts/lanes.md`, and its log is `.claude/prompts/sections/<section>.md`.
+
+**One session at a time.** Exactly one agent session works on this repository. No session creates a scheduled task that starts new sessions. If another session is working, stop and tell the owner.
 
 ## The Owner Notice Test (no pull request starts without it)
 
-Before you branch, write one sentence that says **what the owner can click, run, or observe on their Mac that was broken or missing before**. It goes in the first line of the pull request description, under **Owner notice:**. Layout, spacing, wording and copy polish never pass this test. If you cannot write the sentence, do not open the pull request.
+Before you branch, write one sentence that says **what the owner can click, run, or observe on their Mac that was broken or missing before**. It goes in the first line of the pull request description, under **Owner notice:**. A visible UX fix or a new feature passes when the sentence says what the owner will see or can do that they couldn't before. Spacing or wording polish alone never passes. If you cannot write the sentence, do not open the pull request.
 
 ## Two-stage Done
 
@@ -23,7 +25,7 @@ Before you branch, write one sentence that says **what the owner can click, run,
 ## Rules that never bend
 
 1. **Never weaken a quality gate.** Never lower a floor in `coverage-floors.txt`, never skip, delete or `t.Skip` a test to get green, never loosen an assertion, never disable a linter, `go vet`, `govulncheck` or `gosec` rule (beyond `GOSEC_EXCLUDE` as it stands, which `docs/Security.md` explains), never mark a CI job `continue-on-error`. Change an expected value only after proving the new one is right.
-2. **No busywork.** No pull request for wording tweaks, spacing or layout polish, new catalog apps, or speculative refactors. **When the only items left in your backlog are polish, stop and escalate** in `owner.md` under *Waiting on you*. Do not invent work to stay busy. Do not pad coverage with shallow tests: a test asserts a real behaviour, an error path, or an edge case.
+2. **No busywork.** No pull request for wording tweaks or spacing polish on their own, new catalog apps, or speculative refactors. Bugs, UX fixes, approved look changes, and features inside the current section are the work. **When the only items left in the section's log are polish or proposals waiting on the owner, stop and escalate** in `owner.md` under *Waiting on you*. Do not invent work to stay busy. Do not pad coverage with shallow tests: a test asserts a real behaviour, an error path, or an edge case.
 3. **Merged is not Verified.** CI passing against a fake `docker` proves unit logic only. Never mark a real-hardware item `VERIFIED`.
 4. **Preserve contracts.** Every versioned `--json` output (`cmd/homelab/contract_test.go`) keeps its fields and meaning. Add fields only; never rename or drop one.
 5. **Secrets stay secret.** Keys, tokens and passwords live in `.env` (0600) only: never in a log, an error, a page, an alert, `homelab report`, an export, an Ollama prompt, a test fixture, or a pull request.
@@ -38,7 +40,7 @@ Before you branch, write one sentence that says **what the owner can click, run,
 Frozen until the owner lifts it here. Fix only a critical security or data-loss bug in them:
 
 - The Swift iOS and iPadOS app (`apple-client/`).
-- Finances (`internal/finance`, `app/finance*.go`, `web/src/finances`, `mobile/finance`).
+- Finances (`internal/finance`, `app/finance*.go`, `web/src/finances`, `mobile/finance`), until it is the current section.
 - Ollama log explanations (`internal/explain`).
 - New catalog apps (`compose/`, `stacks/`, `services/`).
 

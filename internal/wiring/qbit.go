@@ -71,7 +71,7 @@ func (w *Wirer) qbitWhyRefused(status int) error {
 		}
 	}
 	if status == http.StatusForbidden {
-		return &qbitRefused{why: "qBittorrent has locked this computer out after too many wrong passwords. It lets it in again within an hour, or at once when it starts again (Restart on Status), then connect again."}
+		return &qbitRefused{why: "qBittorrent has locked this computer out after too many wrong passwords. It lets it in again within an hour, or at once when it starts again (Restart on Home), then connect again."}
 	}
 	return errQbitSignIn
 }

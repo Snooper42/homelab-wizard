@@ -39,7 +39,7 @@ func (h *homelab) pin(on bool) func(context.Context, []string) error {
 		if on {
 			h.ui.OK("%s is pinned to the top of Status (homelab unpin %s)", a.Name(), a.ID)
 		} else {
-			h.ui.OK("%s is back in its group on Status", a.Name())
+			h.ui.OK("%s is back in its group on Home", a.Name())
 		}
 		return nil
 	}

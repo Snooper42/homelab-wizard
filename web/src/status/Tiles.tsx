@@ -2,11 +2,20 @@ import { Fragment, render, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { bytes } from '../format';
 import { Card } from '../parts/Card';
+import { useHoverCard } from '../parts/Hover';
 import { keptRestarting } from './stopFor';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
 import { nightTone, nightWords } from '../backups/Backups';
 import { facts, type HealthProps, StartAgent } from '../setup/Health';
+
+/** A day's (or a night's) square, its words in the app's own hover card under it: the browser's own tooltip (title)
+ * opened away from the square in the Mac app's window, over the screen's heading (the owner, Nov 28). */
+function Square({ tone, words }: { tone: string; words?: string }) {
+  const { on, card } = useHoverCard<HTMLElement>(words || '');
+  if (!words) return <i class={tone} />;
+  return <i class={tone} {...on}>{card}</i>;
+}
 
 export function Tile({ label, value, sub, tone, id, title }: { label: string; value: ComponentChildren; sub: ComponentChildren; tone?: string; id?: string; title?: string }) {
   return (
@@ -141,7 +150,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
               {startAll && <button type="button" class="primary small" onClick={() => startAll(trouble)}><Icon name="start" />Start all</button>}
               {seeAll && <button type="button" class="btn small" onClick={seeAll}>See them</button>}
             </span>
-            : week ? <span class={'ovdays' + (week.days.length > 7 ? ' fourteen' : '')} role="img" aria-label={`${span === 'this week' ? 'This week' : 'The last two weeks'}: ${outages ? `${outages} days with an outage` : 'no outage'}`}>{week.days.map((d, i) => <i key={i} class={d} title={week.titles?.[i]} />)}</span>
+            : week ? <span class={'ovdays' + (week.days.length > 7 ? ' fourteen' : '')} role="img" aria-label={`${span === 'this week' ? 'This week' : 'The last two weeks'}: ${outages ? `${outages} days with an outage` : 'no outage'}`}>{week.days.map((d, i) => <Square key={i} tone={d} words={week.titles?.[i]} />)}</span>
             : <span class="antempty" />}
         </div>
       </Card>
@@ -149,7 +158,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
         <div class="anthead"><h2>{openBackups ? <button type="button" class="linkbtn ovtitle" onClick={openBackups}>Backups</button> : 'Backups'}</h2></div>
         <div class={'antfig' + (backups?.skipped.length ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
         <div class="antline muted">{backups?.skipped.length ? <span class="warn">{backups.skipped.join(', ')} skipped</span> : null}</div>
-        <div class="antfoot">{nights?.length ? <span class="ovdays" role="img" aria-label={`The last ${Math.min(14, nights.length)} nights`}>{nights.slice(-14).map((n) => <i key={n.date} class={nightTone(n)} title={nightWords(n, (id) => id)} />)}</span> : <span class="antempty" />}</div>
+        <div class="antfoot">{nights?.length ? <span class="ovdays" role="img" aria-label={`The last ${Math.min(14, nights.length)} nights`}>{nights.slice(-14).map((n) => <Square key={n.date} tone={nightTone(n)} words={nightWords(n, (id) => id)} />)}</span> : <span class="antempty" />}</div>
       </Card>
       {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : (
         <Card kind="tile ovcard" id="statusMachine">

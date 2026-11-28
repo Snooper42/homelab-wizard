@@ -48,7 +48,7 @@ def setup(apply):
     td = mc.tdarr(url)
     ui.title("Tdarr", "Tidy Up's libraries" + ("" if apply else " (preview)"))
     if not td.ok():
-        mc.die("Tdarr isn't answering at %s." % url, "Start it from Status, then run this again.")
+        mc.die("Tdarr isn't answering at %s." % url, "Start it from Home, then run this again.")
     langs = mc.cfg("video", "keep_languages") or ["eng"]
     codec = (td_conf.get("codec") or "hevc").lower()
     gpu = bool(td_conf.get("gpu"))

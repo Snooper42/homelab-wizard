@@ -117,6 +117,19 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `internal/dnsprobe/{dnsprobe,dnsprobe_test}.go` (new), `cmd/homelab/{dnscheck,dnscheck_test}.go` (new), `cmd/homelab/jobs.go` (`appChecks`), `cmd/homelab/agent.go` (the minute's probe), `docs/Known Issues.md` (ISSUE-0026), `.claude/prompts/owner.md`, `CHANGELOG.md`.
 - **Open:** `READY FOR MAC VERIFICATION` (ISSUE-0026). A restart helps a stuck AdGuard Home, not Docker's network itself broken; then the down alert stays until it answers, and the next restart waits 6 hours (`healEvery`). The probe adds about 1,500 lookups a day of `homelab-dns-check-….example.com` to AdGuard Home's query log.
 
+### PR 19: Home, Library and Finances in one box; Setup a page of Settings; Home's breadcrumbs (the owner, Nov 28)
+
+- **Owner notice:** the sidebar's strip is one box of three, Home, Library and Finances, each its icon with its name under it and the one you're on raised; Setup is the first page in Settings; the sidebar has no badges; every page of Home (Analytics, Subscriptions, Backups, each category, an app's page) opens with *Home › the page*; a day's square in the Apps and Backups cards says its words in a card under it.
+- **The owner's decision (Nov 28):** after the reliability work, the Home section first, screen by screen, then Library, then Finances, each with its audit and a Mac test. This is Home's first pull request; the copy that still says *Status* elsewhere is next, in that pass.
+- **Files:** `web/dist/{index.html,style.css,app.js}`, `web/src/{app.ts,screens/{status,settings,setup,backups}.ts,settings/Nav.tsx,status/{Analytics,Subscriptions,Tiles,CategoryPage}.tsx,page/AppPage.tsx,tidy/Tidy.tsx,palette/{Shortcuts.tsx,commands.ts}}`, `app/preview/shoot.mjs`, `docs/images/app-*.png`, `CHANGELOG.md`.
+
+### PR 20: Home's first pass, finished (this pull request; #989 and its follow-up folded in)
+
+- **Owner notice:** the sidebar is one box of Home, Library and Finances; every screen, alert, notification button (*Open Home*) and command-line message says Home and Library where it said Status and Tidy Up; Jellyfin's tile says how long it's been up, as every other app's does.
+- **Governance:** `CLAUDE.md` and `lanes.md` now run one session on one section at a time (Home first), and no session schedules others. Log: `.claude/prompts/sections/home.md`.
+- **Files:** #989's and `claude/master-handoff-hygiene-7on3sb-home-words`' (above), plus `CLAUDE.md`, `.claude/prompts/{lanes,owner,reset-progress}.md`, `.claude/prompts/sections/home.md` (new), `internal/api/{native,status}.go`, `internal/api/nativesince_test.go` (new), `web/src/status/CategoryPage.tsx`, `app/preview/shoot.mjs`, the Status-to-Home words in `cmd/homelab/{apps,jobs,memory,pin}.go`, `internal/{notify/actions,wiring/{wiring,qbit,private},statusfolds/statusfolds,setup/setup}.go`, `tools/media/{media_common,tdarr_setup,video_engine}.py` and their tests.
+- **Open:** a native app's start comes from `lsof` and `ps` on the Mac: `READY FOR MAC VERIFICATION` (Jellyfin's tile after a restart says *Up a minute*).
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
@@ -129,4 +142,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-Everything the owner approved on Nov 28 that needs no hardware is in (PRs 9 to 17). Next is the owner's Mac run: `owner.md`, *Run This On Your Mac Tonight*, now with `./homelab doctor --live --cloud`. When its output is pasted back, promote each matching Known Issue to `VERIFIED` and fix any FAIL first. Left in the audit: M3 (by design) and M6 (documented as N18). With those, only polish remains in the backlog, which `CLAUDE.md` rule 2 says to escalate, not invent.
+The Home audit, screen by screen, from the Overview (`.claude/prompts/sections/home.md`). The owner's Mac run (`owner.md`) still stands for the reliability items.

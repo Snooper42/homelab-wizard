@@ -38,12 +38,12 @@ export function match(list: Command[], query: string): Command[] {
 
 const screenList: [string, string, string, string][] = [
   ['choose', 'Find an app', '1', 'install add apps choose'],
-  ['status', 'Status', '2', 'apps running'],
+  ['status', 'Home', '2', 'status apps running'],
   ['backups', 'Backups', '3', 'backup restore'],
   ['setup', 'Setup', '4', ''],
   ['settings', 'Settings', ',', 'preferences options'],
   ['finances', 'Finances', '6', 'money budget bills'],
-  ['tidy', 'Tidy Up', '7', 'media library music books films'],
+  ['tidy', 'Library', '7', 'tidy up media music books films'],
 ];
 
 /** Finances' tabs as a link and a phone name them. */
@@ -54,7 +54,7 @@ function sendable(): { link: string; title: string } | null {
   const p = here();
   if (!p) return null;
   if (p.screen === 'app' && p.app) return { link: 'homelab://app/' + p.app, title: statusById[p.app]?.name || p.app };
-  if (p.screen === 'status' || p.screen === 'backups') return { link: 'homelab://' + p.screen, title: p.screen === 'status' ? 'Status' : 'Backups' };
+  if (p.screen === 'status' || p.screen === 'backups') return { link: 'homelab://' + p.screen, title: p.screen === 'status' ? 'Home' : 'Backups' };
   if (p.screen === 'finances') {
     const tab = p.tab && finTabs[p.tab] ? p.tab : 'overview';
     return { link: tab === 'overview' ? 'homelab://finances' : 'homelab://finances/' + tab, title: tab === 'overview' ? 'Finances' : `Finances › ${finTabs[tab]}` };

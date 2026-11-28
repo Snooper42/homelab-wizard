@@ -157,6 +157,10 @@ Rough is fine: one line each, worst first, naming the screen.
 
 The loops add questions here: the question, the options, the one they recommend, and what they're doing meanwhile. Write your answer under it.
 
+- **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
+- **Library's icon (Nov 28):** keep Tidy Up's three lines, or an open book? Recommended: the open book (it reads as *Library*). Meanwhile it stays as it is.
+- **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
+
 - **Why you see nothing change (account C, Nov 23):** what I found, and two questions only you can answer.
   - **The computer's app:** every change to main that touches it is published as a numbered release, with the Mac, Windows and Linux files: the newest is **0.40.3, Sat Nov 21, 1:52 PM ET**. The two changes merged after it were the iPhone app's only, so the computer's app hasn't changed since Saturday afternoon. Your Mac looks for a new build every 15 minutes and downloads it, but puts it in place only when you click **Update** or quit the app (with *install when the app quits* on): an app left open all the time keeps the old one. Its update tests pass, and each build's Mac download count suggests your Mac fetches them.
   - **The iPhone app:** most of the last days' work (Bills, Edit payment, Budgets, Sort, This month) was the iPhone app's, and it reaches you only when you build it in Xcode; a build lasts 7 days with a free Apple ID. From this change on, the phone shows the computer's version number (Settings › About), so the two can be compared at a glance.
@@ -167,6 +171,9 @@ The loops add questions here: the question, the options, the one they recommend,
 ## Assumptions the agents made
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
+
+- **The notification button says *Open Home*, its link stays `homelab://status` (Nov 28):** the link is what the app and phones already open; only its words follow the rename.
+- **A native app's uptime comes from the program on its port (Nov 28):** `lsof` finds it and `ps` says when it started. Where either can't say (Windows), the tile still says *Running*.
 
 - **Immich's restore fix applied to every PostgreSQL dump load (Phase 2, H1):** the dump's `set_config('search_path', '', false)` line is rewritten as Immich's own restore instructions do. pg_dump names every object with its schema, so the other apps' loads are unchanged; without it, an Immich rollback would now fail loudly on its indexes.
 - **A dump load fails on any psql error but two (Phase 2, H1):** "current user cannot be dropped" and "role … already exists", which every `pg_dumpall --clean` load prints. If a real load on the Mac prints another harmless one, the rollback stops with the app left stopped and today's data kept. Paste its output and it is added to the list.

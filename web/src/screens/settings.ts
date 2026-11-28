@@ -276,7 +276,8 @@ const extraPages = ['General', 'Appearance', 'People', 'Phones'];
 
 const keyPage: Record<string, string> = Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
   .map((k) => [k, 'Automatic care']));
-const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Reaching the apps' };
+// Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
+const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Reaching the apps', 'Tidy Up': 'Library' };
 
 function settingsPages(list) {
   const norm = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
@@ -323,14 +324,14 @@ function settingsPages(list) {
 }
 
 const pageGroups: [string, string[]][] = [
-  ['', ['General', 'People', 'Phones', 'Automatic care', 'Alerts', 'Reaching the apps']],
-  [thisMachine, [thisMachine, 'Storage', 'Appearance', 'Tidy Up']],
+  ['', ['Setup', 'General', 'People', 'Phones', 'Automatic care', 'Alerts', 'Reaching the apps']],
+  [thisMachine, [thisMachine, 'Storage', 'Appearance', 'Library']],
 ];
 let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['People', 'Phones'] : extraPages)];
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['People', 'Phones'] : [setupPage, ...extraPages])];
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;
@@ -349,7 +350,13 @@ function renderSettingsNav(pages) {
   navGroups = [...groups,
     { head: 'Advanced', items: [...loose, ...folds, ...other, ...(others.length ? [{ label: "Apps you don't have", pages: others.map((p) => p.name) }] : [])] }];
 }
+// Setup is a page of Settings on the computer (the owner, Nov 28): its own screen still, with Settings lit in the
+// sidebar and Setup in Settings' list while it shows, as Backups is part of Home.
+const setupPage = 'Setup';
+const onSetup = () => !!$('setup')?.classList.contains('active');
 function pickSettingsPage(name) {
+  if (name === setupPage) { show('setup'); return; }
+  if (onSetup()) show('settings');
   settingsPage = name;
   $('settingsSearch').value = '';
   filterSettings();
@@ -438,7 +445,7 @@ function filterSettings() {
   for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Phones'], ['tailnetCard', 'Phones'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
   if (!onPhone() && $('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
-  const nav = { groups: navGroups, active: settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
+  const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
   mountNav($('settingsNav'), nav);
   if (!onPhone()) mountPagePicker($('settingsPick'), nav);
   renderGeneral();
@@ -448,6 +455,8 @@ function filterSettings() {
   $('settingsAll').textContent = settingsShowAll ? 'Show the everyday settings only' : `Show all settings (${sh.pageMore} more)`;
 }
 $('settingsSearch').oninput = filterSettings;
+/** Settings' list in the sidebar again: Setup shown or left, or its steps changed. */
+export function settingsNavChanged() { if (form) filterSettings(); }
 
 // A Setup step's settings: Settings opens at the first of them, each
 // marked, keeping what was typed (read first if never read).

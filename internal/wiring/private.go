@@ -59,7 +59,7 @@ func (w *Wirer) searchPrivate() string {
 		return "Searching goes through ProtonVPN too: the search sites see its address, not yours."
 	case w.searchMeant():
 		// The setting is on, but this Prowlarr was made before it.
-		return "Searching still leaves through your home connection: Prowlarr hasn't moved behind the VPN yet. Fix it on Status (or homelab fix) starts it again on its new settings."
+		return "Searching still leaves through your home connection: Prowlarr hasn't moved behind the VPN yet. Fix it on Home (or homelab fix) starts it again on its new settings."
 	}
 	return "Searching leaves through your home connection: the search sites see your address. Turn on Search through the VPN in Settings to change that (it needs the ProtonVPN key)."
 }
@@ -74,7 +74,7 @@ func (w *Wirer) downloadsPrivate(ctx context.Context) Privacy {
 		return Privacy{Said: "qBittorrent has a network of its own, not the VPN's: its downloads could leave through your home connection. Its compose file should say network_mode: service:gluetun."}
 	}
 	if _, ok := w.Apps["gluetun"]; !ok {
-		return Privacy{Said: "The VPN isn't running, so qBittorrent has no network: nothing downloads, and nothing leaves through your home connection. Start Gluetun on Status."}
+		return Privacy{Said: "The VPN isn't running, so qBittorrent has no network: nothing downloads, and nothing leaves through your home connection. Start Gluetun on Home."}
 	}
 	if !w.vpnConnected() {
 		return Privacy{Said: "The VPN hasn't connected yet: nothing downloads until it does, and nothing leaves through your home connection meanwhile."}

@@ -36,7 +36,7 @@ func TestButtonsForApps(t *testing.T) {
 	if len(one) != 2 || one[0] != (Action{"Restart", "homelab://app/radarr?do=restart"}) || one[1] != (Action{"Show Logs", "homelab://app/radarr?do=logs"}) {
 		t.Fatalf("one app down: %+v", one)
 	}
-	if many := DownButtons([]string{"radarr", "sonarr"}, isApp); len(many) != 1 || many[0] != (Action{"Open Status", StatusLink}) {
+	if many := DownButtons([]string{"radarr", "sonarr"}, isApp); len(many) != 1 || many[0] != (Action{"Open Home", StatusLink}) {
 		t.Fatalf("two apps down: %+v", many)
 	}
 	if none := DownButtons([]string{"docker engine", "disk space (/)"}, isApp); none != nil {
@@ -67,9 +67,9 @@ func TestPublishButtons(t *testing.T) {
 		{"Re=start", "homelab://status"},
 		{"Fine", "homelab://status; view, Evil, https://evil.example"},
 		{"", "homelab://status"},
-		{"Open Status", StatusLink},
+		{"Open Home", StatusLink},
 	}
-	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil || got != "action=view, label=Open Status, url=homelab://status" {
+	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil || got != "action=view, label=Open Home, url=homelab://status" {
 		t.Fatalf("Actions header %q (%v)", got, err)
 	}
 	// ntfy takes three at most.

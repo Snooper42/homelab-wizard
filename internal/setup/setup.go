@@ -337,7 +337,7 @@ func Steps(ctx context.Context, in Inputs) []Step {
 			if machine == "" {
 				machine = "this machine"
 			}
-			add(Step{ID: "tailnet-here", Title: upperFirst(machine) + " opens the tailnet addresses", Why: "So the addresses in Status open on " + machine + " too, not only on your phones.",
+			add(Step{ID: "tailnet-here", Title: upperFirst(machine) + " opens the tailnet addresses", Why: "So the addresses on Home open on " + machine + " too, not only on your phones.",
 				Detail: "Install the Tailscale app on " + machine + " and sign in with the same account; until then the apps open here at their localhost addresses.", Open: "https://tailscale.com/download"},
 				in.OnTailnet(h), "tailnet")
 		}
