@@ -8070,7 +8070,7 @@
         /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true }),
         /* @__PURE__ */ a3("span", { class: "subsvcname", children: [
           /* @__PURE__ */ a3("strong", { children: service }),
-          /* @__PURE__ */ a3("span", { class: "pill " + (o4.kind === "Direct" ? "ok" : ""), children: kindWords(o4.kind) })
+          /* @__PURE__ */ a3(Hover, { cls: "pill " + (o4.kind === "Direct" ? "ok" : ""), label: kindWords(o4.kind), tip: kindWhy(o4.kind) })
         ] })
       ] }),
       /* @__PURE__ */ a3("div", { class: "subcost", children: [
@@ -8093,6 +8093,7 @@
   var serviceOf = (o4) => o4.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
   var isLibrary = (o4) => o4.kind === "Library";
   var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
+  var kindWhy = (kind) => kind === "Direct" ? "The same thing, run at home: it replaces the service outright." : kind === "Library" ? "Your own files instead of a streaming catalogue: what you own, or add to it." : "Does the same job its own way: a feature or two may differ.";
   function perService(list) {
     const out = /* @__PURE__ */ new Map();
     for (const o4 of list) {

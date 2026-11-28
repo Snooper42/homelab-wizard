@@ -6349,6 +6349,18 @@ const smokes = [
     const stale = /^(\d+) skipped$/.test(chip) ? Number(chip.match(/^(\d+)/)[1]) : 1;
     if (stale + 2 !== skipped) throw new Error(`${chip} and 2 waiting, beside Skipped ${skipped}`);
   } },
+  // Subscriptions' pills say what they mean, on hover and to the keyboard (Home audit S1: Direct, Equivalent and Your own
+  // media were nowhere explained).
+  { name: 'Subscriptions: each kind of pill says what it means on hover', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
+    for (const [word, want] of [['Direct', 'replaces the service outright'], ['Equivalent', 'Does the same job its own way'], ['Your own media', 'Your own files']]) {
+      const pill = page.locator(`.subsvcname .pill:has-text("${word}")`).first();
+      await pill.focus();
+      const id = await pill.getAttribute('aria-describedby');
+      await page.waitForSelector(`#${id}:visible:has-text("${want}")`, { timeout: 3000 });
+      await pill.blur();
+    }
+  } },
   // Home audit F6 and F7: before the first reading Home says it's reading, not a blank page; once read, Show every app is
   // the right end of the categories' heading, not a link alone between the cards and the list.
   { name: "Home: says it's reading before the first reading, then Your apps heads the list with Show every app", screen: 'status', mock: { statusOpen: '', statusDelay: 1500 }, run: async (page) => {
