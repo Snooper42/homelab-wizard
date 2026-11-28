@@ -26,7 +26,8 @@ function trouble(): string {
   return '';
 }
 
-/** Draws the line for the screen showing: none on Status or an app's page. */
+/** Draws the line for the screen showing: none on Home, an app's page, or Backups, a page of Home (the owner, Nov 28:
+ * it said All well above Backups' breadcrumbs, where no other page of Home has it). */
 export function drawHealth() {
   const el = document.getElementById('oneLine');
   const text = document.getElementById('oneText');
@@ -34,7 +35,7 @@ export function drawHealth() {
   if (!el || !text || !btn) return;
   const on = document.querySelector('.screen.active')?.id;
   const said = trouble();
-  el.hidden = !apps || on === 'status' || on === 'app';
+  el.hidden = !apps || on === 'status' || on === 'app' || on === 'backups';
   el.classList.toggle('trouble', !!said);
   text.className = said ? 'bad' : 'ok';
   text.textContent = said || '✓ All well';

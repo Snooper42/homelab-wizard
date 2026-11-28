@@ -1634,7 +1634,7 @@
       /* @__PURE__ */ u3(Card, { kind: "bkcard bkneeds", id: "needsYou", children: [
         /* @__PURE__ */ u3(CardHead, { title: /* @__PURE__ */ u3(S, { children: [
           "Skipped",
-          !!stale.length && /* @__PURE__ */ u3("span", { class: "bkcount", children: stale.length })
+          !!needs.length && /* @__PURE__ */ u3("span", { class: "bkcount", children: needs.length })
         ] }) }),
         needs.length ? /* @__PURE__ */ u3(Rows, { kind: "bkneedlist", children: needs.map((c4) => {
           const a3 = c4.app ? apps2?.[c4.app] : void 0;
@@ -8694,7 +8694,7 @@
     if (!el3 || !text2 || !btn) return;
     const on2 = document.querySelector(".screen.active")?.id;
     const said2 = trouble();
-    el3.hidden = !apps || on2 === "status" || on2 === "app";
+    el3.hidden = !apps || on2 === "status" || on2 === "app" || on2 === "backups";
     el3.classList.toggle("trouble", !!said2);
     text2.className = said2 ? "bad" : "ok";
     text2.textContent = said2 || "✓ All well";

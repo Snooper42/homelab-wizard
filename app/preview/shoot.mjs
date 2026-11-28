@@ -2391,6 +2391,9 @@ const smokes = [
     await page.waitForSelector('#needsYou li:has-text("Mealie"):has-text("stopped")', { timeout: 5000 });
     await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")');
     if (await page.locator('#needsYou li:has-text("Komga") button').count()) throw new Error('a paused copy offers a button');
+    // The count beside Skipped is the rows under it, the paused ones too.
+    const [count, rows] = await page.evaluate(() => [document.querySelector('#needsYou .bkcount')?.textContent.trim(), document.querySelectorAll('#needsYou .bkneedlist li').length]);
+    if (count !== String(rows)) throw new Error(`Skipped says ${count} over ${rows} rows`);
     await page.click('#needsYou li:has-text("Mealie") button:text-is("Start")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
@@ -3608,7 +3611,12 @@ const smokes = [
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { timeout: 5000 });
   } },
   // Health in one line: at the top of every screen but Status, the one thing that needs you, or All well.
-  { name: 'Health in one line: on Backups the one app that needs a look, and Open Home', screen: 'backups', run: async (page) => {
+  // On every screen but Home and its pages (Backups among them, the owner, Nov 28): on Settings, the one app that needs a look.
+  { name: 'Health in one line: on Settings the one app that needs a look, and Open Home; none on Backups', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#oneLine')) throw new Error('the line shows on Backups, a page of Home');
+    await page.click('nav button[data-screen="settings"]');
     await page.waitForSelector('#oneLine.trouble:has-text("Mealie: Stopped")', { timeout: 5000 });
     await page.click('#oneOpen');
     await page.waitForSelector('#status.active', { timeout: 3000 });
@@ -3622,7 +3630,7 @@ const smokes = [
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));
     await page.waitForSelector('#oneLine.trouble:has-text("4 apps need a look:"):has-text("and 2 more")', { timeout: 5000 });
   } },
-  { name: 'Health in one line: a failing check that is no app’s', screen: 'backups', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
+  { name: 'Health in one line: a failing check that is no app’s', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
     await page.waitForSelector('#oneLine.trouble:has-text("The watchdog’s check of crowdsec bouncer is failing"), #oneLine.trouble:has-text("check of crowdsec bouncer is failing")', { timeout: 5000 });
   } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {

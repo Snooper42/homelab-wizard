@@ -152,7 +152,8 @@ export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTi
         </dl>
       </Card>
       <Card kind="bkcard bkneeds" id="needsYou">
-        <CardHead title={<>Skipped{!!stale.length && <span class="bkcount">{stale.length}</span>}</>} />
+        {/* Its count is the rows it lists, the paused ones waiting for a drive as well (it said 1 over three rows). */}
+        <CardHead title={<>Skipped{!!needs.length && <span class="bkcount">{needs.length}</span>}</>} />
         {needs.length ? <Rows kind="bkneedlist">{needs.map((c) => {
           const a = c.app ? apps?.[c.app] : undefined;
           return <Row key={c.id} lead={<AppMark id={c.app} name={c.name} icon="" small />} dot={c.state === 'stale' ? 'bad' : 'warn'} title={c.name}
