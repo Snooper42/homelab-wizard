@@ -1311,7 +1311,15 @@
         left = Math.min(r3.right + 8, innerWidth - w3 - pad);
         top = Math.max(pad, Math.min(r3.top - 4, innerHeight - h3 - pad));
       } else {
-        left = Math.max(pad, Math.min(r3.left, innerWidth - w3 - pad));
+        let lo = pad, hi = innerWidth - pad;
+        for (let e3 = c4.parentElement; e3; e3 = e3.parentElement) {
+          if (getComputedStyle(e3).overflowX === "visible") continue;
+          const b2 = e3.getBoundingClientRect();
+          lo = Math.max(lo, b2.left + pad);
+          hi = Math.min(hi, b2.right - pad);
+          break;
+        }
+        left = Math.max(lo, Math.min(r3.left, hi - w3));
         const below = r3.bottom + 6;
         top = below + h3 > innerHeight - pad && r3.top - h3 - 6 > pad ? r3.top - h3 - 6 : below;
         top = Math.max(pad, Math.min(top, innerHeight - h3 - pad));
