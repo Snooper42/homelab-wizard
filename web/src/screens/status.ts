@@ -115,6 +115,7 @@ function renderTiles(st: api.Status) {
     mac: machineNow(),
     machine: onPhone() || phoneMachine?.memory ? phoneMachine : null,
     appsMemory: lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
+    dns: dnsTrouble,
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
@@ -537,10 +538,16 @@ setInterval(() => { if (!$('wallCard').hidden) { wallAt = 0; showWall(); } }, 60
 // The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's
 // week and outages, for its row.
 let lastWatch: health.Summary | null = null;
+// The watchdog's check of how the household's devices reach AdGuard Home's DNS (cmd/homelab/dnsguard.go): its words
+// go across Home's top, as they say what changed and how to fix it for good.
+const homeDNSCheck = 'home dns';
+let dnsTrouble = '';
 function showWatchdog(w: health.Summary | null) {
   lastWatch = w;
   const apps = new Set((catalog?.apps || []).map((a) => a.id));
-  setHealthChecks((w?.failing || []).map((f) => f.name).filter((name) => !apps.has(name)));
+  setHealthChecks((w?.failing || []).map((f) => (f.name === homeDNSCheck ? "the devices' DNS" : f.name)).filter((name) => !apps.has(name)));
+  const dns = (w?.failing || []).find((f) => f.name === homeDNSCheck)?.problem || '';
+  if (dns !== dnsTrouble) { dnsTrouble = dns; if (lastStatus) renderTiles(lastStatus); }
   if (!w) return;
   weekUp = w.week || {};
   outages = w.outages || {};
