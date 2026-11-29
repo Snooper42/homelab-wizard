@@ -715,6 +715,76 @@ def album_key(files):
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 MBID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 UNNAMED = "These songs don't say which artist or album they are."
+# The owner, Nov 29: one song of an album was filed, then the album's zip was compared with that one song alone and
+# went to the Trash as "the library's copy is as good". Songs are counted first now.
+DUPE = "Already in your library: %s. Keep both, or Trash it."
+# How far apart two copies' lengths may be and still be the one song (a second or two of silence either end).
+SAME_SONG_SECONDS = 2.5
+
+
+def song_facts(f):
+    """A song's artist, title and length, from its own tags ("" and 0 where it doesn't say)."""
+    try:
+        facts = mc.media_facts(mc.ffprobe(f))
+    except RuntimeError:
+        return "", "", 0.0
+    t = facts.get("tags") or {}
+    artist = (t.get("artist") or t.get("album_artist") or t.get("albumartist") or "").strip()
+    return artist, (t.get("title") or "").strip(), float(facts.get("duration") or 0)
+
+
+def put_back(aside):
+    """The library's songs a download was to replace, back from the Trash to their own places (never over what's
+    there now). How many came back."""
+    back = 0
+    for was, at in aside:
+        if not at or not Path(at).exists() or Path(was).exists():
+            continue
+        Path(was).parent.mkdir(parents=True, exist_ok=True)
+        os.rename(str(at), str(was))
+        back += 1
+    return back
+
+
+def beets_seconds(text):
+    """beets' $length ("3:41", "1:02:03", or seconds) in seconds; None for anything else."""
+    try:
+        total = 0.0
+        for part in text.strip().split(":"):
+            total = total * 60 + float(part)
+        return total
+    except ValueError:
+        return None
+
+
+def songs_already_here(beet, files):
+    """When every song of a download is in the library already (the same artist and title, the same length within
+    SAME_SONG_SECONDS, on any album), the first one as "Title (Album)"; else "". A song without an artist, a title or
+    a length is never called a copy: it's filed. The owner, Nov 29: "do we have dupe detection if the song were to
+    already exist in my library?" Only album against album, until this."""
+    first = ""
+    for f in files:
+        artist, title, length = song_facts(f)
+        if not (artist and title and length):
+            return ""
+        match = ""
+        for line in beet("ls", "-f", "$length\t$album\t$path", "artist:=~" + artist, "title:=~" + title):
+            parts = (line.split("\t") + ["", "", ""])[:3]
+            theirs = beets_seconds(parts[0])
+            if theirs is None:
+                continue
+            if abs(theirs - length) <= SAME_SONG_SECONDS and Path(parts[2]).exists():
+                match = "%s (%s)" % (title, parts[1] or Path(parts[2]).parent.name)
+                break
+        if not match:
+            return ""
+        first = first or match
+    if len(files) > 1:
+        first += " and %d more" % (len(files) - 1)
+    return first
+
+
+PARTIAL = "The library has %d songs of this album and this download only %d, so it's left where it is: file it by hand, or Leave it."
 # A song's place on the album from its file's name: "01 Song", "1-03 Song", "Track 7", "07. Song".
 TRACK_NO_RE = re.compile(r"(?i)^\s*(?:track\s*)?(?:(\d{1,2})\s*-\s*)?(\d{1,3})(?!\d)")
 DISC_DIR_RE = re.compile(r"(?i)^\s*(?:cd|dis[ck])\s*(\d{1,2})\b")
@@ -871,7 +941,9 @@ def file_music(args):
     apply = args.apply or args.yes
     ui.title("New music", "filing into %s" % mc.pretty_path(lib))
     beet = Beet(write_inbox_beets_config(lib))
-    filed, replaced, discarded, unnamed = [], 0, 0, []
+    filed, replaced, discarded, unnamed, partial, partial_why = [], 0, 0, [], [], ""
+    dupes, dupe_why = [], ""
+    keep_both = bool(getattr(args, "keep_both", False))
     started = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 2))
     shrink = mc.cfg("music", "shrink_lossless", True) is not False
     album_id = getattr(args, "album", None)
@@ -903,7 +975,22 @@ def file_music(args):
                 aa, al, path = (line.split("\t") + ["", "", ""])[:3]
                 if aa.casefold() == artist.casefold() and al.casefold() == album.casefold() and Path(path).exists():
                     existing.append(Path(path))
-        if existing:
+        if not existing and not album_id and not keep_both:
+            have = songs_already_here(beet, files)
+            if have:
+                dupe_why = DUPE % have
+                ui.warn(dupe_why)
+                dupes.append(str(item))
+                continue
+        if existing and len(files) < len(existing):
+            # A part of an album the library has more of (one song of it, say): neither the library's copy nor
+            # the download is a better copy of the other, so neither goes anywhere. Needs a look says so.
+            partial_why = PARTIAL % (len(existing), len(files))
+            ui.warn(partial_why)
+            partial.append(str(item))
+            continue
+        fuller = bool(existing) and len(files) > len(existing)
+        if existing and not fuller:
             try:
                 new = mc.media_facts(mc.ffprobe(files[0]))
                 old = mc.media_facts(mc.ffprobe(existing[0]))
@@ -920,24 +1007,37 @@ def file_music(args):
             continue
         if shrink and not by_sound:  # a download that may stay where it is isn't changed
             files = shrink_lossless(files)
+        aside = []
         if existing:
             for e in existing:
-                mc.trash(e)
+                aside.append((e, mc.trash(e)))
             beet("rm", "-f", *exact)
             replaced += 1
-        if by_sound:
-            beet("-c", str(skip_unmatched()), "import", str(item))
-            if all(f.exists() for f in files):
+        try:
+            if by_sound:
+                beet("-c", str(skip_unmatched()), "import", str(item))
+            else:
+                # The album the person picked: beets takes that one, not a guess of its own.
+                beet(*(["import"] + (["--search-id", album_id] if album_id else []) + [str(item)]))
+        except BaseException:
+            put_back(aside)  # beets stopped (crashed, timed out, its container gone): the library keeps what it had
+            raise
+        if all(f.exists() for f in files):
+            # beets took none of it: the songs the library had come back from the Trash rather than leave neither.
+            if put_back(aside):
+                replaced -= 1
+                ui.warn("%s — %s couldn't be filed, so the songs you had are back in their place" % (artist, album))
+            if by_sound:
                 ui.warn(UNNAMED)
                 unnamed.append(str(item))
-                continue
-        else:
-            # The album the person picked: beets takes that one, not a guess of its own.
-            beet(*(["import"] + (["--search-id", album_id] if album_id else []) + [str(item)]))
+            elif aside:
+                partial_why = partial_why or "beets didn't take this album, so the songs you had stay."
+                partial.append(str(item))
+            continue
         if item.is_dir():
             mc.remove_empty_dirs(item, keep_root=False)
     if not apply:
-        ui.result(action="file", ok=not unnamed, media="music", preview=True, unnamed=unnamed)
+        ui.result(action="file", ok=not (unnamed or partial or dupes), media="music", preview=True, unnamed=unnamed, partial=partial, dupes=dupes)
         return
     new_paths = [Path(l.split("\t", 1)[1]) for l in beet("ls", "-f", "$id\t$path", "added:%s.." % started)
                  if "\t" in l]
@@ -963,9 +1063,10 @@ def file_music(args):
     # The songs themselves too: Undo (What I did today) moves exactly those back, never an album folder that
     # holds songs that were there before.
     # Songs with no names, and nothing else filed: not done, and Needs a look says why.
-    ui.result(action="file", ok=not (unnamed and not filed), media="music", filed=folders, songs=len(filed),
+    stuck = unnamed or partial or dupes
+    ui.result(action="file", ok=not (stuck and not filed), media="music", filed=folders, songs=len(filed),
               songs_filed=filed, replaced=replaced, discarded=discarded, genres_fixed=regenred, told=servers.sent,
-              unnamed=unnamed, why=UNNAMED if unnamed else "")
+              unnamed=unnamed, partial=partial, dupes=dupes, why=UNNAMED if unnamed else (partial_why or dupe_why))
 
 
 def write_genre_fields(p, target):
@@ -984,6 +1085,7 @@ def main():
                                                    "genre-counts", "file"])
     ap.add_argument("--check", action="store_true", help="lyrics: count only, change nothing")
     ap.add_argument("--tidy", action="store_true", help="lyrics: set the songs' own lyrics right, asking LRCLIB nothing")
+    ap.add_argument("--keep-both", action="store_true", help="file: file it even where every song is in the library already")
     ap.add_argument("--album", help="file: the MusicBrainz album these songs are (Name these songs), written onto them first")
     args = ap.parse_args()
     mc.begin(args, "music", "music %s" % args.action)

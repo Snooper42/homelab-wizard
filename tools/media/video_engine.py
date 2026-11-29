@@ -597,7 +597,7 @@ class VideoEngine:
         for p in paths:
             p = Path(p)
             videos += [p] if p.is_file() else mc.walk_files(p, mc.VIDEO_EXT)
-        filed, replaced, discarded, staged, unknown = [], 0, 0, 0, []
+        filed, replaced, discarded, staged, unknown, put_aside = [], 0, 0, 0, [], []
         td, lib_id = self.tdarr(), self.tdarr_library()
         stage_seen, unseen = self.tdarr_sees(self.lib / STAGING_DIR), []
         for v in videos:
@@ -659,12 +659,19 @@ class VideoEngine:
                 ui.ok("%s: shrinking through Tdarr before it's filed (%s)" % (dest.name, "; ".join(reasons)))
                 continue
             final = dest.with_suffix(v.suffix.lower())
-            for e in existing:
-                mc.trash(e)
             if existing:
+                # The new copy is in its folder first (a name of its own), and only then does the old one go to
+                # the Trash: a move that fails (the drive full, or unplugged) leaves the library's copy where it was.
+                incoming = mc.unique_path(final.with_name(final.stem + ".tidy-new" + final.suffix))
+                mc.move_file(v, incoming)
+                for e in existing:
+                    put_aside.append({"from": str(e), "to": str(mc.trash(e) or "")})
                 replaced += 1
-            final = mc.unique_path(final)
-            mc.move_file(v, final)
+                final = mc.unique_path(final)
+                os.replace(str(incoming), str(final))
+            else:
+                final = mc.unique_path(final)
+                mc.move_file(v, final)
             self.move_sidecars(v, final)
             servers.ping(final, self.kind)
             filed.append(str(final))
@@ -673,7 +680,7 @@ class VideoEngine:
         self.tdarr_unseen(unseen)
         self.save()
         ui.result(action="file", ok=not unknown, media=self.kind, filed=filed, replaced=replaced, discarded=discarded,
-                  shrinking=staged, unknown=unknown, told=servers.sent)
+                  shrinking=staged, unknown=unknown, told=servers.sent, put_aside=put_aside)
         return not unknown
 
     def move_sidecars(self, src, final):

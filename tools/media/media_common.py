@@ -214,6 +214,12 @@ def move_file(src, dst):
     src, dst = Path(src), Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists():
+        if str(src) != str(dst) and _same_file(src, dst) and not _same_file(src.parent, dst.parent):
+            # Two names for one file in two folders (a hard link: how a download and its library copy share
+            # their bytes): the library has it already, so this name goes. A rename between them does
+            # nothing at all, and left the download's name in the library as .tidy-rename.
+            src.unlink()
+            return dst
         if str(src) != str(dst) and _same_file(src, dst):
             # A new spelling of the same name (heat → Heat, or é spelled another way) on a drive that
             # treats them as one (a Mac's, Windows'): through a name of its own, so the new one shows.
@@ -227,12 +233,24 @@ def move_file(src, dst):
         return dst
     except OSError:
         pass
-    tmp = dst.with_name(dst.name + ".tidy-copy")
-    shutil.copy2(str(src), str(tmp))
-    if tmp.stat().st_size != src.stat().st_size:
-        tmp.unlink()
-        raise IOError("copy of %s came out a different size" % src)
-    os.replace(str(tmp), str(dst))
+    # Another drive (EXDEV: the Mac's own disk to /Volumes/...): copied beside its new place under a name of
+    # its own, checked, then renamed into place, and only then is the original removed. A copy that fails
+    # part-way (the drive full, or unplugged) is removed rather than left in the library, and if the new
+    # name was taken meanwhile, nothing is overwritten.
+    tmp = unique_path(dst.with_name(dst.name + ".tidy-copy"))
+    try:
+        shutil.copy2(str(src), str(tmp))
+        if tmp.stat().st_size != src.stat().st_size:
+            raise IOError("copy of %s came out a different size" % src)
+        if dst.exists():
+            raise FileExistsError(str(dst))
+        os.replace(str(tmp), str(dst))
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
     src.unlink()
     return dst
 

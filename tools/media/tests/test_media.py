@@ -281,6 +281,49 @@ class MoveFile(Base):
             mc.move_file(a, b)
         self.assertTrue(a.exists())
 
+    @unittest.skipUnless(hasattr(os, "link"), "hard links")
+    def test_a_hard_link_into_the_library_leaves_no_tidy_rename(self):
+        # The usual Sonarr/Radarr set-up: the download and its library copy are one file under two names.
+        a = self.touch(self.tmp / "Downloads" / "Heat.mkv")
+        b = self.tmp / "Hobbies" / "movies" / "Heat (1995)" / "Heat.mkv"
+        b.parent.mkdir(parents=True)
+        os.link(str(a), str(b))
+        self.assertEqual(mc.move_file(a, b), b)
+        self.assertFalse(a.exists())
+        self.assertEqual([p.name for p in b.parent.iterdir()], ["Heat.mkv"])
+        self.assertEqual(b.read_bytes(), b"x" * 10)
+
+    def test_a_copy_to_another_drive_that_fails_leaves_nothing_half_written(self):
+        import errno
+        a = self.touch(self.tmp / "Downloads" / "Heat.mkv", size=100)
+        b = self.tmp / "Media" / "Heat.mkv"
+
+        def full(src, dst, **kw):
+            Path(dst).write_bytes(b"x" * 10)  # part of it, then the drive is full
+            raise OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(os, "rename", side_effect=OSError(errno.EXDEV, "Cross-device link")), \
+                mock.patch.object(shutil, "copy2", side_effect=full):
+            with self.assertRaises(OSError):
+                mc.move_file(a, b)
+        self.assertEqual(a.read_bytes(), b"x" * 100, "the download is untouched")
+        self.assertEqual(list(b.parent.iterdir()), [], "no .tidy-copy left on the media drive")
+
+    def test_a_copy_to_another_drive_is_checked_then_put_in_place(self):
+        import errno
+        a = self.touch(self.tmp / "Downloads" / "Amélie (2001).mkv", size=100)
+        b = self.tmp / "Media" / "Amélie (2001)" / "Amélie (2001).mkv"
+        real = os.rename
+
+        def rename(src, dst):
+            if Path(src).parent.name == "Downloads":
+                raise OSError(errno.EXDEV, "Cross-device link")
+            return real(src, dst)
+        with mock.patch.object(os, "rename", side_effect=rename):
+            self.assertEqual(mc.move_file(a, b), b)
+        self.assertFalse(a.exists())
+        self.assertEqual(b.read_bytes(), b"x" * 100)
+        self.assertEqual([p.name for p in b.parent.iterdir()], [b.name])
+
 
 class Bloat(unittest.TestCase):
     def facts(self, **kw):
@@ -1013,6 +1056,24 @@ class Movies(Base):
         movies_organizer.Movies().file([dl])
         self.assertEqual(self.trashed, [str(have)])
         self.assertTrue((self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv").exists())
+        result = self.results()[-1]
+        self.assertEqual([a["from"] for a in result["put_aside"]], [str(have)], "Undo knows what it took the place of")
+        self.assertEqual([p.name for p in have.parent.iterdir()], ["Heat (1995).mkv"], "no .tidy-new left")
+
+    def test_a_replacement_that_cannot_be_moved_in_leaves_the_library_copy(self):
+        # The owner's audit, Nov 29: the library's copy went to the Trash first, so a move that failed (the media
+        # drive full, or unplugged) left the library with neither copy.
+        import errno
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
+        self.probe.table = {"Heat (1995).mkv": facts_info(codec="h264", size=9_000_000_000),
+                            "Heat.1995": facts_info(codec="av1", size=3_000_000_000)}
+        dl = self.touch(self.tmp / "Downloads" / "Heat.1995.1080p.AV1.mkv")
+        with mock.patch.object(mc, "move_file", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            with self.assertRaises(OSError):
+                movies_organizer.Movies().file([dl])
+        self.assertTrue(have.exists(), "the library's copy stays")
+        self.assertEqual(self.trashed, [])
+        self.assertTrue(dl.exists())
 
     def test_a_bloated_download_goes_through_tdarr_first(self):
         self.probe.table["Heat"] = facts_info(codec="h264", audio=("truehd",), size=30_000_000_000)
@@ -1257,6 +1318,35 @@ class Inbox(Base):
         self.assertIn(".tidy-unzip", seen[0][1][0])
         self.assertFalse((d / ".tidy-unzip").exists(), "the temporary folder is removed")
         self.assertEqual(self.trashed, [str(zp)])
+
+    def test_an_album_filed_from_a_zip_can_be_undone(self):
+        # The owner's Perfect Ten (2019).zip, Nov 29: filed with no What I did today entry, so no Undo.
+        d = self.tmp / "Downloads"
+        zp = d / "Mustard - Perfect Ten (2019).zip"
+        with zipfile.ZipFile(str(zp), "w") as z:
+            for n in ("01 Intro.mp3", "02 Ten.mp3"):
+                z.writestr("Perfect Ten/" + n, "x")
+        os.utime(str(zp), (time.time() - 600, time.time() - 600))
+        log = self.tmp / "filed.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_FILED_LOG": str(log), "HOMELAB_MEDIA_RUN": "run-1"}).start()
+        lib = self.lib["music"] / "Mustard" / "Perfect Ten"
+
+        def engine(kind, paths, apply):
+            out = []
+            for f in sorted(Path(paths[0]).rglob("*.mp3")):
+                dest = lib / f.name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(f), str(dest))
+                out.append(str(dest))
+            return True, {"songs_filed": out, "filed": [str(lib)]}
+        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        inbox.sweep(apply=True)
+        entries = [json.loads(l) for l in log.read_text().splitlines()]
+        self.assertEqual(len(entries), 1, "the album has its line in What I did today")
+        self.assertEqual(entries[0]["from"], str(d / "Mustard - Perfect Ten (2019)"))
+        inbox.undo(entries[0]["id"])
+        self.assertEqual(sorted(p.name for p in (d / "Mustard - Perfect Ten (2019)").iterdir()), ["01 Intro.mp3", "02 Ten.mp3"])
+        self.assertFalse(any(lib.glob("*.mp3")))
 
     def test_zip_slip_is_refused(self):
         zp = self.tmp / "evil.zip"
@@ -2695,6 +2785,115 @@ class NameTheseSongs(Base):
             self.assertEqual([t for t in c if t.startswith(("albumartist:", "album:"))],
                              ["albumartist:=~:.", "album:=~:."], c)
 
+    def library_has(self, songs, calls, takes=True):
+        """The library's copy of this album, as beets lists it: songs of its own. Its import takes the download's
+        songs into the library, as beets does (takes=False: it takes none, as when beets stops part-way)."""
+        have = [self.touch(self.lib["music"] / "Mustard" / "Perfect Ten (2019)" / ("%02d.mp3" % i)) for i in range(1, songs + 1)]
+        lib = self.lib["music"]
+
+        class FakeBeet:
+            def __init__(self, d):
+                pass
+
+            def __call__(self, *a):
+                calls.append(a)
+                if a[0] == "import" and takes:
+                    for f in Path(a[-1]).glob("*.mp3"):
+                        shutil.move(str(f), str(lib / "Mustard" / ("new " + f.name)))
+                return ["Mustard\tPerfect Ten\t%s" % h for h in have] if a[0] == "ls" and "-a" not in a and "added:" not in " ".join(a) else []
+        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Perfect Ten")).start()
+        mock.patch.object(mc, "media_facts", return_value={"codec": "mp3"}).start()
+        mock.patch.object(mc, "audio_more_efficient", return_value=False).start()
+        mock.patch.object(music_tidy, "lyrics").start()
+        return have
+
+    def test_a_whole_album_is_not_thrown_away_for_one_song_of_it_in_the_library(self):
+        # The owner, Nov 29: Intro.mp3 was filed, then the album's zip (every song) went to the Trash as "the
+        # library's copy is leaner or as good", judged by its first song alone.
+        calls = self.beets()
+        have = self.library_has(1, calls)
+        res = self.file()
+        self.assertNotIn(str(self.album), self.trashed, "the album is not thrown away")
+        self.assertEqual(self.trashed, [str(have[0])], "the one song it had makes way for the whole album")
+        self.assertIn("import", [c[0] for c in calls])
+        self.assertEqual((res["replaced"], res["discarded"]), (1, 0))
+
+    def test_a_replacement_beets_does_not_take_puts_the_library_songs_back(self):
+        # The library's songs went to the Trash and out of beets before the import: when beets took none of the
+        # download (it stopped, its container went), the library had neither.
+        calls = self.beets()
+        have = self.library_has(1, calls, takes=False)
+        res = self.file()
+        self.assertTrue(have[0].exists(), "the song the library had is back in its place")
+        self.assertEqual(res["replaced"], 0)
+        self.assertFalse(res["ok"])
+
+    def test_one_song_of_an_album_the_library_has_more_of_is_left_and_said(self):
+        calls = self.beets()
+        have = self.library_has(5, calls)
+        res = self.file()
+        self.assertEqual(self.trashed, [], "neither the library's songs nor the download go anywhere")
+        self.assertTrue(all(h.exists() for h in have))
+        self.assertNotIn("rm", [c[0] for c in calls])
+        self.assertNotIn("import", [c[0] for c in calls])
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["partial"], [str(self.album)])
+        self.assertIn("The library has 5 songs of this album", res["why"])
+
+    def songs_in_library(self, calls, length="3:41", here=True):
+        """beets knows Intro by Mustard, 3:41, on Perfect Ten; the download's songs say Mustard, Intro, 221.4 s."""
+        song = self.touch(self.lib["music"] / "Mustard" / "Perfect Ten (2019)" / "01 Intro.mp3")
+        if not here:
+            song.unlink()
+
+        class FakeBeet:
+            def __init__(self, d):
+                pass
+
+            def __call__(self, *a):
+                calls.append(a)
+                if a[0] == "ls" and "title:=~Intro" in a:
+                    return ["%s\tPerfect Ten\t%s" % (length, song)]
+                return []
+        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Intro - Single")).start()
+        mock.patch.object(mc, "media_facts", return_value={"tags": {"artist": "Mustard", "title": "Intro"}, "duration": 221.4}).start()
+        mock.patch.object(music_tidy, "lyrics").start()
+
+    def test_a_song_already_in_the_library_on_another_album_waits_saying_so(self):
+        # The owner, Nov 29: "do we have dupe detection if the song were to already exist in my library?"
+        calls = self.beets()
+        self.songs_in_library(calls)
+        res = self.file()
+        self.assertNotIn("import", [c[0] for c in calls], "not filed a second time")
+        self.assertEqual(self.trashed, [], "nothing thrown away without a click")
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["dupes"], [str(self.album)])
+        self.assertIn("Already in your library: Intro (Perfect Ten) and 2 more", res["why"])
+
+    def test_keep_both_files_it_all_the_same(self):
+        calls = self.beets()
+        self.songs_in_library(calls)
+        import argparse
+        music_tidy.file_music(argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=None, keep_both=True))
+        self.assertIn("import", [c[0] for c in calls])
+
+    def test_another_length_is_not_a_copy(self):
+        calls = self.beets()
+        self.songs_in_library(calls, length="4:30")  # another version: a remix, a live take
+        self.file()
+        self.assertIn("import", [c[0] for c in calls])
+
+    def test_a_song_gone_from_the_drive_is_not_a_copy(self):
+        calls = self.beets()
+        self.songs_in_library(calls, here=False)  # beets still lists it; its file is gone
+        self.file()
+        self.assertIn("import", [c[0] for c in calls])
+
+    def test_beets_lengths_are_read_as_seconds(self):
+        self.assertEqual([music_tidy.beets_seconds(t) for t in ("3:41", "1:02:03", "221.5", "", "n/a")], [221.0, 3723.0, 221.5, None, None])
+
     def test_songs_with_no_names_are_not_filed_as_they_are(self):
         calls = self.beets()
         mock.patch.object(music_tidy, "can_fingerprint", return_value=False).start()
@@ -2901,3 +3100,106 @@ class InboxArchives(Base):
         inbox.sweep(apply=False)
         self.assertIn("packed (.rar)", self.out.getvalue())
         self.assertFalse(self.needs.exists())
+
+
+class InboxUndoOfAReplacement(Base):
+    """Owner's audit, Nov 29: Undo of a download that took the place of the library's copy put the download
+    back and left the old copy in the Trash, so the library had neither."""
+
+    def setUp(self):
+        super().setUp()
+        self.trash.stop()  # the real Trash (in this test's home): Undo reads where things went
+
+    def thrown(self, p):
+        """Where Library's Trash puts p, and Undo can take it back from: on Windows, the Recycle Bin can't be (it
+        says so), so Library's own .tidy-trash, as on a drive without one, here at this test's folder."""
+        if mc.IS_WINDOWS:
+            mock.patch.object(mc, "_drive_root", return_value=self.tmp).start()
+            return mc._trash_beside(Path(p))
+        return mc.trash(p)
+
+    def test_the_earlier_copy_comes_back(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
+        at = self.thrown(have)
+        self.assertFalse(have.exists())
+        back = inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)}]})
+        self.assertEqual(back, [str(have)])
+        self.assertEqual(have.read_bytes(), b"x" * 30)
+        self.assertFalse(at.exists())
+
+    def test_nothing_is_put_over_what_is_there_now_or_outside_a_library(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
+        at = self.thrown(have)
+        self.touch(have, size=5)  # something new in its place
+        outside = self.touch(self.tmp / "elsewhere" / "x.mkv")
+        at2 = self.thrown(outside)
+        self.assertEqual(inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)},
+                                                             {"from": str(outside), "to": str(at2)}]}), [])
+        self.assertEqual(have.read_bytes(), b"x" * 5)
+        self.assertTrue(at.exists() and at2.exists())
+
+
+class InboxWaitingIsShown(Base):
+    """Owner, Nov 29: "Filed 0 from the inbox; 2 waiting", and neither was in Needs your OK."""
+
+    def setUp(self):
+        super().setUp()
+        self.needs = self.tmp / "media-needs.json"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
+        self.d = self.tmp / "Downloads"
+        mock.patch.object(inbox, "engine", return_value=(True, {"filed": []})).start()
+
+    def got(self):
+        return {Path(n["path"]).name: n for n in json.loads(self.needs.read_text())}
+
+    def test_a_download_stuck_unfinished_is_in_needs_a_look_saying_why(self):
+        self.touch(self.d / "Song.mp3", age=7200)
+        self.touch(self.d / "Song.mp3.crdownload", age=7200)  # the browser's, left when it stopped
+        self.touch(self.d / "Empty Film (2020).mkv", size=0, age=7200)
+        inbox.sweep(apply=True)
+        got = self.got()
+        self.assertEqual(sorted(got), ["Empty Film (2020).mkv", "Song.mp3"])
+        self.assertTrue(all(n["waiting"] for n in got.values()))
+        self.assertIn("unfinished", got["Song.mp3"]["why"])
+        self.assertEqual(got["Song.mp3"]["kind"], "music")
+
+    def test_one_that_changed_in_the_last_minutes_is_not(self):
+        self.touch(self.d / "Song.mp3", age=60)
+        inbox.sweep(apply=True)
+        self.assertEqual(self.got(), {})
+
+    def test_a_torrent_still_shared_says_so_and_leave_it_clears_it(self):
+        item = self.touch(self.d / "Heat.1995.mkv", age=7200)
+        held = self.tmp / "torrents.json"
+        held.write_text(json.dumps({"held": [{"path": str(item), "why": "qBittorrent is still sharing it"}]}))
+        with mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(held)}):
+            inbox.sweep(apply=True)
+            self.assertEqual(self.got()["Heat.1995.mkv"]["why"], "qBittorrent is still sharing it")
+            inbox.leave(str(item))
+            self.assertEqual(self.got(), {})
+
+
+class InboxKeepOrDiscard(Base):
+    """Needs a look's answers for songs already in the library: Keep both, or Trash it."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = self.tmp / "Downloads"
+        self.song = self.touch(self.d / "01. Mustard - Intro.mp3", age=7200)
+
+    def test_trash_it_sends_the_download_to_the_trash(self):
+        inbox.discard(str(self.song))
+        self.assertEqual(self.trashed, [str(self.song)])
+
+    def test_keep_both_files_it_with_keep_both(self):
+        with mock.patch.object(inbox, "engine", return_value=(True, {"songs_filed": [str(self.lib["music"] / "a.mp3")]})) as eng:
+            inbox.keep_both(str(self.song))
+        self.assertEqual(eng.call_args[1]["extra"], ["--keep-both"])
+
+    def test_only_a_download_in_an_inbox_folder(self):
+        mine = self.touch(self.lib["music"] / "Mustard" / "01 Intro.mp3")
+        for act in (inbox.discard, inbox.keep_both):
+            with self.assertRaises(SystemExit):
+                act(str(mine))
+        self.assertTrue(mine.exists())
+        self.assertEqual(self.trashed, [])
