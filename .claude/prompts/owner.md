@@ -2,6 +2,30 @@
 
 The one file you need. The loops read it at the start of every session.
 
+## Check AdGuard DNS On Your Mac (1 Minute, Nov 29)
+
+*You said every device's DNS stopped after AdGuard's settings changed.* This only reads: it changes nothing. Paste the whole output back under **Doesn't work or bugs me**. It names what moved: the Mac's address, AdGuard's port 53, or its own settings.
+
+In Terminal, in the homelab folder (Settings › This Mac › Homelab folder shows it):
+
+```bash
+cd "<your homelab folder>"
+```
+
+```bash
+echo "== This Mac's addresses (Wi-Fi, Ethernet; one may be empty)"; ipconfig getifaddr en0; ipconfig getifaddr en1; route -n get default | grep -E 'gateway|interface'
+echo "== Tailscale's address"; docker exec "$(docker ps -qf name=tailscale | head -1)" tailscale ip -4 2>/dev/null || echo "Tailscale isn't running"
+echo "== AdGuard's container and its port 53"; docker ps -a --filter name=adguard --format '{{.Names}}  {{.Status}}  {{.Ports}}'
+echo "== Where .env publishes it"; grep -E '^(LAN_BIND_IP|ADGUARD_DNS_BIND_IP|APPDATA_ROOT)=' .env
+echo "== AdGuard's own DNS settings (the dns part only: no passwords)"; sed -n '/^dns:/,/^[a-z]/p' data/appdata/adguard-home/conf/AdGuardHome.yaml | grep -E -A4 'bind_host|^  port:|upstream_dns:|bootstrap_dns:'
+echo "== A live lookup at the Mac itself, then at its address"; dig +short +time=2 +tries=1 example.com @127.0.0.1; dig +short +time=2 +tries=1 example.com @"$(ipconfig getifaddr en0 || ipconfig getifaddr en1)"
+echo "== What this Mac itself asks"; scutil --dns | grep nameserver | sort -u
+```
+
+(If `APPDATA_ROOT` printed a folder, use it in place of `data/appdata` in the settings line.) **Also look on one phone:** Settings › Wi-Fi › (i) › Configure DNS, or the router's DNS setting: which address do the devices ask? If it isn't one of the Mac's addresses above, the Mac's address moved; reserving the old one for the Mac in the router (a DHCP reservation) brings every device back at once.
+
+**After the update** (the pull request with *AdGuard DNS* in its name), one command does all of this and says what moved: `./homelab adguard check`. Home then says across its top when the Mac's address moves away from the one the devices ask (`READY FOR MAC VERIFICATION`, ISSUE-0027).
+
 ## Check Home On Your Mac (5 Minutes, Nov 29)
 
 *Owed, not blocking (the owner, Nov 29: "continue onward. i can't hardware test rn"): Library has started; do this whenever you're at the Mac.*

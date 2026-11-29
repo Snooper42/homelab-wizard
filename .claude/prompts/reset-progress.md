@@ -173,6 +173,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** on Library's Books tab with the review open, *Apply to N books…* is the one purple button (*Look…*, which opened that review, is quiet); `owner.md` gains *Check Library On Your Mac*.
 - **Files:** `web/src/tidy/Tidy.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/library.md`.
 
+### PR 28: AdGuard DNS: the address the devices use is watched (beautify handoff, PR 1)
+
+- **Owner notice:** when the Mac's home-network address moves away from the one the household's devices ask for DNS, Home says *Your Mac's network address changed from X to Y, so devices using AdGuard lost DNS* across its top, with the fix for good, and so does an alert; `./homelab adguard check` prints the Mac's addresses, AdGuard Home's port 53 and DNS settings, and a live lookup at each address.
+- **Found:** the watchdog asked AdGuard Home at 127.0.0.1 when it is published on every address (the default), so the check passed however the router renumbered the Mac; `followHome` then moved the `*.domain` rewrite and alerted *the apps' names moved*, which read as all well. The homelab never writes `AdGuardHome.yaml` itself beyond the first-run wizard and the rewrite (through AdGuard Home's API); nothing kept a copy for when an image update migrates it.
+- **Files:** `internal/dnsguard/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{adguard,jobs,home,domain,main}.go`, `cmd/homelab/{dnscheck_test,home_test}.go` (this machine's address is a fake in the tests; the watchdog's AdGuard test now expects the home address asked too), `web/src/status/Tiles.tsx`, `web/src/screens/status.ts`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `coverage-floors.txt` (`internal/dnsguard 90`, added), `docs/{Commands,Known Issues}.md` (ISSUE-0027), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
@@ -185,4 +191,6 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).
+The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) runs five pull requests in order; this one is its first. Then Finances' audit (PR 2).
+
+Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).
