@@ -151,6 +151,11 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **The look pass (the owner, Nov 28: "yeah just do them. make the call"):** *Reading the apps…* before a first reading; *Your apps* heads the list with *Show every app*; an app's page's *Stop for a while* and *Open on a phone* as icons; Subscriptions' pills explained on hover. A2 (Analytics' cards before three readings) not done: they fill within half a minute.
 - **Files:** `web/dist/{style.css,index.html,app.js}`, `web/src/backups/Backups.tsx`, `web/src/screens/status.ts`, `web/src/page/AppPage.tsx`, `web/src/status/Subscriptions.tsx`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
+### PR 24: Library's icon is an open book (the owner, Nov 29)
+
+- **Owner notice:** the sidebar's Library, and Library's page in Settings, show an open book where they had Tidy Up's three lines.
+- **Files:** `web/dist/index.html`, `web/src/settings/Nav.tsx`, `web/dist/app.js`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/home.md`. The iPhone app (frozen) keeps its own icon.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

@@ -174,7 +174,6 @@ Rough is fine: one line each, worst first, naming the screen.
 The loops add questions here: the question, the options, the one they recommend, and what they're doing meanwhile. Write your answer under it.
 
 - **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
-- **Library's icon (Nov 28):** keep Tidy Up's three lines, or an open book? Recommended: the open book (it reads as *Library*). Meanwhile it stays as it is.
 - **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
 
 - **Why you see nothing change (account C, Nov 23):** what I found, and two questions only you can answer.
@@ -210,6 +209,8 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **Library's icon (Nov 29):** the open book ("i like the open book"). Done.
 
 The loops move a question here once they've read your answer.
 

@@ -59,3 +59,4 @@ Home answers one question the moment the app opens: **is everything all right, a
 | F6, F7: *Reading the apps…*; *Your apps* heads the list with *Show every app* | #992 |
 | P1: an app's page's Stop for a while and Open on a phone as icons | #992 |
 | S1: Subscriptions' pills say what they mean | #992 |
+| Library's icon is an open book (the owner, Nov 29) | Library's icon PR |
