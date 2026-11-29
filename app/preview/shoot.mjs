@@ -3193,6 +3193,8 @@ const smokes = [
     await page.waitForSelector('#updateLine:not([hidden]) .sub:has-text("made by hand")', { timeout: 5000 });
     if (await page.isVisible('#updateNow')) throw new Error('Update now offered where it cannot');
     await page.click('nav button[data-screen="settings"]');
+    // The version is on the machine's own page of Settings, which General opens before (as #hostInfo's case).
+    await thisMachinePage(page);
     await page.waitForSelector('#versionInfo:has-text("build 0123456")');
   } },
   // The foot says the machine's free space and power; the system and version are its tooltip, whole.
