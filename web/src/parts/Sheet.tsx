@@ -23,6 +23,8 @@ function keys() {
     if (!open || !downOnDim || e.target !== document.body) return;
     downOnDim = false;
     closer(open)?.click();
+    // The dimmed screen over a sidebar button: closing is not all it was for, so it goes there too.
+    if (!openSheets().length) document.elementsFromPoint(e.clientX, e.clientY).find((el): el is HTMLElement => el.matches('nav button[data-screen]'))?.click();
   });
   document.addEventListener('keydown', (e) => {
     const open = openSheets().pop();
@@ -49,7 +51,13 @@ export function Sheet({ id, titleId, onClose, children }: { id: string; titleId:
     keys();
     const panel = ref.current!;
     let before: Element | null = null;
+    // Only a change counts. Setting hidden to what it already is still makes a mutation, so an onClose that hides
+    // its own sheet again (Add your own app's) made the next one, and so on forever: the window froze with the sheet
+    // over it, and no Close, Escape, click or sidebar answered (the owner, Nov 29).
+    let shown = !panel.hidden;
     const seen = new MutationObserver(() => {
+      if (shown === !panel.hidden) return;
+      shown = !panel.hidden;
       document.documentElement.classList.toggle('sheet-open', openSheets().length > 0);
       if (!panel.hidden) {
         if (!panel.contains(document.activeElement)) before = document.activeElement;
@@ -69,4 +77,10 @@ export function Sheet({ id, titleId, onClose, children }: { id: string; titleId:
     return () => seen.disconnect();
   }, []);
   return <div ref={ref} id={id} class="panel sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} hidden>{children}</div>;
+}
+
+/** Closes every open sheet, as its own Close would (leaving for another place: Back, Forward). False if one stays. */
+export function closeSheets(): boolean {
+  for (const sheet of openSheets().reverse()) closer(sheet)?.click();
+  return openSheets().length === 0;
 }

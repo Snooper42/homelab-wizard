@@ -3828,6 +3828,7 @@
       if (!open5 || !downOnDim || e3.target !== document.body) return;
       downOnDim = false;
       closer(open5)?.click();
+      if (!openSheets().length) document.elementsFromPoint(e3.clientX, e3.clientY).find((el3) => el3.matches("nav button[data-screen]"))?.click();
     });
     document.addEventListener("keydown", (e3) => {
       const open5 = openSheets().pop();
@@ -3860,7 +3861,10 @@
       keys();
       const panel = ref.current;
       let before3 = null;
+      let shown9 = !panel.hidden;
       const seen2 = new MutationObserver(() => {
+        if (shown9 === !panel.hidden) return;
+        shown9 = !panel.hidden;
         document.documentElement.classList.toggle("sheet-open", openSheets().length > 0);
         if (!panel.hidden) {
           if (!panel.contains(document.activeElement)) before3 = document.activeElement;
@@ -3880,6 +3884,10 @@
       return () => seen2.disconnect();
     }, []);
     return /* @__PURE__ */ a3("div", { ref, id: id2, class: "panel sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, tabIndex: -1, hidden: true, children });
+  }
+  function closeSheets() {
+    for (const sheet2 of openSheets().reverse()) closer(sheet2)?.click();
+    return openSheets().length === 0;
   }
 
   // web/src/choose/InstallSheet.tsx
@@ -23707,6 +23715,7 @@ ${pays}
     focusScreen(p3.screen);
   }
   function goBack() {
+    closeSheets();
     if (onPhone() && entry > 0 && trail.back.length) {
       history.back();
       return true;
@@ -23722,6 +23731,7 @@ ${pays}
     return true;
   }
   function goForward() {
+    closeSheets();
     if (onPhone() && entry < newest2 && trail.ahead.length) {
       history.forward();
       return true;

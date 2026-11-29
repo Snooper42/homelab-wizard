@@ -6611,6 +6611,29 @@ const smokes = [
     const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
     if (n !== want || value !== 'documents') throw new Error(`${n} of ${want} categories, ${value} picked`);
   } },
+  // The owner, Nov 29: stuck on Add your own app from Your own apps (0 on this Mac). Every way out closes it, and it
+  // stays closed: Close, Escape, the dimmed screen, and the sidebar.
+  { name: 'Add your own app closes every way, and stays closed', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    const open = async (how) => {
+      await page.click('#statusPart .cattile.addown');
+      await page.waitForSelector('#customSheet:not([hidden])', { timeout: 3000 });
+      await how();
+      await page.waitForSelector('#customSheet', { state: 'hidden', timeout: 3000 }).catch(() => { throw new Error('still open after ' + how.name); });
+      await page.waitForTimeout(300);
+      if (await page.isVisible('#customSheet')) throw new Error('opened again after ' + how.name);
+      if (await page.evaluate(() => document.documentElement.classList.contains('sheet-open'))) throw new Error('the screen stays dimmed after ' + how.name);
+    };
+    await open(async function close() { await page.click('#customSheet .sheethead button', { timeout: 5000 }); });
+    await open(async function escape() { await page.keyboard.press('Escape'); });
+    await open(async function dimmed() { await page.mouse.click(5, 300); });
+    // Back (⌘[ on a Mac; Alt+← elsewhere, outside a text field, where it moves the cursor).
+    const mac = await page.evaluate(() => document.documentElement.classList.contains('os-mac'));
+    await open(async function back() { if (mac) await page.keyboard.press('Meta+BracketLeft'); else { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Alt+ArrowLeft'); } });
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    await open(async function sidebar() { const b = await page.$('nav button[data-screen="tidy"]'); const r = await b.boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); });
+    if (!(await page.isVisible('#tidy'))) throw new Error('the sidebar click closed it but did not go on to Library');
+  } },
   { name: 'No Explain without a local model', screen: 'app:vikunja', run: async (page) => {
     await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
     if (await page.isVisible('#appLog button:has-text("Explain this")')) throw new Error('Explain shows without Ollama');

@@ -20,6 +20,7 @@ import { $, $$, $1, go, isMac, minute, mod, onPhone, showError } from './core';
 import { h as vnode, render } from 'preact';
 import { onTabChange, tabbed } from './tabs';
 import { nav, settle, Trail, type Place } from './history';
+import { closeSheets } from './parts/Sheet';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
@@ -140,6 +141,7 @@ export function goTo(p: Place) {
 }
 /** Back to the screen before (false when there is none). On the web page, through the browser while it has the step. */
 export function goBack(): boolean {
+  closeSheets();
   if (onPhone() && entry > 0 && trail.back.length) { history.back(); return true; }
   return stepBack();
 }
@@ -153,6 +155,7 @@ function stepBack(): boolean {
 }
 /** Forward to the screen Back left (false when there is none). On the web page, through the browser while it has it. */
 export function goForward(): boolean {
+  closeSheets();
   if (onPhone() && entry < newest && trail.ahead.length) { history.forward(); return true; }
   return stepForward();
 }
