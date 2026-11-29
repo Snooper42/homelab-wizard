@@ -4,7 +4,9 @@ The one file you need. The loops read it at the start of every session.
 
 ## Check Home On Your Mac (5 Minutes, Nov 29)
 
-The Home section is done (`.claude/prompts/sections/home.md`): #990, #991 and #992. The next section, Library, starts once you've looked at these on the real Mac and written what you saw under each (a screenshot is best). Nothing here changes the household's data.
+*Owed, not blocking (the owner, Nov 29: "continue onward. i can't hardware test rn"): Library has started; do this whenever you're at the Mac.*
+
+The Home section is done (`.claude/prompts/sections/home.md`): #990, #991 and #992. Write what you saw under each (a screenshot is best). Nothing here changes the household's data.
 
 **First:** the app updates itself to the newest release. Settings › This Mac › Version should be the newest on GitHub (Releases), dated Nov 29 or later; if it isn't, click **Update** there or quit and reopen the app.
 

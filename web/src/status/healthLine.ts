@@ -36,8 +36,11 @@ export function drawHealth() {
   const on = document.querySelector('.screen.active')?.id;
   const said = trouble();
   el.hidden = !apps || on === 'status' || on === 'app' || on === 'backups';
+  // Stopped apps alone are amber, as their dots are; an app down, unwell or not answering, or a failing check, red.
+  const mild = !!said && !!apps?.length && apps.every((a) => /^Stopped/.test(a.words));
   el.classList.toggle('trouble', !!said);
-  text.className = said ? 'bad' : 'ok';
+  el.classList.toggle('mild', mild);
+  text.className = said ? (mild ? 'warn' : 'bad') : 'ok';
   text.textContent = said || '✓ All well';
   btn.hidden = !said;
   btn.onclick = () => open?.();

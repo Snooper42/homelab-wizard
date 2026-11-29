@@ -1,0 +1,35 @@
+# Library: the section's log
+
+The current section (`CLAUDE.md`, *Section focus*), after Home (the owner, Nov 29: "continue onward. i can't hardware test rn": Home's Mac check stays owed in `owner.md`). Screens, in the order they are audited: Overview, Music, Movies, TV, Books, Audiobooks, then Folders and when…, Needs a look, and a job running.
+
+## Vision
+
+Library keeps the household's own media tidy without anyone having to think about it: downloads land in the right place with the right names, the libraries stay lean, and the apps that play them (Navidrome, Jellyfin, Calibre-Web, Audiobookshelf) always find them. Opening it answers **what needs my OK, and how is each library doing?** On a good day it says *everything's tidy* and shows what it did; on a bad day (a drive unplugged, a folder moved, a tool missing) it says exactly which, and the one thing to click. It never throws anything away without asking, and it never shouts about things that aren't the library's (an app's health is Home's).
+
+*(Drafted Nov 29; the owner corrects it here.)*
+
+## Findings
+
+| # | Screen | Severity | What | Status |
+|---|---|---|---|---|
+| L1 | Every tab | UX | A red *Mealie: Stopped · Open Home* across Library's top: an app's health on the media screens, and red for a stopped app. Hidden on Library as on Finances; on the screens that keep it, stopped apps alone are amber. | Done |
+| L2 | Overview | Look | *What I did today* was a full-width card of *Nothing yet today* above everything. On a quiet day it comes after *Needs your OK*. | Done |
+| L3 | Overview, a library's tab, the shelf | Bug | A library whose folder was gone from a drive that was plugged in said *its drive isn't plugged in*, beside the drive's card saying it was, with nothing to click. It says *its folder isn't there … though its drive is plugged in* with **Choose another…**; one whose drive is unplugged says its drive. Neither counts among the things that need your OK. | Done |
+| L4 | Every tab | UX | The screens still said *Tidy Up* (*Let Tidy Up file what Radarr downloads*, *Tidy Up couldn't place these*). Reworded without it. Alerts, the command line and the media tools still say it: next. | Done on screen; backend open |
+| L5 | A library's tab, folder gone | Look | Below its notice, *Can be tidier* and *Recently done* are two cards of nothing (*Plug in its drive…*, *Nothing yet*). Shown only when they hold something. | Done |
+
+## Feature ideas
+
+## Look suggestions
+
+## Approved
+
+- **Every look suggestion in this log (the owner, Nov 28, for Home: "yeah just do them. make the call"; carried to Library).**
+
+## Rejected
+
+## Done
+
+| Item | Pull request |
+|---|---|
+| L1 to L5 (L4 on screen) | #995 |
