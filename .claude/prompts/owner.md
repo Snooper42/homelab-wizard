@@ -9,7 +9,7 @@ The Home section is done (`.claude/prompts/sections/home.md`): #990, #991 and #9
 **First:** the app updates itself to the newest release. Settings › This Mac › Version should be the newest on GitHub (Releases), dated Nov 29 or later; if it isn't, click **Update** there or quit and reopen the app.
 
 1. **The sidebar:** one box of Home, Library and Finances at the top, no badges, Setup the first page in Settings.
-2. **Home on a good day:** the Apps and Backups cards' squares are one size, with *14 days ago … Today* and *14 nights ago … Last night* under them; *Your apps* heads the list, with *Show every app* at its right.
+2. **Home on a good day:** the Apps and Backups cards' squares are one size, with *N days ago … Today* and *N nights ago … Last night* under them (7 or 14, by how much history there is); *Your apps* heads the list, with *Show every app* at its right.
 3. **Jellyfin:** Media › Jellyfin's tile says *Up N days* (or hours), not *Running*. (`READY FOR MAC VERIFICATION`: it reads Jellyfin's start from the Mac itself.)
 4. **Backups and checks stopped:** don't cause it on purpose (stopping them stops the apps' looking-after too). When it next happens, Home says *Backups and checks are stopped* across its top with **Start them**, not in small words in This Mac's card; clicking it should clear the banner. A screenshot then is enough.
 5. **OrbStack not running** (only at a quiet moment: every app is down until OrbStack is back): quit OrbStack. Home should say *OrbStack isn't running* with **Start OrbStack**; click it, and within a minute and a half the apps come back. (`READY FOR MAC VERIFICATION`.)
