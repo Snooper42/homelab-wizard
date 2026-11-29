@@ -8181,7 +8181,7 @@
         /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
         /* @__PURE__ */ a3("span", { class: "ovname", children: [
           /* @__PURE__ */ a3("strong", { children: r3.label }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: line })
+          /* @__PURE__ */ a3("span", { class: "muted" + (line === r3.summary ? " ovsum" : ""), children: line })
         ] }),
         /* @__PURE__ */ a3("span", { class: "pill " + (warn ? "warn" : "ok"), children: [
           !warn && /* @__PURE__ */ a3(Icon, { name: "check" }),
@@ -9215,6 +9215,17 @@
   var lastStatus = null;
   var automation = "media-automation";
   var automationSummary = "Finds and downloads what you ask for in Seerr";
+  var summaries = {
+    network: "Ad blocking and reaching your apps",
+    security: "Passwords, alerts, and sign-in protection",
+    system: "Backups, health checks, and updates",
+    cloud: "Your files, synced and shared",
+    documents: "Paperwork, scanned and searchable",
+    finance: "Your budget and bills",
+    media: "Films, shows, music, and books",
+    household: "Recipes, lists, and the home",
+    [automation]: automationSummary
+  };
   function renderAppList(st) {
     const trouble2 = (a4) => a4.health === "unhealthy" || a4.health === "restarting" || a4.state === "missing";
     const catOf = Object.fromEntries((catalog?.apps || []).map((x2) => [x2.id, x2.category]));
@@ -9225,7 +9236,7 @@
     const groups4 = [
       { label: "Needs a look", id: "attention", apps: st.apps.filter(trouble2), alert: true },
       { label: "Pinned", id: "pinned", apps: pinned, pinned: true },
-      ...[...catalog?.categories || []].sort((x2, y3) => Number(x2.id === automation) - Number(y3.id === automation)).map((c4) => ({ label: c4.id === automation ? "Media automation" : c4.label, id: c4.id, apps: st.apps.filter((a4) => rest(a4) && catOf[a4.id] === c4.id), summary: c4.id === automation ? automationSummary : void 0 })),
+      ...[...catalog?.categories || []].sort((x2, y3) => Number(x2.id === automation) - Number(y3.id === automation)).map((c4) => ({ label: c4.id === automation ? "Media automation" : c4.label, id: c4.id, apps: st.apps.filter((a4) => rest(a4) && catOf[a4.id] === c4.id), summary: summaries[c4.id] })),
       { label: "Other", id: "other", apps: st.apps.filter((a4) => rest(a4) && !(catalog?.categories || []).some((c4) => c4.id === catOf[a4.id])) }
     ].filter((g3) => g3.apps.length);
     appList = { groups: groups4, pending, catalog, weekUp, outages, seen, batteryPaused, held, busy: appsBusy, companion: document.documentElement.classList.contains("companion"), os: osName, on: appListActions, memory, unkept, icons: icons2 };
@@ -9262,7 +9273,7 @@
     const list = listView();
     $("status").classList.toggle("listview", list);
     mountCategoryPanel($("statusPanel"), list || !statusParts.length ? null : {
-      rows: statusParts.filter((p3) => p3.apps.length).map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => lastStatus && troubled(a4, lastStatus.stopped)).map((a4) => a4.name), summary: p3.id === automation ? automationSummary : void 0 })),
+      rows: statusParts.filter((p3) => p3.apps.length).map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => lastStatus && troubled(a4, lastStatus.stopped)).map((a4) => a4.name), summary: summaries[p3.id] })),
       icons: icons2,
       open: (id2) => pickStatusPart(id2)
     });

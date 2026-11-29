@@ -31,7 +31,7 @@ export function CategoryPanel({ rows, icons, open }: { rows: PanelRow[]; icons?:
             <li key={r.id}>
               <button type="button" class="ovrow" data-key={r.id} title={names.join(', ')} onClick={() => open(r.id)}>
                 <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}</span>
-                <span class="ovname"><strong>{r.label}</strong><span class="muted">{line}</span></span>
+                <span class="ovname"><strong>{r.label}</strong><span class={'muted' + (line === r.summary ? ' ovsum' : '')}>{line}</span></span>
                 <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
                 {fix.length > 0 && <span class="pill warn ovfix" title={fix.map((a) => a.name).join(', ')}><span>⚠ {fix.length}<span class="pillword"> need{fix.length === 1 ? 's' : ''} attention</span></span></span>}
                 <Icon name="chevron" />

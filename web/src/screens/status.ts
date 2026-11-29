@@ -149,6 +149,19 @@ let lastStatus: api.Status | null = null;
 /** The catalog's category of the apps between Seerr and Jellyfin, and what its folded line says. */
 const automation = 'media-automation';
 const automationSummary = 'Finds and downloads what you ask for in Seerr';
+// Each category's line on Home, in the household's words, as Media automation's is: what it does, not its apps' names
+// (the owner, Nov 29: "Nginx Proxy Manager +3" beside "Finds and downloads what you ask for"). The names are on its page.
+const summaries: Record<string, string> = {
+  network: 'Ad blocking and reaching your apps',
+  security: 'Passwords, alerts, and sign-in protection',
+  system: 'Backups, health checks, and updates',
+  cloud: 'Your files, synced and shared',
+  documents: 'Paperwork, scanned and searchable',
+  finance: 'Your budget and bills',
+  media: 'Films, shows, music, and books',
+  household: 'Recipes, lists, and the home',
+  [automation]: automationSummary,
+};
 function renderAppList(st: api.Status) {
   const trouble = (a) => a.health === 'unhealthy' || a.health === 'restarting' || a.state === 'missing';
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x.category]));
@@ -159,7 +172,7 @@ function renderAppList(st: api.Status) {
   const groups: { label: string; id: string; apps: api.AppStatus[]; alert?: boolean; pinned?: boolean; summary?: string }[] = [{ label: 'Needs a look', id: 'attention', apps: st.apps.filter(trouble), alert: true },
     { label: 'Pinned', id: 'pinned', apps: pinned, pinned: true },
     ...[...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation))
-      .map((c) => ({ label: c.id === automation ? 'Media automation' : c.label, id: c.id, apps: st.apps.filter((a) => rest(a) && catOf[a.id] === c.id), summary: c.id === automation ? automationSummary : undefined })),
+      .map((c) => ({ label: c.id === automation ? 'Media automation' : c.label, id: c.id, apps: st.apps.filter((a) => rest(a) && catOf[a.id] === c.id), summary: summaries[c.id] })),
     { label: 'Other', id: 'other', apps: st.apps.filter((a) => rest(a) && !(catalog?.categories || []).some((c) => c.id === catOf[a.id])) }].filter((g) => g.apps.length);
   appList = { groups, pending, catalog, weekUp, outages, seen, batteryPaused, held, busy: appsBusy, companion: document.documentElement.classList.contains('companion'), os: osName, on: appListActions, memory, unkept, icons };
   // The first three of each category's icons, each read once while the app is open (the list redraws as they arrive).
@@ -189,7 +202,7 @@ function drawPanel() {
   const list = listView();
   $('status').classList.toggle('listview', list);
   mountCategoryPanel($('statusPanel'), list || !statusParts.length ? null : {
-    rows: statusParts.filter((p) => p.apps.length).map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: p.id === automation ? automationSummary : undefined })),
+    rows: statusParts.filter((p) => p.apps.length).map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
     icons, open: (id) => pickStatusPart(id),
   });
 }
