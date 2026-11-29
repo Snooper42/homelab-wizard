@@ -172,6 +172,7 @@ frontend-check:
 	node app/preview/companion.mjs
 	node app/preview/seal.mjs
 	node app/preview/history.mjs
+	node app/preview/subs.mjs
 	node web/build.mjs --check
 
 # Compiles web/src into web/dist/app.js (commit both).
