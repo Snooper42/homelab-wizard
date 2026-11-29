@@ -27,6 +27,10 @@ Home answers one question the moment the app opens: **is everything all right, a
 | P1 | An app's page | Look | Six actions across its header (Restart, Stop, Stop for a while, Open on a phone, Open, its settings). | Done |
 | F1 | Settings (first run) | UX | The last session saw app pages (*Nginx Proxy Manager and CrowdSec*, *AdGuard Home*) listed under *This Mac*, above Advanced. Not reproduced in the preview with the catalog and status slowed to 1.5 s, sampled from 100 ms to 4 s: they stay under Advanced. Needs the owner's screenshot (`owner.md`). | Can't reproduce |
 
+## Where it stands (Nov 29)
+
+**Audited:** Overview, Analytics, Subscriptions, Backups, a category, All apps, an app's page, an app to add. All apps and an app to add had nothing to fix. **Waiting on the owner's Mac check** (`owner.md`, *Check Home On Your Mac*) before Library starts. F1 waits on a screenshot.
+
 ## Feature ideas
 
 *(None yet: the audit starts with the Overview.)*

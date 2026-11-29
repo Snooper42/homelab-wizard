@@ -145,7 +145,7 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Analytics:** *Recent* shows once an app has a line to draw, not a column of nothing before; an app using no memory has no sliver of a bar.
 - **Files:** `web/src/status/{Tiles,Analytics}.tsx`, `web/src/parts/Notes.tsx`, `web/src/screens/status.ts`, `web/src/setup/Health.tsx` (StartAgent's label), `web/dist/{app.js,style.css}`, `app/preview/shoot.mjs` (six cases added, one changed for the runtime's name), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
-### PR 23: Backups adds up, and Home's look pass (Home audit B1, B2, F6, F7, P1, S1), #992
+### PR 23: Backups adds up, and Home's look pass (Home audit B1, B2, F6, F7, P1, S1), #992, merged
 
 - **Owner notice:** on Backups, every app's last week of dots shows whole (two were cut off at the card's edge), and under *11 of 12 copied* it says *2 wait for the Hobbies drive*, so it and *Skipped 3* add up.
 - **The look pass (the owner, Nov 28: "yeah just do them. make the call"):** *Reading the apps…* before a first reading; *Your apps* heads the list with *Show every app*; an app's page's *Stop for a while* and *Open on a phone* as icons; Subscriptions' pills explained on hover. A2 (Analytics' cards before three readings) not done: they fill within half a minute.
@@ -163,4 +163,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-The Home audit, screen by screen: the Overview's F6 and F7 (a loading word, and the look suggestion), then the category pages, All apps, an app's page and an app to add (Backups done in PR 23) (`.claude/prompts/sections/home.md`). The owner's Mac run (`owner.md`) still stands for the reliability items.
+Home is done. The owner runs *Check Home On Your Mac* (`owner.md`) and writes what they saw; fix what they find, then start Library (`lanes.md`: the current section becomes Library, and `.claude/prompts/sections/library.md` its log, its Vision first). The reliability reset's Mac run (`owner.md`, *Run This On Your Mac Tonight*) still stands.
