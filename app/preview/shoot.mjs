@@ -3666,6 +3666,16 @@ const smokes = [
     await page.click('#statusPanelCard .ovrow:has(.ovfix)');
     await page.waitForSelector('#statusPart :text("Its settings changed: Fix applies them"), #statusRows :text("Its settings changed: Fix applies them")', { timeout: 5000 });
   } },
+  // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
+  // hatched outline saying so; a night that failed after it is still red.
+  { name: 'Home: the nights before backups were set up are not failed nights', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
+    const strip = '#statusBackups .ovdays i';
+    await page.waitForSelector(strip, { timeout: 8000 });
+    const tones = await page.$$eval(strip, (es) => es.map((e) => e.className));
+    // The card shows the last 7 or 14 of the 14 nights: those from before the 11th are before the first copy.
+    const pre = 10 - (14 - tones.length);
+    if (tones.slice(0, pre).some((t) => t !== 'pre') || tones.slice(pre).includes('pre') || tones[tones.length - 2] !== 'bad') throw new Error('the nights: ' + tones.join(' '));
+  } },
   { name: 'Health in one line: All well, and several apps in one line', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
     await page.waitForSelector('#oneLine:not(.trouble):has-text("All well")', { timeout: 5000 });
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));

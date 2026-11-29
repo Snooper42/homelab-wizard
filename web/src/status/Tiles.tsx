@@ -155,6 +155,9 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   // a line in This Mac's card (the owner, Nov 28: the worst news on the page was its smallest words).
   const agentDown = !!mac && (mac.h.agent === 'stopped' || mac.h.agent === 'quit');
   const shown = nights?.slice(-days) || [];
+  // The nights before the first one that copied anything had no backups set up yet: a faint hatched outline with
+  // its words, not a grey square beside the red of a night that failed (the owner, Nov 29).
+  const firstCopy = ((f) => (f < 0 ? shown.length : f))(shown.findIndex((n) => Object.values(n.apps || {}).includes('copied')));
   return (
     <>
       {agentDown && (
@@ -193,7 +196,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
         <div class="anthead"><h2>{openBackups ? <button type="button" class="linkbtn ovtitle" onClick={openBackups}>Backups</button> : 'Backups'}</h2></div>
         <div class={'antfig' + (backups?.skipped.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
         <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length ? <span class="warn">{backups.skipped.join(', ')} skipped</span> : null}</div>
-        <div class="antfoot">{shown.length ? <Strip squares={shown.map((n) => ({ key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
+        <div class="antfoot">{shown.length ? <Strip squares={shown.map((n, i) => (i < firstCopy && !nightTone(n) ? { key: n.date, tone: 'pre', words: 'Before backups were set up' } : { key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
           label={`The last ${shown.length} ${shown.length === 1 ? 'night' : 'nights'}`} from={`${days} nights ago`} to="Last night" /> : <span class="antempty" />}</div>
       </Card>
       {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : (

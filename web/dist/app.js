@@ -1952,6 +1952,7 @@
     const days = week2?.days.length || 14;
     const agentDown = !!mac && (mac.h.agent === "stopped" || mac.h.agent === "quit");
     const shown9 = nights?.slice(-days) || [];
+    const firstCopy = ((f4) => f4 < 0 ? shown9.length : f4)(shown9.findIndex((n3) => Object.values(n3.apps || {}).includes("copied")));
     return /* @__PURE__ */ a3($2, { children: [
       agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
@@ -2035,7 +2036,7 @@
         /* @__PURE__ */ a3("div", { class: "antfoot", children: shown9.length ? /* @__PURE__ */ a3(
           Strip,
           {
-            squares: shown9.map((n3) => ({ key: n3.date, tone: nightTone(n3), words: nightWords(n3, (id2) => id2) })),
+            squares: shown9.map((n3, i3) => i3 < firstCopy && !nightTone(n3) ? { key: n3.date, tone: "pre", words: "Before backups were set up" } : { key: n3.date, tone: nightTone(n3), words: nightWords(n3, (id2) => id2) }),
             slots: days,
             label: `The last ${shown9.length} ${shown9.length === 1 ? "night" : "nights"}`,
             from: `${days} nights ago`,
