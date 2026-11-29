@@ -162,11 +162,16 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Governance:** Library is the current section (`lanes.md`); its log, with its Vision, is `.claude/prompts/sections/library.md`. Home's Mac check stays owed (the owner can't test on hardware now).
 - **Files:** `web/src/tidy/Tidy.tsx`, `web/src/status/healthLine.ts`, `web/src/choose/Started.tsx`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs` (four cases added, three changed with the evidence), `CHANGELOG.md`, `.claude/prompts/{lanes,owner,reset-progress}.md`, `.claude/prompts/sections/library.md` (new).
 
-### PR 26: alerts, the command line and the media tools say Library (Library audit L4)
+### PR 26: Library says Library everywhere, and Needs a look has the top (Library audit L4, L7, L8), #996, merged
 
 - **Owner notice:** messages that sent you to *Settings › Tidy Up* (a page called Library since #990) say *Settings › Library*; `homelab media`, Connect apps, the update guard and Library's own errors say Library where they said Tidy Up.
 - **Kept:** Tdarr's libraries are still named *Tidy Up · Movies* and *Tidy Up · TV* (they exist on the owner's Tdarr; a new name would make new ones), with the messages that name them; the MusicBrainz user agent; the `.env` section header.
 - **Files:** `cmd/homelab/{wire,apps,media,media_install,media_arr_rest,media_tdarr}.go`, `internal/{wiring/owner,media/lock,media/run,media/media,duplicati/gaps}.go`, `app/tidy.go`, `tools/media/{inbox,media_common,scrubber,trash_restore}.py`, and the tests that quote them.
+
+### PR 27: Books has one main button with its review open (Library audit L10); Library audited
+
+- **Owner notice:** on Library's Books tab with the review open, *Apply to N books…* is the one purple button (*Look…*, which opened that review, is quiet); `owner.md` gains *Check Library On Your Mac*.
+- **Files:** `web/src/tidy/Tidy.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/library.md`.
 
 ## Open risks
 
@@ -180,4 +185,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-Library: Folders and when…, Needs a look, and a job running. Home's Mac check (`owner.md`) is owed whenever the owner is at the Mac.
+Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).

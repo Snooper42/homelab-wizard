@@ -21,6 +21,11 @@ Library keeps the household's own media tidy without anyone having to think abou
 | L7 | Folders and when… | Look | *More in Settings…* was a bar across the whole card, the only button on the page drawn so. | Done |
 | L8 | Overview | Look | With something to look at but nothing filed today, an empty *What I did today* took two thirds of the top beside *Needs a look*. *Needs a look* has the top to itself; the empty card waits below *Needs your OK*. | Done |
 | L9 | A job running | — | Its card leads the tab with its step, a bar, what it's on, and Stop; every other button waits. Nothing to change. | Looked at |
+| L10 | Books | Look | Two main buttons: *Next up · Look…* opened the review that was already open below, beside its *Apply to 2 books…*. With the review open, *Look…* is quiet. | Done |
+
+## Where it stands (Nov 29)
+
+**Audited:** Overview, Music, Movies, TV, Books, Audiobooks, Folders and when…, Needs a look, a job running. **Owed:** the owner's Mac check (`owner.md`, *Check Library On Your Mac*), not blocking, as Home's.
 
 ## Feature ideas
 
@@ -38,4 +43,5 @@ Library keeps the household's own media tidy without anyone having to think abou
 |---|---|
 | L1 to L5 (L4 on screen) | #995 |
 | L4: alerts, the command line, the media tools | #996 |
-| L7, L8 | Library's second pass |
+| L7, L8 | #996 |
+| L10 | Library's last audit PR |
