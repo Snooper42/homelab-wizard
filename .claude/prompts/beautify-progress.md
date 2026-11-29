@@ -4,11 +4,11 @@ The owner's five-pull-request sequence: AdGuard DNS, the Finances audit, Subscri
 
 | PR | What | Status | Pull request | Head |
 |---|---|---|---|---|
-| 1 | AdGuard DNS: the address devices use is recorded and watched, AdGuard's DNS settings backed up and their changes said | IN PROGRESS | | |
-| 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | NOT STARTED | | |
-| 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | NOT STARTED | | |
-| 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | NOT STARTED | | |
-| 5 | The look pass across every screen, light and dark | NOT STARTED | | |
+| 1 | AdGuard DNS: the address devices use is recorded and watched, AdGuard's DNS settings backed up and their changes said | MERGED | #1000 | 41a92f5 |
+| 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | CI RUNNING | | |
+| 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | IN PROGRESS (built in a worktree) | | |
+| 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | IN PROGRESS (built in a worktree) | | |
+| 5 | The look pass across every screen, light and dark | IN PROGRESS (the job card, in a worktree) | | |
 
 ## Notes
 

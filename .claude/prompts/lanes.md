@@ -1,12 +1,12 @@
 # Lanes: who does what, and how every loop works
 
-**Current section: Library** (since Nov 29; Home done, its Mac check still owed in `owner.md`). Read `CLAUDE.md` first (*Section focus*). This section overrides everything below it and every loop file's backlog.
+**Current section: Finances** (since Nov 29, the owner's beautify handoff; Home and Library done, their Mac checks still owed in `owner.md`). Read `CLAUDE.md` first (*Section focus*). This section overrides everything below it and every loop file's backlog.
 
 ## One lane: Section focus
 
 One session works on one section of the app at a time, with `.claude/prompts/sections/<section>.md` as its log: Vision, Findings, Feature ideas, Look suggestions, Approved, Rejected, Done. Every other loop file is history and says **Paused: yes**.
 
-**Scope freeze** (`CLAUDE.md`): the Swift iOS app, Ollama log explanations, new catalog apps, and Finances until it is the current section.
+**Scope freeze** (`CLAUDE.md`): the Swift iOS app, Ollama log explanations, and new catalog apps. Finances is the current section, so its freeze is lifted.
 
 **Owner decisions locked in on Nov 27, 2026** (never re-ask):
 - A phone or web page can never wipe the homelab, app data, or backups. Destructive wipes need the host and an explicit CLI confirmation.

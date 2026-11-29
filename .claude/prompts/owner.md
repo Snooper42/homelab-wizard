@@ -26,6 +26,14 @@ echo "== What this Mac itself asks"; scutil --dns | grep nameserver | sort -u
 
 **After the update** (the pull request with *AdGuard DNS* in its name), one command does all of this and says what moved: `./homelab adguard check`. Home then says across its top when the Mac's address moves away from the one the devices ask (`READY FOR MAC VERIFICATION`, ISSUE-0027).
 
+## Check Finances On Your Mac (2 Minutes, Nov 29)
+
+*Owed, not blocking, as Home's and Library's below.* After the Finances audit pull request:
+
+1. **The sidebar's accounts:** long names (*Chase Checking*, *BofA Savings*, *Chase Freedom*) and groups (*Credit cards*) show whole, on two lines when they need them; no *Chase …*.
+2. **Transactions:** the search across the top; the pickers (account, category, tag, month, in or out) side by side in one even row under it, at a narrow window as at a wide one.
+3. **Net worth:** *Track from then* and *Count everything*, in sentence case.
+
 ## Check Home On Your Mac (5 Minutes, Nov 29)
 
 *Owed, not blocking (the owner, Nov 29: "continue onward. i can't hardware test rn"): Library has started; do this whenever you're at the Mac.*

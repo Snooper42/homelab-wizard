@@ -240,8 +240,8 @@ function TrackFrom({ v, L, keep }: { v: finance.View; L: Lookup; keep?: (plan: f
         : <>Net worth starts at your first balance, {dayShort(first)}{first.slice(0, 4) !== v.today.slice(0, 4) ? `, ${first.slice(0, 4)}` : ''}, and the charts count every transaction.</>}</p>
       {keep && <div class="fx-goesbackform">
         <label>Track from <input type="date" name="trackFrom" value={day} max={v.today} onInput={(e) => setDay((e.target as HTMLInputElement).value)} /></label>
-        <button type="button" class="small" disabled={busy || day === (v.plan.trackFrom || '') || (!!day && day > v.today)} onClick={() => save(day)}>Track From Then</button>
-        {v.plan.trackFrom && <button type="button" class="small" disabled={busy} onClick={() => { setDay(''); save(''); }}>Count Everything</button>}
+        <button type="button" class="small" disabled={busy || day === (v.plan.trackFrom || '') || (!!day && day > v.today)} onClick={() => save(day)}>Track from then</button>
+        {v.plan.trackFrom && <button type="button" class="small" disabled={busy} onClick={() => { setDay(''); save(''); }}>Count everything</button>}
       </div>}
       {!!back.length && !!v.worthEstimated?.length && <details class="fx-goesbackhow">
         <summary>How each account went back</summary>

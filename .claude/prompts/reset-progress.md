@@ -173,13 +173,19 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** on Library's Books tab with the review open, *Apply to N books…* is the one purple button (*Look…*, which opened that review, is quiet); `owner.md` gains *Check Library On Your Mac*.
 - **Files:** `web/src/tidy/Tidy.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/library.md`.
 
-### PR 28: AdGuard DNS: the address the devices use is watched (beautify handoff, PR 1)
+### PR 28: AdGuard DNS: the address the devices use is watched (beautify handoff, PR 1), #1000, merged
 
 - **Owner notice:** when the Mac's home-network address moves away from the one the household's devices ask for DNS, Home says *Your Mac's network address changed from X to Y, so devices using AdGuard lost DNS* across its top, with the fix for good, and so does an alert; `./homelab adguard check` prints the Mac's addresses, AdGuard Home's port 53 and DNS settings, and a live lookup at each address.
 - **Found:** the watchdog asked AdGuard Home at 127.0.0.1 when it is published on every address (the default), so the check passed however the router renumbered the Mac; `followHome` then moved the `*.domain` rewrite and alerted *the apps' names moved*, which read as all well. The homelab never writes `AdGuardHome.yaml` itself beyond the first-run wizard and the rewrite (through AdGuard Home's API); nothing kept a copy for when an image update migrates it.
 - **Files:** `internal/dnsguard/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{adguard,jobs,home,domain,main}.go`, `cmd/homelab/{dnscheck_test,home_test}.go` (this machine's address is a fake in the tests; the watchdog's AdGuard test now expects the home address asked too), `web/src/status/Tiles.tsx`, `web/src/screens/status.ts`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `coverage-floors.txt` (`internal/dnsguard 90`, added), `docs/{Commands,Known Issues}.md` (ISSUE-0027), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
 
-## Open risks
+### PR 29: Finances' audit (beautify handoff, PR 2)
+
+- **Owner notice:** Finances' sidebar shows *Chase Checking*, *BofA Savings* and *Credit cards* whole (on two lines) where it cut them to *Chase …* and *Credit ca…*; Transactions' filters sit in two even rows at every window width.
+- **Governance:** Finances is the current section (`lanes.md`), its scope freeze lifted; its log, with its Vision and findings F1 to F8, is `.claude/prompts/sections/finances.md`.
+- **Files:** `web/dist/style.css`, `web/src/finances/{Transactions,Worth,Account,Collection}.tsx`, `web/src/finances/widgets/{Trend,Flow,Investments}.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/{lanes,owner,reset-progress,beautify-progress}.md`, `.claude/prompts/sections/finances.md` (new).
+
+
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
 - **Duplicati's own schedule:** a large job's `run-script-before-required` guard (PR 12) stops a run on an empty folder; it is proven against the real server on Linux, `READY FOR MAC VERIFICATION` with a real unplugged drive.

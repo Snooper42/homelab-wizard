@@ -6,7 +6,7 @@ import { Amount, Stat } from './ui/Amount';
 import { AreaChart } from './ui/charts';
 import { Widget } from './ui/Widget';
 import { worthOn } from './model';
-import { compact, dayShort, money } from './money';
+import { compact, dayShort, money, tick } from './money';
 
 /** One card's worth now: its price, as many times as it is kept. */
 export const cardWorth = (c: finance.Collected) => (c.price || 0) * Math.max(1, c.count || 1);
