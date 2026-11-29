@@ -12,7 +12,7 @@ The Home section is done (`.claude/prompts/sections/home.md`): #990, #991 and #9
 2. **Home on a good day:** the Apps and Backups cards' squares are one size, with *14 days ago … Today* and *14 nights ago … Last night* under them; *Your apps* heads the list, with *Show every app* at its right.
 3. **Jellyfin:** Media › Jellyfin's tile says *Up N days* (or hours), not *Running*. (`READY FOR MAC VERIFICATION`: it reads Jellyfin's start from the Mac itself.)
 4. **Backups and checks stopped:** don't cause it on purpose (stopping them stops the apps' looking-after too). When it next happens, Home says *Backups and checks are stopped* across its top with **Start them**, not in small words in This Mac's card; clicking it should clear the banner. A screenshot then is enough.
-5. **OrbStack not running** (only if convenient): quit OrbStack. Home should say *OrbStack isn't running* with **Start OrbStack**; click it, and within a minute and a half the apps come back. (`READY FOR MAC VERIFICATION`.)
+5. **OrbStack not running** (only at a quiet moment: every app is down until OrbStack is back): quit OrbStack. Home should say *OrbStack isn't running* with **Start OrbStack**; click it, and within a minute and a half the apps come back. (`READY FOR MAC VERIFICATION`.)
 6. **An app's page** (any app): its header reads *Restart | Stop*, a clock ▾, a phone, *Open*, ⚙; hover the clock and the phone for their names.
 7. **Backups:** every app's row in *Each app* shows its dots whole, and under *N of M copied* a line names any app waiting for a drive.
 
