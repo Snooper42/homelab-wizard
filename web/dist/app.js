@@ -1645,6 +1645,11 @@
         ),
         !!o4.nights?.length && /* @__PURE__ */ a3(Nights, { nights: o4.nights, name: (id2) => copies.find((c4) => c4.app === id2)?.name || apps2?.[id2]?.name || id2 }),
         !copies.length && /* @__PURE__ */ a3("p", { class: "bksub", children: "None yet" }),
+        !!paused.length && /* @__PURE__ */ a3("p", { class: "bksub bkwaiting", children: [
+          paused.length === 1 ? `${paused[0].name} waits` : `${paused.length} wait`,
+          " for ",
+          drivesOf(paused)
+        ] }),
         /* @__PURE__ */ a3("dl", { class: "bkfacts", children: [
           /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: "Next" }),
@@ -8065,7 +8070,7 @@
         /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true }),
         /* @__PURE__ */ a3("span", { class: "subsvcname", children: [
           /* @__PURE__ */ a3("strong", { children: service }),
-          /* @__PURE__ */ a3("span", { class: "pill " + (o4.kind === "Direct" ? "ok" : ""), children: kindWords(o4.kind) })
+          /* @__PURE__ */ a3(Hover, { cls: "pill " + (o4.kind === "Direct" ? "ok" : ""), label: kindWords(o4.kind), tip: kindWhy(o4.kind) })
         ] })
       ] }),
       /* @__PURE__ */ a3("div", { class: "subcost", children: [
@@ -8088,6 +8093,7 @@
   var serviceOf = (o4) => o4.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
   var isLibrary = (o4) => o4.kind === "Library";
   var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
+  var kindWhy = (kind) => kind === "Direct" ? "The same thing, run at home: it replaces the service outright." : kind === "Library" ? "Your own files instead of a streaming catalogue: what you own, or add to it." : "Does the same job its own way: a feature or two may differ.";
   function perService(list) {
     const out = /* @__PURE__ */ new Map();
     for (const o4 of list) {
@@ -9056,6 +9062,7 @@
     $("fixIt").title = fixable.map((a4) => `${a4.name}: ${a4.settingsChanged && a4.state === "running" && a4.health !== "unhealthy" && !a4.notAnswering ? "its settings changed" : a4.state === "missing" ? "missing" : a4.notAnswering ? "not answering" : "unwell"}`).join("\n");
   }
   mountShowAll($("statusAllBox"));
+  mountStatusNote($("statusNote"), { text: "Reading the apps…" });
   var lastStatus = null;
   var automation = "media-automation";
   var automationSummary = "Finds and downloads what you ask for in Seerr";
@@ -10411,19 +10418,22 @@
           /* @__PURE__ */ a3(
             MenuButton,
             {
-              label: "Stop for a while",
-              title: "Stop it now, and it starts again by itself later",
+              label: /* @__PURE__ */ a3($2, { children: [
+                /* @__PURE__ */ a3(Icon, { name: "clock" }),
+                /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" })
+              ] }),
+              title: "Stop for a while: it starts again by itself later",
               menuLabel: `Stop ${a4.name} for a while`,
               disabled: busy2,
-              cls: "btn change",
+              cls: "btn change iconish",
               items: stopChoices().map((c4) => ({ label: c4.label, onClick: () => on2.stopFor(c4.until) })),
               foot: "It starts again by itself then."
             }
           )
         ] }) : run2("start", "Start", "Start it")),
-        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone", disabled: busy2, onClick: on2.phone, children: [
+        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy2, onClick: on2.phone, children: [
           /* @__PURE__ */ a3(Icon, { name: "phone" }),
-          "Open on a phone"
+          /* @__PURE__ */ a3("span", { class: "sr", children: "Open on a phone" })
         ] }),
         a4.state === "running" && url && /* @__PURE__ */ a3("button", { class: "primary small", onClick: () => on2.open(url), children: "Open" }),
         /* @__PURE__ */ a3(GearButton, { name: a4.name, unsaved: p3.unkept || 0, open: on2.signIn })

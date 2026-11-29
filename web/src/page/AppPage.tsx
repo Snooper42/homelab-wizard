@@ -310,11 +310,12 @@ function Header({ p }: { p: AppPageProps }) {
         {container && (a.state === 'running'
           ? <>
             <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{stop}</span>
-            <MenuButton label="Stop for a while" title="Stop it now, and it starts again by itself later" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
-              cls="btn change" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
+            {/* Its words for a screen reader and on hover: six labelled buttons crowded the header (Home audit P1). */}
+            <MenuButton label={<><Icon name="clock" /><span class="sr">Stop for a while</span></>} title="Stop for a while: it starts again by itself later" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
+              cls="btn change iconish" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
           </>
           : run('start', 'Start', 'Start it'))}
-        {a.state === 'running' && a.address && <button class="btn openphone" disabled={busy} onClick={on.phone}><Icon name="phone" />Open on a phone</button>}
+        {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
         {a.state === 'running' && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
         <GearButton name={a.name} unsaved={p.unkept || 0} open={on.signIn} />
       </div>

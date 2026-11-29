@@ -130,7 +130,7 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** #989's and `claude/master-handoff-hygiene-7on3sb-home-words`' (above), plus `CLAUDE.md`, `.claude/prompts/{lanes,owner,reset-progress}.md`, `.claude/prompts/sections/home.md` (new), `internal/api/{native,status}.go`, `internal/api/nativesince_test.go` (new), `web/src/status/CategoryPage.tsx`, `app/preview/shoot.mjs`, the Status-to-Home words in `cmd/homelab/{apps,jobs,memory,pin}.go`, `internal/{notify/actions,wiring/{wiring,qbit,private},statusfolds/statusfolds,setup/setup}.go`, `tools/media/{media_common,tdarr_setup,video_engine}.py` and their tests.
 - **Open:** a native app's start comes from `lsof` and `ps` on the Mac: `READY FOR MAC VERIFICATION` (Jellyfin's tile after a restart says *Up a minute*).
 
-### PR 21: Preact 11 (Dependabot's #981, finished; TypeScript stays at 5.9)
+### PR 21: Preact 11 (Dependabot's #981, finished; TypeScript stays at 5.9), merged with PR 22 as #991
 
 - **Owner notice:** nothing should look different. The app's screens run on Preact 11, the version Dependabot's #981 asked for, with every smoke case passing on it.
 - **Fixed:** the three places Preact 11's stricter types refused. A text field that is a password when it's a secret is now two fields (`web/src/choose/Choose.tsx`, `web/src/settings/Form.tsx`), and a mouse event's type is `preact`'s own (`web/src/status/AppList.tsx`).
@@ -138,12 +138,18 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `package.json`, `package-lock.json`, the three above, `web/dist/app.js`.
 - **Open:** Preact 11 is a major version: the full light smoke suite passed on it here, and CI runs both themes.
 
-### PR 22: Home's Overview on a bad day, and Analytics' Recent (Home audit F2 to F5, A1, A3)
+### PR 22: Home's Overview on a bad day, and Analytics' Recent (Home audit F2 to F5, A1, A3), #991, merged
 
 - **Owner notice:** with backups and checks stopped, Home says so across its top with *Start them* (not small words in This Mac's card), and the Backups card says none runs tonight; with OrbStack or Docker Desktop not running, Home names it and *Start* opens it; the squares in the Apps and Backups cards are one size, with what they span under them; *Fix it* says *Fix 2 apps* and names them on hover; This Mac's button says *Pause updates*.
 - **From:** the owner's picture of Home (Nov 28), and the audit's Overview screen (`.claude/prompts/sections/home.md`, F2 to F5).
 - **Analytics:** *Recent* shows once an app has a line to draw, not a column of nothing before; an app using no memory has no sliver of a bar.
 - **Files:** `web/src/status/{Tiles,Analytics}.tsx`, `web/src/parts/Notes.tsx`, `web/src/screens/status.ts`, `web/src/setup/Health.tsx` (StartAgent's label), `web/dist/{app.js,style.css}`, `app/preview/shoot.mjs` (six cases added, one changed for the runtime's name), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
+
+### PR 23: Backups adds up, and Home's look pass (Home audit B1, B2, F6, F7, P1, S1), #992
+
+- **Owner notice:** on Backups, every app's last week of dots shows whole (two were cut off at the card's edge), and under *11 of 12 copied* it says *2 wait for the Hobbies drive*, so it and *Skipped 3* add up.
+- **The look pass (the owner, Nov 28: "yeah just do them. make the call"):** *Reading the apps…* before a first reading; *Your apps* heads the list with *Show every app*; an app's page's *Stop for a while* and *Open on a phone* as icons; Subscriptions' pills explained on hover. A2 (Analytics' cards before three readings) not done: they fill within half a minute.
+- **Files:** `web/dist/{style.css,index.html,app.js}`, `web/src/backups/Backups.tsx`, `web/src/screens/status.ts`, `web/src/page/AppPage.tsx`, `web/src/status/Subscriptions.tsx`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
 ## Open risks
 
@@ -157,4 +163,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-The Home audit, screen by screen: the Overview's F6 and F7 (a loading word, and the look suggestion), then Analytics (`.claude/prompts/sections/home.md`). The owner's Mac run (`owner.md`) still stands for the reliability items.
+The Home audit, screen by screen: the Overview's F6 and F7 (a loading word, and the look suggestion), then the category pages, All apps, an app's page and an app to add (Backups done in PR 23) (`.claude/prompts/sections/home.md`). The owner's Mac run (`owner.md`) still stands for the reliability items.

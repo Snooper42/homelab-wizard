@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { AppMark } from '../parts/AppMark';
+import { Hover } from '../parts/Hover';
 import { Card } from '../parts/Card';
 import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { brandOf, Mark } from '../finances/Mark';
@@ -42,7 +43,7 @@ function Tile({ o, p, faded }: { o: Offer; p: SubscriptionsProps; faded?: boolea
     <li class={'subtile' + (faded ? ' faded' : '')}>
       <div class="subsvc">
         <Mark brand={brandOf(undefined, o.replaces)} name={service} size="lg" auto />
-        <span class="subsvcname"><strong>{service}</strong><span class={'pill ' + (o.kind === 'Direct' ? 'ok' : '')}>{kindWords(o.kind)}</span></span>
+        <span class="subsvcname"><strong>{service}</strong><Hover cls={'pill ' + (o.kind === 'Direct' ? 'ok' : '')} label={kindWords(o.kind)} tip={kindWhy(o.kind)} /></span>
       </div>
       <div class="subcost"><span class="subbig">{money(o.monthly)}</span><span class="muted"> a month</span><span class="subyear">{dollars(o.annual)} a year</span></div>
       <button type="button" class="subby" onClick={() => p.open(o.apps[0])}>
@@ -59,6 +60,10 @@ const isLibrary = (o: Offer) => o.kind === 'Library';
 /** A replacement's kind as the page says it: "Library" (your own files played instead of the service's catalog) reads
  * as Library, the sidebar's section, since Tidy Up took that name (the owner, Nov 28). */
 const kindWords = (kind: string) => (kind === 'Library' ? 'Your own media' : kind);
+/** What a pill means, on hover (Home audit S1: nothing on the page said). */
+const kindWhy = (kind: string) => (kind === 'Direct' ? 'The same thing, run at home: it replaces the service outright.'
+  : kind === 'Library' ? 'Your own files instead of a streaming catalogue: what you own, or add to it.'
+  : 'Does the same job its own way: a feature or two may differ.');
 
 /** The offers, one per paid service, with every app that can stand in for it (any one of them does). Its price, kind
  * and condition are the row the computer counts (`counted`, so this page and Status' yearly figure agree), else the
