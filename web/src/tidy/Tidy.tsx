@@ -1140,7 +1140,10 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   }
   // The tools this library needs and hasn't got (Calibre's for books, ffmpeg for films and TV), as one row.
   const tools = l.found ? toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).includes(kind)) : [];
-  const rows = [...tools, ...todos, ...extra];
+  // With the review open below, its Apply is the one main button: Look… (which opens that review) is the quiet one here
+  // (Library audit L10: two main buttons, one opening what was already open).
+  const reviewOpen = kind === 'books' && !l.noCalibre && !!review;
+  const rows = [...tools, ...todos.map((t) => (reviewOpen && t.go && t.go.label === 'Look…' ? { ...t, go: { ...t.go, quiet: true } } : t)), ...extra];
   const changing = (review || []).filter((b) => !b.held && !skip.has(b.id));
   const apply = () => act.ask({
     title: `Apply the changes to ${count(changing.length, 'book')}?`, action: 'Apply',
