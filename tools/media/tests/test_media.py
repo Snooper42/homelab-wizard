@@ -2972,9 +2972,17 @@ class InboxUndoOfAReplacement(Base):
         super().setUp()
         self.trash.stop()  # the real Trash (in this test's home): Undo reads where things went
 
+    def thrown(self, p):
+        """Where Library's Trash puts p, and Undo can take it back from: on Windows, the Recycle Bin can't be (it
+        says so), so Library's own .tidy-trash, as on a drive without one, here at this test's folder."""
+        if mc.IS_WINDOWS:
+            mock.patch.object(mc, "_drive_root", return_value=self.tmp).start()
+            return mc._trash_beside(Path(p))
+        return mc.trash(p)
+
     def test_the_earlier_copy_comes_back(self):
         have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
-        at = mc.trash(have)
+        at = self.thrown(have)
         self.assertFalse(have.exists())
         back = inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)}]})
         self.assertEqual(back, [str(have)])
@@ -2983,10 +2991,10 @@ class InboxUndoOfAReplacement(Base):
 
     def test_nothing_is_put_over_what_is_there_now_or_outside_a_library(self):
         have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
-        at = mc.trash(have)
+        at = self.thrown(have)
         self.touch(have, size=5)  # something new in its place
         outside = self.touch(self.tmp / "elsewhere" / "x.mkv")
-        at2 = mc.trash(outside)
+        at2 = self.thrown(outside)
         self.assertEqual(inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)},
                                                              {"from": str(outside), "to": str(at2)}]}), [])
         self.assertEqual(have.read_bytes(), b"x" * 5)
