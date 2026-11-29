@@ -2,6 +2,22 @@
 
 The one file you need. The loops read it at the start of every session.
 
+## Check Home On Your Mac (5 Minutes, Nov 29)
+
+The Home section is done (`.claude/prompts/sections/home.md`): #990, #991 and #992. The next section, Library, starts once you've looked at these on the real Mac and written what you saw under each (a screenshot is best). Nothing here changes the household's data.
+
+**First:** the app updates itself to the newest release. Settings › This Mac › Version should be the newest on GitHub (Releases), dated Nov 29 or later; if it isn't, click **Update** there or quit and reopen the app.
+
+1. **The sidebar:** one box of Home, Library and Finances at the top, no badges, Setup the first page in Settings.
+2. **Home on a good day:** the Apps and Backups cards' squares are one size, with *N days ago … Today* and *N nights ago … Last night* under them (7 or 14, by how much history there is); *Your apps* heads the list, with *Show every app* at its right.
+3. **Jellyfin:** Media › Jellyfin's tile says *Up N days* (or hours), not *Running*. (`READY FOR MAC VERIFICATION`: it reads Jellyfin's start from the Mac itself.)
+4. **Backups and checks stopped:** don't cause it on purpose (stopping them stops the apps' looking-after too). When it next happens, Home says *Backups and checks are stopped* across its top with **Start them**, not in small words in This Mac's card; clicking it should clear the banner. A screenshot then is enough.
+5. **OrbStack not running** (only at a quiet moment: every app is down until OrbStack is back): quit OrbStack. Home should say *OrbStack isn't running* with **Start OrbStack**; click it, and within a minute and a half the apps come back. (`READY FOR MAC VERIFICATION`.)
+6. **An app's page** (any app): its header reads *Restart | Stop*, a clock ▾, a phone, *Open*, ⚙; hover the clock and the phone for their names.
+7. **Backups:** every app's row in *Each app* shows its dots whole, and under *N of M copied* a line names any app waiting for a drive.
+
+Anything that looks off: write it under **Doesn't work or bugs me** below, with a screenshot.
+
 ## Run This On Your Mac Tonight (10 Minutes)
 
 The reliability reset (Nov 27, 2026) fixed what's below against fakes. Nothing is `VERIFIED` until you run this on the real Mac and paste the output back. **It changes nothing of the household's:** the live check makes its own throwaway containers, volumes and folder (`homelab-verify-…`, `recovery-staging/verify-live-…`), removes them, and only reads your apps.
