@@ -881,7 +881,7 @@ class UndoTrash(Base):
         self.assertEqual(res["restored"], 0)
         self.assertFalse(agent.exists() or rc.exists(), "nothing planted")
         self.assertTrue(planted.exists() and nested.exists(), "nothing moved")
-        self.assertIn("com.evil.plist: not where Tidy Up puts what it throws away", res["stayed"])
+        self.assertIn("com.evil.plist: not where Library puts what it throws away", res["stayed"])
 
     def test_a_crafted_log_puts_back_only_into_a_folder_tidy_up_looks_after(self):
         # A line can name a real thing in the Trash (the household's own, or one a crafted homelab
@@ -906,7 +906,7 @@ class UndoTrash(Base):
         self.assertFalse(rc.exists() or (self.home / ".profile").exists() or (self.home / "via-link.sh").exists(),
                          "nothing put back outside the libraries")
         self.assertTrue(outside.exists() and dotdot.exists() and linked.exists(), "each stays in the Trash")
-        self.assertIn("evil.desktop: not in a folder Tidy Up looks after", res["stayed"])
+        self.assertIn("evil.desktop: not in a folder Library looks after", res["stayed"])
 
     def test_the_inbox_and_the_reports_folder_are_put_back_too(self):
         # A download thrown away from the inbox, and the duplicates a music cleanup set aside in
