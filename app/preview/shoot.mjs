@@ -1571,6 +1571,37 @@ const smokes = [
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'scan', ['--apply']])) throw new Error(JSON.stringify(runs));
   } },
+  // The owner, Nov 29: Tidy up now's log box was clunky and took over every library's tab. One line on the Inbox tab:
+  // running, then what it did with a dot, Review N waiting, Show/Hide details (the label follows), each download's
+  // fate, the raw log behind Technical log, and × to close it.
+  { name: 'Tidy Up: Tidy up now is one line, with its details on demand', screen: 'tidy', mock: { tidyEvents: { 'inbox scan': [
+    { type: 'progress', done: 1, total: 3, label: 'Downloads', note: 'Heat.1995.mkv' },
+    { type: 'ok', text: 'Filed 1 from the inbox; 1 waiting' },
+    { type: 'result', action: 'inbox', ok: true, filed: { movies: ['/Volumes/Hobbies/movies/Heat (1995)/Heat (1995).mkv'] },
+      waiting: [{ path: '/Users/you/Downloads/Song.mp3', why: 'still downloading' }], failed: [] },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.click('#tidy .tidytools button:text-is("Tidy up now")');
+    const bar = '#tidyJob.tidybar';
+    await page.waitForSelector(`${bar}.warn .tidybarline:has-text("Checked Downloads"):has-text("1 download filed, 1 waiting")`, { timeout: 8000 });
+    if (await page.isVisible(`${bar} .tidybardetails`)) throw new Error('the details show before they are asked for');
+    await page.waitForSelector(`${bar} button:text-is("Review 1 waiting")`, { timeout: 2000 });
+    await page.click(`${bar} button:text-is("Show details")`);
+    await page.waitForSelector(`${bar} button:text-is("Hide details")`, { timeout: 2000 });
+    await page.waitForSelector(`${bar} .tidybardetails li:has-text("Heat (1995).mkv"):has-text("Filed in Movies")`, { timeout: 2000 });
+    await page.waitForSelector(`${bar} .tidybardetails li:has-text("Song.mp3"):has-text("Still downloading")`, { timeout: 2000 });
+    if (await page.isVisible(`${bar} .jobdetails pre`)) throw new Error('the raw log shows without Technical log');
+    await page.click(`${bar} .jobdetails > summary:text-is("Technical log")`);
+    await page.waitForSelector(`${bar} .jobdetails button:text-is("Copy log")`, { timeout: 2000 });
+    await page.click(`${bar} button:text-is("Hide details")`);
+    if (await page.isVisible(`${bar} .tidybardetails`)) throw new Error('Hide details left them open');
+    // A library's own tab doesn't carry it.
+    await tidyTab(page, 'Movies');
+    if (await page.isVisible('#tidyJob')) throw new Error("Tidy up now's line is on Movies");
+    await tidyTab(page, 'Inbox');
+    await page.click(`${bar} .tidybarclose`);
+    await page.waitForSelector('#tidyJob', { state: 'detached', timeout: 2000 });
+  } },
   { name: 'Tidy Up: a watched folder on a drive that is unplugged says so', screen: 'tidy', mock: { tidy: { ...tidy, inbox: { ...tidy.inbox, gone: ['/Volumes/Hobbies/downloads'] } } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     await page.click('#tidy .tidyfoldersbtn');
