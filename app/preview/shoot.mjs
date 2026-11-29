@@ -998,7 +998,7 @@ const smokes = [
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     const rows = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
-    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Tdarr is shrinking 4 films', 'Collect'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its folder isn\'t there', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its folder isn\'t there', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
     if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
@@ -1068,7 +1068,7 @@ const smokes = [
     const row = '#tidy .tidyneeds li:has-text("could get lyrics")';
     await page.waitForSelector(row, { timeout: 5000 });
     const text = await page.textContent(row);
-    if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs not on LRCLIB yet')) throw new Error('the row says ' + text);
+    if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs without online lyrics yet')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Add lyrics")`);
     await page.waitForSelector('#tidyJob h2:text-is("Adding lyrics: done")', { timeout: 5000 });
     const lines = await page.$$eval('#tidyJob .tidylines li', (ls) => ls.map((l) => [l.querySelector('.dot')?.className.trim(), l.textContent.trim()]));
@@ -1171,7 +1171,7 @@ const smokes = [
     if (JSON.stringify(options) !== JSON.stringify(['Music', 'Movies'])) throw new Error('options: ' + JSON.stringify(options));
     if ((await page.getAttribute(`${pick} [role="radio"]:text-is("Music")`, 'aria-checked')) !== 'true') throw new Error('Music not picked first');
     await page.click(`${pick} [role="radio"]:text-is("Movies")`);
-    await page.waitForSelector('#tidy .tidygenres:has-text("One genre each, from Jellyfin")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidygenres:has-text("By genre")', { timeout: 3000 });
     const t = await page.textContent('#tidy .tidygenres');
     for (const w of ['352', 'films', 'Drama', '25%', '2 more']) if (!t.includes(w)) throw new Error(`no “${w}”: ${t}`);
   } },
@@ -1193,7 +1193,7 @@ const smokes = [
     : { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, plain: 2210, none: 2402, to_clean: 0 }) } })) } }, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 900 });
     const wraps = [];
-    for (const [tab, rows] of [['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['Tdarr is shrinking', 'what Radarr downloads']], ['TV', ['what Sonarr downloads']]]) {
+    for (const [tab, rows] of [['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['smaller', 'Auto-file new movie downloads']], ['TV', ['Auto-file new TV downloads']]]) {
       await tidyTab(page, tab);
       for (const r of rows) {
         const li = page.locator(`#tidy .tidyneeds li:has(strong:text-is("${r}")), #tidy .tidyneeds li:has(strong:has-text("${r}"))`).first();
@@ -1362,7 +1362,7 @@ const smokes = [
     await page.waitForSelector('#tidy .tidydone li:has-text("Nothing went missing")', { timeout: 3000 });
     if (await page.$('#tidy .tidydone li:has-text("Nothing went missing") .warn')) throw new Error('Nothing went missing reads as a warning');
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyneeds li:has-text("Tdarr is shrinking 1 film")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidyneeds li:has-text("Making 1 film smaller")', { timeout: 3000 });
     if (!(await page.textContent('#tidy .tidyspace')).includes('Tdarr: HEVC, English only')) throw new Error('the language is not named: ' + (await page.textContent('#tidy .tidyspace')));
     if (!(await page.textContent('#tidy .tidyneeds')).includes('H.264')) throw new Error('the reason is not given');
     if (await page.$('#tidy li:has-text("H264")')) throw new Error('H264 is written without its dot');
@@ -1434,7 +1434,7 @@ const smokes = [
   // the keyboard's place stays in the panel the whole time, and its log isn't called Docker's.
   { name: 'Tidy Up: a job that didn’t finish says so, with Try again, and the keyboard stays with it', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.focus('#tidy .tidyneeds button:text-is("Collect")');
+    await page.focus('#tidy .tidyneeds button:text-is("Apply smaller files")');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#tidyJob h2:text-is("Collecting Tdarr\'s work: didn\'t finish")', { timeout: 5000 });
     await page.waitForSelector('#tidyJob .bad:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
@@ -1510,7 +1510,7 @@ const smokes = [
     const widths = await page.$eval('#tidy .tidygenres', (g) => [g.getBoundingClientRect().width, g.parentElement.getBoundingClientRect().width]);
     if (widths[0] < widths[1] - 2) throw new Error(`Genres leaves part of its row empty: ${widths}`);
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyneeds strong:text-is("Tdarr is shrinking 4 films")', { timeout: 5000 });
+    await page.waitForSelector('#tidy .tidyneeds strong:text-is("Making 4 films smaller")', { timeout: 5000 });
     // The Space card's notes sit at the card's own gap.
     const gaps = await page.$$eval('#tidy .tidyspace > p.fx-sub', (ps) => ps.map((p) => parseFloat(getComputedStyle(p).marginTop) + parseFloat(getComputedStyle(p).marginBottom)));
     if (gaps.some((g) => g > 0)) throw new Error(`margins on the Space card's notes: ${gaps}`);
@@ -1542,7 +1542,7 @@ const smokes = [
   // Tdarr paused on battery: the shrinking row says it isn't answering, in amber, and Recent has no "collect stopped" lines.
   { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    const row = '#tidy .tidyneeds li:has(strong:text-is("Tdarr is shrinking 4 films"))';
+    const row = '#tidy .tidyneeds li:has(strong:text-is("Making 4 films smaller"))';
     await page.waitForSelector(`${row}:has-text("Tdarr isn't answering, so nothing is shrinking")`, { timeout: 5000 });
   } },
   // Nov 8, the owner: "drop a bunch of files … and this app will be able to pick that up … once a day maybe, or maybe even
@@ -1851,7 +1851,7 @@ const smokes = [
   // VoiceOver: a running job is read when its step changes and when it ends, not on every file; a line's dot has words.
   { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick, and what each line’s dot means', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.click('#tidy .tidyneeds button:text-is("Collect")');
+    await page.click('#tidy .tidyneeds button:text-is("Apply smaller files")');
     await page.waitForSelector('#tidyJob h2:has-text("didn\'t finish")', { timeout: 5000 });
     const live = await page.$$eval('#tidyJob [role=status], #tidyJob [aria-live], #tidyJob[role]', (e) => e.map((x) => `${x.className}: ${x.textContent}`));
     if (live.length !== 1 || !/^sr: Collecting Tdarr's work: didn't finish/.test(live[0])) throw new Error(`what is read out: ${JSON.stringify(live)}`);
@@ -2006,7 +2006,7 @@ const smokes = [
     const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
     const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% already lean', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts folder isn't there"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts folder isn't there"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
     if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');

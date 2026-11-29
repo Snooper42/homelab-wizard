@@ -478,7 +478,7 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
     // Only songs not yet asked about: those LRCLIB had nothing for wait a month before they're asked again. Songs whose
     // lyrics carry a translation after a caret on each line (two languages on one line) are set apart by the same job.
     const none = n(lyr?.none), apart = n(lyr?.to_clean);
-    const notOn = n(lyr?.not_found) ? ` · ${count(n(lyr!.not_found), 'song')} not on LRCLIB yet` : '';
+    const notOn = n(lyr?.not_found) ? ` · ${count(n(lyr!.not_found), 'song')} without online lyrics yet` : '';
     // Setting lyrics right is done on this computer (--tidy): it never waits for LRCLIB, which thousands of songs would.
     if (lyr && apart > 0) out.push({ kind: 'lyrics', title: `${count(apart, 'song')} show two languages on one line`, sub: '', go: { label: 'Tidy lyrics', run: () => act.run('music', 'lyrics', ['--tidy']) } });
     if (lyr && none > 0) out.push({ kind: 'lyrics', title: `${count(none, 'song')} could get lyrics`, sub: notOn.replace(/^ · /, ''), go: { label: 'Add lyrics', run: () => act.run('music', 'lyrics') } });
@@ -516,10 +516,10 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
     // The last look at Tdarr's work couldn't reach it (paused on battery, or stopped): said, rather than a row that seems stuck.
     const looked = last(l, 'collect');
     const away = !!looked && !looked.ok && /answering|reach/i.test(looked.why || '');
-    if (withTdarr) out.push({ kind: k, title: `Tdarr is shrinking ${things(k, withTdarr)}`, warn: away,
+    if (withTdarr) out.push({ kind: k, title: `Making ${things(k, withTdarr)} smaller`, warn: away,
       sub: away ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)"
         : '',
-      go: { label: 'Collect', run: () => act.run(k, 'collect'), quiet: true } });
+      go: { label: 'Apply smaller files', run: () => act.run(k, 'collect'), quiet: true } });
   } else if (k === 'books') {
     const rv = last(l, 'review');
     // Before the review's list is read (it is, on the Books tab), its count says how many.
@@ -536,7 +536,8 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
       else out.push({ kind: k, title: 'Not a Calibre library yet', sub: 'No books in folders of their own were found here: put each book in a folder of its own, or point Books at your Calibre library in Settings', warn: true });
       return out;
     }
-    if (!rv) out.push({ kind: k, title: 'Look over your books', sub: '', go: { label: 'Review', run: () => act.review() } });
+    // A review that came back with nothing to change is the answer: no "Look over your books" beside "Every book already looks tidy".
+    if (!rv && !(review && !changing.length)) out.push({ kind: k, title: 'Look over your books', sub: '', go: { label: 'Review', run: () => act.review() } });
     else if (many && !reviewApplied(l)) out.push({ kind: k, title: `${things(k, many)} could look tidier`, sub: changing.length ? changing.slice(0, 2).join(', ') + (changing.length > 2 ? `, and ${changing.length - 2} more` : '') : '', go: { label: 'Look…', run: () => act.review() } });
   } else if (k === 'audiobooks') {
     if (!scan) out.push({ kind: k, title: 'Look at your audiobooks first', sub: '', go: { label: 'Scan', run: () => act.run('audiobooks', 'scan') } });
@@ -624,7 +625,7 @@ function GenresWidget({ d, job, act, only, span = 1 }: { d: app.TidyUp; job: Tid
   }
   return (
     <Widget title="Genres" span={span} kind="fx-spend tidygenres" actions={picker || undefined}>
-      <Stat value={<span class="fx-amount">{g.total.toLocaleString()}<small> {genreUnit[k]}</small></span>} caption={k === 'music' ? 'In your 14 genres' : g.source ? `One genre each, from ${g.source === 'Calibre' ? "Calibre's tags" : g.source}` : 'One genre each'} />
+      <Stat value={<span class="fx-amount">{g.total.toLocaleString()}<small> {genreUnit[k]}</small></span>} caption={k === 'music' ? 'In your 14 genres' : 'By genre'} />
       <div class="fx-donutrow">
         <Donut slices={slices} label={`${names[k]} by genre`} center={<><strong>{g.total.toLocaleString()}</strong>{genreUnit[k]}</>} />
         <Legend items={slices.map((s) => ({ label: s.label, color: s.color, value: `${Math.round((s.value / g.total) * 100)}%` }))} />
@@ -1011,7 +1012,7 @@ function meterOf(l: app.TidyLibrary): { share: number; words: string } | undefin
   }
   if (l.kind === 'movies' || l.kind === 'tv') {
     const c = l.counts || {}, lean = n(c.lean), all = lean + n(c.bloated) + n(c.queued) + n(l.waiting);
-    return all ? { share: lean / all, words: 'already lean' } : undefined;
+    return all ? { share: lean / all, words: 'space-optimized' } : undefined;
   }
   return undefined;
 }
@@ -1120,7 +1121,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
     const lr = last(l, 'lyrics'), ly = lr?.result;
     if (lr && ly) {
       // Said short, to fit one line (L5): "songs" once, then the counts.
-      const parts = [['synced', 'time-synced'], ['plain', 'plain'], ['none', 'without lyrics'], ['not_found', 'not on LRCLIB yet']]
+      const parts = [['synced', 'time-synced'], ['plain', 'plain'], ['none', 'without lyrics'], ['not_found', "don't have online lyrics yet"]]
         .filter(([key]) => n(ly[key]) > 0).map(([key, words], i) => `${i ? n(ly[key]).toLocaleString() : count(n(ly[key]), 'song')} ${words}`);
       const found = n(ly.to_clean) ? `${count(n(ly.to_clean), 'song')} with two languages on one line` : 'none with two languages on one line';
       extra.push({ kind: 'lyrics', title: 'Lyrics', sub: `${parts.join(' · ') || 'No songs read yet'} · ${found} · checked ${ago(lr.at)}`,
@@ -1136,7 +1137,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   }
   // Until the download apps are handed over (that leaves a line in what was done), it's offered here.
   if ((kind === 'movies' || kind === 'tv') && l.found && !d.activity.some((a) => a.kind === 'arr')) {
-    extra.push({ kind: 'inbox', title: kind === 'tv' ? 'File what Sonarr downloads in Library' : 'File what Radarr downloads in Library', sub: "They find and download; it's renamed and filed here", go: { label: 'Hand over…', quiet: true, run: () => act.ask({ title: 'File the downloads in Library?', action: 'Hand over', lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run('arr', 'apply') }) } });
+    extra.push({ kind: 'inbox', title: kind === 'tv' ? 'Auto-file new TV downloads' : 'Auto-file new movie downloads', sub: "They find and download; it's renamed and filed here", go: { label: 'Turn on…', quiet: true, run: () => act.ask({ title: 'File the downloads in Library?', action: 'Turn on', lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run('arr', 'apply') }) } });
   }
   // The tools this library needs and hasn't got (Calibre's for books, ffmpeg for films and TV), as one row.
   const tools = l.found ? toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).includes(kind)) : [];
@@ -1150,13 +1151,16 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
     lead: `Calibre-Web is paused while Calibre's database is written, and started again after. ${skip.size ? count(skip.size, 'book') + ' you left alone stay as they are. ' : ''}Undo puts back what this changes.`,
     go: () => act.run('books', 'apply', skip.size ? ['--skip', [...skip].join(',')] : [], true),
   });
+  const recent = d.activity.some((a) => a.kind === kind || (kind === 'music' && a.kind === 'lyrics'));
+  // Tidy, with nothing done lately: one card that says so, not "Can be tidier" and "Recently done" both empty.
+  const allClear = l.found && !rows.length && !recent && kind !== 'books';
   return (
     <FolderGone.Provider value={!l.found}>
       <Gone l={l} d={d} act={act} />
       <div class="fx-board">
         {l.found && <LibHero l={l} />}
         {/* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */}
-        {(l.found || !!rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
+        {(l.found || !!rows.length) && !(allClear && !rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
         </Widget>}
         {kind === 'books' && !l.noCalibre && !review && reviewError && (
@@ -1184,7 +1188,8 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
             (On the drive, Won back), so Genres takes the row rather than sit beside a card of one figure. */}
         {kind in genreAsk && !l.noCalibre && <GenresWidget d={d} job={job} act={act} only={kind} span={kind === 'movies' || kind === 'tv' ? 1 : 'all'} />}
         {(kind === 'movies' || kind === 'tv') && <SpaceWidget l={l} d={d} />}
-        {(l.found || d.activity.some((a) => a.kind === kind || (kind === 'music' && a.kind === 'lyrics'))) && <DoneWidget d={d} job={job} act={act} kind={kind} />}
+        {!allClear && (l.found || recent) && <DoneWidget d={d} job={job} act={act} kind={kind} />}
+        {allClear && <Widget title="All clear" span="all" kind="fx-renewing tidyclear"><Empty>{`Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy, and nothing was done lately. Anything new shows up here.`}</Empty></Widget>}
       </div>
     </FolderGone.Provider>
   );
@@ -1243,7 +1248,7 @@ export function TidyScreen(p: TidyProps) {
         const c = carryOn(d.stale, d, act, p.pick);
         return <Card kind="notice" id="tidyStale"><strong>{jobTitle(d.stale.kind, d.stale.action, staleFlags(d.stale))}: stopped part-way</strong><span class="muted">{!never(d.stale.start) && <>Started {startedText(d.stale.start)}. </>}{'say' in c ? c.say : <>It can pick up where it left off. <button class="small" onClick={c.run}>{c.label}</button></>}</span></Card>;
       })()}
-      {job && <JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)}
+      {job && (job.kind !== 'inbox' || tab === 'overview') && <JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)}
         // A job that asked first (a swap, an apply) is tried again from its own button, which asks again.
         again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} />}
       {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}
