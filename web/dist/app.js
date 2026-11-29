@@ -3456,7 +3456,7 @@
       /* @__PURE__ */ a3("button", { type: "button", id: "installClose", class: "small", onClick: close3, children: "Close" })
     ] });
   }
-  var fixes = { "inbox-arrive": "Let Tidy Up file downloads as they arrive", "seerr-signin": "Sign Seerr in", "qbit-password": "Give qBittorrent the password in Settings" };
+  var fixes = { "inbox-arrive": "File downloads in Library as they arrive", "seerr-signin": "Sign Seerr in", "qbit-password": "Give qBittorrent the password in Settings" };
   function SeerrSignIn({ send }) {
     const [user, setUser] = d2("");
     const [password, setPassword] = d2("");
@@ -8790,8 +8790,10 @@
     const on2 = document.querySelector(".screen.active")?.id;
     const said2 = trouble();
     el3.hidden = !apps || on2 === "status" || on2 === "app" || on2 === "backups";
+    const mild = !!said2 && !!apps?.length && apps.every((a4) => /^Stopped/.test(a4.words));
     el3.classList.toggle("trouble", !!said2);
-    text2.className = said2 ? "bad" : "ok";
+    el3.classList.toggle("mild", mild);
+    text2.className = said2 ? mild ? "warn" : "bad" : "ok";
     text2.textContent = said2 || "✓ All well";
     btn.hidden = !said2;
     btn.onclick = () => open2?.();
@@ -21441,8 +21443,23 @@ ${pays}
   }
   var worrying = (text2) => !/\bnothing went missing\b/i.test(text2) && /missing|stopped|kept/i.test(text2);
   var FolderGone = U(false);
-  function Gone({ l: l3 }) {
+  function awayBecause(d3, l3) {
+    const drive = d3.checks.find((c4) => c4.id === "drive" && !c4.ok);
+    const root = (drive?.note?.replace(/ isn't there$/, "") || "").replace(/[\\/]$/, "");
+    return root && (l3.folder === root || l3.folder.startsWith(root + "/") || l3.folder.startsWith(root + "\\")) ? "drive" : "folder";
+  }
+  function Gone({ l: l3, d: d3, act }) {
     if (l3.found) return null;
+    if (awayBecause(d3, l3) === "drive") return /* @__PURE__ */ a3(Card, { kind: "notice", role: "status", children: [
+      /* @__PURE__ */ a3("strong", { children: [
+        names3[l3.kind],
+        ": its drive isn't plugged in"
+      ] }),
+      /* @__PURE__ */ a3("span", { class: "muted", children: [
+        l3.folder,
+        " is on it. Plug it in: nothing here runs until it is back."
+      ] })
+    ] });
     return /* @__PURE__ */ a3(Card, { kind: "notice", role: "status", children: [
       /* @__PURE__ */ a3("strong", { children: [
         names3[l3.kind],
@@ -21450,8 +21467,9 @@ ${pays}
       ] }),
       /* @__PURE__ */ a3("span", { class: "muted", children: [
         l3.folder,
-        " could not be found. Plug in the drive it is on: nothing here runs until it is back."
-      ] })
+        " could not be found, though its drive is plugged in: moved or renamed? Nothing here runs until it is found."
+      ] }),
+      /* @__PURE__ */ a3("span", { children: /* @__PURE__ */ a3("button", { type: "button", class: "btn small", onClick: () => act.places(true), children: "Choose another…" }) })
     ] });
   }
   var Elsewhere = U("");
@@ -22026,11 +22044,19 @@ ${pays}
     const plug = drive ? [{
       kind: "machine",
       warn: true,
+      away: true,
       title: `Plug in ${drive.name.replace(/^The /, "the ")}`,
       sub: `${onIt.length ? `${listed3(onIt)} ${onIt.length === 1 ? "is" : "are"} on it (${root})` : `${root} isn't there`}. Each shows up here once it's back; or choose the folder your media is in.`,
       go: { label: "Choose another…", run: () => act.places(true), quiet: true }
     }] : [];
-    const gone = away2.filter((l3) => !onIt.includes(l3)).map((l3) => ({ kind: l3.kind, title: `${names3[l3.kind]}: its drive isn't plugged in`, sub: `${l3.folder} could not be found. It shows up here again once it's back.`, warn: true }));
+    const gone = away2.filter((l3) => !onIt.includes(l3)).map((l3) => ({
+      kind: l3.kind,
+      title: `${names3[l3.kind]}: its folder isn't there`,
+      sub: `${l3.folder} could not be found, though its drive is plugged in: moved or renamed?`,
+      warn: true,
+      away: true,
+      go: { label: "Choose another…", run: () => act.places(true), quiet: true }
+    }));
     const here3 = new Set(d3.libraries.filter((l3) => l3.found).map((l3) => l3.kind));
     const tools = toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).some((k3) => here3.has(k3)));
     const machine = d3.checks.filter((c4) => !c4.ok && c4.needs && c4.id !== "drive" && !TOOLS.has(c4.id)).map((c4) => ({ kind: "machine", title: c4.name, sub: `${c4.note}. ${c4.fix}`, warn: true }));
@@ -22040,14 +22066,16 @@ ${pays}
     const first2 = d3.libraries.every((l3) => !l3.found) && !d3.checks.some((c4) => c4.id === "drive" && !c4.ok);
     if (first2 || placing2) return /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(PlacesWidget, { d: d3, job: job2, act, first: first2 && !placing2 }) });
     const todos = needsFor(d3, act, review2, pick);
-    const waiting2 = todos.filter((t3) => t3.go).length;
+    const waiting2 = todos.filter((t3) => t3.go && !t3.away).length;
     const gain = todos.reduce((t3, x2) => t3 + (x2.gain || 0), 0);
+    const quiet2 = !(d3.today || []).length && !(d3.needs || []).length;
+    const now2 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: [
+      /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: !(d3.needs || []).length }),
+      /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act })
+    ] });
     return /* @__PURE__ */ a3($2, { children: [
       folders && /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(InboxWidget, { d: d3, job: job2, act }) }),
-      /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: [
-        /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: !(d3.needs || []).length }),
-        /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act })
-      ] }),
+      !quiet2 && now2,
       /* @__PURE__ */ a3("div", { class: "fx-board tidytop", children: [
         /* @__PURE__ */ a3(Widget, { title: "Needs your OK", kind: "fx-paycheck tidyneeds", actions: waiting2 ? /* @__PURE__ */ a3("span", { class: "muted", children: [
           count(waiting2, "thing"),
@@ -22058,6 +22086,7 @@ ${pays}
         ] }) }),
         /* @__PURE__ */ a3(DriveWidget, { d: d3 })
       ] }),
+      quiet2 && now2,
       /* @__PURE__ */ a3(Shelf2, { d: d3, act, review: review2, pick }),
       /* @__PURE__ */ a3("div", { class: "fx-board tidybottom", children: [
         /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act }),
@@ -22078,7 +22107,7 @@ ${pays}
     };
     const other = j2(Elsewhere);
     const waits2 = busy(job2) || !!other;
-    const state3 = (f4) => gone.has(f4) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: Tidy Up's background work is off in Settings" : when3 === "manual" ? "Tidied when you press Tidy up now" : when3 === "daily" ? "Tidied once a day, after 3 AM" : "Watched: tidied as things arrive";
+    const state3 = (f4) => gone.has(f4) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when3 === "manual" ? "Tidied when you press Tidy up now" : when3 === "daily" ? "Tidied once a day, after 3 AM" : "Watched: tidied as things arrive";
     return /* @__PURE__ */ a3(Widget, { title: "Drop anything here", span: "all", kind: "tidyinbox", children: [
       /* @__PURE__ */ a3("fieldset", { class: "tidyinboxset", disabled: waits2, children: [
         /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: [
@@ -22093,11 +22122,11 @@ ${pays}
             },
             f4
           )),
-          /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "inbox" }), title: "Add a folder…", sub: "Another folder, or a folder on a drive, for Tidy Up to watch", end: /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add…" }) })
+          /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "inbox" }), title: "Add a folder…", sub: "Another folder, or a folder on a drive, to watch", end: /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add…" }) })
         ] }),
         /* @__PURE__ */ a3("div", { class: "tidyinboxwhen", children: [
           /* @__PURE__ */ a3("span", { class: "muted", children: "Tidy up" }),
-          /* @__PURE__ */ a3(Segmented, { label: "When Tidy Up files what's in these folders", value: when3, pick: (v3) => act.inbox(folders, v3), options: WHENS })
+          /* @__PURE__ */ a3(Segmented, { label: "When what's in these folders is filed", value: when3, pick: (v3) => act.inbox(folders, v3), options: WHENS })
         ] })
       ] }),
       /* @__PURE__ */ a3("div", { class: "tidyinboxgo", children: /* @__PURE__ */ a3("button", { class: "small", onClick: () => act.settings(), children: "More in Settings…" }) }),
@@ -22145,7 +22174,7 @@ ${pays}
       return x2.total ? `${free}Nothing here yet` : "A folder you chose";
     };
     return /* @__PURE__ */ a3(Widget, { title: "Where should your libraries live?", span: "all", kind: "tidyplaces", children: [
-      /* @__PURE__ */ a3("p", { class: "muted tidyinboxlead", children: first2 ? "Pick the drive for your music, films, shows, books, and audiobooks. Tidy Up looks for libraries already on it, and files everything new there. You can change this later." : "Pick the drive or folder for your music, films, shows, books, and audiobooks. Nothing is moved or copied: Tidy Up and your apps look there from now on." }),
+      /* @__PURE__ */ a3("p", { class: "muted tidyinboxlead", children: first2 ? "Pick the drive for your music, films, shows, books, and audiobooks. The homelab looks for libraries already on it, and files everything new there. You can change this later." : "Pick the drive or folder for your music, films, shows, books, and audiobooks. Nothing is moved or copied: the homelab and your apps look there from now on." }),
       !drives ? /* @__PURE__ */ a3(Empty, { children: "Looking at your drives…" }) : /* @__PURE__ */ a3("div", { class: "tidydrives", role: "radiogroup", "aria-label": "Where your libraries live", children: [
         drives.map((x2) => /* @__PURE__ */ a3("button", { role: "radio", "aria-checked": x2.root === picked, class: "tidydrive" + (x2.root === picked ? " picked" : ""), disabled: x2.backups, onClick: () => setPicked(x2.root), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: x2.internal ? "machine" : "drive" }),
@@ -22208,7 +22237,7 @@ ${pays}
     };
     const film = (x2) => act.ask({
       title: `Which film is ${x2.name}?`,
-      lead: "Its title, and its year if you know it, or Look it up and pick it: Tidy Up renames it to that and files it in Movies.",
+      lead: "Its title, and its year if you know it, or Look it up and pick it: it's renamed to that and filed in Movies.",
       action: "File it",
       fields: [{ key: "title", label: "Film" }, { key: "year", label: "Year", number: true, optional: true }],
       find: {
@@ -22227,7 +22256,7 @@ ${pays}
     const album = (x2) => act.ask({
       title: `Which album is ${x2.name}?`,
       action: "File them",
-      lead: "Its name, and the artist if you know it. Tidy Up looks it up on MusicBrainz; pick the one these songs are, and it writes the album's names onto them and files them in Music.",
+      lead: "Its name, and the artist if you know it. It's looked up on MusicBrainz: pick the one these songs are, and they get the album's names and are filed in Music.",
       fields: [{ key: "artist", label: "Artist", optional: true }, { key: "album", label: "Album" }],
       find: {
         label: "Look it up",
@@ -22243,7 +22272,7 @@ ${pays}
     });
     const episode = (x2) => act.ask({
       title: `Which show is ${x2.name}?`,
-      lead: "The show and the season, and the episode if it's one: Tidy Up renames it to that and files it in TV. A folder of episodes keeps each one's own number.",
+      lead: "The show and the season, and the episode if it's one: it's renamed to that and filed in TV. A folder of episodes keeps each one's own number.",
       action: "File it",
       fields: [{ key: "show", label: "Show" }, { key: "season", label: "Season", number: true }, { key: "episode", label: "Episode", number: true, optional: true }],
       find: {
@@ -22257,7 +22286,7 @@ ${pays}
       go: (v3) => act.run("inbox", "name", [x2.path, "episode", picked(v3)?.[0] || v3.show, v3.season, ...opt(v3.episode)])
     });
     return /* @__PURE__ */ a3(Widget, { title: "Needs a look", kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
-      /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "Tidy Up couldn't place it; nothing else waits on it." : "Tidy Up couldn't place these; nothing else waits on them." }),
+      /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them." }),
       /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: needs.map((x2) => /* @__PURE__ */ a3(
         Row,
         {
@@ -22272,7 +22301,7 @@ ${pays}
               /* @__PURE__ */ a3(Go, { label: "It's an episode…", job: job2, onClick: () => episode(x2) })
             ] }),
             /* @__PURE__ */ a3("button", { class: "small", onClick: () => act.reveal(x2.path), children: showIn }),
-            /* @__PURE__ */ a3(Go, { label: "Leave it", job: job2, title: `Leave ${x2.name} where it is: Tidy Up won't file it`, onClick: () => act.run("inbox", "leave", [x2.path]) })
+            /* @__PURE__ */ a3(Go, { label: "Leave it", job: job2, title: `Leave ${x2.name} where it is: it won't be filed`, onClick: () => act.run("inbox", "leave", [x2.path]) })
           ] })
         },
         x2.path
@@ -22337,7 +22366,7 @@ ${pays}
         return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks[k3].hue) + (l3.found ? "" : " away"), onClick: () => pick(k3), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: k3 }),
           /* @__PURE__ */ a3("span", { class: "tidytilename", children: names3[k3] }),
-          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : "Its drive isn't plugged in" }),
+          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : awayBecause(d3, l3) === "drive" ? "Its drive isn't plugged in" : "Its folder isn't there" }),
           m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct2}%` } }) }),
           /* @__PURE__ */ a3("span", { class: "tidytilenext", children: [
             m3 && /* @__PURE__ */ a3("strong", { children: [
@@ -22421,7 +22450,7 @@ ${pays}
       extra.push({ kind: "tv", title: `${count(gaps, "episode")} ${gaps === 1 ? "is" : "are"} missing from ${count(new Set(list.map((g3) => g3.show)).size, "show")}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, "season")} more` : "") });
     }
     if ((kind === "movies" || kind === "tv") && l3.found && !d3.activity.some((a4) => a4.kind === "arr")) {
-      extra.push({ kind: "inbox", title: kind === "tv" ? "Let Tidy Up file what Sonarr downloads" : "Let Tidy Up file what Radarr downloads", sub: "They find and download; Tidy Up renames and files", go: { label: "Hand over…", quiet: true, run: () => act.ask({ title: "Let Tidy Up file the downloads?", action: "Hand over", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. Tidy Up files them instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
+      extra.push({ kind: "inbox", title: kind === "tv" ? "File what Sonarr downloads in Library" : "File what Radarr downloads in Library", sub: "They find and download; it's renamed and filed here", go: { label: "Hand over…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Hand over", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
     const rows = [...tools, ...todos, ...extra];
@@ -22433,7 +22462,7 @@ ${pays}
       go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
     });
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
-      /* @__PURE__ */ a3(Gone, { l: l3 }),
+      /* @__PURE__ */ a3(Gone, { l: l3, d: d3, act }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
         /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
@@ -22466,7 +22495,7 @@ ${pays}
     const { d: d3, job: job2, act } = p3;
     const [folders, setFolders] = d2(false);
     const tab3 = tabNow(p3.tab);
-    const waiting2 = d3 ? needsFor(d3, act, p3.review, p3.pick).filter((t3) => t3.go).length : 0;
+    const waiting2 = d3 ? needsFor(d3, act, p3.review, p3.pick).filter((t3) => t3.go && !t3.away).length : 0;
     const other = job2 && !job2.ended ? null : (p3.running ? p3.running.lock : d3?.lock) || null;
     const say = !d3 ? "" : (d3.freed ? `${size(d3.freed)} won back so far · ` : "") + (waiting2 ? `${count(waiting2, "thing")} ${waiting2 === 1 ? "needs" : "need"} your OK` : "Everything is tidy");
     return /* @__PURE__ */ a3($2, { children: [
@@ -22476,11 +22505,11 @@ ${pays}
           /* @__PURE__ */ a3("p", { class: "lead", children: say || "Your music, films, TV, books, and audiobooks: sorted, tagged, and lean" })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "btn tidyfoldersbtn" + (folders ? " on" : ""), "aria-expanded": folders, title: "The folders Tidy Up watches, and when it tidies", onClick: () => setFolders(!folders), children: "Folders and when…" }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "btn tidyfoldersbtn" + (folders ? " on" : ""), "aria-expanded": folders, title: "The folders watched, and when they're tidied", onClick: () => setFolders(!folders), children: "Folders and when…" }),
           d3 && /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Go, { primary: true, label: "Tidy up now", job: job2, onClick: () => act.run("inbox", "scan", ["--apply"]) }) })
         ] })
       ] }),
-      /* @__PURE__ */ a3("div", { class: "tidytabs", children: /* @__PURE__ */ a3(Segmented, { label: "Tidy Up sections", value: tab3, pick: (v3) => p3.pick(v3), options: [["overview", "Inbox"], ...LIBRARIES.map((k3) => [k3, names3[k3]])] }) }),
+      /* @__PURE__ */ a3("div", { class: "tidytabs", children: /* @__PURE__ */ a3(Segmented, { label: "Library's sections", value: tab3, pick: (v3) => p3.pick(v3), options: [["overview", "Inbox"], ...LIBRARIES.map((k3) => [k3, names3[k3]])] }) }),
       other && /* @__PURE__ */ a3(RunningCard, { lock: other, now: p3.running?.lock ? p3.running.now : void 0, stop: () => p3.act.stopElsewhere(other), stopping: p3.stoppingElsewhere === other.start }),
       d3?.stale && !other && !job2 && (() => {
         const c4 = carryOn(d3.stale, d3, act, p3.pick);
@@ -22513,7 +22542,7 @@ ${pays}
         }
       ),
       p3.error && !d3 && /* @__PURE__ */ a3(Card, { kind: "notice", id: "tidyError", role: "alert", children: [
-        /* @__PURE__ */ a3("strong", { children: "Tidy Up couldn't read its record" }),
+        /* @__PURE__ */ a3("strong", { children: "Library's record couldn't be read" }),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           p3.error,
           ". Nothing in your libraries changed. ",
@@ -22532,7 +22561,7 @@ ${pays}
       !!n3 && /* @__PURE__ */ a3("span", { class: "count", children: n3 })
     ] }) }, key6);
     return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("ul", { class: "finmenu tidymenu", "aria-label": "Tidy Up", children: [
+      /* @__PURE__ */ a3("ul", { class: "finmenu tidymenu", "aria-label": "Library", children: [
         item("overview", "Overview", "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z", (d3?.needs || []).length || void 0),
         LIBRARIES.map((k3) => item(k3, names3[k3], looks[k3].icon))
       ] }),

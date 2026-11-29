@@ -172,10 +172,25 @@ export const worrying = (text: string) => !/\bnothing went missing\b/i.test(text
 /** A library's tab while its folder is not there (its drive unplugged): its jobs are off. */
 const FolderGone = createContext(false);
 
+/** Why a library's folder isn't there: its drive unplugged (the drive check is failing and the folder is on it), or the
+ * folder itself gone from a drive that's plugged in (moved or renamed). Library said "its drive isn't plugged in" of
+ * both, beside the drive's own card saying it was (Library audit L3). */
+export function awayBecause(d: app.TidyUp, l: app.TidyLibrary): 'drive' | 'folder' {
+  const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
+  const root = (drive?.note?.replace(/ isn't there$/, '') || '').replace(/[\\/]$/, '');
+  return root && (l.folder === root || l.folder.startsWith(root + '/') || l.folder.startsWith(root + '\\')) ? 'drive' : 'folder';
+}
+
 /** What a tab says while its library's folder is not there, above everything else. */
-function Gone({ l }: { l: app.TidyLibrary }) {
+function Gone({ l, d, act }: { l: app.TidyLibrary; d: app.TidyUp; act: TidyActions }) {
   if (l.found) return null;
-  return <Card kind="notice" role="status"><strong>{names[l.kind]}: its folder isn't there</strong><span class="muted">{l.folder} could not be found. Plug in the drive it is on: nothing here runs until it is back.</span></Card>;
+  if (awayBecause(d, l) === 'drive') return <Card kind="notice" role="status"><strong>{names[l.kind]}: its drive isn't plugged in</strong><span class="muted">{l.folder} is on it. Plug it in: nothing here runs until it is back.</span></Card>;
+  return (
+    <Card kind="notice" role="status"><strong>{names[l.kind]}: its folder isn't there</strong>
+      <span class="muted">{l.folder} could not be found, though its drive is plugged in: moved or renamed? Nothing here runs until it is found.</span>
+      <span><button type="button" class="btn small" onClick={() => act.places(true)}>Choose another…</button></span>
+    </Card>
+  );
 }
 
 /** A job this window didn't start holds the lock (the agent's Collect, a terminal's run): what it is, for the buttons' hover. */
@@ -415,6 +430,8 @@ interface Todo {
   go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean };
   /** Something wrong (a drive away, a tool missing): said, in amber. */
   warn?: boolean;
+  /** A drive or a folder away: fixed (plugged in, or chosen), not OK'd, so not in the count of things that need your OK. */
+  away?: boolean;
 }
 
 const unit: Record<string, [string, string]> = { movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'] };
@@ -720,10 +737,12 @@ function needsFor(d: app.TidyUp, act: TidyActions, review: app.TidyBook[] | null
   const away = d.libraries.filter((l) => !l.found);
   const onIt = root ? away.filter((l) => l.folder === root || l.folder.startsWith(root.replace(/[\\/]$/, '') + '/') || l.folder.startsWith(root.replace(/[\\/]$/, '') + '\\')) : [];
   const listed = (ls: app.TidyLibrary[]) => { const w = ls.map((l) => names[l.kind]); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; };
-  const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,
+  const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, away: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,
     sub: `${onIt.length ? `${listed(onIt)} ${onIt.length === 1 ? 'is' : 'are'} on it (${root})` : `${root} isn't there`}. Each shows up here once it's back; or choose the folder your media is in.`,
     go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }] : [];
-  const gone: Todo[] = away.filter((l) => !onIt.includes(l)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: its drive isn't plugged in`, sub: `${l.folder} could not be found. It shows up here again once it's back.`, warn: true }));
+  // Not on the missing drive: the folder itself is gone from a drive that's here (moved or renamed): choosing where the libraries live is the fix.
+  const gone: Todo[] = away.filter((l) => !onIt.includes(l)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: its folder isn't there`, sub: `${l.folder} could not be found, though its drive is plugged in: moved or renamed?`, warn: true, away: true,
+    go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }));
   // A tool only a library that's away needs waits for it: with the drive unplugged, only Python is asked for.
   const here = new Set(d.libraries.filter((l) => l.found).map((l) => l.kind));
   const tools = toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).some((k) => here.has(k)));
@@ -737,14 +756,18 @@ function Overview({ d, job, act, review, pick, placing, folders }: { d: app.Tidy
   if (first || placing) return <div class="fx-board"><PlacesWidget d={d} job={job} act={act} first={first && !placing} /></div>;
   const todos = needsFor(d, act, review, pick);
   // What waits on you: the things with a button (a drive away or a tool missing is said, not counted), as the heading counts.
-  const waiting = todos.filter((t) => t.go).length;
+  const waiting = todos.filter((t) => t.go && !t.away).length;
   const gain = todos.reduce((t, x) => t + (x.gain || 0), 0);
+  // What came in today, and what couldn't be placed: first when there's any; on a quiet day (nothing filed, nothing to look
+  // at) after what needs your OK, not a card of "Nothing yet today" across the top (Library audit L2).
+  const quiet = !(d.today || []).length && !(d.needs || []).length;
+  const now = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide={!(d.needs || []).length} /><NeedsLookWidget d={d} job={job} act={act} /></div>;
   // Three questions, in order: what to do now (the list, its first thing larger, beside the drive), how each library is
   // doing (the shelf), and what was done (beside the genres).
   return (
     <>
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
-      <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide={!(d.needs || []).length} /><NeedsLookWidget d={d} job={job} act={act} /></div>
+      {!quiet && now}
       <div class="fx-board tidytop">
         <Widget title="Needs your OK" kind="fx-paycheck tidyneeds" actions={waiting ? <span class="muted">{count(waiting, 'thing')}{gain ? ' · ' + size(gain) + ' to win back' : ''}</span> : undefined}>
           {todos.length ? <TodoRows todos={todos} job={job} /> : (
@@ -754,6 +777,7 @@ function Overview({ d, job, act, review, pick, placing, folders }: { d: app.Tidy
         </Widget>
         <DriveWidget d={d} />
       </div>
+      {quiet && now}
       <Shelf d={d} act={act} review={review} pick={pick} />
       <div class="fx-board tidybottom">
         <GenresWidget d={d} job={job} act={act} />
@@ -781,7 +805,7 @@ function InboxWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; act:
   // While a job runs (here or elsewhere), the card's controls wait, as every button on the screen does.
   const other = useContext(Elsewhere);
   const waits = busy(job) || !!other;
-  const state = (f: string) => gone.has(f) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: Tidy Up's background work is off in Settings" : when === 'manual' ? 'Tidied when you press Tidy up now' : when === 'daily' ? 'Tidied once a day, after 3 AM' : 'Watched: tidied as things arrive';
+  const state = (f: string) => gone.has(f) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when === 'manual' ? 'Tidied when you press Tidy up now' : when === 'daily' ? 'Tidied once a day, after 3 AM' : 'Watched: tidied as things arrive';
   return (
     <Widget title="Drop anything here" span="all" kind="tidyinbox">
       <fieldset class="tidyinboxset" disabled={waits}>
@@ -790,11 +814,11 @@ function InboxWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; act:
           <Row key={f} lead={<LibIcon kind="folder" />} title={folderName(f)} sub={`${f} · ${state(f)}`} subTone={gone.has(f) ? 'warn' : undefined}
             end={folders.length > 1 && <button class="small" aria-label={`Remove ${folderName(f)}`} onClick={() => act.inbox(folders.filter((x) => x !== f), when)}>Remove</button>} />
         ))}
-        <Row lead={<LibIcon kind="inbox" />} title="Add a folder…" sub="Another folder, or a folder on a drive, for Tidy Up to watch" end={<button class="small" onClick={add}>Add…</button>} />
+        <Row lead={<LibIcon kind="inbox" />} title="Add a folder…" sub="Another folder, or a folder on a drive, to watch" end={<button class="small" onClick={add}>Add…</button>} />
       </Rows>
       <div class="tidyinboxwhen">
         <span class="muted">Tidy up</span>
-        <Segmented label="When Tidy Up files what's in these folders" value={when} pick={(v) => act.inbox(folders, v)} options={WHENS} />
+        <Segmented label="When what's in these folders is filed" value={when} pick={(v) => act.inbox(folders, v)} options={WHENS} />
       </div>
       </fieldset>
       <div class="tidyinboxgo"><button class="small" onClick={() => act.settings()}>More in Settings…</button></div>
@@ -848,7 +872,7 @@ function PlacesWidget({ d, job, act, first }: { d: app.TidyUp; job: TidyJob | nu
   };
   return (
     <Widget title="Where should your libraries live?" span="all" kind="tidyplaces">
-      <p class="muted tidyinboxlead">{first ? "Pick the drive for your music, films, shows, books, and audiobooks. Tidy Up looks for libraries already on it, and files everything new there. You can change this later." : 'Pick the drive or folder for your music, films, shows, books, and audiobooks. Nothing is moved or copied: Tidy Up and your apps look there from now on.'}</p>
+      <p class="muted tidyinboxlead">{first ? "Pick the drive for your music, films, shows, books, and audiobooks. The homelab looks for libraries already on it, and files everything new there. You can change this later." : 'Pick the drive or folder for your music, films, shows, books, and audiobooks. Nothing is moved or copied: the homelab and your apps look there from now on.'}</p>
       {!drives ? <Empty>Looking at your drives…</Empty> : (
         <div class="tidydrives" role="radiogroup" aria-label="Where your libraries live">
           {drives.map((x) => (
@@ -906,7 +930,7 @@ function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; 
     try { const [n, y] = JSON.parse(v.picked || ''); return [String(n), y ? String(y) : '']; } catch { return null; }
   };
   const film = (x: media.Need) => act.ask({
-    title: `Which film is ${x.name}?`, lead: 'Its title, and its year if you know it, or Look it up and pick it: Tidy Up renames it to that and files it in Movies.', action: 'File it',
+    title: `Which film is ${x.name}?`, lead: "Its title, and its year if you know it, or Look it up and pick it: it's renamed to that and filed in Movies.", action: 'File it',
     fields: [{ key: 'title', label: 'Film' }, { key: 'year', label: 'Year', number: true, optional: true }],
     find: { label: 'Look it up', what: 'Films found', needs: 'title', optional: true, run: titleChoices('movie'),
       none: 'Nothing by that name. Check the spelling, or file it as typed.' },
@@ -915,7 +939,7 @@ function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; 
   // Songs with no names: the artist and album, looked up on MusicBrainz, and the one they are picked.
   const album = (x: media.Need) => act.ask({
     title: `Which album is ${x.name}?`, action: 'File them',
-    lead: "Its name, and the artist if you know it. Tidy Up looks it up on MusicBrainz; pick the one these songs are, and it writes the album's names onto them and files them in Music.",
+    lead: "Its name, and the artist if you know it. It's looked up on MusicBrainz: pick the one these songs are, and they get the album's names and are filed in Music.",
     fields: [{ key: 'artist', label: 'Artist', optional: true }, { key: 'album', label: 'Album' }],
     find: {
       label: 'Look it up', what: 'Albums found',
@@ -927,7 +951,7 @@ function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; 
     go: (v) => act.run('inbox', 'name', [x.path, 'album', v.picked]),
   });
   const episode = (x: media.Need) => act.ask({
-    title: `Which show is ${x.name}?`, lead: "The show and the season, and the episode if it's one: Tidy Up renames it to that and files it in TV. A folder of episodes keeps each one's own number.", action: 'File it',
+    title: `Which show is ${x.name}?`, lead: "The show and the season, and the episode if it's one: it's renamed to that and filed in TV. A folder of episodes keeps each one's own number.", action: 'File it',
     fields: [{ key: 'show', label: 'Show' }, { key: 'season', label: 'Season', number: true }, { key: 'episode', label: 'Episode', number: true, optional: true }],
     find: { label: 'Look it up', what: 'Shows found', needs: 'show', optional: true, run: titleChoices('show'),
       none: 'Nothing by that name. Check the spelling, or file it as typed.' },
@@ -935,7 +959,7 @@ function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; 
   });
   return (
     <Widget title="Needs a look" kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
-      <p class="muted tidyneedslead">{needs.length === 1 ? "Tidy Up couldn't place it; nothing else waits on it." : "Tidy Up couldn't place these; nothing else waits on them."}</p>
+      <p class="muted tidyneedslead">{needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them."}</p>
       <Rows kind="fx-rows tidytodo">
         {needs.map((x) => (
           <Row key={x.path} lead={<LibIcon kind={x.kind || 'inbox'} />} title={x.name} sub={x.why} subTone="warn"
@@ -946,7 +970,7 @@ function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; 
                 <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
               </>}
               <button class="small" onClick={() => act.reveal(x.path)}>{showIn}</button>
-              <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: Tidy Up won't file it`} onClick={() => act.run('inbox', 'leave', [x.path])} />
+              <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />
             </span>} />
         ))}
       </Rows>
@@ -1016,7 +1040,7 @@ function Shelf({ d, act, review, pick }: { d: app.TidyUp; act: TidyActions; revi
               <button type="button" class={'tidytile ' + hue(looks[k].hue) + (l.found ? '' : ' away')} onClick={() => pick(k)}>
                 <LibIcon kind={k} />
                 <span class="tidytilename">{names[k]}</span>
-                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : "Its drive isn't plugged in"}</span>
+                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : awayBecause(d, l) === 'drive' ? "Its drive isn't plugged in" : "Its folder isn't there"}</span>
                 {m && <span class="tidymeter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
                 <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : 'Shows up again once it is back'}</span>
               </button>
@@ -1107,7 +1131,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   }
   // Until the download apps are handed over (that leaves a line in what was done), it's offered here.
   if ((kind === 'movies' || kind === 'tv') && l.found && !d.activity.some((a) => a.kind === 'arr')) {
-    extra.push({ kind: 'inbox', title: kind === 'tv' ? 'Let Tidy Up file what Sonarr downloads' : 'Let Tidy Up file what Radarr downloads', sub: 'They find and download; Tidy Up renames and files', go: { label: 'Hand over…', quiet: true, run: () => act.ask({ title: 'Let Tidy Up file the downloads?', action: 'Hand over', lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. Tidy Up files them instead, so the two never rename each other's files.", go: () => act.run('arr', 'apply') }) } });
+    extra.push({ kind: 'inbox', title: kind === 'tv' ? 'File what Sonarr downloads in Library' : 'File what Radarr downloads in Library', sub: "They find and download; it's renamed and filed here", go: { label: 'Hand over…', quiet: true, run: () => act.ask({ title: 'File the downloads in Library?', action: 'Hand over', lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run('arr', 'apply') }) } });
   }
   // The tools this library needs and hasn't got (Calibre's for books, ffmpeg for films and TV), as one row.
   const tools = l.found ? toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).includes(kind)) : [];
@@ -1120,7 +1144,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   });
   return (
     <FolderGone.Provider value={!l.found}>
-      <Gone l={l} />
+      <Gone l={l} d={d} act={act} />
       <div class="fx-board">
         {l.found && <LibHero l={l} />}
         <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
@@ -1191,7 +1215,7 @@ export function TidyScreen(p: TidyProps) {
   const { d, job, act } = p;
   const [folders, setFolders] = useState(false);
   const tab = tabNow(p.tab);
-  const waiting = d ? needsFor(d, act, p.review, p.pick).filter((t) => t.go).length : 0;
+  const waiting = d ? needsFor(d, act, p.review, p.pick).filter((t) => t.go && !t.away).length : 0;
   // A job this window didn't start holds the lock: followed as it goes (screens/tidy.ts asks every few seconds).
   const other = job && !job.ended ? null : (p.running ? p.running.lock : d?.lock) || null;
   const say = !d ? '' : (d.freed ? `${size(d.freed)} won back so far · ` : '') + (waiting ? `${count(waiting, 'thing')} ${waiting === 1 ? 'needs' : 'need'} your OK` : 'Everything is tidy');
@@ -1200,11 +1224,11 @@ export function TidyScreen(p: TidyProps) {
       <div class="row header">
         <div><h1>Library</h1><p class="lead">{say || 'Your music, films, TV, books, and audiobooks: sorted, tagged, and lean'}</p></div>
         <div class="toolbar tidytools">
-          <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders Tidy Up watches, and when it tidies" onClick={() => setFolders(!folders)}>Folders and when…</button>
+          <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>
           {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go primary label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
         </div>
       </div>
-      <div class="tidytabs"><Segmented label="Tidy Up sections" value={tab} pick={(v) => p.pick(v as TidyTab)} options={[['overview', 'Inbox'], ...LIBRARIES.map((k): [string, string] => [k, names[k]])]} /></div>
+      <div class="tidytabs"><Segmented label="Library's sections" value={tab} pick={(v) => p.pick(v as TidyTab)} options={[['overview', 'Inbox'], ...LIBRARIES.map((k): [string, string] => [k, names[k]])]} /></div>
       {other && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
       {d?.stale && !other && !job && (() => {
         const c = carryOn(d.stale, d, act, p.pick);
@@ -1213,7 +1237,7 @@ export function TidyScreen(p: TidyProps) {
       {job && <JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)}
         // A job that asked first (a swap, an apply) is tried again from its own button, which asks again.
         again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} />}
-      {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Tidy Up couldn't read its record</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}
+      {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <div class="finbody tidybody">
@@ -1238,7 +1262,7 @@ function TidyMenu({ tab, pick, d }: { tab: TidyTab; pick: (t: TidyTab) => void; 
   );
   return (
     <>
-      <ul class="finmenu tidymenu" aria-label="Tidy Up">
+      <ul class="finmenu tidymenu" aria-label="Library">
         {item('overview', 'Overview', 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', (d?.needs || []).length || undefined)}
         {LIBRARIES.map((k) => item(k, names[k], looks[k].icon))}
       </ul>

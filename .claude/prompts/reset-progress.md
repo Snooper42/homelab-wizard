@@ -151,10 +151,16 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **The look pass (the owner, Nov 28: "yeah just do them. make the call"):** *Reading the apps…* before a first reading; *Your apps* heads the list with *Show every app*; an app's page's *Stop for a while* and *Open on a phone* as icons; Subscriptions' pills explained on hover. A2 (Analytics' cards before three readings) not done: they fill within half a minute.
 - **Files:** `web/dist/{style.css,index.html,app.js}`, `web/src/backups/Backups.tsx`, `web/src/screens/status.ts`, `web/src/page/AppPage.tsx`, `web/src/status/Subscriptions.tsx`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/sections/home.md`.
 
-### PR 24: Library's icon is an open book (the owner, Nov 29)
+### PR 24: Library's icon is an open book (the owner, Nov 29), #994, merged
 
 - **Owner notice:** the sidebar's Library, and Library's page in Settings, show an open book where they had Tidy Up's three lines.
 - **Files:** `web/dist/index.html`, `web/src/settings/Nav.tsx`, `web/dist/app.js`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/home.md`. The iPhone app (frozen) keeps its own icon.
+
+### PR 25: Library's first pass (Library audit L1 to L4)
+
+- **Owner notice:** Library has no red *Mealie: Stopped* line across its top; a library whose folder is gone from a plugged-in drive says *its folder isn't there* with **Choose another…** (not *its drive isn't plugged in*); a quiet day's *Nothing yet today* sits below *Needs your OK*; the screens no longer say *Tidy Up*.
+- **Governance:** Library is the current section (`lanes.md`); its log, with its Vision, is `.claude/prompts/sections/library.md`. Home's Mac check stays owed (the owner can't test on hardware now).
+- **Files:** `web/src/tidy/Tidy.tsx`, `web/src/status/healthLine.ts`, `web/src/choose/Started.tsx`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs` (four cases added, three changed with the evidence), `CHANGELOG.md`, `.claude/prompts/{lanes,owner,reset-progress}.md`, `.claude/prompts/sections/library.md` (new).
 
 ## Open risks
 
@@ -168,4 +174,4 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 ## Next concrete step
 
-Home is done. The owner runs *Check Home On Your Mac* (`owner.md`) and writes what they saw; fix what they find, then start Library (`lanes.md`: the current section becomes Library, and `.claude/prompts/sections/library.md` its log, its Vision first). The reliability reset's Mac run (`owner.md`, *Run This On Your Mac Tonight*) still stands.
+Library: L5 (a missing library's tab of empty cards), the backend's *Tidy Up* wording (alerts, the command line, `tools/media`), then Folders and when…, Needs a look, and a job running. Home's Mac check (`owner.md`) is owed whenever the owner is at the Mac.
