@@ -3193,6 +3193,8 @@ const smokes = [
     await page.waitForSelector('#updateLine:not([hidden]) .sub:has-text("made by hand")', { timeout: 5000 });
     if (await page.isVisible('#updateNow')) throw new Error('Update now offered where it cannot');
     await page.click('nav button[data-screen="settings"]');
+    // The version is on the machine's own page of Settings, which General opens before (as #hostInfo's case).
+    await thisMachinePage(page);
     await page.waitForSelector('#versionInfo:has-text("build 0123456")');
   } },
   // The foot says the machine's free space and power; the system and version are its tooltip, whole.
@@ -6338,6 +6340,56 @@ const smokes = [
     await page.mouse.click(8, 600);
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // Last night's count leaves out the apps waiting for a drive; it says so under it, so the count and Skipped's add up
+  // (Home audit B2: "11 of 12 copied · Mealie skipped" above "Skipped 3").
+  { name: "Backups: last night's count says who waits for a drive, so it and Skipped add up", screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#needsYou .bkcount', { timeout: 5000 });
+    const waiting = (await page.textContent('#copiesTile .bkwaiting')).trim();
+    if (waiting !== '2 wait for the Hobbies drive') throw new Error('it says: ' + waiting);
+    const skipped = Number(await page.textContent('#needsYou .bkcount'));
+    const chip = (await page.textContent('#copiesTile .bkskipped')).trim();
+    const stale = /^(\d+) skipped$/.test(chip) ? Number(chip.match(/^(\d+)/)[1]) : 1;
+    if (stale + 2 !== skipped) throw new Error(`${chip} and 2 waiting, beside Skipped ${skipped}`);
+  } },
+  // Subscriptions' pills say what they mean, on hover and to the keyboard (Home audit S1: Direct, Equivalent and Your own
+  // media were nowhere explained).
+  { name: 'Subscriptions: each kind of pill says what it means on hover', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
+    for (const [word, want] of [['Direct', 'replaces the service outright'], ['Equivalent', 'Does the same job its own way'], ['Your own media', 'Your own files']]) {
+      const pill = page.locator(`.subsvcname .pill:has-text("${word}")`).first();
+      await pill.focus();
+      const id = await pill.getAttribute('aria-describedby');
+      await page.waitForSelector(`#${id}:visible:has-text("${want}")`, { timeout: 3000 });
+      await pill.blur();
+    }
+  } },
+  // Home audit F6 and F7: before the first reading Home says it's reading, not a blank page; once read, Show every app is
+  // the right end of the categories' heading, not a link alone between the cards and the list.
+  { name: "Home: says it's reading before the first reading, then Your apps heads the list with Show every app", screen: 'status', mock: { statusOpen: '', statusDelay: 1500 }, run: async (page) => {
+    await page.waitForSelector('#statusNote:has-text("Reading the apps…")', { timeout: 1200 });
+    await page.waitForSelector('#statusAppsHead:visible', { timeout: 5000 });
+    if (await page.isVisible('#statusNote:has-text("Reading the apps")')) throw new Error('still says it is reading');
+    const [h, link] = await Promise.all([page.locator('#statusAppsHead').boundingBox(), page.locator('#statusAll').boundingBox()]);
+    if (Math.abs((h.y + h.height / 2) - (link.y + link.height / 2)) > 8) throw new Error('Show every app is not on the heading\'s line');
+  } },
+  // Backups' cards keep their contents inside their edges (Home audit B1: each app's last week of dots ran past the Each app
+  // card's edge, two dots cut off), on the computer's widths where Each app is two columns.
+  ...[[1280, 800], [1600, 900]].map(([w, h]) => ({ name: `Backups: every card keeps its contents inside its edges, ${w}px`, screen: 'backups', run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#copiesCard td.nights .dot', { timeout: 5000 });
+    const out = await page.evaluate(() => {
+      const res = [];
+      for (const card of document.querySelectorAll('#backups .card')) {
+        const cr = card.getBoundingClientRect();
+        for (const e of card.querySelectorAll('*')) {
+          const r = e.getBoundingClientRect();
+          if (r.width && e.checkVisibility() && (r.right > cr.right + 1 || r.left < cr.left - 1)) res.push(`${card.id || card.className}: ${e.className || e.tagName} ${Math.round(r.left)}–${Math.round(r.right)} outside ${Math.round(cr.left)}–${Math.round(cr.right)}`);
+        }
+      }
+      return res;
+    });
+    if (out.length) throw new Error(out.slice(0, 4).join('; '));
+  } })),
   // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
   // has its line. An app using no memory has no sliver of a bar (A3).
   { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
