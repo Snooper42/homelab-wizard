@@ -22068,14 +22068,17 @@ ${pays}
     const todos = needsFor(d3, act, review2, pick);
     const waiting2 = todos.filter((t3) => t3.go && !t3.away).length;
     const gain = todos.reduce((t3, x2) => t3 + (x2.gain || 0), 0);
-    const quiet2 = !(d3.today || []).length && !(d3.needs || []).length;
+    const quiet2 = !(d3.today || []).length;
+    const needsLook = !!(d3.needs || []).length;
     const now2 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: [
-      /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: !(d3.needs || []).length }),
+      /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: !needsLook }),
       /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act })
     ] });
+    const look2 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act, wide: true }) });
+    const later2 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: true }) });
     return /* @__PURE__ */ a3($2, { children: [
       folders && /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(InboxWidget, { d: d3, job: job2, act }) }),
-      !quiet2 && now2,
+      !quiet2 ? now2 : needsLook && look2,
       /* @__PURE__ */ a3("div", { class: "fx-board tidytop", children: [
         /* @__PURE__ */ a3(Widget, { title: "Needs your OK", kind: "fx-paycheck tidyneeds", actions: waiting2 ? /* @__PURE__ */ a3("span", { class: "muted", children: [
           count(waiting2, "thing"),
@@ -22086,7 +22089,7 @@ ${pays}
         ] }) }),
         /* @__PURE__ */ a3(DriveWidget, { d: d3 })
       ] }),
-      quiet2 && now2,
+      quiet2 && later2,
       /* @__PURE__ */ a3(Shelf2, { d: d3, act, review: review2, pick }),
       /* @__PURE__ */ a3("div", { class: "fx-board tidybottom", children: [
         /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act }),
@@ -22218,7 +22221,7 @@ ${pays}
     ] });
   }
   var showIn = osName === "mac" ? "Show in Finder" : osName === "windows" ? "Show in Explorer" : "Show the folder";
-  function NeedsLookWidget({ d: d3, job: job2, act }) {
+  function NeedsLookWidget({ d: d3, job: job2, act, wide: wide2 }) {
     const needs = d3.needs || [];
     if (!needs.length) return null;
     const opt = (v3) => v3 ? [v3] : [];
@@ -22285,7 +22288,7 @@ ${pays}
       },
       go: (v3) => act.run("inbox", "name", [x2.path, "episode", picked(v3)?.[0] || v3.show, v3.season, ...opt(v3.episode)])
     });
-    return /* @__PURE__ */ a3(Widget, { title: "Needs a look", kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
+    return /* @__PURE__ */ a3(Widget, { title: "Needs a look", span: wide2 ? "all" : 1, kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
       /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them." }),
       /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: needs.map((x2) => /* @__PURE__ */ a3(
         Row,
