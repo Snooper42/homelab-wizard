@@ -79,32 +79,57 @@ type Look struct {
 	Bound string
 	// Answers: AdGuard Home answered a fresh lookup at LAN.
 	Answers bool
+	// Machine is what the words call this machine (host.Profile's: "this
+	// Mac", "this PC"); "this machine" when empty.
+	Machine string
+	// Renew is where this system renews its address from the router, in
+	// its own settings' words; "" says it plainly.
+	Renew string
+}
+
+// machine is the Look's word for this machine, and the household's
+// ("Your Mac's").
+func (l Look) machine() (this, yours string) {
+	this = l.Machine
+	if this == "" {
+		this = "this machine"
+	}
+	return this, "Your " + strings.TrimPrefix(this, "this ") + "'s"
 }
 
 // Problem is what is wrong with how the devices reach AdGuard Home's DNS,
 // in words, and what fixes it for good; "" when nothing is.
 func Problem(r Record, now Look) string {
+	this, yours := now.machine()
 	if now.Bound != "" && now.LAN != "" && now.Bound != now.LAN && isPrivate(now.Bound) {
-		return fmt.Sprintf("AdGuard Home's DNS listens only on %s, but this Mac's home-network address is now %s, so the phones and computers that use it can't look anything up. "+
-			"Fix it for good: in your router, reserve %s for this Mac (a DHCP reservation), then restart the Mac's network; or set AdGuard Home's DNS address to %s in Settings and run homelab install adguard-home.",
-			now.Bound, now.LAN, now.Bound, now.LAN)
+		return fmt.Sprintf("AdGuard Home's DNS listens only on %s, but %s network address is now %s, so the phones and computers that use it can't look anything up. "+
+			"Fix it for good: in your router, reserve %s for %s (a DHCP reservation), then renew its address%s; or set AdGuard Home's DNS address to %s in Settings and run homelab install adguard-home.",
+			now.Bound, strings.ToLower(yours[:1])+yours[1:], now.LAN, now.Bound, this, renewWhere(now.Renew), now.LAN)
 	}
 	if r.LAN != "" && now.LAN != "" && now.LAN != r.LAN && SameNetwork(r.Network, now.LAN) {
-		return fmt.Sprintf("Your Mac's network address changed from %s to %s, so devices using AdGuard (%s) lost DNS. "+
-			"Fix it for good: in your router, reserve %s for this Mac (a DHCP reservation, sometimes called a static lease), then renew the Mac's lease (System Settings › Network › Details › TCP/IP › Renew DHCP Lease). Every device works again without being touched. "+
+		return fmt.Sprintf("%s network address changed from %s to %s, so devices using AdGuard (%s) lost DNS. "+
+			"Fix it for good: in your router, reserve %s for %s (a DHCP reservation, sometimes called a static lease), then renew its address%s. Every device works again without being touched. "+
 			"Or point the devices (or the router's DNS setting) at %s%s, then run homelab adguard accept.",
-			r.LAN, now.LAN, r.LAN, r.LAN, now.LAN, tailnetHint(r.Tailnet))
+			yours, r.LAN, now.LAN, r.LAN, r.LAN, this, renewWhere(now.Renew), now.LAN, tailnetHint(r.Tailnet))
 	}
 	if r.Tailnet != "" && now.Tailnet != "" && now.Tailnet != r.Tailnet {
-		return fmt.Sprintf("Tailscale gave this Mac a new address, %s in place of %s, so Tailscale devices (Override DNS servers on) lost DNS. "+
+		return fmt.Sprintf("Tailscale gave %s a new address, %s in place of %s, so Tailscale devices (Override DNS servers on) lost DNS. "+
 			"Fix it: in the Tailscale admin console's DNS page, change the nameserver %s to %s, then run homelab adguard accept.",
-			now.Tailnet, r.Tailnet, r.Tailnet, now.Tailnet)
+			this, now.Tailnet, r.Tailnet, r.Tailnet, now.Tailnet)
 	}
 	if now.LAN != "" && now.LAN == r.LAN && !now.Answers {
-		return fmt.Sprintf("AdGuard Home answers on this Mac itself, but not at %s, the address the phones and computers ask, so they can't look anything up. "+
-			"Restart AdGuard Home (homelab restart adguard-home); if it stays so, homelab adguard check shows where it listens.", now.LAN)
+		return fmt.Sprintf("AdGuard Home answers on %s itself, but not at %s, the address the phones and computers ask, so they can't look anything up. "+
+			"Restart AdGuard Home (homelab restart adguard-home); if it stays so, homelab adguard check shows where it listens.", this, now.LAN)
 	}
 	return ""
+}
+
+// renewWhere is where to renew the address, in brackets, or how.
+func renewWhere(where string) string {
+	if where == "" {
+		return " (or restart it)"
+	}
+	return " (" + where + ")"
 }
 
 func tailnetHint(ts string) string {

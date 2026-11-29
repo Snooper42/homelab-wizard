@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -68,10 +69,20 @@ func dnsBound(env map[string]string) string {
 	return ip
 }
 
+// lookWords gives a look this system's words: its name for this machine,
+// and where its settings renew the address from the router.
+func (h *homelab) lookWords(l dnsguard.Look) dnsguard.Look {
+	l.Machine = h.host.Machine
+	if runtime.GOOS == "darwin" {
+		l.Renew = "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"
+	}
+	return l
+}
+
 // lookNow is what the guard sees: this machine's addresses now, and
 // whether AdGuard Home answers at its home-network one.
 func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) dnsguard.Look {
-	look := dnsguard.Look{Bound: dnsBound(env)}
+	look := h.lookWords(dnsguard.Look{Bound: dnsBound(env)})
 	if ip, err := lanAddress(); err == nil {
 		look.LAN = ip
 		look.Answers = probeDNS(ctx, net.JoinHostPort(ip, "53"), dnsProbeTimeout) == nil
@@ -175,7 +186,7 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 			report = detect.Analyze(h.catalog, containers)
 		}
 	}
-	look := dnsguard.Look{Bound: dnsBound(env)}
+	look := h.lookWords(dnsguard.Look{Bound: dnsBound(env)})
 	if ip, lerr := lanAddress(); lerr == nil {
 		look.LAN = ip
 	} else {

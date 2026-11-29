@@ -58,11 +58,12 @@ func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
 	lan = "192.168.1.23"
 	homelabCmd(t, root, "", "watchdog")
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	want := "Your Mac's network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS"
+	// "Your Mac's" on a Mac, "Your PC's" on Windows: the rest is every system's.
+	want := "network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS"
 	if !strings.Contains(out, want) {
 		t.Fatalf("the move not said:\n%s", out)
 	}
-	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; !strings.Contains(p, want) || !strings.Contains(p, "reserve 192.168.1.10 for this Mac") {
+	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; !strings.Contains(p, want) || !strings.Contains(p, "reserve 192.168.1.10 for ") {
 		t.Fatalf("Home has no words for it: %q", p)
 	}
 	// The move is not taken by itself: the record keeps the devices' address.
@@ -90,7 +91,7 @@ func TestWatchdogSaysWhenAdguardStopsAnsweringAtTheHomeAddress(t *testing.T) {
 
 	fakeProbe(t, "192.168.1.10:53")
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if !strings.Contains(out, "✓ adguard-home") || !strings.Contains(out, "not at 192.168.1.10, the address the phones and computers ask") {
+	if !strings.Contains(out, "✓ adguard-home") || !strings.Contains(out, "but not at 192.168.1.10, the address the phones and computers ask") {
 		t.Fatalf("not said:\n%s", out)
 	}
 }
@@ -118,7 +119,7 @@ func TestWatchdogSaysWhenAdguardIsPublishedOnAnAddressThatLeft(t *testing.T) {
 	fakeLAN(t, &lan)
 	fakeProbe(t)
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if !strings.Contains(out, "listens only on 192.168.1.10, but this Mac's home-network address is now 192.168.1.23") {
+	if !strings.Contains(out, "listens only on 192.168.1.10, but your ") {
 		t.Fatalf("not said:\n%s", out)
 	}
 }

@@ -88,14 +88,26 @@ func TestProblem(t *testing.T) {
 		{"published on an address that left", rec, Look{LAN: "192.168.1.23", Bound: "192.168.1.10"}, "listens only on 192.168.1.10"},
 		{"published on loopback is no drift", Record{}, Look{LAN: "192.168.1.23", Bound: "127.0.0.1", Answers: true}, ""},
 	} {
+		c.now.Machine = "this Mac"
 		got := Problem(c.rec, c.now)
 		if c.want == "" && got != "" || c.want != "" && !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
-	// The fix for good is in the words.
-	if p := Problem(rec, Look{LAN: "192.168.1.23"}); !strings.Contains(p, "reserve 192.168.1.10 for this Mac") || !strings.Contains(p, "100.64.0.7") || !strings.Contains(p, "homelab adguard accept") {
+	// The fix for good is in the words, with where this system renews its address.
+	mac := Look{LAN: "192.168.1.23", Machine: "this Mac", Renew: "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"}
+	if p := Problem(rec, mac); !strings.Contains(p, "reserve 192.168.1.10 for this Mac") || !strings.Contains(p, "(System Settings › Network") || !strings.Contains(p, "100.64.0.7") || !strings.Contains(p, "homelab adguard accept") {
 		t.Errorf("no fix in: %s", p)
+	}
+	// Each system in its own words: a PC's, and a machine's when the word isn't known.
+	if p := Problem(rec, Look{LAN: "192.168.1.23", Machine: "this PC"}); !strings.HasPrefix(p, "Your PC's network address changed") || !strings.Contains(p, "for this PC") || !strings.Contains(p, "(or restart it)") || strings.Contains(p, "Mac") {
+		t.Errorf("a PC: %s", p)
+	}
+	if p := Problem(rec, Look{LAN: "192.168.1.23"}); !strings.HasPrefix(p, "Your machine's network address changed") {
+		t.Errorf("no word: %s", p)
+	}
+	if p := Problem(rec, Look{LAN: "192.168.1.23", Bound: "192.168.1.10", Machine: "this PC"}); !strings.Contains(p, "but your PC's network address is now 192.168.1.23") {
+		t.Errorf("published on an address that left, a PC: %s", p)
 	}
 }
 
