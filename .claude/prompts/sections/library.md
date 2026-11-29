@@ -15,8 +15,12 @@ Library keeps the household's own media tidy without anyone having to think abou
 | L1 | Every tab | UX | A red *Mealie: Stopped · Open Home* across Library's top: an app's health on the media screens, and red for a stopped app. Hidden on Library as on Finances; on the screens that keep it, stopped apps alone are amber. | Done |
 | L2 | Overview | Look | *What I did today* was a full-width card of *Nothing yet today* above everything. On a quiet day it comes after *Needs your OK*. | Done |
 | L3 | Overview, a library's tab, the shelf | Bug | A library whose folder was gone from a drive that was plugged in said *its drive isn't plugged in*, beside the drive's card saying it was, with nothing to click. It says *its folder isn't there … though its drive is plugged in* with **Choose another…**; one whose drive is unplugged says its drive. Neither counts among the things that need your OK. | Done |
-| L4 | Every tab | UX | The screens still said *Tidy Up* (*Let Tidy Up file what Radarr downloads*, *Tidy Up couldn't place these*). Reworded without it. Alerts, the command line and the media tools still say it: next. | Done on screen; backend open |
+| L4 | Every tab | UX | The screens still said *Tidy Up* (*Let Tidy Up file what Radarr downloads*, *Tidy Up couldn't place these*). Reworded without it. Alerts, the command line and the media tools too (Settings › Tidy Up was the old name of Settings › Library). Tdarr's own libraries keep their names (*Tidy Up · Movies*, *Tidy Up · TV*): they're on the owner's Tdarr, and renaming them would lose them. | Done |
 | L5 | A library's tab, folder gone | Look | Below its notice, *Can be tidier* and *Recently done* are two cards of nothing (*Plug in its drive…*, *Nothing yet*). Shown only when they hold something. | Done |
+| L6 | Folders and when… | — | Two watched folders named *Downloads* and *downloads*: the preview's own data; their paths tell them apart. | No change |
+| L7 | Folders and when… | Look | *More in Settings…* was a bar across the whole card, the only button on the page drawn so. | Done |
+| L8 | Overview | Look | With something to look at but nothing filed today, an empty *What I did today* took two thirds of the top beside *Needs a look*. *Needs a look* has the top to itself; the empty card waits below *Needs your OK*. | Done |
+| L9 | A job running | — | Its card leads the tab with its step, a bar, what it's on, and Stop; every other button waits. Nothing to change. | Looked at |
 
 ## Feature ideas
 
@@ -33,3 +37,5 @@ Library keeps the household's own media tidy without anyone having to think abou
 | Item | Pull request |
 |---|---|
 | L1 to L5 (L4 on screen) | #995 |
+| L4: alerts, the command line, the media tools | #996 |
+| L7, L8 | Library's second pass |

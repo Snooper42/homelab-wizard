@@ -760,14 +760,19 @@ function Overview({ d, job, act, review, pick, placing, folders }: { d: app.Tidy
   const gain = todos.reduce((t, x) => t + (x.gain || 0), 0);
   // What came in today, and what couldn't be placed: first when there's any; on a quiet day (nothing filed, nothing to look
   // at) after what needs your OK, not a card of "Nothing yet today" across the top (Library audit L2).
-  const quiet = !(d.today || []).length && !(d.needs || []).length;
-  const now = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide={!(d.needs || []).length} /><NeedsLookWidget d={d} job={job} act={act} /></div>;
+  // With nothing filed today, Needs a look (if anything waits there) has the top to itself, across the page; the empty
+  // today card waits below too (Library audit L8: it took two thirds of the top beside what needed a look).
+  const quiet = !(d.today || []).length;
+  const needsLook = !!(d.needs || []).length;
+  const now = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide={!needsLook} /><NeedsLookWidget d={d} job={job} act={act} /></div>;
+  const look = <div class="fx-board tidynow"><NeedsLookWidget d={d} job={job} act={act} wide /></div>;
+  const later = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide /></div>;
   // Three questions, in order: what to do now (the list, its first thing larger, beside the drive), how each library is
   // doing (the shelf), and what was done (beside the genres).
   return (
     <>
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
-      {!quiet && now}
+      {!quiet ? now : needsLook && look}
       <div class="fx-board tidytop">
         <Widget title="Needs your OK" kind="fx-paycheck tidyneeds" actions={waiting ? <span class="muted">{count(waiting, 'thing')}{gain ? ' · ' + size(gain) + ' to win back' : ''}</span> : undefined}>
           {todos.length ? <TodoRows todos={todos} job={job} /> : (
@@ -777,7 +782,7 @@ function Overview({ d, job, act, review, pick, placing, folders }: { d: app.Tidy
         </Widget>
         <DriveWidget d={d} />
       </div>
-      {quiet && now}
+      {quiet && later}
       <Shelf d={d} act={act} review={review} pick={pick} />
       <div class="fx-board tidybottom">
         <GenresWidget d={d} job={job} act={act} />
@@ -918,7 +923,7 @@ const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows' ? 'Sho
 
 /** Needs a look: the downloads Tidy Up couldn't place (or Undo put back), each with why, and what the person can
  * say: it's a film, it's an episode, or leave it. Nothing else waits on them. */
-function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions }) {
+function NeedsLookWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
   const needs = d.needs || [];
   if (!needs.length) return null;
   const opt = (v: string) => v ? [v] : [];
@@ -958,7 +963,7 @@ function NeedsLookWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; 
     go: (v) => act.run('inbox', 'name', [x.path, 'episode', picked(v)?.[0] || v.show, v.season, ...opt(v.episode)]),
   });
   return (
-    <Widget title="Needs a look" kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
+    <Widget title="Needs a look" span={wide ? 'all' : 1} kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
       <p class="muted tidyneedslead">{needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them."}</p>
       <Rows kind="fx-rows tidytodo">
         {needs.map((x) => (

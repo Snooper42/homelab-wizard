@@ -20,6 +20,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Everything else (the other lanes): add a line just below this one. -->
+- **Library everywhere:** alerts and command-line messages that sent you to *Settings › Tidy Up* say *Settings › Library*, and `homelab media`, Connect apps and Library's own errors say Library.
 - **Library, first pass:** no red line about a stopped app across Library's top (as on Finances), and stopped apps alone are amber where the line shows; a library whose folder is gone from a plugged-in drive says so with *Choose another…*, not that its drive is unplugged; a quiet day's *Nothing yet today* sits below *Needs your OK*; the screens no longer say *Tidy Up*.
 - **Library's icon is an open book,** in the sidebar and on Settings' Library page, where it had Tidy Up's three lines.
 - **Backups adds up:** every app's last week of dots shows whole (two were cut off at the card's edge), and under *11 of 12 copied* it says which apps wait for a drive, so the count and *Skipped* agree.

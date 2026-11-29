@@ -52,10 +52,10 @@ def restore(run, log):
             recycle.append(src.name)
             continue
         if not mc.trashed_from(src, at):
-            stayed.append("%s: not where Tidy Up puts what it throws away" % src.name)
+            stayed.append("%s: not where Library puts what it throws away" % src.name)
             continue
         if not mc.in_media_root(src):
-            stayed.append("%s: not in a folder Tidy Up looks after" % src.name)
+            stayed.append("%s: not in a folder Library looks after" % src.name)
             continue
         if not at.exists() and not at.is_symlink():
             stayed.append("%s: no longer in the Trash" % src.name)
