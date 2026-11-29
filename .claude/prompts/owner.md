@@ -34,6 +34,10 @@ echo "== What this Mac itself asks"; scutil --dns | grep nameserver | sort -u
 2. **Transactions:** the search across the top; the pickers (account, category, tag, month, in or out) side by side in one even row under it, at a narrow window as at a wide one.
 3. **Net worth:** *Track from then* and *Count everything*, in sentence case.
 
+## Check Subscriptions On Your Mac (1 Minute, Nov 29)
+
+Home › Subscriptions: the year saved in large green type, its month under it (the year ÷ 12); *Not in total* on Spotify, Netflix and the rest of your own media, and **Count your own media** putting them in; a click on a colour in *Where it comes from* shows just those apps below; *Could save* ends with **See all N apps →**.
+
 ## Check Home On Your Mac (5 Minutes, Nov 29)
 
 *Owed, not blocking (the owner, Nov 29: "continue onward. i can't hardware test rn"): Library has started; do this whenever you're at the Mac.*

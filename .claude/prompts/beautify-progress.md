@@ -5,8 +5,8 @@ The owner's five-pull-request sequence: AdGuard DNS, the Finances audit, Subscri
 | PR | What | Status | Pull request | Head |
 |---|---|---|---|---|
 | 1 | AdGuard DNS: the address devices use is recorded and watched, AdGuard's DNS settings backed up and their changes said | MERGED | #1000 | 41a92f5 |
-| 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | CI RUNNING | | |
-| 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | IN PROGRESS (built in a worktree) | | |
+| 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | MERGED | #1002 | d397f8d |
+| 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | CI RUNNING | | |
 | 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | IN PROGRESS (built in a worktree) | | |
 | 5 | The look pass across every screen, light and dark | IN PROGRESS (the job card, in a worktree) | | |
 
@@ -39,3 +39,30 @@ This replaces the addendum above where they differ. Build it into the real app; 
    - Wails' own file drop (`--wails-drop-target: drop` and `runtime.OnFileDrop`) and a **Choose files…** button, so real paths and folders are staged, never uploaded through the page.
    - A compact staging card: each file's name and size, the library it goes to (a picker, with a one-click **Switch to <Type>** when dropped on another library's tab), `×` to take one off, and **Organize N files**.
    - **One main button:** while **Organize N files** shows on a page, **Tidy up now** is a secondary button.
+
+## PR 5 additions (the owner, Nov 29, after the usage reset)
+
+PR 1 is merged, so the AdGuard upstream fix goes into PR 5 with the rest, keeping to five pull requests.
+
+1. **UI guardrails, built first in PR 5.**
+   - `CLAUDE.md` gets `## UI Definition of Done (Mandatory for Any UI PR)`:
+     - the shared geometry check on every touched screen, in light and dark, at 1280×800 and 1024×720;
+     - a `count === 0` assertion in the old place whenever a button, banner or label moves or goes;
+     - an adversarial look at light and dark pictures of each touched state (default, empty, loading, error, narrow), hunting clipped borders, a unit wrapped alone (`GB`), empty orphan grid columns, CLI or tool jargon, and labels not in sentence case;
+     - a Requirement Receipt in every UI pull request: each item asked, the file changed, and the test that proves it.
+   - `assertCleanLayout(page, opts)` in the preview runner fails with selectors and boxes (1 to 2px slack; opt-outs only where needed, such as a table meant to scroll) on:
+     - a visible child overflowing its card or panel;
+     - two visible controls overlapping;
+     - a horizontal scrollbar, or a button label clipped without an intended ellipsis;
+     - more than one primary button in view (unless that test opts out).
+   - It runs in light and dark, at 1280×800 and 1024×720, on Home, Subscriptions, Library (Overview, the five library tabs, the job card's four states, drop-and-organize), Finances and Settings. Every failure it finds gets fixed.
+2. **Pause updates out of This machine (seen on 0.49.2):** it still sits in the card, stretched and clipping its bottom edge. It moves to **More…** (or beside **Update apps**), so the card holds only the free space and the Storage and Memory bars. Proven by a `count === 0` check inside This machine, and `assertCleanLayout` on Home › Overview.
+3. **One fixed navigation bar, and an app's page that tells the truth:**
+   - `< >` and the breadcrumbs become one bar in the shell, at the same pixels on every route, the root tabs (Home, Library, Finances) included, replacing each page's own crumbs. It keeps full history, dimmed at either end, with ⌘[ and ⌘] (Alt+← and Alt+→ elsewhere), and crisp SVG chevrons centred in equal buttons, level with the trail.
+   - A test walks Home → Security → Vaultwarden → Back → Back → Forward and checks that `<` and `>` keep the exact same x and y on every screen.
+   - On Vaultwarden's page, *Address* said *At home, and on the internet through the Cloudflare Tunnel* while *Reach it away from home* was off (*Home only*). Both read one source of the real exposure, with a test of each state.
+4. **AdGuard's upstream `unexpected EOF` drops (`dns10.quad9.net`):**
+   - A fresh setup gets redundant DNS-over-TLS upstreams (`tls://1dot1dot1dot1.cloudflare-dns.com`, `tls://dns.quad9.net`), `parallel_requests`, and bootstrap `1.1.1.1` and `9.9.9.9`. Upstreams the household set themselves are kept.
+   - `homelab doctor` warns when AdGuard has a single upstream, or keeps logging `unexpected EOF` from its upstreams. Deterministic Go tests cover both.
+
+PR 5's description ends with a complete Requirement Receipt before it is merged. Then this file says `COMPLETE`, `owner.md` gets *What's Ready To See On Your Mac* at its top, every watcher is cancelled, and work stops on clean `main`.
