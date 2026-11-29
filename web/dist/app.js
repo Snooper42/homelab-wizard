@@ -22412,6 +22412,7 @@ ${pays}
       },
       go: (v3) => act.run("inbox", "name", [x2.path, "episode", picked(v3)?.[0] || v3.show, v3.season, ...opt(v3.episode)])
     });
+    const dupe = (x2) => /^(Still couldn't file it: )?Already in your library/.test(x2.why);
     return /* @__PURE__ */ a3(Widget, { title: "Needs a look", span: wide2 ? "all" : 1, kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
       /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them." }),
       /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: needs.map((x2) => /* @__PURE__ */ a3(
@@ -22422,7 +22423,10 @@ ${pays}
           sub: x2.why,
           subTone: "warn",
           end: /* @__PURE__ */ a3("span", { class: "tidyneedsgo", children: [
-            x2.kind === "music" && /* @__PURE__ */ a3(Go, { label: "Name these songs…", job: job2, onClick: () => album(x2) }),
+            x2.kind === "music" && (dupe(x2) ? /* @__PURE__ */ a3($2, { children: [
+              /* @__PURE__ */ a3(Go, { label: "Keep both", job: job2, title: `File ${x2.name} beside the copy you have`, onClick: () => act.run("inbox", "keep", [x2.path]) }),
+              /* @__PURE__ */ a3(Go, { label: "Trash it", job: job2, title: `${x2.name} goes to the Trash: the copy in your library stays`, onClick: () => act.run("inbox", "discard", [x2.path]) })
+            ] }) : /* @__PURE__ */ a3(Go, { label: "Name these songs…", job: job2, onClick: () => album(x2) })),
             (x2.kind === "movies" || x2.kind === "tv") && /* @__PURE__ */ a3($2, { children: [
               /* @__PURE__ */ a3(Go, { label: "It's a film…", job: job2, onClick: () => film(x2) }),
               /* @__PURE__ */ a3(Go, { label: "It's an episode…", job: job2, onClick: () => episode(x2) })

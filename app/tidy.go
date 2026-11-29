@@ -405,7 +405,7 @@ func (a *App) TidyRun(kind, action string, args []string, yes bool) error {
 		return err
 	}
 	// Needs a look's answers move only what Needs a look listed.
-	if kind == "inbox" && (action == "name" || action == "leave") && !needsListed(a.root, args[0]) {
+	if kind == "inbox" && needsAnswer(action) && !needsListed(a.root, args[0]) {
 		return errors.New("that download isn't waiting in Needs a look any more")
 	}
 	c := core.CLIContext(ctx, a.root, cli...)
@@ -447,7 +447,7 @@ func tidyArgs(kind, action string, args []string, yes bool) ([]string, error) {
 	switch kind {
 	case "inbox":
 		cli = []string{"media", "inbox"}
-		if action == "undo" || action == "name" || action == "leave" {
+		if action == "undo" || needsAnswer(action) {
 			cli = append(cli, action)
 		}
 	case "scrubber":
@@ -514,7 +514,7 @@ func tidyScreenArgs(kind, action string, args []string) ([]string, error) {
 		case kind == "inbox" && action == "undo" && tidyFiledID.MatchString(a):
 			out = append(out, a)
 			runs++
-		case kind == "inbox" && (action == "name" || action == "leave") && i == 0:
+		case kind == "inbox" && needsAnswer(action) && i == 0:
 			// Needs a look's answers: the download (one Needs a look listed:
 			// TidyRun checks), then for name what it is, in the person's words.
 			rest, err := tidyNameArgs(action, args)
@@ -526,7 +526,7 @@ func tidyScreenArgs(kind, action string, args []string) ([]string, error) {
 			return nil, fmt.Errorf("Library doesn't run a job with %q", a)
 		}
 	}
-	if kind == "inbox" && (action == "name" || action == "leave") {
+	if kind == "inbox" && needsAnswer(action) {
 		return nil, errors.New("Library doesn't run that: which download?")
 	}
 	if (kind == "trash" || kind == "inbox" && action == "undo") && runs != 1 {
@@ -539,12 +539,18 @@ func tidyScreenArgs(kind, action string, args []string) ([]string, error) {
 // <title> [<year>] / episode <show> <season> [<episode>] / album <MusicBrainz
 // release id>. A word that looks
 // like a flag is refused, so a title can't turn into --library.
+// needsAnswer is one of Needs a look's answers for a download it lists: name it, leave it, keep both (file
+// songs the library has already), or trash it.
+func needsAnswer(action string) bool {
+	return action == "name" || action == "leave" || action == "keep" || action == "discard"
+}
+
 func tidyNameArgs(action string, args []string) ([]string, error) {
 	bad := errors.New("Library doesn't run that: say what it is")
 	if len(args) == 0 || !filepath.IsAbs(args[0]) {
 		return nil, bad
 	}
-	if action == "leave" {
+	if action != "name" {
 		if len(args) != 1 {
 			return nil, bad
 		}

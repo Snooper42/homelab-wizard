@@ -963,6 +963,8 @@ function NeedsLookWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | 
       none: 'Nothing by that name. Check the spelling, or file it as typed.' },
     go: (v) => act.run('inbox', 'name', [x.path, 'episode', picked(v)?.[0] || v.show, v.season, ...opt(v.episode)]),
   });
+  // Songs the library has already (music_tidy's DUPE): Keep both, or Trash it, rather than naming them.
+  const dupe = (x: media.Need) => /^(Still couldn't file it: )?Already in your library/.test(x.why);
   return (
     <Widget title="Needs a look" span={wide ? 'all' : 1} kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
       <p class="muted tidyneedslead">{needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them."}</p>
@@ -970,7 +972,10 @@ function NeedsLookWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | 
         {needs.map((x) => (
           <Row key={x.path} lead={<LibIcon kind={x.kind || 'inbox'} />} title={x.name} sub={x.why} subTone="warn"
             end={<span class="tidyneedsgo">
-              {x.kind === 'music' && <Go label="Name these songs…" job={job} onClick={() => album(x)} />}
+              {x.kind === 'music' && (dupe(x) ? <>
+                <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
+                <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />
+              </> : <Go label="Name these songs…" job={job} onClick={() => album(x)} />)}
               {(x.kind === 'movies' || x.kind === 'tv') && <>
                 <Go label="It's a film…" job={job} onClick={() => film(x)} />
                 <Go label="It's an episode…" job={job} onClick={() => episode(x)} />

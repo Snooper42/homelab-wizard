@@ -509,6 +509,63 @@ def forget(tried, path):
         (tried.get(key) or {}).pop(str(path), None)
 
 
+def waiting_item(path):
+    """A download Needs a look offers, checked: still there, and in an inbox folder (never a library's file)."""
+    item = Path(path)
+    if not item.exists():
+        mc.die("%s isn't there any more" % item.name)
+    if not mc.inside(item, mc.inbox_roots()):
+        mc.die("%s isn't in a folder Library files from" % item.name)
+    return item
+
+
+def keep_both(path):
+    """Keep both: songs that are in the library already are filed all the same (the library's copies stay)."""
+    item = waiting_item(path)
+    tried = mc.load_state("inbox", {"failed": {}})
+    forget(tried, item)
+    work, temp = item, None
+    if item.is_file() and item.suffix.lower() == ".zip":
+        temp = item.parent / ".tidy-unzip" / item.stem
+        work = unzip(item, temp)
+    try:
+        ok, res = engine("music", [work], True, extra=["--keep-both"])
+    finally:
+        if temp is not None:
+            shutil.rmtree(str(temp.parent), ignore_errors=True)
+    files = res.get("songs_filed") or res.get("filed") or []
+    if ok and files:
+        entry = describe("music", item, files, res)
+        if temp is None:
+            mc.note_filed(entry)  # Undo moves these songs back to where they were
+        if temp is not None:
+            mc.trash(item)
+        elif item.is_dir() and leftovers_only(item):
+            mc.trash(item)
+        elif item.is_dir():
+            mc.remove_empty_dirs(item, keep_root=False)
+    elif item.exists():
+        tried.setdefault("failed", {})[str(item)] = item.stat().st_mtime
+        note_why(tried, item, "music", "Still couldn't file it: " + friendly_why("music", res.get("why")))
+    save(tried)
+    if ok and files:
+        ui.ok("Filed %s, beside the copies you had" % item.name)
+    ui.result(action="keep", ok=bool(ok and files), filed=files, path=str(item), why=res.get("why") or "")
+    if not (ok and files):
+        sys.exit(1)
+
+
+def discard(path):
+    """Trash it: a download that's in the library already goes to the Trash (Undo, or the Trash itself, puts it back)."""
+    item = waiting_item(path)
+    tried = mc.load_state("inbox", {"failed": {}})
+    forget(tried, item)
+    mc.trash(item)
+    save(tried)
+    ui.ok(mc.trash_words("%s went to %TRASH%") % item.name)
+    ui.result(action="discard", ok=True, path=str(item))
+
+
 def leave(path):
     """Leave it: the sweep never files it, and Needs a look stops asking."""
     item = Path(path)
@@ -811,7 +868,7 @@ def sweep(apply):
 
 
 def main():
-    ap = mc.base_parser("inbox.py", __doc__, ["scan", "undo", "name", "leave"])
+    ap = mc.base_parser("inbox.py", __doc__, ["scan", "undo", "name", "leave", "keep", "discard"])
     args = ap.parse_args()
     mc.begin(args, "inbox", "inbox %s" % (args.action if args.action != "scan" else "apply" if args.apply else "preview"))
     if args.action == "undo":
@@ -823,6 +880,11 @@ def main():
         if not args.paths:
             mc.die("Which one? inbox.py leave <path>")
         leave(args.paths[0])
+        return
+    if args.action in ("keep", "discard"):
+        if not args.paths:
+            mc.die("Which one? inbox.py %s <path>" % args.action)
+        (keep_both if args.action == "keep" else discard)(args.paths[0])
         return
     if args.action == "name":
         if len(args.paths) < 3:

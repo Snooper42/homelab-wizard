@@ -92,7 +92,10 @@ var actions = map[string]map[string]Action{
 		"undo": {Script: "inbox.py", Lock: true},
 		// Needs a look: file a download as the person named it, or leave it be.
 		"name":  {Script: "inbox.py", Lock: true},
-		"leave": {Script: "inbox.py", Lock: true}},
+		"leave": {Script: "inbox.py", Lock: true},
+		// A download whose songs are in the library already: filed all the same, or to the Trash.
+		"keep":    {Script: "inbox.py", Lock: true},
+		"discard": {Script: "inbox.py", Lock: true}},
 	"scrubber": {"scan": {Script: "scrubber.py", Lock: true}},
 	"tdarr":    {"setup": {Script: "tdarr_setup.py"}},
 	// Undo: what a run put in the Trash goes back where it was.

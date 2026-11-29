@@ -1607,6 +1607,20 @@ const smokes = [
   // Needs a look (the owner's Nov 8 mockup; beside What I did today since the redesign, R9): what Tidy Up couldn't place,
   // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
   // digits only), anything can be shown in the file manager or left be; with nothing waiting, the card isn't there.
+  // The owner, Nov 29: songs already in the library wait in Needs a look with Keep both and Trash it, not Name these songs.
+  { name: 'Tidy Up: a song already in the library offers Keep both and Trash it', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneedslook li:has(strong:text-is("01. Mustard - Intro.mp3"))';
+    await page.waitForSelector(`${row} .warn:has-text("Already in your library: Intro (Perfect Ten)")`, { timeout: 5000 });
+    if (await page.isVisible(`${row} button:has-text("Name these songs")`)) throw new Error('asks to name songs it knows');
+    await page.click(`${row} button:text-is("Trash it")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Downloads/01. Mustard - Intro.mp3']])) throw new Error('ran ' + JSON.stringify(run));
+    if (!(await page.isVisible(`${row} button:text-is("Keep both")`))) throw new Error('no Keep both');
+  } },
   { name: 'Tidy Up: Needs a look names a film or an episode, shows one, and leaves one be', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
     { path: '/Users/you/Downloads/stuff', name: 'stuff', kind: 'tv', why: 'You put it back. Say what it is, or leave it.' },

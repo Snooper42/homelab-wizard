@@ -2797,6 +2797,59 @@ class NameTheseSongs(Base):
         self.assertEqual(res["partial"], [str(self.album)])
         self.assertIn("The library has 5 songs of this album", res["why"])
 
+    def songs_in_library(self, calls, length="3:41", here=True):
+        """beets knows Intro by Mustard, 3:41, on Perfect Ten; the download's songs say Mustard, Intro, 221.4 s."""
+        song = self.touch(self.lib["music"] / "Mustard" / "Perfect Ten (2019)" / "01 Intro.mp3")
+        if not here:
+            song.unlink()
+
+        class FakeBeet:
+            def __init__(self, d):
+                pass
+
+            def __call__(self, *a):
+                calls.append(a)
+                if a[0] == "ls" and "title:=~Intro" in a:
+                    return ["%s\tPerfect Ten\t%s" % (length, song)]
+                return []
+        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Intro - Single")).start()
+        mock.patch.object(mc, "media_facts", return_value={"tags": {"artist": "Mustard", "title": "Intro"}, "duration": 221.4}).start()
+        mock.patch.object(music_tidy, "lyrics").start()
+
+    def test_a_song_already_in_the_library_on_another_album_waits_saying_so(self):
+        # The owner, Nov 29: "do we have dupe detection if the song were to already exist in my library?"
+        calls = self.beets()
+        self.songs_in_library(calls)
+        res = self.file()
+        self.assertNotIn("import", [c[0] for c in calls], "not filed a second time")
+        self.assertEqual(self.trashed, [], "nothing thrown away without a click")
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["dupes"], [str(self.album)])
+        self.assertIn("Already in your library: Intro (Perfect Ten) and 2 more", res["why"])
+
+    def test_keep_both_files_it_all_the_same(self):
+        calls = self.beets()
+        self.songs_in_library(calls)
+        import argparse
+        music_tidy.file_music(argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=None, keep_both=True))
+        self.assertIn("import", [c[0] for c in calls])
+
+    def test_another_length_is_not_a_copy(self):
+        calls = self.beets()
+        self.songs_in_library(calls, length="4:30")  # another version: a remix, a live take
+        self.file()
+        self.assertIn("import", [c[0] for c in calls])
+
+    def test_a_song_gone_from_the_drive_is_not_a_copy(self):
+        calls = self.beets()
+        self.songs_in_library(calls, here=False)  # beets still lists it; its file is gone
+        self.file()
+        self.assertIn("import", [c[0] for c in calls])
+
+    def test_beets_lengths_are_read_as_seconds(self):
+        self.assertEqual([music_tidy.beets_seconds(t) for t in ("3:41", "1:02:03", "221.5", "", "n/a")], [221.0, 3723.0, 221.5, None, None])
+
     def test_songs_with_no_names_are_not_filed_as_they_are(self):
         calls = self.beets()
         mock.patch.object(music_tidy, "can_fingerprint", return_value=False).start()
@@ -3080,3 +3133,29 @@ class InboxWaitingIsShown(Base):
             self.assertEqual(self.got()["Heat.1995.mkv"]["why"], "qBittorrent is still sharing it")
             inbox.leave(str(item))
             self.assertEqual(self.got(), {})
+
+
+class InboxKeepOrDiscard(Base):
+    """Needs a look's answers for songs already in the library: Keep both, or Trash it."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = self.tmp / "Downloads"
+        self.song = self.touch(self.d / "01. Mustard - Intro.mp3", age=7200)
+
+    def test_trash_it_sends_the_download_to_the_trash(self):
+        inbox.discard(str(self.song))
+        self.assertEqual(self.trashed, [str(self.song)])
+
+    def test_keep_both_files_it_with_keep_both(self):
+        with mock.patch.object(inbox, "engine", return_value=(True, {"songs_filed": [str(self.lib["music"] / "a.mp3")]})) as eng:
+            inbox.keep_both(str(self.song))
+        self.assertEqual(eng.call_args[1]["extra"], ["--keep-both"])
+
+    def test_only_a_download_in_an_inbox_folder(self):
+        mine = self.touch(self.lib["music"] / "Mustard" / "01 Intro.mp3")
+        for act in (inbox.discard, inbox.keep_both):
+            with self.assertRaises(SystemExit):
+                act(str(mine))
+        self.assertTrue(mine.exists())
+        self.assertEqual(self.trashed, [])
