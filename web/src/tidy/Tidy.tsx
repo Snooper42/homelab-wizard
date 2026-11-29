@@ -1147,9 +1147,10 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
       <Gone l={l} d={d} act={act} />
       <div class="fx-board">
         {l.found && <LibHero l={l} />}
-        <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
+        {/* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */}
+        {(l.found || !!rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
-        </Widget>
+        </Widget>}
         {kind === 'books' && !l.noCalibre && !review && reviewError && (
           <Widget title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">
             <p class="warn" role="alert">Couldn't read the last review: {reviewError}</p>
@@ -1175,7 +1176,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
             (On the drive, Won back), so Genres takes the row rather than sit beside a card of one figure. */}
         {kind in genreAsk && !l.noCalibre && <GenresWidget d={d} job={job} act={act} only={kind} span={kind === 'movies' || kind === 'tv' ? 1 : 'all'} />}
         {(kind === 'movies' || kind === 'tv') && <SpaceWidget l={l} d={d} />}
-        <DoneWidget d={d} job={job} act={act} kind={kind} />
+        {(l.found || d.activity.some((a) => a.kind === kind || (kind === 'music' && a.kind === 'lyrics'))) && <DoneWidget d={d} job={job} act={act} kind={kind} />}
       </div>
     </FolderGone.Provider>
   );

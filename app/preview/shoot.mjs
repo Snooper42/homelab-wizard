@@ -6406,6 +6406,9 @@ const smokes = [
     await tidyTab(page, 'Audiobooks');
     const choose = page.locator('#tidy .notice:has-text("its folder isn\'t there"):has-text("though its drive is plugged in") button:has-text("Choose another")');
     await choose.waitFor({ timeout: 5000 });
+    // Its notice says it all: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5).
+    const cards = await page.$$eval('#tidy .fx-board .fx-widget h2', (hs) => hs.map((h) => h.firstChild.textContent.trim()));
+    if (cards.length) throw new Error('empty cards below the notice: ' + cards.join(', '));
     await choose.click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
   } },
