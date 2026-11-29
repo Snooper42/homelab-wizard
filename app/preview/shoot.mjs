@@ -2659,7 +2659,9 @@ const smokes = [
     mock: { machine: { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true, memory: 32 * 2 ** 30, booted: new Date(Date.now() - 23.5 * 86400000).toISOString() },
       usage: [{ name: 'immich-server', cpu: 3, mem: '9GiB' }, { name: 'jellyfin', cpu: 1, mem: '2GiB' }] },
     run: async (page) => {
-      await page.waitForSelector(`${card} .memline:has-text("Memory 11 of 32 GB")`, { timeout: 8000 });
+      // Its own row since Nov 29: the label "Memory", its bar, then "11 of 32 GB" (beside Storage's row, not in its place).
+      await page.waitForSelector(`${card} .memline:has(.barlabel:text-is("Memory")):has-text("11 of 32 GB")`, { timeout: 8000 });
+      if (!(await page.locator(`${card} .diskline:has(.barlabel:text-is("Storage")):has-text("used")`).count())) throw new Error("the drive's bar is gone beside the memory's");
       if (await page.getAttribute(`${card} .memline .antbar`, 'aria-valuenow') !== '34') throw new Error('the bar is not at 34%');
       if (/Up 23 days|daily at|Updates /.test(await page.textContent(card))) throw new Error(`the card says more than its figure: ${await page.textContent(card)}`);
     } })),
@@ -6522,7 +6524,12 @@ const smokes = [
     if ((await fix.textContent()).trim() !== 'Fix 2 apps') throw new Error('Fix it says ' + (await fix.textContent()));
     const names = await fix.getAttribute('title');
     if (!/: unwell/.test(names) || !/: its settings changed/.test(names)) throw new Error('its names: ' + names);
-    await page.waitForSelector('#statusMac button:text-is("Pause updates")', { timeout: 5000 });
+    // Pause updates is beside Update apps, in More…; This Mac's card keeps the machine's own figures, each with its bar.
+    if (await page.isVisible('#statusMac button:has-text("Pause updates")')) throw new Error('Pause updates is still in This Mac');
+    await page.click('#statusMore');
+    await page.waitForSelector('#statusMenu button:text-is("Pause updates")', { timeout: 3000 });
+    const labels = await page.$$eval('#statusMac .ovbar .barlabel', (l) => l.map((x) => x.textContent));
+    if (labels[0] !== 'Storage' || labels.some((l) => !['Storage', 'Memory'].includes(l)) || await page.$('#statusMac .ovbar:not(:has(.barlabel))')) throw new Error("This Mac's bars: " + JSON.stringify(labels));
   } },
   // A bad day's one thing to click (the owner's Vision for Home, Nov 28): with the runtime not running, Home's note
   // starts it, then reads the apps again until it answers; one that won't start says why; the phone's page has no Start.

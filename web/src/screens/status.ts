@@ -131,6 +131,7 @@ function renderTiles(st: api.Status) {
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
   // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).
+  labelPause(st);
   const fixable = st.apps.filter(needsFix);
   const fixN = Math.max(fixable.length, st.missing || 0);
   $('fixIt').hidden = !fixN;
@@ -934,6 +935,14 @@ export async function cliFlow(title, action, target, confirmLabel, plain = false
 $('cleanup').onclick = () => cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them');
 $('fixIt').onclick = () => cliFlow('Fix it', 'fix', '', 'Fix these');
 $('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 'Update them', true);
+// Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.
+$('pauseUpdates').onclick = async () => {
+  closeMenu();
+  const paused = !!lastStatus?.updates?.paused;
+  try { await go().SetUpdatesPaused(!paused); } catch (err) { showError(err); }
+  await loadStatus();
+};
+function labelPause(st: api.Status) { $('pauseUpdates').textContent = st.updates?.paused ? 'Resume updates' : 'Pause updates'; }
 
 const menuItems = () => ([...$('statusMenu').querySelectorAll('[role=menuitem]')] as HTMLButtonElement[]).filter((b) => !b.hidden && !b.disabled);
 function closeMenu() { $('statusMenu').hidden = true; $('statusMore').setAttribute('aria-expanded', 'false'); }

@@ -1908,6 +1908,15 @@
       /* @__PURE__ */ a3("div", { class: "sub", children: sub })
     ] });
   }
+  var awaitingJobs = (a4) => a4.id === "homelab-companion" && a4.state === "not running";
+  function troubleLine(apps2) {
+    const kind = (a4) => a4.state === "missing" ? "missing" : a4.state === "running" ? a4.notAnswering ? "not answering" : "unwell" : "stopped";
+    const by = /* @__PURE__ */ new Map();
+    for (const a4 of apps2) by.set(kind(a4), [...by.get(kind(a4)) || [], a4.name]);
+    return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
+  }
+  var needsFix = (a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || !!a4.settingsChanged;
+  var troubled = (a4, held3 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held3[a4.id] || keptRestarting(held3[a4.id]));
   function PauseButton({ paused, onPause }) {
     const [busy2, setBusy] = d2(false);
     const click = async () => {
@@ -1920,15 +1929,6 @@
     };
     return /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: click, children: paused ? "Resume updates" : "Pause updates" });
   }
-  var awaitingJobs = (a4) => a4.id === "homelab-companion" && a4.state === "not running";
-  function troubleLine(apps2) {
-    const kind = (a4) => a4.state === "missing" ? "missing" : a4.state === "running" ? a4.notAnswering ? "not answering" : "unwell" : "stopped";
-    const by = /* @__PURE__ */ new Map();
-    for (const a4 of apps2) by.set(kind(a4), [...by.get(kind(a4)) || [], a4.name]);
-    return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
-  }
-  var needsFix = (a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || !!a4.settingsChanged;
-  var troubled = (a4, held3 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held3[a4.id] || keptRestarting(held3[a4.id]));
   function gb(n3) {
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
@@ -2053,7 +2053,7 @@
   }
   function MachineCard({ m: m3, appsMemory, updates: u3, onPause }) {
     const power = m3.power === "battery" ? { words: "On battery", tone: "warn" } : m3.power === "plugged" && !m3.keptAwake ? { words: "May sleep", tone: "warn" } : null;
-    return /* @__PURE__ */ a3(Machine, { id: "statusMachine", name: "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
+    return /* @__PURE__ */ a3(Machine, { pause: true, id: "statusMachine", name: "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
   }
   function MacCard({ mac, facts: m3, appsMemory, updates: u3, onPause }) {
     const all = facts(mac);
@@ -2080,7 +2080,7 @@
       }
     );
   }
-  function Machine({ id: id2, name, free, total, low, line, u: u3, onPause, extra, memory: memory3, appsMemory }) {
+  function Machine({ id: id2, name, free, total, low, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory3 && appsMemory ? Math.min(1, appsMemory / memory3) : 0;
     const pct2 = Math.round(share4 * 100);
@@ -2102,22 +2102,23 @@
         extra
       ] }),
       /* @__PURE__ */ a3("div", { class: "antfoot ovmachine", children: [
-        memory3 ? /* @__PURE__ */ a3("span", { class: "ovbar memline" + (share4 > 0.85 ? " warn" : ""), children: [
-          /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct2)}%` } }) }),
-          /* @__PURE__ */ a3("small", { class: "muted", children: [
-            "Memory ",
-            appsMemory ? `${gb(appsMemory)} of ${gb(memory3)} GB` : `${gb(memory3)} GB`
-          ] })
-        ] }) : total ? /* @__PURE__ */ a3("span", { class: "ovbar", children: [
-          /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
+        total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline", children: [
+          /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Storage" }),
+          /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: [
             bytes(total - free),
             " of ",
             bytes(total),
             " used"
           ] })
-        ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }),
-        /* @__PURE__ */ a3(PauseButton, { paused: !!u3?.paused, onPause })
+        ] }) : null,
+        memory3 ? /* @__PURE__ */ a3("span", { class: "ovbar memline" + (share4 > 0.85 ? " warn" : ""), children: [
+          /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Memory" }),
+          /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct2)}%` } }) }),
+          /* @__PURE__ */ a3("small", { class: "muted", children: appsMemory ? `${gb(appsMemory)} of ${gb(memory3)} GB` : `${gb(memory3)} GB` })
+        ] }) : null,
+        !total && !memory3 && /* @__PURE__ */ a3("span", { class: "antempty" }),
+        pause && /* @__PURE__ */ a3(PauseButton, { paused: !!u3?.paused, onPause })
       ] })
     ] });
   }
@@ -9202,6 +9203,7 @@
       Promise.resolve(go().SetAttention(n3)).catch(() => {
       });
     }
+    labelPause(st);
     const fixable = st.apps.filter(needsFix);
     const fixN = Math.max(fixable.length, st.missing || 0);
     $("fixIt").hidden = !fixN;
@@ -10158,6 +10160,19 @@
   $("cleanup").onclick = () => cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
+  $("pauseUpdates").onclick = async () => {
+    closeMenu();
+    const paused = !!lastStatus?.updates?.paused;
+    try {
+      await go().SetUpdatesPaused(!paused);
+    } catch (err) {
+      showError(err);
+    }
+    await loadStatus();
+  };
+  function labelPause(st) {
+    $("pauseUpdates").textContent = st.updates?.paused ? "Resume updates" : "Pause updates";
+  }
   var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
   function closeMenu() {
     $("statusMenu").hidden = true;

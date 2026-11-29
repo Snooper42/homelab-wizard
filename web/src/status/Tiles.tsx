@@ -62,19 +62,6 @@ export function savedSoFar(history: savings.Point[]): { total: number; since: st
   return { total, since: pts[0]?.date || '', months };
 }
 
-/** Pause or Resume: disabled while the change is made. */
-function PauseButton({ paused, onPause }: { paused: boolean; onPause: (paused: boolean) => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  const click = async () => {
-    setBusy(true);
-    try {
-      await onPause(!paused);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume updates' : 'Pause updates'}</button>;
-}
 
 /** The phone companion before the scheduled jobs that run it: not counted yet. */
 export const awaitingJobs = (a: api.AppStatus) => a.id === 'homelab-companion' && a.state === 'not running';
@@ -123,6 +110,20 @@ export interface TilesProps {
 }
 
 export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; booted?: string }
+
+/** Pause or Resume: disabled while the change is made (the Updates card, where there is no This Mac card). */
+function PauseButton({ paused, onPause }: { paused: boolean; onPause: (paused: boolean) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const click = async () => {
+    setBusy(true);
+    try {
+      await onPause(!paused);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume updates' : 'Pause updates'}</button>;
+}
 
 /** Memory in GB as the machine's own spec says it (powers of 1024: 32 GB, not 34.4): whole from 10 up, else to a tenth. */
 function gb(n: number): string {
@@ -209,7 +210,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
 
 function MachineCard({ m, appsMemory, updates: u, onPause }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
-  return <Machine id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
+  return <Machine pause id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
 }
 
 function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
@@ -225,7 +226,9 @@ function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: Heal
   );
 }
 
-function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, appsMemory }: { id: string; name: string; free: number; total: number; low: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number }) {
+function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
+  /** Pause updates in the card: the phone's This machine, which has no More… beside Update apps. */
+  pause?: boolean }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
   const share = memory && appsMemory ? Math.min(1, appsMemory / memory) : 0;
   const pct = Math.round(share * 100);
@@ -235,9 +238,13 @@ function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, 
       <div class={'antfig' + (low ? ' bad' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted">{line}{extra}</div>
       <div class="antfoot ovmachine">
-        {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">Memory {appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span>
-          : total ? <span class="ovbar"><span class="antbar" role="img" aria-label={`${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{bytes(total - free)} of {bytes(total)} used</small></span> : <span class="antempty" />}
-        <PauseButton paused={!!u?.paused} onPause={onPause} />
+        {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
+            (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
+            apps now, in More…, with the other update controls. */}
+        {total ? <span class="ovbar diskline"><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{bytes(total - free)} of {bytes(total)} used</small></span> : null}
+        {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">{appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
+        {!total && !memory && <span class="antempty" />}
+        {pause && <PauseButton paused={!!u?.paused} onPause={onPause} />}
       </div>
     </Card>
   );
