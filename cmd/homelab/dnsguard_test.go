@@ -1,0 +1,241 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
+	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/history"
+)
+
+const adguardYAML = `users:
+  - name: admin
+    password: $2a$10$notarealhashnotarealhashnotarealhashnotarealhash
+dns:
+  bind_hosts:
+    - 0.0.0.0
+  port: 53
+  upstream_dns:
+    - https://dns10.quad9.net/dns-query
+schema_version: 29
+`
+
+// adguardConf writes AdGuardHome.yaml where the homelab at root keeps it.
+func adguardConf(t *testing.T, root, content string) string {
+	t.Helper()
+	dir := filepath.Join(root, "data", "appdata", "adguard-home", "conf")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dnsguard.ConfigFile(dir), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// What happened on the owner's Mac (Nov 29, 2026): every device pointed at
+// the Mac's address for DNS, and the router gave the Mac another. AdGuard
+// Home still answered on the Mac itself, so every check passed. Now the
+// watchdog says what changed and how to fix it for good, on Home (the
+// watchdog's problems) and in an alert.
+func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	fakeProbe(t)
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+homeDNSCheck) {
+		t.Fatalf("first look:\n%s", out)
+	}
+	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "192.168.1.10" || rec.Network != "192.168.1.0/24" {
+		t.Fatalf("the devices' address not recorded: %+v", rec)
+	}
+
+	lan = "192.168.1.23"
+	homelabCmd(t, root, "", "watchdog")
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	// "Your Mac's" on a Mac, "Your PC's" on Windows: the rest is every system's.
+	want := "network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS"
+	if !strings.Contains(out, want) {
+		t.Fatalf("the move not said:\n%s", out)
+	}
+	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; !strings.Contains(p, want) || !strings.Contains(p, "reserve 192.168.1.10 for ") {
+		t.Fatalf("Home has no words for it: %q", p)
+	}
+	// The move is not taken by itself: the record keeps the devices' address.
+	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "192.168.1.10" {
+		t.Fatalf("moved by itself: %+v", rec)
+	}
+
+	// The devices were pointed at the new address: accept says so.
+	if out, code := homelabCmd(t, root, "", "adguard", "accept"); code != 0 || !strings.Contains(out, "192.168.1.23") {
+		t.Fatalf("accept (exit %d):\n%s", code, out)
+	}
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+homeDNSCheck) {
+		t.Fatalf("after accept:\n%s", out)
+	}
+}
+
+// AdGuard Home answers on the Mac, but not at the address the devices ask.
+func TestWatchdogSaysWhenAdguardStopsAnsweringAtTheHomeAddress(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t)
+	homelabCmd(t, root, "", "watchdog")
+
+	fakeProbe(t, "192.168.1.10:53")
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "✓ adguard-home") || !strings.Contains(out, "but not at 192.168.1.10, the address the phones and computers ask") {
+		t.Fatalf("not said:\n%s", out)
+	}
+}
+
+// Nothing recorded, and AdGuard Home not answering at the home address:
+// nothing is recorded that the devices could not use.
+func TestWatchdogRecordsOnlyAnAddressAdguardAnswers(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t, "192.168.1.10:53")
+	homelabCmd(t, root, "", "watchdog")
+	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "" {
+		t.Fatalf("recorded %+v", rec)
+	}
+}
+
+// AdGuard Home's DNS published on one address (ADGUARD_DNS_BIND_IP) that is
+// no longer this machine's: it can't answer the devices at all.
+func TestWatchdogSaysWhenAdguardIsPublishedOnAnAddressThatLeft(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_DNS_BIND_IP=192.168.1.10")
+	lan := "192.168.1.23"
+	fakeLAN(t, &lan)
+	fakeProbe(t)
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "listens only on 192.168.1.10, but your ") {
+		t.Fatalf("not said:\n%s", out)
+	}
+}
+
+// AdGuard Home's DNS settings change (an update migrated them, or someone on
+// its page): a copy from before is kept, and the alert says what changed.
+// restore shows the copy before, and with --apply puts it back.
+func TestWatchdogKeepsAdguardSettingsAndRestorePutsThemBack(t *testing.T) {
+	calls := fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	fakeProbe(t)
+	dir := adguardConf(t, root, adguardYAML)
+
+	homelabCmd(t, root, "", "watchdog")
+	if n := len(dnsguard.Copies(dir)); n != 1 {
+		t.Fatalf("%d copies after the first look", n)
+	}
+	homelabCmd(t, root, "", "watchdog")
+	if n := len(dnsguard.Copies(dir)); n != 1 {
+		t.Fatalf("a copy of unchanged settings (%d)", n)
+	}
+	alerts := func() string {
+		list, err := history.AlertsIn(root, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b strings.Builder
+		for _, a := range list {
+			b.WriteString(a.Title + "\n" + a.Body + "\n")
+		}
+		return b.String()
+	}
+	if strings.Contains(alerts(), "DNS settings changed") {
+		t.Fatal("alerted before anything changed")
+	}
+
+	changed := strings.Replace(adguardYAML, "https://dns10.quad9.net/dns-query", "127.0.0.1:5335", 1)
+	adguardConf(t, root, changed)
+	homelabCmd(t, root, "", "watchdog")
+	got := alerts()
+	if !strings.Contains(got, "AdGuard Home's DNS settings changed") || !strings.Contains(got, "Upstream DNS servers: https://dns10.quad9.net/dns-query → 127.0.0.1:5335") || !strings.Contains(got, "homelab adguard restore") {
+		t.Fatalf("the alert:\n%s", got)
+	}
+	if strings.Contains(got, "notarealhash") {
+		t.Fatal("the login hash is in an alert")
+	}
+	if n := len(dnsguard.Copies(dir)); n != 2 {
+		t.Fatalf("%d copies after the change", n)
+	}
+
+	out, code := homelabCmd(t, root, "", "adguard", "restore")
+	if code != 0 || !strings.Contains(out, "Upstream DNS servers: 127.0.0.1:5335 → https://dns10.quad9.net/dns-query") || !strings.Contains(out, "--apply") {
+		t.Fatalf("restore (exit %d):\n%s", code, out)
+	}
+	if data, _ := os.ReadFile(dnsguard.ConfigFile(dir)); string(data) != changed {
+		t.Fatal("restore without --apply changed the file")
+	}
+	if out, code = homelabCmd(t, root, "", "adguard", "restore", "--apply"); code != 0 {
+		t.Fatalf("restore --apply (exit %d):\n%s", code, out)
+	}
+	if data, _ := os.ReadFile(dnsguard.ConfigFile(dir)); string(data) != adguardYAML {
+		t.Fatalf("not put back:\n%s", data)
+	}
+	c := readCalls(t, calls)
+	if stop, start := strings.Index(c, "stop homelab_network-adguard-home-1"), strings.LastIndex(c, "start homelab_network-adguard-home-1"); stop < 0 || start < stop {
+		t.Fatalf("AdGuard Home not stopped, then started:\n%s", c)
+	}
+	// Today's settings were kept before being replaced, and the watchdog
+	// takes the restored ones as they are: no alert for putting them back.
+	before := alerts()
+	homelabCmd(t, root, "", "watchdog")
+	if alerts() != before {
+		t.Fatal("alerted about the restore")
+	}
+	if out, _ := homelabCmd(t, root, "", "adguard", "restore"); !strings.Contains(out, "127.0.0.1:5335") {
+		t.Fatalf("today's settings were not kept before the restore:\n%s", out)
+	}
+}
+
+// The owner's one-minute look: everything that decides whether the devices
+// can look names up, changing nothing.
+func TestAdguardCheckPrintsWhereTheDevicesFindDNS(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	dir := adguardConf(t, root, adguardYAML)
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t)
+	homelabCmd(t, root, "", "watchdog")
+	lan = "192.168.1.23"
+	fakeProbe(t, "192.168.1.23:53")
+
+	before := dnsguard.Load(dnsguard.Path(root))
+	copies := len(dnsguard.Copies(dir))
+	out, code := homelabCmd(t, root, "", "adguard", "check")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	for _, want := range []string{
+		"This machine's home-network address  192.168.1.23",
+		"The devices were set up to ask       192.168.1.10",
+		"AdGuard Home runs",
+		"listens on (bind_hosts)  0.0.0.0, port 53",
+		"https://dns10.quad9.net/dns-query",
+		"127.0.0.1:53 answers",
+		"192.168.1.23:53 doesn't answer",
+		"changed from 192.168.1.10 to 192.168.1.23",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "notarealhash") {
+		t.Error("the login hash is printed")
+	}
+	if after := dnsguard.Load(dnsguard.Path(root)); after.LAN != before.LAN || len(dnsguard.Copies(dir)) != copies {
+		t.Error("check changed something")
+	}
+}

@@ -14,6 +14,17 @@ import (
 // says otherwise.
 func init() {
 	probeDNS = func(context.Context, string, time.Duration) error { return nil }
+	// Nor is this machine's own address read: a test that needs one says
+	// what it is (fakeLAN).
+	lanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }
+}
+
+// fakeLAN makes ip this machine's home-network address until the test ends.
+func fakeLAN(t *testing.T, ip *string) {
+	t.Helper()
+	prev := lanAddress
+	lanAddress = func() (string, error) { return *ip, nil }
+	t.Cleanup(func() { lanAddress = prev })
 }
 
 // fakeProbe answers for the addresses in down with an error, and for every
@@ -162,11 +173,15 @@ func TestWatchdogPassesAdguardWhenItsDNSAnswers(t *testing.T) {
 	fakeDocker(t, adguardRunning())
 	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	asked := fakeProbe(t)
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if !strings.Contains(out, "✓ adguard-home") {
+	if !strings.Contains(out, "✓ adguard-home") || !strings.Contains(out, "✓ "+homeDNSCheck) {
 		t.Errorf("AdGuard Home not passed:\n%s", out)
 	}
-	if len(*asked) != 1 || (*asked)[0] != "127.0.0.1:53" {
-		t.Errorf("asked %v, want AdGuard Home alone", *asked)
+	// AdGuard Home alone is asked, no public DNS: on this machine, and at
+	// the address the household's devices ask (dnsguard.go).
+	if strings.Join(*asked, " ") != "127.0.0.1:53 192.168.1.10:53" {
+		t.Errorf("asked %v, want AdGuard Home alone, on this machine and at its home address", *asked)
 	}
 }

@@ -101,6 +101,9 @@ export interface TilesProps {
   /** Starts each stopped app; and shows them all in the list. */
   startAll?: (apps: api.AppStatus[]) => void;
   seeAll?: () => void;
+  /** The watchdog's words when the household's devices can't reach AdGuard Home's DNS (this Mac's address moved, say):
+   * what changed, then how to fix it for good. Across the top, as the worst news on the page. */
+  dns?: string;
   /** This machine's facts as Setup read them (none on a phone): the This Mac card. */
   mac?: HealthProps | null;
   /** On a phone: the computer's free space and power as it sends them (the machine card), for This machine. */
@@ -131,7 +134,7 @@ function gb(n: number): string {
   return g >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
 }
 
-export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory }: TilesProps) {
+export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns }: TilesProps) {
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
   if (!st.apps.length) {
     return (
@@ -158,8 +161,17 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   // The nights before the first one that copied anything had no backups set up yet: a faint hatched outline with
   // its words, not a grey square beside the red of a night that failed (the owner, Nov 29).
   const firstCopy = ((f) => (f < 0 ? shown.length : f))(shown.findIndex((n) => Object.values(n.apps || {}).includes('copied')));
+  // What changed, said first and strong; how to fix it for good, under it.
+  const dnsCut = dns ? dns.indexOf('. ') : -1;
+  const [dnsWhat, dnsFix] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
   return (
     <>
+      {dns && (
+        <Card kind="notice ovbanner" id="statusDNS">
+          <span class="ovbannertext"><strong>{dnsWhat}</strong>
+            {dnsFix && <span class="muted">{dnsFix}</span>}</span>
+        </Card>
+      )}
       {agentDown && (
         <Card kind="notice ovbanner" id="statusAgentDown">
           <span class="ovbannertext"><strong>Backups and checks are stopped</strong>
