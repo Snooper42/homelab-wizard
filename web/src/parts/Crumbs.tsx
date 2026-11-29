@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { nav } from '../history';
 
 export interface Crumb {
   label: string;
@@ -17,6 +19,7 @@ export function Crumbs({ trail, here }: { trail: Crumb[]; here: ComponentChildre
           <span class="backlabel" aria-hidden="true">{up.label}</span>
         </button>
       )}
+      <Forward />
       <ol>
         {trail.map((c) => (
           <li key={c.label}>
@@ -27,5 +30,18 @@ export function Crumbs({ trail, here }: { trail: Crumb[]; here: ComponentChildre
         <li aria-current="page"><span class="crumb here">{here}</span></li>
       </ol>
     </div>
+  );
+}
+
+/** Forward, where Back left: beside Back, muted when there is nowhere to go, named with where and its shortcut. */
+function Forward() {
+  const [, redraw] = useState(0);
+  useEffect(() => nav.trail.subscribe(() => redraw((n) => n + 1)), []);
+  const to = nav.trail.peekForward();
+  const name = to ? `Forward to ${nav.label(to)} (${nav.keys.forward})` : `Forward (${nav.keys.forward})`;
+  return (
+    <button type="button" class="fwd" title={name} aria-label={name} disabled={!to} onClick={() => nav.forward()}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+    </button>
   );
 }

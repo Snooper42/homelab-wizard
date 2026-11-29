@@ -19,6 +19,8 @@ import { wireNavMenus } from './palette/navMenu';
 import { $, $$, $1, go, isMac, minute, mod, onPhone, showError } from './core';
 import { h as vnode, render } from 'preact';
 import { onTabChange, tabbed } from './tabs';
+import { nav, settle, Trail, type Place } from './history';
+import { closeSheets } from './parts/Sheet';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
@@ -89,26 +91,20 @@ export function navigate(name) {
   remember();
 }
 
-type Place = { screen: string; app?: string; tab?: string };
-const keep = 500;
-const kept = (() => { try { return JSON.parse(localStorage.getItem('homelab.history') || '{}'); } catch { return {}; } })();
-const back: Place[] = Array.isArray(kept.back) ? kept.back.slice(-keep) : [], ahead: Place[] = Array.isArray(kept.ahead) ? kept.ahead.slice(-keep) : [];
-function keepHistory() { try { localStorage.setItem('homelab.history', JSON.stringify({ back: back.slice(-keep), ahead: ahead.slice(-keep) })); } catch { /* this device keeps none */ } }
-let current: Place | undefined;
+const screens = ['choose', 'status', 'backups', 'setup', 'settings', 'finances', 'tidy'];
+const knownScreen = (s: string) => s === 'app' || screens.includes(s);
+const trail = (() => { try { return new Trail(JSON.parse(localStorage.getItem('homelab.history') || '{}'), knownScreen); } catch { return new Trail({}, knownScreen); } })();
+nav.trail = trail;
+function keepHistory() { try { localStorage.setItem('homelab.history', JSON.stringify(trail)); } catch { /* this device keeps none */ } }
 let moving = false;
 onTabChange(() => remember());
 function remember() {
   const screen = document.querySelector('.screen.active')?.id;
   if (!screen) return;
-  const next = { screen, app: screen === 'app' ? openedApp() : undefined, tab: tabbed[screen]?.now() };
-  const moved = !moving && !!current && (current.screen !== next.screen || current.app !== next.app || current.tab !== next.tab);
-  if (moved) {
-    back.push(current);
-    if (back.length > keep) back.shift();
-    ahead.length = 0;
-    keepHistory();
-  }
-  current = next;
+  const next: Place = { screen, app: screen === 'app' ? openedApp() : undefined, tab: tabbed[screen]?.now() };
+  if (moving) { settle(trail, next); keepHistory(); return; }
+  const moved = trail.move(next);
+  if (moved) keepHistory();
   if (moved && onPhone()) history.pushState({ homelab: (newest = ++entry) }, '');
 }
 // The web page (the phone companion in a browser): the browser's Back and Forward, and Safari's edge swipe, walk the
@@ -135,7 +131,7 @@ function visit(p: Place) {
   } finally { moving = false; }
 }
 /** Where the window is now: the screen, an app's page with its app, a screen's tab. */
-export const here = (): Place | undefined => current;
+export const here = (): Place | undefined => trail.current;
 /** Opens a place as a click would (a page the computer sent the phone): an app's page, or a screen on its tab. */
 export function goTo(p: Place) {
   if (p.app) return openApp(p.app);
@@ -145,13 +141,13 @@ export function goTo(p: Place) {
 }
 /** Back to the screen before (false when there is none). On the web page, through the browser while it has the step. */
 export function goBack(): boolean {
-  if (onPhone() && entry > 0 && back.length) { history.back(); return true; }
+  closeSheets();
+  if (onPhone() && entry > 0 && trail.back.length) { history.back(); return true; }
   return stepBack();
 }
 function stepBack(): boolean {
-  const p = back.pop();
+  const p = trail.stepBack();
   if (!p) return false;
-  if (current) ahead.push(current);
   visit(p);
   keepHistory();
   swipeHint('back');
@@ -159,18 +155,25 @@ function stepBack(): boolean {
 }
 /** Forward to the screen Back left (false when there is none). On the web page, through the browser while it has it. */
 export function goForward(): boolean {
-  if (onPhone() && entry < newest && ahead.length) { history.forward(); return true; }
+  closeSheets();
+  if (onPhone() && entry < newest && trail.ahead.length) { history.forward(); return true; }
   return stepForward();
 }
 function stepForward(): boolean {
-  const p = ahead.pop();
+  const p = trail.stepForward();
   if (!p) return false;
-  if (current) back.push(current);
   visit(p);
   keepHistory();
   swipeHint('forward');
   return true;
 }
+nav.back = goBack;
+nav.forward = goForward;
+nav.keys = isMac ? { back: '⌘[', forward: '⌘]' } : { back: 'Alt+←', forward: 'Alt+→' };
+nav.label = (p: Place) => {
+  if (p.screen === 'app') return p.app || 'App';
+  return document.querySelector(`nav button[data-screen="${p.screen}"] span`)?.textContent?.trim() || p.screen;
+};
 /** A small arrow at that edge for a moment: where Back or Forward went. */
 let hintGone: number | undefined;
 function swipeHint(way: 'back' | 'forward') {
@@ -201,7 +204,6 @@ addEventListener('wheel', (e) => {
 addEventListener('mouseup', (e) => { if (e.button === 3 && goBack()) e.preventDefault(); if (e.button === 4 && goForward()) e.preventDefault(); });
 // Cmd (Ctrl elsewhere) with a number picks a screen: the first five as they
 // always were, Finances after them, then Tidy Up.
-const screens = ['choose', 'status', 'backups', 'setup', 'settings', 'finances', 'tidy'];
 // Quitting: where the screen showing was, for next time. Opening: the screen it starts on is put back at once,
 // not only once the app picks it.
 addEventListener('pagehide', () => leavePlace(document.querySelector('.screen.active')?.id));
@@ -210,7 +212,12 @@ remember();
 // Closing the app on Status: what it showed is what was seen.
 addEventListener('pagehide', () => { const on = document.querySelector('.screen.active')?.id; if (on === 'status' || on === 'app') leftStatus(); });
 $$('nav button[data-screen]').forEach((b) => {
-  b.onclick = () => { navigate(b.dataset.screen); focusScreen(b.dataset.screen); };
+  b.onclick = () => {
+    const to = b.dataset.screen, tab = trail.last[to];
+    // Each screen opens on the page it was last on (Library › TV stays Library › TV), after a restart too.
+    if (tab !== undefined && tabbed[to] && tabbed[to].now() !== tab && document.querySelector('.screen.active')?.id !== to) tabbed[to].put(tab);
+    navigate(to); focusScreen(to);
+  };
   b.title = `${b.querySelector('span').textContent.trim()} (${mod}${screens.indexOf(b.dataset.screen) + 1})`;
 });
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).

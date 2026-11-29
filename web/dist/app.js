@@ -1621,7 +1621,7 @@
     const fresh = copies.filter((c4) => c4.state === "fresh");
     const stale = copies.filter((c4) => c4.state === "stale");
     const paused = copies.filter((c4) => c4.state === "paused");
-    const kept6 = Math.max(0, ...copies.map((c4) => c4.count));
+    const kept5 = Math.max(0, ...copies.map((c4) => c4.count));
     const size2 = fresh.reduce((t3, c4) => t3 + c4.size, 0);
     const lastNight2 = !never(o4.lastRun) && Date.now() - new Date(o4.lastRun).getTime() < 30 * 36e5;
     const needs = [...stale, ...paused];
@@ -1661,7 +1661,7 @@
           ] }),
           /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: "Kept" }),
-            /* @__PURE__ */ a3("dd", { children: kept6 ? `${kept6} ${kept6 === 1 ? "night" : "nights"}` : "—" })
+            /* @__PURE__ */ a3("dd", { children: kept5 ? `${kept5} ${kept5 === 1 ? "night" : "nights"}` : "—" })
           ] })
         ] })
       ] }),
@@ -1908,6 +1908,15 @@
       /* @__PURE__ */ a3("div", { class: "sub", children: sub })
     ] });
   }
+  var awaitingJobs = (a4) => a4.id === "homelab-companion" && a4.state === "not running";
+  function troubleLine(apps2) {
+    const kind = (a4) => a4.state === "missing" ? "missing" : a4.state === "running" ? a4.notAnswering ? "not answering" : "unwell" : "stopped";
+    const by = /* @__PURE__ */ new Map();
+    for (const a4 of apps2) by.set(kind(a4), [...by.get(kind(a4)) || [], a4.name]);
+    return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
+  }
+  var needsFix = (a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || !!a4.settingsChanged;
+  var troubled = (a4, held3 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held3[a4.id] || keptRestarting(held3[a4.id]));
   function PauseButton({ paused, onPause }) {
     const [busy2, setBusy] = d2(false);
     const click = async () => {
@@ -1920,14 +1929,6 @@
     };
     return /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: click, children: paused ? "Resume updates" : "Pause updates" });
   }
-  var awaitingJobs = (a4) => a4.id === "homelab-companion" && a4.state === "not running";
-  function troubleLine(apps2) {
-    const kind = (a4) => a4.state === "missing" ? "missing" : a4.state === "running" ? a4.notAnswering ? "not answering" : "unwell" : "stopped";
-    const by = /* @__PURE__ */ new Map();
-    for (const a4 of apps2) by.set(kind(a4), [...by.get(kind(a4)) || [], a4.name]);
-    return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
-  }
-  var troubled = (a4, held3 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held3[a4.id] || keptRestarting(held3[a4.id]));
   function gb(n3) {
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
@@ -1942,6 +1943,7 @@
     const running5 = st.apps.filter((a4) => a4.state === "running");
     const counted2 = st.apps.filter((a4) => !awaitingJobs(a4)).length;
     const trouble2 = st.apps.filter((a4) => troubled(a4, st.stopped));
+    const fixing = st.apps.filter(needsFix).length;
     const u3 = st.updates;
     const lower = (w3) => w3.charAt(0).toLowerCase() + w3.slice(1);
     const one = trouble2.length === 1 ? trouble2[0] : null;
@@ -1950,6 +1952,7 @@
     const days = week2?.days.length || 14;
     const agentDown = !!mac && (mac.h.agent === "stopped" || mac.h.agent === "quit");
     const shown9 = nights?.slice(-days) || [];
+    const firstCopy = ((f4) => f4 < 0 ? shown9.length : f4)(shown9.findIndex((n3) => Object.values(n3.apps || {}).includes("copied")));
     return /* @__PURE__ */ a3($2, { children: [
       agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
@@ -1972,7 +1975,14 @@
           ] })
         ] }) : /* @__PURE__ */ a3($2, { children: [
           running5.length,
-          /* @__PURE__ */ a3("span", { class: "muted", children: " running" })
+          /* @__PURE__ */ a3("span", { class: "muted", children: " running" }),
+          fixing > 0 && /* @__PURE__ */ a3("span", { class: "warn antfix", children: [
+            " · ",
+            fixing,
+            " need",
+            fixing === 1 ? "s" : "",
+            " attention"
+          ] })
         ] }) }),
         /* @__PURE__ */ a3("div", { class: "antline muted", children: st.missing ? /* @__PURE__ */ a3("span", { class: "bad", children: st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down` }) : one ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
           /* @__PURE__ */ a3(AppMark, { id: one.id, name: one.name, icon: "", small: true }),
@@ -2026,7 +2036,7 @@
         /* @__PURE__ */ a3("div", { class: "antfoot", children: shown9.length ? /* @__PURE__ */ a3(
           Strip,
           {
-            squares: shown9.map((n3) => ({ key: n3.date, tone: nightTone(n3), words: nightWords(n3, (id2) => id2) })),
+            squares: shown9.map((n3, i3) => i3 < firstCopy && !nightTone(n3) ? { key: n3.date, tone: "pre", words: "Before backups were set up" } : { key: n3.date, tone: nightTone(n3), words: nightWords(n3, (id2) => id2) }),
             slots: days,
             label: `The last ${shown9.length} ${shown9.length === 1 ? "night" : "nights"}`,
             from: `${days} nights ago`,
@@ -2044,7 +2054,7 @@
   }
   function MachineCard({ m: m3, appsMemory, updates: u3, onPause }) {
     const power = m3.power === "battery" ? { words: "On battery", tone: "warn" } : m3.power === "plugged" && !m3.keptAwake ? { words: "May sleep", tone: "warn" } : null;
-    return /* @__PURE__ */ a3(Machine, { id: "statusMachine", name: "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
+    return /* @__PURE__ */ a3(Machine, { pause: true, id: "statusMachine", name: "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
   }
   function MacCard({ mac, facts: m3, appsMemory, updates: u3, onPause }) {
     const all = facts(mac);
@@ -2071,7 +2081,7 @@
       }
     );
   }
-  function Machine({ id: id2, name, free, total, low, line, u: u3, onPause, extra, memory: memory3, appsMemory }) {
+  function Machine({ id: id2, name, free, total, low, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory3 && appsMemory ? Math.min(1, appsMemory / memory3) : 0;
     const pct2 = Math.round(share4 * 100);
@@ -2093,22 +2103,23 @@
         extra
       ] }),
       /* @__PURE__ */ a3("div", { class: "antfoot ovmachine", children: [
-        memory3 ? /* @__PURE__ */ a3("span", { class: "ovbar memline" + (share4 > 0.85 ? " warn" : ""), children: [
-          /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct2)}%` } }) }),
-          /* @__PURE__ */ a3("small", { class: "muted", children: [
-            "Memory ",
-            appsMemory ? `${gb(appsMemory)} of ${gb(memory3)} GB` : `${gb(memory3)} GB`
-          ] })
-        ] }) : total ? /* @__PURE__ */ a3("span", { class: "ovbar", children: [
-          /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
+        total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline", children: [
+          /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Storage" }),
+          /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: [
             bytes(total - free),
             " of ",
             bytes(total),
             " used"
           ] })
-        ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }),
-        /* @__PURE__ */ a3(PauseButton, { paused: !!u3?.paused, onPause })
+        ] }) : null,
+        memory3 ? /* @__PURE__ */ a3("span", { class: "ovbar memline" + (share4 > 0.85 ? " warn" : ""), children: [
+          /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Memory" }),
+          /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct2)}%` } }) }),
+          /* @__PURE__ */ a3("small", { class: "muted", children: appsMemory ? `${gb(appsMemory)} of ${gb(memory3)} GB` : `${gb(memory3)} GB` })
+        ] }) : null,
+        !total && !memory3 && /* @__PURE__ */ a3("span", { class: "antempty" }),
+        pause && /* @__PURE__ */ a3(PauseButton, { paused: !!u3?.paused, onPause })
       ] })
     ] });
   }
@@ -2371,16 +2382,16 @@
   function Row2({ s: s3, p: p3, value, hidden: hidden3, edit }) {
     const [result, setResult] = d2(null);
     const [testing, setTesting] = d2(false);
-    const [kept6, setKept] = d2(void 0);
+    const [kept5, setKept] = d2(void 0);
     const step2 = p3.checks[s3.key];
     const toggle = !s3.secret && /^(true|false)$/i.test(s3.value || "");
     const label = p3.label(s3.key);
-    const input2 = toggle ? /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, disabled: p3.readOnly, checked: /^true$/i.test(value ?? kept6 ?? s3.value), onChange: (e3) => edit(s3.key, e3.currentTarget.checked ? "true" : "false") }) : textField(s3.secret, {
+    const input2 = toggle ? /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, disabled: p3.readOnly, checked: /^true$/i.test(value ?? kept5 ?? s3.value), onChange: (e3) => edit(s3.key, e3.currentTarget.checked ? "true" : "false") }) : textField(s3.secret, {
       autocomplete: "off",
       spellcheck: false,
       "aria-label": label,
       disabled: p3.readOnly,
-      value: value ?? kept6 ?? (s3.secret ? "" : s3.value || ""),
+      value: value ?? kept5 ?? (s3.secret ? "" : s3.value || ""),
       placeholder: s3.secret ? s3.set ? "set · leave empty to keep" : "not set" : "",
       onInput: (e3) => edit(s3.key, e3.currentTarget.value)
     });
@@ -3342,8 +3353,8 @@
         const walk = walkthroughs[k3];
         const q2 = questions[k3];
         if (q2) {
-          const current2 = values[k3] || m3.value || q2.answers[0].value;
-          const picked = q2.answers.find((a4) => a4.value === current2) || q2.answers[0];
+          const current = values[k3] || m3.value || q2.answers[0].value;
+          const picked = q2.answers.find((a4) => a4.value === current) || q2.answers[0];
           return /* @__PURE__ */ a3("div", { class: "field question", role: "group", "aria-label": q2.ask, children: [
             /* @__PURE__ */ a3("span", { class: "fieldName", children: q2.ask }),
             /* @__PURE__ */ a3("span", { class: "answers", children: q2.answers.map((a4) => /* @__PURE__ */ a3("button", { type: "button", class: a4 === picked ? "small tint" : "small", "aria-pressed": a4 === picked, onClick: () => input2(k3, a4.value), children: a4.label }, a4.value)) }),
@@ -3673,9 +3684,117 @@
     bgProgress(parseFloat(box.querySelector(".fill").style.width) || 0, box.querySelector(".step").textContent || "");
   }
 
+  // web/src/history.ts
+  var KEEP = 100;
+  var same = (a4, b) => !!a4 && !!b && a4.screen === b.screen && a4.app === b.app && a4.tab === b.tab;
+  function sanitize(list, known3) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    for (const p3 of list) {
+      if (!p3 || typeof p3 !== "object" || typeof p3.screen !== "string" || !known3(p3.screen)) continue;
+      const place2 = { screen: p3.screen };
+      if (typeof p3.app === "string") place2.app = p3.app;
+      if (typeof p3.tab === "string") place2.tab = p3.tab;
+      if (p3.screen === "app" && !place2.app) continue;
+      if (!same(out[out.length - 1], place2)) out.push(place2);
+    }
+    return out.slice(-KEEP);
+  }
+  var Trail = class {
+    back;
+    ahead;
+    current;
+    /** The tab each screen was last on, for its sidebar button. */
+    last;
+    listeners = /* @__PURE__ */ new Set();
+    constructor(kept5 = {}, known3 = () => true) {
+      this.back = sanitize(kept5?.back, known3);
+      this.ahead = sanitize(kept5?.ahead, known3);
+      this.last = {};
+      if (kept5?.last && typeof kept5.last === "object") {
+        for (const [k3, v3] of Object.entries(kept5.last)) if (typeof v3 === "string" && known3(k3)) this.last[k3] = v3;
+      }
+    }
+    /** The window went to next: a step for Back (true) unless it is where it was. */
+    move(next) {
+      if (next.tab !== void 0) this.last[next.screen] = next.tab;
+      if (!this.current || same(this.current, next)) {
+        this.current = next;
+        this.changed();
+        return false;
+      }
+      if (!same(this.back[this.back.length - 1], this.current)) this.back.push(this.current);
+      if (this.back.length > KEEP) this.back.splice(0, this.back.length - KEEP);
+      this.ahead.length = 0;
+      this.current = next;
+      this.changed();
+      return true;
+    }
+    /** The place Back goes to, taken off the list (undefined when there is none). */
+    stepBack() {
+      return this.step(this.back, this.ahead);
+    }
+    /** The place Forward goes to, taken off the list. */
+    stepForward() {
+      return this.step(this.ahead, this.back);
+    }
+    step(from2, to) {
+      let p3 = from2.pop();
+      while (p3 && same(p3, this.current)) p3 = from2.pop();
+      if (!p3) {
+        this.changed();
+        return void 0;
+      }
+      if (this.current) {
+        to.push(this.current);
+        if (to.length > KEEP) to.splice(0, to.length - KEEP);
+      }
+      this.current = p3;
+      this.changed();
+      return p3;
+    }
+    /** Where a step's own visit landed: no new step. */
+    settle(next) {
+      if (next.tab !== void 0) this.last[next.screen] = next.tab;
+      this.current = next;
+      this.changed();
+    }
+    peekBack() {
+      return this.back[this.back.length - 1];
+    }
+    peekForward() {
+      return this.ahead[this.ahead.length - 1];
+    }
+    /** What is kept between runs. */
+    toJSON() {
+      return { back: this.back.slice(-KEEP), ahead: this.ahead.slice(-KEEP), last: this.last };
+    }
+    subscribe(f4) {
+      this.listeners.add(f4);
+      return () => {
+        this.listeners.delete(f4);
+      };
+    }
+    changed() {
+      for (const f4 of this.listeners) f4();
+    }
+  };
+  var nav = {
+    trail: new Trail(),
+    back: () => false,
+    forward: () => false,
+    /** A place's name, as its button says it. */
+    label: (p3) => p3.screen,
+    /** The shortcuts, as this system writes them. */
+    keys: { back: "Alt+←", forward: "Alt+→" }
+  };
+  function settle(t3, next) {
+    t3.settle(next);
+  }
+
   // web/src/parts/Crumbs.tsx
-  function Crumbs({ trail, here: here3 }) {
-    const up = [...trail].reverse().find((c4) => c4.go);
+  function Crumbs({ trail: trail2, here: here3 }) {
+    const up = [...trail2].reverse().find((c4) => c4.go);
     return (
       // A div, not a <nav>: style.css draws every nav as the sidebar.
       /* @__PURE__ */ a3("div", { class: "crumbs", role: "navigation", "aria-label": "Where you are", children: [
@@ -3683,8 +3802,9 @@
           /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M15 18l-6-6 6-6" }) }),
           /* @__PURE__ */ a3("span", { class: "backlabel", "aria-hidden": "true", children: up.label })
         ] }),
+        /* @__PURE__ */ a3(Forward, {}),
         /* @__PURE__ */ a3("ol", { children: [
-          trail.map((c4) => /* @__PURE__ */ a3("li", { children: [
+          trail2.map((c4) => /* @__PURE__ */ a3("li", { children: [
             c4.go ? /* @__PURE__ */ a3("button", { type: "button", class: "crumb", onClick: c4.go, children: c4.label }) : /* @__PURE__ */ a3("span", { class: "crumb", children: c4.label }),
             /* @__PURE__ */ a3("span", { class: "crumbsep", "aria-hidden": "true", children: "›" })
           ] }, c4.label)),
@@ -3692,6 +3812,13 @@
         ] })
       ] })
     );
+  }
+  function Forward() {
+    const [, redraw] = d2(0);
+    A2(() => nav.trail.subscribe(() => redraw((n3) => n3 + 1)), []);
+    const to = nav.trail.peekForward();
+    const name = to ? `Forward to ${nav.label(to)} (${nav.keys.forward})` : `Forward (${nav.keys.forward})`;
+    return /* @__PURE__ */ a3("button", { type: "button", class: "fwd", title: name, "aria-label": name, disabled: !to, onClick: () => nav.forward(), children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 18l6-6-6-6" }) }) });
   }
 
   // web/src/parts/Sheet.tsx
@@ -3712,6 +3839,7 @@
       if (!open5 || !downOnDim || e3.target !== document.body) return;
       downOnDim = false;
       closer(open5)?.click();
+      if (!openSheets().length) document.elementsFromPoint(e3.clientX, e3.clientY).find((el3) => el3.matches("nav button[data-screen]"))?.click();
     });
     document.addEventListener("keydown", (e3) => {
       const open5 = openSheets().pop();
@@ -3744,7 +3872,10 @@
       keys();
       const panel = ref.current;
       let before3 = null;
+      let shown9 = !panel.hidden;
       const seen2 = new MutationObserver(() => {
+        if (shown9 === !panel.hidden) return;
+        shown9 = !panel.hidden;
         document.documentElement.classList.toggle("sheet-open", openSheets().length > 0);
         if (!panel.hidden) {
           if (!panel.contains(document.activeElement)) before3 = document.activeElement;
@@ -3764,6 +3895,10 @@
       return () => seen2.disconnect();
     }, []);
     return /* @__PURE__ */ a3("div", { ref, id: id2, class: "panel sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, tabIndex: -1, hidden: true, children });
+  }
+  function closeSheets() {
+    for (const sheet2 of openSheets().reverse()) closer(sheet2)?.click();
+    return openSheets().length === 0;
   }
 
   // web/src/choose/InstallSheet.tsx
@@ -3791,12 +3926,12 @@
   function StoreNotes(p3) {
     return /* @__PURE__ */ a3(Store, { ...p3, part: "notes" });
   }
-  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail, here: here3 = [], open: open5, guide, offers: offers2 = [], openURL, part }) {
+  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open5, guide, offers: offers2 = [], openURL, part }) {
     const name = (id2) => catalog2.apps.find((a4) => a4.id === id2)?.name || id2;
     if (set2) {
       const apps2 = set2.apps.map((id2) => catalog2.apps.find((a4) => a4.id === id2)).filter(Boolean);
       if (part === "head") return /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3(Crumbs, { trail, here: set2.name }),
+        /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: set2.name }),
         /* @__PURE__ */ a3("div", { class: "pagehead storehead", children: /* @__PURE__ */ a3("div", { class: "who", children: [
           /* @__PURE__ */ a3("span", { class: "storemarks", children: apps2.slice(0, 4).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "" }, a4.id)) }),
           /* @__PURE__ */ a3("div", { children: [
@@ -3822,7 +3957,7 @@
     for (const [key6, q2] of Object.entries(questions)) if (q2.apps.includes(app.id)) keys2.add(key6);
     const asks = keys2.size;
     if (part === "head") return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(Crumbs, { trail, here: app.name }),
+      /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: app.name }),
       /* @__PURE__ */ a3("div", { class: "pagehead storehead", children: /* @__PURE__ */ a3("div", { class: "who", children: [
         /* @__PURE__ */ a3(AppMark, { id: app.id, name: app.name, icon: icons4?.[app.id] || "" }),
         /* @__PURE__ */ a3("div", { children: [
@@ -4016,9 +4151,9 @@
       });
     }
   }
-  function showStore(key6, trail) {
+  function showStore(key6, trail2) {
     place();
-    lastStore = [key6, trail];
+    lastStore = [key6, trail2];
     const set2 = key6.startsWith("set:") ? catalog?.presets.find((p3) => p3.id === key6.slice(4)) : void 0;
     const app = set2 ? void 0 : catalog?.apps.find((a4) => a4.id === key6);
     if (!catalog || !set2 && !app) {
@@ -4045,7 +4180,7 @@
       catalog,
       icons: icons2,
       notes,
-      trail,
+      trail: trail2,
       guide: app ? guides[app.id] : void 0,
       offers: offerRows,
       openURL: (url) => {
@@ -4618,8 +4753,8 @@
   });
   function phoneSettings(r3) {
     const list = Array.isArray(r3) ? r3 : r3.settings || [];
-    const keep4 = new Set(Array.isArray(r3) ? [] : r3.computerOnly || []);
-    return list.filter((s3) => !s3.secret && !keep4.has(s3.key));
+    const keep3 = new Set(Array.isArray(r3) ? [] : r3.computerOnly || []);
+    return list.filter((s3) => !s3.secret && !keep3.has(s3.key));
   }
   function loadSettings(focus = []) {
     settingsFocus = focus;
@@ -4971,9 +5106,9 @@
     for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Phones"], ["tailnetCard", "Phones"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
     if (!onPhone() && $("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
-    const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
-    mountNav($("settingsNav"), nav);
-    if (!onPhone()) mountPagePicker($("settingsPick"), nav);
+    const nav2 = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
+    mountNav($("settingsNav"), nav2);
+    if (!onPhone()) mountPagePicker($("settingsPick"), nav2);
     renderGeneral();
     $("settingsForm").classList.toggle("searching", searching);
     $("settingsNone").hidden = sh.keys.size > 0 || !searching;
@@ -4986,9 +5121,9 @@
   }
   function showSettings(keys2) {
     settingsFocus = keys2;
-    const kept6 = settingsData.at > 0;
+    const kept5 = settingsData.at > 0;
     show2("settings");
-    if (kept6) drawSettings(false, true);
+    if (kept5) drawSettings(false, true);
   }
   $("saveSettings").onclick = async () => {
     const values = {};
@@ -6350,11 +6485,11 @@
   var near = 0.1;
   var tolerance = (x2) => x2.estimate || x2.kind === "utilities" ? 0.4 : near;
   var dayNo = (s3) => Math.round(Date.parse(s3 + "T00:00:00Z") / 864e5);
-  function plannedFor(t3, account, payments, dues, checking, taken, same2) {
+  function plannedFor(t3, account, payments, dues, checking, taken, same3) {
     if (!t3.amount || !t3.payee) return void 0;
     const paid = Math.abs(t3.amount);
     let best, tie = false;
-    const fits = (x2) => x2.payer ? t3.amount > 0 && (x2.to || checking) === account && (same2(t3.payee, x2) || alike(t3.payee, x2.payer)) : t3.amount < 0 && (x2.from || checking) === account && same2(t3.payee, x2);
+    const fits = (x2) => x2.payer ? t3.amount > 0 && (x2.to || checking) === account && (same3(t3.payee, x2) || alike(t3.payee, x2.payer)) : t3.amount < 0 && (x2.from || checking) === account && same3(t3.payee, x2);
     for (const x2 of payments) {
       if (x2.card || !(x2.amount > 0) || Math.abs(paid - x2.amount) > x2.amount * tolerance(x2) + 5e-3 || !fits(x2)) continue;
       for (const due of dues[x2.id] || []) {
@@ -6393,9 +6528,9 @@
     }
     return (payee, x2) => !!by.get(payeeKey(payee))?.has(x2.id);
   }
-  var withLearned = (same2, txs) => {
+  var withLearned = (same3, txs) => {
     const learned = learnedLinks(txs);
-    return (payee, x2) => same2(payee, x2) || learned(payee, x2);
+    return (payee, x2) => same3(payee, x2) || learned(payee, x2);
   };
   function paidDays(ledger, dues) {
     const out = /* @__PURE__ */ new Set();
@@ -6407,12 +6542,12 @@
     }
     return out;
   }
-  function suggestLinks(txs, payments, dues, checking, same2) {
+  function suggestLinks(txs, payments, dues, checking, same3) {
     const taken = paidDays(txs, dues);
     const out = /* @__PURE__ */ new Map();
     for (const t3 of [...txs].sort((a4, b) => a4.date.localeCompare(b.date))) {
       if (t3.payment || t3.notPlanned || t3.to) continue;
-      const g3 = plannedFor({ date: t3.date, amount: t3.amount, payee: t3.payee || "" }, t3.account, payments, dues, checking, taken, same2);
+      const g3 = plannedFor({ date: t3.date, amount: t3.amount, payee: t3.payee || "" }, t3.account, payments, dues, checking, taken, same3);
       if (g3) {
         taken.add(g3.payment + " " + g3.due);
         out.set(t3.id, g3);
@@ -7290,6 +7425,7 @@
       if (a4.health === "restarting") return ["bad", "Restarting"];
       if (a4.health === "starting") return ["warn", "Starting"];
       if (a4.notAnswering) return ["bad", `Not answering: ${a4.notAnswering}`];
+      if (a4.settingsChanged) return ["warn", "Its settings changed: Fix applies them"];
       return ["ok", a4.health === "native" ? "Running (native app)" : "Running"];
     }
     if (a4.state === "not running" && a4.id === "homelab-companion") return ["", "Starts with the scheduled jobs (Setup)"];
@@ -7777,8 +7913,8 @@
     const v3 = localStorage.getItem(foldKey);
     if (v3 === "all") fold = { all: true, picked: {} };
     else if (v3) {
-      const kept6 = JSON.parse(v3);
-      fold = { all: false, picked: Array.isArray(kept6) ? Object.fromEntries(kept6.map((l3) => [l3, true])) : kept6 };
+      const kept5 = JSON.parse(v3);
+      fold = { all: false, picked: Array.isArray(kept5) ? Object.fromEntries(kept5.map((l3) => [l3, true])) : kept5 };
     }
   } catch {
   }
@@ -7863,10 +7999,10 @@
   }
   function clearFilter() {
     setFilter({ text: "", on: false });
-    const back3 = before;
+    const back2 = before;
     before = null;
     requestAnimationFrame(() => {
-      if (back3?.isConnected && back3.checkVisibility()) back3.focus();
+      if (back2?.isConnected && back2.checkVisibility()) back2.focus();
       else document.getElementById("statusAll")?.focus();
     });
   }
@@ -7983,17 +8119,17 @@
     const q2 = useFilter().text;
     const open5 = openGroups(p3.groups, f4, p3.held);
     const toggle = (label) => setFold({ all: false, picked: { ...f4.all ? open5 : f4.picked, [label]: !open5[label] } });
-    const kept6 = q2.trim() ? p3.groups.map((g3) => ({ g: g3, apps: g3.apps.filter((a4) => matches2(a4, q2)) })).filter((x2) => x2.apps.length) : null;
+    const kept5 = q2.trim() ? p3.groups.map((g3) => ({ g: g3, apps: g3.apps.filter((a4) => matches2(a4, q2)) })).filter((x2) => x2.apps.length) : null;
     const all = p3.groups.reduce((t3, g3) => t3 + g3.apps.length, 0);
-    const first2 = kept6?.[0]?.apps.find((a4) => a4.state !== "missing");
+    const first2 = kept5?.[0]?.apps.find((a4) => a4.state !== "missing");
     const openFirst = T2(() => {
     });
     openFirst.current = () => {
       if (first2) p3.on.page(first2);
     };
     const opener = T2(() => openFirst.current());
-    A2(() => setFound({ n: kept6 ? kept6.reduce((t3, x2) => t3 + x2.apps.length, 0) : all, of: all, first: first2 ? opener.current : null }));
-    if (kept6 && !kept6.length) {
+    A2(() => setFound({ n: kept5 ? kept5.reduce((t3, x2) => t3 + x2.apps.length, 0) : all, of: all, first: first2 ? opener.current : null }));
+    if (kept5 && !kept5.length) {
       return /* @__PURE__ */ a3("tr", { class: "nomatch", children: /* @__PURE__ */ a3("td", { colSpan: 4, children: [
         "No app’s name has “",
         q2.trim(),
@@ -8002,7 +8138,7 @@
       ] }) });
     }
     const row = (a4) => /* @__PURE__ */ a3(Row3, { a: a4, p: p3, menu: menu2, setMenu, said: said2?.id === a4.id ? said2.words : void 0, say }, a4.id);
-    return /* @__PURE__ */ a3($2, { children: kept6 ? kept6.flatMap(({ g: g3, apps: apps2 }) => [/* @__PURE__ */ a3(GroupHead, { g: g3, open: true, toggle: () => {
+    return /* @__PURE__ */ a3($2, { children: kept5 ? kept5.flatMap(({ g: g3, apps: apps2 }) => [/* @__PURE__ */ a3(GroupHead, { g: g3, open: true, toggle: () => {
     }, p: p3 }, "g:" + g3.label), ...apps2.map(row)]) : p3.groups.flatMap((g3) => [
       /* @__PURE__ */ a3(GroupHead, { g: g3, open: open5[g3.label], toggle: () => toggle(g3.label), p: p3 }, "g:" + g3.label),
       ...open5[g3.label] ? g3.apps.map(row) : []
@@ -8041,11 +8177,12 @@
       const shown9 = lead2.length > 1 && lead2[0].length + lead2[1].length <= lineFits ? 2 : 1;
       const line = !r3.stopped.length && r3.summary ? r3.summary : lead2.slice(0, shown9).join(r3.stopped.length ? " · " : ", ") + (lead2.length > shown9 ? ` +${lead2.length - shown9}` : "");
       const warn = r3.stopped.length > 0;
+      const fix = r3.apps.filter(needsFix);
       return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: [
         /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
         /* @__PURE__ */ a3("span", { class: "ovname", children: [
           /* @__PURE__ */ a3("strong", { children: r3.label }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: line })
+          /* @__PURE__ */ a3("span", { class: "muted" + (line === r3.summary ? " ovsum" : ""), children: line })
         ] }),
         /* @__PURE__ */ a3("span", { class: "pill " + (warn ? "warn" : "ok"), children: [
           !warn && /* @__PURE__ */ a3(Icon, { name: "check" }),
@@ -8054,6 +8191,15 @@
             /* @__PURE__ */ a3("span", { class: "pillword", children: " running" })
           ] })
         ] }),
+        fix.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: fix.map((a4) => a4.name).join(", "), children: /* @__PURE__ */ a3("span", { children: [
+          "⚠ ",
+          fix.length,
+          /* @__PURE__ */ a3("span", { class: "pillword", children: [
+            " need",
+            fix.length === 1 ? "s" : "",
+            " attention"
+          ] })
+        ] }) }),
         /* @__PURE__ */ a3(Icon, { name: "chevron" })
       ] }) }, r3.id);
     }) }) });
@@ -8265,7 +8411,7 @@
       ] }) })
     ] });
   }
-  function CategoryPage({ label, apps: apps2, add, here: here3, list, install, sets = [], installSet, addOwn, addLabel, goes = [], trail, find: typed = "" }) {
+  function CategoryPage({ label, apps: apps2, add, here: here3, list, install, sets = [], installSet, addOwn, addLabel, goes = [], trail: trail2, find: typed = "" }) {
     const [menu2, setMenu] = d2(null);
     const [find2, setFind] = d2(typed);
     const running5 = apps2.filter((a4) => a4.state === "running").length;
@@ -8281,7 +8427,7 @@
     const change = !list.companion || document.documentElement.classList.contains("can-change") && !document.documentElement.classList.contains("kiosk");
     const facts2 = [`${apps2.length} ${here3.replace(/^On /, "on ")}`, apps2.length ? `${running5} running` : "", add.length ? `${add.length} to add` : ""].filter(Boolean).join(" · ");
     return /* @__PURE__ */ a3("div", { class: "catpage", children: [
-      trail && /* @__PURE__ */ a3(Crumbs, { trail, here: label }),
+      trail2 && /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: label }),
       /* @__PURE__ */ a3("div", { class: "row header", children: [
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("h1", { children: label }),
@@ -8393,7 +8539,7 @@
       ] })
     ] });
   }
-  function Analytics({ trail, stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
+  function Analytics({ trail: trail2, stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
     const [all, setAll] = d2(false);
     const byId = Object.fromEntries(apps2.map((a4) => [a4.id, a4]));
     const nameOf = (id2) => byId[id2]?.name || catalog2?.apps.find((a4) => a4.id === id2)?.name || id2;
@@ -8427,7 +8573,7 @@
     const folders = (storage?.apps || []).reduce((s3, f4) => s3 + f4.bytes, 0);
     const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
     return /* @__PURE__ */ a3("div", { class: "antpage", children: [
-      trail && /* @__PURE__ */ a3(Crumbs, { trail, here: "Analytics" }),
+      trail2 && /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: "Analytics" }),
       /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Analytics" }) }) }),
       /* @__PURE__ */ a3("div", { class: "anttiles", children: [
         /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antCpu", children: [
@@ -9058,7 +9204,8 @@
       Promise.resolve(go().SetAttention(n3)).catch(() => {
       });
     }
-    const fixable = st.apps.filter((a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || a4.notAnswering || a4.settingsChanged);
+    labelPause(st);
+    const fixable = st.apps.filter(needsFix);
     const fixN = Math.max(fixable.length, st.missing || 0);
     $("fixIt").hidden = !fixN;
     $("fixIt").textContent = fixN === 1 ? "Fix 1 app" : `Fix ${fixN} apps`;
@@ -9069,6 +9216,17 @@
   var lastStatus = null;
   var automation = "media-automation";
   var automationSummary = "Finds and downloads what you ask for in Seerr";
+  var summaries = {
+    network: "Ad blocking and reaching your apps",
+    security: "Passwords, alerts, and sign-in protection",
+    system: "Backups, health checks, and updates",
+    cloud: "Your files, synced and shared",
+    documents: "Paperwork, scanned and searchable",
+    finance: "Your budget and bills",
+    media: "Films, shows, music, and books",
+    household: "Recipes, lists, and the home",
+    [automation]: automationSummary
+  };
   function renderAppList(st) {
     const trouble2 = (a4) => a4.health === "unhealthy" || a4.health === "restarting" || a4.state === "missing";
     const catOf = Object.fromEntries((catalog?.apps || []).map((x2) => [x2.id, x2.category]));
@@ -9079,7 +9237,7 @@
     const groups4 = [
       { label: "Needs a look", id: "attention", apps: st.apps.filter(trouble2), alert: true },
       { label: "Pinned", id: "pinned", apps: pinned, pinned: true },
-      ...[...catalog?.categories || []].sort((x2, y3) => Number(x2.id === automation) - Number(y3.id === automation)).map((c4) => ({ label: c4.id === automation ? "Media automation" : c4.label, id: c4.id, apps: st.apps.filter((a4) => rest(a4) && catOf[a4.id] === c4.id), summary: c4.id === automation ? automationSummary : void 0 })),
+      ...[...catalog?.categories || []].sort((x2, y3) => Number(x2.id === automation) - Number(y3.id === automation)).map((c4) => ({ label: c4.id === automation ? "Media automation" : c4.label, id: c4.id, apps: st.apps.filter((a4) => rest(a4) && catOf[a4.id] === c4.id), summary: summaries[c4.id] })),
       { label: "Other", id: "other", apps: st.apps.filter((a4) => rest(a4) && !(catalog?.categories || []).some((c4) => c4.id === catOf[a4.id])) }
     ].filter((g3) => g3.apps.length);
     appList = { groups: groups4, pending, catalog, weekUp, outages, seen, batteryPaused, held, busy: appsBusy, companion: document.documentElement.classList.contains("companion"), os: osName, on: appListActions, memory, unkept, icons: icons2 };
@@ -9116,7 +9274,7 @@
     const list = listView();
     $("status").classList.toggle("listview", list);
     mountCategoryPanel($("statusPanel"), list || !statusParts.length ? null : {
-      rows: statusParts.filter((p3) => p3.apps.length).map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => lastStatus && troubled(a4, lastStatus.stopped)).map((a4) => a4.name), summary: p3.id === automation ? automationSummary : void 0 })),
+      rows: statusParts.filter((p3) => p3.apps.length).map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => lastStatus && troubled(a4, lastStatus.stopped)).map((a4) => a4.name), summary: summaries[p3.id] })),
       icons: icons2,
       open: (id2) => pickStatusPart(id2)
     });
@@ -9166,8 +9324,8 @@
       mountAnalytics($("statusPart"), null);
       mountCategoryPage($("statusPart"), null);
       const fromLabel = storeFrom === "find" ? "All apps" : statusParts.find((p3) => p3.id === storeFrom)?.label;
-      const trail = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
-      showStore(statusHere.slice(4), trail);
+      const trail2 = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
+      showStore(statusHere.slice(4), trail2);
       return;
     }
     leaveStore();
@@ -9478,9 +9636,9 @@
     }
   }
   function drawStatus() {
-    const kept6 = !statusData.error && statusData.value === remembered?.status;
-    $("statusAge").hidden = !kept6;
-    if (kept6) $("statusAge").textContent = `As it was ${Date.now() - new Date(remembered.at).getTime() < 6e4 ? "a few seconds ago" : ago(remembered.at)}; checking now…`;
+    const kept5 = !statusData.error && statusData.value === remembered?.status;
+    $("statusAge").hidden = !kept5;
+    if (kept5) $("statusAge").textContent = `As it was ${Date.now() - new Date(remembered.at).getTime() < 6e4 ? "a few seconds ago" : ago(remembered.at)}; checking now…`;
     if (statusData.error) {
       statusById = {};
       if (catalog) renderApps();
@@ -9502,7 +9660,7 @@
     $("statusRows").closest("table").hidden = false;
     lastStatus = st;
     renderAppList(st);
-    if (st.checking && !kept6) {
+    if (st.checking && !kept5) {
       if (st !== boardStatus) answerPages(st);
       else if (boardAnswers) applyAnswers(st, boardAnswers);
     }
@@ -9760,7 +9918,7 @@
       keptNow = await go().Kept() || {};
     } catch {
     }
-    const keep4 = (name) => async (on2) => {
+    const keep3 = (name) => async (on2) => {
       await go().MarkKept(name, on2);
       keptNow[name] = on2;
       refreshUnkept();
@@ -9778,13 +9936,13 @@
         label: shared ? settingLabel(k3) : label(k3),
         shown: s3.secret ? s3.set ? "••••••••" : "not set" : s3.value || "not set",
         copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain2(s3.value) : void 0,
-        ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep4(k3) } : {}
+        ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep3(k3) } : {}
       };
     };
     const groups4 = [];
     if (entry2?.login?.length) groups4.push({ title: "Sign in", rows: entry2.login.map(row) });
     const paste = (entry2?.keys || []).map(row);
-    if (entry2?.keyFile) paste.unshift({ label: "API key", shown: "••••••••", copy: () => go().CopyAppKey(a4.id), kept: !!keptNow["app:" + a4.id], keep: keep4("app:" + a4.id) });
+    if (entry2?.keyFile) paste.unshift({ label: "API key", shown: "••••••••", copy: () => go().CopyAppKey(a4.id), kept: !!keptNow["app:" + a4.id], keep: keep3("app:" + a4.id) });
     if (paste.length) groups4.push({ title: "Paste into another app", rows: paste });
     if (entry2?.recovery?.length) groups4.push({ title: "Keep safe", note: "Without this the backups can’t be opened.", rows: entry2.recovery.map(row) });
     const url = a4.address ? "https://" + a4.address : a4.url || "";
@@ -10014,6 +10172,19 @@
   $("cleanup").onclick = () => cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
+  $("pauseUpdates").onclick = async () => {
+    closeMenu();
+    const paused = !!lastStatus?.updates?.paused;
+    try {
+      await go().SetUpdatesPaused(!paused);
+    } catch (err) {
+      showError(err);
+    }
+    await loadStatus();
+  };
+  function labelPause(st) {
+    $("pauseUpdates").textContent = st.updates?.paused ? "Resume updates" : "Pause updates";
+  }
   var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
   function closeMenu() {
     $("statusMenu").hidden = true;
@@ -10646,7 +10817,7 @@
     const daysText = switching2.sundays || !days.length ? "Sundays" : weekdaysText(days);
     const ids = [a4.id, ...entry2?.dependsOn || []];
     const copy = o4?.copies?.find((c4) => ids.includes(c4.id) && !c4.volume && !never(c4.newest));
-    const kept6 = container ? copy ? when(copy.newest) : void 0 : "Outside the homelab";
+    const kept5 = container ? copy ? when(copy.newest) : void 0 : "Outside the homelab";
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appSettings", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Settings", children: null }),
       /* @__PURE__ */ a3(Rows, { children: [
@@ -10681,7 +10852,7 @@
             sub: away2 ? "Opens anywhere through your Cloudflare tunnel; away from home, Cloudflare can see what passes" : "Home only: it opens on your home Wi-Fi, and nobody outside can reach it"
           }
         ),
-        /* @__PURE__ */ a3(Row, { title: "In the nightly backup", sub: kept6, end: /* @__PURE__ */ a3(ActionLink, { onClick: on2.openBackups, children: "Backups ›" }) })
+        /* @__PURE__ */ a3(Row, { title: "In the nightly backup", sub: kept5, end: /* @__PURE__ */ a3(ActionLink, { onClick: on2.openBackups, children: "Backups ›" }) })
       ] })
     ] });
   }
@@ -11244,16 +11415,16 @@
     const people = v3.plan.people || [];
     const payments = allPayments(v3.plan, v3.cardSpend);
     const income = people.reduce((t3, e3) => t3 + e3.net * perMonth(e3.schedule), 0);
-    const kept6 = (id2) => saving(L2.account[id2 || ""]?.kind);
+    const kept5 = (id2) => saving(L2.account[id2 || ""]?.kind);
     const onCard2 = (x2) => L2.account[x2.from || ""]?.kind === "card";
     const fromPay = payments.filter((x2) => !x2.payer && (!x2.from || x2.from === v3.checking || onCard2(x2)) && !(x2.to && x2.to === v3.checking));
     const each = (x2) => x2.amount * perMonth(x2.schedule, people, v3.checking);
     const fromOthers = payments.filter((x2) => x2.payer);
     const others2 = fromOthers.map((x2) => ({ name: x2.name, payer: x2.payer, amount: each(x2) }));
-    const spentList = fromPay.filter((x2) => !kept6(x2.to));
+    const spentList = fromPay.filter((x2) => !kept5(x2.to));
     const spent = spentList.reduce((t3, x2) => t3 + each(x2), 0);
-    const saved = [...fromPay, ...fromOthers].filter((x2) => kept6(x2.to)).reduce((t3, x2) => t3 + each(x2), 0);
-    const viaPay = people.reduce((t3, e3) => t3 + (e3.deductions || []).filter((d3) => kept6(d3.account)).reduce((u3, d3) => u3 + d3.amount, 0) * perMonth(e3.schedule), 0);
+    const saved = [...fromPay, ...fromOthers].filter((x2) => kept5(x2.to)).reduce((t3, x2) => t3 + each(x2), 0);
+    const viaPay = people.reduce((t3, e3) => t3 + (e3.deductions || []).filter((d3) => kept5(d3.account)).reduce((u3, d3) => u3 + d3.amount, 0) * perMonth(e3.schedule), 0);
     const kinds3 = {};
     for (const x2 of spentList) kinds3[x2.kind || "other"] = (kinds3[x2.kind || "other"] || 0) + each(x2);
     const byKind = Object.entries(kinds3).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
@@ -11295,13 +11466,13 @@
   }
   var netWorth = (v3) => (v3.plan.accounts || []).reduce((t3, a4) => t3 + worthOf(v3, a4), 0);
   function balanceOn(v3, a4, day3) {
-    const back3 = v3.worthBack?.find((b) => b.account === a4.id)?.ends?.[day3];
-    if (back3 !== void 0) return owed(a4.kind) ? -back3 : back3;
+    const back2 = v3.worthBack?.find((b) => b.account === a4.id)?.ends?.[day3];
+    if (back2 !== void 0) return owed(a4.kind) ? -back2 : back2;
     const h3 = a4.history || [];
     let at2;
     for (const p3 of h3) if (p3.date <= day3) at2 = p3.amount;
-    const kept6 = at2 ?? h3[0]?.amount;
-    return kept6 !== void 0 ? kept6 * rateOf(v3.plan, a4) : todayOf(v3, a4);
+    const kept5 = at2 ?? h3[0]?.amount;
+    return kept5 !== void 0 ? kept5 * rateOf(v3.plan, a4) : todayOf(v3, a4);
   }
   function balanceAfter(acct, all, day3) {
     const effect = (t3) => (t3.account === acct.id ? t3.amount : t3.to === acct.id ? -t3.amount : 0) * (owed(acct.kind) ? -1 : 1);
@@ -11324,7 +11495,7 @@
     const first2 = v3.worthEstimated?.length ? v3.worthEstimated[0].date : firstKept(v3);
     return v3.plan.trackFrom && v3.plan.trackFrom > first2 ? v3.plan.trackFrom : first2;
   };
-  function worthByMonth(v3, back3 = 3, ahead2 = 3) {
+  function worthByMonth(v3, back2 = 3, ahead = 3) {
     const accounts = v3.plan.accounts || [];
     const groupOf2 = (kind) => groups.find((g3) => g3.kinds.includes(kind))?.key || "other";
     const against = new Set(accounts.filter((a4) => groupOf2(a4.kind) === "property" && a4.loan).map((a4) => a4.loan));
@@ -11343,12 +11514,12 @@
     };
     const out = [];
     const today = parseDay(v3.today);
-    for (let i3 = back3; i3 >= 1; i3--) {
+    for (let i3 = back2; i3 >= 1; i3--) {
       const end = isoDay(new Date(today.getFullYear(), today.getMonth() - i3 + 1, 0));
       out.push({ date: end, ahead: false, estimated: end < firstKept(v3) && !!v3.worthEstimated?.length, ...split2((a4) => balanceOn(v3, a4, end)) });
     }
     out.push({ date: v3.today, ahead: false, ...split2((a4) => todayOf(v3, a4)) });
-    for (let i3 = 1; i3 <= ahead2; i3++) {
+    for (let i3 = 1; i3 <= ahead; i3++) {
       const end = isoDay(new Date(today.getFullYear(), today.getMonth() + i3 + 1, 0));
       if (!v3.periods.some((q2) => q2.last >= end)) break;
       const p3 = [...v3.periods].reverse().find((q2) => q2.last <= end && q2.accounts);
@@ -11606,7 +11777,7 @@
     const before3 = all.filter((t3) => !t3.to && t3.date.startsWith(lastMonthDay.slice(0, 7)) && t3.date <= lastMonthDay);
     const outBefore = -before3.filter((t3) => t3.amount < 0).reduce((s3, t3) => s3 + amt(t3), 0);
     const outNow = -sum((t3) => t3.amount < 0);
-    const same2 = Math.abs(outNow - outBefore) < 5e-3;
+    const same3 = Math.abs(outNow - outBefore) < 5e-3;
     return /* @__PURE__ */ a3(Widget, { title: "This month", span: "all", kind: "fx-txsum", children: /* @__PURE__ */ a3("div", { class: "fx-stats", children: [
       /* @__PURE__ */ a3(CardFigure, { figure: /* @__PURE__ */ a3(Amount, { value: sum((t3) => t3.amount > 0), form: "whole", tone: "in" }), label: "Money in" }),
       /* @__PURE__ */ a3(
@@ -11617,9 +11788,9 @@
           chip: before3.length ? /* @__PURE__ */ a3("span", { class: "fx-txvs", children: /* @__PURE__ */ a3(
             Chip,
             {
-              dir: same2 ? "flat" : outNow > outBefore ? "up" : "down",
-              good: same2 ? null : outNow < outBefore,
-              value: same2 ? "the same" : `${outNow > outBefore ? "+" : "−"}${money2(Math.abs(outNow - outBefore))}`,
+              dir: same3 ? "flat" : outNow > outBefore ? "up" : "down",
+              good: same3 ? null : outNow < outBefore,
+              value: same3 ? "the same" : `${outNow > outBefore ? "+" : "−"}${money2(Math.abs(outNow - outBefore))}`,
               words: `vs ${dayShort(lastMonthDay)} last month (${money2(outBefore)})`
             }
           ) }) : void 0
@@ -11759,14 +11930,14 @@
     const found2 = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x2) => !x2.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions));
     if (!found2.size) return null;
     const list = ledger.transactions.filter((t3) => found2.has(t3.id)).reverse();
-    const keep4 = async (change) => {
+    const keep3 = async (change) => {
       if (busy2) return;
       setBusy(true);
       await save3({ ...ledger, transactions: ledger.transactions.map(change) });
       setBusy(false);
     };
-    const link = (ids) => keep4((t3) => ids.includes(t3.id) ? { ...t3, payment: found2.get(t3.id).payment } : t3);
-    const notIt = (id2) => keep4((t3) => t3.id === id2 ? { ...t3, notPlanned: true } : t3);
+    const link = (ids) => keep3((t3) => ids.includes(t3.id) ? { ...t3, payment: found2.get(t3.id).payment } : t3);
+    const notIt = (id2) => keep3((t3) => t3.id === id2 ? { ...t3, notPlanned: true } : t3);
     return /* @__PURE__ */ a3(
       Widget,
       {
@@ -11828,17 +11999,17 @@
     const [busy2, setBusy] = d2(false);
     const list = pairs(ledger.transactions);
     if (!list.length) return null;
-    const keep4 = async (change) => {
+    const keep3 = async (change) => {
       if (busy2) return;
       setBusy(true);
       await save3({ ...ledger, transactions: change(ledger.transactions) });
       setBusy(false);
     };
-    const join = (ps) => keep4((txs) => {
+    const join = (ps) => keep3((txs) => {
       const gone = new Set(ps.map((p3) => p3.in.id)), made2 = new Map(ps.map((p3) => [p3.out.id, joined(p3)]));
       return txs.filter((t3) => !gone.has(t3.id)).map((t3) => made2.get(t3.id) || t3);
     });
-    const apart = (p3) => keep4((txs) => txs.map((t3) => t3.id === p3.out.id || t3.id === p3.in.id ? { ...t3, apart: true } : t3));
+    const apart = (p3) => keep3((txs) => txs.map((t3) => t3.id === p3.out.id || t3.id === p3.in.id ? { ...t3, apart: true } : t3));
     const name = (id2) => L2.account[id2]?.name || id2;
     return /* @__PURE__ */ a3(
       Widget,
@@ -11890,7 +12061,7 @@
   var showTransactions = (f4) => {
     opening = f4;
   };
-  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, logos, back: back3, summary: summary2 = true }) {
+  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, logos, back: back2, summary: summary2 = true }) {
     const [first2] = d2(() => {
       const f4 = opening;
       opening = {};
@@ -12018,8 +12189,8 @@
       showUndo(words5, () => {
         const now2 = latest2.current;
         if (!now2 || !saveLedger2) return;
-        const back4 = new Map(was.map((t3) => [t3.id, t3])), there = new Set(now2.transactions.map((t3) => t3.id));
-        saveLedger2({ ...now2, transactions: [...now2.transactions.map((t3) => back4.get(t3.id) || t3), ...was.filter((t3) => !there.has(t3.id))] });
+        const back3 = new Map(was.map((t3) => [t3.id, t3])), there = new Set(now2.transactions.map((t3) => t3.id));
+        saveLedger2({ ...now2, transactions: [...now2.transactions.map((t3) => back3.get(t3.id) || t3), ...was.filter((t3) => !there.has(t3.id))] });
       });
     };
     const removePicked = () => {
@@ -12122,7 +12293,7 @@
       ] }, t3.id);
     };
     return /* @__PURE__ */ a3("div", { class: "fin", children: [
-      back3 && /* @__PURE__ */ a3(Crumbs, { trail: [{ label: back3.label, go: back3.go }], here: "Transactions" }),
+      back2 && /* @__PURE__ */ a3(Crumbs, { trail: [{ label: back2.label, go: back2.go }], here: "Transactions" }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         summary2 && /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         saveLedger2 && /* @__PURE__ */ a3(PairsWidget, { L: L2, ledger, save: saveLedger2 }),
@@ -12383,13 +12554,13 @@
         if (e3.target.closest(".brandgrid button, .kindswap button, .dedrow button, button.addded, .ownlogo button, .catlist button, .receipt button")) setTouched(true);
       }
     };
-    const keep4 = async (plan) => {
+    const keep3 = async (plan) => {
       setBusy(true);
       const ok = await props.save(plan);
       setBusy(false);
       if (ok) props.close();
     };
-    return { busy: busy2, keep: keep4, touched: touched2, watch: watch2 };
+    return { busy: busy2, keep: keep3, touched: touched2, watch: watch2 };
   }
   async function shrink(f4) {
     const bmp = await createImageBitmap(f4);
@@ -12486,9 +12657,9 @@
       setProblem("");
       try {
         const url2 = await receiptOf(f4);
-        const kept6 = await receipts2.save(url2);
-        setShown({ name: kept6, url: url2 });
-        set2(kept6);
+        const kept5 = await receipts2.save(url2);
+        setShown({ name: kept5, url: url2 });
+        set2(kept5);
       } catch (e3) {
         setProblem(String(e3?.message || e3));
       }
@@ -12663,7 +12834,7 @@
     const had = plan.logos?.[opened3];
     const [img, setImg] = d2(had);
     const suggested2 = suggestType(brand, name);
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
     const accounts = plan.accounts || [];
     const submit = (e3) => {
@@ -12687,9 +12858,9 @@
       const at2 = list.findIndex((q2) => q2.id === x2?.id);
       if (at2 >= 0) list[at2] = p3;
       else list.push(p3);
-      keep4({ ...plan, payments: list, logos: withLogo(plan, ownKey(brand, p3.name), img, opened3, had) });
+      keep3({ ...plan, payments: list, logos: withLogo(plan, ownKey(brand, p3.name), img, opened3, had) });
     };
-    const remove = () => keep4({ ...plan, payments: (plan.payments || []).filter((q2) => q2.id !== x2?.id) });
+    const remove = () => keep3({ ...plan, payments: (plan.payments || []).filter((q2) => q2.id !== x2?.id) });
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: [
         /* @__PURE__ */ a3(Mark2, { brand: brand === "none" ? "" : brand, kind, name: name || "Payment", type: kind === "subscriptions" ? type || suggested2 : void 0, img, size: "lg" }),
@@ -12848,7 +13019,7 @@
     };
     const sign = foreign && /^[A-Z]{3}$/.test(code2) ? signOf(code2) : void 0;
     const payer = (plan.payments || []).find((x2) => a4 && x2.card === a4.id);
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
     const loans = (plan.accounts || []).filter((q2) => q2.kind === "loan");
     const submit = (e3) => {
@@ -12885,7 +13056,7 @@
       const at2 = list.findIndex((q2) => q2.id === a4?.id);
       if (at2 >= 0) list[at2] = next;
       else list.push(next);
-      keep4({ ...plan, accounts: list, logos: withLogo(plan, ownKey(brand, next.name), img, opened3, had), rates: foreign ? { ...plan.rates || {}, [code2]: num(xrate) } : plan.rates });
+      keep3({ ...plan, accounts: list, logos: withLogo(plan, ownKey(brand, next.name), img, opened3, had), rates: foreign ? { ...plan.rates || {}, [code2]: num(xrate) } : plan.rates });
     };
     const usesIt = (x2) => !!a4 && [x2.from, x2.to, x2.card].includes(a4.id);
     const users = [
@@ -12893,7 +13064,7 @@
       ...(plan.people || []).filter((e3) => a4 && (e3.account === a4.id || (e3.deductions || []).some((d3) => d3.account === a4.id))).map((e3) => `${e3.name}'s paycheck`)
     ];
     const uses = users.length ? users.length > 3 ? `${users.slice(0, 3).join(", ")} and ${users.length - 3} more use` : users.length === 1 ? `${users[0]} uses` : `${users.slice(0, -1).join(", ")} and ${users.at(-1)} use` : void 0;
-    const without = (drop) => keep4({
+    const without = (drop) => keep3({
       ...plan,
       accounts: (plan.accounts || []).filter((q2) => q2.id !== a4?.id).map((q2) => q2.loan === a4?.id ? { ...q2, loan: void 0 } : q2),
       payments: (plan.payments || []).filter((x2) => !drop || !usesIt(x2)).map((x2) => ({ ...x2, from: x2.from === a4?.id ? void 0 : x2.from, to: x2.to === a4?.id ? void 0 : x2.to, card: x2.card === a4?.id ? void 0 : x2.card })),
@@ -13020,7 +13191,7 @@
     const [day22, setDay2] = d2(String(e3?.schedule.day2 || 15));
     const [account, setAccount] = d2(e3?.account || checking || "");
     const [deds, setDeds] = d2((e3?.deductions || []).map((d3) => ({ name: d3.name, amount: money22(d3.amount), account: d3.account || "" })));
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const accounts = (plan.accounts || []).filter((a4) => !owed(a4.kind) && !held2(a4.kind));
     const [problem, setProblem] = d2("");
     const setDed = (i3, k3, v3) => setDeds(deds.map((d3, j3) => j3 === i3 ? { ...d3, [k3]: v3 } : d3));
@@ -13042,9 +13213,9 @@
       const at2 = list.findIndex((q2) => q2.id === e3?.id);
       if (at2 >= 0) list[at2] = p3;
       else list.push(p3);
-      keep4({ ...plan, people: list });
+      keep3({ ...plan, people: list });
     };
-    const remove = () => keep4({ ...plan, people: (plan.people || []).filter((q2) => q2.id !== e3?.id) });
+    const remove = () => keep3({ ...plan, people: (plan.people || []).filter((q2) => q2.id !== e3?.id) });
     const taken = deds.reduce((t3, d3) => t3 + num(d3.amount), 0);
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: [
@@ -13131,7 +13302,7 @@
     const now2 = (a4) => start?.[a4.id] !== void 0 ? Math.round(start[a4.id] / rateOf(plan, a4) * 100) / 100 : void 0;
     const est = (a4) => owed(a4.kind) ? Math.max(0, Math.round(((now2(a4) ?? a4.balance + (a4.pending || 0)) - (a4.pending || 0)) * 100) / 100) : now2(a4) ?? a4.balance;
     const [typed, setTyped] = d2(() => ({ cushion: String(plan.cushion || 0), ...Object.fromEntries(accounts.flatMap((a4) => [[a4.id, cents(est(a4))], ...a4.kind === "card" ? [[a4.id + ":p", cents(a4.pending || 0)]] : []])) }));
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
     const first2 = T2(null);
     F2(() => {
@@ -13151,7 +13322,7 @@
       setProblem(wrong);
       if (wrong) return;
       const today = todayISO();
-      keep4({ ...plan, updated: today, cushion: Math.max(0, read("cushion", plan.cushion || 0)), accounts: accounts.map((a4) => ({ ...a4, balance: read(a4.id, est(a4)), pending: a4.kind === "card" ? read(a4.id + ":p", a4.pending || 0) : a4.pending, updated: today })) });
+      keep3({ ...plan, updated: today, cushion: Math.max(0, read("cushion", plan.cushion || 0)), accounts: accounts.map((a4) => ({ ...a4, balance: read(a4.id, est(a4)), pending: a4.kind === "card" ? read(a4.id + ":p", a4.pending || 0) : a4.pending, updated: today })) });
     };
     const type = (key6) => (e3) => setTyped({ ...typed, [key6]: e3.target.value });
     const [pulled, setPulled] = d2({});
@@ -13360,14 +13531,14 @@
       if (used.length === 1) next.category = used[0].category.trim();
       if (used.length > 1) next.category = void 0;
       if (!next.tags.length) next.tags = void 0;
-      const same2 = (q2) => !q2.to && !!q2.payee && q2.payee.toLowerCase() === (next.payee || "").toLowerCase();
+      const same3 = (q2) => !q2.to && !!q2.payee && q2.payee.toLowerCase() === (next.payee || "").toLowerCase();
       if (always && canAlways && !ruleNow.match) {
         setProblem("Type the words the names start with.");
         return;
       }
       const rule = always && canAlways ? { ...ruleNow, payee: next.payee && next.payee.toLowerCase() !== oldPayee.toLowerCase() ? next.payee : void 0, category: next.category || void 0 } : void 0;
       if (rule && !rule.prefix) delete rule.prefix;
-      const list = (ledger?.transactions || []).map((q2) => rule && applyIn && ruled(q2) ? { ...q2, payee: rule.payee || q2.payee, category: q2.splits?.length ? q2.category : rule.category || q2.category } : q2).map((q2) => !(rule && applyIn) && renameAll && renamesToo && next.payee && byOld(q2) ? { ...q2, payee: next.payee } : q2).map((q2) => logoPicked.current && next.payee && same2(q2) ? { ...q2, institution: next.institution } : q2);
+      const list = (ledger?.transactions || []).map((q2) => rule && applyIn && ruled(q2) ? { ...q2, payee: rule.payee || q2.payee, category: q2.splits?.length ? q2.category : rule.category || q2.category } : q2).map((q2) => !(rule && applyIn) && renameAll && renamesToo && next.payee && byOld(q2) ? { ...q2, payee: next.payee } : q2).map((q2) => logoPicked.current && next.payee && same3(q2) ? { ...q2, institution: next.institution } : q2);
       const at2 = list.findIndex((q2) => q2.id === t3?.id);
       if (at2 >= 0) list[at2] = next;
       else list.push(next);
@@ -13485,7 +13656,7 @@
   }
   function LogosForm(props) {
     const { plan, ledger, fetchLogo: fetchLogo2 } = props;
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const rows = (() => {
       const seen2 = /* @__PURE__ */ new Map();
       const add = (brand, name, always) => {
@@ -13527,7 +13698,7 @@
         props.close();
         return;
       }
-      keep4({ ...plan, logos: { ...plan.logos || {}, ...add } });
+      keep3({ ...plan, logos: { ...plan.logos || {}, ...add } });
     };
     return /* @__PURE__ */ a3("form", { class: "finform finlogos", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Logos" }) }),
@@ -13558,7 +13729,7 @@
   }
   function RulesForm(props) {
     const { plan } = props;
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [rules, setRulesState] = d2(plan.rules || []);
     const latest2 = T2(rules);
     const setRules = (next) => {
@@ -13570,13 +13741,13 @@
     const named6 = (props.categories || []).map((c4) => c4.name);
     const submit = (e3) => {
       e3.preventDefault();
-      const kept6 = latest2.current.map((r3) => ({ match: r3.match.trim(), prefix: r3.prefix || void 0, payee: (r3.payee || "").trim() || void 0, category: (r3.category || "").trim() || void 0 }));
-      const bad = kept6.find((r3) => !r3.match || !r3.payee && !r3.category);
+      const kept5 = latest2.current.map((r3) => ({ match: r3.match.trim(), prefix: r3.prefix || void 0, payee: (r3.payee || "").trim() || void 0, category: (r3.category || "").trim() || void 0 }));
+      const bad = kept5.find((r3) => !r3.match || !r3.payee && !r3.category);
       if (bad) {
         setProblem(bad.match ? `The rule for ${bad.match} does nothing: give it a name or a category.` : "Each rule needs the name it is for.");
         return;
       }
-      keep4({ ...plan, rules: kept6.length ? kept6 : void 0 });
+      keep3({ ...plan, rules: kept5.length ? kept5 : void 0 });
     };
     return /* @__PURE__ */ a3("form", { class: "finform finrules", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Rules" }) }),
@@ -13710,7 +13881,7 @@
     const { plan } = props;
     const names5 = (props.categories || []).map((c4) => c4.name);
     const [rows, setRows] = d2(() => (plan.budgets || []).map((b) => ({ category: b.category, amount: money22(b.amount), per: b.per || "month", rollover: !!b.rollover })));
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
     const set2 = (i3, k3, val) => setRows(rows.map((r3, j3) => j3 === i3 ? { ...r3, [k3]: val } : r3));
     const submit = (e3) => {
@@ -13721,7 +13892,7 @@
       const wrong = used.some((r3) => !r3.category) ? "Pick each budget's category." : used.some((r3) => !(num(r3.amount) > 0)) ? "Type how much each budget may take." : twice ? `${used.find((r3) => r3.category.toLowerCase() === twice).category} has two budgets.` : "";
       setProblem(wrong);
       if (wrong) return;
-      keep4({ ...plan, budgets: used.length ? used.map((r3) => ({ category: r3.category, amount: num(r3.amount), per: r3.per === "paycheck" ? "paycheck" : void 0, rollover: r3.rollover || void 0 })) : void 0 });
+      keep3({ ...plan, budgets: used.length ? used.map((r3) => ({ category: r3.category, amount: num(r3.amount), per: r3.per === "paycheck" ? "paycheck" : void 0, rollover: r3.rollover || void 0 })) : void 0 });
     };
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Budgets" }) }),
@@ -13804,9 +13975,9 @@
     const payments = (plan.payments || []).filter((x2) => !x2.card);
     const guessed = (() => {
       const taken = paidDays(have, props.dues || {});
-      const same2 = withLearned(paysBill, have);
+      const same3 = withLearned(paysBill, have);
       return fresh.map((t3) => {
-        const g3 = plannedFor(t3, account, payments, props.dues || {}, checking, taken, same2);
+        const g3 = plannedFor(t3, account, payments, props.dues || {}, checking, taken, same3);
         if (g3) taken.add(g3.payment + " " + g3.due);
         return g3;
       });
@@ -13832,7 +14003,7 @@
       }
       const fix = new Map([...fixes2].map(([i3, id2]) => [id2, found2[i3]]));
       const rename = new Map([...renames].map(([i3, id2]) => [id2, found2[i3].payee]));
-      const kept6 = have.map((q2) => {
+      const kept5 = have.map((q2) => {
         if (rename.has(q2.id) || recat.has(q2.id)) return { ...q2, payee: rename.get(q2.id) || q2.payee, category: q2.category || recat.get(q2.id) };
         const t3 = fix.get(q2.id);
         return t3 ? { ...q2, payee: t3.payee || q2.payee, note: q2.note || (t3.raw ? t3.memo ? `${t3.memo} (${t3.raw})` : t3.raw : t3.memo) || void 0, category: q2.category || t3.payee && lastCat(t3.payee) || void 0, institution: q2.institution || t3.payee && lastLogo(t3.payee) || void 0, bank: q2.bank || t3.id } : q2;
@@ -13844,7 +14015,7 @@
         return t3.amount < 0 ? { ...x2, to: g3.account, category: void 0, payment: void 0 } : { ...x2, account: g3.account, to: account, amount: -t3.amount, bank: void 0, toBank: t3.id, category: void 0, payment: void 0 };
       });
       setBusy(true);
-      const ok = await props.saveLedger({ ...ledger || { transactions: [] }, transactions: [...kept6, ...added] });
+      const ok = await props.saveLedger({ ...ledger || { transactions: [] }, transactions: [...kept5, ...added] });
       setBusy(false);
       if (ok) props.close();
     };
@@ -13971,7 +14142,7 @@
     const [target, setTarget] = d2(money22(g3?.target));
     const [date, setDate] = d2(g3?.date || "");
     const [shares2, setShares] = d2(() => Object.fromEntries((g3?.shares || []).map((s3) => [s3.account, String(s3.percent)])));
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
     const toggle = (acct) => (on2) => setShares((s3) => {
       const next = { ...s3 };
@@ -13991,9 +14162,9 @@
       const at2 = goals.findIndex((q2) => q2.id === g3?.id);
       if (at2 >= 0) goals[at2] = next;
       else goals.push(next);
-      keep4({ ...plan, goals });
+      keep3({ ...plan, goals });
     };
-    const remove = () => keep4({ ...plan, goals: (plan.goals || []).filter((q2) => q2.id !== g3?.id) });
+    const remove = () => keep3({ ...plan, goals: (plan.goals || []).filter((q2) => q2.id !== g3?.id) });
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: g3 ? g3.name : "Add a goal" }) }),
       /* @__PURE__ */ a3("div", { class: "formgrid", children: [
@@ -14048,7 +14219,7 @@
     const [picture, setPicture] = d2(c4?.picture || "");
     const [shown9, setShown] = d2("");
     const [reading3, setReading] = d2("");
-    const { busy: busy2, keep: keep4, touched: touched2, watch: watch2 } = useSaving(props);
+    const { busy: busy2, keep: keep3, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
     A2(() => {
       if (!picture || !props.cardPictures) {
@@ -14103,9 +14274,9 @@
       const at2 = collection.findIndex((x2) => x2.id === c4?.id);
       if (at2 >= 0) collection[at2] = next;
       else collection.push(next);
-      keep4({ ...plan, accounts: fresh ? [...plan.accounts || [], fresh] : plan.accounts, collection });
+      keep3({ ...plan, accounts: fresh ? [...plan.accounts || [], fresh] : plan.accounts, collection });
     };
-    const remove = () => keep4({ ...plan, collection: (plan.collection || []).filter((x2) => x2.id !== c4?.id) });
+    const remove = () => keep3({ ...plan, collection: (plan.collection || []).filter((x2) => x2.id !== c4?.id) });
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: c4 ? c4.name : "Add a card" }) }),
       /* @__PURE__ */ a3("p", { class: "formsub muted", children: holding.length ? "Its worth counts in your net worth, in the account it is kept in." : "Your cards are kept in a new account, Pokémon cards, worth what they are: it counts in your net worth." }),
@@ -14552,14 +14723,14 @@
   function topOf(nodes, top, id2, hue2) {
     const sorted = [...nodes].sort((a4, b) => b.value - a4.value);
     if (top <= 0 || sorted.length <= top) return sorted;
-    const kept6 = sorted.slice(0, top - 1), rest = sorted.slice(top - 1);
-    return [...kept6, { id: id2, label: `Other (${rest.length})`, value: rest.reduce((t3, n3) => t3 + n3.value, 0), col: rest[0].col, hue: hue2, items: rest.flatMap((n3) => n3.items) }];
+    const kept5 = sorted.slice(0, top - 1), rest = sorted.slice(top - 1);
+    return [...kept5, { id: id2, label: `Other (${rest.length})`, value: rest.reduce((t3, n3) => t3 + n3.value, 0), col: rest[0].col, hue: hue2, items: rest.flatMap((n3) => n3.items) }];
   }
-  function build(sources, taxes, spend, kept6, top) {
+  function build(sources, taxes, spend, kept5, top) {
     const sum = (ns) => ns.reduce((t3, n3) => t3 + n3.value, 0);
     const income = sum(sources), tax = taxes?.value || 0, expenses = sum(spend);
     const saved = income - tax - expenses;
-    const into2 = kept6.filter((n3) => n3.value > 5e-3);
+    const into2 = kept5.filter((n3) => n3.value > 5e-3);
     const moved = sum(into2);
     const short = tax + expenses + moved - income;
     const nodes = [], links = [];
@@ -14646,7 +14817,7 @@
   }
   function typicalFlow(v3, L2, top) {
     const people = v3.plan.people || [];
-    const kept6 = (id2) => saving(L2.account[id2 || ""]?.kind);
+    const kept5 = (id2) => saving(L2.account[id2 || ""]?.kind);
     const src = [], spend = /* @__PURE__ */ new Map(), into2 = /* @__PURE__ */ new Map();
     let taxes = 0;
     const taxItems = [];
@@ -14668,7 +14839,7 @@
         taxItems.push({ label: `${e3.name}'s taxes`, amount: -tax, person: e3.id });
       }
       for (const d3 of ded) {
-        if (kept6(d3.account)) add(into2, "kept:" + d3.account, L2.account[d3.account]?.name || d3.account, savedHue, d3.amount * each2, { label: `${d3.name}, from ${e3.name}'s pay`, amount: d3.amount * each2, person: e3.id });
+        if (kept5(d3.account)) add(into2, "kept:" + d3.account, L2.account[d3.account]?.name || d3.account, savedHue, d3.amount * each2, { label: `${d3.name}, from ${e3.name}'s pay`, amount: d3.amount * each2, person: e3.id });
         else add(spend, "cat:frompay", "Taken from pay", 6, d3.amount * each2, { label: `${d3.name}, from ${e3.name}'s pay`, amount: -d3.amount * each2, person: e3.id });
       }
     }
@@ -14681,7 +14852,7 @@
       }
       const onCard2 = L2.account[x2.from || ""]?.kind === "card";
       if (!(!x2.from || x2.from === v3.checking || onCard2) || x2.to && x2.to === v3.checking) continue;
-      if (kept6(x2.to)) add(into2, "kept:" + x2.to, L2.account[x2.to]?.name || x2.to, savedHue, each(x2), { label: x2.name, amount: each(x2), payment: x2.id });
+      if (kept5(x2.to)) add(into2, "kept:" + x2.to, L2.account[x2.to]?.name || x2.to, savedHue, each(x2), { label: x2.name, amount: each(x2), payment: x2.id });
       else add(spend, "kind:" + (x2.kind || "other"), kindName(x2.kind || "other"), kindHueOf(x2.kind, v3.categories || []), each(x2), { label: x2.name, amount: -each(x2), payment: x2.id });
     }
     return build(src, taxes > 5e-3 ? { id: "taxes", label: "Taxes", value: taxes, col: 2, hue: 7, items: taxItems } : null, [...spend.values()], [...into2.values()], top);
@@ -15062,9 +15233,9 @@
       return m3;
     }, {})).map(([type, year]) => ({ type, year })).sort((a4, b) => b.year - a4.year || order2.indexOf(a4.type) - order2.indexOf(b.type));
     if (types.length > 8) {
-      const kept6 = types.filter((t3) => t3.type !== "other").slice(0, 7);
-      const rest = types.filter((t3) => !kept6.includes(t3));
-      types.splice(0, types.length, ...kept6, { type: "other", year: rest.reduce((t3, x2) => t3 + x2.year, 0) });
+      const kept5 = types.filter((t3) => t3.type !== "other").slice(0, 7);
+      const rest = types.filter((t3) => !kept5.includes(t3));
+      types.splice(0, types.length, ...kept5, { type: "other", year: rest.reduce((t3, x2) => t3 + x2.year, 0) });
     }
     return /* @__PURE__ */ a3("div", { class: "fx-subs", children: [
       /* @__PURE__ */ a3("div", { class: "fx-stats", children: [
@@ -15258,7 +15429,7 @@
     const d3 = new Date(+day3.slice(0, 4), +day3.slice(5, 7) - 1 + n3, 1);
     return `${monthName(`${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}-01`).slice(0, 3)} ${d3.getFullYear()}`;
   };
-  function FireWidget({ v: v3, L: L2, keep: keep4 }) {
+  function FireWidget({ v: v3, L: L2, keep: keep3 }) {
     const m3 = month(v3, L2);
     const withdraw = v3.plan.withdraw || 4, growth = v3.plan.growth || 5;
     const [problem, setProblem] = d2("");
@@ -15275,7 +15446,7 @@
         return;
       }
       setProblem("");
-      keep4({ ...v3.plan, [key6]: n3 });
+      keep3({ ...v3.plan, [key6]: n3 });
     };
     const range = f4.sooner !== null && f4.later !== null && f4.sooner !== f4.later ? ` (${when2(v3.today, f4.sooner)} at ${growth + 2}%, ${when2(v3.today, f4.later)} at ${growth - 2}%)` : "";
     return /* @__PURE__ */ a3(Widget, { title: "Financial independence", span: "all", kind: "fx-fire", children: [
@@ -15305,7 +15476,7 @@
         range,
         "."
       ] }) }),
-      keep4 && /* @__PURE__ */ a3("div", { class: "fx-fireset", children: [
+      keep3 && /* @__PURE__ */ a3("div", { class: "fx-fireset", children: [
         /* @__PURE__ */ a3("label", { children: [
           "Draw ",
           /* @__PURE__ */ a3("input", { inputmode: "decimal", "aria-label": "Share to spend a year, %", value: String(withdraw), onChange: (e3) => set2("withdraw", e3.target.value, 0, 20) }),
@@ -15837,7 +16008,7 @@
   }
   var share2 = (gain, paid) => Math.abs(paid) < 5e-3 ? "" : `${gain < 0 ? "−" : "+"}${Math.abs(gain / Math.abs(paid) * 100).toFixed(1)}%`;
   var shares = (n3) => amountsHidden() ? "•••" : n3.toLocaleString("en-US", { maximumFractionDigits: n3 < 1 ? 4 : 3 });
-  function InvestmentsWidget({ v: v3, read, state: state3 = {}, keep: keep4, add, find: find2, trades, follow: follow3 }) {
+  function InvestmentsWidget({ v: v3, read, state: state3 = {}, keep: keep3, add, find: find2, trades, follow: follow3 }) {
     const [open5, setOpen] = d2("");
     const [adding2, setAdding] = d2(false);
     const accounts = (v3.plan.accounts || []).filter((a4) => a4.holdings?.length);
@@ -15859,7 +16030,7 @@
         form2,
         !form2 && !(ever && state3.said) && /* @__PURE__ */ a3("p", { class: "fx-sub fx-investintro", children: ever ? canAdd ? "Nothing in Ghostfolio matched an investment or retirement account here yet. Add a holding to put one there." : "Nothing in Ghostfolio matched an investment or retirement account here yet." : "Read what each of your investment accounts holds from Ghostfolio, the investment tracker on your homelab: each fund and share, what went in, and what it is worth now. Only ticker symbols leave the homelab, when Ghostfolio looks prices up; amounts and accounts stay here." }),
         said2,
-        /* @__PURE__ */ a3(Unmatched, { v: v3, state: state3, keep: keep4, read })
+        /* @__PURE__ */ a3(Unmatched, { v: v3, state: state3, keep: keep3, read })
       ] });
     }
     const own2 = (a4) => worthOf(v3, a4);
@@ -15945,15 +16116,15 @@
         ] }) }),
         lines.map((l3) => /* @__PURE__ */ a3(HoldingRow, { v: v3, l: l3, open: open5 === l3.key, toggle: () => setOpen(open5 === l3.key ? "" : l3.key), trades }, l3.key))
       ] }),
-      /* @__PURE__ */ a3(Watchlist, { v: v3, keep: keep4, follow: follow3, find: find2 }),
-      /* @__PURE__ */ a3(Unmatched, { v: v3, state: state3, keep: keep4, read }),
-      keep4 && read && /* @__PURE__ */ a3("label", { class: "fx-investauto", children: [
-        /* @__PURE__ */ a3("input", { type: "checkbox", checked: !v3.plan.readByHand, onChange: (e3) => keep4({ ...v3.plan, readByHand: e3.target.checked ? void 0 : true }) }),
+      /* @__PURE__ */ a3(Watchlist, { v: v3, keep: keep3, follow: follow3, find: find2 }),
+      /* @__PURE__ */ a3(Unmatched, { v: v3, state: state3, keep: keep3, read }),
+      keep3 && read && /* @__PURE__ */ a3("label", { class: "fx-investauto", children: [
+        /* @__PURE__ */ a3("input", { type: "checkbox", checked: !v3.plan.readByHand, onChange: (e3) => keep3({ ...v3.plan, readByHand: e3.target.checked ? void 0 : true }) }),
         "Read Ghostfolio once a day when Finances opens"
       ] })
     ] });
   }
-  function Watchlist({ v: v3, keep: keep4, follow: follow3, find: find2 }) {
+  function Watchlist({ v: v3, keep: keep3, follow: follow3, find: find2 }) {
     const list = v3.plan.watch || [];
     const [adding2, setAdding] = d2(false);
     const [q2, setQ] = d2("");
@@ -15986,7 +16157,7 @@
       }
       setBusy(false);
     };
-    const unfollow = (symbol) => keep4?.({ ...v3.plan, watch: list.filter((w3) => w3.symbol !== symbol) });
+    const unfollow = (symbol) => keep3?.({ ...v3.plan, watch: list.filter((w3) => w3.symbol !== symbol) });
     return /* @__PURE__ */ a3("div", { class: "fx-watch", children: [
       /* @__PURE__ */ a3("div", { class: "fx-watchhead", children: [
         /* @__PURE__ */ a3("div", { children: [
@@ -16038,7 +16209,7 @@
                 "% since ",
                 w3.since ? dayShort(w3.since) : "today"
               ] }),
-              keep4 && can && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => unfollow(w3.symbol), children: "Unfollow" })
+              keep3 && can && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => unfollow(w3.symbol), children: "Unfollow" })
             ] }),
             when: moneyIn(w3.price || 0, w3.currency),
             whenPlain: true
@@ -16319,15 +16490,15 @@
       ] })
     ] });
   }
-  function Unmatched({ v: v3, state: state3, keep: keep4, read }) {
+  function Unmatched({ v: v3, state: state3, keep: keep3, read }) {
     const left = state3.unmatched || [];
-    if (!left.length || !keep4 || !read) return null;
+    if (!left.length || !keep3 || !read) return null;
     const free = (v3.plan.accounts || []).filter((a4) => (a4.kind === "investment" || a4.kind === "retirement") && !a4.ghostfolio);
     const pick = async (name, to) => {
       if (!to) return;
       const plan = v3.plan;
       const accounts = to === "new" ? [...plan.accounts || [], { id: "", name, kind: "investment", balance: 0, ghostfolio: name }] : (plan.accounts || []).map((a4) => a4.id === to ? { ...a4, ghostfolio: name } : a4);
-      if (await keep4({ ...plan, accounts })) read();
+      if (await keep3({ ...plan, accounts })) read();
     };
     return /* @__PURE__ */ a3("div", { class: "fx-investleft", children: [
       /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Not matched to an account yet." }),
@@ -16491,7 +16662,7 @@
     return n3 <= 0 ? "updated today" : n3 === 1 ? "updated yesterday" : n3 < 14 ? `updated ${n3} days ago` : `updated ${dayShort(day3)}`;
   }
   var month2 = (day3) => monthName(day3).slice(0, 3);
-  function NetWorth({ v: v3, L: L2, edit, open: open5, sel: sel2, pick, update, keep: keep4, group: group2, setGroup, invest: invest2 }) {
+  function NetWorth({ v: v3, L: L2, edit, open: open5, sel: sel2, pick, update, keep: keep3, group: group2, setGroup, invest: invest2 }) {
     const [range, setRange] = d2("3");
     const [counted2, setCounted] = d2("all");
     const accounts = v3.plan.accounts || [];
@@ -16502,9 +16673,9 @@
         /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(Mark2, { kind: "home", name: "Home" }), title: "A home or a car", sub: "What it is worth, and the loan against it: its equity", end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => edit("account"), children: "Add property" }) })
       ] }) }) }) });
     }
-    const kept6 = parseDay(worthStart(v3)), today = parseDay(v3.today);
-    const back3 = Math.max(1, Math.min(ranges2.find(([k3]) => k3 === range)?.[2] ?? 3, (today.getFullYear() - kept6.getFullYear()) * 12 + today.getMonth() - kept6.getMonth()));
-    const months = worthByMonth(v3, back3, 3);
+    const kept5 = parseDay(worthStart(v3)), today = parseDay(v3.today);
+    const back2 = Math.max(1, Math.min(ranges2.find(([k3]) => k3 === range)?.[2] ?? 3, (today.getFullYear() - kept5.getFullYear()) * 12 + today.getMonth() - kept5.getMonth()));
+    const months = worthByMonth(v3, back2, 3);
     const start = months[0];
     const now2 = netWorth(v3);
     const focus = group2 ? grouped(v3).find((g3) => g3.key === group2) : void 0;
@@ -16637,11 +16808,11 @@
               ...months.some((m3) => m3.ahead) ? [{ label: "Ahead, from your paychecks and bills", color: "muted", shape: "dash" }] : [],
               ...months.some((m3) => m3.estimated) ? [{ label: "Before your first balance, worked back from your transactions", color: "muted", shape: "dash" }] : []
             ] }),
-            !focus && /* @__PURE__ */ a3(TrackFrom, { v: v3, L: L2, keep: keep4 })
+            !focus && /* @__PURE__ */ a3(TrackFrom, { v: v3, L: L2, keep: keep3 })
           ]
         }
       ),
-      (!focus || focus.key === "investments") && /* @__PURE__ */ a3(InvestmentsWidget, { v: v3, keep: keep4, ...invest2 }),
+      (!focus || focus.key === "investments") && /* @__PURE__ */ a3(InvestmentsWidget, { v: v3, keep: keep3, ...invest2 }),
       (!focus || focus.accounts.some((a4) => !owed(a4.kind))) && /* @__PURE__ */ a3(Widget, { title: /* @__PURE__ */ a3($2, { children: [
         "What you own ",
         /* @__PURE__ */ a3("span", { class: "fx-sub", children: /* @__PURE__ */ a3(Amount, { value: owned.filter(inFocus).reduce((t3, a4) => t3 + worthOf(v3, a4), 0), form: "whole" }) })
@@ -16652,7 +16823,7 @@
       ] }), kind: "fx-owelist", span: focus ? "all" : void 0, children: debts.filter(inFocus).length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: sorted(debts.filter(inFocus)).map(row) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing owed." }) }),
       /* @__PURE__ */ a3(LoansWidget, { v: v3, L: L2, edit }),
       /* @__PURE__ */ a3(GoalsWidget, { v: v3, L: L2, edit }),
-      /* @__PURE__ */ a3(FireWidget, { v: v3, L: L2, keep: keep4 }),
+      /* @__PURE__ */ a3(FireWidget, { v: v3, L: L2, keep: keep3 }),
       /* @__PURE__ */ a3(PostPayWidget, { v: v3, L: L2, sel: Math.min(sel2, v3.periods.length - 1), pick, update })
     ] }) });
   }
@@ -16715,18 +16886,18 @@
       }
     );
   }
-  function TrackFrom({ v: v3, L: L2, keep: keep4 }) {
+  function TrackFrom({ v: v3, L: L2, keep: keep3 }) {
     const [day3, setDay] = d2(v3.plan.trackFrom || "");
     const [busy2, setBusy] = d2(false);
     const first2 = firstKept(v3);
     const save3 = async (to) => {
-      if (!keep4 || busy2) return;
+      if (!keep3 || busy2) return;
       setBusy(true);
-      await keep4({ ...v3.plan, trackFrom: to || void 0 });
+      await keep3({ ...v3.plan, trackFrom: to || void 0 });
       setBusy(false);
     };
-    const back3 = v3.worthBack || [];
-    const short = back3.filter((b) => b.how === "transactions" && b.lowest < -5e-3 && ["checking", "savings"].includes(L2.account[b.account]?.kind || ""));
+    const back2 = v3.worthBack || [];
+    const short = back2.filter((b) => b.how === "transactions" && b.lowest < -5e-3 && ["checking", "savings"].includes(L2.account[b.account]?.kind || ""));
     return /* @__PURE__ */ a3("div", { class: "fx-goesback", children: [
       /* @__PURE__ */ a3("p", { class: "fx-sub", children: v3.plan.trackFrom ? /* @__PURE__ */ a3($2, { children: [
         "Tracked from ",
@@ -16745,7 +16916,7 @@
         first2.slice(0, 4) !== v3.today.slice(0, 4) ? `, ${first2.slice(0, 4)}` : "",
         ", and the charts count every transaction."
       ] }) }),
-      keep4 && /* @__PURE__ */ a3("div", { class: "fx-goesbackform", children: [
+      keep3 && /* @__PURE__ */ a3("div", { class: "fx-goesbackform", children: [
         /* @__PURE__ */ a3("label", { children: [
           "Track from ",
           /* @__PURE__ */ a3("input", { type: "date", name: "trackFrom", value: day3, max: v3.today, onInput: (e3) => setDay(e3.target.value) })
@@ -16756,9 +16927,9 @@
           save3("");
         }, children: "Count Everything" })
       ] }),
-      !!back3.length && !!v3.worthEstimated?.length && /* @__PURE__ */ a3("details", { class: "fx-goesbackhow", children: [
+      !!back2.length && !!v3.worthEstimated?.length && /* @__PURE__ */ a3("details", { class: "fx-goesbackhow", children: [
         /* @__PURE__ */ a3("summary", { children: "How each account went back" }),
-        /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: back3.map((b) => {
+        /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: back2.map((b) => {
           const a4 = L2.account[b.account];
           return /* @__PURE__ */ a3(
             Row,
@@ -16854,15 +17025,15 @@
     const payees = [...new Set(linked.map((t3) => t3.payee || ""))].filter(Boolean);
     const offers2 = into2.length ? free.filter((t3) => payees.some((n3) => alike(n3, t3.payee || ""))).slice(0, 6) : [];
     const pick = free.filter((t3) => !offers2.includes(t3)).slice(0, 12);
-    const keep4 = async (change) => {
+    const keep3 = async (change) => {
       if (!saveLedger2 || !ledger || busy2) return;
       setBusy(true);
       await saveLedger2({ ...ledger, transactions: ledger.transactions.map(change) });
       setBusy(false);
     };
-    const link = (id2) => keep4((t3) => t3.id === id2 ? { ...t3, payment: into2[0].id, notPlanned: void 0 } : t3);
-    const unlink = (id2) => keep4((t3) => t3.id === id2 ? { ...t3, payment: void 0, extra: void 0, notPlanned: true } : t3);
-    const count2 = (id2) => keep4((t3) => t3.id === id2 ? { ...t3, extra: true } : t3);
+    const link = (id2) => keep3((t3) => t3.id === id2 ? { ...t3, payment: into2[0].id, notPlanned: void 0 } : t3);
+    const unlink = (id2) => keep3((t3) => t3.id === id2 ? { ...t3, payment: void 0, extra: void 0, notPlanned: true } : t3);
+    const count2 = (id2) => keep3((t3) => t3.id === id2 ? { ...t3, extra: true } : t3);
     const whole2 = p3?.rows?.[p3.made || 0]?.payment;
     const next = p3?.rows?.[p3.made || 0];
     const monthly = into2.reduce((s3, x2) => s3 + x2.amount, 0);
@@ -16977,7 +17148,7 @@
   // web/src/finances/Account.tsx
   var kindName2 = { checking: "Checking", savings: "Savings", card: "Credit card", investment: "Investments", retirement: "Retirement", loan: "Loan", home: "Home", car: "Car", collectible: "Collectible" };
   var spans = [["30", "30 days", 30], ["90", "90 days", 90], ["365", "A year", 365]];
-  function AccountPage({ v: v3, L: L2, ledger, id: id2, done, edit, update, toTx, editTx, saveLedger: saveLedger2, keep: keep4 }) {
+  function AccountPage({ v: v3, L: L2, ledger, id: id2, done, edit, update, toTx, editTx, saveLedger: saveLedger2, keep: keep3 }) {
     const [span, setSpan] = d2("90");
     const a4 = (v3.plan.accounts || []).find((x2) => x2.id === id2);
     if (!a4) return /* @__PURE__ */ a3(Empty, { children: [
@@ -17055,7 +17226,7 @@
             ]
           }
         ),
-        a4.kind === "loan" && /* @__PURE__ */ a3(LoanSection, { v: v3, L: L2, ledger, a: a4, saveLedger: saveLedger2, keepPlan: keep4 }),
+        a4.kind === "loan" && /* @__PURE__ */ a3(LoanSection, { v: v3, L: L2, ledger, a: a4, saveLedger: saveLedger2, keepPlan: keep3 }),
         (a4.kind !== "loan" || !!mine.length) && /* @__PURE__ */ a3(Widget, { title: "Latest transactions", span: "all", kind: "fx-acctlatest", open: mine.length ? () => toTx({ account: a4.id }) : void 0, openLabel: `Open ${a4.name}'s transactions`, children: mine.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: mine.slice(0, 8).map((t3) => /* @__PURE__ */ a3(TxRow, { t: t3, v: v3, L: L2, edit: editTx, compact: true }, t3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "No transactions yet." }) })
       ] })
     ] });
@@ -17493,12 +17664,12 @@ ${pays}
     }
     for (const d3 of v3.days || []) out[d3.date] = { date: d3.date, balance: d3.balance, events: d3.events || [], charges: d3.charges || [], holiday: v3.holidays?.[d3.date], moved: moved[d3.date] || [], low: !!cushion && d3.balance < cushion, ...d3.date <= v3.today ? recorded(d3.date) : { spent: [], net: 0 } };
     const later2 = v3.later || [];
-    const ahead2 = Object.fromEntries(later2.map((d3) => [d3.date, d3]));
+    const ahead = Object.fromEntries(later2.map((d3) => [d3.date, d3]));
     const lastDay = (v3.days || []).at(-1)?.date;
     if (lastDay) {
       const end = isoDay(new Date(parseDay(v3.today).getFullYear() + 1, parseDay(v3.today).getMonth(), parseDay(v3.today).getDate() - 1));
       for (let d3 = addDays(lastDay, 1); d3 <= end; d3 = addDays(d3, 1)) {
-        out[d3] = { date: d3, balance: 0, events: ahead2[d3]?.events || [], charges: ahead2[d3]?.charges || [], holiday: v3.holidays?.[d3], moved: [], low: false, later: true, spent: [], net: 0 };
+        out[d3] = { date: d3, balance: 0, events: ahead[d3]?.events || [], charges: ahead[d3]?.charges || [], holiday: v3.holidays?.[d3], moved: [], low: false, later: true, spent: [], net: 0 };
       }
     }
     return out;
@@ -17905,10 +18076,10 @@ ${pays}
     const [trendOf, setTrendOf] = d2("");
     const [allPayees, setAllPayees] = d2(false);
     if (!ledger) return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3(Empty, { children: "Reading…" }) });
-    const kept6 = counted(v3, ledger.transactions);
-    const tags = tagsOf(kept6);
+    const kept5 = counted(v3, ledger.transactions);
+    const tags = tagsOf(kept5);
     const picked = tags.includes(tag) ? tag : "";
-    const typed = picked ? kept6.filter((t3) => t3.tags?.includes(picked)) : kept6;
+    const typed = picked ? kept5.filter((t3) => t3.tags?.includes(picked)) : kept5;
     const txs = inHome(v3.plan, typed);
     const all = ranges(v3.today, txs[0]?.date || v3.today);
     const r3 = all.find((x2) => x2.key === key6) || all[0];
@@ -18122,7 +18293,7 @@ ${pays}
 
   // web/src/finances/widgets/SetAside.tsx
   var setAsideName = "Set aside for bills";
-  function SetAsideWidget({ v: v3, keep: keep4 }) {
+  function SetAsideWidget({ v: v3, keep: keep3 }) {
     const bills = (v3.plan.payments || []).filter((x2) => ["3 months", "year"].includes(x2.schedule?.every) && !x2.to && !x2.card && x2.amount > 0);
     const perYear = paydaysAMonth(v3) * 12;
     if (!bills.length || perYear <= 0) return null;
@@ -18133,21 +18304,21 @@ ${pays}
     const savings = (v3.plan.accounts || []).find((a4) => a4.kind === "savings");
     const keepIt = () => {
       const x2 = { ...had || { id: "", name: setAsideName, kind: "savings", schedule: { every: "paycheck", start: todayISO() } }, amount: total, to: had?.to || savings.id };
-      keep4({ ...v3.plan, payments: had ? (v3.plan.payments || []).map((q2) => q2.id === had.id ? x2 : q2) : [...v3.plan.payments || [], x2] });
+      keep3({ ...v3.plan, payments: had ? (v3.plan.payments || []).map((q2) => q2.id === had.id ? x2 : q2) : [...v3.plan.payments || [], x2] });
     };
-    const current2 = had && Math.abs(had.amount - total) < 5e-3;
+    const current = had && Math.abs(had.amount - total) < 5e-3;
     return /* @__PURE__ */ a3(
       Widget,
       {
         title: "Set aside for bills that come less often",
         span: "all",
         kind: "fx-setaside",
-        actions: keep4 && savings && !current2 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: keepIt, children: had ? `Make it ${money2(total)} a paycheck` : "Set it aside with each paycheck" }),
+        actions: keep3 && savings && !current && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: keepIt, children: had ? `Make it ${money2(total)} a paycheck` : "Set it aside with each paycheck" }),
         children: [
           /* @__PURE__ */ a3("p", { class: "fx-sub fx-setasidesays", children: [
             money2(total),
             " from each paycheck covers them as they come",
-            had ? current2 ? `; “${setAsideName}” moves it into ${v3.plan.accounts?.find((a4) => a4.id === had.to)?.name || "savings"}.` : `; “${setAsideName}” moves ${money2(had.amount)} now.` : "."
+            had ? current ? `; “${setAsideName}” moves it into ${v3.plan.accounts?.find((a4) => a4.id === had.to)?.name || "savings"}.` : `; “${setAsideName}” moves ${money2(had.amount)} now.` : "."
           ] }),
           /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: bills.map((x2) => /* @__PURE__ */ a3(
             Row,
@@ -18170,12 +18341,12 @@ ${pays}
 
   // web/src/finances/widgets/Homelab.tsx
   var and = (names5) => names5.length < 3 ? names5.join(" and ") : `${names5.slice(0, -1).join(", ")}, and ${names5.at(-1)}`;
-  function HomelabWidget({ v: v3, replaced, keep: keep4 }) {
+  function HomelabWidget({ v: v3, replaced, keep: keep3 }) {
     const cancelled = v3.plan.cancelled || [];
     if (!replaced.length && !cancelled.length) return null;
     const year = (x2) => x2.amount * perMonth(x2.schedule, v3.plan.people, v3.checking) * 12;
     const total = cancelled.reduce((t3, c4) => t3 + c4.annual, 0);
-    const cancel = (r3) => keep4({
+    const cancel = (r3) => keep3({
       ...v3.plan,
       payments: (v3.plan.payments || []).filter((x2) => x2.id !== r3.payment.id),
       cancelled: [...cancelled, { name: r3.payment.name, annual: Math.round(year(r3.payment) * 100) / 100, date: todayISO(), because: and(r3.apps) }]
@@ -18187,7 +18358,7 @@ ${pays}
           lead: /* @__PURE__ */ a3(PayMark, { x: r3.payment }),
           title: r3.payment.name,
           sub: `${and(r3.apps)} ${r3.apps.length > 1 ? "are" : "is"} running: ${r3.payment.name} still costs ${money2(year(r3.payment))} a year`,
-          end: keep4 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => cancel(r3), children: "Cancelled it" }),
+          end: keep3 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => cancel(r3), children: "Cancelled it" }),
           when: /* @__PURE__ */ a3(Amount, { value: year(r3.payment), form: "full" }),
           whenPlain: true
         },
@@ -18249,7 +18420,7 @@ ${pays}
     return out;
   }
   var rhythm = { week: "a week", "2 weeks": "every other week", month: "a month", "3 months": "every 3 months", year: "a year" };
-  function WallosWidget({ v: v3, read, keep: keep4 }) {
+  function WallosWidget({ v: v3, read, keep: keep3 }) {
     const [got, setGot] = d2({});
     const pull = async () => {
       setGot({ busy: true });
@@ -18259,7 +18430,7 @@ ${pays}
         setGot({ problem: String(e3?.message || e3) });
       }
     };
-    const add = (subs) => keep4({ ...v3.plan, payments: [...v3.plan.payments || [], ...subs.map((s3) => paymentFromWallos(s3, v3.today))] });
+    const add = (subs) => keep3({ ...v3.plan, payments: [...v3.plan.payments || [], ...subs.map((s3) => paymentFromWallos(s3, v3.today))] });
     const sorted = got.subs && sortWallos(got.subs, v3.plan);
     const button = /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: got.busy, onClick: pull, children: got.busy ? "Reading Wallos…" : got.subs ? "Read again" : "From Wallos" });
     const names5 = (list) => list.map((s3) => s3.name).join(", ");
@@ -18315,7 +18486,7 @@ ${pays}
   // web/src/finances/homelab.ts
   var generic = /* @__PURE__ */ new Set(["subscription", "plan", "membership", "premium", "family", "standard", "plus", "pro", "basic", "personal", "monthly", "yearly", "annual", "the", "and", "of"]);
   var words3 = (s3) => s3.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
-  function same(payment, service) {
+  function same2(payment, service) {
     const own2 = words3(payment).filter((w3) => !generic.has(w3));
     const theirs = new Set(words3(service));
     return own2.length > 0 && own2.every((w3) => theirs.has(w3));
@@ -18325,7 +18496,7 @@ ${pays}
     for (const x2 of plan.payments || []) {
       if (x2.to || x2.card) continue;
       for (const app of running5) {
-        const service = app.replaces.find((s3) => same(x2.name, s3));
+        const service = app.replaces.find((s3) => same2(x2.name, s3));
         if (!service) continue;
         const had = out.find((r3) => r3.payment.id === x2.id);
         if (had) {
@@ -18396,7 +18567,7 @@ ${pays}
     const [busy2, setBusy] = d2(false);
     const [problem, setProblem] = d2("");
     const currency = v3.plan.currency || "USD", holidays = v3.plan.holidays || "us", rates = v3.plan.rates || {};
-    const keep4 = async (s3) => {
+    const keep3 = async (s3) => {
       setBusy(true);
       await save3({ rates: v3.plan.rates, quiet: v3.plan.quiet, calendarKey: v3.plan.calendarKey, calendarAmounts: v3.plan.calendarAmounts, ...s3 });
       setBusy(false);
@@ -18404,7 +18575,7 @@ ${pays}
     const quiet2 = v3.plan.quiet || [];
     const remind = (kind) => (e3) => {
       const on2 = e3.currentTarget.checked;
-      keep4({ currency, holidays, quiet: on2 ? quiet2.filter((k3) => k3 !== kind) : [...quiet2, kind] });
+      keep3({ currency, holidays, quiet: on2 ? quiet2.filter((k3) => k3 !== kind) : [...quiet2, kind] });
     };
     const others2 = [...new Set((v3.plan.accounts || []).map((a4) => a4.currency || "").filter((c4) => c4 && c4 !== currency))].sort();
     const setRate = (code2, text2) => {
@@ -18414,18 +18585,18 @@ ${pays}
         return;
       }
       setProblem("");
-      keep4({ currency, holidays, rates: { ...rates, [code2]: n3 } });
+      keep3({ currency, holidays, rates: { ...rates, [code2]: n3 } });
     };
     return /* @__PURE__ */ a3(Widget, { title: "Paydays and money", span: "all", children: [
       /* @__PURE__ */ a3("div", { class: "finsettings", children: [
         /* @__PURE__ */ a3("label", { class: "field", children: [
           "A payday on a weekend or ",
-          /* @__PURE__ */ a3("select", { disabled: busy2, value: holidays, onChange: (e3) => keep4({ currency, holidays: e3.target.value }), children: calendars.map(([k3, t3]) => /* @__PURE__ */ a3("option", { value: k3, children: t3 }, k3)) }),
+          /* @__PURE__ */ a3("select", { disabled: busy2, value: holidays, onChange: (e3) => keep3({ currency, holidays: e3.target.value }), children: calendars.map(([k3, t3]) => /* @__PURE__ */ a3("option", { value: k3, children: t3 }, k3)) }),
           " comes the business day before"
         ] }),
         /* @__PURE__ */ a3("label", { class: "field", children: [
           "Amounts in ",
-          /* @__PURE__ */ a3("select", { disabled: busy2, value: currency, onChange: (e3) => keep4({ currency: e3.target.value, holidays }), children: (currencies.includes(currency) ? currencies : [currency, ...currencies]).map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4)) })
+          /* @__PURE__ */ a3("select", { disabled: busy2, value: currency, onChange: (e3) => keep3({ currency: e3.target.value, holidays }), children: (currencies.includes(currency) ? currencies : [currency, ...currencies]).map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4)) })
         ] })
       ] }),
       !!others2.length && /* @__PURE__ */ a3("div", { class: "finrates", children: [
@@ -18450,7 +18621,7 @@ ${pays}
           words5
         ] }, kind))
       ] }),
-      calendar && /* @__PURE__ */ a3(CalendarFeed, { v: v3, calendar, busy: busy2, set: (key6, amounts) => keep4({ currency, holidays, calendarKey: key6, calendarAmounts: amounts }) })
+      calendar && /* @__PURE__ */ a3(CalendarFeed, { v: v3, calendar, busy: busy2, set: (key6, amounts) => keep3({ currency, holidays, calendarKey: key6, calendarAmounts: amounts }) })
     ] });
   }
   var groups2 = {
@@ -18502,7 +18673,7 @@ ${pays}
       f4.payee + f4.account
     )) }) });
   }
-  function Recurring({ v: v3, L: L2, edit, keep: keep4, running: running5, fromWallos }) {
+  function Recurring({ v: v3, L: L2, edit, keep: keep3, running: running5, fromWallos }) {
     const [filter2, setFilter2] = d2(() => {
       const f4 = opening3 || "all";
       opening3 = "";
@@ -18537,7 +18708,7 @@ ${pays}
         ] })
       ] });
     };
-    const kept6 = (x2, n3) => {
+    const kept5 = (x2, n3) => {
       const a4 = L2.account[x2.to || ""];
       if (!a4 || !saving(a4.kind)) return null;
       const after2 = n3?.period.accounts?.[a4.id];
@@ -18555,11 +18726,11 @@ ${pays}
       ] });
     };
     return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-      /* @__PURE__ */ a3(HomelabWidget, { v: v3, replaced: replacedBy(v3.plan, running5 || []), keep: keep4 }),
-      /* @__PURE__ */ a3(FoundWidget, { v: v3, add: keep4 && ((x2) => {
-        keep4({ ...v3.plan, payments: [...v3.plan.payments || [], x2] });
+      /* @__PURE__ */ a3(HomelabWidget, { v: v3, replaced: replacedBy(v3.plan, running5 || []), keep: keep3 }),
+      /* @__PURE__ */ a3(FoundWidget, { v: v3, add: keep3 && ((x2) => {
+        keep3({ ...v3.plan, payments: [...v3.plan.payments || [], x2] });
       }) }),
-      keep4 && fromWallos && /* @__PURE__ */ a3(WallosWidget, { v: v3, read: fromWallos, keep: keep4 }),
+      keep3 && fromWallos && /* @__PURE__ */ a3(WallosWidget, { v: v3, read: fromWallos, keep: keep3 }),
       /* @__PURE__ */ a3(Widget, { title: "A typical month", span: "all", kind: "fx-monthsum", children: [
         /* @__PURE__ */ a3("div", { class: "fx-stats", children: [
           /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: m3.in, form: "whole", tone: "in" }), caption: `In · ${(v3.plan.people || []).length === 1 ? "1 paycheck" : (v3.plan.people || []).length ? `${(v3.plan.people || []).length} paychecks` : "no paychecks yet"}${m3.others.length ? ` and ${m3.others.map((o4) => o4.payer).filter((p3, i3, a4) => a4.indexOf(p3) === i3).join(" and ")}` : ""}` }),
@@ -18619,7 +18790,7 @@ ${pays}
                     title: x2.name,
                     sub: /* @__PURE__ */ a3($2, { children: [
                       scheduleText(x2.schedule, L2) + into2 + (x2.card ? " · the card's balance" : x2.estimate ? " · about" : "") + (!x2.card && Math.abs(perMonth(x2.schedule, v3.plan.people || [], v3.checking) - 1) > 1e-3 && monthly(x2) > 5e-3 ? ` · ${money2(monthly(x2))} a month` : ""),
-                      kept6(x2, n3),
+                      kept5(x2, n3),
                       paidLine(x2)
                     ] }),
                     end: /* @__PURE__ */ a3("span", { class: "fx-next", children: n3 ? /* @__PURE__ */ a3($2, { children: [
@@ -18647,7 +18818,7 @@ ${pays}
       )
     ] }) });
   }
-  function Pay({ v: v3, L: L2, edit, saveSettings, keep: keep4, calendar }) {
+  function Pay({ v: v3, L: L2, edit, saveSettings, keep: keep3, calendar }) {
     const people = v3.plan.people || [];
     const read = v3.paydays || [];
     const lastMonth = read[9]?.date.slice(0, 7);
@@ -18743,7 +18914,7 @@ ${pays}
           p3.date
         )) })
       ] }, m3)) }),
-      /* @__PURE__ */ a3(SetAsideWidget, { v: v3, keep: keep4 }),
+      /* @__PURE__ */ a3(SetAsideWidget, { v: v3, keep: keep3 }),
       saveSettings && /* @__PURE__ */ a3(Settings2, { v: v3, save: saveSettings, calendar })
     ] }) });
   }
@@ -18979,15 +19150,15 @@ ${pays}
       return false;
     }
   };
-  function PricesWidget({ v: v3, L: L2, keep: keep4 }) {
+  function PricesWidget({ v: v3, L: L2, keep: keep3 }) {
     const [busy2, setBusy] = d2("");
     const [, redraw] = d2(0);
     const list = newPrices(v3).filter((p3) => !kept(p3) && L2.payment[p3.payment]);
     if (!list.length) return null;
     const update = async (p3) => {
-      if (!keep4 || busy2) return;
+      if (!keep3 || busy2) return;
       setBusy(p3.payment);
-      await keep4({ ...v3.plan, payments: (v3.plan.payments || []).map((x2) => x2.id === p3.payment ? { ...x2, amount: p3.now } : x2) });
+      await keep3({ ...v3.plan, payments: (v3.plan.payments || []).map((x2) => x2.id === p3.payment ? { ...x2, amount: p3.now } : x2) });
       setBusy("");
     };
     const leave = (p3) => {
@@ -19004,8 +19175,8 @@ ${pays}
         {
           lead: /* @__PURE__ */ a3(PayMark, { x: x2 }),
           title: `${x2.name} is now ${money2(p3.now)}, was ${money2(p3.was)}`,
-          sub: `Charged ${money2(p3.now)} on ${dayShort(p3.last)} and the time before.${keep4 ? " Update the plan?" : ""}`,
-          end: keep4 && /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
+          sub: `Charged ${money2(p3.now)} on ${dayShort(p3.last)} and the time before.${keep3 ? " Update the plan?" : ""}`,
+          end: keep3 && /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
             /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy2, onClick: () => update(p3), children: [
               "Update to ",
               money2(p3.now)
@@ -19093,15 +19264,15 @@ ${pays}
       return false;
     }
   };
-  function AveragesWidget({ v: v3, L: L2, keep: keep4 }) {
+  function AveragesWidget({ v: v3, L: L2, keep: keep3 }) {
     const [busy2, setBusy] = d2("");
     const [, redraw] = d2(0);
     const list = averages(v3).filter((a4) => !kept2(a4) && L2.payment[a4.payment]);
     if (!list.length) return null;
     const use = async (a4) => {
-      if (!keep4 || busy2) return;
+      if (!keep3 || busy2) return;
       setBusy(a4.payment);
-      await keep4({ ...v3.plan, payments: (v3.plan.payments || []).map((x2) => x2.id === a4.payment ? { ...x2, amount: a4.average } : x2) });
+      await keep3({ ...v3.plan, payments: (v3.plan.payments || []).map((x2) => x2.id === a4.payment ? { ...x2, amount: a4.average } : x2) });
       setBusy("");
     };
     const leave = (a4) => {
@@ -19118,8 +19289,8 @@ ${pays}
         {
           lead: /* @__PURE__ */ a3(PayMark, { x: x2 }),
           title: `${x2.name} has averaged ${money2(a4.average)} over ${a4.months === 1 ? "a month" : `${a4.months} months`}`,
-          sub: `Paid ${a4.times} times; the plan says ${money2(a4.planned)}.${keep4 ? ` Use ${money2(a4.average)} instead?` : ""}`,
-          end: keep4 && /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
+          sub: `Paid ${a4.times} times; the plan says ${money2(a4.planned)}.${keep3 ? ` Use ${money2(a4.average)} instead?` : ""}`,
+          end: keep3 && /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
             /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy2, onClick: () => use(a4), children: [
               "Use ",
               money2(a4.average)
@@ -19245,8 +19416,8 @@ ${pays}
     if (!(v3.plan.accounts || []).length) return null;
     const now2 = netWorth(v3);
     const est = (v3.worthEstimated || []).filter((p3) => p3.date < v3.today);
-    const kept6 = [...est, ...(v3.worth || []).filter((p3) => p3.date < v3.today)];
-    const values = [...kept6.map((p3) => p3.amount), now2];
+    const kept5 = [...est, ...(v3.worth || []).filter((p3) => p3.date < v3.today)];
+    const values = [...kept5.map((p3) => p3.amount), now2];
     const month3 = worthByMonth(v3, 1, 0)[0];
     const each = (v3.plan.accounts || []).map((a4) => worthOf(v3, a4));
     const owned = each.filter((n3) => n3 > 0).reduce((t3, n3) => t3 + n3, 0), owes = -each.filter((n3) => n3 < 0).reduce((t3, n3) => t3 + n3, 0);
@@ -19262,11 +19433,11 @@ ${pays}
           fill: true,
           format: tick,
           behindTo: est.length || void 0,
-          xLabels: [{ i: 0, label: dayShort(kept6[0]?.date || v3.today) }, { i: values.length - 1, label: "Today" }],
-          label: `Net worth from ${money2(values[0])} on ${dayShort(kept6[0]?.date || v3.today)} to ${money2(now2)} today.`,
+          xLabels: [{ i: 0, label: dayShort(kept5[0]?.date || v3.today) }, { i: values.length - 1, label: "Today" }],
+          label: `Net worth from ${money2(values[0])} on ${dayShort(kept5[0]?.date || v3.today)} to ${money2(now2)} today.`,
           tip: (i3) => /* @__PURE__ */ a3($2, { children: [
             /* @__PURE__ */ a3("div", { class: "fx-tiphead", children: [
-              /* @__PURE__ */ a3("span", { children: i3 === values.length - 1 ? "Today" : dayShort(kept6[i3].date) }),
+              /* @__PURE__ */ a3("span", { children: i3 === values.length - 1 ? "Today" : dayShort(kept5[i3].date) }),
               /* @__PURE__ */ a3(Amount, { value: values[i3], form: "whole" })
             ] }),
             i3 < est.length && /* @__PURE__ */ a3("div", { class: "fx-caption", children: "Worked back from your transactions" })
@@ -19650,7 +19821,7 @@ ${pays}
     }, []);
     return null;
   }
-  function Overview({ v: v3, L: L2, sel: sel2, pick, add, edit, setSince: setSince2, keep: keep4, ledger, openWorth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn: showIn2, phone: phone2 }) {
+  function Overview({ v: v3, L: L2, sel: sel2, pick, add, edit, setSince: setSince2, keep: keep3, ledger, openWorth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn: showIn2, phone: phone2 }) {
     const [by, setByState] = d2(readBy);
     const { months, now: thisMonth } = monthPeriods(v3);
     const [monthAt, setMonthAt] = d2(thisMonth);
@@ -19706,8 +19877,8 @@ ${pays}
         { id: "now", title: "Left after this paycheck's bills", width: "full", node: !phone2 && /* @__PURE__ */ a3(LeadWidget, { v: v3, L: L2, sel: p3 ? picked : 0, open: openPay }) },
         { id: "since", title: "Since the balances", width: "full", node: !!v3.since?.length && /* @__PURE__ */ a3(SinceWidget, { v: v3, L: L2, set: setSince2 }) },
         { id: "missing", title: "Bills not seen", width: "full", node: /* @__PURE__ */ a3(MissingWidget, { v: v3, L: L2, open: openTransactions }) },
-        { id: "prices", title: "New prices", width: "full", node: /* @__PURE__ */ a3(PricesWidget, { v: v3, L: L2, keep: keep4 }) },
-        { id: "averages", title: "Bills' averages", width: "full", node: /* @__PURE__ */ a3(AveragesWidget, { v: v3, L: L2, keep: keep4 }) },
+        { id: "prices", title: "New prices", width: "full", node: /* @__PURE__ */ a3(PricesWidget, { v: v3, L: L2, keep: keep3 }) },
+        { id: "averages", title: "Bills' averages", width: "full", node: /* @__PURE__ */ a3(AveragesWidget, { v: v3, L: L2, keep: keep3 }) },
         { id: "comingup", title: "Coming up", width: "full", node: phone2 && /* @__PURE__ */ a3(ComingUpWidget, { v: v3, L: L2, calendar: openCalendar }) },
         { id: "goals", title: "Goals", width: "full", node: phone2 && /* @__PURE__ */ a3(GoalsWidget, { v: v3, L: L2, edit: edit && ((w3, id2) => edit(w3, id2)), all: openWorth }) },
         { id: "nowphone", title: "Left after this paycheck's bills", width: "full", node: phone2 && /* @__PURE__ */ a3(LeadWidget, { v: v3, L: L2, sel: p3 ? picked : 0, open: openPay }) },
@@ -19730,8 +19901,8 @@ ${pays}
       ] }) : /* @__PURE__ */ a3(ArrangedBoard, { kind: "fx-dash", slots: [
         { id: "since", title: "Since the balances", width: "full", node: !!v3.since?.length && /* @__PURE__ */ a3(SinceWidget, { v: v3, L: L2, set: setSince2 }) },
         { id: "missing", title: "Bills not seen", width: "full", node: /* @__PURE__ */ a3(MissingWidget, { v: v3, L: L2, open: openTransactions }) },
-        { id: "prices", title: "New prices", width: "full", node: /* @__PURE__ */ a3(PricesWidget, { v: v3, L: L2, keep: keep4 }) },
-        { id: "averages", title: "Bills' averages", width: "full", node: /* @__PURE__ */ a3(AveragesWidget, { v: v3, L: L2, keep: keep4 }) },
+        { id: "prices", title: "New prices", width: "full", node: /* @__PURE__ */ a3(PricesWidget, { v: v3, L: L2, keep: keep3 }) },
+        { id: "averages", title: "Bills' averages", width: "full", node: /* @__PURE__ */ a3(AveragesWidget, { v: v3, L: L2, keep: keep3 }) },
         { id: "now", title: "Left after this paycheck's bills", width: "full", node: /* @__PURE__ */ a3(LeadWidget, { v: v3, L: L2, sel: p3 ? picked : 0, open: openPay }) },
         { id: "latest", title: "Latest transactions", width: "third", node: !read && /* @__PURE__ */ a3(LatestWidget, { v: v3, L: L2, ledger, edit, all: openTransactions, count: 9 }) },
         { id: "past", title: "What happened", width: "full", node: read && /* @__PURE__ */ a3(PastWidget, { v: v3, L: L2, past: read, title: month3?.when === "now" ? "So far this month" : void 0, ledger, edit }) },
@@ -19795,7 +19966,7 @@ ${pays}
       /* @__PURE__ */ a3(MenuButton, { label: "Export", menuLabel: "Export", title: "Your plan and what's ahead, to keep, open in a spreadsheet, or print", items: exp.items })
     ] });
   }
-  function FinancesScreen({ v: v3, ledger, error, retry, tab: tab3, setTab, sel: sel2, pick, setSince: setSince2, saveSettings, keep: keep4, edit: open5, exportFile: exportFile2, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger: saveLedger2, running: running5, calendar, fromWallos, phone: phone2, toggleHidden, group: group2, setGroup, investments }) {
+  function FinancesScreen({ v: v3, ledger, error, retry, tab: tab3, setTab, sel: sel2, pick, setSince: setSince2, saveSettings, keep: keep3, edit: open5, exportFile: exportFile2, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger: saveLedger2, running: running5, calendar, fromWallos, phone: phone2, toggleHidden, group: group2, setGroup, investments }) {
     const edit = (what3, id2, kind) => cardOf(id2) ? open5("account", cardOf(id2)) : open5(what3, id2, kind);
     const L2 = v3 ? lookup(v3.plan) : null;
     setCurrency(v3?.plan.currency);
@@ -19819,7 +19990,7 @@ ${pays}
       if (tab3 !== "transactions") setFrom("");
     }, [tab3]);
     if (groupOf(tab3)[2].includes(tab3)) leftOn[groupOf(tab3)[0]] = tab3;
-    const back3 = from2 && from2 !== "transactions" ? { label: tabs.find(([k3]) => k3 === from2)?.[1] || from2, go: () => pickTab2(from2) } : void 0;
+    const back2 = from2 && from2 !== "transactions" ? { label: tabs.find(([k3]) => k3 === from2)?.[1] || from2, go: () => pickTab2(from2) } : void 0;
     const ro = !!v3?.readOnly;
     const age = v3?.typed ? daysBetween(v3.typed, v3.today) : -1;
     const lead2 = (age < 0 ? phone2 ? "Typed in by you, kept on your homelab" : "Typed in by you, kept on this machine" : age === 0 ? "Balances from today" : `Balances from ${dayShort(v3.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? "" : ", bring them up to date with Update balances"}` : "")) + (ro ? " · view only" : "");
@@ -19891,7 +20062,7 @@ ${pays}
         error,
         " ",
         /* @__PURE__ */ a3("button", { class: "small", onClick: retry, children: "Try again" })
-      ] }) : !v3 ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : ro ? /* @__PURE__ */ a3(View, { v: v3, L: L2, phone: phone2, ledger, setTab, toTx, back: back3, exportFile: exportFile2, readReceipt, readCardPicture, readCardPrices, running: running5, tab: tab3, sel: sel2, pick, openWorth: () => setTab("worth"), openSubscriptions: () => {
+      ] }) : !v3 ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : ro ? /* @__PURE__ */ a3(View, { v: v3, L: L2, phone: phone2, ledger, setTab, toTx, back: back2, exportFile: exportFile2, readReceipt, readCardPicture, readCardPrices, running: running5, tab: tab3, sel: sel2, pick, openWorth: () => setTab("worth"), openSubscriptions: () => {
         openOn("subscriptions");
         setTab("recurring");
       }, openRecurring: (f4) => {
@@ -19906,7 +20077,7 @@ ${pays}
           fresh();
         } }) }),
         /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2) }, freshAt)
-      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, logos: !phone2, back: back3, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
+      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, logos: !phone2, back: back2, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: () => edit("budgets"), show: (category, month3) => toTx({ category, month: month3 }) })
       ] }) }) : tab3 === "reports" ? /* @__PURE__ */ a3($2, { children: [
@@ -19929,11 +20100,11 @@ ${pays}
             fresh();
           } })
         ] }),
-        /* @__PURE__ */ a3(Recurring, { v: v3, L: L2, edit, keep: keep4, running: running5, fromWallos }, freshAt)
+        /* @__PURE__ */ a3(Recurring, { v: v3, L: L2, edit, keep: keep3, running: running5, fromWallos }, freshAt)
       ] }) : tab3 === "pay" ? /* @__PURE__ */ a3($2, { children: [
         !phone2 && /* @__PURE__ */ a3(PageCards, { children: /* @__PURE__ */ a3(PaycheckWidget, { v: v3, L: L2, sel: Math.max(0, sel2), edit: (w3, id2) => edit(w3, id2) }) }),
-        /* @__PURE__ */ a3(Pay, { v: v3, L: L2, edit, saveSettings, keep: keep4, calendar })
-      ] }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("worth"), edit: () => edit("account", tab3.slice(8)), update: () => edit("balances"), toTx, editTx: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep4 }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, edit, open: (id2) => setTab("account:" + id2), sel: Math.max(0, sel2), pick, update: () => edit("balances"), keep: keep4, group: group2, setGroup, invest: investments }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), edit: (id2) => edit("card", id2), read: readCardPicture, update: updatePrices }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), edit: () => edit("card", tab3.slice(5)), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, setSince: ro ? void 0 : setSince2, keep: ro ? void 0 : keep4, add: (w3, k3) => edit(w3, void 0, k3), edit: (w3, id2) => edit(w3, id2), openWorth: () => setTab("worth"), openSubscriptions: () => {
+        /* @__PURE__ */ a3(Pay, { v: v3, L: L2, edit, saveSettings, keep: keep3, calendar })
+      ] }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("worth"), edit: () => edit("account", tab3.slice(8)), update: () => edit("balances"), toTx, editTx: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep3 }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, edit, open: (id2) => setTab("account:" + id2), sel: Math.max(0, sel2), pick, update: () => edit("balances"), keep: keep3, group: group2, setGroup, invest: investments }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), edit: (id2) => edit("card", id2), read: readCardPicture, update: updatePrices }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), edit: () => edit("card", tab3.slice(5)), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, setSince: ro ? void 0 : setSince2, keep: ro ? void 0 : keep3, add: (w3, k3) => edit(w3, void 0, k3), edit: (w3, id2) => edit(w3, id2), openWorth: () => setTab("worth"), openSubscriptions: () => {
         openOn("subscriptions");
         setTab("recurring");
       }, openRecurring: (f4) => {
@@ -19945,8 +20116,8 @@ ${pays}
       }, openPay: () => setTab("pay"), openAccount: (id2) => setTab(`account:${id2}`), phone: phone2 }) })
     ] });
   }
-  function View({ v: v3, L: L2, phone: phone2, ledger, setTab, toTx, back: back3, tab: tab3, sel: sel2, pick, openWorth, openSubscriptions, openRecurring, openTransactions, showIn: showIn2, openCalendar, openPay, openAccount, exportFile: exportFile2, readReceipt, readCardPicture, readCardPrices, running: running5, group: group2, setGroup }) {
-    return tab3 === "calendar" ? /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, readReceipt, back: back3 }) : tab3 === "reports" ? /* @__PURE__ */ a3(Reports, { v: v3, ledger, exportFile: exportFile2, open: toTx }) : tab3 === "recurring" ? /* @__PURE__ */ a3(Recurring, { v: v3, L: L2, running: running5 }) : tab3 === "pay" ? /* @__PURE__ */ a3(Pay, { v: v3, L: L2 }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("worth"), toTx }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, open: (id2) => setTab("account:" + id2), sel: Math.max(0, sel2), pick, group: group2, setGroup }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), read: readCardPicture }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, openWorth, openSubscriptions, openRecurring, openTransactions, showIn: showIn2, openCalendar, openPay, openAccount, phone: phone2 });
+  function View({ v: v3, L: L2, phone: phone2, ledger, setTab, toTx, back: back2, tab: tab3, sel: sel2, pick, openWorth, openSubscriptions, openRecurring, openTransactions, showIn: showIn2, openCalendar, openPay, openAccount, exportFile: exportFile2, readReceipt, readCardPicture, readCardPrices, running: running5, group: group2, setGroup }) {
+    return tab3 === "calendar" ? /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, readReceipt, back: back2 }) : tab3 === "reports" ? /* @__PURE__ */ a3(Reports, { v: v3, ledger, exportFile: exportFile2, open: toTx }) : tab3 === "recurring" ? /* @__PURE__ */ a3(Recurring, { v: v3, L: L2, running: running5 }) : tab3 === "pay" ? /* @__PURE__ */ a3(Pay, { v: v3, L: L2 }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("worth"), toTx }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, open: (id2) => setTab("account:" + id2), sel: Math.max(0, sel2), pick, group: group2, setGroup }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), read: readCardPicture }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, openWorth, openSubscriptions, openRecurring, openTransactions, showIn: showIn2, openCalendar, openPay, openAccount, phone: phone2 });
   }
   function PageCards({ children }) {
     return /* @__PURE__ */ a3("div", { class: "fin fx-pagecards", children: /* @__PURE__ */ a3("div", { class: "fx-board", children }) });
@@ -21762,7 +21933,7 @@ ${pays}
       } else if (step2[l3.stage]) out.push(step2[l3.stage]);
       const lyr = last(l3, "lyrics")?.result;
       const none2 = n2(lyr?.none), apart = n2(lyr?.to_clean);
-      const notOn = n2(lyr?.not_found) ? ` · ${count(n2(lyr.not_found), "song")} not on LRCLIB yet` : "";
+      const notOn = n2(lyr?.not_found) ? ` · ${count(n2(lyr.not_found), "song")} without online lyrics yet` : "";
       if (lyr && apart > 0) out.push({ kind: "lyrics", title: `${count(apart, "song")} show two languages on one line`, sub: "", go: { label: "Tidy lyrics", run: () => act.run("music", "lyrics", ["--tidy"]) } });
       if (lyr && none2 > 0) out.push({ kind: "lyrics", title: `${count(none2, "song")} could get lyrics`, sub: notOn.replace(/^ · /, ""), go: { label: "Add lyrics", run: () => act.run("music", "lyrics") } });
       if (!lyr) out.push({ kind: "lyrics", title: "See how many songs have lyrics", sub: "", go: { label: "Check lyrics", run: () => act.run("music", "lyrics", ["--check"]), quiet: true } });
@@ -21806,10 +21977,10 @@ ${pays}
       const away2 = !!looked && !looked.ok && /answering|reach/i.test(looked.why || "");
       if (withTdarr) out.push({
         kind: k3,
-        title: `Tdarr is shrinking ${things(k3, withTdarr)}`,
+        title: `Making ${things(k3, withTdarr)} smaller`,
         warn: away2,
         sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)" : "",
-        go: { label: "Collect", run: () => act.run(k3, "collect"), quiet: true }
+        go: { label: "Apply smaller files", run: () => act.run(k3, "collect"), quiet: true }
       });
     } else if (k3 === "books") {
       const rv = last(l3, "review");
@@ -21832,7 +22003,7 @@ ${pays}
         else out.push({ kind: k3, title: "Not a Calibre library yet", sub: "No books in folders of their own were found here: put each book in a folder of its own, or point Books at your Calibre library in Settings", warn: true });
         return out;
       }
-      if (!rv) out.push({ kind: k3, title: "Look over your books", sub: "", go: { label: "Review", run: () => act.review() } });
+      if (!rv && !(review2 && !changing.length)) out.push({ kind: k3, title: "Look over your books", sub: "", go: { label: "Review", run: () => act.review() } });
       else if (many && !reviewApplied(l3)) out.push({ kind: k3, title: `${things(k3, many)} could look tidier`, sub: changing.length ? changing.slice(0, 2).join(", ") + (changing.length > 2 ? `, and ${changing.length - 2} more` : "") : "", go: { label: "Look…", run: () => act.review() } });
     } else if (k3 === "audiobooks") {
       if (!scan) out.push({ kind: k3, title: "Look at your audiobooks first", sub: "", go: { label: "Scan", run: () => act.run("audiobooks", "scan") } });
@@ -21913,7 +22084,7 @@ ${pays}
           " ",
           genreUnit[k3]
         ] })
-      ] }), caption: k3 === "music" ? "In your 14 genres" : g3.source ? `One genre each, from ${g3.source === "Calibre" ? "Calibre's tags" : g3.source}` : "One genre each" }),
+      ] }), caption: k3 === "music" ? "In your 14 genres" : "By genre" }),
       /* @__PURE__ */ a3("div", { class: "fx-donutrow", children: [
         /* @__PURE__ */ a3(Donut, { slices, label: `${names3[k3]} by genre`, center: /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3("strong", { children: g3.total.toLocaleString() }),
@@ -22288,6 +22459,7 @@ ${pays}
       },
       go: (v3) => act.run("inbox", "name", [x2.path, "episode", picked(v3)?.[0] || v3.show, v3.season, ...opt(v3.episode)])
     });
+    const dupe = (x2) => /^(Still couldn't file it: )?Already in your library/.test(x2.why);
     return /* @__PURE__ */ a3(Widget, { title: "Needs a look", span: wide2 ? "all" : 1, kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
       /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them." }),
       /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: needs.map((x2) => /* @__PURE__ */ a3(
@@ -22298,7 +22470,10 @@ ${pays}
           sub: x2.why,
           subTone: "warn",
           end: /* @__PURE__ */ a3("span", { class: "tidyneedsgo", children: [
-            x2.kind === "music" && /* @__PURE__ */ a3(Go, { label: "Name these songs…", job: job2, onClick: () => album(x2) }),
+            x2.kind === "music" && (dupe(x2) ? /* @__PURE__ */ a3($2, { children: [
+              /* @__PURE__ */ a3(Go, { label: "Keep both", job: job2, title: `File ${x2.name} beside the copy you have`, onClick: () => act.run("inbox", "keep", [x2.path]) }),
+              /* @__PURE__ */ a3(Go, { label: "Trash it", job: job2, title: `${x2.name} goes to the Trash: the copy in your library stays`, onClick: () => act.run("inbox", "discard", [x2.path]) })
+            ] }) : /* @__PURE__ */ a3(Go, { label: "Name these songs…", job: job2, onClick: () => album(x2) })),
             (x2.kind === "movies" || x2.kind === "tv") && /* @__PURE__ */ a3($2, { children: [
               /* @__PURE__ */ a3(Go, { label: "It's a film…", job: job2, onClick: () => film(x2) }),
               /* @__PURE__ */ a3(Go, { label: "It's an episode…", job: job2, onClick: () => episode(x2) })
@@ -22346,7 +22521,7 @@ ${pays}
     }
     if (l3.kind === "movies" || l3.kind === "tv") {
       const c4 = l3.counts || {}, lean = n2(c4.lean), all = lean + n2(c4.bloated) + n2(c4.queued) + n2(l3.waiting);
-      return all ? { share: lean / all, words: "already lean" } : void 0;
+      return all ? { share: lean / all, words: "space-optimized" } : void 0;
     }
     return void 0;
   }
@@ -22436,7 +22611,7 @@ ${pays}
       if (!last(l3, "playlists")?.ok) extra.push({ kind: "music", title: "A smart playlist for each of your genres", sub: "Navidrome fills them by itself as music is added", go: { label: "Make playlists", run: () => act.run("music", "playlists"), quiet: true } });
       const lr = last(l3, "lyrics"), ly = lr?.result;
       if (lr && ly) {
-        const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "not on LRCLIB yet"]].filter(([key6]) => n2(ly[key6]) > 0).map(([key6, words5], i3) => `${i3 ? n2(ly[key6]).toLocaleString() : count(n2(ly[key6]), "song")} ${words5}`);
+        const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "don't have online lyrics yet"]].filter(([key6]) => n2(ly[key6]) > 0).map(([key6, words5], i3) => `${i3 ? n2(ly[key6]).toLocaleString() : count(n2(ly[key6]), "song")} ${words5}`);
         const found2 = n2(ly.to_clean) ? `${count(n2(ly.to_clean), "song")} with two languages on one line` : "none with two languages on one line";
         extra.push({
           kind: "lyrics",
@@ -22453,7 +22628,7 @@ ${pays}
       extra.push({ kind: "tv", title: `${count(gaps, "episode")} ${gaps === 1 ? "is" : "are"} missing from ${count(new Set(list.map((g3) => g3.show)).size, "show")}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, "season")} more` : "") });
     }
     if ((kind === "movies" || kind === "tv") && l3.found && !d3.activity.some((a4) => a4.kind === "arr")) {
-      extra.push({ kind: "inbox", title: kind === "tv" ? "File what Sonarr downloads in Library" : "File what Radarr downloads in Library", sub: "They find and download; it's renamed and filed here", go: { label: "Hand over…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Hand over", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
+      extra.push({ kind: "inbox", title: kind === "tv" ? "Auto-file new TV downloads" : "Auto-file new movie downloads", sub: "They find and download; it's renamed and filed here", go: { label: "Turn on…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Turn on", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
     const reviewOpen = kind === "books" && !l3.noCalibre && !!review2;
@@ -22465,11 +22640,13 @@ ${pays}
       lead: `Calibre-Web is paused while Calibre's database is written, and started again after. ${skip2.size ? count(skip2.size, "book") + " you left alone stay as they are. " : ""}Undo puts back what this changes.`,
       go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
     });
+    const recent = d3.activity.some((a4) => a4.kind === kind || kind === "music" && a4.kind === "lyrics");
+    const allClear = l3.found && !rows.length && !recent && kind !== "books";
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Gone, { l: l3, d: d3, act }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
-        (l3.found || !!rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
+        (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
         kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
           /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
             "Couldn't read the last review: ",
@@ -22490,7 +22667,8 @@ ${pays}
         ] }),
         kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind, span: kind === "movies" || kind === "tv" ? 1 : "all" }),
         (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }),
-        (l3.found || d3.activity.some((a4) => a4.kind === kind || kind === "music" && a4.kind === "lyrics")) && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind })
+        !allClear && (l3.found || recent) && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind }),
+        allClear && /* @__PURE__ */ a3(Widget, { title: "All clear", span: "all", kind: "fx-renewing tidyclear", children: /* @__PURE__ */ a3(Empty, { children: `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy, and nothing was done lately. Anything new shows up here.` }) })
       ] })
     ] });
   }
@@ -22535,7 +22713,7 @@ ${pays}
           ] })
         ] });
       })(),
-      job2 && /* @__PURE__ */ a3(
+      job2 && (job2.kind !== "inbox" || tab3 === "overview") && /* @__PURE__ */ a3(
         JobPanel,
         {
           job: job2,
@@ -23482,8 +23660,8 @@ ${pays}
     if (!onPhone()) healthData.fresh(5 * minute);
   }
   function reloadScreen() {
-    const current2 = document.querySelector(".screen.active")?.id;
-    if (current2) reload(current2);
+    const current = document.querySelector(".screen.active")?.id;
+    if (current) reload(current);
   }
   function reload(name) {
     if (name === "status") {
@@ -23526,37 +23704,35 @@ ${pays}
     show2(name);
     remember2();
   }
-  var keep3 = 500;
-  var kept5 = (() => {
+  var screens2 = ["choose", "status", "backups", "setup", "settings", "finances", "tidy"];
+  var knownScreen = (s3) => s3 === "app" || screens2.includes(s3);
+  var trail = (() => {
     try {
-      return JSON.parse(localStorage.getItem("homelab.history") || "{}");
+      return new Trail(JSON.parse(localStorage.getItem("homelab.history") || "{}"), knownScreen);
     } catch {
-      return {};
+      return new Trail({}, knownScreen);
     }
   })();
-  var back2 = Array.isArray(kept5.back) ? kept5.back.slice(-keep3) : [];
-  var ahead = Array.isArray(kept5.ahead) ? kept5.ahead.slice(-keep3) : [];
+  nav.trail = trail;
   function keepHistory() {
     try {
-      localStorage.setItem("homelab.history", JSON.stringify({ back: back2.slice(-keep3), ahead: ahead.slice(-keep3) }));
+      localStorage.setItem("homelab.history", JSON.stringify(trail));
     } catch {
     }
   }
-  var current;
   var moving = false;
   onTabChange(() => remember2());
   function remember2() {
     const screen = document.querySelector(".screen.active")?.id;
     if (!screen) return;
     const next = { screen, app: screen === "app" ? openedApp() : void 0, tab: tabbed[screen]?.now() };
-    const moved = !moving && !!current && (current.screen !== next.screen || current.app !== next.app || current.tab !== next.tab);
-    if (moved) {
-      back2.push(current);
-      if (back2.length > keep3) back2.shift();
-      ahead.length = 0;
+    if (moving) {
+      settle(trail, next);
       keepHistory();
+      return;
     }
-    current = next;
+    const moved = trail.move(next);
+    if (moved) keepHistory();
     if (moved && onPhone()) history.pushState({ homelab: newest2 = ++entry }, "");
   }
   var entry = 0;
@@ -23582,7 +23758,7 @@ ${pays}
       moving = false;
     }
   }
-  var here2 = () => current;
+  var here2 = () => trail.current;
   function goTo(p3) {
     if (p3.app) return openApp(p3.app);
     if (p3.tab !== void 0 && tabbed[p3.screen]?.now() !== p3.tab) tabbed[p3.screen]?.put(p3.tab);
@@ -23590,37 +23766,44 @@ ${pays}
     focusScreen(p3.screen);
   }
   function goBack() {
-    if (onPhone() && entry > 0 && back2.length) {
+    closeSheets();
+    if (onPhone() && entry > 0 && trail.back.length) {
       history.back();
       return true;
     }
     return stepBack();
   }
   function stepBack() {
-    const p3 = back2.pop();
+    const p3 = trail.stepBack();
     if (!p3) return false;
-    if (current) ahead.push(current);
     visit(p3);
     keepHistory();
     swipeHint("back");
     return true;
   }
   function goForward() {
-    if (onPhone() && entry < newest2 && ahead.length) {
+    closeSheets();
+    if (onPhone() && entry < newest2 && trail.ahead.length) {
       history.forward();
       return true;
     }
     return stepForward();
   }
   function stepForward() {
-    const p3 = ahead.pop();
+    const p3 = trail.stepForward();
     if (!p3) return false;
-    if (current) back2.push(current);
     visit(p3);
     keepHistory();
     swipeHint("forward");
     return true;
   }
+  nav.back = goBack;
+  nav.forward = goForward;
+  nav.keys = isMac ? { back: "⌘[", forward: "⌘]" } : { back: "Alt+←", forward: "Alt+→" };
+  nav.label = (p3) => {
+    if (p3.screen === "app") return p3.app || "App";
+    return document.querySelector(`nav button[data-screen="${p3.screen}"] span`)?.textContent?.trim() || p3.screen;
+  };
   var hintGone;
   function swipeHint(way) {
     const box = document.getElementById("swipeHint");
@@ -23659,7 +23842,6 @@ ${pays}
     if (e3.button === 3 && goBack()) e3.preventDefault();
     if (e3.button === 4 && goForward()) e3.preventDefault();
   });
-  var screens2 = ["choose", "status", "backups", "setup", "settings", "finances", "tidy"];
   addEventListener("pagehide", () => leavePlace(document.querySelector(".screen.active")?.id));
   {
     const first2 = document.querySelector(".screen.active")?.id;
@@ -23675,8 +23857,10 @@ ${pays}
   });
   $$("nav button[data-screen]").forEach((b) => {
     b.onclick = () => {
-      navigate(b.dataset.screen);
-      focusScreen(b.dataset.screen);
+      const to = b.dataset.screen, tab3 = trail.last[to];
+      if (tab3 !== void 0 && tabbed[to] && tabbed[to].now() !== tab3 && document.querySelector(".screen.active")?.id !== to) tabbed[to].put(tab3);
+      navigate(to);
+      focusScreen(to);
     };
     b.title = `${b.querySelector("span").textContent.trim()} (${mod}${screens2.indexOf(b.dataset.screen) + 1})`;
   });
@@ -23696,7 +23880,7 @@ ${pays}
   } catch {
   }
   document.addEventListener("keydown", (e3) => {
-    const current2 = document.querySelector(".screen.active")?.id;
+    const current = document.querySelector(".screen.active")?.id;
     const target = e3.target;
     const typing = target.matches?.('input, textarea, select, [contenteditable="true"]');
     if (isMac ? e3.metaKey && !e3.shiftKey && !e3.altKey && (e3.key === "[" || e3.key === "]") : e3.altKey && !e3.ctrlKey && !typing && (e3.key === "ArrowLeft" || e3.key === "ArrowRight")) {
@@ -23716,7 +23900,7 @@ ${pays}
     }
     if (e3.key === "F5" && !isMac && !e3.ctrlKey && !e3.altKey && !e3.metaKey) {
       e3.preventDefault();
-      if (current2) reload(current2);
+      if (current) reload(current);
       return;
     }
     if (e3.key === "?" && !e3.metaKey && !e3.ctrlKey && !e3.altKey && !target.closest?.("input, textarea, select, [contenteditable], [role=menu]")) {
@@ -23753,15 +23937,15 @@ ${pays}
       navigate(screens2[n3 - 1]);
     } else if (e3.key.toLowerCase() === "r") {
       e3.preventDefault();
-      if (current2) reload(current2);
+      if (current) reload(current);
     } else if (e3.key.toLowerCase() === "f") {
-      const search = { status: "statusFind", settings: "settingsSearch" }[current2];
+      const search = { status: "statusFind", settings: "settingsSearch" }[current];
       if (search) {
         e3.preventDefault();
         $(search).focus();
         $(search).select();
       }
-      const box = current2 === "finances" ? document.querySelector("#finances .fx-txsearch") : null;
+      const box = current === "finances" ? document.querySelector("#finances .fx-txsearch") : null;
       if (box) {
         e3.preventDefault();
         box.focus();

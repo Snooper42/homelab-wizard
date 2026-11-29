@@ -998,7 +998,7 @@ const smokes = [
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     const rows = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
-    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Tdarr is shrinking 4 films', 'Collect'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its folder isn\'t there', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its folder isn\'t there', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
     if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
@@ -1068,7 +1068,7 @@ const smokes = [
     const row = '#tidy .tidyneeds li:has-text("could get lyrics")';
     await page.waitForSelector(row, { timeout: 5000 });
     const text = await page.textContent(row);
-    if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs not on LRCLIB yet')) throw new Error('the row says ' + text);
+    if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs without online lyrics yet')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Add lyrics")`);
     await page.waitForSelector('#tidyJob h2:text-is("Adding lyrics: done")', { timeout: 5000 });
     const lines = await page.$$eval('#tidyJob .tidylines li', (ls) => ls.map((l) => [l.querySelector('.dot')?.className.trim(), l.textContent.trim()]));
@@ -1171,7 +1171,7 @@ const smokes = [
     if (JSON.stringify(options) !== JSON.stringify(['Music', 'Movies'])) throw new Error('options: ' + JSON.stringify(options));
     if ((await page.getAttribute(`${pick} [role="radio"]:text-is("Music")`, 'aria-checked')) !== 'true') throw new Error('Music not picked first');
     await page.click(`${pick} [role="radio"]:text-is("Movies")`);
-    await page.waitForSelector('#tidy .tidygenres:has-text("One genre each, from Jellyfin")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidygenres:has-text("By genre")', { timeout: 3000 });
     const t = await page.textContent('#tidy .tidygenres');
     for (const w of ['352', 'films', 'Drama', '25%', '2 more']) if (!t.includes(w)) throw new Error(`no “${w}”: ${t}`);
   } },
@@ -1193,7 +1193,7 @@ const smokes = [
     : { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, plain: 2210, none: 2402, to_clean: 0 }) } })) } }, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 900 });
     const wraps = [];
-    for (const [tab, rows] of [['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['Tdarr is shrinking', 'what Radarr downloads']], ['TV', ['what Sonarr downloads']]]) {
+    for (const [tab, rows] of [['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['smaller', 'Auto-file new movie downloads']], ['TV', ['Auto-file new TV downloads']]]) {
       await tidyTab(page, tab);
       for (const r of rows) {
         const li = page.locator(`#tidy .tidyneeds li:has(strong:text-is("${r}")), #tidy .tidyneeds li:has(strong:has-text("${r}"))`).first();
@@ -1362,7 +1362,7 @@ const smokes = [
     await page.waitForSelector('#tidy .tidydone li:has-text("Nothing went missing")', { timeout: 3000 });
     if (await page.$('#tidy .tidydone li:has-text("Nothing went missing") .warn')) throw new Error('Nothing went missing reads as a warning');
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyneeds li:has-text("Tdarr is shrinking 1 film")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidyneeds li:has-text("Making 1 film smaller")', { timeout: 3000 });
     if (!(await page.textContent('#tidy .tidyspace')).includes('Tdarr: HEVC, English only')) throw new Error('the language is not named: ' + (await page.textContent('#tidy .tidyspace')));
     if (!(await page.textContent('#tidy .tidyneeds')).includes('H.264')) throw new Error('the reason is not given');
     if (await page.$('#tidy li:has-text("H264")')) throw new Error('H264 is written without its dot');
@@ -1434,7 +1434,7 @@ const smokes = [
   // the keyboard's place stays in the panel the whole time, and its log isn't called Docker's.
   { name: 'Tidy Up: a job that didn’t finish says so, with Try again, and the keyboard stays with it', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.focus('#tidy .tidyneeds button:text-is("Collect")');
+    await page.focus('#tidy .tidyneeds button:text-is("Apply smaller files")');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#tidyJob h2:text-is("Collecting Tdarr\'s work: didn\'t finish")', { timeout: 5000 });
     await page.waitForSelector('#tidyJob .bad:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
@@ -1510,7 +1510,7 @@ const smokes = [
     const widths = await page.$eval('#tidy .tidygenres', (g) => [g.getBoundingClientRect().width, g.parentElement.getBoundingClientRect().width]);
     if (widths[0] < widths[1] - 2) throw new Error(`Genres leaves part of its row empty: ${widths}`);
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyneeds strong:text-is("Tdarr is shrinking 4 films")', { timeout: 5000 });
+    await page.waitForSelector('#tidy .tidyneeds strong:text-is("Making 4 films smaller")', { timeout: 5000 });
     // The Space card's notes sit at the card's own gap.
     const gaps = await page.$$eval('#tidy .tidyspace > p.fx-sub', (ps) => ps.map((p) => parseFloat(getComputedStyle(p).marginTop) + parseFloat(getComputedStyle(p).marginBottom)));
     if (gaps.some((g) => g > 0)) throw new Error(`margins on the Space card's notes: ${gaps}`);
@@ -1542,7 +1542,7 @@ const smokes = [
   // Tdarr paused on battery: the shrinking row says it isn't answering, in amber, and Recent has no "collect stopped" lines.
   { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    const row = '#tidy .tidyneeds li:has(strong:text-is("Tdarr is shrinking 4 films"))';
+    const row = '#tidy .tidyneeds li:has(strong:text-is("Making 4 films smaller"))';
     await page.waitForSelector(`${row}:has-text("Tdarr isn't answering, so nothing is shrinking")`, { timeout: 5000 });
   } },
   // Nov 8, the owner: "drop a bunch of files … and this app will be able to pick that up … once a day maybe, or maybe even
@@ -1607,6 +1607,20 @@ const smokes = [
   // Needs a look (the owner's Nov 8 mockup; beside What I did today since the redesign, R9): what Tidy Up couldn't place,
   // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
   // digits only), anything can be shown in the file manager or left be; with nothing waiting, the card isn't there.
+  // The owner, Nov 29: songs already in the library wait in Needs a look with Keep both and Trash it, not Name these songs.
+  { name: 'Tidy Up: a song already in the library offers Keep both and Trash it', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneedslook li:has(strong:text-is("01. Mustard - Intro.mp3"))';
+    await page.waitForSelector(`${row} .warn:has-text("Already in your library: Intro (Perfect Ten)")`, { timeout: 5000 });
+    if (await page.isVisible(`${row} button:has-text("Name these songs")`)) throw new Error('asks to name songs it knows');
+    await page.click(`${row} button:text-is("Trash it")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Downloads/01. Mustard - Intro.mp3']])) throw new Error('ran ' + JSON.stringify(run));
+    if (!(await page.isVisible(`${row} button:text-is("Keep both")`))) throw new Error('no Keep both');
+  } },
   { name: 'Tidy Up: Needs a look names a film or an episode, shows one, and leaves one be', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
     { path: '/Users/you/Downloads/stuff', name: 'stuff', kind: 'tv', why: 'You put it back. Say what it is, or leave it.' },
@@ -1851,7 +1865,7 @@ const smokes = [
   // VoiceOver: a running job is read when its step changes and when it ends, not on every file; a line's dot has words.
   { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick, and what each line’s dot means', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.click('#tidy .tidyneeds button:text-is("Collect")');
+    await page.click('#tidy .tidyneeds button:text-is("Apply smaller files")');
     await page.waitForSelector('#tidyJob h2:has-text("didn\'t finish")', { timeout: 5000 });
     const live = await page.$$eval('#tidyJob [role=status], #tidyJob [aria-live], #tidyJob[role]', (e) => e.map((x) => `${x.className}: ${x.textContent}`));
     if (live.length !== 1 || !/^sr: Collecting Tdarr's work: didn't finish/.test(live[0])) throw new Error(`what is read out: ${JSON.stringify(live)}`);
@@ -2006,7 +2020,7 @@ const smokes = [
     const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
     const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% already lean', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts folder isn't there"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts folder isn't there"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
     if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
@@ -2645,7 +2659,9 @@ const smokes = [
     mock: { machine: { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true, memory: 32 * 2 ** 30, booted: new Date(Date.now() - 23.5 * 86400000).toISOString() },
       usage: [{ name: 'immich-server', cpu: 3, mem: '9GiB' }, { name: 'jellyfin', cpu: 1, mem: '2GiB' }] },
     run: async (page) => {
-      await page.waitForSelector(`${card} .memline:has-text("Memory 11 of 32 GB")`, { timeout: 8000 });
+      // Its own row since Nov 29: the label "Memory", its bar, then "11 of 32 GB" (beside Storage's row, not in its place).
+      await page.waitForSelector(`${card} .memline:has(.barlabel:text-is("Memory")):has-text("11 of 32 GB")`, { timeout: 8000 });
+      if (!(await page.locator(`${card} .diskline:has(.barlabel:text-is("Storage")):has-text("used")`).count())) throw new Error("the drive's bar is gone beside the memory's");
       if (await page.getAttribute(`${card} .memline .antbar`, 'aria-valuenow') !== '34') throw new Error('the bar is not at 34%');
       if (/Up 23 days|daily at|Updates /.test(await page.textContent(card))) throw new Error(`the card says more than its figure: ${await page.textContent(card)}`);
     } })),
@@ -3636,6 +3652,29 @@ const smokes = [
     await page.click('nav button[data-screen="settings"]');
     await page.waitForSelector('#settings.active', { timeout: 5000 });
     await page.waitForSelector('#oneLine:has-text("Mealie: Stopped")', { timeout: 5000 });
+  } },
+  // The owner, Nov 29: "Fix 3 apps" up top, over an Apps card of 36 running and category rows all green ticks. Every
+  // app running, two with changed settings: the button, the Apps card and each row's amber pill count them alike.
+  { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#fixIt:not([hidden])', { timeout: 5000 });
+    if ((await page.textContent('#fixIt')).trim() !== 'Fix 2 apps') throw new Error('the button says ' + (await page.textContent('#fixIt')));
+    await page.waitForSelector('#statusApps .antfix:has-text("2 need attention")', { timeout: 3000 });
+    await page.waitForSelector('#statusPanelCard .ovrow .ovfix', { timeout: 5000 });
+    const pills = await page.$$eval('#statusPanelCard .ovfix', (ps) => ps.map((p) => p.textContent.replace(/\D+/g, ' ').trim()));
+    const sum = pills.reduce((n, t) => n + Number(t.split(' ')[0]), 0);
+    if (sum !== 2) throw new Error('the rows\' amber pills count ' + JSON.stringify(pills));
+    await page.click('#statusPanelCard .ovrow:has(.ovfix)');
+    await page.waitForSelector('#statusPart :text("Its settings changed: Fix applies them"), #statusRows :text("Its settings changed: Fix applies them")', { timeout: 5000 });
+  } },
+  // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
+  // hatched outline saying so; a night that failed after it is still red.
+  { name: 'Home: the nights before backups were set up are not failed nights', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
+    const strip = '#statusBackups .ovdays i';
+    await page.waitForSelector(strip, { timeout: 8000 });
+    const tones = await page.$$eval(strip, (es) => es.map((e) => e.className));
+    // The card shows the last 7 or 14 of the 14 nights: those from before the 11th are before the first copy.
+    const pre = 10 - (14 - tones.length);
+    if (tones.slice(0, pre).some((t) => t !== 'pre') || tones.slice(pre).includes('pre') || tones[tones.length - 2] !== 'bad') throw new Error('the nights: ' + tones.join(' '));
   } },
   { name: 'Health in one line: All well, and several apps in one line', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
     await page.waitForSelector('#oneLine:not(.trouble):has-text("All well")', { timeout: 5000 });
@@ -5424,8 +5463,10 @@ const smokes = [
     await page.focus('#statusMore');
     await page.keyboard.press('Enter'); await expect('Enter on More…', 'open Connect apps');
     await page.keyboard.press('ArrowDown'); await expect('Down', 'open Clean up old containers');
+    // Pause updates, beside Update apps, is the menu's last item since Nov 29.
+    await page.keyboard.press('ArrowDown'); await expect('Down again', 'open Pause updates');
     await page.keyboard.press('ArrowDown'); await expect('Down from the last item', 'open Connect apps');
-    await page.keyboard.press('ArrowUp'); await expect('Up from the first item', 'open Clean up old containers');
+    await page.keyboard.press('ArrowUp'); await expect('Up from the first item', 'open Pause updates');
     await page.keyboard.press('Escape'); await expect('Escape', 'closed More…');
     await page.keyboard.press('ArrowDown'); await expect('Down on More…', 'open Connect apps');
     for (let i = 0; i < 4 && await page.evaluate(() => !!document.activeElement.closest('.menuwrap')); i++) await page.keyboard.press('Tab');
@@ -6495,7 +6536,12 @@ const smokes = [
     if ((await fix.textContent()).trim() !== 'Fix 2 apps') throw new Error('Fix it says ' + (await fix.textContent()));
     const names = await fix.getAttribute('title');
     if (!/: unwell/.test(names) || !/: its settings changed/.test(names)) throw new Error('its names: ' + names);
-    await page.waitForSelector('#statusMac button:text-is("Pause updates")', { timeout: 5000 });
+    // Pause updates is beside Update apps, in More…; This Mac's card keeps the machine's own figures, each with its bar.
+    if (await page.isVisible('#statusMac button:has-text("Pause updates")')) throw new Error('Pause updates is still in This Mac');
+    await page.click('#statusMore');
+    await page.waitForSelector('#statusMenu button:text-is("Pause updates")', { timeout: 3000 });
+    const labels = await page.$$eval('#statusMac .ovbar .barlabel', (l) => l.map((x) => x.textContent));
+    if (labels[0] !== 'Storage' || labels.some((l) => !['Storage', 'Memory'].includes(l)) || await page.$('#statusMac .ovbar:not(:has(.barlabel))')) throw new Error("This Mac's bars: " + JSON.stringify(labels));
   } },
   // A bad day's one thing to click (the owner's Vision for Home, Nov 28): with the runtime not running, Home's note
   // starts it, then reads the apps again until it answers; one that won't start says why; the phone's page has no Start.
@@ -6610,6 +6656,29 @@ const smokes = [
     const [n, value] = await page.evaluate(() => [document.querySelectorAll('#cCategory option').length, document.getElementById('cCategory').value]);
     const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
     if (n !== want || value !== 'documents') throw new Error(`${n} of ${want} categories, ${value} picked`);
+  } },
+  // The owner, Nov 29: stuck on Add your own app from Your own apps (0 on this Mac). Every way out closes it, and it
+  // stays closed: Close, Escape, the dimmed screen, and the sidebar.
+  { name: 'Add your own app closes every way, and stays closed', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    const open = async (how) => {
+      await page.click('#statusPart .cattile.addown');
+      await page.waitForSelector('#customSheet:not([hidden])', { timeout: 3000 });
+      await how();
+      await page.waitForSelector('#customSheet', { state: 'hidden', timeout: 3000 }).catch(() => { throw new Error('still open after ' + how.name); });
+      await page.waitForTimeout(300);
+      if (await page.isVisible('#customSheet')) throw new Error('opened again after ' + how.name);
+      if (await page.evaluate(() => document.documentElement.classList.contains('sheet-open'))) throw new Error('the screen stays dimmed after ' + how.name);
+    };
+    await open(async function close() { await page.click('#customSheet .sheethead button', { timeout: 5000 }); });
+    await open(async function escape() { await page.keyboard.press('Escape'); });
+    await open(async function dimmed() { await page.mouse.click(5, 300); });
+    // Back (⌘[ on a Mac; Alt+← elsewhere, outside a text field, where it moves the cursor).
+    const mac = await page.evaluate(() => document.documentElement.classList.contains('os-mac'));
+    await open(async function back() { if (mac) await page.keyboard.press('Meta+BracketLeft'); else { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Alt+ArrowLeft'); } });
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    await open(async function sidebar() { const b = await page.$('nav button[data-screen="tidy"]'); const r = await b.boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); });
+    if (!(await page.isVisible('#tidy'))) throw new Error('the sidebar click closed it but did not go on to Library');
   } },
   { name: 'No Explain without a local model', screen: 'app:vikunja', run: async (page) => {
     await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });

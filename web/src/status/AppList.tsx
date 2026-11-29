@@ -102,6 +102,7 @@ export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Reco
     if (a.health === 'restarting') return ['bad', 'Restarting'];
     if (a.health === 'starting') return ['warn', 'Starting'];
     if (a.notAnswering) return ['bad', `Not answering: ${a.notAnswering}`];
+    if (a.settingsChanged) return ['warn', 'Its settings changed: Fix applies them'];
     return ['ok', a.health === 'native' ? 'Running (native app)' : 'Running'];
   }
   // The phone companion is homelab serve, which the scheduled jobs run.

@@ -62,19 +62,6 @@ export function savedSoFar(history: savings.Point[]): { total: number; since: st
   return { total, since: pts[0]?.date || '', months };
 }
 
-/** Pause or Resume: disabled while the change is made. */
-function PauseButton({ paused, onPause }: { paused: boolean; onPause: (paused: boolean) => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  const click = async () => {
-    setBusy(true);
-    try {
-      await onPause(!paused);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume updates' : 'Pause updates'}</button>;
-}
 
 /** The phone companion before the scheduled jobs that run it: not counted yet. */
 export const awaitingJobs = (a: api.AppStatus) => a.id === 'homelab-companion' && a.state === 'not running';
@@ -86,6 +73,10 @@ export function troubleLine(apps: api.AppStatus[]): string {
   for (const a of apps) by.set(kind(a), [...(by.get(kind(a)) || []), a.name]);
   return [...by].map(([k, names]) => `${names.length > 3 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')} ${k}`).join(' · ');
 }
+/** What Fix repairs: a homelab app missing, an app unwell or not answering, or one whose settings changed (it's
+ * recreated with them). The Fix button, the Apps card, each category's amber pill and the app's own row all count
+ * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
+export const needsFix = (a: api.AppStatus) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || !!a.settingsChanged;
 export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || keptRestarting(held[a.id])));
 
 export interface TilesProps {
@@ -120,6 +111,20 @@ export interface TilesProps {
 
 export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; booted?: string }
 
+/** Pause or Resume: disabled while the change is made (the Updates card, where there is no This Mac card). */
+function PauseButton({ paused, onPause }: { paused: boolean; onPause: (paused: boolean) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const click = async () => {
+    setBusy(true);
+    try {
+      await onPause(!paused);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume updates' : 'Pause updates'}</button>;
+}
+
 /** Memory in GB as the machine's own spec says it (powers of 1024: 32 GB, not 34.4): whole from 10 up, else to a tenth. */
 function gb(n: number): string {
   const g = n / 2 ** 30;
@@ -139,6 +144,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   const running = st.apps.filter((a) => a.state === 'running');
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
+  const fixing = st.apps.filter(needsFix).length;
   const u = st.updates;
   const lower = (w: string) => w.charAt(0).toLowerCase() + w.slice(1);
   const one = trouble.length === 1 ? trouble[0] : null;
@@ -149,6 +155,9 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   // a line in This Mac's card (the owner, Nov 28: the worst news on the page was its smallest words).
   const agentDown = !!mac && (mac.h.agent === 'stopped' || mac.h.agent === 'quit');
   const shown = nights?.slice(-days) || [];
+  // The nights before the first one that copied anything had no backups set up yet: a faint hatched outline with
+  // its words, not a grey square beside the red of a night that failed (the owner, Nov 29).
+  const firstCopy = ((f) => (f < 0 ? shown.length : f))(shown.findIndex((n) => Object.values(n.apps || {}).includes('copied')));
   return (
     <>
       {agentDown && (
@@ -160,7 +169,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
       )}
       <Card kind="tile ovcard" id="statusApps">
         <div class="anthead"><h2>Apps</h2></div>
-        <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
+        <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span>{fixing > 0 && <span class="warn antfix"> · {fixing} need{fixing === 1 ? 's' : ''} attention</span>}</>}</div>
         <div class="antline muted">
           {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
             : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname">{one.name} {lower(words ? words(one) : one.state)}</span></span>
@@ -187,7 +196,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
         <div class="anthead"><h2>{openBackups ? <button type="button" class="linkbtn ovtitle" onClick={openBackups}>Backups</button> : 'Backups'}</h2></div>
         <div class={'antfig' + (backups?.skipped.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
         <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length ? <span class="warn">{backups.skipped.join(', ')} skipped</span> : null}</div>
-        <div class="antfoot">{shown.length ? <Strip squares={shown.map((n) => ({ key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
+        <div class="antfoot">{shown.length ? <Strip squares={shown.map((n, i) => (i < firstCopy && !nightTone(n) ? { key: n.date, tone: 'pre', words: 'Before backups were set up' } : { key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
           label={`The last ${shown.length} ${shown.length === 1 ? 'night' : 'nights'}`} from={`${days} nights ago`} to="Last night" /> : <span class="antempty" />}</div>
       </Card>
       {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : (
@@ -204,7 +213,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
 
 function MachineCard({ m, appsMemory, updates: u, onPause }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
-  return <Machine id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
+  return <Machine pause id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
 }
 
 function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
@@ -220,7 +229,9 @@ function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: Heal
   );
 }
 
-function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, appsMemory }: { id: string; name: string; free: number; total: number; low: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number }) {
+function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
+  /** Pause updates in the card: the phone's This machine, which has no More… beside Update apps. */
+  pause?: boolean }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
   const share = memory && appsMemory ? Math.min(1, appsMemory / memory) : 0;
   const pct = Math.round(share * 100);
@@ -230,9 +241,13 @@ function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, 
       <div class={'antfig' + (low ? ' bad' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted">{line}{extra}</div>
       <div class="antfoot ovmachine">
-        {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">Memory {appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span>
-          : total ? <span class="ovbar"><span class="antbar" role="img" aria-label={`${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{bytes(total - free)} of {bytes(total)} used</small></span> : <span class="antempty" />}
-        <PauseButton paused={!!u?.paused} onPause={onPause} />
+        {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
+            (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
+            apps now, in More…, with the other update controls. */}
+        {total ? <span class="ovbar diskline"><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{bytes(total - free)} of {bytes(total)} used</small></span> : null}
+        {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">{appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
+        {!total && !memory && <span class="antempty" />}
+        {pause && <PauseButton paused={!!u?.paused} onPause={onPause} />}
       </div>
     </Card>
   );

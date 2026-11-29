@@ -96,6 +96,9 @@ func TestTidyStage(t *testing.T) {
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4)}, "verified"},
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4), "free-space": ok(5)}, "freed"},
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": {OK: false, At: at(4)}}, "swapped"},
+		// Owner, Nov 29: "finalize stopped: It's already swapped in" kept Swap in on screen.
+		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "It's already swapped in."}}, "swapped"},
+		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "The cleaned library isn't built yet."}}, "built"},
 	} {
 		if got := stage("music", c.last); got != c.want {
 			t.Errorf("%v: %s, want %s", c.last, got, c.want)
@@ -157,6 +160,8 @@ func TestTidyArgsTakesOnlyWhatTheScreenSends(t *testing.T) {
 		{"inbox", "name", []string{show, "episode", "Show", "3", "4"}, "media inbox name " + show + " episode Show 3 4 --events json"},
 		{"inbox", "name", []string{show, "album", rumours}, "media inbox name " + show + " album " + rumours + " --events json"},
 		{"inbox", "leave", []string{vid}, "media inbox leave " + vid + " --events json"},
+		{"inbox", "keep", []string{vid}, "media inbox keep " + vid + " --events json"},
+		{"inbox", "discard", []string{vid}, "media inbox discard " + vid + " --events json"},
 	} {
 		got, err := tidyArgs(c.kind, c.action, c.args, false)
 		if err != nil || strings.Join(got, " ") != c.want {
@@ -198,6 +203,8 @@ func TestTidyArgsTakesOnlyWhatTheScreenSends(t *testing.T) {
 		{"inbox", "name", []string{show, "album", strings.ToUpper(rumours)}},
 		{"inbox", "leave", []string{"/d/a", "/d/b"}},
 		{"inbox", "leave", nil},
+		{"inbox", "keep", []string{"/d/a", "/d/b"}},
+		{"inbox", "discard", nil},
 	} {
 		if got, err := tidyArgs(c.kind, c.action, c.args, false); err == nil {
 			t.Errorf("%s %s %v went through: %v", c.kind, c.action, c.args, got)
@@ -373,7 +380,7 @@ func TestTidyArgsTakeEveryJobTheScreenSends(t *testing.T) {
 				args = append(args, "0123456789ab")
 			}
 			// Needs a look's: the download, then what the sheet asked.
-			if m[1] == "inbox" && m[2] == "leave" {
+			if m[1] == "inbox" && (m[2] == "leave" || m[2] == "keep" || m[2] == "discard") {
 				args = []string{vid}
 			}
 			if m[1] == "inbox" && m[2] == "name" {
@@ -471,6 +478,12 @@ func TestTidySetInbox(t *testing.T) {
 	}
 	if !needsListed(a.root, stuck) || needsListed(a.root, filepath.Join(home, ".ssh", "id_ed25519")) {
 		t.Error("only what Needs a look lists")
+	}
+	// Trash it and Keep both take only a download Needs a look lists: never another file of this computer's.
+	for _, act := range []string{"discard", "keep"} {
+		if err := a.TidyRun("inbox", act, []string{filepath.Join(home, ".ssh", "id_ed25519")}, false); err == nil || !strings.Contains(err.Error(), "Needs a look") {
+			t.Errorf("%s of a file not listed: %v", act, err)
+		}
 	}
 	if err := a.TidyRun("inbox", "leave", []string{filepath.Join(home, ".ssh")}, false); err == nil || !strings.Contains(err.Error(), "Needs a look") {
 		t.Errorf("leave on a folder Needs a look didn't list: %v", err)

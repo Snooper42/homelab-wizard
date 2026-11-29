@@ -139,6 +139,14 @@ func TestNeedsLook(t *testing.T) {
 	if len(got) != 1 || got[0].Name != "vid_0042.mkv" || got[0].Kind != "movies" || got[0].Why == "" {
 		t.Errorf("needs: %+v", got)
 	}
+	// What the sweep waits on comes with its reason and the waiting mark (owner, Nov 29: "2 waiting", unseen).
+	song := filepath.Join(root, "Song.mp3")
+	_ = os.WriteFile(song, []byte("x"), 0o644)
+	list = `[{"path":` + strconv.Quote(song) + `,"name":"Song.mp3","kind":"music","why":"It still looks unfinished.","waiting":true}]`
+	_ = os.WriteFile(NeedsPath(root), []byte(list), 0o644)
+	if got := NeedsLook(root); len(got) != 1 || !got[0].Waiting || got[0].Why == "" || got[0].Kind != "music" {
+		t.Errorf("waiting: %+v", got)
+	}
 	_ = os.WriteFile(NeedsPath(root), []byte("not json"), 0o644)
 	if len(NeedsLook(root)) != 0 {
 		t.Error("a damaged list, nothing")
