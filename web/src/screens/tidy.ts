@@ -52,6 +52,7 @@ function draw() {
       },
       ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
       reveal: (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
+      copy: (text) => { Promise.resolve(window.runtime.ClipboardSetText ? window.runtime.ClipboardSetText(text) : navigator.clipboard.writeText(text)).catch(showError); },
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
       review: () => { tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),

@@ -2333,6 +2333,24 @@ tr.menued > td { background:var(--accent-soft); }
 .tidysteps li.now .num { background:var(--primary); color:var(--primary-text); }
 .tidysteps li.now .muted { color:var(--text); }
 .card.tidyjob, #tidyRoot > .card.notice { margin:0 0 14px; }
+/* Tidy up now as one line (Overview only): a dot or a spinner, what it did, and its links; the details below it. */
+.card.tidybar { padding:10px 14px; }
+.tidybarline { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
+.tidybarline .muted { min-width:0; }
+.tidybarline .tidybarnow { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tidybarline > button.small { margin-left:auto; }
+.tidybarline .tidybartoggle { margin-left:auto; }
+.tidybarclose { all:unset; cursor:pointer; color:var(--muted); font-size:18px; line-height:1; padding:0 4px; border-radius:4px; }
+.tidybarclose:hover { color:var(--text); }
+.tidybarclose:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.tidybar .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--ok); }
+.tidybar .dot.warn { background:var(--warn); } .tidybar .dot.bad { background:var(--bad); }
+.tidybar .spinner { width:12px; height:12px; flex:none; border-radius:50%; border:2px solid var(--line-strong); border-top-color:var(--accent); animation:tidyspin .8s linear infinite; }
+@keyframes tidyspin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tidybar .spinner { animation:none; } }
+.tidybardetails { margin-top:10px; }
+.tidybardetails .jobdetails { margin-top:8px; }
+.tidybardetails .jobdetails > button.small { margin:6px 0; }
 .card.tidyjob > .row:first-child .actions { display:flex; gap:8px; margin:0; }
 #tidyJob .jobdetails:not([open]) > summary::after { content:none; }
 #tidyRoot .card.fx-widget > p.fx-sub { margin:0; }

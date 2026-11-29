@@ -45,6 +45,8 @@ export interface TidyActions {
   stopElsewhere: (lock: { pid: number; start: string }) => void;
   ask: (c: TidyConfirm) => void;
   reveal: (path: string) => void;
+  /** The text on the clipboard (Tidy up now's Technical log). */
+  copy?: (text: string) => void;
   /** Settings; with keys, opened at those settings (Jellyfin's API key). */
   settings: (keys?: string[]) => void;
   review: () => void;
@@ -191,6 +193,64 @@ function Gone({ l, d, act }: { l: app.TidyLibrary; d: app.TidyUp; act: TidyActio
       <span><button type="button" class="btn small" onClick={() => act.places(true)}>Choose another…</button></span>
     </Card>
   );
+}
+
+/** Tidy up now, as one line (the owner, Nov 29: the log box took over every tab). While it runs: what it checks, how
+ * far, and Stop. When done: a dot (green all filed, amber something waits, red it failed), what it did, Review N
+ * waiting, Show details for each download's fate, and the raw log behind Technical log. */
+export function InboxBar({ job, stop, done, review, copy }: { job: TidyJob; stop: () => void; done: () => void; review: () => void; copy?: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const r = job.result || {};
+  const filed = Object.entries((r.filed || {}) as Record<string, string[]>).flatMap(([kind, paths]) => (paths || []).map((path) => ({ kind, path })));
+  const waiting = ((r.waiting || []) as { path: string; why?: string }[]);
+  const failed = ((r.failed || []) as string[]);
+  const name = (path: string) => path.split(/[\\/]/).pop() || path;
+  const p = job.progress;
+  if (!job.ended) {
+    return (
+      <Card kind="tidyjob tidybar running" id="tidyJob">
+        <p class="sr" role="status">{job.stopping ? `${job.title}: stopping` : `${job.title}: started`}</p>
+        <span class="tidybarline"><span class="spinner" aria-hidden="true" /><strong>{job.stopping ? 'Stopping…' : `${job.title}…`}</strong>
+          {p?.total ? <span class="muted">{p.done} of {p.total}</span> : job.lines.length ? <span class="muted">{count(job.lines.length, 'step')}</span> : null}
+          {p?.note && <span class="muted tidybarnow">{p.note}</span>}
+          {job.stopping ? <button class="small" disabled>Stopping…</button> : <button class="small" onClick={stop} title="It stops at a safe point; run it again to carry on where it left off">Stop</button>}
+        </span>
+      </Card>
+    );
+  }
+  const tone = !job.ended.ok || failed.length ? 'bad' : waiting.length ? 'warn' : 'ok';
+  const said = job.ended.ok ? `${count(filed.length, 'download')} filed${waiting.length ? `, ${waiting.length} waiting` : ''}` : (job.ended.why || "didn't finish");
+  return (
+    <Card kind={'tidyjob tidybar ' + tone} id="tidyJob">
+      <p class="sr" role="status">{`${job.title}: ${said}`}</p>
+      <span class="tidybarline"><span class={'dot ' + tone} aria-hidden="true" /><strong>Checked Downloads</strong><span class="muted">{said}</span>
+        {waiting.length > 0 && <button type="button" class="linkbtn" onClick={review}>Review {waiting.length} waiting</button>}
+        <button type="button" class="linkbtn tidybartoggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide details' : 'Show details'}</button>
+        <button type="button" class="tidybarclose" aria-label="Close" title="Close" onClick={done}>×</button>
+      </span>
+      {open && <div class="tidybardetails">
+        {filed.length + waiting.length + failed.length ? (
+          <Rows kind="tidylines">
+            {filed.map((f) => <Row key={'f' + f.path} dot="ok" title={name(f.path)} sub={`Filed in ${names[f.kind as TidyTab] || f.kind}`} />)}
+            {waiting.map((w) => <Row key={'w' + w.path} dot="warn" title={name(w.path)} sub={waitWords(w.why)} />)}
+            {failed.map((f) => <Row key={'x' + f} dot="bad" title={name(f)} sub="Couldn't be filed: Needs a look says why" />)}
+          </Rows>
+        ) : <Empty>Nothing new in Downloads.</Empty>}
+        <details class="jobdetails"><summary>Technical log</summary>
+          {copy && <button class="small" onClick={() => copy(job.log.join('\n'))}>Copy log</button>}
+          <pre role="log">{job.log.join('\n')}</pre>
+        </details>
+      </div>}
+    </Card>
+  );
+}
+
+/** The sweep's reason for waiting, in the household's words. */
+function waitWords(why?: string): string {
+  if (!why) return 'Waiting';
+  if (/^waiting \(/.test(why)) return 'Just arrived: filed once it has stopped changing for a few minutes';
+  if (why === 'still downloading') return 'Still downloading';
+  return why.charAt(0).toUpperCase() + why.slice(1);
 }
 
 /** A job this window didn't start holds the lock (the agent's Collect, a terminal's run): what it is, for the buttons' hover. */
@@ -1253,7 +1313,9 @@ export function TidyScreen(p: TidyProps) {
         const c = carryOn(d.stale, d, act, p.pick);
         return <Card kind="notice" id="tidyStale"><strong>{jobTitle(d.stale.kind, d.stale.action, staleFlags(d.stale))}: stopped part-way</strong><span class="muted">{!never(d.stale.start) && <>Started {startedText(d.stale.start)}. </>}{'say' in c ? c.say : <>It can pick up where it left off. <button class="small" onClick={c.run}>{c.label}</button></>}</span></Card>;
       })()}
-      {job && (job.kind !== 'inbox' || tab === 'overview') && <JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)}
+      {job && job.kind === 'inbox' && job.action === 'scan' && tab === 'overview' && <InboxBar job={job} stop={act.stop} done={p.closeJob} copy={act.copy}
+        review={() => document.querySelector('#tidy .tidyneedslook')?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
+      {job && !(job.kind === 'inbox' && job.action === 'scan') && (job.kind !== 'inbox' || tab === 'overview') && <JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)}
         // A job that asked first (a swap, an apply) is tried again from its own button, which asks again.
         again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} />}
       {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}

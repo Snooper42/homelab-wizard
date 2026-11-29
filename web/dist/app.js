@@ -21643,6 +21643,66 @@ ${pays}
       /* @__PURE__ */ a3("span", { children: /* @__PURE__ */ a3("button", { type: "button", class: "btn small", onClick: () => act.places(true), children: "Choose another…" }) })
     ] });
   }
+  function InboxBar({ job: job2, stop: stop2, done, review: review2, copy }) {
+    const [open5, setOpen] = d2(false);
+    const r3 = job2.result || {};
+    const filed = Object.entries(r3.filed || {}).flatMap(([kind, paths]) => (paths || []).map((path) => ({ kind, path })));
+    const waiting2 = r3.waiting || [];
+    const failed = r3.failed || [];
+    const name = (path) => path.split(/[\\/]/).pop() || path;
+    const p3 = job2.progress;
+    if (!job2.ended) {
+      return /* @__PURE__ */ a3(Card, { kind: "tidyjob tidybar running", id: "tidyJob", children: [
+        /* @__PURE__ */ a3("p", { class: "sr", role: "status", children: job2.stopping ? `${job2.title}: stopping` : `${job2.title}: started` }),
+        /* @__PURE__ */ a3("span", { class: "tidybarline", children: [
+          /* @__PURE__ */ a3("span", { class: "spinner", "aria-hidden": "true" }),
+          /* @__PURE__ */ a3("strong", { children: job2.stopping ? "Stopping…" : `${job2.title}…` }),
+          p3?.total ? /* @__PURE__ */ a3("span", { class: "muted", children: [
+            p3.done,
+            " of ",
+            p3.total
+          ] }) : job2.lines.length ? /* @__PURE__ */ a3("span", { class: "muted", children: count(job2.lines.length, "step") }) : null,
+          p3?.note && /* @__PURE__ */ a3("span", { class: "muted tidybarnow", children: p3.note }),
+          job2.stopping ? /* @__PURE__ */ a3("button", { class: "small", disabled: true, children: "Stopping…" }) : /* @__PURE__ */ a3("button", { class: "small", onClick: stop2, title: "It stops at a safe point; run it again to carry on where it left off", children: "Stop" })
+        ] })
+      ] });
+    }
+    const tone = !job2.ended.ok || failed.length ? "bad" : waiting2.length ? "warn" : "ok";
+    const said2 = job2.ended.ok ? `${count(filed.length, "download")} filed${waiting2.length ? `, ${waiting2.length} waiting` : ""}` : job2.ended.why || "didn't finish";
+    return /* @__PURE__ */ a3(Card, { kind: "tidyjob tidybar " + tone, id: "tidyJob", children: [
+      /* @__PURE__ */ a3("p", { class: "sr", role: "status", children: `${job2.title}: ${said2}` }),
+      /* @__PURE__ */ a3("span", { class: "tidybarline", children: [
+        /* @__PURE__ */ a3("span", { class: "dot " + tone, "aria-hidden": "true" }),
+        /* @__PURE__ */ a3("strong", { children: "Checked Downloads" }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: said2 }),
+        waiting2.length > 0 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: review2, children: [
+          "Review ",
+          waiting2.length,
+          " waiting"
+        ] }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn tidybartoggle", "aria-expanded": open5, onClick: () => setOpen(!open5), children: open5 ? "Hide details" : "Show details" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "tidybarclose", "aria-label": "Close", title: "Close", onClick: done, children: "×" })
+      ] }),
+      open5 && /* @__PURE__ */ a3("div", { class: "tidybardetails", children: [
+        filed.length + waiting2.length + failed.length ? /* @__PURE__ */ a3(Rows, { kind: "tidylines", children: [
+          filed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "ok", title: name(f4.path), sub: `Filed in ${names3[f4.kind] || f4.kind}` }, "f" + f4.path)),
+          waiting2.map((w3) => /* @__PURE__ */ a3(Row, { dot: "warn", title: name(w3.path), sub: waitWords2(w3.why) }, "w" + w3.path)),
+          failed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "bad", title: name(f4), sub: "Couldn't be filed: Needs a look says why" }, "x" + f4))
+        ] }) : /* @__PURE__ */ a3(Empty, { children: "Nothing new in Downloads." }),
+        /* @__PURE__ */ a3("details", { class: "jobdetails", children: [
+          /* @__PURE__ */ a3("summary", { children: "Technical log" }),
+          copy && /* @__PURE__ */ a3("button", { class: "small", onClick: () => copy(job2.log.join("\n")), children: "Copy log" }),
+          /* @__PURE__ */ a3("pre", { role: "log", children: job2.log.join("\n") })
+        ] })
+      ] })
+    ] });
+  }
+  function waitWords2(why) {
+    if (!why) return "Waiting";
+    if (/^waiting \(/.test(why)) return "Just arrived: filed once it has stopped changing for a few minutes";
+    if (why === "still downloading") return "Still downloading";
+    return why.charAt(0).toUpperCase() + why.slice(1);
+  }
   var Elsewhere = U("");
   function Go({ label, primary, job: job2, title, onClick }) {
     const gone = j2(FolderGone), other = j2(Elsewhere);
@@ -22713,7 +22773,17 @@ ${pays}
           ] })
         ] });
       })(),
-      job2 && (job2.kind !== "inbox" || tab3 === "overview") && /* @__PURE__ */ a3(
+      job2 && job2.kind === "inbox" && job2.action === "scan" && tab3 === "overview" && /* @__PURE__ */ a3(
+        InboxBar,
+        {
+          job: job2,
+          stop: act.stop,
+          done: p3.closeJob,
+          copy: act.copy,
+          review: () => document.querySelector("#tidy .tidyneedslook")?.scrollIntoView({ block: "start", behavior: "smooth" })
+        }
+      ),
+      job2 && !(job2.kind === "inbox" && job2.action === "scan") && (job2.kind !== "inbox" || tab3 === "overview") && /* @__PURE__ */ a3(
         JobPanel,
         {
           job: job2,
@@ -22866,6 +22936,9 @@ ${pays}
         },
         reveal: (path) => {
           Promise.resolve(go().TidyReveal(path)).catch(showError);
+        },
+        copy: (text2) => {
+          Promise.resolve(window.runtime.ClipboardSetText ? window.runtime.ClipboardSetText(text2) : navigator.clipboard.writeText(text2)).catch(showError);
         },
         settings: (keys2) => keys2?.length ? showSettings(keys2) : navigate("settings"),
         review: () => {
