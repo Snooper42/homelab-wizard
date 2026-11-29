@@ -1933,7 +1933,7 @@
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
   }
-  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory }) {
+  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory, dns }) {
     if (!st.apps.length) {
       return /* @__PURE__ */ a3(Card, { kind: "emptystate", id: "statusEmpty", children: [
         /* @__PURE__ */ a3("h2", { children: "No apps yet" }),
@@ -1953,7 +1953,13 @@
     const agentDown = !!mac && (mac.h.agent === "stopped" || mac.h.agent === "quit");
     const shown9 = nights?.slice(-days) || [];
     const firstCopy = ((f4) => f4 < 0 ? shown9.length : f4)(shown9.findIndex((n3) => Object.values(n3.apps || {}).includes("copied")));
+    const dnsCut = dns ? dns.indexOf(". ") : -1;
+    const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
     return /* @__PURE__ */ a3($2, { children: [
+      dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
+        /* @__PURE__ */ a3("strong", { children: dnsWhat }),
+        dnsFix && /* @__PURE__ */ a3("span", { class: "muted", children: dnsFix })
+      ] }) }),
       agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
           /* @__PURE__ */ a3("strong", { children: "Backups and checks are stopped" }),
@@ -9187,7 +9193,8 @@
       openBackups: () => navigate("backups"),
       mac: machineNow(),
       machine: onPhone() || phoneMachine?.memory ? phoneMachine : null,
-      appsMemory: lastStats.reduce((n4, x2) => n4 + parseMem(x2.mem), 0)
+      appsMemory: lastStats.reduce((n4, x2) => n4 + parseMem(x2.mem), 0),
+      dns: dnsTrouble
     });
     if (!backupsData.value && Date.now() - backupsAsked > 6e4) {
       backupsAsked = Date.now();
@@ -9694,10 +9701,17 @@
     }
   }, 6e4);
   var lastWatch = null;
+  var homeDNSCheck = "home dns";
+  var dnsTrouble = "";
   function showWatchdog(w3) {
     lastWatch = w3;
     const apps2 = new Set((catalog?.apps || []).map((a4) => a4.id));
-    setHealthChecks((w3?.failing || []).map((f4) => f4.name).filter((name) => !apps2.has(name)));
+    setHealthChecks((w3?.failing || []).map((f4) => f4.name === homeDNSCheck ? "the devices' DNS" : f4.name).filter((name) => !apps2.has(name)));
+    const dns = (w3?.failing || []).find((f4) => f4.name === homeDNSCheck)?.problem || "";
+    if (dns !== dnsTrouble) {
+      dnsTrouble = dns;
+      if (lastStatus) renderTiles(lastStatus);
+    }
     if (!w3) return;
     weekUp = w3.week || {};
     outages = w3.outages || {};

@@ -6546,6 +6546,20 @@ const smokes = [
     await banner.locator('button:has-text("Start them")').click();
     await page.waitForFunction(() => window.__MOCK.agentStarted, null, { timeout: 5000 });
   } },
+  // The owner's Mac, Nov 29: every device's DNS went dead when the router gave the Mac a new address, while every check
+  // passed. The watchdog's words lead Home: what changed, strong, then how to fix it for good; the line elsewhere names it.
+  { name: "Home: the devices' DNS lost leads the page, with what changed and the fix", screen: 'status', mock: { statusOpen: '',
+    watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: "Your Mac's network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS. Fix it for good: in your router, reserve 192.168.1.10 for this Mac (a DHCP reservation, sometimes called a static lease), then renew the Mac's lease (System Settings › Network › Details › TCP/IP › Renew DHCP Lease). Every device works again without being touched. Or point the devices (or the router's DNS setting) at 192.168.1.23, then run homelab adguard accept." }] } }, run: async (page) => {
+    const banner = page.locator('#statusDNS');
+    await banner.waitFor({ timeout: 5000 });
+    const top = await page.$$eval('#tiles > .card', (cs) => cs.map((c) => c.id));
+    if (top[0] !== 'statusDNS') throw new Error('the DNS banner is not first: ' + top.join(', '));
+    const strong = await banner.locator('strong').textContent();
+    if (strong !== "Your Mac's network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS.") throw new Error('the headline: ' + strong);
+    if (!/^Fix it for good: in your router, reserve 192\.168\.1\.10/.test(await banner.locator('.muted').textContent())) throw new Error('no fix under it');
+    const [b, apps] = await Promise.all([banner.boundingBox(), page.locator('#statusApps').boundingBox()]);
+    if (b.y + b.height > apps.y || b.width < apps.width * 2) throw new Error('the banner is not across the top');
+  } },
   // Backups' squares and the Apps card's are one size: three nights so far are three squares after four outlines, with
   // what the strip spans under it (the owner's picture, Nov 28: three wide bars).
   { name: 'Home: three nights of backups are squares the size of the days, after outlines, with what they span', screen: 'status', mock: { statusOpen: '',

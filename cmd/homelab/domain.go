@@ -480,6 +480,7 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	switch o.dns {
 	case "adguard":
 		ag := domain.NewAdGuard("http://127.0.0.1:"+envMap["ADGUARD_PORT"], envMap["ADGUARD_USER"], envMap["ADGUARD_PASSWORD"])
+		h.keepAdguardCopy(envMap)
 		action, err := ag.UpsertRewrite(ctx, "*."+dom, lanIP)
 		if err != nil {
 			return err

@@ -1,0 +1,231 @@
+package dnsguard
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+const yamlV107 = `http:
+  address: 0.0.0.0:80
+users:
+  - name: admin
+    password: $2a$10$notarealhashnotarealhashnotarealhashnotarealhash
+dns:
+  bind_hosts:
+    - 0.0.0.0
+  port: 53
+  upstream_dns:
+    - https://dns10.quad9.net/dns-query
+  bootstrap_dns:
+    - 9.9.9.10
+    - 149.112.112.10
+filtering:
+  rewrites:
+    - domain: '*.example.com'
+      answer: 192.168.1.10
+schema_version: 29
+`
+
+func TestParseSettingsReadsOnlyTheDNSSection(t *testing.T) {
+	s, err := ParseSettings([]byte(yamlV107))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(s.BindHosts, ",") != "0.0.0.0" || s.Port != 53 || len(s.Upstream) != 1 || len(s.Bootstrap) != 2 {
+		t.Fatalf("settings: %+v", s)
+	}
+	// Older AdGuard Homes kept one address, bind_host.
+	old, err := ParseSettings([]byte("dns:\n  bind_host: 192.168.1.10\n  port: 53\n  upstream_dns: [1.1.1.1]\n"))
+	if err != nil || strings.Join(old.BindHosts, ",") != "192.168.1.10" {
+		t.Fatalf("bind_host: %+v %v", old, err)
+	}
+	// Before its first-run wizard there are no DNS settings: not a change.
+	if _, err := ParseSettings([]byte("http:\n  address: 0.0.0.0:3000\n")); err == nil {
+		t.Fatal("a file without dns settings read as settings")
+	}
+	if _, err := ParseSettings([]byte("dns: [unclosed")); err == nil {
+		t.Fatal("broken YAML read as settings")
+	}
+}
+
+func TestChangesSaysWhatTheDevicesWouldNotice(t *testing.T) {
+	before, _ := ParseSettings([]byte(yamlV107))
+	same := before
+	same.Bootstrap = []string{"149.112.112.10", "9.9.9.10"} // the same servers in another order
+	if got := Changes(before, same); len(got) != 0 {
+		t.Fatalf("an order change is no change: %v", got)
+	}
+	after := before
+	after.BindHosts = []string{"127.0.0.1"}
+	after.Port = 5353
+	after.Upstream = nil
+	got := Changes(before, after)
+	want := []string{"Listens on: 0.0.0.0 → 127.0.0.1", "DNS port: 53 → 5353", "Upstream DNS servers: https://dns10.quad9.net/dns-query → none"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("changes:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestProblem(t *testing.T) {
+	rec := Record{LAN: "192.168.1.10", Network: "192.168.1.0/24", Tailnet: "100.64.0.7"}
+	for _, c := range []struct {
+		name string
+		rec  Record
+		now  Look
+		want string // a part of the words; "" for no problem
+	}{
+		{"nothing recorded yet", Record{}, Look{LAN: "192.168.1.23", Answers: true}, ""},
+		{"the same address, answering", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.7", Answers: true}, ""},
+		{"the router renumbered this Mac", rec, Look{LAN: "192.168.1.23", Answers: true},
+			"Your Mac's network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS"},
+		{"another network: away from home, not drift", rec, Look{LAN: "10.0.0.5", Answers: true}, ""},
+		{"Tailscale's address moved", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", Answers: true}, "change the nameserver 100.64.0.7 to 100.64.0.9"},
+		{"answers on the Mac but not at its address", rec, Look{LAN: "192.168.1.10", Answers: false}, "not at 192.168.1.10"},
+		{"published on an address that left", rec, Look{LAN: "192.168.1.23", Bound: "192.168.1.10"}, "listens only on 192.168.1.10"},
+		{"published on loopback is no drift", Record{}, Look{LAN: "192.168.1.23", Bound: "127.0.0.1", Answers: true}, ""},
+	} {
+		got := Problem(c.rec, c.now)
+		if c.want == "" && got != "" || c.want != "" && !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+	// The fix for good is in the words.
+	if p := Problem(rec, Look{LAN: "192.168.1.23"}); !strings.Contains(p, "reserve 192.168.1.10 for this Mac") || !strings.Contains(p, "100.64.0.7") || !strings.Contains(p, "homelab adguard accept") {
+		t.Errorf("no fix in: %s", p)
+	}
+}
+
+func TestRememberKeepsTheFirstAddressUntilAccepted(t *testing.T) {
+	at := time.Date(2026, 11, 29, 20, 0, 0, 0, time.UTC)
+	// Not answering: nothing to record.
+	if _, changed := (Record{}).Remember(Look{LAN: "192.168.1.10"}, at); changed {
+		t.Fatal("recorded an address AdGuard Home didn't answer at")
+	}
+	r, changed := Record{}.Remember(Look{LAN: "192.168.1.10", Tailnet: "100.64.0.7", Answers: true}, at)
+	if !changed || r.LAN != "192.168.1.10" || r.Network != "192.168.1.0/24" || r.Tailnet != "100.64.0.7" || !r.Since.Equal(at) {
+		t.Fatalf("first: %+v", r)
+	}
+	// A later address is not taken by itself: the move is said until fixed.
+	if again, changed := r.Remember(Look{LAN: "192.168.1.23", Answers: true}, at.Add(time.Hour)); changed || again.LAN != "192.168.1.10" {
+		t.Fatalf("moved by itself: %+v", again)
+	}
+	acc := r.Accept(Look{LAN: "192.168.1.23"}, at.Add(time.Hour))
+	if acc.LAN != "192.168.1.23" || acc.Tailnet != "100.64.0.7" || Problem(acc, Look{LAN: "192.168.1.23", Answers: true}) != "" {
+		t.Fatalf("accepted: %+v", acc)
+	}
+}
+
+func TestRecordRoundTrip(t *testing.T) {
+	path := Path(t.TempDir())
+	if r := Load(path); r.LAN != "" || r.Settings != nil {
+		t.Fatalf("none yet: %+v", r)
+	}
+	s := Settings{BindHosts: []string{"0.0.0.0"}, Port: 53}
+	want := Record{LAN: "192.168.1.10", Network: "192.168.1.0/24", Settings: &s}
+	if err := want.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	got := Load(path)
+	if got.LAN != want.LAN || got.Settings == nil || got.Settings.Port != 53 {
+		t.Fatalf("read back: %+v", got)
+	}
+	// A record from before a field existed still loads.
+	if err := os.WriteFile(path, []byte(`{"lan":"192.168.1.10"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := Load(path); r.LAN != "192.168.1.10" || r.Settings != nil {
+		t.Fatalf("old record: %+v", r)
+	}
+}
+
+func writeConf(t *testing.T, dir, content string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(ConfigFile(dir), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestKeepRotatesAndBeforeFindsTheOldSettings(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Keep(dir, time.Now()); err == nil {
+		t.Fatal("kept a copy of a file that isn't there")
+	}
+	writeConf(t, dir, yamlV107)
+	start := time.Date(2026, 11, 1, 3, 0, 0, 0, time.UTC)
+	first, err := Keep(dir, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := os.Stat(first); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Errorf("a copy holds the login hash, so 0600: %v", info.Mode().Perm())
+	}
+	if got := CopyTime(first); !got.Equal(start) {
+		t.Errorf("its time: %v", got)
+	}
+	// A second copy in the same second is kept beside it, not over it.
+	if again, err := Keep(dir, start); err != nil || again == first || len(Copies(dir)) != 2 {
+		t.Fatalf("the same second: %q %v %d", again, err, len(Copies(dir)))
+	}
+	_ = os.Remove(Copies(dir)[0])
+	// The settings change (an update, say), and the watchdog keeps more
+	// copies than are kept: the newest KeepCopies stay.
+	changed := strings.Replace(yamlV107, "https://dns10.quad9.net/dns-query", "127.0.0.1:5335", 1)
+	writeConf(t, dir, changed)
+	for i := 1; i <= KeepCopies+2; i++ {
+		if _, err := Keep(dir, start.Add(time.Duration(i)*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	copies := Copies(dir)
+	if len(copies) != KeepCopies || !CopyTime(copies[0]).Equal(start.Add(time.Duration(KeepCopies+2)*time.Hour)) {
+		t.Fatalf("%d copies, newest %v", len(copies), CopyTime(copies[0]))
+	}
+	now, _ := ReadSettings(ConfigFile(dir))
+	if from, _ := Before(dir, now); from != "" {
+		t.Fatalf("every kept copy has today's settings, yet %s", from)
+	}
+	// With the change inside the kept copies, Before finds the old ones.
+	writeConf(t, dir, yamlV107)
+	if _, err := Keep(dir, start.Add(100*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	writeConf(t, dir, changed)
+	now, _ = ReadSettings(ConfigFile(dir))
+	from, old := Before(dir, now)
+	if from == "" || old.Upstream[0] != "https://dns10.quad9.net/dns-query" {
+		t.Fatalf("before: %q %+v", from, old)
+	}
+}
+
+func TestKeepBeforeIsApartFromTheRotation(t *testing.T) {
+	dir := t.TempDir()
+	writeConf(t, dir, yamlV107)
+	if err := KeepBefore(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(BeforeHomelab(dir)); err != nil {
+		t.Fatal(err)
+	}
+	if len(Copies(dir)) != 0 {
+		t.Fatal("the homelab's own copy counts against the rotation")
+	}
+	if filepath.Dir(BeforeHomelab(dir)) != CopiesDir(dir) {
+		t.Fatal("kept elsewhere")
+	}
+}
+
+func TestSameNetwork(t *testing.T) {
+	if !SameNetwork("192.168.1.0/24", "192.168.1.200") || SameNetwork("192.168.1.0/24", "192.168.2.1") || SameNetwork("", "192.168.1.2") {
+		t.Fatal("SameNetwork")
+	}
+	if networkOf("fe80::1") != "" || networkOf("10.0.0.9") != "10.0.0.0/24" {
+		t.Fatal("networkOf")
+	}
+}

@@ -1,0 +1,371 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
+)
+
+// The household's devices ask one address for DNS: this machine's address
+// at home (or its Tailscale address). The watchdog's look at AdGuard Home
+// (dnscheck.go) asks 127.0.0.1 when it listens on every address, which
+// answers however the router renumbered this machine; so on the owner's
+// Mac every device lost DNS while every check passed (Nov 29, 2026). The
+// guard (internal/dnsguard) asks at the address the devices use, records
+// it, and says when this machine moved away from it.
+
+// homeDNSCheck is the watchdog's check of how the devices reach AdGuard
+// Home's DNS. Home shows its words across the top.
+const homeDNSCheck = "home dns"
+
+// tailnetSelfIP is this machine's Tailscale address, when Ad blocking on
+// the tailnet runs ("" otherwise); the tests answer for it.
+var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *detect.Report) string {
+	ts, ok := runningContainer(report, tailnet.App)
+	if _, dnsOK := runningContainer(report, tailnet.DNSApp); !ok || !dnsOK || client == nil {
+		return ""
+	}
+	out, err := client.Exec(ctx, ts.Name, "tailscale", "status", "--json")
+	if err != nil {
+		return ""
+	}
+	self, err := tailnet.ParseStatus(out)
+	if err != nil {
+		return ""
+	}
+	return self.IP
+}
+
+// adguardConfDir is AdGuard Home's conf folder (compose/network.yaml).
+func (h *homelab) adguardConfDir(env map[string]string) string {
+	return filepath.Join(appdata.Resolve(h.root, env[appdata.Key]), "adguard-home", "conf")
+}
+
+// dnsBound is the one address AdGuard Home's DNS is published on, "" when
+// it is every address (compose/network.yaml's port 53).
+func dnsBound(env map[string]string) string {
+	ip := env["ADGUARD_DNS_BIND_IP"]
+	if ip == "" {
+		ip = env["LAN_BIND_IP"]
+	}
+	if ip == "0.0.0.0" {
+		return ""
+	}
+	return ip
+}
+
+// lookNow is what the guard sees: this machine's addresses now, and
+// whether AdGuard Home answers at its home-network one.
+func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) dnsguard.Look {
+	look := dnsguard.Look{Bound: dnsBound(env)}
+	if ip, err := lanAddress(); err == nil {
+		look.LAN = ip
+		look.Answers = probeDNS(ctx, net.JoinHostPort(ip, "53"), dnsProbeTimeout) == nil
+	}
+	look.Tailnet = tailnetSelfIP(ctx, client, report)
+	return look
+}
+
+// dnsGuard is the watchdog's look at how the devices reach AdGuard Home's
+// DNS, run while it runs: its check (homeDNSCheck), and an alert when
+// AdGuard Home's DNS settings changed since the copy before.
+func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string, now time.Time) []health.Result {
+	if _, ok := runningContainer(report, adguardID); !ok {
+		return nil
+	}
+	path := dnsguard.Path(h.root)
+	rec := dnsguard.Load(path)
+	save := false
+	if lines, at, kept := h.watchAdguardSettings(&rec, env, now); kept {
+		save = true
+		if len(lines) > 0 {
+			h.alert(ctx, "tunnel-watchdog", notify.Message{
+				Title:    "Homelab: AdGuard Home's DNS settings changed",
+				Body:     settingsChangedWords(lines, at),
+				Priority: 4,
+				Tags:     []string{"globe_with_meridians"},
+			})
+		}
+	}
+	look := h.lookNow(ctx, client, report, env)
+	r := health.Result{Name: homeDNSCheck, Status: 200}
+	if problem := dnsguard.Problem(rec, look); problem != "" {
+		r.Err = fmt.Errorf("%s", problem)
+	} else if next, changed := rec.Remember(look, now); changed {
+		rec, save = next, true
+	}
+	if save {
+		if err := rec.Save(path); err != nil {
+			h.ui.Warn("could not keep where the devices find AdGuard Home: %v", err)
+		}
+	}
+	return []health.Result{r}
+}
+
+// watchAdguardSettings copies AdGuardHome.yaml when its DNS settings differ
+// from the record's (and the first time), and says how they changed since
+// the copy before (none the first time). kept is false when nothing was
+// copied: the file unchanged, or unreadable (AdGuard Home's first run).
+func (h *homelab) watchAdguardSettings(rec *dnsguard.Record, env map[string]string, now time.Time) (lines []string, before time.Time, kept bool) {
+	dir := h.adguardConfDir(env)
+	s, err := dnsguard.ReadSettings(dnsguard.ConfigFile(dir))
+	if err != nil {
+		return nil, time.Time{}, false
+	}
+	if rec.Settings != nil {
+		if lines = dnsguard.Changes(*rec.Settings, s); len(lines) == 0 {
+			return nil, time.Time{}, false
+		}
+	}
+	if _, err := dnsguard.Keep(dir, now); err != nil {
+		h.ui.Warn("could not keep a copy of AdGuard Home's settings: %v", err)
+		return nil, time.Time{}, false
+	}
+	before = rec.SettingsAt
+	rec.Settings, rec.SettingsAt = &s, now
+	return lines, before, true
+}
+
+// settingsChangedWords is the alert for a change to AdGuard Home's DNS
+// settings: what changed, and how to put the copy before back.
+func settingsChangedWords(lines []string, before time.Time) string {
+	body := "AdGuard Home's DNS settings are not what they were"
+	if !before.IsZero() {
+		body += " on " + before.Local().Format("Mon Jan 2, 3:04 PM")
+	}
+	body += ":\n" + strings.Join(lines, "\n")
+	return body + "\n\nIf you changed them on AdGuard Home's page, all is well. If not (an update, say), and the house can't look names up: homelab adguard restore shows the copy from before, and homelab adguard restore --apply puts it back."
+}
+
+// keepAdguardCopy keeps a copy of AdGuardHome.yaml before the homelab
+// changes AdGuard Home's settings itself (the *.domain rewrite). Unreadable
+// (AdGuard Home's first run) leaves nothing to keep.
+func (h *homelab) keepAdguardCopy(env map[string]string) {
+	_ = dnsguard.KeepBefore(h.adguardConfDir(env))
+}
+
+// adguardCheck prints, without changing anything, everything that decides
+// whether the devices can look names up through AdGuard Home: this
+// machine's addresses, the ones the devices were set up with, where the
+// container publishes DNS, AdGuard Home's own DNS settings, and a fresh
+// lookup at each address.
+func (h *homelab) adguardCheck(ctx context.Context) error {
+	u := h.ui
+	env := h.envMap()
+	rec := dnsguard.Load(dnsguard.Path(h.root))
+	u.Title("AdGuard Home's DNS on this machine")
+	var report *detect.Report
+	client, err := h.docker(ctx)
+	if err == nil {
+		if containers, cerr := client.Containers(ctx); cerr == nil {
+			report = detect.Analyze(h.catalog, containers)
+		}
+	}
+	look := dnsguard.Look{Bound: dnsBound(env)}
+	if ip, lerr := lanAddress(); lerr == nil {
+		look.LAN = ip
+	} else {
+		u.Warn("this machine's home-network address: %v", lerr)
+	}
+	if report != nil {
+		look.Tailnet = tailnetSelfIP(ctx, client, report)
+	}
+	u.Printf("  This machine's home-network address  %s\n", cmp0(look.LAN, "none found"))
+	u.Printf("  Its Tailscale address                %s\n", cmp0(look.Tailnet, "none (Ad blocking on the tailnet not running)"))
+	if rec.LAN != "" || rec.Tailnet != "" {
+		u.Printf("  The devices were set up to ask       %s\n", strings.Join(nonEmpty(rec.LAN, rec.Tailnet), " and "))
+	} else {
+		u.Printf("  The devices were set up to ask       not recorded yet (the watchdog records it once AdGuard Home answers)\n")
+	}
+	switch {
+	case err != nil:
+		u.Warn("the container engine: %v", err)
+	case report == nil:
+		u.Warn("could not list the containers")
+	default:
+		if c, ok := runningContainer(report, adguardID); ok {
+			var ports []string
+			for _, p := range c.Ports {
+				if p.Port == 53 {
+					ports = append(ports, fmt.Sprintf("%s:%d/%s", cmp0(p.HostIP, "0.0.0.0"), p.HostPort, p.Protocol))
+				}
+			}
+			u.OK("AdGuard Home runs (%s); its DNS is published on %s", c.Name, cmp0(strings.Join(ports, ", "), "no port 53"))
+		} else {
+			u.Warn("AdGuard Home is not running: homelab start adguard-home")
+		}
+	}
+	if look.Bound != "" {
+		u.Printf("  Published only on                    %s (ADGUARD_DNS_BIND_IP or LAN_BIND_IP)\n", look.Bound)
+	}
+	dir := h.adguardConfDir(env)
+	if s, serr := dnsguard.ReadSettings(dnsguard.ConfigFile(dir)); serr != nil {
+		u.Warn("AdGuard Home's settings: %v", serr)
+	} else {
+		u.Printf("  AdGuard Home listens on (bind_hosts)  %s, port %d\n", strings.Join(s.BindHosts, ", "), s.Port)
+		u.Printf("  Upstream DNS servers                 %s\n", cmp0(strings.Join(s.Upstream, ", "), "none"))
+		if len(s.Bootstrap) > 0 {
+			u.Printf("  Bootstrap DNS servers                %s\n", strings.Join(s.Bootstrap, ", "))
+		}
+		if rec.Settings != nil {
+			if lines := dnsguard.Changes(*rec.Settings, s); len(lines) > 0 {
+				u.Warn("changed since the watchdog's copy: %s", strings.Join(lines, "; "))
+			}
+		}
+	}
+	copies := dnsguard.Copies(dir)
+	if len(copies) > 0 {
+		u.Printf("  Copies of its settings kept          %d, the newest from %s (%s)\n", len(copies), dnsguard.CopyTime(copies[0]).Local().Format("Mon Jan 2, 3:04 PM"), dnsguard.CopiesDir(dir))
+	}
+	u.Title("A fresh lookup (a name no cache holds)")
+	asks := []string{adguardDNSAddr(env)}
+	if look.LAN != "" {
+		if a := net.JoinHostPort(look.LAN, "53"); a != asks[0] {
+			asks = append(asks, a)
+		}
+	}
+	for _, addr := range asks {
+		if perr := probeDNS(ctx, addr, dnsProbeTimeout); perr != nil {
+			u.Fail("%s doesn't answer: %v", addr, perr)
+		} else {
+			u.OK("%s answers", addr)
+			if look.LAN != "" && addr == net.JoinHostPort(look.LAN, "53") {
+				look.Answers = true
+			}
+		}
+	}
+	if look.Tailnet != "" {
+		u.Info("%s (Tailscale) is asked from a Tailscale device: nslookup example.com %s", look.Tailnet, look.Tailnet)
+	}
+	if perr := probeDNS(ctx, publicResolvers[0], dnsProbeTimeout); perr != nil {
+		u.Warn("public DNS (%s) doesn't answer either: this machine's internet looks down", publicResolvers[0])
+	}
+	if p := dnsguard.Problem(rec, look); p != "" {
+		u.Println()
+		u.Warn("%s", p)
+	} else if rec.LAN != "" {
+		u.Println()
+		u.OK("nothing moved: the devices' address is this machine's")
+	}
+	return nil
+}
+
+func cmp0(v, none string) string {
+	if v == "" {
+		return none
+	}
+	return v
+}
+
+func nonEmpty(vs ...string) []string {
+	var out []string
+	for _, v := range vs {
+		if v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// adguardAccept records this machine's addresses now as the ones the
+// devices ask: after they (or the router) were pointed at the new one.
+func (h *homelab) adguardAccept(ctx context.Context) error {
+	look := dnsguard.Look{}
+	ip, err := lanAddress()
+	if err != nil {
+		return err
+	}
+	look.LAN = ip
+	if client, cerr := h.docker(ctx); cerr == nil {
+		if containers, lerr := client.Containers(ctx); lerr == nil {
+			look.Tailnet = tailnetSelfIP(ctx, client, detect.Analyze(h.catalog, containers))
+		}
+	}
+	path := dnsguard.Path(h.root)
+	rec := dnsguard.Load(path).Accept(look, time.Now())
+	if err := rec.Save(path); err != nil {
+		return err
+	}
+	h.ui.OK("the devices ask %s for DNS now; the watchdog says so if this machine moves from it", strings.Join(nonEmpty(rec.LAN, rec.Tailnet), " and "))
+	return nil
+}
+
+// adguardRestore shows the newest copy of AdGuardHome.yaml whose DNS
+// settings differ from now's, and with apply puts it back: AdGuard Home
+// stopped, today's file kept as a copy first, the copy in its place, and
+// AdGuard Home started again.
+func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
+	u := h.ui
+	env := h.envMap()
+	dir := h.adguardConfDir(env)
+	now, err := dnsguard.ReadSettings(dnsguard.ConfigFile(dir))
+	if err != nil {
+		return err
+	}
+	from, before := dnsguard.Before(dir, now)
+	if from == "" {
+		u.OK("every copy kept has the DNS settings AdGuard Home has now: nothing to put back")
+		return nil
+	}
+	u.Title("Putting back AdGuard Home's settings from " + dnsguard.CopyTime(from).Local().Format("Mon Jan 2, 3:04 PM"))
+	for _, l := range dnsguard.Changes(now, before) {
+		u.Printf("  %s\n", l)
+	}
+	u.Printf("  %s\n", u.Dim("The whole file goes back, so anything else changed on AdGuard Home's page since then goes back too."))
+	if !apply {
+		u.Info("nothing changed yet: homelab adguard restore --apply puts it back")
+		return nil
+	}
+	if _, err := dnsguard.Keep(dir, time.Now()); err != nil {
+		return fmt.Errorf("keeping today's settings first: %w", err)
+	}
+	client, err := h.docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	c, running := runningContainer(detect.Analyze(h.catalog, containers), adguardID)
+	if running {
+		// AdGuard Home writes its file as it stops: stopped first, the
+		// copy goes in after.
+		if err := client.RunTo(ctx, io.Discard, "stop", c.Name); err != nil {
+			return fmt.Errorf("stopping AdGuard Home: %w", err)
+		}
+	}
+	data, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	if err := lockedfile.Write(dnsguard.ConfigFile(dir), data, 0o600); err != nil {
+		return err
+	}
+	if running {
+		if err := client.RunTo(ctx, io.Discard, "start", c.Name); err != nil {
+			return fmt.Errorf("starting AdGuard Home again: %w", err)
+		}
+	}
+	rec := dnsguard.Load(dnsguard.Path(h.root))
+	rec.Settings, rec.SettingsAt = &before, time.Now()
+	if err := rec.Save(dnsguard.Path(h.root)); err != nil {
+		return err
+	}
+	u.OK("AdGuard Home has its settings from %s again; today's are kept in %s", dnsguard.CopyTime(from).Local().Format("Mon Jan 2, 3:04 PM"), dnsguard.CopiesDir(dir))
+	return nil
+}

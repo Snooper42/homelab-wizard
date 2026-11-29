@@ -29,6 +29,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 	done := true
 	if home.AdGuard && env["ADGUARD_PASSWORD"] != "" {
 		ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
+		h.keepAdguardCopy(env)
 		if _, err := ag.UpsertRewrite(ctx, "*."+dom, ip); err != nil {
 			h.ui.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Address, err)
 			done = false

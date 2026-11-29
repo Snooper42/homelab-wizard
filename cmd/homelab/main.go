@@ -86,6 +86,10 @@ Domain:
                                        https://homelab.<tailnet>.ts.net:<port> through Tailscale
   homelab adguard setup                AdGuard Home's first run with a generated login, and the
                                        tailnet DNS setting for ad blocking on every device
+  homelab adguard check                where the devices find AdGuard Home's DNS: this machine's
+                                       addresses, AdGuard's settings, a fresh lookup (changes nothing)
+  homelab adguard accept               the devices ask this machine's address now (after a move)
+  homelab adguard restore [--apply]    put back AdGuard Home's DNS settings from the copy before
 
 Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab backup                       dump databases, archive volumes, copy .env
