@@ -6397,6 +6397,15 @@ const smokes = [
     });
     if (out.length) throw new Error(out.slice(0, 4).join('; '));
   } })),
+  // Library audit L10: with the review open on Books, its Apply is the one main button; Look…, which opens that review, is
+  // quiet there. On Overview, where no review shows, Look… stays the main button of its row.
+  { name: 'Library: Books has one main button, Apply, with the review open', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidyReview button.primary:has-text("Apply to")', { timeout: 5000 });
+    const mains = await page.$$eval('#tidy .tidybody button.primary, #tidy .tidybody .btn.primary', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+    if (mains.length !== 1 || !/^Apply to/.test(mains[0])) throw new Error('main buttons: ' + mains.join(' | '));
+    if (!(await page.isVisible('#tidy .tidyneeds button:has-text("Look…")'))) throw new Error('Look… is gone, not quiet');
+  } },
   // Library audit L3: a library whose folder is gone from a drive that's plugged in says so, with Choose another (where the
   // libraries live); one whose
   // drive is unplugged says that. It said "its drive isn't plugged in" of both, beside the drive's card saying it was.
