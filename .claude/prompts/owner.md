@@ -20,6 +20,16 @@ The Home section is done (`.claude/prompts/sections/home.md`): #990, #991 and #9
 
 Anything that looks off: write it under **Doesn't work or bugs me** below, with a screenshot.
 
+## Check Library On Your Mac (5 Minutes, Nov 29)
+
+*Owed, not blocking, as Home's above.* After #995, #996 and the Library PR after them:
+
+1. **No red line across Library** for a stopped app (Home still has it, amber when the trouble is only stopped apps).
+2. **A library that's away** says whether its drive is unplugged or its folder is gone from a drive that's there, with **Choose another…** for the folder; its tab is just that notice.
+3. **Overview on a quiet day:** *Needs your OK* first; *What I did today* below it when nothing was filed; *Needs a look* across the top when something waits there.
+4. **No *Tidy Up*** in Library's screens, in *Settings › Library*'s hints, or in `./homelab media`'s output.
+5. **Books with the review open:** one purple button, *Apply to N books…*.
+
 ## Run This On Your Mac Tonight (10 Minutes)
 
 The reliability reset (Nov 27, 2026) fixed what's below against fakes. Nothing is `VERIFIED` until you run this on the real Mac and paste the output back. **It changes nothing of the household's:** the live check makes its own throwaway containers, volumes and folder (`homelab-verify-…`, `recovery-staging/verify-live-…`), removes them, and only reads your apps.

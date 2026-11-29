@@ -22456,7 +22456,8 @@ ${pays}
       extra.push({ kind: "inbox", title: kind === "tv" ? "File what Sonarr downloads in Library" : "File what Radarr downloads in Library", sub: "They find and download; it's renamed and filed here", go: { label: "Hand over…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Hand over", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
-    const rows = [...tools, ...todos, ...extra];
+    const reviewOpen = kind === "books" && !l3.noCalibre && !!review2;
+    const rows = [...tools, ...todos.map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
     const changing = (review2 || []).filter((b) => !b.held && !skip2.has(b.id));
     const apply = () => act.ask({
       title: `Apply the changes to ${count(changing.length, "book")}?`,
