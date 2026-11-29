@@ -1195,6 +1195,7 @@ declare namespace media {
     kind: string;
     why: string;
     since?: string;
+    waiting?: boolean;
   }
   interface Run {
     action: string;

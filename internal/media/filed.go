@@ -82,6 +82,9 @@ type Need struct {
 	Kind  string `json:"kind"`
 	Why   string `json:"why"`
 	Since string `json:"since,omitempty"`
+	// Waiting is a download the sweep is waiting on, not one it couldn't
+	// place: an unfinished download, a torrent still shared (Why says which).
+	Waiting bool `json:"waiting,omitempty"`
 }
 
 // NeedsPath is Needs a look's list, passed to every job as

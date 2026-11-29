@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -300,6 +301,14 @@ func offSetting(v string) bool {
 
 // stage is where a library's cleanup stands, from its last runs.
 func stage(kind string, last map[string]media.Run) string {
+	// A finalize that stopped because the library was swapped in already (by an earlier run whose end the
+	// app didn't see) is where finalize leads: counted as done, so the screen moves on to Check instead of
+	// asking to swap in again. The engine is vendored; its words are matched here.
+	if f, ok := last["finalize"]; ok && !f.OK && strings.Contains(strings.ToLower(f.Why), "already swapped in") {
+		last = maps.Clone(last)
+		f.OK = true
+		last["finalize"] = f
+	}
 	after := func(a, b string) bool {
 		ra, ok := last[a]
 		return ok && ra.OK && (last[b].At.IsZero() || ra.At.After(last[b].At))

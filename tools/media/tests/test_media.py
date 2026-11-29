@@ -281,6 +281,49 @@ class MoveFile(Base):
             mc.move_file(a, b)
         self.assertTrue(a.exists())
 
+    @unittest.skipUnless(hasattr(os, "link"), "hard links")
+    def test_a_hard_link_into_the_library_leaves_no_tidy_rename(self):
+        # The usual Sonarr/Radarr set-up: the download and its library copy are one file under two names.
+        a = self.touch(self.tmp / "Downloads" / "Heat.mkv")
+        b = self.tmp / "Hobbies" / "movies" / "Heat (1995)" / "Heat.mkv"
+        b.parent.mkdir(parents=True)
+        os.link(str(a), str(b))
+        self.assertEqual(mc.move_file(a, b), b)
+        self.assertFalse(a.exists())
+        self.assertEqual([p.name for p in b.parent.iterdir()], ["Heat.mkv"])
+        self.assertEqual(b.read_bytes(), b"x" * 10)
+
+    def test_a_copy_to_another_drive_that_fails_leaves_nothing_half_written(self):
+        import errno
+        a = self.touch(self.tmp / "Downloads" / "Heat.mkv", size=100)
+        b = self.tmp / "Media" / "Heat.mkv"
+
+        def full(src, dst, **kw):
+            Path(dst).write_bytes(b"x" * 10)  # part of it, then the drive is full
+            raise OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(os, "rename", side_effect=OSError(errno.EXDEV, "Cross-device link")), \
+                mock.patch.object(shutil, "copy2", side_effect=full):
+            with self.assertRaises(OSError):
+                mc.move_file(a, b)
+        self.assertEqual(a.read_bytes(), b"x" * 100, "the download is untouched")
+        self.assertEqual(list(b.parent.iterdir()), [], "no .tidy-copy left on the media drive")
+
+    def test_a_copy_to_another_drive_is_checked_then_put_in_place(self):
+        import errno
+        a = self.touch(self.tmp / "Downloads" / "Amélie (2001).mkv", size=100)
+        b = self.tmp / "Media" / "Amélie (2001)" / "Amélie (2001).mkv"
+        real = os.rename
+
+        def rename(src, dst):
+            if Path(src).parent.name == "Downloads":
+                raise OSError(errno.EXDEV, "Cross-device link")
+            return real(src, dst)
+        with mock.patch.object(os, "rename", side_effect=rename):
+            self.assertEqual(mc.move_file(a, b), b)
+        self.assertFalse(a.exists())
+        self.assertEqual(b.read_bytes(), b"x" * 100)
+        self.assertEqual([p.name for p in b.parent.iterdir()], [b.name])
+
 
 class Bloat(unittest.TestCase):
     def facts(self, **kw):
@@ -1013,6 +1056,24 @@ class Movies(Base):
         movies_organizer.Movies().file([dl])
         self.assertEqual(self.trashed, [str(have)])
         self.assertTrue((self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv").exists())
+        result = self.results()[-1]
+        self.assertEqual([a["from"] for a in result["put_aside"]], [str(have)], "Undo knows what it took the place of")
+        self.assertEqual([p.name for p in have.parent.iterdir()], ["Heat (1995).mkv"], "no .tidy-new left")
+
+    def test_a_replacement_that_cannot_be_moved_in_leaves_the_library_copy(self):
+        # The owner's audit, Nov 29: the library's copy went to the Trash first, so a move that failed (the media
+        # drive full, or unplugged) left the library with neither copy.
+        import errno
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
+        self.probe.table = {"Heat (1995).mkv": facts_info(codec="h264", size=9_000_000_000),
+                            "Heat.1995": facts_info(codec="av1", size=3_000_000_000)}
+        dl = self.touch(self.tmp / "Downloads" / "Heat.1995.1080p.AV1.mkv")
+        with mock.patch.object(mc, "move_file", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            with self.assertRaises(OSError):
+                movies_organizer.Movies().file([dl])
+        self.assertTrue(have.exists(), "the library's copy stays")
+        self.assertEqual(self.trashed, [])
+        self.assertTrue(dl.exists())
 
     def test_a_bloated_download_goes_through_tdarr_first(self):
         self.probe.table["Heat"] = facts_info(codec="h264", audio=("truehd",), size=30_000_000_000)
@@ -2901,3 +2962,72 @@ class InboxArchives(Base):
         inbox.sweep(apply=False)
         self.assertIn("packed (.rar)", self.out.getvalue())
         self.assertFalse(self.needs.exists())
+
+
+class InboxUndoOfAReplacement(Base):
+    """Owner's audit, Nov 29: Undo of a download that took the place of the library's copy put the download
+    back and left the old copy in the Trash, so the library had neither."""
+
+    def setUp(self):
+        super().setUp()
+        self.trash.stop()  # the real Trash (in this test's home): Undo reads where things went
+
+    def test_the_earlier_copy_comes_back(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
+        at = mc.trash(have)
+        self.assertFalse(have.exists())
+        back = inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)}]})
+        self.assertEqual(back, [str(have)])
+        self.assertEqual(have.read_bytes(), b"x" * 30)
+        self.assertFalse(at.exists())
+
+    def test_nothing_is_put_over_what_is_there_now_or_outside_a_library(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
+        at = mc.trash(have)
+        self.touch(have, size=5)  # something new in its place
+        outside = self.touch(self.tmp / "elsewhere" / "x.mkv")
+        at2 = mc.trash(outside)
+        self.assertEqual(inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)},
+                                                             {"from": str(outside), "to": str(at2)}]}), [])
+        self.assertEqual(have.read_bytes(), b"x" * 5)
+        self.assertTrue(at.exists() and at2.exists())
+
+
+class InboxWaitingIsShown(Base):
+    """Owner, Nov 29: "Filed 0 from the inbox; 2 waiting", and neither was in Needs your OK."""
+
+    def setUp(self):
+        super().setUp()
+        self.needs = self.tmp / "media-needs.json"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
+        self.d = self.tmp / "Downloads"
+        mock.patch.object(inbox, "engine", return_value=(True, {"filed": []})).start()
+
+    def got(self):
+        return {Path(n["path"]).name: n for n in json.loads(self.needs.read_text())}
+
+    def test_a_download_stuck_unfinished_is_in_needs_a_look_saying_why(self):
+        self.touch(self.d / "Song.mp3", age=7200)
+        self.touch(self.d / "Song.mp3.crdownload", age=7200)  # the browser's, left when it stopped
+        self.touch(self.d / "Empty Film (2020).mkv", size=0, age=7200)
+        inbox.sweep(apply=True)
+        got = self.got()
+        self.assertEqual(sorted(got), ["Empty Film (2020).mkv", "Song.mp3"])
+        self.assertTrue(all(n["waiting"] for n in got.values()))
+        self.assertIn("unfinished", got["Song.mp3"]["why"])
+        self.assertEqual(got["Song.mp3"]["kind"], "music")
+
+    def test_one_that_changed_in_the_last_minutes_is_not(self):
+        self.touch(self.d / "Song.mp3", age=60)
+        inbox.sweep(apply=True)
+        self.assertEqual(self.got(), {})
+
+    def test_a_torrent_still_shared_says_so_and_leave_it_clears_it(self):
+        item = self.touch(self.d / "Heat.1995.mkv", age=7200)
+        held = self.tmp / "torrents.json"
+        held.write_text(json.dumps({"held": [{"path": str(item), "why": "qBittorrent is still sharing it"}]}))
+        with mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(held)}):
+            inbox.sweep(apply=True)
+            self.assertEqual(self.got()["Heat.1995.mkv"]["why"], "qBittorrent is still sharing it")
+            inbox.leave(str(item))
+            self.assertEqual(self.got(), {})

@@ -96,6 +96,9 @@ func TestTidyStage(t *testing.T) {
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4)}, "verified"},
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4), "free-space": ok(5)}, "freed"},
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": {OK: false, At: at(4)}}, "swapped"},
+		// Owner, Nov 29: "finalize stopped: It's already swapped in" kept Swap in on screen.
+		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "It's already swapped in."}}, "swapped"},
+		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "The cleaned library isn't built yet."}}, "built"},
 	} {
 		if got := stage("music", c.last); got != c.want {
 			t.Errorf("%v: %s, want %s", c.last, got, c.want)
