@@ -187,6 +187,8 @@ The loops add questions here: the question, the options, the one they recommend,
 
 - **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
 - **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
+- **Two old branches to delete by hand (Nov 29):** `claude/master-handoff-hygiene-7on3sb-home-strip` (closed #989) and `claude/master-handoff-hygiene-7on3sb-home-words` (no pull request). Main has newer versions of all their changes (folded into #990 and later). A session can push only to its own branch, so delete them on GitHub › Branches. Keep `gh-pages` (the docs site), `iphone-screenshots` (CI writes it) and any branch with an open pull request.
+- **The repository's GitHub description says 50+ apps (Nov 29):** the catalog has 73 (`./homelab apps`) and the README says 70+. Edit it on the repository's main page, the gear beside *About*.
 
 - **Why you see nothing change (account C, Nov 23):** what I found, and two questions only you can answer.
   - **The computer's app:** every change to main that touches it is published as a numbered release, with the Mac, Windows and Linux files: the newest is **0.40.3, Sat Nov 21, 1:52 PM ET**. The two changes merged after it were the iPhone app's only, so the computer's app hasn't changed since Saturday afternoon. Your Mac looks for a new build every 15 minutes and downloads it, but puts it in place only when you click **Update** or quit the app (with *install when the app quits* on): an app left open all the time keeps the old one. Its update tests pass, and each build's Mac download count suggests your Mac fetches them.
@@ -199,6 +201,7 @@ The loops add questions here: the question, the options, the one they recommend,
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
 
+- **The docs' pictures and the old screen names wait for the beautify handoff (Nov 29):** the README's tour and `docs/` still show and say *Status* and *Tidy Up* in places, where the app now says Home and Library. The handoff's PR 3 (Subscriptions and Home) and PR 5 (the look pass across every screen) change those screens, so pictures taken now would be stale within days. After PR 5 merges, one pull request retakes the desktop pictures (`make screenshots`) and brings the words in line. The iPhone pictures stay as they are while that app is on hold.
 - **The notification button says *Open Home*, its link stays `homelab://status` (Nov 28):** the link is what the app and phones already open; only its words follow the rename.
 - **TypeScript stays at 5.9.3 (Nov 28):** Dependabot's #981 also asked for TypeScript 7, the native compiler, which has no JavaScript API yet; the words check (`app/preview/words.mjs`) needs it. Preact 11 came in; TypeScript 7 waits.
 - **A native app's uptime comes from the program on its port (Nov 28):** `lsof` finds it and `ps` says when it started. Where either can't say (Windows), the tile still says *Running*.
