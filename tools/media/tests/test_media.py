@@ -2756,6 +2756,47 @@ class NameTheseSongs(Base):
             self.assertEqual([t for t in c if t.startswith(("albumartist:", "album:"))],
                              ["albumartist:=~:.", "album:=~:."], c)
 
+    def library_has(self, songs, calls):
+        """The library's copy of this album, as beets lists it: songs of its own."""
+        have = [self.touch(self.lib["music"] / "Mustard" / "Perfect Ten (2019)" / ("%02d.mp3" % i)) for i in range(1, songs + 1)]
+
+        class FakeBeet:
+            def __init__(self, d):
+                pass
+
+            def __call__(self, *a):
+                calls.append(a)
+                return ["Mustard\tPerfect Ten\t%s" % h for h in have] if a[0] == "ls" and "-a" not in a and "added:" not in " ".join(a) else []
+        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Perfect Ten")).start()
+        mock.patch.object(mc, "media_facts", return_value={"codec": "mp3"}).start()
+        mock.patch.object(mc, "audio_more_efficient", return_value=False).start()
+        mock.patch.object(music_tidy, "lyrics").start()
+        return have
+
+    def test_a_whole_album_is_not_thrown_away_for_one_song_of_it_in_the_library(self):
+        # The owner, Nov 29: Intro.mp3 was filed, then the album's zip (every song) went to the Trash as "the
+        # library's copy is leaner or as good", judged by its first song alone.
+        calls = self.beets()
+        have = self.library_has(1, calls)
+        res = self.file()
+        self.assertNotIn(str(self.album), self.trashed, "the album is not thrown away")
+        self.assertEqual(self.trashed, [str(have[0])], "the one song it had makes way for the whole album")
+        self.assertIn("import", [c[0] for c in calls])
+        self.assertEqual((res["replaced"], res["discarded"]), (1, 0))
+
+    def test_one_song_of_an_album_the_library_has_more_of_is_left_and_said(self):
+        calls = self.beets()
+        have = self.library_has(5, calls)
+        res = self.file()
+        self.assertEqual(self.trashed, [], "neither the library's songs nor the download go anywhere")
+        self.assertTrue(all(h.exists() for h in have))
+        self.assertNotIn("rm", [c[0] for c in calls])
+        self.assertNotIn("import", [c[0] for c in calls])
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["partial"], [str(self.album)])
+        self.assertIn("The library has 5 songs of this album", res["why"])
+
     def test_songs_with_no_names_are_not_filed_as_they_are(self):
         calls = self.beets()
         mock.patch.object(music_tidy, "can_fingerprint", return_value=False).start()

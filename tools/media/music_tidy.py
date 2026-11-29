@@ -715,6 +715,9 @@ def album_key(files):
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 MBID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 UNNAMED = "These songs don't say which artist or album they are."
+# The owner, Nov 29: one song of an album was filed, then the album's zip was compared with that one song alone and
+# went to the Trash as "the library's copy is as good". Songs are counted first now.
+PARTIAL = "The library has %d songs of this album and this download only %d, so it's left where it is: file it by hand, or Leave it."
 # A song's place on the album from its file's name: "01 Song", "1-03 Song", "Track 7", "07. Song".
 TRACK_NO_RE = re.compile(r"(?i)^\s*(?:track\s*)?(?:(\d{1,2})\s*-\s*)?(\d{1,3})(?!\d)")
 DISC_DIR_RE = re.compile(r"(?i)^\s*(?:cd|dis[ck])\s*(\d{1,2})\b")
@@ -871,7 +874,7 @@ def file_music(args):
     apply = args.apply or args.yes
     ui.title("New music", "filing into %s" % mc.pretty_path(lib))
     beet = Beet(write_inbox_beets_config(lib))
-    filed, replaced, discarded, unnamed = [], 0, 0, []
+    filed, replaced, discarded, unnamed, partial, partial_why = [], 0, 0, [], [], ""
     started = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 2))
     shrink = mc.cfg("music", "shrink_lossless", True) is not False
     album_id = getattr(args, "album", None)
@@ -903,7 +906,15 @@ def file_music(args):
                 aa, al, path = (line.split("\t") + ["", "", ""])[:3]
                 if aa.casefold() == artist.casefold() and al.casefold() == album.casefold() and Path(path).exists():
                     existing.append(Path(path))
-        if existing:
+        if existing and len(files) < len(existing):
+            # A part of an album the library has more of (one song of it, say): neither the library's copy nor
+            # the download is a better copy of the other, so neither goes anywhere. Needs a look says so.
+            partial_why = PARTIAL % (len(existing), len(files))
+            ui.warn(partial_why)
+            partial.append(str(item))
+            continue
+        fuller = bool(existing) and len(files) > len(existing)
+        if existing and not fuller:
             try:
                 new = mc.media_facts(mc.ffprobe(files[0]))
                 old = mc.media_facts(mc.ffprobe(existing[0]))
@@ -937,7 +948,7 @@ def file_music(args):
         if item.is_dir():
             mc.remove_empty_dirs(item, keep_root=False)
     if not apply:
-        ui.result(action="file", ok=not unnamed, media="music", preview=True, unnamed=unnamed)
+        ui.result(action="file", ok=not (unnamed or partial), media="music", preview=True, unnamed=unnamed, partial=partial)
         return
     new_paths = [Path(l.split("\t", 1)[1]) for l in beet("ls", "-f", "$id\t$path", "added:%s.." % started)
                  if "\t" in l]
@@ -963,9 +974,10 @@ def file_music(args):
     # The songs themselves too: Undo (What I did today) moves exactly those back, never an album folder that
     # holds songs that were there before.
     # Songs with no names, and nothing else filed: not done, and Needs a look says why.
-    ui.result(action="file", ok=not (unnamed and not filed), media="music", filed=folders, songs=len(filed),
+    stuck = unnamed or partial
+    ui.result(action="file", ok=not (stuck and not filed), media="music", filed=folders, songs=len(filed),
               songs_filed=filed, replaced=replaced, discarded=discarded, genres_fixed=regenred, told=servers.sent,
-              unnamed=unnamed, why=UNNAMED if unnamed else "")
+              unnamed=unnamed, partial=partial, why=UNNAMED if unnamed else partial_why)
 
 
 def write_genre_fields(p, target):
