@@ -380,7 +380,7 @@ func TestTidyArgsTakeEveryJobTheScreenSends(t *testing.T) {
 				args = append(args, "0123456789ab")
 			}
 			// Needs a look's: the download, then what the sheet asked.
-			if m[1] == "inbox" && m[2] == "leave" {
+			if m[1] == "inbox" && (m[2] == "leave" || m[2] == "keep" || m[2] == "discard") {
 				args = []string{vid}
 			}
 			if m[1] == "inbox" && m[2] == "name" {

@@ -3651,6 +3651,19 @@ const smokes = [
     await page.waitForSelector('#settings.active', { timeout: 5000 });
     await page.waitForSelector('#oneLine:has-text("Mealie: Stopped")', { timeout: 5000 });
   } },
+  // The owner, Nov 29: "Fix 3 apps" up top, over an Apps card of 36 running and category rows all green ticks. Every
+  // app running, two with changed settings: the button, the Apps card and each row's amber pill count them alike.
+  { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#fixIt:not([hidden])', { timeout: 5000 });
+    if ((await page.textContent('#fixIt')).trim() !== 'Fix 2 apps') throw new Error('the button says ' + (await page.textContent('#fixIt')));
+    await page.waitForSelector('#statusApps .antfix:has-text("2 need attention")', { timeout: 3000 });
+    await page.waitForSelector('#statusPanelCard .ovrow .ovfix', { timeout: 5000 });
+    const pills = await page.$$eval('#statusPanelCard .ovfix', (ps) => ps.map((p) => p.textContent.replace(/\D+/g, ' ').trim()));
+    const sum = pills.reduce((n, t) => n + Number(t.split(' ')[0]), 0);
+    if (sum !== 2) throw new Error('the rows\' amber pills count ' + JSON.stringify(pills));
+    await page.click('#statusPanelCard .ovrow:has(.ovfix)');
+    await page.waitForSelector('#statusPart :text("Its settings changed: Fix applies them"), #statusRows :text("Its settings changed: Fix applies them")', { timeout: 5000 });
+  } },
   { name: 'Health in one line: All well, and several apps in one line', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
     await page.waitForSelector('#oneLine:not(.trouble):has-text("All well")', { timeout: 5000 });
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));

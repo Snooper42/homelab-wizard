@@ -86,6 +86,10 @@ export function troubleLine(apps: api.AppStatus[]): string {
   for (const a of apps) by.set(kind(a), [...(by.get(kind(a)) || []), a.name]);
   return [...by].map(([k, names]) => `${names.length > 3 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')} ${k}`).join(' · ');
 }
+/** What Fix repairs: a homelab app missing, an app unwell or not answering, or one whose settings changed (it's
+ * recreated with them). The Fix button, the Apps card, each category's amber pill and the app's own row all count
+ * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
+export const needsFix = (a: api.AppStatus) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || !!a.settingsChanged;
 export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || keptRestarting(held[a.id])));
 
 export interface TilesProps {
@@ -139,6 +143,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   const running = st.apps.filter((a) => a.state === 'running');
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
+  const fixing = st.apps.filter(needsFix).length;
   const u = st.updates;
   const lower = (w: string) => w.charAt(0).toLowerCase() + w.slice(1);
   const one = trouble.length === 1 ? trouble[0] : null;
@@ -160,7 +165,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
       )}
       <Card kind="tile ovcard" id="statusApps">
         <div class="anthead"><h2>Apps</h2></div>
-        <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
+        <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span>{fixing > 0 && <span class="warn antfix"> · {fixing} need{fixing === 1 ? 's' : ''} attention</span>}</>}</div>
         <div class="antline muted">
           {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
             : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname">{one.name} {lower(words ? words(one) : one.state)}</span></span>

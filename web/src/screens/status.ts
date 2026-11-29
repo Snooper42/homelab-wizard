@@ -1,7 +1,7 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
 import { drawFoot, hostData } from './setup';
-import { mountTiles, troubled, type MachineFacts } from '../status/Tiles';
+import { mountTiles, needsFix, troubled, type MachineFacts } from '../status/Tiles';
 import { machineNow, onMachine } from '../status/machine';
 import { mountUndoNote } from '../status/UndoNote';
 import { stoppedWords } from '../status/stopFor';
@@ -131,7 +131,7 @@ function renderTiles(st: api.Status) {
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
   // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).
-  const fixable = st.apps.filter((a) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || a.notAnswering || a.settingsChanged);
+  const fixable = st.apps.filter(needsFix);
   const fixN = Math.max(fixable.length, st.missing || 0);
   $('fixIt').hidden = !fixN;
   $('fixIt').textContent = fixN === 1 ? 'Fix 1 app' : `Fix ${fixN} apps`;

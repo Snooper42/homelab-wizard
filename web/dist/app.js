@@ -1927,6 +1927,7 @@
     for (const a4 of apps2) by.set(kind(a4), [...by.get(kind(a4)) || [], a4.name]);
     return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
   }
+  var needsFix = (a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || !!a4.settingsChanged;
   var troubled = (a4, held3 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held3[a4.id] || keptRestarting(held3[a4.id]));
   function gb(n3) {
     const g3 = n3 / 2 ** 30;
@@ -1942,6 +1943,7 @@
     const running5 = st.apps.filter((a4) => a4.state === "running");
     const counted2 = st.apps.filter((a4) => !awaitingJobs(a4)).length;
     const trouble2 = st.apps.filter((a4) => troubled(a4, st.stopped));
+    const fixing = st.apps.filter(needsFix).length;
     const u3 = st.updates;
     const lower = (w3) => w3.charAt(0).toLowerCase() + w3.slice(1);
     const one = trouble2.length === 1 ? trouble2[0] : null;
@@ -1972,7 +1974,14 @@
           ] })
         ] }) : /* @__PURE__ */ a3($2, { children: [
           running5.length,
-          /* @__PURE__ */ a3("span", { class: "muted", children: " running" })
+          /* @__PURE__ */ a3("span", { class: "muted", children: " running" }),
+          fixing > 0 && /* @__PURE__ */ a3("span", { class: "warn antfix", children: [
+            " · ",
+            fixing,
+            " need",
+            fixing === 1 ? "s" : "",
+            " attention"
+          ] })
         ] }) }),
         /* @__PURE__ */ a3("div", { class: "antline muted", children: st.missing ? /* @__PURE__ */ a3("span", { class: "bad", children: st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down` }) : one ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
           /* @__PURE__ */ a3(AppMark, { id: one.id, name: one.name, icon: "", small: true }),
@@ -7414,6 +7423,7 @@
       if (a4.health === "restarting") return ["bad", "Restarting"];
       if (a4.health === "starting") return ["warn", "Starting"];
       if (a4.notAnswering) return ["bad", `Not answering: ${a4.notAnswering}`];
+      if (a4.settingsChanged) return ["warn", "Its settings changed: Fix applies them"];
       return ["ok", a4.health === "native" ? "Running (native app)" : "Running"];
     }
     if (a4.state === "not running" && a4.id === "homelab-companion") return ["", "Starts with the scheduled jobs (Setup)"];
@@ -8165,6 +8175,7 @@
       const shown9 = lead2.length > 1 && lead2[0].length + lead2[1].length <= lineFits ? 2 : 1;
       const line = !r3.stopped.length && r3.summary ? r3.summary : lead2.slice(0, shown9).join(r3.stopped.length ? " · " : ", ") + (lead2.length > shown9 ? ` +${lead2.length - shown9}` : "");
       const warn = r3.stopped.length > 0;
+      const fix = r3.apps.filter(needsFix);
       return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: [
         /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
         /* @__PURE__ */ a3("span", { class: "ovname", children: [
@@ -8178,6 +8189,15 @@
             /* @__PURE__ */ a3("span", { class: "pillword", children: " running" })
           ] })
         ] }),
+        fix.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: fix.map((a4) => a4.name).join(", "), children: /* @__PURE__ */ a3("span", { children: [
+          "⚠ ",
+          fix.length,
+          /* @__PURE__ */ a3("span", { class: "pillword", children: [
+            " need",
+            fix.length === 1 ? "s" : "",
+            " attention"
+          ] })
+        ] }) }),
         /* @__PURE__ */ a3(Icon, { name: "chevron" })
       ] }) }, r3.id);
     }) }) });
@@ -9182,7 +9202,7 @@
       Promise.resolve(go().SetAttention(n3)).catch(() => {
       });
     }
-    const fixable = st.apps.filter((a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || a4.notAnswering || a4.settingsChanged);
+    const fixable = st.apps.filter(needsFix);
     const fixN = Math.max(fixable.length, st.missing || 0);
     $("fixIt").hidden = !fixN;
     $("fixIt").textContent = fixN === 1 ? "Fix 1 app" : `Fix ${fixN} apps`;
