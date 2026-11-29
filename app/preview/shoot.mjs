@@ -11179,6 +11179,54 @@ const smokes = [
       if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('Keep saved the plan');
     }
   } })),
+  // The owner, Nov 29: the sidebar cut names to "Chase …" and "Credit ca…". Each name is whole now, on two lines at most,
+  // its balance beside it, and the accounts sit half as far in under their group (11px).
+  { name: 'Finances: the sidebar shows long account and group names whole, on two lines', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('.fx-balances .fx-balacct:has-text("Chase Checking")', { timeout: 5000 });
+    const names = await page.$$eval('.fx-balances :is(.fx-balrow .fx-legendlabel, .fx-balacct .fx-balname > span:last-child)', (els) => els.map((e) => {
+      const lh = parseFloat(getComputedStyle(e).lineHeight);
+      return { text: e.textContent, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, lines: Math.round(e.getBoundingClientRect().height / lh), ellipsis: getComputedStyle(e).textOverflow === 'ellipsis' };
+    }));
+    for (const want of ['Chase Checking', 'BofA Savings', 'Chase Freedom', 'Credit cards', 'Investments']) {
+      const n = names.find((x) => x.text === want);
+      if (!n) throw new Error(`no ${want} in the sidebar: ${names.map((x) => x.text).join(', ')}`);
+      if (n.cut || n.ellipsis) throw new Error(`${want} is cut off`);
+      if (n.lines > 2) throw new Error(`${want} takes ${n.lines} lines`);
+    }
+    if (!names.some((x) => x.lines === 2)) throw new Error('no long name wrapped: the sidebar is wider than the case means');
+    const indent = await page.$eval('.fx-balaccts', (e) => getComputedStyle(e).paddingLeft);
+    if (indent !== '11px') throw new Error('accounts indented ' + indent);
+    // Each balance still sits at the row's right, level with its name.
+    const level = await page.$$eval('.fx-balances .fx-balacct', (rows) => rows.every((r) => {
+      const a = r.querySelector('.fx-amount').getBoundingClientRect(), b = r.getBoundingClientRect();
+      return Math.abs(a.right - (b.right - parseFloat(getComputedStyle(r).paddingRight))) < 2;
+    }));
+    if (!level) throw new Error('a balance is not at its row\'s right');
+  } },
+  // The owner, Nov 29: Transactions' filters wrapped into a ragged second row. The search has the top row, Show all at its
+  // end; the pickers share the next row in equal widths, at a narrow window as at a wide one.
+  ...[1024, 1280, 1600].map((w) => ({ name: `Finances: Transactions' filters are two even rows at ${w}px`, screen: 'finances', run: async (page) => {
+    await page.setViewportSize({ width: w, height: 800 });
+    await finTab(page, 'Transactions');
+    await page.waitForSelector('.fx-txselects select', { timeout: 5000 });
+    const boxes = await page.$$eval('.fx-txselects select', (ss) => ss.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)]; }));
+    if (boxes.length < 4) throw new Error(`${boxes.length} pickers`);
+    if (new Set(boxes.map(([t]) => t)).size !== 1) throw new Error('the pickers wrap: ' + JSON.stringify(boxes));
+    if (Math.max(...boxes.map(([, x]) => x)) - Math.min(...boxes.map(([, x]) => x)) > 1) throw new Error('pickers of different widths: ' + JSON.stringify(boxes));
+    const [search, row] = await Promise.all([page.locator('.fx-txsearch').boundingBox(), page.locator('.fx-txselects').boundingBox()]);
+    if (search.y + search.height > row.y || Math.abs(search.x - row.x) > 1) throw new Error('the search is not above the pickers, level with them');
+    const clipped = await page.$$eval('.fx-txselects select', (ss) => ss.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.value || x.options[0].text));
+    if (clipped.length) throw new Error('a picker cuts its words: ' + clipped.join(', '));
+    await page.selectOption('.fx-txselects select[aria-label="Category"]', { index: 1 });
+    const [s2, all] = await Promise.all([page.locator('.fx-txsearch').boundingBox(), page.locator('.fx-txfind button:text-is("Show all")').boundingBox()]);
+    if (Math.abs(s2.y - all.y) > s2.height || all.x < s2.x + s2.width) throw new Error('Show all is not at the search\'s end');
+  } })),
+  // Sentence case on Finances' buttons, as everywhere (the owner, Nov 29: "Track From Then").
+  { name: 'Finances: Net worth\'s Track from then says it in sentence case', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Net worth');
+    await page.waitForSelector('.fx-goesbackform button:text-is("Track from then")', { timeout: 5000 });
+    if (await page.locator('button:text-matches("[a-z] [A-Z][a-z]+ [A-Z]")').count()) throw new Error('a button in Title Case');
+  } },
   // The sidebar lists each group's accounts under it, each with its round logo and balance; a group's arrow folds them away,
   // and they stay folded when the app opens again; an account opens Net worth on its group.
   { name: 'The sidebar lists each account under its group, and a group folds away', screen: 'finances', run: async (page) => {

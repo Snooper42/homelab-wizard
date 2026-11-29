@@ -12340,42 +12340,46 @@
             ] }),
             children: [
               !!all.length && /* @__PURE__ */ a3("div", { class: "fx-txfilters", role: "search", "aria-label": "Find transactions", children: [
-                /* @__PURE__ */ a3("input", { type: "search", class: "fx-txsearch", value: q2, onInput: (e3) => setQ(e3.target.value), placeholder: "Search payee, category, amount, day", "aria-label": "Search transactions" }),
-                /* @__PURE__ */ a3("select", { "aria-label": "Account", value: account, onChange: (e3) => setAccount(e3.target.value), children: [
-                  /* @__PURE__ */ a3("option", { value: "", children: "Every account" }),
-                  accounts.map((a4) => /* @__PURE__ */ a3("option", { value: a4.id, children: a4.name }, a4.id))
+                /* @__PURE__ */ a3("div", { class: "fx-txfind", children: [
+                  /* @__PURE__ */ a3("input", { type: "search", class: "fx-txsearch", value: q2, onInput: (e3) => setQ(e3.target.value), placeholder: "Search payee, category, amount, day", "aria-label": "Search transactions" }),
+                  filtered && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => {
+                    setQ("");
+                    setAccount("");
+                    setCategory("");
+                    setMonthPick("");
+                    setWay("");
+                    setTag("");
+                  }, children: "Show all" })
                 ] }),
-                /* @__PURE__ */ a3("select", { "aria-label": "Category", value: category, onChange: (e3) => setCategory(e3.target.value), children: [
-                  /* @__PURE__ */ a3("option", { value: "", children: "Every category" }),
-                  cats.map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4))
-                ] }),
-                !!tags.length && /* @__PURE__ */ a3("select", { "aria-label": "Tag", value: tag, onChange: (e3) => setTag(e3.target.value), children: [
-                  /* @__PURE__ */ a3("option", { value: "", children: "Every tag" }),
-                  tags.map((x2) => /* @__PURE__ */ a3("option", { value: x2, children: x2 }, x2))
-                ] }),
-                /* @__PURE__ */ a3("select", { "aria-label": "Month", value: month3, onChange: (e3) => setMonthPick(e3.target.value), children: [
-                  /* @__PURE__ */ a3("option", { value: "", children: "Every month" }),
-                  Object.entries(spans2).map(([k3, x2]) => /* @__PURE__ */ a3("option", { value: k3, children: x2.label }, k3)),
-                  months.map((m3) => /* @__PURE__ */ a3("option", { value: m3, children: [
-                    monthName(m3 + "-01"),
-                    " ",
-                    m3.slice(0, 4)
-                  ] }, m3))
-                ] }),
-                /* @__PURE__ */ a3("select", { "aria-label": "In or out", value: way, onChange: (e3) => setWay(e3.target.value), children: [
-                  /* @__PURE__ */ a3("option", { value: "", children: "In and out" }),
-                  /* @__PURE__ */ a3("option", { value: "out", children: "Money out" }),
-                  /* @__PURE__ */ a3("option", { value: "in", children: "Money in" }),
-                  /* @__PURE__ */ a3("option", { value: "move", children: "Between my accounts" })
-                ] }),
-                filtered && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => {
-                  setQ("");
-                  setAccount("");
-                  setCategory("");
-                  setMonthPick("");
-                  setWay("");
-                  setTag("");
-                }, children: "Show all" })
+                /* @__PURE__ */ a3("div", { class: "fx-txselects", children: [
+                  /* @__PURE__ */ a3("select", { "aria-label": "Account", value: account, onChange: (e3) => setAccount(e3.target.value), children: [
+                    /* @__PURE__ */ a3("option", { value: "", children: "Every account" }),
+                    accounts.map((a4) => /* @__PURE__ */ a3("option", { value: a4.id, children: a4.name }, a4.id))
+                  ] }),
+                  /* @__PURE__ */ a3("select", { "aria-label": "Category", value: category, onChange: (e3) => setCategory(e3.target.value), children: [
+                    /* @__PURE__ */ a3("option", { value: "", children: "Every category" }),
+                    cats.map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4))
+                  ] }),
+                  !!tags.length && /* @__PURE__ */ a3("select", { "aria-label": "Tag", value: tag, onChange: (e3) => setTag(e3.target.value), children: [
+                    /* @__PURE__ */ a3("option", { value: "", children: "Every tag" }),
+                    tags.map((x2) => /* @__PURE__ */ a3("option", { value: x2, children: x2 }, x2))
+                  ] }),
+                  /* @__PURE__ */ a3("select", { "aria-label": "Month", value: month3, onChange: (e3) => setMonthPick(e3.target.value), children: [
+                    /* @__PURE__ */ a3("option", { value: "", children: "Every month" }),
+                    Object.entries(spans2).map(([k3, x2]) => /* @__PURE__ */ a3("option", { value: k3, children: x2.label }, k3)),
+                    months.map((m3) => /* @__PURE__ */ a3("option", { value: m3, children: [
+                      monthName(m3 + "-01"),
+                      " ",
+                      m3.slice(0, 4)
+                    ] }, m3))
+                  ] }),
+                  /* @__PURE__ */ a3("select", { "aria-label": "In or out", value: way, onChange: (e3) => setWay(e3.target.value), children: [
+                    /* @__PURE__ */ a3("option", { value: "", children: "In and out" }),
+                    /* @__PURE__ */ a3("option", { value: "out", children: "Money out" }),
+                    /* @__PURE__ */ a3("option", { value: "in", children: "Money in" }),
+                    /* @__PURE__ */ a3("option", { value: "move", children: "Between my accounts" })
+                  ] })
+                ] })
               ] }),
               picking && /* @__PURE__ */ a3("div", { class: "fx-txpick", role: "group", "aria-label": "The selected transactions", children: [
                 /* @__PURE__ */ a3("span", { class: "fx-txpicked", role: "status", children: chosen.length ? `${plural2(chosen.length, "transaction")} selected` : "None selected: click a row to select it" }),
@@ -14928,7 +14932,7 @@
     if (!m3.byKind.length) return null;
     const slices = m3.byKind.map((k3) => ({ kind: k3.kind, label: kindName(k3.kind), value: k3.amount, color: kindHueOf(k3.kind, v3.categories) }));
     return /* @__PURE__ */ a3(Widget, { title: "Where it goes", kind: "fx-spend", open: open5, openLabel: "Open Recurring: a typical month, payment by payment", children: [
-      /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: -m3.spent }), caption: "Spent in a typical month" }),
+      /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: m3.spent }), caption: "Spent in a typical month" }),
       /* @__PURE__ */ a3("div", { class: "fx-donutrow", children: [
         /* @__PURE__ */ a3(Donut, { slices, label: "A typical month's spending", center: /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3("strong", { children: whole(m3.spent) }),
@@ -16935,11 +16939,11 @@
           "Track from ",
           /* @__PURE__ */ a3("input", { type: "date", name: "trackFrom", value: day3, max: v3.today, onInput: (e3) => setDay(e3.target.value) })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || day3 === (v3.plan.trackFrom || "") || !!day3 && day3 > v3.today, onClick: () => save3(day3), children: "Track From Then" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || day3 === (v3.plan.trackFrom || "") || !!day3 && day3 > v3.today, onClick: () => save3(day3), children: "Track from then" }),
         v3.plan.trackFrom && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => {
           setDay("");
           save3("");
-        }, children: "Count Everything" })
+        }, children: "Count everything" })
       ] }),
       !!back2.length && !!v3.worthEstimated?.length && /* @__PURE__ */ a3("details", { class: "fx-goesbackhow", children: [
         /* @__PURE__ */ a3("summary", { children: "How each account went back" }),
@@ -17293,7 +17297,7 @@
               xLabels: [0, Math.round(days / 2), days].map((i3) => ({ i: i3, label: i3 === days ? "Today" : dayShort(steps[i3]) })),
               zero: false,
               height: 200,
-              format: compact,
+              format: tick,
               onPick: openDay && ((i3) => openDay(steps[i3])),
               label: `${a4.name} at the end of each day over the ${when3}: lowest ${money2(values[low])} on ${dayShort(steps[low])}${openDay ? ". A day clicked opens it on the calendar" : ""}, ${money2(last2)} today`,
               tip: (i3) => /* @__PURE__ */ a3($2, { children: [
