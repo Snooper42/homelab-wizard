@@ -24,7 +24,7 @@
   var minute = 6e4;
   var errorText = (e3) => String(e3 && e3.message || e3);
 
-  // node_modules/preact/dist/preact.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/dist/preact.mjs
   var n;
   var t;
   var r;
@@ -316,7 +316,7 @@
     return n3.__v.__b - t3.__v.__b;
   }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
 
-  // node_modules/preact/hooks/dist/hooks.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/hooks/dist/hooks.mjs
   var t2;
   var r2;
   var u2;
@@ -474,7 +474,7 @@
     return "function" == typeof t3 ? t3(n3) : t3;
   }
 
-  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
   var f3 = /* @__PURE__ */ Symbol.for("pv");
   var o3 = 0;
   function a3(t3, e3, n3, u3, a4, i3) {
@@ -8212,41 +8212,9 @@
   }
   var mountCategoryPanel = (el3, p3) => Q(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
 
-  // web/src/status/Subscriptions.tsx
-  var money3 = (n3) => "$" + (n3 >= 100 ? Math.round(n3).toLocaleString("en-US") : n3.toFixed(2));
-  var dollars = (n3) => "$" + Math.round(n3).toLocaleString("en-US");
-  function Tile2({ o: o4, p: p3, faded }) {
-    const name = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const service = o4.replaces.replace(/\s*\(.*\)$/, "");
-    return /* @__PURE__ */ a3("li", { class: "subtile" + (faded ? " faded" : ""), children: [
-      /* @__PURE__ */ a3("div", { class: "subsvc", children: [
-        /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true }),
-        /* @__PURE__ */ a3("span", { class: "subsvcname", children: [
-          /* @__PURE__ */ a3("strong", { children: service }),
-          /* @__PURE__ */ a3(Hover, { cls: "pill " + (o4.kind === "Direct" ? "ok" : ""), label: kindWords(o4.kind), tip: kindWhy(o4.kind) })
-        ] })
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "subcost", children: [
-        /* @__PURE__ */ a3("span", { class: "subbig", children: money3(o4.monthly) }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: " a month" }),
-        /* @__PURE__ */ a3("span", { class: "subyear", children: [
-          dollars(o4.annual),
-          " a year"
-        ] })
-      ] }),
-      /* @__PURE__ */ a3("button", { type: "button", class: "subby", onClick: () => p3.open(o4.apps[0]), children: [
-        /* @__PURE__ */ a3("span", { class: "muted", children: faded ? "Could be" : "Replaced by" }),
-        /* @__PURE__ */ a3("span", { class: "subapps", children: o4.apps.map((id2) => /* @__PURE__ */ a3("span", { class: "subappname", children: [
-          /* @__PURE__ */ a3(AppMark, { id: id2, name: name(id2), icon: p3.icons?.[id2] || "", small: true }),
-          name(id2)
-        ] }, id2)) })
-      ] })
-    ] });
-  }
+  // web/src/status/subsMath.ts
   var serviceOf = (o4) => o4.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
   var isLibrary = (o4) => o4.kind === "Library";
-  var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
-  var kindWhy = (kind) => kind === "Direct" ? "The same thing, run at home: it replaces the service outright." : kind === "Library" ? "Your own files instead of a streaming catalogue: what you own, or add to it." : "Does the same job its own way: a feature or two may differ.";
   function perService(list) {
     const out = /* @__PURE__ */ new Map();
     for (const o4 of list) {
@@ -8261,70 +8229,213 @@
     }
     return [...out.values()];
   }
-  function Subscriptions(p3) {
-    const offers2 = (p3.offers || []).filter((o4) => Number.isFinite(o4.annual)).map((o4) => ({ ...o4, monthly: Number.isFinite(o4.monthly) && o4.monthly > 0 ? o4.monthly : o4.annual / 12 })).sort((a4, b) => b.annual - a4.annual);
-    const runs2 = (o4) => o4.apps.every((id2) => p3.running.has(id2));
-    const now2 = perService(offers2.filter(runs2));
+  var ownMedia = { id: "library", label: "Your own media", n: 0 };
+  var categoryOf = (o4, c4) => {
+    if (isLibrary(o4)) return ownMedia;
+    const id2 = c4?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
+    return { id: id2, label: c4?.categories.find((x2) => x2.id === id2)?.label || "Other" };
+  };
+  function priced2(list) {
+    return list.filter((o4) => Number.isFinite(o4.annual)).map((o4) => ({ ...o4, monthly: Number.isFinite(o4.monthly) && o4.monthly > 0 ? o4.monthly : o4.annual / 12 })).sort((a4, b) => b.annual - a4.annual);
+  }
+  function summarize(offers2, running5, catalog2, countOwn = false) {
+    const list = priced2(offers2 || []);
+    const runs2 = (o4) => o4.apps.every((id2) => running5.has(id2));
+    const now2 = perService(list.filter(runs2));
     const replaced = new Set(now2.map(serviceOf));
-    const more2 = perService(offers2.filter((o4) => !runs2(o4) && !replaced.has(serviceOf(o4))));
-    const counted2 = now2.filter((o4) => !isLibrary(o4));
-    const year = counted2.reduce((t3, o4) => t3 + o4.annual, 0), month3 = counted2.reduce((t3, o4) => t3 + o4.monthly, 0);
-    const could = more2.filter((o4) => !isLibrary(o4)).reduce((t3, o4) => t3 + o4.annual, 0);
-    const appName2 = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const cats = p3.catalog?.categories || [];
+    const more2 = perService(list.filter((o4) => !runs2(o4) && !replaced.has(serviceOf(o4))));
+    const inTotal = (o4) => countOwn || !isLibrary(o4);
+    const counted2 = now2.filter(inTotal);
+    const year = counted2.reduce((t3, o4) => t3 + o4.annual, 0);
     const byCat = /* @__PURE__ */ new Map();
     for (const o4 of counted2) {
-      const c4 = p3.catalog?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
-      byCat.set(c4, (byCat.get(c4) || 0) + o4.annual);
+      const c4 = categoryOf(o4, catalog2);
+      const p3 = byCat.get(c4.id) || { id: c4.id, label: c4.label, n: 0 };
+      p3.n += o4.annual;
+      byCat.set(c4.id, p3);
     }
-    const parts3 = [...byCat.entries()].sort((x2, y3) => y3[1] - x2[1]).map(([id2, n3], i3) => ({ id: id2, label: cats.find((c4) => c4.id === id2)?.label || "Your own", n: n3, tone: `var(--cat-${i3 % 8 + 1})` }));
+    const couldList = more2.filter(inTotal);
+    return {
+      now: now2,
+      more: more2,
+      counted: counted2,
+      year,
+      month: year / 12,
+      parts: [...byCat.values()].sort((x2, y3) => y3.n - x2.n),
+      could: couldList.reduce((t3, o4) => t3 + o4.annual, 0),
+      couldList
+    };
+  }
+  var shortNames = {
+    "google home premium standard (formerly nest aware)": "Nest Aware / Google Home",
+    "google home premium standard": "Nest Aware / Google Home",
+    "changedetection.io (hosted)": "Page change alerts",
+    "changedetection.io": "Page change alerts"
+  };
+  var shortName = (replaces) => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, "");
+
+  // web/src/status/Subscriptions.tsx
+  var money3 = (n3) => "$" + (n3 >= 100 ? Math.round(n3).toLocaleString("en-US") : n3.toFixed(2));
+  var dollars = (n3) => "$" + Math.round(n3).toLocaleString("en-US");
+  var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
+  var kindWhy = (kind) => kind === "Direct" ? "The same thing, run at home: it replaces the service outright." : kind === "Library" ? "Your own files instead of a streaming catalogue: what you own, or add to it." : "Does the same job its own way: a feature or two may differ.";
+  var kindClass = (kind) => "pill subkind " + (kind === "Direct" ? "direct" : kind === "Library" ? "own" : "equivalent");
+  var kinds2 = [["", "All"], ["Direct", "Direct"], ["Equivalent", "Equivalent"], ["Library", "Your own media"]];
+  var ownKey2 = "homelab.subscriptions.countOwn";
+  var readOwn = () => {
+    try {
+      return localStorage.getItem(ownKey2) === "yes";
+    } catch {
+      return false;
+    }
+  };
+  function Tile2({ o: o4, p: p3, faded, outOfTotal }) {
+    const name = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
+    const service = o4.replaces.replace(/\s*\(.*\)$/, "");
+    return /* @__PURE__ */ a3("li", { class: "subtile" + (faded ? " faded" : "") + (outOfTotal ? " outoftotal" : ""), "data-kind": o4.kind, children: [
+      /* @__PURE__ */ a3("div", { class: "subsvc", children: [
+        /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true }),
+        /* @__PURE__ */ a3("span", { class: "subsvcname", children: [
+          /* @__PURE__ */ a3("strong", { title: o4.replaces, children: service }),
+          /* @__PURE__ */ a3("span", { class: "subpills", children: [
+            /* @__PURE__ */ a3(Hover, { cls: kindClass(o4.kind), label: kindWords(o4.kind), tip: kindWhy(o4.kind) }),
+            outOfTotal && /* @__PURE__ */ a3(Hover, { cls: "pill subkind out", label: "Not in total", tip: "Your own media is left out of the total unless Count your own media is on: what you'd pay for the catalogue, not what you pay now." })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "subfoot", children: [
+        /* @__PURE__ */ a3("button", { type: "button", class: "subby", onClick: () => p3.open(o4.apps[0]), children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: faded ? "Could be" : "Replaced by" }),
+          /* @__PURE__ */ a3("span", { class: "subapps", children: o4.apps.map((id2) => /* @__PURE__ */ a3("span", { class: "subappname", children: [
+            /* @__PURE__ */ a3(AppMark, { id: id2, name: name(id2), icon: p3.icons?.[id2] || "", small: true }),
+            name(id2)
+          ] }, id2)) })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "subcost", children: [
+          /* @__PURE__ */ a3("span", { class: "subsave" + (outOfTotal ? " out" : ""), children: [
+            dollars(o4.annual),
+            /* @__PURE__ */ a3("span", { children: " a year" })
+          ] }),
+          /* @__PURE__ */ a3("span", { class: "subpermonth", children: [
+            /* @__PURE__ */ a3("span", { class: "subbig", children: money3(o4.monthly) }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: " a month" })
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+  function Subscriptions(p3) {
+    const [countOwn, setCountOwn] = d2(readOwn);
+    const [kind, setKind] = d2("");
+    const [cat, setCat] = d2("");
+    const s3 = summarize(p3.offers, p3.running, p3.catalog, countOwn);
+    const appName2 = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
+    const tones = new Map(s3.parts.map((x2, i3) => [x2.id, `var(--cat-${i3 % 8 + 1})`]));
+    const catOf = (o4) => isLibrary(o4) ? ownMedia.id : p3.catalog?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
+    const own2 = s3.now.filter(isLibrary);
+    const ownYear = own2.reduce((t3, o4) => t3 + o4.annual, 0);
+    const shown9 = s3.now.filter((o4) => (!kind || o4.kind === kind) && (!cat || catOf(o4) === cat));
+    const catLabel = s3.parts.find((x2) => x2.id === cat)?.label;
+    const pickCat = (id2) => setCat((c4) => c4 === id2 ? "" : id2);
+    const toggleOwn = () => {
+      const next = !countOwn;
+      setCountOwn(next);
+      if (!next && cat === ownMedia.id) setCat("");
+      try {
+        localStorage.setItem(ownKey2, next ? "yes" : "no");
+      } catch {
+      }
+    };
+    const top = s3.couldList.slice(0, 3);
     return /* @__PURE__ */ a3("div", { class: "subpage", children: [
       p3.trail && /* @__PURE__ */ a3(Crumbs, { trail: p3.trail, here: "Subscriptions" }),
-      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: [
-        /* @__PURE__ */ a3("h1", { children: "Subscriptions" }),
-        /* @__PURE__ */ a3("p", { class: "lead", children: p3.offers ? `${dollars(year)} a year · ${money3(month3)} a month` : "Reading the prices…" })
-      ] }) }),
+      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Subscriptions" }) }) }),
+      /* @__PURE__ */ a3(Card, { kind: "subhero", id: "subHero", children: p3.offers ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("div", { class: "subherofig", children: [
+          /* @__PURE__ */ a3("span", { class: "subheroyear", children: dollars(s3.year) }),
+          /* @__PURE__ */ a3("span", { class: "subherounit", children: " a year" })
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "subheromonth", children: [
+          money3(s3.month),
+          " a month, a year's worth over 12"
+        ] }),
+        /* @__PURE__ */ a3("p", { class: "muted subherowhy", children: s3.year > 0 ? `Saved by ${s3.counted.length} of your apps running at home instead of paid subscriptions${countOwn || !own2.length ? "" : `; your own media (${dollars(ownYear)} a year) isn't counted`}.` : "None of your apps replaces a paid service yet." })
+      ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Reading the prices…" }) }),
       /* @__PURE__ */ a3("div", { class: "subtop", children: [
         /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subWhere", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "Where it comes from" }) }),
-          year > 0 ? /* @__PURE__ */ a3($2, { children: [
-            /* @__PURE__ */ a3("div", { class: "subbar", role: "img", "aria-label": parts3.map((x2) => `${x2.label} ${dollars(x2.n)}`).join(", "), children: parts3.map((x2) => /* @__PURE__ */ a3("span", { style: { width: `${100 * x2.n / year}%`, background: x2.tone } }, x2.id)) }),
-            /* @__PURE__ */ a3("ul", { class: "sublegend", children: parts3.map((x2) => /* @__PURE__ */ a3("li", { children: [
-              /* @__PURE__ */ a3("i", { style: { background: x2.tone } }),
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Where it comes from" }),
+            own2.length > 0 && /* @__PURE__ */ a3("label", { class: "subown", children: [
+              /* @__PURE__ */ a3("input", { type: "checkbox", checked: countOwn, onChange: toggleOwn }),
+              "Count your own media"
+            ] })
+          ] }),
+          s3.year > 0 ? /* @__PURE__ */ a3($2, { children: [
+            /* @__PURE__ */ a3("div", { class: "subbar", role: "group", "aria-label": "Where the saving comes from: each kind of app's share", children: s3.parts.map((x2) => /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "subseg" + (cat === x2.id ? " on" : ""),
+                "aria-pressed": cat === x2.id,
+                style: { width: `${100 * x2.n / s3.year}%`, background: tones.get(x2.id) },
+                "aria-label": `${x2.label}: ${dollars(x2.n)} a year`,
+                title: `${x2.label}: ${dollars(x2.n)} a year`,
+                onClick: () => pickCat(x2.id)
+              },
+              x2.id
+            )) }),
+            /* @__PURE__ */ a3("ul", { class: "sublegend", children: s3.parts.map((x2) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "sublegendbtn" + (cat === x2.id ? " on" : ""), "aria-pressed": cat === x2.id, onClick: () => pickCat(x2.id), children: [
+              /* @__PURE__ */ a3("i", { style: { background: tones.get(x2.id) } }),
               x2.label,
               /* @__PURE__ */ a3("strong", { children: dollars(x2.n) })
-            ] }, x2.id)) })
+            ] }) }, x2.id)) })
           ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of your apps replaces a paid service yet." })
         ] }),
         /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subCould", children: [
           /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: [
             "Could save ",
-            dollars(could),
+            dollars(s3.could),
             " more a year"
           ] }) }),
-          /* @__PURE__ */ a3("ul", { class: "subnext", children: more2.filter((o4) => !isLibrary(o4)).slice(0, 3).map((o4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "subapp", onClick: () => p3.open(o4.apps[0]), children: [
+          /* @__PURE__ */ a3("ul", { class: "subnext", children: top.map((o4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "subapp", onClick: () => p3.open(o4.apps[0]), title: `${o4.replaces}: ${o4.apps.map(appName2).join(" + ")} would replace it`, children: [
             /* @__PURE__ */ a3("span", { class: "sublogos", "aria-hidden": "true", children: /* @__PURE__ */ a3(AppMark, { id: o4.apps[0], name: appName2(o4.apps[0]), icon: p3.icons?.[o4.apps[0]] || "", small: true }) }),
             /* @__PURE__ */ a3("span", { class: "subnames", children: [
               /* @__PURE__ */ a3("strong", { children: o4.apps.map(appName2).join(" + ") }),
-              /* @__PURE__ */ a3("span", { class: "muted", children: o4.replaces })
+              /* @__PURE__ */ a3("span", { class: "muted", children: shortName(o4.replaces) })
             ] }),
-            /* @__PURE__ */ a3("span", { class: "subprice", children: /* @__PURE__ */ a3("strong", { children: dollars(o4.annual) }) })
-          ] }) }, o4.replaces + o4.apps.join())) })
+            /* @__PURE__ */ a3("span", { class: "subprice", children: /* @__PURE__ */ a3("strong", { children: dollars(o4.annual) }) }),
+            /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
+          ] }) }, o4.replaces + o4.apps.join())) }),
+          s3.more.length > top.length && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn subseeall", onClick: () => document.getElementById("subMore")?.scrollIntoView({ block: "start", behavior: "smooth" }), children: [
+            "See all ",
+            s3.more.length,
+            " apps →"
+          ] })
         ] })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subNow", children: [
-        /* @__PURE__ */ a3("h2", { children: [
+        /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: [
           "Replaced now ",
-          /* @__PURE__ */ a3("span", { class: "n", children: now2.length })
+          /* @__PURE__ */ a3("span", { class: "n", children: s3.now.length })
+        ] }) }),
+        s3.now.length > 0 && /* @__PURE__ */ a3("div", { class: "subfilters", role: "group", "aria-label": "Show", children: [
+          kinds2.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, label]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
+            label,
+            /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
+          ] }, k3 || "all")),
+          catLabel && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${catLabel} only: show every kind of app`, onClick: () => setCat(""), children: [
+            catLabel,
+            " ×"
+          ] })
         ] }),
-        now2.length ? /* @__PURE__ */ a3("ul", { class: "subtiles", children: now2.map((o4) => /* @__PURE__ */ a3(Tile2, { o: o4, p: p3 }, o4.replaces + o4.apps.join())) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of your apps replaces a paid service yet." })
+        s3.now.length ? shown9.length ? /* @__PURE__ */ a3("ul", { class: "subtiles", children: shown9.map((o4) => /* @__PURE__ */ a3(Tile2, { o: o4, p: p3, outOfTotal: !countOwn && isLibrary(o4) }, o4.replaces + o4.apps.join())) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of these." }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of your apps replaces a paid service yet." })
       ] }),
-      more2.length > 0 && /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subMore", children: [
+      s3.more.length > 0 && /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subMore", children: [
         /* @__PURE__ */ a3("h2", { children: [
           "Could replace too ",
-          /* @__PURE__ */ a3("span", { class: "n", children: more2.length })
+          /* @__PURE__ */ a3("span", { class: "n", children: s3.more.length })
         ] }),
-        /* @__PURE__ */ a3("ul", { class: "subtiles", children: more2.map((o4) => /* @__PURE__ */ a3(Tile2, { o: o4, p: p3, faded: true }, o4.replaces + o4.apps.join())) })
+        /* @__PURE__ */ a3("ul", { class: "subtiles", children: s3.more.map((o4) => /* @__PURE__ */ a3(Tile2, { o: o4, p: p3, faded: true }, o4.replaces + o4.apps.join())) })
       ] })
     ] });
   }
@@ -11439,9 +11550,9 @@
     const spent = spentList.reduce((t3, x2) => t3 + each(x2), 0);
     const saved = [...fromPay, ...fromOthers].filter((x2) => kept5(x2.to)).reduce((t3, x2) => t3 + each(x2), 0);
     const viaPay = people.reduce((t3, e3) => t3 + (e3.deductions || []).filter((d3) => kept5(d3.account)).reduce((u3, d3) => u3 + d3.amount, 0) * perMonth(e3.schedule), 0);
-    const kinds3 = {};
-    for (const x2 of spentList) kinds3[x2.kind || "other"] = (kinds3[x2.kind || "other"] || 0) + each(x2);
-    const byKind = Object.entries(kinds3).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
+    const kinds4 = {};
+    for (const x2 of spentList) kinds4[x2.kind || "other"] = (kinds4[x2.kind || "other"] || 0) + each(x2);
+    const byKind = Object.entries(kinds4).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
     const all = income + others2.reduce((t3, o4) => t3 + o4.amount, 0);
     return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others: others2 };
   }
@@ -14761,11 +14872,11 @@
       nodes.push(taxes);
       links.push({ from: "total", to: taxes.id, value: tax });
     }
-    const kinds3 = topOf(spend.filter((n3) => n3.value > 5e-3), top, "cat:other", 6);
+    const kinds4 = topOf(spend.filter((n3) => n3.value > 5e-3), top, "cat:other", 6);
     if (expenses > 5e-3) {
-      nodes.push({ id: "expenses", label: "Expenses", value: expenses, col: 2, hue: "out", items: kinds3.flatMap((n3) => n3.items) });
+      nodes.push({ id: "expenses", label: "Expenses", value: expenses, col: 2, hue: "out", items: kinds4.flatMap((n3) => n3.items) });
       links.push({ from: "total", to: "expenses", value: expenses });
-      for (const k3 of kinds3) {
+      for (const k3 of kinds4) {
         nodes.push(k3);
         links.push({ from: "expenses", to: k3.id, value: k3.value });
       }
@@ -18938,11 +19049,11 @@ ${pays}
   }
 
   // web/src/finances/widgets/InvestSummary.tsx
-  var kinds2 = ["investment", "retirement"];
+  var kinds3 = ["investment", "retirement"];
   var share3 = (was, now2) => Math.abs(was) < 5e-3 ? "" : `${now2 >= was ? "+" : "−"}${Math.abs((now2 - was) / Math.abs(was) * 100).toFixed(1)}%`;
   function InvestSummaryWidget({ v: v3, open: open5, openAccount }) {
     const first2 = v3.today.slice(0, 8) + "01";
-    const accounts = (v3.plan.accounts || []).filter((a4) => kinds2.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x2, y3) => y3.now - x2.now);
+    const accounts = (v3.plan.accounts || []).filter((a4) => kinds3.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x2, y3) => y3.now - x2.now);
     if (!accounts.length) return null;
     const total = accounts.reduce((t3, x2) => t3 + x2.now, 0), before3 = accounts.reduce((t3, x2) => t3 + x2.was, 0);
     const month3 = share3(before3, total);
@@ -22134,14 +22245,14 @@ ${pays}
   var hues2 = [7, 1, 8, 2, 3, 5, 6, 4];
   function GenresWidget({ d: d3, job: job2, act, only, span = 1 }) {
     const all = genresOf(d3);
-    const kinds3 = only ? [only] : GENRED.filter((k4) => all[k4]);
-    const [picked, setPicked] = d2(kinds3[0] || "music");
-    const k3 = kinds3.includes(picked) ? picked : kinds3[0] || "music";
+    const kinds4 = only ? [only] : GENRED.filter((k4) => all[k4]);
+    const [picked, setPicked] = d2(kinds4[0] || "music");
+    const k3 = kinds4.includes(picked) ? picked : kinds4[0] || "music";
     const g3 = all[k3];
     const top = g3 ? g3.genres.slice(0, 6) : [];
     const rest = g3 ? g3.genres.slice(6).reduce((t3, [, v3]) => t3 + v3, 0) : 0;
     const slices = [...top.map(([label, value], i3) => ({ label, value, color: hues2[i3] })), ...rest ? [{ label: `${g3.genres.length - 6} more`, value: rest, color: "muted" }] : []];
-    const picker = kinds3.length > 1 && /* @__PURE__ */ a3(Segmented, { label: "Genres of", value: k3, pick: setPicked, options: kinds3.map((x2) => [x2, names3[x2]]) });
+    const picker = kinds4.length > 1 && /* @__PURE__ */ a3(Segmented, { label: "Genres of", value: k3, pick: setPicked, options: kinds4.map((x2) => [x2, names3[x2]]) });
     if (!g3) {
       const ask = only || GENRED.find((x2) => lib(d3, x2)?.found);
       if (!ask || !genreAsk[ask] || !lib(d3, ask)?.found) return null;

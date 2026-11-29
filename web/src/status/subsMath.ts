@@ -1,0 +1,112 @@
+// The Subscriptions page's sums, apart from its drawing so they can be checked under Node (app/preview/subs.mjs):
+// the headline, the month beside it, each kind of app's share, and what could be saved, always adding up.
+
+export interface Offer {
+  /** The apps that together replace it, by ID. */
+  apps: string[];
+  replaces: string;
+  /** Direct (the same thing), Equivalent (does the same job), or Library (your own media instead of a catalogue). */
+  kind: string;
+  monthly: number;
+  annual: number;
+  /** What it takes for the saving to be real. */
+  condition: string;
+  counted?: boolean;
+}
+
+export interface CatalogLike {
+  apps: { id: string; name: string; category: string }[];
+  categories: { id: string; label: string }[];
+}
+
+/** The paid service an offer replaces, by its name without the note in brackets: two apps that replace one service count it once. */
+export const serviceOf = (o: Offer) => o.replaces.replace(/\s*\(.*\)$/, '').trim().toLowerCase();
+export const isLibrary = (o: Offer) => o.kind === 'Library';
+
+/** The offers, one per paid service, with every app that can stand in for it (any one of them does). Its price, kind
+ * and condition are the row the computer counts (`counted`, so this page and Home's yearly figure agree), else the
+ * dearest row's (a computer before it sent `counted`). */
+export function perService(list: Offer[]): Offer[] {
+  const out = new Map<string, Offer>();
+  for (const o of list) {
+    const k = serviceOf(o), had = out.get(k);
+    if (!had) { out.set(k, { ...o, apps: [...o.apps] }); continue; }
+    const apps = [...had.apps];
+    for (const id of o.apps) if (!apps.includes(id)) apps.push(id);
+    out.set(k, o.counted && !had.counted ? { ...o, apps } : { ...had, apps });
+  }
+  return [...out.values()];
+}
+
+/** One kind of app's share of the year, in the order the bar draws them. */
+export interface Part { id: string; label: string; n: number }
+
+export interface Summary {
+  /** Replaced now, one per service, dearest first. */
+  now: Offer[];
+  /** Could replace too: not replaced yet, one per service. */
+  more: Offer[];
+  /** Replaced now and in the total: all of now, or all but your own media. */
+  counted: Offer[];
+  /** The headline: the year's saving, the sum of counted's years. */
+  year: number;
+  /** A month of it: the year over 12, so the two always agree (a service's monthly plan can cost more than a twelfth of its yearly). */
+  month: number;
+  /** Each kind of app's share; they add up to year. */
+  parts: Part[];
+  /** What the apps not running yet would save a year (your own media left out, as it is from year when not counted). */
+  could: number;
+  /** The services that make up could, dearest first. */
+  couldList: Offer[];
+}
+
+/** The category an offer's saving is under: its first app's; your own media its own, whatever plays it. */
+export const ownMedia: Part = { id: 'library', label: 'Your own media', n: 0 };
+const categoryOf = (o: Offer, c: CatalogLike | null): { id: string; label: string } => {
+  if (isLibrary(o)) return ownMedia;
+  const id = c?.apps.find((a) => a.id === o.apps[0])?.category || 'other';
+  return { id, label: c?.categories.find((x) => x.id === id)?.label || 'Other' };
+};
+
+/** A service priced only by the year (no monthly plan) is a twelfth of it a month. */
+export function priced(list: Offer[]): Offer[] {
+  return list.filter((o) => Number.isFinite(o.annual))
+    .map((o) => ({ ...o, monthly: Number.isFinite(o.monthly) && o.monthly > 0 ? o.monthly : o.annual / 12 }))
+    .sort((a, b) => b.annual - a.annual);
+}
+
+/** The page's sums. countOwn: your own media counts in the total (off by default, as Home's yearly figure). */
+export function summarize(offers: Offer[] | null, running: Set<string>, catalog: CatalogLike | null, countOwn = false): Summary {
+  const list = priced(offers || []);
+  const runs = (o: Offer) => o.apps.every((id) => running.has(id));
+  const now = perService(list.filter(runs));
+  const replaced = new Set(now.map(serviceOf));
+  const more = perService(list.filter((o) => !runs(o) && !replaced.has(serviceOf(o))));
+  const inTotal = (o: Offer) => countOwn || !isLibrary(o);
+  const counted = now.filter(inTotal);
+  const year = counted.reduce((t, o) => t + o.annual, 0);
+  const byCat = new Map<string, Part>();
+  for (const o of counted) {
+    const c = categoryOf(o, catalog);
+    const p = byCat.get(c.id) || { id: c.id, label: c.label, n: 0 };
+    p.n += o.annual;
+    byCat.set(c.id, p);
+  }
+  const couldList = more.filter(inTotal);
+  return {
+    now, more, counted, year, month: year / 12,
+    parts: [...byCat.values()].sort((x, y) => y.n - x.n),
+    could: couldList.reduce((t, o) => t + o.annual, 0),
+    couldList,
+  };
+}
+
+/** A shorter name for a service whose own is long or reads as a web address (the owner, Nov 29). The full name stays
+ * in the row's hover. */
+const shortNames: Record<string, string> = {
+  'google home premium standard (formerly nest aware)': 'Nest Aware / Google Home',
+  'google home premium standard': 'Nest Aware / Google Home',
+  'changedetection.io (hosted)': 'Page change alerts',
+  'changedetection.io': 'Page change alerts',
+};
+export const shortName = (replaces: string): string => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, '');
