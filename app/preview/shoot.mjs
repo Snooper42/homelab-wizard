@@ -998,7 +998,7 @@ const smokes = [
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     const rows = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
-    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Tdarr is shrinking 4 films', 'Collect'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its drive isn\'t plugged in', '']];
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Tdarr is shrinking 4 films', 'Collect'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its folder isn\'t there', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
     if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
@@ -1488,7 +1488,7 @@ const smokes = [
   } },
   // A record that can't be read says nothing changed, with Try again.
   { name: 'Tidy Up: a record that can’t be read has Try again', screen: 'tidy', mock: { tidyUpFails: 1 }, run: async (page) => {
-    await page.waitForSelector('#tidyError strong:text-is("Tidy Up couldn\'t read its record")', { timeout: 5000 });
+    await page.waitForSelector('#tidyError strong:text-is("Library\'s record couldn\'t be read")', { timeout: 5000 }); // Tidy Up is Library (the owner, Nov 28)
     await page.click('#tidyError button:text-is("Try again")');
     await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
     if (await page.locator('#tidyError').count()) throw new Error('the error stayed');
@@ -1600,6 +1600,9 @@ const smokes = [
   { name: 'Tidy Up: What I did today with nothing yet says how to start', screen: 'tidy', mock: { tidy: { ...tidy, today: [] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidytoday:has-text("Nothing yet today.")', { timeout: 5000 });
+    // A quiet day's card comes after Needs your OK, not first (Library audit L2).
+    const [today, ok] = await Promise.all([page.locator('#tidy .tidytoday').first().boundingBox(), page.locator('#tidy .tidyneeds').first().boundingBox()]);
+    if (!(today.y > ok.y)) throw new Error('Nothing yet today sits above Needs your OK');
   } },
   // Needs a look (the owner's Nov 8 mockup; beside What I did today since the redesign, R9): what Tidy Up couldn't place,
   // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
@@ -1999,7 +2002,7 @@ const smokes = [
     const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
     const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% already lean', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts drive isn't plugged in"];
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% already lean', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts folder isn't there"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
     if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
@@ -6390,6 +6393,43 @@ const smokes = [
     });
     if (out.length) throw new Error(out.slice(0, 4).join('; '));
   } })),
+  // Library audit L3: a library whose folder is gone from a drive that's plugged in says so, with Choose another (where the
+  // libraries live); one whose
+  // drive is unplugged says that. It said "its drive isn't plugged in" of both, beside the drive's card saying it was.
+  { name: "Library: a folder gone from a plugged-in drive says so, with Choose another", screen: 'tidy', run: async (page) => {
+    const row = page.locator('#tidy .tidyneeds li:has-text("Audiobooks: its folder isn\u2019t there"), #tidy .tidyneeds li:has-text("Audiobooks: its folder isn\'t there")');
+    await row.first().waitFor({ timeout: 5000 });
+    if (await page.locator('#tidy :text("its drive isn\'t plugged in")').count()) throw new Error('it says the drive is unplugged, with the drive plugged in');
+    if (await page.$('#tidy .tidyplaces')) throw new Error('where the libraries live shows before Choose another is pressed');
+    await row.first().locator('button:has-text("Choose another")').click();
+    await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
+    await tidyTab(page, 'Audiobooks');
+    const choose = page.locator('#tidy .notice:has-text("its folder isn\'t there"):has-text("though its drive is plugged in") button:has-text("Choose another")');
+    await choose.waitFor({ timeout: 5000 });
+    // Its notice says it all: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5).
+    const cards = await page.$$eval('#tidy .fx-board .fx-widget h2', (hs) => hs.map((h) => h.firstChild.textContent.trim()));
+    if (cards.length) throw new Error('empty cards below the notice: ' + cards.join(', '));
+    await choose.click();
+    await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
+  } },
+  { name: "Library: a library whose drive is unplugged says its drive, not its folder", screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), libraries: tidy.libraries.map((l) => ({ ...l, found: false })) } }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyshelf .tidytile', { timeout: 5000 });
+    const facts = await page.$$eval('#tidy .tidyshelf .tidytilefacts', (fs) => fs.map((f) => f.textContent));
+    if (facts.some((f) => f !== "Its drive isn't plugged in")) throw new Error('the shelf: ' + facts.join(' | '));
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .notice:has-text("Movies: its drive isn\'t plugged in")', { timeout: 5000 });
+  } },
+  // Library and Finances keep to their own: no health line across Library's top (the owner, Nov 29); on Settings, stopped
+  // apps alone are amber, as their dots are, and an unwell one red.
+  { name: 'Health in one line: none on Library, amber for a stopped app, red for an unwell one', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#oneLine')) throw new Error('the health line shows on Library');
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForSelector('#oneLine.trouble.mild:has-text("Mealie: Stopped") #oneText.warn', { timeout: 5000 });
+    await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));
+    await page.waitForSelector('#oneLine.trouble:not(.mild) #oneText.bad', { timeout: 5000 });
+  } },
   // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
   // has its line. An app using no memory has no sliver of a bar (A3).
   { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
@@ -6480,7 +6520,7 @@ const smokes = [
   { name: 'Connect apps: one line for the apps that file their own downloads, and a button to hand them over', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Sonarr, Radarr and Lidarr file their own downloads', detail: 'Tidy Up files downloads only when you press Tidy up now, so they file what they download themselves', fix: 'inbox-arrive' }] }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
-    const btn = page.locator('#statusWiring button:has-text("Let Tidy Up file downloads as they arrive")');
+    const btn = page.locator('#statusWiring button:has-text("File downloads in Library as they arrive")');
     await btn.waitFor({ timeout: 3000 });
     if (await page.locator('#statusWiring li').count() !== 1) throw new Error('more than one line');
     await btn.click();

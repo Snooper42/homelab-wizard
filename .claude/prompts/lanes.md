@@ -1,6 +1,6 @@
 # Lanes: who does what, and how every loop works
 
-**Current section: Home.** Read `CLAUDE.md` first (*Section focus*). This section overrides everything below it and every loop file's backlog.
+**Current section: Library** (since Nov 29; Home done, its Mac check still owed in `owner.md`). Read `CLAUDE.md` first (*Section focus*). This section overrides everything below it and every loop file's backlog.
 
 ## One lane: Section focus
 
