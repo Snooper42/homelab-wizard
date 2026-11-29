@@ -830,8 +830,10 @@ def sweep(apply):
                 all_ok = all_ok and ok
                 filed.setdefault(kind, []).extend(res.get("filed") or [])
                 files = res.get("songs_filed") or res.get("filed") or []
-                if ok and files and not zipped:
-                    mc.note_filed(describe(kind, item, files, res))
+                if ok and files:
+                    # A zip's songs go back, on Undo, into a folder of the zip's name beside where it was (the zip
+                    # itself goes to the Trash once filed): before, an album filed from a zip had no Undo at all.
+                    mc.note_filed(describe(kind, item.with_suffix("") if zipped else item, files, res))
                 if not ok:
                     failed.append(str(item))
                     tried["failed"][str(item)] = item.stat().st_mtime

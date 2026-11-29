@@ -733,6 +733,19 @@ def song_facts(f):
     return artist, (t.get("title") or "").strip(), float(facts.get("duration") or 0)
 
 
+def put_back(aside):
+    """The library's songs a download was to replace, back from the Trash to their own places (never over what's
+    there now). How many came back."""
+    back = 0
+    for was, at in aside:
+        if not at or not Path(at).exists() or Path(was).exists():
+            continue
+        Path(was).parent.mkdir(parents=True, exist_ok=True)
+        os.rename(str(at), str(was))
+        back += 1
+    return back
+
+
 def beets_seconds(text):
     """beets' $length ("3:41", "1:02:03", or seconds) in seconds; None for anything else."""
     try:
@@ -994,20 +1007,33 @@ def file_music(args):
             continue
         if shrink and not by_sound:  # a download that may stay where it is isn't changed
             files = shrink_lossless(files)
+        aside = []
         if existing:
             for e in existing:
-                mc.trash(e)
+                aside.append((e, mc.trash(e)))
             beet("rm", "-f", *exact)
             replaced += 1
-        if by_sound:
-            beet("-c", str(skip_unmatched()), "import", str(item))
-            if all(f.exists() for f in files):
+        try:
+            if by_sound:
+                beet("-c", str(skip_unmatched()), "import", str(item))
+            else:
+                # The album the person picked: beets takes that one, not a guess of its own.
+                beet(*(["import"] + (["--search-id", album_id] if album_id else []) + [str(item)]))
+        except BaseException:
+            put_back(aside)  # beets stopped (crashed, timed out, its container gone): the library keeps what it had
+            raise
+        if all(f.exists() for f in files):
+            # beets took none of it: the songs the library had come back from the Trash rather than leave neither.
+            if put_back(aside):
+                replaced -= 1
+                ui.warn("%s — %s couldn't be filed, so the songs you had are back in their place" % (artist, album))
+            if by_sound:
                 ui.warn(UNNAMED)
                 unnamed.append(str(item))
-                continue
-        else:
-            # The album the person picked: beets takes that one, not a guess of its own.
-            beet(*(["import"] + (["--search-id", album_id] if album_id else []) + [str(item)]))
+            elif aside:
+                partial_why = partial_why or "beets didn't take this album, so the songs you had stay."
+                partial.append(str(item))
+            continue
         if item.is_dir():
             mc.remove_empty_dirs(item, keep_root=False)
     if not apply:

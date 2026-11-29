@@ -1319,6 +1319,35 @@ class Inbox(Base):
         self.assertFalse((d / ".tidy-unzip").exists(), "the temporary folder is removed")
         self.assertEqual(self.trashed, [str(zp)])
 
+    def test_an_album_filed_from_a_zip_can_be_undone(self):
+        # The owner's Perfect Ten (2019).zip, Nov 29: filed with no What I did today entry, so no Undo.
+        d = self.tmp / "Downloads"
+        zp = d / "Mustard - Perfect Ten (2019).zip"
+        with zipfile.ZipFile(str(zp), "w") as z:
+            for n in ("01 Intro.mp3", "02 Ten.mp3"):
+                z.writestr("Perfect Ten/" + n, "x")
+        os.utime(str(zp), (time.time() - 600, time.time() - 600))
+        log = self.tmp / "filed.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_FILED_LOG": str(log), "HOMELAB_MEDIA_RUN": "run-1"}).start()
+        lib = self.lib["music"] / "Mustard" / "Perfect Ten"
+
+        def engine(kind, paths, apply):
+            out = []
+            for f in sorted(Path(paths[0]).rglob("*.mp3")):
+                dest = lib / f.name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(f), str(dest))
+                out.append(str(dest))
+            return True, {"songs_filed": out, "filed": [str(lib)]}
+        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        inbox.sweep(apply=True)
+        entries = [json.loads(l) for l in log.read_text().splitlines()]
+        self.assertEqual(len(entries), 1, "the album has its line in What I did today")
+        self.assertEqual(entries[0]["from"], str(d / "Mustard - Perfect Ten (2019)"))
+        inbox.undo(entries[0]["id"])
+        self.assertEqual(sorted(p.name for p in (d / "Mustard - Perfect Ten (2019)").iterdir()), ["01 Intro.mp3", "02 Ten.mp3"])
+        self.assertFalse(any(lib.glob("*.mp3")))
+
     def test_zip_slip_is_refused(self):
         zp = self.tmp / "evil.zip"
         with zipfile.ZipFile(str(zp), "w") as z:
@@ -2756,9 +2785,11 @@ class NameTheseSongs(Base):
             self.assertEqual([t for t in c if t.startswith(("albumartist:", "album:"))],
                              ["albumartist:=~:.", "album:=~:."], c)
 
-    def library_has(self, songs, calls):
-        """The library's copy of this album, as beets lists it: songs of its own."""
+    def library_has(self, songs, calls, takes=True):
+        """The library's copy of this album, as beets lists it: songs of its own. Its import takes the download's
+        songs into the library, as beets does (takes=False: it takes none, as when beets stops part-way)."""
         have = [self.touch(self.lib["music"] / "Mustard" / "Perfect Ten (2019)" / ("%02d.mp3" % i)) for i in range(1, songs + 1)]
+        lib = self.lib["music"]
 
         class FakeBeet:
             def __init__(self, d):
@@ -2766,6 +2797,9 @@ class NameTheseSongs(Base):
 
             def __call__(self, *a):
                 calls.append(a)
+                if a[0] == "import" and takes:
+                    for f in Path(a[-1]).glob("*.mp3"):
+                        shutil.move(str(f), str(lib / "Mustard" / ("new " + f.name)))
                 return ["Mustard\tPerfect Ten\t%s" % h for h in have] if a[0] == "ls" and "-a" not in a and "added:" not in " ".join(a) else []
         mock.patch.object(music_tidy, "Beet", FakeBeet).start()
         mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Perfect Ten")).start()
@@ -2784,6 +2818,16 @@ class NameTheseSongs(Base):
         self.assertEqual(self.trashed, [str(have[0])], "the one song it had makes way for the whole album")
         self.assertIn("import", [c[0] for c in calls])
         self.assertEqual((res["replaced"], res["discarded"]), (1, 0))
+
+    def test_a_replacement_beets_does_not_take_puts_the_library_songs_back(self):
+        # The library's songs went to the Trash and out of beets before the import: when beets took none of the
+        # download (it stopped, its container went), the library had neither.
+        calls = self.beets()
+        have = self.library_has(1, calls, takes=False)
+        res = self.file()
+        self.assertTrue(have[0].exists(), "the song the library had is back in its place")
+        self.assertEqual(res["replaced"], 0)
+        self.assertFalse(res["ok"])
 
     def test_one_song_of_an_album_the_library_has_more_of_is_left_and_said(self):
         calls = self.beets()
