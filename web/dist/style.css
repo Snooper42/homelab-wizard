@@ -1753,7 +1753,7 @@ html.os-mac .fx-balance { padding:4px 8px; }
 .tidyinboxlead { margin:0 0 12px; }
 .tidyinboxset { margin:0; padding:0; border:0; min-width:0; }
 .tidyinboxwhen { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:14px 0; }
-.tidyinboxgo button { width:100%; justify-content:center; padding:9px 14px; font-size:14px; }
+.tidyinboxgo button { width:auto; } /* a button as the page's others are, not a bar across the card (Library audit L7) */
 .tidyneedsgo { display:flex; flex-wrap:wrap; gap:6px; }
 .tidyfields { display:flex; flex-wrap:wrap; gap:0 14px; margin:4px 0 8px; }
 .tidyfields .field { flex:1 1 220px; }

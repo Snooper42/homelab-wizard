@@ -1616,7 +1616,11 @@ const smokes = [
     const card = '#tidy .tidyneedslook';
     await page.waitForSelector(`${card} h2:text-is("Needs a look")`, { timeout: 5000 });
     const order = await page.$$eval('#tidy .tidybody .fx-board:first-child > .fx-widget h2', (e) => e.map((x) => x.firstChild.textContent.trim()));
-    if (JSON.stringify(order) !== JSON.stringify(['What I did today', 'Needs a look'])) throw new Error(JSON.stringify(order));
+    // Nothing filed today in this preview: Needs a look has the top to itself, and What I did today waits below Needs your
+    // OK (Library audit L8; beside it, an empty card took two thirds of the top).
+    if (JSON.stringify(order) !== JSON.stringify(['Needs a look'])) throw new Error(JSON.stringify(order));
+    const [look, ok, today] = await Promise.all(['.tidyneedslook', '.tidyneeds', '.tidytoday'].map((c) => page.locator('#tidy ' + c).first().boundingBox()));
+    if (!(look.y < ok.y && ok.y < today.y)) throw new Error('not Needs a look, then Needs your OK, then What I did today');
     await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov")) .warn:has-text("Couldn't tell which film it is from its name.")`, { timeout: 2000 });
     const song = `${card} li:has(strong:text-is("track01.mp3"))`;
     if (await page.$(`${song} button:text-is("It's a film…")`)) throw new Error('a song offered as a film');
