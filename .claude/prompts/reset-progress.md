@@ -173,6 +173,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** on Library's Books tab with the review open, *Apply to N books…* is the one purple button (*Look…*, which opened that review, is quiet); `owner.md` gains *Check Library On Your Mac*.
 - **Files:** `web/src/tidy/Tidy.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/library.md`.
 
+### Docs: what is proven, and the iPhone app on hold (the owner, Nov 29; alongside the beautify handoff)
+
+- **Owner notice:** the README now says macOS is supported and Windows, Linux and SteamOS are experimental, and the iPhone and iPad app is marked on hold there, in its own README, and in `CLAUDE.md`'s scope freeze.
+- **Files:** `CLAUDE.md`, `README.md`, `apple-client/README.md`, `docs/{Getting Started,Maintainer Guide,Parity,Roadmap}.md`, `CHANGELOG.md`, `.claude/prompts/owner.md`, this file. No code, and none of the beautify handoff's files.
+- **Waits:** the desktop pictures and the words *Status* and *Tidy Up* in the docs, until the handoff's PR 5 (`owner.md`, *Assumptions*). Two superseded branches to delete by hand (`owner.md`, *Waiting on you*).
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

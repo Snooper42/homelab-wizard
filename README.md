@@ -39,7 +39,7 @@
 </p>
 
 > [!NOTE]
-> **Beta.** Homelab Wizard runs a real household on a Mac every day. The last full pass of its Mac checklist was on Nov 3, 2026 (13 of 18 steps). The releases since then have passed their tests against stand-ins and a nightly run on real Docker, but haven't yet been tried on a Windows PC or a Steam Machine. Until the core flows (backups and restore, the jobs at boot, updates and rollback) are checked on the Mac again, the work goes into making them reliable, not new features. [Where things stand](docs/Where%20Things%20Stand.md) has the detail. The builds are not signed yet (no Apple Developer ID or Windows code-signing certificate), so each system asks once whether to trust them. Open problems are in [Known Issues](docs/Known%20Issues.md); what changed in each version is in the [CHANGELOG](CHANGELOG.md).
+> **Beta.** Supported: **macOS**. Experimental: **Windows, Linux, and SteamOS** (built and tested in CI every night, not yet run on real machines). The iPhone and iPad app is on hold. Homelab Wizard runs a real household on a Mac every day. The last full pass of its Mac checklist was on Nov 3, 2026 (13 of 18 steps). The releases since then have passed their tests against stand-ins and a nightly run on real Docker, but haven't yet been tried on a Windows PC or a Steam Machine. Until the core flows (backups and restore, the jobs at boot, updates and rollback) are checked on the Mac again, the work goes into making them reliable, not new features. [Where things stand](docs/Where%20Things%20Stand.md) has the detail. The builds are not signed yet (no Apple Developer ID or Windows code-signing certificate), so each system asks once whether to trust them. Open problems are in [Known Issues](docs/Known%20Issues.md); what changed in each version is in the [CHANGELOG](CHANGELOG.md).
 
 ## What it is
 
@@ -90,7 +90,7 @@ Two parts are its own: **Finances**, the household's money paycheck by paycheck,
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-setup-dark.png">
   <img alt="Setup: this machine, then the first-time checklist with progress" src="docs/images/app-setup.png">
 </picture></td>
-<td valign="top"><a href="docs/Tour.md#on-your-iphone"><strong>On your iPhone</strong></a><br>The Homelab app: Status, each app's page, Backups, and Finances in your pocket, at home or away, behind Face ID.<br><br><p align="center"><picture>
+<td valign="top"><a href="docs/Tour.md#on-your-iphone"><strong>On your iPhone</strong></a> <em>(on hold)</em><br>The Homelab app: Status, each app's page, Backups, and Finances in your pocket, at home or away, behind Face ID.<br><br><p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-status-dark.png">
   <img alt="The Homelab app on an iPhone: Status, with Mealie needing a look and each category of apps below" src="docs/images/iphone-status.png" width="210">
 </picture></p></td>
@@ -98,6 +98,9 @@ Two parts are its own: **Finances**, the household's money paycheck by paycheck,
 </table>
 
 ### On your iPhone
+
+> [!IMPORTANT]
+> **On hold (the owner, Nov 29, 2026).** The native iPhone and iPad app gets no new work, and no fixes beyond a critical security or data-loss bug, until the desktop app's sections are finished and the platforms are tested. It still builds, but its screens and words can lag the computer's. Any phone can use the phone's page in its browser instead: Settings › **Phones** › **Pair a phone**, then scan the QR code with the camera.
 
 The **Homelab app** for iPhone and iPad keeps the homelab in your pocket: Status with **Start** and **Logs**, each app's page, Backups, the household's Finances, alerts, and a widget, behind Face ID. A phone only looks until you let it make changes, and sees Finances only if you allow it. It's built with Xcode on your own Mac for now, not from the App Store ([apple-client](apple-client/README.md)).
 
