@@ -983,8 +983,15 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 				m := h.host.Machine
 				body += " Setup › " + strings.ToUpper(m[:1]) + m[1:] + " finds its apps by name needs doing again (it asks for the password)."
 			}
+			// The names moved, but the devices still ask the old address
+			// for DNS: the guard's check below says so, and how to fix it.
+			if _, ok := runningContainer(report, adguardID); ok {
+				body += " Phones and computers set to ask the old address for DNS (AdGuard Home) can't look anything up until it is this machine's again: Home says how to fix that."
+			}
 			h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: the apps' names moved with this machine", Body: body, Tags: []string{"house"}})
 		}
+		// Where the devices find AdGuard Home's DNS, and its settings.
+		results = append(results, h.dnsGuard(ctx, client, report, env, time.Now())...)
 		// Public names: only those domain setup published, for apps that
 		// run. With the engine down the tunnel is down too, and that one
 		// failure says enough.

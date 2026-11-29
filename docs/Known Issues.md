@@ -36,8 +36,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
 | ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
+
+Found on the owner's machine (Nov 29, 2026): every device in the house was pointed at the Mac's address for DNS (AdGuard Home), and working; then every device's DNS stopped at once.
+
+**What the code allowed:** AdGuard Home's DNS is published on every address by default (`LAN_BIND_IP=0.0.0.0`), and the watchdog asked it at `127.0.0.1`. When the router hands the Mac another address (a DHCP lease that changed), AdGuard Home still answers on the Mac itself, so its check passed while every device asked an address that was no longer the Mac's. The watchdog then moved the `*.domain` rewrite to the new address (`followHome`) and said *the apps' names moved with this machine*, which read as all well. With `ADGUARD_DNS_BIND_IP` set, AdGuard Home couldn't publish at all after a restart, and only `homelab doctor` said so. The homelab never rewrites `AdGuardHome.yaml` itself (the first-run wizard, and the `*.domain` rewrite through AdGuard Home's own API, are all it does), but an update of its image can migrate the file and nothing kept a copy.
+
+**Fixed (Nov 29, 2026; `MERGED`, not `VERIFIED`):**
+- The watchdog asks AdGuard Home at the Mac's home-network address too, and records that address (and the Tailscale one) in `data/adguard-dns.json` the first time it answers there. A move is said, on Home across the top and in an alert: *Your Mac's network address changed from X to Y, so devices using AdGuard (X) lost DNS*, with the fix for good (a DHCP reservation for X). The record keeps X until `homelab adguard accept`. It also says so when AdGuard Home answers on the Mac but not at its address, and when it is published only on an address that left.
+- A copy of `AdGuardHome.yaml` is kept (`conf/homelab-copies`, the last 10, 0600) whenever its DNS settings change, and before the homelab changes the rewrite; the change alerts with what changed. `homelab adguard restore --apply` puts the copy from before back.
+- `homelab adguard check` prints it all, changing nothing.
+
+**Verify:** `.claude/prompts/owner.md`, *Check AdGuard DNS On Your Mac*. After the update, `./homelab watchdog | grep 'home dns'` prints `✓ home dns`, and `cat data/adguard-dns.json` names the address your devices use.
 
 ## ISSUE-0025: A home-only app could stay on the internet, unnoticed
 

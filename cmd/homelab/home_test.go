@@ -49,8 +49,7 @@ func TestFollowHome(t *testing.T) {
 	cloudflareAPI = cfSrv.URL
 	defer func() { cloudflareAPI = "https://api.cloudflare.com/client/v4" }()
 	ip := "192.168.1.10"
-	lanAddress = func() (string, error) { return ip, nil }
-	defer func() { lanAddress = domain.LANAddress }()
+	fakeLAN(t, &ip)
 
 	agURL, _ := url.Parse(agSrv.URL)
 	root, _ := repoCopy(t)
