@@ -36,10 +36,25 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
 | ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open |
 | ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0029: The house couldn't reach AdGuard Home at the Mac's address, and nothing said so
+
+Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. `homelab adguard check` showed AdGuard Home answering at `127.0.0.1` and timing out at `10.0.0.16`; Home said nothing.
+
+**What the owner's Mac showed:** OrbStack listening on `*:53` (TCP and UDP), `docker.expose_ports_to_lan: true`, the macOS firewall off, AdGuard's access lists empty, and AdGuard's log healthy and listening. A PC on the same network pinged the Mac and reached a plain listener on it (`nc -l 8765`), but not port 53, over TCP or UDP. Turning OrbStack on under Privacy & Security › Local Network, restarting OrbStack, and AdGuard's rate limit at 0 did not change it. **The cause is not known yet**: something between the home network and OrbStack's published port drops the traffic on this Mac.
+
+**Why nothing said so:** the watchdog compared the home address with the one recorded the first time AdGuard Home answered there. It had never answered there, so nothing was recorded and nothing was compared.
+
+**Fixed (Nov 30, 2026; `MERGED`, not `VERIFIED`):** with nothing recorded, AdGuard Home answering on the Mac and not at its home address is a problem of its own (`internal/dnsguard` `Problem`): Home, the watchdog and `homelab adguard check` say so, say to leave the devices on Automatic, name OrbStack's Local Network switch on OrbStack, and give the way round it, ad blocking on the tailnet. With ad blocking on the tailnet running it is no alarm. AdGuard Home's page says which address to give the devices, and never one that doesn't answer.
+
+**Open:** the cause on the owner's Mac. A DNS relay run by the homelab on the Mac itself, outside OrbStack, would answer the house where a plain listener already can; it opens a listener, so it waits for the owner's yes (`owner.md`, *Waiting on you*).
+
+**Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
 
 ## ISSUE-0028: AdGuard Home's one upstream dropped lookups (`unexpected EOF`)
 

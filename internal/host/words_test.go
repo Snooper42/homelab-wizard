@@ -35,6 +35,7 @@ var macWordsAllowed = []struct{ file, text, why string }{
 	{"cmd/homelab/main.go", "macOS with OrbStack, Linux with Docker Engine", "names each system's runtime"},
 	{"internal/recovery/kit.go", "(OrbStack on a Mac)", "names the Mac's runtime among others"},
 	{"internal/bootcheck/bootcheck.go", "this Mac", "reads macOS's own settings (FileVault, the login window, pmset); doctor asks it only on a Mac (hp.OS)"},
+	{"internal/dnsguard/dnsguard.go", "OrbStack", "OrbStack's own Local Network switch, said only when the engine is OrbStack (docker.Info.Runtime), which runs only on a Mac"},
 }
 
 func TestNoMacOnlyWordsElsewhere(t *testing.T) {

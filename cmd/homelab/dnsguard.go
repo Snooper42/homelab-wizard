@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // The household's devices ask one address for DNS: this machine's address
@@ -53,6 +54,19 @@ var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *det
 	return self.IP
 }
 
+// engineName is the container engine's name (docker.Info.Runtime), "" when
+// it can't be asked.
+func engineName(ctx context.Context, client *docker.Client) string {
+	if client == nil {
+		return ""
+	}
+	info, err := client.Info(ctx)
+	if err != nil {
+		return ""
+	}
+	return info.Runtime()
+}
+
 // adguardConfDir is AdGuard Home's conf folder (compose/network.yaml).
 func (h *homelab) adguardConfDir(env map[string]string) string {
 	return filepath.Join(appdata.Resolve(h.root, env[appdata.Key]), "adguard-home", "conf")
@@ -60,16 +74,7 @@ func (h *homelab) adguardConfDir(env map[string]string) string {
 
 // dnsBound is the one address AdGuard Home's DNS is published on, "" when
 // it is every address (compose/network.yaml's port 53).
-func dnsBound(env map[string]string) string {
-	ip := env["ADGUARD_DNS_BIND_IP"]
-	if ip == "" {
-		ip = env["LAN_BIND_IP"]
-	}
-	if ip == "0.0.0.0" {
-		return ""
-	}
-	return ip
-}
+func dnsBound(env map[string]string) string { return dnsguard.Bound(env) }
 
 // lookWords gives a look this system's words: its name for this machine,
 // and where its settings renew the address from the router.
@@ -89,7 +94,14 @@ func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *de
 		look.LAN = ip
 		look.Answers = probeDNS(ctx, net.JoinHostPort(ip, "53"), dnsProbeTimeout) == nil
 	}
+	// Answering at the home address, it answers here; only when it doesn't
+	// is this machine asked too, to tell "AdGuard Home is down" from "the
+	// house can't reach it".
+	look.Here = look.Answers || probeDNS(ctx, adguardDNSAddr(env), dnsProbeTimeout) == nil
 	look.Tailnet = tailnetSelfIP(ctx, client, report)
+	if look.Here && !look.Answers {
+		look.Engine = engineName(ctx, client)
+	}
 	return look
 }
 
@@ -251,15 +263,21 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 			asks = append(asks, a)
 		}
 	}
-	for _, addr := range asks {
+	for i, addr := range asks {
 		if perr := probeDNS(ctx, addr, dnsProbeTimeout); perr != nil {
 			u.Fail("%s doesn't answer: %v", addr, perr)
 		} else {
 			u.OK("%s answers", addr)
+			if i == 0 {
+				look.Here = true
+			}
 			if look.LAN != "" && addr == net.JoinHostPort(look.LAN, "53") {
 				look.Answers = true
 			}
 		}
+	}
+	if look.Here && !look.Answers {
+		look.Engine = engineName(ctx, client)
 	}
 	if look.Tailnet != "" {
 		u.Info("%s (Tailscale) is asked from a Tailscale device: nslookup example.com %s", look.Tailnet, look.Tailnet)
@@ -274,7 +292,27 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		u.Println()
 		u.OK("nothing moved: the devices' address is this machine's")
 	}
+	devicesWords(u, look)
 	return nil
+}
+
+// devicesWords ends the check with what to give the phones and computers
+// (the owner, Nov 30: "make it easy for me to locate the DNS"): the address
+// that answers, and only one that does.
+func devicesWords(u *ui.UI, look dnsguard.Look) {
+	u.Title("What to give the phones and computers")
+	switch {
+	case look.LAN != "" && look.Answers:
+		u.OK("Their DNS, or your router's DNS setting: %s", look.LAN)
+		u.Info("keep it this machine's: reserve %s for it in your router (a DHCP reservation)", look.LAN)
+	case look.LAN != "":
+		u.Fail("No address on your home network answers (%s doesn't): leave their DNS on Automatic", look.LAN)
+	default:
+		u.Fail("This machine has no home-network address: leave their DNS on Automatic")
+	}
+	if look.Tailnet != "" {
+		u.OK("Devices with Tailscale on: %s, once, in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on", look.Tailnet)
+	}
 }
 
 func cmp0(v, none string) string {
