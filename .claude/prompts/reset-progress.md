@@ -192,12 +192,19 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Checked on main, already done by #998:** Home's Fix N apps pills, This Mac's labelled bars, the category lines, the nights before backups were set up, and the Add your own app freeze (each has its preview check). Pause updates still in the card on 0.49.2 (the owner): PR 5.
 - **Files:** `web/src/status/{Subscriptions.tsx,subsMath.ts}` (new module), `app/preview/subs.mjs` (new, in `make frontend-check`), `Makefile`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs` (three cases added, one widened), `CHANGELOG.md`, `.claude/prompts/{owner,beautify-progress}.md`.
 
-### PR 31: Every logo sharp and local (beautify handoff, PR 4)
+### PR 31: Every logo sharp and local (beautify handoff, PR 4), #1004, merged
 
 - **Owner notice:** the apps' logos are twice as sharp (128 px, from the iPhone app's 180 px originals, where 64 px copies blurred on a Retina screen); ⌘K shows each app's logo beside its commands; brand tiles share one finish with an edge that holds on a dark card; Citibank, Schwab, Marcus by Goldman Sachs, Apple Wallet and Apple Cash find their logos.
 - **Found:** all 337 brands and all 71 shown apps already had a local mark (157 brands as letters in their colours; simple-icons, CC0; dashboard-icons, Apache 2.0); nothing draws a logo from the network by itself. Finances' Get the real logo, a click that asks the company's own site, is asked about in `owner.md`.
 - **Also:** *Open risks*' heading, which PR 29's entry replaced by mistake, is back, and PR 30's entry, which missed it for that reason, is here.
 - **Files:** `web/dist/applogos/*.png` (73, regenerated), `apple-client/scripts/web-app-logos.py` (128 px), `apple-client/README.md`, `web/src/parts/BrandIcon.tsx` (new), `web/src/palette/{Palette.tsx,commands.ts}`, `web/src/finances/Mark.tsx`, `web/dist/{style.css,app.js}`, `app/preview/logos.mjs` (new, in `make frontend-check`), `app/preview/shoot.mjs` (one case), `Makefile`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
+
+### PR 32: The look pass (beautify handoff, PR 5)
+
+- **Owner notice:** one `< >` bar at the same place on every screen with full Back and Forward; Library's job card in four calm states, scoped to its library's tab; drag files onto Library and **Organize N files**; AdGuard Home gets two upstreams in parallel, and doctor warns on one; Logo.dev, opt-in, for Finances' logos; Pause updates out of This machine's card; an app's Address agrees with Reach it away from home; Analytics' charts stay in their cards.
+- **Guardrails:** `CLAUDE.md`'s *UI Definition of Done*; `assertCleanLayout` on Home, Subscriptions, Library (Overview, five tabs, four job states, staging), Finances and Settings, light and dark, 1280×800 and 1024×720.
+- **Found on the way:** an alert covered a screen's own buttons (it now sits in the bar's empty right); tabular digits pushed a headline figure off a 213 px phone (headlines keep their own).
+- **Files:** `app/{tidydrop.go,tidydrop_test.go}` (new), `app/{app.go,main.go,tidy.go,financelogo.go,bindings_test.go}`, `tools/media/{inbox.py,tests/test_media.py}`, `cmd/homelab/{media.go,adguard.go,dnsguard.go,dnsguard_test.go,doctor.go,serve_web_finances.go}`, `internal/{dnsguard,domain/dns.go,sitelogo}`, `internal/settings/settings_test.go`, `web/src/{tidy/Tidy.tsx,tidy/jobWords.ts,screens/tidy.ts,parts/Crumbs.tsx,app.ts,status/Tiles.tsx,page/AppPage.tsx}`, `web/dist/{index.html,style.css,app.js}`, `web/types/backend.d.ts`, `app/preview/{shoot.mjs,mock.js,jobwords.mjs}`, `Makefile`, `.env.example`, `CLAUDE.md`, `CHANGELOG.md`, `docs/{Tidy Up.md,Known Issues.md}`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
 
 ## Open risks
 
@@ -207,10 +214,11 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up is a `run-script-before-required` guard on large jobs, which needs the real image (Phase 3, backups).
 - **M1 to M8:** M1, M2, M4 (the file jobs), M5, M7 and M8 are fixed after the audit (Nov 28); M3 and M6 stay as the audit records them (by design, and documented as N18).
 - **`make coverage` here** reads `internal/ports` at 82.7% (floor 83%). That package is unchanged, and this container runs as root, so its not-root branch goes unrun here. CI, which is not root, measures it. The floor is not lowered.
+- **PR 32 on real hardware:** Analytics' overflow showed only in Safari's engine, and Wails' file drop needs Finder; both are `READY FOR MAC VERIFICATION` (`owner.md`, *Check The Look Pass On Your Mac*).
 - `lanes.md` rule 6 still applies to phone-facing changes. PR 2 only removes powers, as the owner decided on Nov 27.
 
 ## Next concrete step
 
-The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) runs five pull requests in order; this one is its first. Then Finances' audit (PR 2).
+The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
 
 Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).

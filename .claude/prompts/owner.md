@@ -2,6 +2,28 @@
 
 The one file you need. The loops read it at the start of every session.
 
+## What's Ready To See On Your Mac
+
+*The beautify handoff is done (Nov 30): five pull requests, each merged on green CI. Everything below is `READY FOR MAC VERIFICATION`, none `VERIFIED`: that needs your eyes on the real Mac. First, Settings › This Mac › Version should be the newest release; if not, click **Update** there.*
+
+1. **AdGuard DNS (#1000):** `./homelab adguard check` says where your devices ask and whether the Mac's address moved; Home says it across the top if it does. *Check AdGuard DNS On Your Mac* below.
+2. **Finances (#1002):** long account names whole in the sidebar, Transactions' filters in two even rows. *Check Finances On Your Mac*.
+3. **Subscriptions (#1003):** the year saved leads, its month a twelfth of it, your own media *Not in total*. *Check Subscriptions On Your Mac*.
+4. **Logos (#1004):** every app's logo sharp, logos in ⌘K. *Check Logos On Your Mac*.
+5. **The look pass (PR 5):** the `< >` bar, Library's job card, drop to organize, AdGuard's two upstreams, and Logo.dev. *Check The Look Pass On Your Mac*, just below.
+
+## Check The Look Pass On Your Mac (5 Minutes, Nov 30)
+
+1. **The `< >` bar:** Home › Security › Vaultwarden, then `<`, `<`, `>` (or ⌘[ and ⌘]). The two round buttons and *Home › Security* sit at the very same place on every screen, Home's and Library's included, and stay put as a page scrolls. Settings' Save bar slides under it, whole.
+2. **Vaultwarden's page:** with *Reach it away from home* off, *Address* says it isn't on the internet; on, it names the Cloudflare Tunnel. They always agree now.
+3. **This Mac's card on Home:** no **Pause updates** in it (it is under **More…**); the card holds the free space and the bars only.
+4. **Analytics, dark mode:** *The last minute*'s charts stay inside their cards, with no sideways scrollbar (your screenshot; it only happened in Safari's engine, so only the Mac can show it's gone).
+5. **Library, a job:** start *Adding lyrics* on Music. One compact card: how far, **Pause**, **Stop**, the file in hand. Switch to Movies: a slim bar at the bottom with Pause and Stop, not the card. **Pause** it: grey, never red, with **Resume**. When it ends: one line of what changed and figure chips, `×` to close.
+6. **Drop to organize:** drag a few songs or a film from Finder onto Library. A card lists each with its size and the library it goes to, `×` on each, and one blue **Organize N files**; **Tidy up now** turns grey beside it. **Choose files…** does the same through the picker. *Organize* moves files, so try it with copies.
+7. **AdGuard's upstreams:** `./homelab doctor` says nothing about AdGuard's upstream. If it warns *asks one upstream DNS server*, and you never chose your own in AdGuard, `./homelab adguard setup` gives it Cloudflare and Quad9 over TLS, asked in parallel (it keeps a copy of the settings first).
+8. **Logo.dev (opt-in):** get a free publishable key (`pk_…`) at logo.dev, paste it in Settings › `LOGO_DEV_TOKEN`, then Finances › a payee › **Get the real logo**: the logo comes from Logo.dev and is kept on this Mac. Clear the key and nothing is asked of Logo.dev again.
+9. **An alert** (for example **Update all apps now**, then **Back up now** while it runs): the message sits in the top-right corner beside the `< >` bar, not over a screen's buttons.
+
 ## Check AdGuard DNS On Your Mac (1 Minute, Nov 29)
 
 *You said every device's DNS stopped after AdGuard's settings changed.* This only reads: it changes nothing. Paste the whole output back under **Doesn't work or bugs me**. It names what moved: the Mac's address, AdGuard's port 53, or its own settings.
@@ -238,6 +260,12 @@ The loops add questions here: the question, the options, the one they recommend,
 ## Assumptions the agents made
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
+
+- **Tidy up now is a secondary button (Nov 30):** your one-main-button rule makes **Organize N files** (or the tab's next step) the blue one; Tidy up now stays beside **Folders and when…**, grey, and works as before.
+- **Alerts sit in the right of the `< >` bar (Nov 30):** they were 44 px down, over a screen's own buttons (**Back up now** couldn't be clicked for 7 seconds after a *wait for…* alert). The bar's right side is empty, so they go there.
+- **Figures line up in columns app-wide (Nov 30), except headline figures:** a big standalone number (*21 of 22 running*) keeps its proportional digits, which also keep it whole on a 213 px phone.
+- **AdGuard's upstreams change only from AdGuard's first-run default (Nov 30):** `homelab adguard setup` replaces a lone Quad9 (AdGuard's own default) with Cloudflare and Quad9 over TLS, in parallel, and leaves any upstream you chose alone; doctor only warns.
+- **Logo.dev is asked by a company's website name only (Nov 30):** never an amount, an account or a note. Each logo it gives is kept on this computer like any other. Its key is a `TOKEN`, so Settings hides it and `homelab report` scrubs it.
 
 - **The app logos' export script is under `apple-client/` (Nov 29):** `apple-client/scripts/web-app-logos.py` makes the computer's 128 px copies from the iPhone app's own 180 px logos. Its one size changed (64 to 128); the iPhone app itself is untouched (frozen).
 
