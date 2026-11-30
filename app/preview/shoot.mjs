@@ -3738,7 +3738,8 @@ const smokes = [
     await page.waitForSelector('#settingsNone:not([hidden])');
     await page.fill('#settingsSearch', '');
     if (await page.inputValue('#setting-TZ input') !== 'Europe/Berlin') throw new Error('the typed value was lost');
-    const sw = await page.$('#settingsForm input.switch');
+    // The first switch on the page shown (a page's switches are in the form while it's hidden too).
+    const sw = await page.$('#settingsForm input.switch >> visible=true');
     if (sw) {
       await sw.click();
       await page.waitForSelector('#saveSettings:text-is("Save 2 changes")');
