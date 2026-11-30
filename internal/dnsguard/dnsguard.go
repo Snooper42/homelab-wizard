@@ -85,6 +85,13 @@ type Look struct {
 	// Renew is where this system renews its address from the router, in
 	// its own settings' words; "" says it plainly.
 	Renew string
+	// Here: AdGuard Home answered a fresh lookup on this machine itself
+	// (where it is published for this machine: 127.0.0.1, or Bound).
+	Here bool
+	// Engine is the container engine's name (docker.Info.Runtime:
+	// "OrbStack", "Docker Desktop"), for the words of a fix that is its
+	// own; "" when not asked.
+	Engine string
 }
 
 // machine is the Look's word for this machine, and the household's
@@ -121,7 +128,86 @@ func Problem(r Record, now Look) string {
 		return fmt.Sprintf("AdGuard Home answers on %s itself, but not at %s, the address the phones and computers ask, so they can't look anything up. "+
 			"Restart AdGuard Home (homelab restart adguard-home); if it stays so, homelab adguard check shows where it listens.", this, now.LAN)
 	}
+	// Never reached from the house (the owner's, Nov 30): with no address
+	// recorded yet, the case above can't say so, and a device pointed at
+	// this machine got no answer while every check passed. Tailscale
+	// devices with ad blocking on the tailnet have their own way in, so
+	// then it is no problem of the household's.
+	if r.LAN == "" && now.LAN != "" && now.Here && !now.Answers && now.Tailnet == "" {
+		return fmt.Sprintf("AdGuard Home answers on %s itself, but nothing on your home network reaches it at %s, so a phone or computer set to use %s for DNS can't look anything up. "+
+			"Leave the devices' DNS on Automatic until it answers there.%s "+
+			"Or have %s answer the house itself: homelab adguard relay on. Or skip the home network: homelab install tailnet-dns sends the lookups of every device with Tailscale on to AdGuard Home through Tailscale, at home and away.",
+			this, now.LAN, now.LAN, engineFix(now.Engine), this)
+	}
 	return ""
+}
+
+// engineFix is a container engine's own reason a port can't be reached
+// from the home network, in brackets after the problem; "" for the rest.
+func engineFix(engine string) string {
+	if engine != "OrbStack" {
+		return ""
+	}
+	return " With OrbStack, macOS may be keeping it off your home network: turn OrbStack on in System Settings › Privacy & Security › Local Network, then run orb stop and open OrbStack again."
+}
+
+// Bound is the one address AdGuard Home's DNS is published on
+// (compose/network.yaml's port 53: ADGUARD_DNS_BIND_IP, else LAN_BIND_IP),
+// "" when it is every address.
+func Bound(env map[string]string) string {
+	ip := env["ADGUARD_DNS_BIND_IP"]
+	if ip == "" {
+		ip = env["LAN_BIND_IP"]
+	}
+	if ip == "0.0.0.0" {
+		return ""
+	}
+	return ip
+}
+
+// HereAddr is where this machine itself reaches AdGuard Home's DNS: the
+// address it is published on, or 127.0.0.1 when that is every address.
+func HereAddr(env map[string]string) string {
+	ip := Bound(env)
+	if ip == "" {
+		ip = "127.0.0.1"
+	}
+	return net.JoinHostPort(ip, "53")
+}
+
+// Devices is what AdGuard Home's page shows the household: the address to
+// give the phones and computers (or the router), whether AdGuard Home
+// answers there now, the Tailscale one, and what is wrong, in words.
+type Devices struct {
+	// LAN is this machine's home-network address, "" when it has none.
+	LAN string `json:"lan"`
+	// LANAnswers: AdGuard Home answered a fresh lookup at LAN.
+	LANAnswers bool `json:"lanAnswers"`
+	// Here: it answered on this machine itself.
+	Here bool `json:"here"`
+	// Tailnet is this machine's Tailscale address, when ad blocking on the
+	// tailnet passes lookups sent there to AdGuard Home.
+	Tailnet string `json:"tailnet,omitempty"`
+	// Recorded is the address the devices were set up with, when it isn't
+	// LAN any more.
+	Recorded string `json:"recorded,omitempty"`
+	// Engine is the container engine's name when the house can't reach
+	// AdGuard Home and this machine can, for the engine's own fix.
+	Engine string `json:"engine,omitempty"`
+	// Problem is Problem's words, "" when all is well.
+	Problem string `json:"problem,omitempty"`
+}
+
+// Devices is the page's view of a look.
+func (r Record) Devices(now Look) Devices {
+	d := Devices{LAN: now.LAN, LANAnswers: now.Answers, Here: now.Here, Tailnet: now.Tailnet, Problem: Problem(r, now)}
+	if now.Here && !now.Answers {
+		d.Engine = now.Engine
+	}
+	if r.LAN != "" && r.LAN != now.LAN {
+		d.Recorded = r.LAN
+	}
+	return d
 }
 
 // renewWhere is where to renew the address, in brackets, or how.

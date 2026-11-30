@@ -23,6 +23,7 @@ const jargon = [/\bstacks?\b/i, /\bbaseline\b/i];
 const codeName = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+=(true|false)\b/;
 
 const allowed = [
+  { file: 'web/src/page/AppPage.tsx', text: 'OrbStack', why: "AdGuard Home's page names OrbStack's Local Network switch only when the engine is OrbStack (docker.Info.Runtime), which runs only on a Mac" },
   { file: 'web/src/settings/Appearance.tsx', text: 'the system tray on Windows and Linux', why: 'names each system' },
   { file: 'web/src/screens/settings.ts', text: 'This Mac', exact: true, why: ".env.example's section, which the app renames for each system (thisMachine)" },
 ];

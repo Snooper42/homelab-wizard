@@ -2,6 +2,18 @@
 
 The one file you need. The loops read it at the start of every session.
 
+## Your House's DNS (Nov 30)
+
+*What happened:* with your devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. AdGuard Home answers on the Mac itself, but nothing on your home network reaches it at `10.0.0.16`, not even your PC, which can reach a plain program on the Mac. The cause, somewhere between your network and OrbStack's port, isn't known yet (ISSUE-0029). Your devices' DNS is on Automatic, so the house works; ads aren't blocked meanwhile.
+
+**To get ad blocking back without the home network** (it reaches AdGuard Home through Tailscale instead, at home and away):
+
+1. In the homelab folder: `./homelab install tailnet-dns`, then `./homelab adguard check`. Its last lines give the Tailscale address (`100.x.y.z`).
+2. [Tailscale admin console](https://login.tailscale.com/admin/dns) › DNS › Nameservers › Add nameserver › Custom › that address › Save › turn on **Override DNS servers**.
+3. Each iPhone, iPad and Mac: Tailscale connected, Wi-Fi DNS on Automatic. Nothing to type on any device.
+
+**After the update with *Your devices' DNS* in its name** (`READY FOR MAC VERIFICATION`): the app's AdGuard Home page shows *Your devices' DNS*. Today it should say *Not reachable* for `10.0.0.16`, with the OrbStack switch; after the steps above, *Through Tailscale* with the `100.x.y.z` address to copy. Home's top says *nothing on your home network reaches it at 10.0.0.16* until either is fixed. `./homelab adguard check` ends with *What to give the phones and computers*.
+
 ## What's Ready To See On Your Mac
 
 *The beautify handoff is done (Nov 30): five pull requests, each merged on green CI. Everything below is `READY FOR MAC VERIFICATION`, none `VERIFIED`: that needs your eyes on the real Mac. First, Settings › This Mac › Version should be the newest release; if not, click **Update** there.*
@@ -261,6 +273,9 @@ The loops add questions here: the question, the options, the one they recommend,
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
 
+- **AdGuard Home's rate limit stays as AdGuard sets it (Nov 30):** on the night of the DNS trouble I told you to keep it at 0 and called the shared limit a bug. That overstated it: AdGuard's default (20 a second, shared by each /24) is the same in ordinary home setups, and turning it to 0 didn't change your problem. Yours is at 0 now; that's fine to keep, or put back to 20. The app changes nothing about it.
+- **An address that doesn't answer is never offered (Nov 30):** AdGuard Home's page shows `10.0.0.16` to copy only while AdGuard Home answers there; otherwise it says to leave the devices on Automatic, so no one copies an address that takes the house offline.
+
 - **Tidy up now is a secondary button (Nov 30):** your one-main-button rule makes **Organize N files** (or the tab's next step) the blue one; Tidy up now stays beside **Folders and when…**, grey, and works as before.
 - **Alerts sit in the right of the `< >` bar (Nov 30):** they were 44 px down, over a screen's own buttons (**Back up now** couldn't be clicked for 7 seconds after a *wait for…* alert). The bar's right side is empty, so they go there.
 - **Figures line up in columns app-wide (Nov 30), except headline figures:** a big standalone number (*21 of 22 running*) keeps its proportional digits, which also keep it whole on a 213 px phone.
@@ -292,6 +307,8 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **The DNS relay on the Mac (asked Nov 30; answered Nov 30):** yes ("Yes, merge it"). It merges as #1009 once CI is green. It stays off until you run `./homelab adguard relay on`; `./homelab adguard relay off` undoes it. To try it: in the homelab folder, `./homelab adguard relay on`, then `./homelab adguard relay` (Ctrl-C stops it; the agent runs it by itself within 15 minutes). `./homelab adguard check` should end with *Their DNS, or your router's DNS setting: 10.0.0.16*, and on the PC `nslookup example.com 10.0.0.16` should answer. If macOS asks to let `homelab` find devices on your local network, click **Allow**; if the relay says it *couldn't take port 53*, paste that line back here.
 
 - **Logos from the internet (asked Nov 29; answered Nov 29):** "I want everything in the app to be logo rich", as MoneyMatter does with its opt-in Logo.dev plug-in. Get the real logo stays, and an opt-in Logo.dev source joins it in the beautify handoff's PR 5 (off until you add a Logo.dev publishable key in Settings).
 
