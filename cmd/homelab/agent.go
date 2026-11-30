@@ -116,9 +116,12 @@ func (h *homelab) agent(ctx context.Context, args []string) error {
 			}
 		}
 	}
-	wg.Add(3)
+	wg.Add(4)
 	go always("awake", "awake")
 	go always("serve", "serve")
+	// The DNS relay (homelab adguard relay on): off, it ends at once and is
+	// looked at again in 15 minutes.
+	go always("dnsrelay", "adguard", "relay")
 	// The engine for the app and the menu bar item: status and changes,
 	// and Status's cards, read once for the window and the phone.
 	go func() {

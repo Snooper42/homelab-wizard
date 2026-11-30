@@ -237,6 +237,11 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	if look.Bound != "" {
 		u.Printf("  Published only on                    %s (ADGUARD_DNS_BIND_IP or LAN_BIND_IP)\n", look.Bound)
 	}
+	if env[relayKey] == "true" {
+		u.Printf("  The DNS relay                        on: this machine answers the house on port 53 and passes it to %s\n", dnsguard.HereAddr(env))
+	} else {
+		u.Printf("  The DNS relay                        off (homelab adguard relay on)\n")
+	}
 	dir := h.adguardConfDir(env)
 	if s, serr := dnsguard.ReadSettings(dnsguard.ConfigFile(dir)); serr != nil {
 		u.Warn("AdGuard Home's settings: %v", serr)

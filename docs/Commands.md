@@ -143,6 +143,7 @@ Ad blocking (AdGuard Home), in either mode:
 ./homelab adguard check            # where the devices find its DNS: addresses, its settings, a live lookup (read-only)
 ./homelab adguard accept           # after a move: the devices ask this machine's new address now
 ./homelab adguard restore          # the copy of its DNS settings from before a change (--apply puts it back)
+./homelab adguard relay on         # this machine answers the house's DNS itself, for AdGuard Home on 127.0.0.1 (off: back)
 ```
 
 The watchdog asks AdGuard Home at the address the household's devices use (this machine's home-network address), not only at `127.0.0.1`, and records that address in `data/adguard-dns.json` the first time it answers there. When the router hands this machine another address, Home and the phones say *Your Mac's network address changed from X to Y, so devices using AdGuard lost DNS*, and how to fix it for good: a DHCP reservation for the old address. It also keeps a copy of `AdGuardHome.yaml` (in its `conf/homelab-copies` folder, the last 10) whenever its DNS settings change, and alerts with what changed.
