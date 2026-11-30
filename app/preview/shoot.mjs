@@ -10116,15 +10116,17 @@ const smokes = [
   { name: 'Finances: Transactions opened from a report or a card goes back to it', screen: 'finances', run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.click('.fx-payees li:has-text("Shell") button');
-    await page.click('#shellNav button.back', { timeout: 5000 });
+    await page.click('#shellNav ol button.crumb:text-is("Reports")', { timeout: 5000 });
     await page.waitForSelector('.fx-reportsum', { timeout: 5000 });
     await finTab(page, 'Dashboard');
     await page.click('.fx-latest button[aria-label="Open Transactions"]');
-    await page.click('#shellNav button.back', { timeout: 5000 });
+    await page.click('#shellNav ol button.crumb:text-is("Dashboard")', { timeout: 5000 });
     await page.waitForSelector('.fx-latest', { timeout: 5000 });
     await finTab(page, 'Transactions');
     await page.waitForSelector('.fx-txfilters', { timeout: 5000 });
-    if (await page.$('#shellNav .crumbs')) throw new Error('Back from its own page');
+    // Opened from its own tab, the shell's bar names it with no trail back to where it wasn't opened from.
+    await page.waitForSelector('#shellNav .crumb.here', { timeout: 5000 });
+    if (await page.locator('#shellNav ol button.crumb').count()) throw new Error('Back from its own page: ' + (await page.textContent('#shellNav ol')));
   } },
   // On a phone, a budget's figures take only the room they need: each bar keeps most of the row, the same as the others.
   { name: 'The phone: budgets keep their bars wide', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
