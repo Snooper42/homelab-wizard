@@ -30,6 +30,7 @@ internal/digest 93
 internal/diskhealth 89
 internal/diskspace 91
 internal/dnsguard 90
+internal/dnsrelay 88
 internal/docker 84  # target 60
 internal/dockerapi 82
 internal/docs 92

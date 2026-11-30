@@ -26,6 +26,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
+	"github.com/Snooper42/homelab-wizard/internal/dnsprobe"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
@@ -658,4 +660,62 @@ func SearchSites(ctx context.Context, root string) (wiring.SearchSites, error) {
 	}
 	home, _ := os.UserHomeDir()
 	return wiring.New(c, containers, Env(root), home).SearchSites(ctx), nil
+}
+
+// ErrNoAdguard means AdGuard Home is not running here, so there is no DNS
+// to give the phones and computers.
+var ErrNoAdguard = errors.New("AdGuard Home is not running")
+
+// homeLAN and askDNS are this machine's home-network address and a fresh
+// lookup (domain.LANAddress, dnsprobe.Answers); the tests answer for them.
+var (
+	homeLAN = domain.LANAddress
+	askDNS  = dnsprobe.Answers
+)
+
+// HomeDNS is AdGuard Home's page's "Your devices' DNS" (the owner, Nov 30:
+// "make it easy for me to locate the DNS that I have to configure on every
+// device"): this machine's home-network address and whether AdGuard Home
+// answers there now, its Tailscale address with ad blocking on the
+// tailnet, and what is wrong in words (dnsguard.Problem, as the watchdog
+// and homelab adguard check say it).
+func HomeDNS(ctx context.Context, root string) (dnsguard.Devices, error) {
+	c, err := Catalog(root)
+	if err != nil {
+		return dnsguard.Devices{}, err
+	}
+	client, containers, err := Containers(ctx)
+	if err != nil {
+		return dnsguard.Devices{}, err
+	}
+	report := detect.Analyze(c, containers)
+	if st, _ := report.State("adguard-home"); st != detect.Running {
+		return dnsguard.Devices{}, ErrNoAdguard
+	}
+	env := Env(root)
+	p := host.Current()
+	look := dnsguard.Look{Bound: dnsguard.Bound(env), Machine: p.Machine}
+	if runtime.GOOS == "darwin" {
+		look.Renew = "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"
+	}
+	const timeout = 3 * time.Second
+	if ip, err := homeLAN(); err == nil {
+		look.LAN = ip
+		look.Answers = askDNS(ctx, net.JoinHostPort(ip, "53"), timeout) == nil
+	}
+	look.Here = look.Answers || askDNS(ctx, dnsguard.HereAddr(env), timeout) == nil
+	tsState, ts := report.State(tailnet.App)
+	if dnsState, _ := report.State(tailnet.DNSApp); tsState == detect.Running && dnsState == detect.Running && ts != nil {
+		if out, err := client.Exec(ctx, ts.Container.Name, "tailscale", "status", "--json"); err == nil {
+			if self, err := tailnet.ParseStatus(out); err == nil {
+				look.Tailnet = self.IP
+			}
+		}
+	}
+	if look.Here && !look.Answers {
+		if info, err := client.Info(ctx); err == nil {
+			look.Engine = info.Runtime()
+		}
+	}
+	return dnsguard.Load(dnsguard.Path(root)).Devices(look), nil
 }

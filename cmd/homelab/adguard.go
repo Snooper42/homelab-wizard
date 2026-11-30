@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -16,7 +17,7 @@ import (
 // generated login, and, with the tailnet-dns app, what to put in the
 // tailnet's DNS settings so every Tailscale device uses it.
 func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
-	const usage = "usage: homelab adguard setup | check | accept | restore [--apply]"
+	const usage = "usage: homelab adguard setup | check | accept | restore [--apply] | relay [on | off]"
 	if len(args) == 0 {
 		return fmt.Errorf(usage)
 	}
@@ -25,6 +26,8 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 		return h.adguardCheck(ctx)
 	case "accept":
 		return h.adguardAccept(ctx)
+	case "relay":
+		return h.adguardRelay(ctx, args[1:])
 	case "restore":
 		fs := newFlags("adguard restore")
 		apply := applyFlag(fs)
@@ -114,6 +117,10 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 		}
 	}
 
+	if err := h.adguardUpstreams(ctx, ag, env, auto); err != nil {
+		u.Warn("AdGuard Home's upstream DNS servers: %v", err)
+	}
+
 	ts, tsOK := runningContainer(report, tailnet.App)
 	if _, ok := runningContainer(report, tailnet.DNSApp); !ok || !tsOK {
 		if !auto && env["HOMELAB_DOMAIN"] == "" {
@@ -137,5 +144,30 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 	u.Printf("  1. Nameservers › Add nameserver › Custom: %s, then Save.\n", u.Cyan(self.IP))
 	u.Printf("  2. Turn on Override DNS servers.\n")
 	u.Printf("\n  %s\n", u.Dim("While this machine is off, devices with Tailscale on cannot look up names: turn Tailscale off on them until it is back."))
+	return nil
+}
+
+// adguardUpstreams gives AdGuard Home two DNS providers over TLS, asked in
+// parallel (domain.Redundant), when it still has only its first-run
+// wizard's one: with a single upstream, every lookup in the house fails
+// whenever that one drops a connection (the owner's logs, Nov 29: Quad9's
+// unexpected EOF). Upstreams the household chose are left as they are. A
+// copy of AdGuardHome.yaml is kept first.
+func (h *homelab) adguardUpstreams(ctx context.Context, ag *domain.AdGuard, env map[string]string, auto bool) error {
+	info, err := ag.DNSInfo(ctx)
+	if err != nil {
+		return err
+	}
+	if !domain.IsDefault(info.Upstream) {
+		if !auto {
+			h.ui.OK("AdGuard Home keeps the upstream DNS servers you set (%s)", strings.Join(info.Upstream, ", "))
+		}
+		return nil
+	}
+	h.keepAdguardCopy(env)
+	if err := ag.SetUpstreams(ctx, domain.Redundant); err != nil {
+		return err
+	}
+	h.ui.OK("AdGuard Home asks two DNS providers over TLS at once (%s), so one dropping a connection doesn't stop the house's lookups", strings.Join(domain.Redundant.Upstream, ", "))
 	return nil
 }

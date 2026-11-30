@@ -173,7 +173,7 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** on Library's Books tab with the review open, *Apply to N books…* is the one purple button (*Look…*, which opened that review, is quiet); `owner.md` gains *Check Library On Your Mac*.
 - **Files:** `web/src/tidy/Tidy.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `.claude/prompts/{owner,reset-progress}.md`, `.claude/prompts/sections/library.md`.
 
-### PR 28: AdGuard DNS: the address the devices use is watched (beautify handoff, PR 1)
+### PR 28: AdGuard DNS: the address the devices use is watched (beautify handoff, PR 1), #1000, merged
 
 - **Owner notice:** when the Mac's home-network address moves away from the one the household's devices ask for DNS, Home says *Your Mac's network address changed from X to Y, so devices using AdGuard lost DNS* across its top, with the fix for good, and so does an alert; `./homelab adguard check` prints the Mac's addresses, AdGuard Home's port 53 and DNS settings, and a live lookup at each address.
 - **Found:** the watchdog asked AdGuard Home at 127.0.0.1 when it is published on every address (the default), so the check passed however the router renumbered the Mac; `followHome` then moved the `*.domain` rewrite and alerted *the apps' names moved*, which read as all well. The homelab never writes `AdGuardHome.yaml` itself beyond the first-run wizard and the rewrite (through AdGuard Home's API); nothing kept a copy for when an image update migrates it.
@@ -184,6 +184,52 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** the README now says macOS is supported and Windows, Linux and SteamOS are experimental, and the iPhone and iPad app is marked on hold there, in its own README, and in `CLAUDE.md`'s scope freeze.
 - **Files:** `CLAUDE.md`, `README.md`, `apple-client/README.md`, `docs/{Getting Started,Maintainer Guide,Parity,Roadmap}.md`, `CHANGELOG.md`, `.claude/prompts/owner.md`, this file. No code, and none of the beautify handoff's files.
 - **Waits:** the desktop pictures and the words *Status* and *Tidy Up* in the docs, until the handoff's PR 5 (`owner.md`, *Assumptions*). Two superseded branches to delete by hand (`owner.md`, *Waiting on you*).
+### PR 29: Finances' audit (beautify handoff, PR 2), #1002, merged
+
+- **Owner notice:** Finances' sidebar shows *Chase Checking*, *BofA Savings* and *Credit cards* whole (on two lines) where it cut them to *Chase …* and *Credit ca…*; Transactions' filters sit in two even rows at every window width.
+- **Governance:** Finances is the current section (`lanes.md`), its scope freeze lifted; its log, with its Vision and findings F1 to F8, is `.claude/prompts/sections/finances.md`.
+- **Files:** `web/dist/style.css`, `web/src/finances/{Transactions,Worth,Account,Collection}.tsx`, `web/src/finances/widgets/{Trend,Flow,Investments}.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/{lanes,owner,reset-progress,beautify-progress}.md`, `.claude/prompts/sections/finances.md` (new).
+
+
+### PR 30: Subscriptions adds up (beautify handoff, PR 3), #1003, merged
+
+- **Owner notice:** Home › Subscriptions leads with the year saved and its month (a twelfth of it, where it said *$1,544 a year · $163 a month*); your own media's cards say *Not in total*, with **Count your own media** to put them in; *Where it comes from* adds up to the headline and a click on a share shows those apps; *Replaced now* has kind filters; *Could save* has **See all N apps →**.
+- **Checked on main, already done by #998:** Home's Fix N apps pills, This Mac's labelled bars, the category lines, the nights before backups were set up, and the Add your own app freeze (each has its preview check). Pause updates still in the card on 0.49.2 (the owner): PR 5.
+- **Files:** `web/src/status/{Subscriptions.tsx,subsMath.ts}` (new module), `app/preview/subs.mjs` (new, in `make frontend-check`), `Makefile`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs` (three cases added, one widened), `CHANGELOG.md`, `.claude/prompts/{owner,beautify-progress}.md`.
+
+### PR 31: Every logo sharp and local (beautify handoff, PR 4), #1004, merged
+
+- **Owner notice:** the apps' logos are twice as sharp (128 px, from the iPhone app's 180 px originals, where 64 px copies blurred on a Retina screen); ⌘K shows each app's logo beside its commands; brand tiles share one finish with an edge that holds on a dark card; Citibank, Schwab, Marcus by Goldman Sachs, Apple Wallet and Apple Cash find their logos.
+- **Found:** all 337 brands and all 71 shown apps already had a local mark (157 brands as letters in their colours; simple-icons, CC0; dashboard-icons, Apache 2.0); nothing draws a logo from the network by itself. Finances' Get the real logo, a click that asks the company's own site, is asked about in `owner.md`.
+- **Also:** *Open risks*' heading, which PR 29's entry replaced by mistake, is back, and PR 30's entry, which missed it for that reason, is here.
+- **Files:** `web/dist/applogos/*.png` (73, regenerated), `apple-client/scripts/web-app-logos.py` (128 px), `apple-client/README.md`, `web/src/parts/BrandIcon.tsx` (new), `web/src/palette/{Palette.tsx,commands.ts}`, `web/src/finances/Mark.tsx`, `web/dist/{style.css,app.js}`, `app/preview/logos.mjs` (new, in `make frontend-check`), `app/preview/shoot.mjs` (one case), `Makefile`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
+
+### PR 32: The look pass (beautify handoff, PR 5)
+
+- **Owner notice:** one `< >` bar at the same place on every screen with full Back and Forward; Library's job card in four calm states, scoped to its library's tab; drag files onto Library and **Organize N files**; AdGuard Home gets two upstreams in parallel, and doctor warns on one; Logo.dev, opt-in, for Finances' logos; Pause updates out of This machine's card; an app's Address agrees with Reach it away from home; Analytics' charts stay in their cards.
+- **Guardrails:** `CLAUDE.md`'s *UI Definition of Done*; `assertCleanLayout` on Home, Subscriptions, Library (Overview, five tabs, four job states, staging), Finances and Settings, light and dark, 1280×800 and 1024×720.
+- **Found on the way:** an alert covered a screen's own buttons (it now sits in the bar's empty right); tabular digits pushed a headline figure off a 213 px phone (headlines keep their own).
+- **Files:** `app/{tidydrop.go,tidydrop_test.go}` (new), `app/{app.go,main.go,tidy.go,financelogo.go,bindings_test.go}`, `tools/media/{inbox.py,tests/test_media.py}`, `cmd/homelab/{media.go,adguard.go,dnsguard.go,dnsguard_test.go,doctor.go,serve_web_finances.go}`, `internal/{dnsguard,domain/dns.go,sitelogo}`, `internal/settings/settings_test.go`, `web/src/{tidy/Tidy.tsx,tidy/jobWords.ts,screens/tidy.ts,parts/Crumbs.tsx,app.ts,status/Tiles.tsx,page/AppPage.tsx}`, `web/dist/{index.html,style.css,app.js}`, `web/types/backend.d.ts`, `app/preview/{shoot.mjs,mock.js,jobwords.mjs}`, `Makefile`, `.env.example`, `CLAUDE.md`, `CHANGELOG.md`, `docs/{Tidy Up.md,Known Issues.md}`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
+
+### PR 33: the phone companion listens where `COMPANION_BIND_IP` says (the owner, Nov 30, setting up blooch)
+
+- **Owner notice:** on a server that keeps `LAN_BIND_IP=127.0.0.1` (blooch, a machine on the internet), `COMPANION_BIND_IP=127.0.0.1,172.17.0.1` makes `https://homelab.<tailnet>.ts.net:8099` open the companion, where it timed out (before the ufw rule) and then said 502.
+- **Found:** Tailscale Serve, in a container, proxies to `host.docker.internal:8099` (Docker's `172.17.0.1`), but `homelab serve` listened on `LAN_BIND_IP` alone. The companion trusts callers by their source address (`companion.Local`), not by where it listens, so a second address trusts no one new; ufw lets only `172.16.0.0/12` reach 8099.
+- **Files:** `cmd/homelab/serve.go` (`companionBinds`, a listener per address, `phoneConnects`), `cmd/homelab/companionbind_test.go` (new), `.env.example`, `docs/Environment.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Open:** run here on Linux only (no `make`, `node`, gosec or govulncheck on blooch): `make coverage`, `make security` and the front end are CI's. Locally `TestEachReleasesFolderUpgrades` and `validate` fail on clean main too, from blooch's own `stacks/custom` apps; CI's checkout has none.
+### PR 34: Your devices' DNS, and Home speaks up when the house can't reach AdGuard (the owner, Nov 30)
+
+- **Owner notice:** AdGuard Home's page shows the address to give the phones and computers, large with Copy, whether it answers right now, and how to set it on each device; Home says when nothing on the home network reaches AdGuard Home, where it said nothing on Nov 30.
+- **Found:** with no address recorded (AdGuard never answered at the Mac's home address), `dnsguard.Problem` compared nothing, so the house's outage was silent (ISSUE-0029). The cause on the owner's Mac (OrbStack's published port unreachable from the network, while a plain listener is reachable) is open.
+- **Files:** `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `internal/core/{core.go,core_test.go}`, `cmd/homelab/{dnsguard.go,dnscheck.go,dnsguard_test.go}`, `internal/host/words_test.go`, `app/app.go`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js,words.mjs}`, `services/network/AdGuard Home.md`, `docs/Known Issues.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the DNS relay on the Mac (waits for the owner's yes, `lanes.md` rule 6).
+
+### PR 35: The DNS relay on the Mac (ISSUE-0029; the owner's yes, Nov 30, `lanes.md` rule 6), #1009
+
+- **Owner notice:** `./homelab adguard relay on` has the homelab answer DNS on the Mac's own address and pass each lookup to AdGuard Home on `127.0.0.1`, so a device pointed at `10.0.0.16` gets answers again where OrbStack's port can't be reached from the house.
+- **Built:** `internal/dnsrelay` (UDP and TCP, bytes passed as they are, only private, tailnet and local callers, 256 at once, 5 s per answer, 30 s idle TCP, follows the address every 30 s), `homelab adguard relay [on | off]`, the agent's `dnsrelay` part, `ADGUARD_DNS_RELAY` (default `false`), Home's words naming it, `adguard check`'s line.
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{adguard.go,agent.go,dnsguard.go}`, `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `.env.example`, `web/src/screens/settings.ts` (its name in Settings), `web/dist/app.js`, `app/preview/shoot.mjs` (Settings' save case clicks the first switch on the page shown, not one on a hidden page), `coverage-floors.txt` (`internal/dnsrelay 88`, added), `docs/{Commands,Environment,Known Issues}.md`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Open:** on macOS, taking port 53 without an administrator and the Local Network prompt for the homelab binary are for the Mac to show.
 
 ## Open risks
 
@@ -193,10 +239,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up is a `run-script-before-required` guard on large jobs, which needs the real image (Phase 3, backups).
 - **M1 to M8:** M1, M2, M4 (the file jobs), M5, M7 and M8 are fixed after the audit (Nov 28); M3 and M6 stay as the audit records them (by design, and documented as N18).
 - **`make coverage` here** reads `internal/ports` at 82.7% (floor 83%). That package is unchanged, and this container runs as root, so its not-root branch goes unrun here. CI, which is not root, measures it. The floor is not lowered.
+- **PR 32 on real hardware:** Analytics' overflow showed only in Safari's engine, and Wails' file drop needs Finder; both are `READY FOR MAC VERIFICATION` (`owner.md`, *Check The Look Pass On Your Mac*).
 - `lanes.md` rule 6 still applies to phone-facing changes. PR 2 only removes powers, as the owner decided on Nov 27.
 
 ## Next concrete step
 
-The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) runs five pull requests in order; this one is its first. Then Finances' audit (PR 2).
+The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
+
+Nov 30: the owner's house lost DNS (ISSUE-0029). PR 34 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
 
 Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).

@@ -53,6 +53,7 @@ var events = []struct {
 	{"update:state", UpdateState{}},
 	{"update:step", UpdateStep{}},
 	{"media:event", map[string]any{}},
+	{"tidy:staged", []TidyStaged{}},
 	// On the phone's page only: companion.js passes a page the computer sent it (Send to my phone).
 	{"phone:open", engine.Open{}},
 	// A page a phone asked this window to show (Open on the computer).

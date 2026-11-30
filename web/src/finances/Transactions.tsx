@@ -343,7 +343,11 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, logo
             <button type="button" class="small" onClick={() => edit('categories')}>Categories</button>
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
-            <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" aria-label="Search transactions" />
+            <div class="fx-txfind">
+              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" aria-label="Search transactions" />
+              {filtered && <button type="button" class="small" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); }}>Show all</button>}
+            </div>
+            <div class="fx-txselects">
             <select aria-label="Account" value={account} onChange={(e) => setAccount((e.target as HTMLSelectElement).value)}>
               <option value="">Every account</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -367,7 +371,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, logo
               <option value="in">Money in</option>
               <option value="move">Between my accounts</option>
             </select>
-            {filtered && <button type="button" class="small" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); }}>Show all</button>}
+            </div>
           </div>}
           {picking && <div class="fx-txpick" role="group" aria-label="The selected transactions">
             <span class="fx-txpicked" role="status">{chosen.length ? `${plural(chosen.length, 'transaction')} selected` : 'None selected: click a row to select it'}</span>

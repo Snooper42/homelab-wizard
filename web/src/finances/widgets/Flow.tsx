@@ -63,7 +63,7 @@ export function SpendingWidget({ v, L, open, openKind }: { v: finance.View; L: L
   const slices = m.byKind.map((k) => ({ kind: k.kind, label: kindName(k.kind), value: k.amount, color: kindHueOf(k.kind, v.categories) }));
   return (
     <Widget title="Where it goes" kind="fx-spend" open={open} openLabel="Open Recurring: a typical month, payment by payment">
-      <Stat value={<Amount value={-m.spent} />} caption="Spent in a typical month" />
+      <Stat value={<Amount value={m.spent} />} caption="Spent in a typical month" />
       <div class="fx-donutrow">
         <Donut slices={slices} label="A typical month's spending" center={<><strong>{whole(m.spent)}</strong>a month</>} />
         {/* Each kind opens Recurring on its payments (Home and the other bills on Bills). */}

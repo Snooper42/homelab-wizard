@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"io"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -19,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // The household's devices ask one address for DNS: this machine's address
@@ -51,6 +54,19 @@ var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *det
 	return self.IP
 }
 
+// engineName is the container engine's name (docker.Info.Runtime), "" when
+// it can't be asked.
+func engineName(ctx context.Context, client *docker.Client) string {
+	if client == nil {
+		return ""
+	}
+	info, err := client.Info(ctx)
+	if err != nil {
+		return ""
+	}
+	return info.Runtime()
+}
+
 // adguardConfDir is AdGuard Home's conf folder (compose/network.yaml).
 func (h *homelab) adguardConfDir(env map[string]string) string {
 	return filepath.Join(appdata.Resolve(h.root, env[appdata.Key]), "adguard-home", "conf")
@@ -58,16 +74,7 @@ func (h *homelab) adguardConfDir(env map[string]string) string {
 
 // dnsBound is the one address AdGuard Home's DNS is published on, "" when
 // it is every address (compose/network.yaml's port 53).
-func dnsBound(env map[string]string) string {
-	ip := env["ADGUARD_DNS_BIND_IP"]
-	if ip == "" {
-		ip = env["LAN_BIND_IP"]
-	}
-	if ip == "0.0.0.0" {
-		return ""
-	}
-	return ip
-}
+func dnsBound(env map[string]string) string { return dnsguard.Bound(env) }
 
 // lookWords gives a look this system's words: its name for this machine,
 // and where its settings renew the address from the router.
@@ -87,7 +94,14 @@ func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *de
 		look.LAN = ip
 		look.Answers = probeDNS(ctx, net.JoinHostPort(ip, "53"), dnsProbeTimeout) == nil
 	}
+	// Answering at the home address, it answers here; only when it doesn't
+	// is this machine asked too, to tell "AdGuard Home is down" from "the
+	// house can't reach it".
+	look.Here = look.Answers || probeDNS(ctx, adguardDNSAddr(env), dnsProbeTimeout) == nil
 	look.Tailnet = tailnetSelfIP(ctx, client, report)
+	if look.Here && !look.Answers {
+		look.Engine = engineName(ctx, client)
+	}
 	return look
 }
 
@@ -223,6 +237,11 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	if look.Bound != "" {
 		u.Printf("  Published only on                    %s (ADGUARD_DNS_BIND_IP or LAN_BIND_IP)\n", look.Bound)
 	}
+	if env[relayKey] == "true" {
+		u.Printf("  The DNS relay                        on: this machine answers the house on port 53 and passes it to %s\n", dnsguard.HereAddr(env))
+	} else {
+		u.Printf("  The DNS relay                        off (homelab adguard relay on)\n")
+	}
 	dir := h.adguardConfDir(env)
 	if s, serr := dnsguard.ReadSettings(dnsguard.ConfigFile(dir)); serr != nil {
 		u.Warn("AdGuard Home's settings: %v", serr)
@@ -249,15 +268,21 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 			asks = append(asks, a)
 		}
 	}
-	for _, addr := range asks {
+	for i, addr := range asks {
 		if perr := probeDNS(ctx, addr, dnsProbeTimeout); perr != nil {
 			u.Fail("%s doesn't answer: %v", addr, perr)
 		} else {
 			u.OK("%s answers", addr)
+			if i == 0 {
+				look.Here = true
+			}
 			if look.LAN != "" && addr == net.JoinHostPort(look.LAN, "53") {
 				look.Answers = true
 			}
 		}
+	}
+	if look.Here && !look.Answers {
+		look.Engine = engineName(ctx, client)
 	}
 	if look.Tailnet != "" {
 		u.Info("%s (Tailscale) is asked from a Tailscale device: nslookup example.com %s", look.Tailnet, look.Tailnet)
@@ -272,7 +297,27 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		u.Println()
 		u.OK("nothing moved: the devices' address is this machine's")
 	}
+	devicesWords(u, look)
 	return nil
+}
+
+// devicesWords ends the check with what to give the phones and computers
+// (the owner, Nov 30: "make it easy for me to locate the DNS"): the address
+// that answers, and only one that does.
+func devicesWords(u *ui.UI, look dnsguard.Look) {
+	u.Title("What to give the phones and computers")
+	switch {
+	case look.LAN != "" && look.Answers:
+		u.OK("Their DNS, or your router's DNS setting: %s", look.LAN)
+		u.Info("keep it this machine's: reserve %s for it in your router (a DHCP reservation)", look.LAN)
+	case look.LAN != "":
+		u.Fail("No address on your home network answers (%s doesn't): leave their DNS on Automatic", look.LAN)
+	default:
+		u.Fail("This machine has no home-network address: leave their DNS on Automatic")
+	}
+	if look.Tailnet != "" {
+		u.OK("Devices with Tailscale on: %s, once, in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on", look.Tailnet)
+	}
 }
 
 func cmp0(v, none string) string {
@@ -379,4 +424,34 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 	}
 	u.OK("AdGuard Home has its settings from %s again; today's are kept in %s", dnsguard.CopyTime(from).Local().Format("Mon Jan 2, 3:04 PM"), dnsguard.CopiesDir(dir))
 	return nil
+}
+
+// adguardLogs is AdGuard Home's log of the last hour (its own, on stderr
+// as on stdout); the tests write it.
+var adguardLogs = func(ctx context.Context, client *docker.Client, name string) string {
+	out, _ := procattr.Hide(exec.CommandContext(ctx, client.Bin, "logs", "--since", "1h", name)).CombinedOutput()
+	return string(out)
+}
+
+// doctorUpstreams says when one upstream DNS server carries the house (when
+// it drops a connection, every lookup fails), and when AdGuard Home's log
+// shows its upstreams failing again and again (the owner's, Nov 29: Quad9's
+// unexpected EOF and a 502).
+func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, report *detect.Report) {
+	c, ok := runningContainer(report, adguardID)
+	if !ok {
+		return
+	}
+	u := h.ui
+	if s, err := dnsguard.ReadSettings(dnsguard.ConfigFile(h.adguardConfDir(h.envMap()))); err == nil {
+		servers := dnsguard.Servers(s.Upstream)
+		if dnsguard.SingleUpstream(s) {
+			u.Warn("AdGuard Home asks one upstream DNS server (%s): when it drops a connection, every lookup in the house fails. Add a second in AdGuard Home (Settings › DNS settings, Parallel requests), or, if you never chose one, homelab adguard setup gives it two over TLS", strings.Join(append(servers, "none")[:max(1, len(servers))], ", "))
+		} else {
+			u.OK("AdGuard Home asks %d upstream DNS servers", len(servers))
+		}
+	}
+	if n, server := dnsguard.UpstreamFailures(adguardLogs(ctx, client, c.Name)); n >= dnsguard.FailuresToSay {
+		u.Warn("AdGuard Home couldn't get answers from %s %d times in the last hour (unexpected EOF or 502), so lookups failed: give it a second upstream asked in parallel (homelab adguard setup does, if you never chose your own)", server, n)
+	}
 }

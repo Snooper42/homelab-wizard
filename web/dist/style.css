@@ -45,6 +45,10 @@
 * { box-sizing: border-box; }
 html { zoom:var(--zoom, 1); }
 body { margin:0; display:flex; height:calc(100vh / var(--zoom, 1)); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Ubuntu, sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+/* Every figure lines up (the owner, Nov 29): amounts, GB and TB, percentages and counts in columns, on every screen. */
+body { font-variant-numeric:tabular-nums; }
+/* A headline figure stands alone, not in a column: its own proportional digits, which also keep it whole at 213px. */
+.antfig { font-variant-numeric:proportional-nums; }
 [hidden] { display:none !important; }
 button { font:inherit; }
 a { color:var(--link); cursor:pointer; text-decoration:none; } a:hover { text-decoration:underline; }
@@ -72,6 +76,8 @@ html:not(.companion) nav:has(> button[data-screen="settings"]) .foot { margin-to
 html:not(.companion) nav:has(> button:is([data-screen="finances"], [data-screen="tidy"]).active) .foot { margin-top:auto; }
 
 main { flex:1; overflow:auto; padding:26px 30px 40px; position:relative; }
+/* How far the shell's bar (.shellnav) reaches below main's top padding: a screen's own sticky header holds under it. */
+main { --below-bar:26px; }
 .screen { display:none; max-width:1280px; } .screen.active { display:block; }
 main > .screen { margin-inline:auto; }
 h1 { font-size:24px; line-height:1.2; margin:0; letter-spacing:-.02em; }
@@ -125,7 +131,7 @@ td.state .rowerr { display:block; white-space:normal; font-size:12px; color:var(
 .rowActions .iconbtn, .rowActions button.small { margin-left:2px; }
 
 .cols { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:24px; align-items:start; }
-.plan { position:sticky; top:0; padding:4px 18px 18px; max-height:calc(100vh / var(--zoom, 1) - 104px); overflow-y:auto; overscroll-behavior:contain; }
+.plan { position:sticky; top:var(--below-bar); padding:4px 18px 18px; max-height:calc(100vh / var(--zoom, 1) - 104px - var(--below-bar)); overflow-y:auto; overscroll-behavior:contain; }
 .plan ul { margin:4px 0 10px; padding-left:18px; } .plan li { margin:3px 0; }
 .planLead { margin:6px 0 4px; font-weight:600; color:var(--text); }
 .planApps { display:grid; grid-template-columns:1fr 1fr; column-gap:18px; } .planApps li { margin:3px 0; }
@@ -213,7 +219,9 @@ dl { margin:0; }
 .setting .inputrow input { flex:1; }
 .setting .test { grid-column:2; font-size:12px; overflow-wrap:anywhere; }
 .setting.focus { outline:2px solid var(--accent); outline-offset:4px; border-radius:6px; }
-.savebar { position:sticky; top:-26px; z-index:2; background:var(--bg); padding:12px 0; margin:-12px 0 8px; border-bottom:1px solid var(--line); }
+/* The save bar reaches the window's sides (its blur to the edge); the screen never scrolls sideways for it (assertCleanLayout). */
+#settings { overflow-x:clip; }
+.savebar { position:sticky; top:calc(var(--below-bar) - 12px); z-index:2; background:var(--bg); padding:12px 0; margin:-12px 0 8px; border-bottom:1px solid var(--line); }
 
 .error { position:fixed; right:20px; bottom:20px; max-width:440px; background:var(--bad); color:var(--white); padding:12px 16px; border-radius:10px; box-shadow:0 8px 24px var(--shade-18); white-space:pre-wrap; }
 
@@ -416,6 +424,17 @@ table.grouped tbody tr .rowActions > .topage { color:var(--muted); }
 html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 .pagecard .remove { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; }
 .pagecard .remove button { white-space:normal; text-align:left; max-width:100%; }
+/* AdGuard Home's page: the one address to give the devices, large enough to read across a room and copy (the owner, Nov 30). */
+#appDNS .dnsstate { font-size:12px; font-weight:600; }
+#appDNS .dnsstate.ok { color:var(--ok); }
+#appDNS .dnsstate.bad { color:var(--bad); }
+#appDNS .dnsaddr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:4px 0 12px; }
+#appDNS .dnsip { font-family:var(--mono); font-size:28px; font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+#appDNS .dnsaddr p { flex-basis:100%; margin:0; font-size:13px; }
+#appDNS .dnsinline { font-family:var(--mono); white-space:nowrap; -webkit-user-select:text; user-select:text; }
+#appDNS .dnshow { margin-top:10px; font-size:13px; }
+#appDNS .dnshow summary { cursor:pointer; color:var(--link, var(--text)); }
+#appDNS .dnshow ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
 
 .apppage { display:flex; flex-direction:column; gap:18px; max-width:1080px; }
 .apppage .back { align-self:flex-start; font-size:13px; }
@@ -743,7 +762,7 @@ html:is(.os-mac, .os-windows, .os-linux) .starter { padding:12px 14px 13px; }
 html:is(.os-mac, .os-windows, .os-linux) .starter .desc { font-size:12.5px; line-height:1.45; }
 html:is(.os-mac, .os-windows, .os-linux) .starter .state { font-size:12px; font-weight:500; }
 .setting > input, .setting .inputrow { align-self:start; }
-html:is(.os-mac, .os-windows, .os-linux) .savebar { top:-34px; margin:-34px -30px 10px; padding:34px 30px 12px; background:color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); border-bottom:.5px solid var(--line); }
+html:is(.os-mac, .os-windows, .os-linux) .savebar { top:calc(var(--below-bar) - 34px); margin:-34px -30px 10px; padding:34px 30px 12px; background:color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); border-bottom:.5px solid var(--line); }
 html:is(.os-mac, .os-windows, .os-linux) .setting { grid-template-columns:240px 1fr; padding:10px 0; border-top:.5px solid var(--line); }
 html:is(.os-mac, .os-windows, .os-linux) .setting .key .label { font-weight:500; font-size:13px; }
 html:is(.os-mac, .os-windows, .os-linux) .setting .key code { font-size:10.5px; }
@@ -753,7 +772,7 @@ html:is(.os-mac, .os-windows, .os-linux) .setting .inputrow { gap:6px; }
 html:is(.os-mac, .os-windows, .os-linux) .setting .key { grid-row:1 / span 6; }
 html:is(.os-mac, .os-windows, .os-linux) .setting { row-gap:2px; }
 .settingscols { display:grid; grid-template-columns:200px minmax(0,1fr); gap:22px; align-items:start; }
-.settingsnav { position:sticky; top:96px; display:flex; flex-direction:column; gap:1px; max-height:calc(100vh / var(--zoom, 1) - 130px); overflow:auto; padding-bottom:12px; }
+.settingsnav { position:sticky; top:calc(96px + var(--below-bar)); display:flex; flex-direction:column; gap:1px; max-height:calc(100vh / var(--zoom, 1) - 130px - var(--below-bar)); overflow:auto; padding-bottom:12px; }
 .settingsnav .navhead { font-size:11px; font-weight:600; color:var(--muted); margin:12px 8px 4px; }
 .settingsnav .navhead:first-child { margin-top:2px; }
 .settingsnav .pagebtn { display:flex; justify-content:space-between; gap:8px; text-align:left; background:none; border:0; border-radius:6px; padding:4px 8px; color:var(--text); font-size:13px; }
@@ -841,7 +860,8 @@ html:is(.os-mac, .os-windows, .os-linux) .whatsnew > summary::before { content:"
 html:is(.os-mac, .os-windows, .os-linux) .whatsnew[open] > summary::before { transform:rotate(45deg); }
 .starter .glyph { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--tint); color:var(--white); margin-bottom:6px; box-shadow:inset 0 0 0 .5px var(--shade-08); }
 .starter .glyph .icon { width:17px; height:17px; stroke-width:2.2; }
-html:is(.os-mac, .os-windows, .os-linux) .error { top:44px; bottom:auto; right:18px; max-width:380px; padding:11px 14px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
+/* In the right of the shell bar (.shellnav), which is otherwise empty there: never over a screen's own buttons below it. */
+html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 14px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
 html:is(.os-mac, .os-windows, .os-linux) .error::before { content:"!"; position:absolute; left:12px; top:11px; width:18px; height:18px; border-radius:50%; background:var(--bad); color:var(--white); font-weight:700; font-size:12px; line-height:18px; text-align:center; }
 @keyframes slidein { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }
 
@@ -937,6 +957,55 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .jobdetails > summary:hover { color:var(--link); }
 .jobdetails:not([open]) > summary::after { content:" (each step, as it ran)"; }
 .jobdetails:has(> pre[hidden]) { display:none; }
+/* The job card (Library's jobs: the owner, Nov 29): half its old height while it runs, one line when it's done. */
+.card.jobcard { padding:12px 16px 10px; }
+.jobtop { display:flex; align-items:center; gap:10px; min-height:28px; }
+.jobhead { flex:1; min-width:0; margin:0; font-size:14.5px; font-weight:600; line-height:1.3; }
+.jobfar { flex:none; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.jobacts { flex:none; display:inline-flex; align-items:center; gap:6px; }
+.jobclose { width:28px; height:28px; border-radius:8px; color:var(--muted); }
+.jobclose svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.jobicon { flex:none; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; }
+.jobicon svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.jobicon.ok { background:var(--ok-soft); color:var(--ok); }
+.jobicon.bad { background:var(--bad-soft); color:var(--bad); }
+/* Stopped by you: calm, never an error. */
+.jobicon.pause { background:var(--sunken); color:var(--muted); }
+.jobcard.paused .jobhead { font-weight:500; }
+.jobtrack { height:6px; margin:8px 0 6px; border-radius:3px; background:var(--line); overflow:hidden; }
+.jobtrack .fill { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .3s ease; }
+.jobnow { margin:0; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.jobcause { margin:6px 0 0 32px; }
+.jobchips { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0 32px; padding:0; }
+.jobchips li { padding:3px 10px; border-radius:999px; background:var(--sunken); font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.jobchips strong { color:var(--text); font-weight:600; }
+.jobproblems { margin:10px 0 0 32px; padding:8px 12px; border-radius:10px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+.jobproblems.warn { background:var(--warn-soft); }
+.jobproblems.bad { background:var(--bad-soft); }
+.jobproblems p { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.jobproblems p > span { flex:1 1 220px; }
+.jobproblems .linkbtn { padding:0; }
+.joblog { margin:8px 0 0 32px; }
+.jobcard.running .joblog, .jobcard.stopping .joblog { margin-left:0; }
+.joblog:not([open]) > summary::after, .joblog[open] > summary::after { content:none; }
+.joblog .jobcopy { display:block; margin:2px 0 4px; }
+@media (prefers-reduced-motion: reduce) { .jobtrack .fill { transition:none; } }
+/* A job on another tab: one slim bar at the bottom of Library (the owner, Nov 29). */
+.jobbar { position:sticky; bottom:12px; z-index:5; display:flex; align-items:center; gap:12px; margin:16px 0 0; padding:8px 12px 8px 16px; border-radius:12px; background:var(--panel); border:1px solid var(--line); box-shadow:0 6px 20px var(--shade-12); font-size:13px; }
+.jobbarname { flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Files dropped on Library land here: Wails gives their paths (app/tidydrop.go); the page never uploads them. */
+.tidydrop, #tidyStaging { --wails-drop-target:drop; }
+.tidydrop.wails-drop-target-active, #tidyStaging.wails-drop-target-active { outline:2px dashed var(--accent); outline-offset:4px; border-radius:16px; }
+.card.tidystaging { padding:12px 16px; }
+.stagelist { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.stagelist li { display:flex; align-items:center; gap:10px; padding:4px 0 4px 2px; border-bottom:1px solid var(--line); font-size:13px; }
+.stagelist li:last-child { border-bottom:0; }
+.stagename { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+.stagesize { flex:none; font-variant-numeric:tabular-nums; }
+.stagenudge { margin:8px 0 0; padding:6px 10px; border-radius:8px; background:var(--warn-soft); font-size:13px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.stagego { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:10px; font-size:13px; }
+.stagego select { font:inherit; padding:4px 8px; border-radius:8px; border:1px solid var(--line-strong); background:var(--panel); color:var(--text); }
+.stagehow { margin:6px 0 0; font-size:12px; text-align:right; }
 .jobclear { margin:6px 0 0; }
 .jobclear:has(> button[hidden]) { display:none; }
 :has(> ul.jobapps) { container-type:inline-size; }
@@ -1142,7 +1211,7 @@ html.islands.os-mac main { padding-top:26px; }
 html.motion-less *, html.motion-less *::before, html.motion-less *::after { animation:none !important; transition-property:opacity, color, background-color, border-color !important; scroll-behavior:auto !important; }
 html.motion-none *, html.motion-none *::before, html.motion-none *::after { transition:none !important; }
 html.no-blur *, html.no-blur *::before, html.no-blur *::after { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-:is(#awayNote, #oneLine, #updateLine):not([hidden]) ~ .screen > .savebar:first-child { margin-top:0; top:0; padding-top:12px; }
+:is(#awayNote, #oneLine, #updateLine):not([hidden]) ~ .screen > .savebar:first-child { margin-top:0; top:calc(var(--below-bar) - 12px); padding-top:12px; }
 html.no-blur .savebar, html.no-blur.companion nav { background:var(--bg); }
 html.no-blur .error { background:var(--panel); }
 html.os-mac.no-blur body, html.os-mac.no-blur nav { background:var(--sunken); }
@@ -1210,6 +1279,29 @@ table.copies tr.copy td.when, table.copies tr.copy td.size, table.copies tr.copy
 .fmark.tint.t8 { background:var(--cat-8-soft); color:var(--cat-8-ink); }
 @media (forced-colors: active) { .fmark.tint { background:Canvas; color:CanvasText; box-shadow:inset 0 0 0 1px CanvasText; } }
 .fmark.logo { box-shadow:none; }
+/* BrandIcon's four sizes (parts/BrandIcon.tsx): an app's logo or a brand's tile, one squircle each. */
+.brandicon { display:inline-flex; flex:none; }
+.brandicon.xs .appmark { width:18px; height:18px; border-radius:5px; padding:1px; font-size:9px; box-shadow:none; }
+.brandicon.sm .appmark { width:24px; height:24px; border-radius:7px; padding:2px; font-size:11px; box-shadow:none; }
+.brandicon.md .appmark { width:32px; height:32px; border-radius:9px; padding:3px; font-size:14px; box-shadow:none; }
+.brandicon.lg .appmark { width:42px; height:42px; border-radius:11px; padding:5px; font-size:17px; }
+.brandicon .appmark.icon.fill { padding:0; }
+.pallist li .palspace { flex:none; width:18px; }
+/* Every brand's own tile, one finish (the owner, Nov 29): a soft light from the top, and a hairline that keeps a white
+ * or black tile's edge on any card. Its colour is the brand's (backgroundColor, inline), so the light lies over it. */
+.fmark.logo:not(.art):not(.own) { background-image:linear-gradient(180deg, var(--glow-18), transparent 52%, var(--shade-07)); box-shadow:inset 0 0 0 1px var(--shade-08); }
+.fmark.mono { text-shadow:0 1px 0 var(--shade-08); }
+.fmark.xs { width:18px; height:18px; border-radius:5px; font-size:9px; }
+.fmark.xs.mono { font-size:8.5px; } .fmark.xs.mono.two, .fmark.xs.mono.three { font-size:6.5px; letter-spacing:-.04em; }
+@media (prefers-color-scheme: dark) {
+  .fmark.logo:not(.art):not(.own) { box-shadow:inset 0 0 0 1px var(--glow-12); }
+  .fmark.art, .fmark.own { box-shadow:inset 0 0 0 1px var(--glow-14); }
+  /* An app's logo on its own tile: the same hairline, so a white tile doesn't glare out of a dark card. */
+  .appmark.icon { border-color:var(--glow-12); }
+  .appmark.icon.fill { box-shadow:0 0 0 1px var(--glow-12); }
+  .appmark.mini.icon.fill { box-shadow:0 0 0 2px var(--panel), 0 0 0 3px var(--glow-1); }
+}
+@media (forced-colors: active) { .fmark.logo { background-image:none; } .fmark.mono { text-shadow:none; } }
 .fmark.art { background:var(--white); box-shadow:inset 0 0 0 1px var(--shade-08); }
 .fmark.art img { width:74%; height:74%; object-fit:contain; display:block; }
 .fmark.mono { font-size:15px; font-weight:800; letter-spacing:-.02em; line-height:1; }
@@ -1653,7 +1745,7 @@ nav .finmenuitem.sub { padding-top:6px; padding-bottom:6px; font-size:13px; }
 .btn.fx-eye[aria-pressed="true"] { background:var(--accent-soft); color:var(--link); }
 @media (max-width: 700px) { .btn.fx-eye .fx-eyelabel { display:none; } }
 .fx-balance { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:9px; padding:6px 10px; border-radius:8px; font-size:13px; color:inherit; cursor:pointer; }
-.fx-balance .fx-amount { font-weight:500; }
+.fx-balance .fx-amount { font-weight:500; flex:none; }
 .fx-balance .fx-amount.fx-out { color:inherit; }
 button.fx-balance:hover { background:var(--nav-active); color:var(--white); }
 button.fx-balance:focus-visible { outline:2px solid var(--fin-accent); outline-offset:-2px; }
@@ -1668,18 +1760,19 @@ button.fx-balance:focus-visible { outline:2px solid var(--fin-accent); outline-o
 .fx-balance.total .fx-legendlabel { padding-left:19px; }
 .fx-balrow { display:flex; align-items:center; }
 .fx-balances .fx-balrow > .fx-balance { flex:1; min-width:0; gap:7px; padding-left:2px; }
-.fx-balrow .fx-legendlabel { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* A long group or account name takes two lines rather than an ellipsis (the owner, Nov 29: "Chase …", "Credit ca…"). */
+.fx-balrow .fx-legendlabel, .fx-balacct .fx-balname > span:last-child { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; white-space:normal; line-height:1.25; }
 .fx-balances .fx-balfold { all:unset; box-sizing:border-box; flex:none; width:16px; height:26px; margin-left:2px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; color:var(--nav-muted); cursor:pointer; }
 .fx-balances .fx-balfold svg { flex:none; width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
 .fx-balfold[aria-expanded="true"] svg { transform:rotate(90deg); }
 .fx-balfold:hover { background:var(--nav-active); color:var(--white); }
 .fx-balfold:focus-visible, .fx-balacct:focus-visible { outline:2px solid var(--fin-accent); outline-offset:-2px; }
-.fx-balaccts { list-style:none; margin:0 0 4px; padding:0 0 0 22px; display:flex; flex-direction:column; gap:1px; }
+.fx-balaccts { list-style:none; margin:0 0 4px; padding:0 0 0 11px; display:flex; flex-direction:column; gap:1px; }
 .fx-balances .fx-balacct { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:8px; width:100%; padding:3px 10px 3px 6px; border-radius:8px; font-size:12.5px; cursor:pointer; }
 .fx-balacct .fmark { border-radius:50%; }
 .fx-balacct .fx-balname { flex:1; min-width:0; display:flex; align-items:center; gap:5px; }
-.fx-balacct .fx-balname > span:last-child { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.fx-balacct .fx-amount { font-size:12px; }
+.fx-balacct .fx-balname > span:last-child { min-width:0; }
+.fx-balacct .fx-amount { font-size:12px; flex:none; }
 .fx-balacct .fx-amount.fx-out { color:inherit; }
 .fx-balacct:hover { background:var(--nav-active); color:var(--white); }
 html:is(.os-mac, .os-windows, .os-linux) .fx-balfold { color:var(--muted); }
@@ -1806,7 +1899,7 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-month td.fx-past { background:none; box-shadow:none; outline:1px dashed var(--line-strong); outline-offset:-1px; }
 .fx-month tbody tr:hover td.fx-past { background:none; }
 .fx-month td.fx-past .fx-daynum { color:var(--muted); }
-.fx-day { width:100%; height:100%; min-height:92px; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:6px 8px; border:0; border-radius:var(--fin-radius-sm); background:none; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
+.fx-day { min-width:0; overflow:hidden; text-overflow:ellipsis; width:100%; height:100%; min-height:92px; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:6px 8px; border:0; border-radius:var(--fin-radius-sm); background:none; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
 .fx-day:hover { background:var(--shade-04); }
 .fx-day:focus-visible { outline:2px solid var(--fin-accent); outline-offset:1px; }
 .fx-day[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--fin-accent); }
@@ -1816,7 +1909,7 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-daymarks { display:flex; flex-wrap:wrap; align-items:center; gap:3px; flex:1; align-content:flex-start; }
 .fx-daymarks .fwho.sm + .fwho.sm { margin-left:-6px; }
 .fx-moremarks { font-size:11px; font-weight:600; color:var(--muted); }
-.fx-daybal { font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.fx-daybal { font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-month .fx-daybal.fx-out, .fx-weekday .fx-daybal.fx-out { color:var(--fin-out); font-weight:600; }
 .fx-month .fx-daybal.fx-in { color:var(--fin-in); font-weight:600; }
 .fx-callegend { margin-top:12px; }
@@ -2054,13 +2147,18 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-paymonth h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 0 2px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
 .fx-paymonth h3 .fx-sub { font-weight:400; }
 .fx-txnote { font-style:italic; }
-.fx-txfilters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
-.fx-txfilters .fx-txsearch { flex:1 1 220px; min-width:0; }
-.fx-txfilters select { flex:0 1 auto; max-width:100%; }
+/* Two even rows at every width (the owner, Nov 29: the filters wrapped into a ragged second row): the search across the
+ * top, with Show all at its end; under it the pickers in one row, each the same width (on a phone, two to a row, an odd
+ * last one across both). */
+.fx-txfilters { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+.fx-txfind { display:flex; gap:8px; align-items:center; }
+.fx-txfilters .fx-txsearch { flex:1; min-width:0; }
+.fx-txselects { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; }
+.fx-txfilters select { min-width:0; width:100%; }
 .fx-txtotal { margin:-4px 0 12px; font-size:13px; }
 .fx-txfilters input, .fx-txfilters select, .fx-reporttag, .fx-top { font:inherit; font-size:13px; min-height:32px; padding:5px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 .fx-txfilters input:focus, .fx-txfilters select:focus, .fx-reporttag:focus, .fx-top:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
-@media (max-width: 560px) { .fx-txfilters select { flex:1 1 calc(50% - 4px); } }
+@media (max-width: 560px) { .fx-txselects { grid-auto-flow:row; grid-template-columns:repeat(2, minmax(0, 1fr)); } .fx-txselects select:last-child:nth-child(odd) { grid-column:1 / -1; } }
 .fx-txpick { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; padding:8px 10px; border-radius:10px; background:var(--sunken); }
 .fx-txpicked { flex:1 1 auto; font-size:13px; font-weight:600; }
 .fx-txpickcat { display:inline-flex; gap:6px; }
@@ -2422,7 +2520,7 @@ html.palette-open #palette::before { content:""; position:fixed; inset:0; z-inde
 .palette .palfield { width:100%; box-sizing:border-box; padding:14px 16px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; color:var(--text); font:inherit; font-size:17px; outline:none; }
 .palette .pallist { list-style:none; margin:0; padding:6px; overflow-y:auto; }
 .palette .pallist:empty { display:none; }
-.palette .pallist li { display:flex; align-items:baseline; gap:12px; padding:8px 10px; border-radius:8px; cursor:default; }
+.palette .pallist li { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:default; }
 .palette .pallist li.picked { background:var(--accent-soft); color:var(--link); }
 .palette .pallist li.danger, .palette .pallist li.danger.picked { color:var(--bad); }
 .palette .pallabel { flex:1; min-width:0; overflow-wrap:anywhere; }
@@ -2550,6 +2648,21 @@ button.fx-symbol small { color:var(--muted); }
 .fx-accthead > button.link { align-self:flex-start; background:none; border:0; padding:0; color:var(--fin-accent-ink); font:inherit; font-size:13px; cursor:pointer; }
 .fx-accthead > button.link:hover { text-decoration:underline; }
 .crumbs { display:flex; align-items:center; gap:10px; margin:0 0 14px; min-width:0; font-size:13px; }
+/* The shell's one bar (parts/Crumbs.tsx): first in main, held at its top while the screen scrolls under it, at the
+ * same place on every screen (the owner, Nov 29: Back and Forward moved from page to page, and vanished on Home). */
+.crumbsmark { display:none; }
+.shellnav { position:sticky; top:calc(-1 * var(--main-top, 26px)); z-index:6; margin:calc(-1 * var(--main-top, 26px)) -30px 12px; padding:calc(var(--main-top, 26px) - 12px) 30px 8px; background:color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+.shellnav .crumbs { margin:0; min-height:30px; }
+.shellnav .crumbs .back, .shellnav .crumbs .fwd { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; }
+.shellnav .crumbs .fwd svg, .shellnav .crumbs .back svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.shellnav .crumbs button:disabled { opacity:.4; cursor:default; }
+html.os-mac main { --main-top:34px; }
+html.islands.os-mac main { --main-top:26px; }
+/* The Mac's window moves by the bar's background, as by main's top before it; its buttons stay buttons. */
+html.os-mac main > .shellnav { --wails-draggable:drag; }
+html.os-mac .shellnav :is(button, a) { --wails-draggable:no-drag; }
+html.companion main { --main-top:calc(16px + env(safe-area-inset-top)); }
+html.companion .shellnav { margin-inline:-14px; padding-inline:14px; }
 .crumbs .back { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; }
 .crumbs .back:hover { background:var(--shade-04); }
 .crumbs .back:focus-visible, .crumbs button.crumb:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -2766,7 +2879,7 @@ html.companion .bkboard > :is(#restoreTile, #offsiteTile) .value { font-size:19p
 @container (max-width: 300px) { html.companion .bkboard { grid-template-columns:minmax(0, 1fr) !important; } html.companion .bkboard > * { grid-column:auto !important; } }
 .pagecard .initial { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; }
 .pagecard p.foot { padding:0; border-top:0; color:var(--muted); }
-.tidytools { display:flex; align-items:center; gap:8px; }
+.tidytools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; min-width:0; }
 .tidytools .primary.small { width:auto; margin:0; padding:7px 14px; }
 .tidyfoldersbtn.on { background:var(--sunken); }
 .fx-board.tidynow { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); }
@@ -3010,8 +3123,12 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .antbar > span { display:block; height:100%; border-radius:inherit; background:var(--violet); }
 .antimeline { margin:8px 0 4px; }
 .antimeline figcaption { font-size:12px; color:var(--muted); margin-bottom:4px; }
+/* The chart shrinks with its card: WebKit (the Mac's window) sizes an SVG with a viewBox at its intrinsic width, so
+ * without min-width and a zero basis The last minute ran past its card and the page scrolled sideways (the owner, Nov 29). */
+.antimeline, .antplot { min-width:0; }
 .antplot { display:flex; gap:10px; align-items:stretch; }
-.antplot svg { flex:1; height:110px; overflow:visible; }
+.antplot svg { flex:1 1 0; min-width:0; width:0; height:110px; overflow:visible; }
+.antmarks { flex:none; }
 .antplot .grid { stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; }
 .antplot .line { fill:none; stroke-width:1.6; stroke-linejoin:round; }
 .antimeline.cpu .line { stroke:var(--violet); } .antimeline.cpu .area { fill:color-mix(in srgb, var(--violet) 14%, transparent); }
@@ -3087,7 +3204,7 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 @media (max-width: 700px) { #status > .row.header { flex-wrap:wrap; } #status > .row.header .toolbar { flex:1 1 100%; min-width:0; flex-wrap:wrap; } .statusfind { width:auto; flex:1 1 100%; min-width:0; order:-1; } .statusfind input { width:100%; } }
 #installSheet .sheethead h2, #customSheet .sheethead h2 { font-size:22px; font-weight:700; }
 #statusStore { display:grid; grid-template-columns:minmax(0, 3fr) minmax(300px, 2fr); grid-template-areas:"head head" "facts facts" "notes plan"; gap:0 18px; align-items:start; }
-#storeHead { grid-area:head; margin-bottom:18px; } #storeFacts { grid-area:facts; } #storeNotes { grid-area:notes; } #storePlan { grid-area:plan; position:sticky; top:12px; padding:18px 20px; }
+#storeHead { grid-area:head; margin-bottom:18px; } #storeFacts { grid-area:facts; } #storeNotes { grid-area:notes; } #storePlan { grid-area:plan; position:sticky; top:calc(12px + var(--below-bar)); padding:18px 20px; }
 #storeFacts:empty { display:none; }
 #storePlan aside.plan { position:static; width:auto; border:0; box-shadow:none; padding:0; margin:0; background:none; }
 #storePlan aside.plan > h2 { margin-top:0; }
@@ -3225,39 +3342,78 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .subtop { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; margin-bottom:14px; }
 .subtop .card { margin:0; }
 .subbar { display:flex; height:14px; border-radius:999px; overflow:hidden; margin:14px 0 14px; background:var(--sunken); }
-.subbar > span { display:block; height:100%; }
-.subbar > span + span { box-shadow:inset 2px 0 0 var(--panel); }
+.subbar > .subseg { all:unset; display:block; height:100%; cursor:pointer; }
+.subbar > .subseg + .subseg { box-shadow:inset 2px 0 0 var(--panel); }
+.subbar:has(.subseg.on) > .subseg:not(.on) { opacity:.35; }
+.subbar > .subseg:focus-visible { outline:2px solid var(--text); outline-offset:-2px; }
 .sublegend { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 24px; font-size:13px; }
-.sublegend li { display:flex; align-items:center; gap:8px; }
+.sublegend li { display:flex; }
+.sublegendbtn { all:unset; box-sizing:border-box; flex:1; display:flex; align-items:center; gap:8px; padding:3px 6px; margin:-3px -6px; border-radius:6px; cursor:pointer; }
+.sublegendbtn:hover { background:var(--sunken); } .sublegendbtn:focus-visible { outline:2px solid var(--accent); }
+.sublegendbtn.on { background:var(--accent-soft); font-weight:600; }
+.sublegend:has(.on) .sublegendbtn:not(.on) { opacity:.6; }
 .sublegend i { width:10px; height:10px; border-radius:3px; flex:none; }
 .sublegend strong { margin-left:auto; font-variant-numeric:tabular-nums; }
 .subnext { list-style:none; margin:6px 0 0; padding:0; }
 .subnext li + li { border-top:1px solid var(--line); }
 .subnext .subapp { width:100%; padding:10px 0; }
 .subnext .subprice { margin-left:auto; }
+.subnext .subapp { cursor:pointer; }
+/* Every app the same framed tile, a full-bleed logo (Frigate) too. */
+.subnext .sublogos .appmark.mini { border:1px solid var(--line); background:var(--panel); padding:4px; box-sizing:border-box; box-shadow:none; }
+.subnext .sublogos .appmark.mini img { object-fit:contain; border-radius:5px; }
+.subgo { flex:none; width:16px; height:16px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.subapp:hover .subgo { stroke:var(--link); }
+.subseeall { display:inline-block; margin-top:8px; font-size:13px; }
+/* The page's figure: the year saved, large, the month under it. */
+.card.subhero { padding:20px 22px; }
+.subherofig { font-variant-numeric:tabular-nums; line-height:1.05; }
+.subheroyear { font-size:44px; font-weight:750; letter-spacing:-.03em; color:var(--ok); }
+.subherounit { font-size:18px; font-weight:600; color:var(--muted); }
+.subheromonth { margin-top:6px; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+.subherowhy { margin:6px 0 0; font-size:13px; }
+.subown { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); cursor:pointer; }
+.subfilters { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
+.subfilter { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); font-size:13px; font-weight:500; cursor:pointer; }
+.subfilter .n { color:var(--muted); font-variant-numeric:tabular-nums; }
+.subfilter:hover { background:var(--sunken); } .subfilter:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.subfilter.on { background:var(--accent-soft); border-color:transparent; color:var(--link); font-weight:600; }
+.subfilter.on .n { color:inherit; }
 @container (max-width: 860px) { .subtop { grid-template-columns:1fr; } }
 @media (max-width: 700px) { .subtop { grid-template-columns:1fr; } .sublegend { grid-template-columns:1fr; } }
 .subtiles { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
-.subtile { display:flex; flex-direction:column; gap:12px; padding:16px; border:1px solid var(--line); border-radius:16px; background:color-mix(in srgb, var(--panel) 60%, transparent); }
+.subtile { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border:1px solid var(--line); border-radius:16px; background:color-mix(in srgb, var(--panel) 60%, transparent); }
 .subtile.faded { border-style:dashed; }
 .subtile.faded .subsvc, .subtile.faded .subcost { opacity:.75; }
+.subtile.outoftotal .subsave { background:var(--sunken); color:var(--muted); }
 .subsvc { display:flex; align-items:center; gap:12px; min-width:0; }
-.subsvc .fmark.lg { width:44px; height:44px; border-radius:12px; flex:none; }
-.subsvcname { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
-.subsvcname strong { font-size:15px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.subsvc .fmark.lg { width:40px; height:40px; border-radius:11px; flex:none; }
+.subsvcname { flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
+.subpills { display:flex; flex-wrap:wrap; gap:4px; }
+/* The three kinds, one soft pill shape, each its own tint; Not in total grey. */
+.pill.subkind { padding:1px 8px; font-size:11.5px; font-weight:600; }
+.pill.subkind.direct { background:var(--ok-soft); color:var(--ok); }
+.pill.subkind.equivalent { background:var(--accent-soft); color:var(--link); }
+.pill.subkind.own { background:color-mix(in srgb, var(--cat-7) 15%, transparent); color:color-mix(in srgb, var(--cat-7) 75%, var(--text)); }
+.pill.subkind.out { background:var(--sunken); color:var(--muted); }
+/* What it saves, the figure the tile is about: a green pill at its top right. */
+.subsave { flex:none; padding:3px 10px; border-radius:999px; background:var(--ok-soft); color:var(--ok); font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.subsave span { font-weight:500; }
+.subsvcname strong { font-size:15px; max-width:100%; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
 .subcost { font-variant-numeric:tabular-nums; }
-.subbig { font-size:26px; font-weight:700; letter-spacing:-.02em; }
-.subyear { display:block; color:var(--muted); font-size:13px; }
-.subby { all:unset; box-sizing:border-box; display:flex; flex-direction:column; gap:6px; margin-top:auto; padding-top:12px; border-top:1px solid var(--line); cursor:default; }
+.subbig { font-size:14px; font-weight:600; }
+.subfoot { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:auto; padding-top:10px; border-top:1px solid var(--line); }
+.subfoot .subcost { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:12px; }
+.subby { all:unset; box-sizing:border-box; display:flex; flex-direction:column; gap:5px; min-width:0; cursor:default; }
 .subby:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
 .subby > .muted { font-size:12px; }
 .subapps { display:flex; flex-wrap:wrap; gap:6px 14px; }
-.subappname { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; }
+.subappname { display:inline-flex; align-items:center; gap:7px; font-weight:600; font-size:14px; color:var(--text); }
 .subappname .appmark.mini { width:26px; height:26px; border-radius:7px; }
 .subby:hover .subappname { color:var(--link); }
 @container (max-width: 980px) { .subtiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .subtiles { grid-template-columns:1fr; } }
-@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { .subtile { background:var(--glow-04); border-color:var(--glow-1); } .subby { border-color:var(--glow-1); } }
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { .subtile { background:var(--glow-04); border-color:var(--glow-1); } .subfoot { border-color:var(--glow-1); } }
 @media (min-width: 701px) {
   html.companion .brand small { display:none; }
   html.os-mac.companion nav button { border-radius:9px; border:1px solid transparent; }

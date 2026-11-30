@@ -37,6 +37,8 @@ export interface AppPageActions {
   /** Its sign-in details (the ⚙): address, logins, keys, what opens the backups, each to copy. */
   signIn: () => void;
   /** Copies text and says what was copied. */
+  /** Opens an app's page to add it (Home › its tile). */
+  addApp?: (id: string) => void;
   copy: (text: string) => Promise<string>;
   /** The end of its log: its last lines. */
   logs: (lines: number) => Promise<string>;
@@ -113,6 +115,8 @@ export interface AppPageProps {
   stopped?: crowdsec.Protection | null | 'reading';
   /** qBittorrent's page, on this computer: whether its downloads leave only through the VPN ('reading' until it answers, null when it could not be read). Left out elsewhere. */
   privacy?: wiring.Privacy | null | 'reading';
+  /** AdGuard Home's page, on this computer: the address to give the phones and computers, and whether the house reaches it ('reading' until it answers, null when it could not be read). Left out elsewhere. */
+  dns?: dnsguard.Devices | null | 'reading';
   on: AppPageActions;
 }
 
@@ -323,11 +327,19 @@ function Header({ p }: { p: AppPageProps }) {
   );
 }
 
+/** Where an app can be reached, from what it is now: its Reach it away from home (a.reach), the same the switch
+ * below shows, never the catalog's default (the owner, Nov 29: Vaultwarden's Address said "on the internet" above
+ * its switch saying "Home only"). An app without the switch is as the catalog publishes it. */
+export function reachWords(a: { reach?: string; address?: string }, entry?: { public?: boolean } | null): string {
+  const outside = a.reach ? a.reach === 'away' : !!entry?.public;
+  return outside ? 'At home, and on the internet through the Cloudflare Tunnel'
+    : a.address ? 'Your own private network, not on the internet' : 'On this machine only';
+}
+
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = a.address ? 'https://' + a.address : a.url || '';
-  const reach = entry?.public ? 'At home, and on the internet through the Cloudflare Tunnel'
-    : a.address ? 'Your own private network, not on the internet' : 'On this machine only';
+  const reach = reachWords(a, entry);
   const seen = { watching: p.watching, stopped: a.state === 'stopped' };
   const [weekValue] = weekWords(days, p.outages, Date.now(), seen);
   const late = o && !never(o.lastRun) && Date.now() - new Date(o.lastRun).getTime() > (o.staleAfterHours || 30) * 36e5;
@@ -460,6 +472,65 @@ function Private({ privacy, connect, busy }: { privacy: wiring.Privacy | null | 
   );
 }
 
+/** The one ad-blocking app that doesn't need the home network: DNS sent to this machine's tailnet address. */
+const tailnetDNS = 'tailnet-dns';
+
+/** AdGuard Home's page (the owner, Nov 30: "make it easy for me to locate the DNS that I have to configure manually
+ * on every device"): the address to give the phones and computers, whether the house reaches it right now, the
+ * Tailscale one, and how to set it on each. An address that doesn't answer is never offered to copy. */
+function DevicesDNS({ dns, machine, on }: { dns: dnsguard.Devices | null | 'reading'; machine: string; on: AppPageActions }) {
+  const reading = dns === 'reading', d = reading ? null : dns;
+  const reaches = !!d?.lan && d.lanAnswers;
+  const Machine = machine.charAt(0).toUpperCase() + machine.slice(1);
+  return (
+    <Card kind="alerts pagecard" id="appDNS">
+      {/* The household's state, not only the home network's: with Tailscale's way in, its devices have DNS. */}
+      <CardHead title="Your devices' DNS">{d && <span class={reaches || d.tailnet ? 'dnsstate ok' : 'dnsstate bad'}>{reaches ? 'Answering' : d.tailnet ? 'Through Tailscale' : 'Not reachable'}</span>}</CardHead>
+      {reading && <Empty>Asking AdGuard Home…</Empty>}
+      {!d && !reading && <Empty>Can't check right now: AdGuard Home needs to be running.</Empty>}
+      {d && (
+        <>
+          {reaches ? (
+            <div class="dnsaddr">
+              <span class="dnsip">{d.lan}</span>
+              <CopyButton text={d.lan} copy={on.copy} />
+              <p class="muted">Set it once as your router's DNS server and every device uses it. Or set it on each device, below.</p>
+            </div>
+          ) : (
+            <Rows>
+              <Row dot="bad" title={d.lan ? `Your home network can't reach it at ${d.lan}` : `${Machine} has no home-network address`}
+                sub={<>Leave the devices' DNS on <strong>Automatic</strong> until it answers here, or they can't load anything.
+                  {d.engine === 'OrbStack' && <> One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack.</>}</>} />
+            </Rows>
+          )}
+          {reaches && (
+            <details class="dnshow">
+              <summary>How to set it on each device</summary>
+              <ul>
+                <li><strong>Your router</strong> (best: once for every device): its DNS server setting, <span class="dnsinline">{d.lan}</span>. Reserve that address for {machine} there too (a DHCP reservation), so it never moves.</li>
+                <li><strong>iPhone and iPad:</strong> Settings › Wi-Fi › ⓘ beside your network › Configure DNS › Manual › Add Server › <span class="dnsinline">{d.lan}</span>, and delete the others.</li>
+                <li><strong>A Mac:</strong> System Settings › Network › Wi-Fi › Details… › DNS › + › <span class="dnsinline">{d.lan}</span>, and remove the others.</li>
+                <li><strong>A Windows PC:</strong> Settings › Network &amp; internet › Wi-Fi or Ethernet › your network › DNS server assignment › Edit › Manual › IPv4 › Preferred DNS <span class="dnsinline">{d.lan}</span>.</li>
+              </ul>
+            </details>
+          )}
+          {d.recorded && reaches && <Rows><Row dot="warn" title={`Your devices were set up with ${d.recorded}`} sub={`Point them, or the router, at ${d.lan} instead.`} /></Rows>}
+          <Rows>
+            {d.tailnet ? (
+              <Row dot="ok" title={<>Devices with Tailscale: <span class="dnsinline">{d.tailnet}</span></>}
+                sub="Set once in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on: every device with Tailscale on uses it, at home and away."
+                end={<CopyButton text={d.tailnet} copy={on.copy} />} />
+            ) : (
+              <Row title="Without touching each device" sub="Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, without the home network."
+                end={on.addApp && <button class="small" onClick={() => on.addApp!(tailnetDNS)}>Set it up</button>} />
+            )}
+          </Rows>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function People({ p }: { p: AppPageProps }) {
   const { entry, people, on } = p;
   if (!people && !entry?.login?.length) return null;
@@ -546,6 +617,7 @@ export function AppPage(p: AppPageProps) {
       <Facts p={p} />
       <div class="pagecols">
         <div class="pagecol">
+          {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} busy={p.busy} />}

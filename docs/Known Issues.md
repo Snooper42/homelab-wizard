@@ -36,9 +36,37 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
 | ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open |
+| ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0029: The house couldn't reach AdGuard Home at the Mac's address, and nothing said so
+
+Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. `homelab adguard check` showed AdGuard Home answering at `127.0.0.1` and timing out at `10.0.0.16`; Home said nothing.
+
+**What the owner's Mac showed:** OrbStack listening on `*:53` (TCP and UDP), `docker.expose_ports_to_lan: true`, the macOS firewall off, AdGuard's access lists empty, and AdGuard's log healthy and listening. A PC on the same network pinged the Mac and reached a plain listener on it (`nc -l 8765`), but not port 53, over TCP or UDP. Turning OrbStack on under Privacy & Security › Local Network, restarting OrbStack, and AdGuard's rate limit at 0 did not change it. **The cause is not known yet**: something between the home network and OrbStack's published port drops the traffic on this Mac.
+
+**Why nothing said so:** the watchdog compared the home address with the one recorded the first time AdGuard Home answered there. It had never answered there, so nothing was recorded and nothing was compared.
+
+**Fixed (Nov 30, 2026; `MERGED`, not `VERIFIED`):** with nothing recorded, AdGuard Home answering on the Mac and not at its home address is a problem of its own (`internal/dnsguard` `Problem`): Home, the watchdog and `homelab adguard check` say so, say to leave the devices on Automatic, name OrbStack's Local Network switch on OrbStack, and give the way round it, ad blocking on the tailnet. With ad blocking on the tailnet running it is no alarm. AdGuard Home's page says which address to give the devices, and never one that doesn't answer.
+
+**Open:** the cause on the owner's Mac. **The way round it (the owner's yes, Nov 30; `lanes.md` rule 6):** `homelab adguard relay on` has the homelab answer DNS on the Mac's own address, as a plain program on the Mac, which the house already reaches, and pass each lookup to AdGuard Home on `127.0.0.1` (`internal/dnsrelay`, [AdGuard Home](<../services/network/AdGuard Home.md#the-dns-relay>)). `READY FOR MAC VERIFICATION` once merged: whether macOS lets the homelab take port 53 without an administrator, and asks *Allow it to find devices on your local network?* for it, is for the Mac to show.
+
+**Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
+
+## ISSUE-0028: AdGuard Home's one upstream dropped lookups (`unexpected EOF`)
+
+Found on the owner's machine (Nov 29, 2026): AdGuard Home's log repeated `unexpected EOF` from `dns10.quad9.net`, and each one was a failed lookup somewhere in the house.
+
+**What the code allowed:** a fresh AdGuard Home asks a single upstream (Quad9, its first-run default), one at a time. When that one connection drops, nothing else answers, and no check looked at AdGuard's own upstreams.
+
+**Fixed (Nov 30, 2026; `MERGED`, not `VERIFIED`):**
+- `homelab adguard setup` replaces AdGuard's first-run default with two providers over TLS (`tls://1dot1dot1dot1.cloudflare-dns.com`, `tls://dns.quad9.net`), asked in parallel, with bootstrap `1.1.1.1` and `9.9.9.9`; it keeps a copy of the settings first and never touches upstreams the household chose (`cmd/homelab/adguard.go`, `internal/domain/dns.go`).
+- `homelab doctor` warns when AdGuard Home has one upstream, or logged five or more upstream failures (`unexpected EOF`, 502) in the last hour (`internal/dnsguard`, `cmd/homelab/dnsguard.go`).
+
+**Verify:** `.claude/prompts/owner.md`, *Check The Look Pass On Your Mac*, item 7.
 
 ## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
 
