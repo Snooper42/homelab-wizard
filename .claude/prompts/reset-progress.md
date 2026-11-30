@@ -183,7 +183,9 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 - **Owner notice:** the README now says macOS is supported and Windows, Linux and SteamOS are experimental, and the iPhone and iPad app is marked on hold there, in its own README, and in `CLAUDE.md`'s scope freeze.
 - **Files:** `CLAUDE.md`, `README.md`, `apple-client/README.md`, `docs/{Getting Started,Maintainer Guide,Parity,Roadmap}.md`, `CHANGELOG.md`, `.claude/prompts/owner.md`, this file. No code, and none of the beautify handoff's files.
-- **Waits:** the desktop pictures and the words *Status* and *Tidy Up* in the docs, until the handoff's PR 5 (`owner.md`, *Assumptions*). Two superseded branches to delete by hand (`owner.md`, *Waiting on you*).
+- **Carried:** in its own pull request with main merged in (Nov 30), as #1001's branch was behind.
+- **Next:** the desktop pictures and the words *Status* and *Tidy Up* in the docs, now that the handoff's PR 5 is merged (`owner.md`, *Assumptions*). Two superseded branches to delete by hand (`owner.md`, *Waiting on you*).
+
 ### PR 29: Finances' audit (beautify handoff, PR 2), #1002, merged
 
 - **Owner notice:** Finances' sidebar shows *Chase Checking*, *BofA Savings* and *Credit cards* whole (on two lines) where it cut them to *Chase …* and *Credit ca…*; Transactions' filters sit in two even rows at every window width.
