@@ -80,3 +80,34 @@ func TestAnalyze(t *testing.T) {
 		t.Fatalf("unmatched = %+v", r.Unmatched)
 	}
 }
+
+// An outside stack's containers (data/outside.json) are its own: its Radarr
+// isn't the homelab's Radarr running elsewhere, and the homelab's own
+// Radarr is still found.
+func TestAnalyzeLeavesOutsideStacksAlone(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	c, err := catalog.Load(filepath.Join(filepath.Dir(file), "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctr := func(project, service, image string) docker.Container {
+		return docker.Container{Name: project + "-" + service, Image: image, Running: true,
+			Labels: map[string]string{"com.docker.compose.project": project, "com.docker.compose.service": service}}
+	}
+	containers := []docker.Container{ctr("rusty", "radarr4k", "lscr.io/linuxserver/radarr"), ctr("rusty", "radarr", "lscr.io/linuxserver/radarr")}
+	if st, m := Analyze(c, containers).State("radarr"); st != External || m.Container.Name != "rusty-radarr4k" {
+		t.Fatalf("without data/outside.json, Rusty's first Radarr is the homelab's elsewhere: %v %v", st, m)
+	}
+	c.Outside = map[string]bool{"rusty": true}
+	r := Analyze(c, containers)
+	if st, m := r.State("radarr"); st != NotInstalled || m != nil {
+		t.Errorf("an outside stack's Radarr taken for the homelab's: %v %+v", st, m)
+	}
+	if len(r.Unmatched) != 2 {
+		t.Errorf("an outside stack's containers are still other running containers: %v", r.Unmatched)
+	}
+	containers = append(containers, ctr("homelab_media_automation", "radarr", "lscr.io/linuxserver/radarr"))
+	if st, _ := Analyze(c, containers).State("radarr"); st != Running {
+		t.Errorf("the homelab's own Radarr beside Rusty's: %v", st)
+	}
+}

@@ -103,6 +103,10 @@ func Analyze(c *catalog.Catalog, containers []docker.Container) *Report {
 			}
 		}
 		for _, app := range c.Apps {
+			// An outside stack's Radarr is its own, not the homelab's.
+			if c.Outside[ctr.Project()] {
+				break
+			}
 			if how := externalMatch(app, ctr); how != "" {
 				r.byApp[app.ID] = append(r.byApp[app.ID], Match{app, ctr, how})
 				matched = true
