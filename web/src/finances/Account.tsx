@@ -11,7 +11,7 @@ import { ago } from './Worth';
 import { TxRow } from './widgets/Latest';
 import { LoanSection } from './Loan';
 import { balanceSeries, todayOf } from './model';
-import { compact, dayShort, type Lookup, money, owed } from './money';
+import { compact, dayShort, type Lookup, money, owed, tick } from './money';
 
 const kindName: Record<string, string> = { checking: 'Checking', savings: 'Savings', card: 'Credit card', investment: 'Investments', retirement: 'Retirement', loan: 'Loan', home: 'Home', car: 'Car', collectible: 'Collectible' };
 export const spans: [string, string, number][] = [['30', '30 days', 30], ['90', '90 days', 90], ['365', 'A year', 365]];

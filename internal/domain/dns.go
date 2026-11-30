@@ -312,6 +312,54 @@ func (a *AdGuard) Install(ctx context.Context, setupURL string) error {
 	return nil
 }
 
+// Upstreams are where AdGuard Home sends what it doesn't answer itself.
+type Upstreams struct {
+	Upstream  []string `json:"upstream_dns"`
+	Bootstrap []string `json:"bootstrap_dns"`
+	// Mode is how it asks them: "load_balance" (one at a time), "parallel"
+	// (all at once, the first answer wins), or "fastest_addr".
+	Mode string `json:"upstream_mode"`
+}
+
+// QuietDefault is the one upstream AdGuard Home's first-run wizard leaves
+// (Quad9 over HTTPS): a single server, so when it drops a connection
+// (unexpected EOF, a 502) every lookup in the house fails with it.
+var QuietDefault = []string{"https://dns10.quad9.net/dns-query"}
+
+// Redundant are the upstreams the homelab gives a fresh AdGuard Home (the
+// owner, Nov 29): two providers over TLS, asked in parallel, so one
+// dropping a connection costs nothing; bootstrap servers by address.
+var Redundant = Upstreams{
+	Upstream:  []string{"tls://1dot1dot1dot1.cloudflare-dns.com", "tls://dns.quad9.net"},
+	Bootstrap: []string{"1.1.1.1", "9.9.9.9"},
+	Mode:      "parallel",
+}
+
+// IsDefault reports whether upstreams are still the first-run wizard's own
+// (or none): the household hasn't chosen any.
+func IsDefault(upstreams []string) bool {
+	var set []string
+	for _, u := range upstreams {
+		if u = strings.TrimSpace(u); u != "" && !strings.HasPrefix(u, "#") {
+			set = append(set, u)
+		}
+	}
+	return len(set) == 0 || (len(set) == 1 && set[0] == QuietDefault[0])
+}
+
+// DNSInfo reads AdGuard Home's upstreams.
+func (a *AdGuard) DNSInfo(ctx context.Context) (Upstreams, error) {
+	var u Upstreams
+	err := a.call(ctx, http.MethodGet, "/dns_info", nil, &u)
+	return u, err
+}
+
+// SetUpstreams sets them (AdGuard Home's own settings call: it writes
+// AdGuardHome.yaml itself).
+func (a *AdGuard) SetUpstreams(ctx context.Context, u Upstreams) error {
+	return a.call(ctx, http.MethodPost, "/dns_config", u, nil)
+}
+
 // UpsertRewrite points domain (e.g. *.example.com) at answer and returns
 // "created", "updated", or "unchanged".
 func (a *AdGuard) UpsertRewrite(ctx context.Context, domain, answer string) (string, error) {

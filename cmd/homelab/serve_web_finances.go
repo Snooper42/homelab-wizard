@@ -48,6 +48,12 @@ func (h *homelab) webFinanceMethods() map[string]companion.Method {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 			defer cancel()
+			// Logo.dev first when the household added its key (opt-in), as the computer's Finances does.
+			if token := h.envMap()["LOGO_DEV_TOKEN"]; token != "" {
+				if l, err := sitelogo.FromLogoDev(ctx, a[0], token); err == nil {
+					return l, nil
+				}
+			}
 			return sitelogo.Fetch(ctx, a[0])
 		}),
 		// The calendar feed's link, for this device's calendar to subscribe to: the https address only.

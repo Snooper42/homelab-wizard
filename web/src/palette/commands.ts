@@ -13,6 +13,8 @@ export interface Command {
   hint?: string;
   /** Other words it is found by: the app's ID, its group, "backup". */
   also?: string;
+  /** The app it is about: its logo beside it. */
+  app?: { id: string; name: string };
   /** Stopping: a second press (Return or a click) runs it. */
   danger?: string;
   /** Runs it; what it says when it is done there and then ("Address copied"), the palette shows a moment. */
@@ -114,7 +116,7 @@ export function commands(): Command[] {
     const also = `${a.id} ${g}`;
     const url = a.address ? 'https://' + a.address : a.url || '';
     const running = a.state === 'running';
-    const own = (verb: string, label: string, run: () => void, danger?: string) => add({ id: `app:${a.id}:${verb}`, label, hint: g, also, danger, run });
+    const own = (verb: string, label: string, run: () => void, danger?: string) => add({ id: `app:${a.id}:${verb}`, label, hint: g, also, danger, run, app: { id: a.id, name: a.name } });
     if (running && url) own('open', `Open ${a.name}`, () => m.open(url));
     own('page', `${a.name}’s page`, () => pageOpener.open(a.id));
     if (container(a) && !phone && !busy) {

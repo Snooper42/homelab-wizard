@@ -5,7 +5,7 @@ import { AreaChart } from '../ui/charts';
 import { Widget } from '../ui/Widget';
 import { spans } from '../Account';
 import { balanceSeries } from '../model';
-import { compact, dayShort, money } from '../money';
+import { dayShort, money, tick } from '../money';
 
 export function TrendWidget({ v, ledger, openDay, openAccount }: { v: finance.View; ledger?: finance.Ledger | null;
   /** The calendar on a day. */ openDay?: (day: string) => void;
@@ -29,7 +29,7 @@ export function TrendWidget({ v, ledger, openDay, openAccount }: { v: finance.Vi
       </>}>
       <Stat value={<Amount value={last} />} caption="Today"
         aside={<div class="fx-right"><Amount value={change} sign tone="auto" form="full" /><div class="fx-sub">since {dayShort(steps[0])}</div></div>} />
-      <AreaChart values={values} xLabels={[0, Math.round(days / 2), days].map((i) => ({ i, label: i === days ? 'Today' : dayShort(steps[i]) }))} zero={false} height={200} format={compact}
+      <AreaChart values={values} xLabels={[0, Math.round(days / 2), days].map((i) => ({ i, label: i === days ? 'Today' : dayShort(steps[i]) }))} zero={false} height={200} format={tick}
         onPick={openDay && ((i) => openDay(steps[i]))}
         label={`${a.name} at the end of each day over the ${when}: lowest ${money(values[low])} on ${dayShort(steps[low])}${openDay ? '. A day clicked opens it on the calendar' : ''}, ${money(last)} today`}
         tip={(i) => <><strong>{dayShort(steps[i])}</strong><br />{money(values[i])}</>} />

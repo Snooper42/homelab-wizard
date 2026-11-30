@@ -1239,6 +1239,38 @@ class Inbox(Base):
         self.assertEqual(waiting, ["Album", "Fresh.2024.mkv"])
         self.assertTrue((d / "setup.dmg").exists(), "not media: left alone")
 
+    def test_organize_files_what_was_dropped_into_the_library_asked_for(self):
+        # Dropped on Library (the owner, Nov 29): no wait for it to settle, each through its engine, with Undo; a
+        # file with none of the library asked for is left where it is, said, and not a failure of the rest.
+        desk = self.tmp / "Desktop"
+        self.touch(desk / "Artist - Album" / "01 Song.mp3")  # just made: a download would wait 5 minutes
+        self.touch(desk / "Heat.1995.mkv")
+        self.touch(desk / "notes.txt")
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
+        calls, noted = [], []
+        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(mc, "note_filed", side_effect=lambda e: noted.append(e)).start()
+        inbox.organize("music", [str(desk / "Artist - Album"), str(desk / "Heat.1995.mkv")], apply=False)
+        self.assertEqual(calls, [], "a preview files nothing")
+        with self.assertRaises(SystemExit):
+            inbox.organize("music", [str(desk / "Artist - Album"), str(desk / "notes.txt"), str(desk / "Gone.mp3")], apply=True)
+        self.assertEqual(calls, [("music", ["Artist - Album"])])
+        self.assertEqual(len(noted), 1, "Undo for what was filed")
+        res = self.results()[-1]
+        self.assertEqual(res["action"], "organize")
+        self.assertEqual([Path(x).name for x in res["nothing"]], ["notes.txt"])
+        self.assertEqual([Path(x).name for x in res["failed"]], ["Gone.mp3"], "a file that went away is said")
+        self.assertTrue((desk / "notes.txt").exists())
+        # A film dropped as music: none of it is music, so it isn't filed as music.
+        calls.clear()
+        inbox.organize("music", [str(desk / "Heat.1995.mkv")], apply=True)
+        self.assertEqual(calls, [])
+        # auto files each by what it is.
+        inbox.organize("auto", [str(desk / "Heat.1995.mkv")], apply=True)
+        self.assertEqual(calls, [("movies", ["Heat.1995.mkv"])])
+        with self.assertRaises(SystemExit):
+            inbox.organize("photos", [str(desk / "Heat.1995.mkv")], apply=True)
+
     def test_a_download_still_being_written_beside_its_placeholder_waits(self):
         # Firefox makes an empty Heat.1995.mkv as it starts, then fills Heat.1995.mkv.part; aria2 fills
         # the file itself beside a .aria2. Neither's own time moves, so only the sibling says so.

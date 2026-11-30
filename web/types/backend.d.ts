@@ -318,6 +318,13 @@ declare namespace app {
     lock?: media.Lock | null;
     now: media.Following;
   }
+  interface TidyStaged {
+    id: string;
+    name: string;
+    size: number;
+    dir: boolean;
+    kind: string;
+  }
   interface TidyUp {
     libraries: app.TidyLibrary[];
     lock?: media.Lock | null;
@@ -541,6 +548,18 @@ declare namespace custom {
     description: string;
     volumes: string[];
     env: Record<string, string>;
+  }
+}
+
+declare namespace dnsguard {
+  interface Devices {
+    lan: string;
+    lanAnswers: boolean;
+    here: boolean;
+    tailnet?: string;
+    recorded?: string;
+    engine?: string;
+    problem?: string;
   }
 }
 
@@ -1485,6 +1504,7 @@ interface Backend {
     FixQbitPassword(): Promise<void>;
     Health(): Promise<app.HealthInfo>;
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;
+    HomeDNS(): Promise<dnsguard.Devices>;
     Homelab(arg1: string, arg2: string, arg3: boolean): Promise<void>;
     Host(): Promise<app.HostInfo>;
     Install(arg1: string[], arg2: Record<string, string>): Promise<api.Started[]>;
@@ -1552,6 +1572,7 @@ interface Backend {
     Storage(): Promise<storage.Record>;
     TailnetDevices(): Promise<tailnet.Device[]>;
     TestSetting(arg1: string): Promise<setup.Result>;
+    TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
     TidyDrives(): Promise<app.TidyDriveChoice[]>;
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
@@ -1565,8 +1586,10 @@ interface Backend {
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
     TidySetInbox(arg1: string[], arg2: string): Promise<app.TidyUp>;
     TidySetMediaRoot(arg1: string): Promise<app.TidyUp>;
+    TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;
+    TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
     TidyUp(): Promise<app.TidyUp>;
     TrayAtLogin(): Promise<boolean>;
     Uninstall(arg1: app.UninstallOptions): Promise<void>;
@@ -1603,6 +1626,7 @@ interface BackendEvents {
     "update:state": app.UpdateState;
     "update:step": app.UpdateStep;
     "media:event": Record<string, unknown>;
+    "tidy:staged": app.TidyStaged[];
     "phone:open": engine.Open;
     "open:link": companion.Asked;
 }

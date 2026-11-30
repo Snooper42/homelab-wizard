@@ -12,6 +12,15 @@ The reliability reset's work is done; what's left of it is the owner's Mac run (
 
 Before you branch, write one sentence that says **what the owner can click, run, or observe on their Mac that was broken or missing before**. It goes in the first line of the pull request description, under **Owner notice:**. A visible UX fix or a new feature passes when the sentence says what the owner will see or can do that they couldn't before. Spacing or wording polish alone never passes. If you cannot write the sentence, do not open the pull request.
 
+## UI Definition of Done (Mandatory for Any UI PR)
+
+The owner, Nov 29. A pull request that changes a screen is done only when all four hold:
+
+1. **Automated geometry check.** `assertCleanLayout(page, opts)` (`app/preview/shoot.mjs`) passes on every touched screen, in light and dark, at 1280×800 and 1024×720. It fails, naming selectors and boxes, when a visible child overflows its card or panel, two controls side by side overlap, the page scrolls sideways or a button's label is cut without an ellipsis meant, or more than one main button is in view. Add the screen to `layoutScreens` if it isn't there. An opt-out (`layoutAllow`) only where a screen breaks a rule on purpose (a table meant to scroll sideways), with why.
+2. **Negative assertions for moves and removals.** A button, banner or label that moves or goes gets a check that it is gone from its old place (`count === 0` there), not only that it shows in the new one.
+3. **Adversarial picture review.** Light and dark pictures of every touched screen and state (default, empty, loading, error, narrow), looked at as a hostile reviewer would: a clipped border, a unit wrapped alone (`GB` on a line of its own), an empty orphan grid column, CLI or tool jargon, a label not in sentence case. Each found is fixed before the push.
+4. **Requirement Receipt.** The pull request's description maps each item asked, one to one, to the file changed and the test that proves it, so no sub-item is skipped silently.
+
 ## Two-stage Done
 
 | Status | Means | Who sets it |

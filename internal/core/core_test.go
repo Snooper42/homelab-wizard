@@ -538,3 +538,50 @@ func TestMediaChecks(t *testing.T) {
 		t.Fatal("no steps with media automation running")
 	}
 }
+
+// AdGuard Home's page's "Your devices' DNS": the address to give the
+// devices and whether it answers, the Tailscale one, and the owner's house
+// of Nov 30 (AdGuard Home answering on the Mac, the house not reaching it).
+func TestHomeDNS(t *testing.T) {
+	away(t)
+	root := homelab(t, "")
+	ctx := context.Background()
+	prevLAN, prevAsk := homeLAN, askDNS
+	t.Cleanup(func() { homeLAN, askDNS = prevLAN, prevAsk })
+	homeLAN = func() (string, error) { return "10.0.0.16", nil }
+	var down []string
+	askDNS = func(_ context.Context, addr string, _ time.Duration) error {
+		if slices.Contains(down, addr) {
+			return errors.New("i/o timeout")
+		}
+		return nil
+	}
+
+	withDocker(t, &runner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{running("homelab_security", "ntfy")}}})
+	if _, err := HomeDNS(ctx, root); !errors.Is(err, ErrNoAdguard) {
+		t.Fatalf("without AdGuard Home: %v", err)
+	}
+
+	withDocker(t, &runner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{running("homelab_network", "adguard-home")}}})
+	d, err := HomeDNS(ctx, root)
+	if err != nil || d.LAN != "10.0.0.16" || !d.LANAnswers || !d.Here || d.Problem != "" || d.Tailnet != "" {
+		t.Fatalf("the house reaches it: %+v, %v", d, err)
+	}
+
+	down = []string{"10.0.0.16:53"}
+	d, err = HomeDNS(ctx, root)
+	if err != nil || d.LANAnswers || !d.Here || !strings.Contains(d.Problem, "nothing on your home network reaches it at 10.0.0.16") || !strings.Contains(d.Problem, "Local Network") {
+		t.Fatalf("the house can't reach it (the fake engine is OrbStack): %+v, %v", d, err)
+	}
+
+	withDocker(t, &runner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{
+		running("homelab_network", "adguard-home"), running("homelab_network", "tailscale"), running("homelab_network", "tailnet-dns")}},
+		tailscale: `{"Self":{"HostName":"homelab","DNSName":"homelab.tail1.ts.net.","OS":"linux","TailscaleIPs":["100.64.0.1"]}}`})
+	d, err = HomeDNS(ctx, root)
+	if err != nil || d.Tailnet != "100.64.0.1" || d.Problem != "" {
+		t.Fatalf("Tailscale devices have their way in: %+v, %v", d, err)
+	}
+	if _, err := HomeDNS(ctx, t.TempDir()); err == nil {
+		t.Error("without a homelab")
+	}
+}
