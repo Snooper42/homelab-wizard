@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -56,9 +58,9 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 		h.ui.Info("PHONE_COMPANION=false: the phone companion is off")
 		return nil
 	}
-	bind := env["LAN_BIND_IP"]
-	if bind == "" {
-		bind = "0.0.0.0"
+	binds, err := companionBinds(env)
+	if err != nil {
+		return err
 	}
 	// One follower of the engine (the agent's, else the runtime's) for every phone.
 	changes := &engine.Hub{}
@@ -77,7 +79,20 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 			return companion.Access{Team: env["COMPANION_ACCESS_TEAM"], Audience: env["COMPANION_ACCESS_AUD"], ClientID: env["COMPANION_ACCESS_CLIENT_ID"],
 				Secret: env["COMPANION_ACCESS_CLIENT_SECRET"], Host: env["COMPANION_AWAY_HOST"]}
 		}}
-	srv := &http.Server{Addr: net.JoinHostPort(bind, strconv.Itoa(*port)), Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	// Every address is taken before any is served, so a taken one stops
+	// the companion at once rather than leaving it half there.
+	var listeners []net.Listener
+	for _, b := range binds {
+		l, err := net.Listen("tcp", net.JoinHostPort(b, strconv.Itoa(*port)))
+		if err != nil {
+			for _, l := range listeners {
+				l.Close()
+			}
+			return err
+		}
+		listeners = append(listeners, l)
+	}
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { // #nosec G118 -- shuts down after ctx is done, so it needs a fresh context
 		<-ctx.Done()
 		shut, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -85,10 +100,42 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 		_ = srv.Shutdown(shut)
 	}()
 	h.ui.Info("phone companion on port %d (home network and tailnet only)", *port)
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return err
+	errs := make(chan error, len(listeners))
+	for _, l := range listeners {
+		go func() { errs <- srv.Serve(l) }()
+	}
+	// The first listener to stop for any reason but a shutdown stops them all.
+	for range listeners {
+		if err := <-errs; err != nil && !errors.Is(err, http.ErrServerClosed) {
+			_ = srv.Close()
+			return err
+		}
 	}
 	return nil
+}
+
+// companionBinds are the addresses the phone companion listens on:
+// COMPANION_BIND_IP's, comma separated, else LAN_BIND_IP's (0.0.0.0 when
+// that is empty too). A server whose proxy and DNS stay on 127.0.0.1 lists
+// Docker's address for this machine beside it, so the tailnet's proxy, a
+// container, reaches the companion while the internet still can't.
+func companionBinds(env map[string]string) ([]string, error) {
+	var binds []string
+	for _, b := range strings.Split(env["COMPANION_BIND_IP"], ",") {
+		if b = strings.TrimSpace(b); b == "" {
+			continue
+		}
+		if net.ParseIP(b) == nil {
+			return nil, fmt.Errorf("COMPANION_BIND_IP: %q is not an address (for example 127.0.0.1,172.17.0.1)", b)
+		}
+		if !slices.Contains(binds, b) {
+			binds = append(binds, b)
+		}
+	}
+	if len(binds) > 0 {
+		return binds, nil
+	}
+	return []string{cmp.Or(env["LAN_BIND_IP"], "0.0.0.0")}, nil
 }
 
 // phoneHost is what the phone's Setup code reads about this machine.
@@ -117,7 +164,7 @@ type phoneSettings struct {
 // and Tailscale. A phone could cut itself off, or every phone, with one of
 // these, so they are changed on the computer, as every secret is.
 var phoneConnects = map[string]bool{
-	"PHONE_COMPANION": true, "LAN_BIND_IP": true, "BIND_IP": true, "HOST_GATEWAY": true,
+	"PHONE_COMPANION": true, "COMPANION_BIND_IP": true, "LAN_BIND_IP": true, "BIND_IP": true, "HOST_GATEWAY": true,
 	"HOMELAB_DOMAIN": true, "COMPANION_PROXY_KEY": true, "NPM_HTTP_PORT": true, "NPM_HTTPS_PORT": true,
 	"ADGUARD_DNS_BIND_IP": true, "TAILSCALE_HOST": true, "TAILSCALE_ROUTES": true, "TAILSCALE_EXTRA_ARGS": true,
 }
