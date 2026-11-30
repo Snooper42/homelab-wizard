@@ -7576,7 +7576,7 @@ const smokes = [
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="backups"]', { timeout: 3000 });
     if (!(await page.isVisible('nav > button[data-screen="status"].active'))) throw new Error('Status is not the screen picked on Backups');
     for (const part of ['#copiesTile', '#restoreTile', '#offsiteTile', '#copiesCard']) if (!(await page.$(part))) throw new Error(`Backups' page has no ${part}`);
-    await page.click('#backupsCrumbs button.crumb:text-is("Home")');
+    await page.click('#shellNav button.crumb:text-is("Home")');
     await page.waitForSelector('#status.screen.active', { timeout: 3000 });
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 3000 });
   } },

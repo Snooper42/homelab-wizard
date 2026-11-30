@@ -47,6 +47,8 @@ html { zoom:var(--zoom, 1); }
 body { margin:0; display:flex; height:calc(100vh / var(--zoom, 1)); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Ubuntu, sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
 /* Every figure lines up (the owner, Nov 29): amounts, GB and TB, percentages and counts in columns, on every screen. */
 body { font-variant-numeric:tabular-nums; }
+/* A headline figure stands alone, not in a column: its own proportional digits, which also keep it whole at 213px. */
+.antfig { font-variant-numeric:proportional-nums; }
 [hidden] { display:none !important; }
 button { font:inherit; }
 a { color:var(--link); cursor:pointer; text-decoration:none; } a:hover { text-decoration:underline; }
@@ -847,7 +849,8 @@ html:is(.os-mac, .os-windows, .os-linux) .whatsnew > summary::before { content:"
 html:is(.os-mac, .os-windows, .os-linux) .whatsnew[open] > summary::before { transform:rotate(45deg); }
 .starter .glyph { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--tint); color:var(--white); margin-bottom:6px; box-shadow:inset 0 0 0 .5px var(--shade-08); }
 .starter .glyph .icon { width:17px; height:17px; stroke-width:2.2; }
-html:is(.os-mac, .os-windows, .os-linux) .error { top:44px; bottom:auto; right:18px; max-width:380px; padding:11px 14px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
+/* In the right of the shell bar (.shellnav), which is otherwise empty there: never over a screen's own buttons below it. */
+html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 14px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
 html:is(.os-mac, .os-windows, .os-linux) .error::before { content:"!"; position:absolute; left:12px; top:11px; width:18px; height:18px; border-radius:50%; background:var(--bad); color:var(--white); font-weight:700; font-size:12px; line-height:18px; text-align:center; }
 @keyframes slidein { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }
 
@@ -2865,7 +2868,7 @@ html.companion .bkboard > :is(#restoreTile, #offsiteTile) .value { font-size:19p
 @container (max-width: 300px) { html.companion .bkboard { grid-template-columns:minmax(0, 1fr) !important; } html.companion .bkboard > * { grid-column:auto !important; } }
 .pagecard .initial { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; }
 .pagecard p.foot { padding:0; border-top:0; color:var(--muted); }
-.tidytools { display:flex; align-items:center; gap:8px; }
+.tidytools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; min-width:0; }
 .tidytools .primary.small { width:auto; margin:0; padding:7px 14px; }
 .tidyfoldersbtn.on { background:var(--sunken); }
 .fx-board.tidynow { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); }
