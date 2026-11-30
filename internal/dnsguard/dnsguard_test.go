@@ -118,7 +118,7 @@ func TestProblem(t *testing.T) {
 	// Never reached from the house: what to do now, the way round it, and OrbStack's own switch only on OrbStack.
 	unreached := Look{LAN: "10.0.0.16", Here: true, Machine: "this Mac"}
 	p := Problem(Record{}, unreached)
-	for _, w := range []string{"answers on this Mac itself", "Automatic", "homelab install tailnet-dns"} {
+	for _, w := range []string{"answers on this Mac itself", "Automatic", "homelab install tailnet-dns", "have this Mac answer the house itself: homelab adguard relay on"} {
 		if !strings.Contains(p, w) {
 			t.Errorf("never reached: no %q in %s", w, p)
 		}

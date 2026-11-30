@@ -213,6 +213,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `internal/core/{core.go,core_test.go}`, `cmd/homelab/{dnsguard.go,dnscheck.go,dnsguard_test.go}`, `internal/host/words_test.go`, `app/app.go`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js,words.mjs}`, `services/network/AdGuard Home.md`, `docs/Known Issues.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
 - **Next:** the DNS relay on the Mac (waits for the owner's yes, `lanes.md` rule 6).
 
+### PR 35: The DNS relay on the Mac (ISSUE-0029; the owner's yes, Nov 30, `lanes.md` rule 6), #1009
+
+- **Owner notice:** `./homelab adguard relay on` has the homelab answer DNS on the Mac's own address and pass each lookup to AdGuard Home on `127.0.0.1`, so a device pointed at `10.0.0.16` gets answers again where OrbStack's port can't be reached from the house.
+- **Built:** `internal/dnsrelay` (UDP and TCP, bytes passed as they are, only private, tailnet and local callers, 256 at once, 5 s per answer, 30 s idle TCP, follows the address every 30 s), `homelab adguard relay [on | off]`, the agent's `dnsrelay` part, `ADGUARD_DNS_RELAY` (default `false`), Home's words naming it, `adguard check`'s line.
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{adguard.go,agent.go,dnsguard.go}`, `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `.env.example`, `web/src/screens/settings.ts` (its name in Settings), `web/dist/app.js`, `app/preview/shoot.mjs` (Settings' save case clicks the first switch on the page shown, not one on a hidden page), `coverage-floors.txt` (`internal/dnsrelay 88`, added), `docs/{Commands,Environment,Known Issues}.md`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Open:** on macOS, taking port 53 without an administrator and the Local Network prompt for the homelab binary are for the Mac to show.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

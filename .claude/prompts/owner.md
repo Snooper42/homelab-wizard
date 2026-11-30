@@ -259,8 +259,6 @@ Rough is fine: one line each, worst first, naming the screen.
 
 The loops add questions here: the question, the options, the one they recommend, and what they're doing meanwhile. Write your answer under it.
 
-- **A DNS relay on the Mac, so the house reaches AdGuard at `10.0.0.16` (Nov 30):** the homelab would run a small program on the Mac itself, outside OrbStack, answering DNS on the Mac's home-network address and passing each lookup to AdGuard Home on `127.0.0.1`, which works. Your PC reached a plain program on the Mac, so this should get round whatever stops OrbStack's port. It opens a listener on port 53 on your home network (the same one AdGuard's port was meant to be), so `lanes.md` rule 6 needs your yes. **I recommend yes.** Meanwhile ad blocking on the tailnet (above) needs none of it. Answer *yes* or *no* here.
-
 - **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
 - **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
 
@@ -308,6 +306,8 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **The DNS relay on the Mac (asked Nov 30; answered Nov 30):** yes ("Yes, merge it"). It merges as #1009 once CI is green. It stays off until you run `./homelab adguard relay on`; `./homelab adguard relay off` undoes it. To try it: in the homelab folder, `./homelab adguard relay on`, then `./homelab adguard relay` (Ctrl-C stops it; the agent runs it by itself within 15 minutes). `./homelab adguard check` should end with *Their DNS, or your router's DNS setting: 10.0.0.16*, and on the PC `nslookup example.com 10.0.0.16` should answer. If macOS asks to let `homelab` find devices on your local network, click **Allow**; if the relay says it *couldn't take port 53*, paste that line back here.
 
 - **Logos from the internet (asked Nov 29; answered Nov 29):** "I want everything in the app to be logo rich", as MoneyMatter does with its opt-in Logo.dev plug-in. Get the real logo stays, and an opt-in Logo.dev source joins it in the beautify handoff's PR 5 (off until you add a Logo.dev publishable key in Settings).
 

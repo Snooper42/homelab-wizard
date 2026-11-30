@@ -52,7 +52,7 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 
 **Fixed (Nov 30, 2026; `MERGED`, not `VERIFIED`):** with nothing recorded, AdGuard Home answering on the Mac and not at its home address is a problem of its own (`internal/dnsguard` `Problem`): Home, the watchdog and `homelab adguard check` say so, say to leave the devices on Automatic, name OrbStack's Local Network switch on OrbStack, and give the way round it, ad blocking on the tailnet. With ad blocking on the tailnet running it is no alarm. AdGuard Home's page says which address to give the devices, and never one that doesn't answer.
 
-**Open:** the cause on the owner's Mac. A DNS relay run by the homelab on the Mac itself, outside OrbStack, would answer the house where a plain listener already can; it opens a listener, so it waits for the owner's yes (`owner.md`, *Waiting on you*).
+**Open:** the cause on the owner's Mac. **The way round it (the owner's yes, Nov 30; `lanes.md` rule 6):** `homelab adguard relay on` has the homelab answer DNS on the Mac's own address, as a plain program on the Mac, which the house already reaches, and pass each lookup to AdGuard Home on `127.0.0.1` (`internal/dnsrelay`, [AdGuard Home](<../services/network/AdGuard Home.md#the-dns-relay>)). `READY FOR MAC VERIFICATION` once merged: whether macOS lets the homelab take port 53 without an administrator, and asks *Allow it to find devices on your local network?* for it, is for the Mac to show.
 
 **Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
 

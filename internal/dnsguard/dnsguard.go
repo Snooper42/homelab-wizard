@@ -136,8 +136,8 @@ func Problem(r Record, now Look) string {
 	if r.LAN == "" && now.LAN != "" && now.Here && !now.Answers && now.Tailnet == "" {
 		return fmt.Sprintf("AdGuard Home answers on %s itself, but nothing on your home network reaches it at %s, so a phone or computer set to use %s for DNS can't look anything up. "+
 			"Leave the devices' DNS on Automatic until it answers there.%s "+
-			"Or skip the home network: homelab install tailnet-dns sends the lookups of every device with Tailscale on to AdGuard Home through Tailscale, at home and away.",
-			this, now.LAN, now.LAN, engineFix(now.Engine))
+			"Or have %s answer the house itself: homelab adguard relay on. Or skip the home network: homelab install tailnet-dns sends the lookups of every device with Tailscale on to AdGuard Home through Tailscale, at home and away.",
+			this, now.LAN, now.LAN, engineFix(now.Engine), this)
 	}
 	return ""
 }
