@@ -719,8 +719,14 @@ func HomeDNS(ctx context.Context, root string) (dnsguard.Devices, error) {
 		}
 	}
 	d := dnsguard.Load(dnsguard.Path(root)).Devices(look)
-	if d.RelayOn = env[dnsrelay.Key] == "true"; d.RelayOn && !d.LANAnswers {
-		d.RelayProblem = dnsrelay.LoadStatus(dnsrelay.StatusPath(root)).Problem
+	if d.RelayOn = env[dnsrelay.Key] == "true"; d.RelayOn {
+		st := dnsrelay.LoadStatus(dnsrelay.StatusPath(root))
+		if !d.LANAnswers {
+			d.RelayProblem = st.Problem
+		}
+		if st.LastFrom != "" && !st.LastAt.IsZero() {
+			d.LastDevice, d.LastDeviceAt = st.LastFrom, st.LastAt.UTC().Format(time.RFC3339)
+		}
 	}
 	return d, nil
 }

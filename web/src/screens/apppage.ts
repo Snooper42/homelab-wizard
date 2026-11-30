@@ -178,6 +178,7 @@ function draw() {
       overview: () => { navigate('status'); pickStatusPart('overview'); },
       addApp: (appId: string) => { navigate('status'); pickStatusPart('add:' + appId); },
       relay: companion ? undefined : (on: boolean) => { void setRelay(on); },
+      checkDNS: companion ? undefined : () => { void homeDNSNow(); },
       act: (action) => appActions.act(a, action),
       details: () => appActions.details(a),
       stopFor: (until) => appActions.stopFor(a, until),
