@@ -365,3 +365,31 @@ func TestStatusRoundTrip(t *testing.T) {
 		t.Fatalf("read back %+v", got)
 	}
 }
+
+// Each caller answered is told, by its address, over UDP and TCP.
+func TestRelayTellsWhoItAnswered(t *testing.T) {
+	up := newUpstream(t)
+	var mu sync.Mutex
+	var seen []string
+	at := make(chan [2]net.Addr, 1)
+	r := Relay{Upstream: up.addr, Address: func() (string, error) { return "127.0.0.1", nil }, Port: 0, Follow: time.Hour,
+		Listening: func(u, t net.Addr) { at <- [2]net.Addr{u, t} },
+		Seen:      func(from netip.Addr) { mu.Lock(); seen = append(seen, from.String()); mu.Unlock() }}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+	a := wait(t, at)
+	if _, err := askUDP(t, a[0], "one"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := askTCP(t, a[1], "two"); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	<-done
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) != 2 || seen[0] != "127.0.0.1" || seen[1] != "127.0.0.1" {
+		t.Fatalf("seen %v", seen)
+	}
+}

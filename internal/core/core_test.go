@@ -598,9 +598,13 @@ func TestHomeDNS(t *testing.T) {
 	if err != nil || !d.RelayOn || !strings.Contains(d.RelayProblem, "permission denied") {
 		t.Fatalf("the relay refused: %+v, %v", d, err)
 	}
-	// Answering: no problem said, whatever the file kept.
+	// Answering: no problem said, whatever the file kept; the last device it answered, for the setup's check.
 	down = nil
-	if d, _ = HomeDNS(ctx, root); !d.RelayOn || d.RelayProblem != "" || !d.LANAnswers {
+	at := time.Date(2026, 12, 1, 9, 30, 0, 0, time.UTC)
+	if err := (dnsrelay.Status{Listening: "10.0.0.16:53", LastFrom: "10.0.0.42", LastAt: at}).Save(dnsrelay.StatusPath(root)); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ = HomeDNS(ctx, root); !d.RelayOn || d.RelayProblem != "" || !d.LANAnswers || d.LastDevice != "10.0.0.42" || d.LastDeviceAt != "2026-12-01T09:30:00Z" {
 		t.Fatalf("the relay answering: %+v", d)
 	}
 }

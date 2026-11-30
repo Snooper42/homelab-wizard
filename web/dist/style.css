@@ -432,6 +432,18 @@ html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 #appDNS .dnswhy { display:block; margin-top:6px; font-family:var(--mono); font-size:12px; color:var(--muted); overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 /* Home's DNS banner: its buttons on their own line under the words, wrapping on a narrow window. */
 #statusDNS .ovbanneracts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+/* The setup walkthrough inside the DNS card: four steps, the one in hand open. */
+#appDNS .dnsaddr > button { margin-top:4px; }
+#appDNS .dnssteps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+#appDNS .dnssteps li { display:flex; gap:12px; align-items:flex-start; padding:10px 12px; border-radius:10px; border:1px solid var(--line); }
+#appDNS .dnssteps li.now { border-color:var(--accent); background:var(--accent-soft); }
+#appDNS .dnsbadge { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; background:var(--line); color:var(--text); }
+#appDNS .dnssteps li.now .dnsbadge { background:var(--accent); color:var(--accent-text); }
+#appDNS .dnssteps li.done .dnsbadge { background:var(--ok); color:var(--white); }
+#appDNS .dnsstep { display:flex; flex-direction:column; gap:6px; min-width:0; padding-top:3px; }
+#appDNS .dnsbody { display:flex; flex-direction:column; gap:6px; font-size:13px; line-height:1.45; }
+#appDNS .dnsok { color:var(--ok); display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; }
+#appDNS .dnsnav { display:flex; justify-content:space-between; margin-top:12px; }
 #appDNS .dnsaddr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:4px 0 12px; }
 #appDNS .dnsip { font-family:var(--mono); font-size:28px; font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 #appDNS .dnsaddr p { flex-basis:100%; margin:0; font-size:13px; }

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net"
+	"net/netip"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -174,4 +175,34 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	waitFor("a taken port", func(s dnsrelay.Status) bool { return strings.Contains(s.Problem, "couldn't take port") })
 	cancel()
 	<-done
+}
+
+// The setup's "check a device": the last device other than this machine the
+// relay answered, by its address and when; this machine and loopback are
+// not devices of the house's; where it answers keeps it.
+func TestRelayNotesTheLastDeviceItAnswered(t *testing.T) {
+	lan := "10.0.0.16"
+	fakeLAN(t, &lan)
+	path := dnsrelay.StatusPath(t.TempDir())
+	st := &relayState{path: path, warn: t.Logf}
+	st.tell(dnsrelay.Status{Listening: "10.0.0.16:53"})
+	st.seen(netip.MustParseAddr("127.0.0.1"))
+	st.seen(netip.MustParseAddr("10.0.0.16"))
+	if s := dnsrelay.LoadStatus(path); s.LastFrom != "" {
+		t.Fatalf("this machine counted as a device: %+v", s)
+	}
+	st.seen(netip.MustParseAddr("10.0.0.42"))
+	s := dnsrelay.LoadStatus(path)
+	if s.LastFrom != "10.0.0.42" || s.LastAt.IsZero() || s.Listening != "10.0.0.16:53" {
+		t.Fatalf("a phone: %+v", s)
+	}
+	// Moving to a new address keeps it; switched off forgets it.
+	st.tell(dnsrelay.Status{Listening: "10.0.0.17:53"})
+	if s := dnsrelay.LoadStatus(path); s.LastFrom != "10.0.0.42" {
+		t.Fatalf("moved: %+v", s)
+	}
+	st.tell(dnsrelay.Status{})
+	if s := dnsrelay.LoadStatus(path); s.LastFrom != "" {
+		t.Fatalf("off: %+v", s)
+	}
 }

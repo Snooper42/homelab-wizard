@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/netip"
+	"sync"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -27,6 +29,9 @@ const relayKey = dnsrelay.Key
 var (
 	relayTick  = 2 * time.Second
 	relayRetry = 30 * time.Second
+	// relaySeenEvery is how often the last device seen is written down while
+	// the same one keeps asking.
+	relaySeenEvery = 3 * time.Second
 )
 
 // relayPort is where the relay answers: DNS's port. The tests take a free
@@ -59,13 +64,8 @@ func (h *homelab) adguardRelay(ctx context.Context, args []string) error {
 // it on (AdGuard Home's page, or homelab adguard relay on) acts in seconds.
 // What it last said is kept in data/dns-relay.json for the page.
 func (h *homelab) runRelay(ctx context.Context) error {
-	path := dnsrelay.StatusPath(h.root)
-	tell := func(s dnsrelay.Status) {
-		s.At = time.Now()
-		if err := s.Save(path); err != nil {
-			h.ui.Warn("could not keep the relay's state: %v", err)
-		}
-	}
+	st := &relayState{path: dnsrelay.StatusPath(h.root), warn: h.ui.Warn}
+	tell, seen := st.tell, st.seen
 	said := ""
 	say := func(words string) {
 		if words != said {
@@ -89,8 +89,9 @@ func (h *homelab) runRelay(ctx context.Context) error {
 			r := dnsrelay.Relay{Upstream: dnsguard.HereAddr(env), Address: lanAddress, Port: relayPort,
 				Say: func(format string, args ...any) { h.ui.Info(format, args...) },
 				// relay off writes .env: read again every few seconds, so the port goes with it.
-				On:  on,
-				Now: func(at string) { tell(dnsrelay.Status{Listening: at}) }}
+				On:   on,
+				Now:  func(at string) { tell(dnsrelay.Status{Listening: at}) },
+				Seen: seen}
 			if err := r.Run(ctx); err != nil {
 				tell(dnsrelay.Status{Problem: err.Error()})
 				h.ui.Warn("%v (trying again in %s)", err, relayRetry)
@@ -103,6 +104,55 @@ func (h *homelab) runRelay(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// relayState is what the relay says of itself, kept for AdGuard Home's
+// page (data/dns-relay.json): where it answers or why not, and the last
+// device other than this machine it answered.
+type relayState struct {
+	path  string
+	warn  func(format string, args ...any)
+	mu    sync.Mutex
+	cur   dnsrelay.Status
+	saved time.Time
+}
+
+func (st *relayState) save() {
+	st.cur.At, st.saved = time.Now(), time.Now()
+	if err := st.cur.Save(st.path); err != nil {
+		st.warn("could not keep the relay's state: %v", err)
+	}
+}
+
+// tell replaces where it answers or why not, keeping the last device seen
+// while it answers.
+func (st *relayState) tell(s dnsrelay.Status) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if s.Listening != "" {
+		s.LastFrom, s.LastAt = st.cur.LastFrom, st.cur.LastAt
+	}
+	st.cur = s
+	st.save()
+}
+
+// seen notes a device it answered: its address and when, never what it
+// asked; this machine itself is not a device of the house's. Written at
+// once for a new device, else at most every relaySeenEvery.
+func (st *relayState) seen(from netip.Addr) {
+	if from.IsLoopback() {
+		return
+	}
+	if self, err := lanAddress(); err == nil && from.String() == self {
+		return
+	}
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	changed := st.cur.LastFrom != from.String()
+	st.cur.LastFrom, st.cur.LastAt = from.String(), time.Now()
+	if changed || time.Since(st.saved) >= relaySeenEvery {
+		st.save()
+	}
 }
 
 // switchRelay writes the relay's switch and AdGuard Home's DNS address to
