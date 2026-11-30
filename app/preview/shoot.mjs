@@ -849,7 +849,7 @@ const smokes = [
     await page.click('#appDNS input.switch[aria-label="Answer the house from this Mac"]', { timeout: 5000 });
     await page.waitForSelector('#appDNS li:has-text("didn\'t let the relay answer on port 53") button:text-is("Try again")', { timeout: 8000 });
     const text = await page.textContent('#appDNS');
-    if (!text.includes('permission denied') || !text.includes('Automatic')) throw new Error('the reason: ' + text);
+    if (!text.includes('permission denied') || !text.includes('Allow')) throw new Error('the reason: ' + text);
     if ((await page.locator('#appDNS .dnsip, #appDNS .dnsaddr button:text-is("Copy")').count()) !== 0) throw new Error('an address offered that does not answer');
     if (/homelab /.test(text)) throw new Error('a command on the page: ' + text);
     await dnsShot(page, 'relay-refused');
@@ -864,7 +864,7 @@ const smokes = [
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-off')) throw new Error('relay off never ran');
   } },
   // Home's DNS banner: the one button that fixes it (the relay), and AdGuard Home's page.
-  { name: "Home's DNS banner: Answer the house opens AdGuard Home's page with the relay turning on", screen: 'status', mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + ', so a phone or computer set to use 10.0.0.16 for DNS can\'t look anything up. Leave the devices\' DNS on Automatic until it answers there.' }] } }, run: async (page) => {
+  { name: "Home's DNS banner: Answer the house opens AdGuard Home's page with the relay turning on", screen: 'status', mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '. Keep your devices\' DNS on Automatic for now. Or have this Mac answer the house itself: homelab adguard relay on.' }] } }, run: async (page) => {
     await page.waitForSelector('#statusDNS button:text-is("Open AdGuard Home")', { timeout: 8000 });
     await page.click('#statusDNS button:text-is("Answer the house from this Mac")');
     await page.waitForSelector('#app h1:has-text("AdGuard Home")', { timeout: 5000 });

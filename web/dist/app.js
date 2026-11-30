@@ -10975,21 +10975,19 @@
       reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking AdGuard Home…" }),
       !d3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "Can't check right now: AdGuard Home needs to be running." }),
       d3 && /* @__PURE__ */ a3($2, { children: [
-        switching2 === "on" ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Answering the house from ${machine}`, sub: "About 10 seconds: AdGuard Home starts again on this computer only, then the relay takes port 53 on its home-network address." }) }) : reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
+        switching2 === "on" ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Answering the house from ${machine}`, sub: "About 10 seconds." }) }) : reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
           /* @__PURE__ */ a3("span", { class: "dnsip", children: d3.lan }),
           /* @__PURE__ */ a3(CopyButton, { text: d3.lan, copy: on2.copy }),
-          /* @__PURE__ */ a3("p", { class: "muted", children: "Set it once as your router's DNS server and every device uses it. Or set it on each device, below." })
+          /* @__PURE__ */ a3("p", { class: "muted", children: "Set it as your router's DNS server." })
         ] }) : refused ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
           Row,
           {
             dot: "bad",
             title: `${Machine2} didn't let the relay answer on port 53`,
             sub: /* @__PURE__ */ a3($2, { children: [
-              "If it asked whether Homelab Wizard may find devices on your local network, click ",
+              "If it asked about your local network, click ",
               /* @__PURE__ */ a3("strong", { children: "Allow" }),
-              ", then try again. Your devices' DNS stays on ",
-              /* @__PURE__ */ a3("strong", { children: "Automatic" }),
-              " meanwhile.",
+              ", then try again.",
               /* @__PURE__ */ a3("span", { class: "dnswhy", children: d3.relayProblem })
             ] }),
             end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.relay(true), children: "Try again" })
@@ -11000,10 +10998,10 @@
             dot: "bad",
             title: d3.lan ? `Your home network can't reach it at ${d3.lan}` : `${Machine2} has no home-network address`,
             sub: /* @__PURE__ */ a3($2, { children: [
-              "Leave the devices' DNS on ",
+              "Keep your devices' DNS on ",
               /* @__PURE__ */ a3("strong", { children: "Automatic" }),
-              " until it answers here, or they can't load anything.",
-              d3.engine === "OrbStack" && !d3.relayOn && !relayRow && /* @__PURE__ */ a3($2, { children: " One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack." })
+              " for now.",
+              d3.engine === "OrbStack" && !d3.relayOn && !relayRow && /* @__PURE__ */ a3($2, { children: " Or turn OrbStack on in System Settings › Privacy & Security › Local Network." })
             ] })
           }
         ) }),
@@ -11045,7 +11043,7 @@
             label: `Answer the house from ${machine}`,
             on: switching2 ? switching2 === "on" : d3.relayOn,
             disabled: !!switching2,
-            sub: d3.relayOn && reaches ? "On: answering devices at home and on your tailnet, and following this computer if the router gives it a new address." : `This computer answers DNS at ${d3.lan || "its home-network address"} itself and passes each lookup to AdGuard Home, unread. Only devices at home and on your tailnet. Off puts everything back.`,
+            sub: d3.relayOn && reaches ? `On, answering at ${d3.lan}.` : "Answers your home network here and passes each lookup to AdGuard Home.",
             set: (v3) => on2.relay(v3)
           }
         ) }),
@@ -11057,14 +11055,14 @@
               "Devices with Tailscale: ",
               /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.tailnet })
             ] }),
-            sub: "Set once in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on: every device with Tailscale on uses it, at home and away.",
+            sub: "Set it in Tailscale's admin console › DNS › Nameservers.",
             end: /* @__PURE__ */ a3(CopyButton, { text: d3.tailnet, copy: on2.copy })
           }
         ) : /* @__PURE__ */ a3(
           Row,
           {
             title: "Away from home too",
-            sub: "Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, on mobile data as well.",
+            sub: "Block ads on mobile data too, with Tailscale.",
             end: on2.addApp && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.addApp(tailnetDNS), children: "Set it up" })
           }
         ) })

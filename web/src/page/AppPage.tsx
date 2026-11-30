@@ -501,24 +501,24 @@ function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devices | n
       {d && (
         <>
           {switching === 'on' ? (
-            <Rows><Row dot="warn" title={`Answering the house from ${machine}`} sub="About 10 seconds: AdGuard Home starts again on this computer only, then the relay takes port 53 on its home-network address." /></Rows>
+            <Rows><Row dot="warn" title={`Answering the house from ${machine}`} sub="About 10 seconds." /></Rows>
           ) : reaches ? (
             <div class="dnsaddr">
               <span class="dnsip">{d.lan}</span>
               <CopyButton text={d.lan} copy={on.copy} />
-              <p class="muted">Set it once as your router's DNS server and every device uses it. Or set it on each device, below.</p>
+              <p class="muted">Set it as your router's DNS server.</p>
             </div>
           ) : refused ? (
             <Rows>
               <Row dot="bad" title={`${Machine} didn't let the relay answer on port 53`}
-                sub={<>If it asked whether Homelab Wizard may find devices on your local network, click <strong>Allow</strong>, then try again. Your devices' DNS stays on <strong>Automatic</strong> meanwhile.<span class="dnswhy">{d.relayProblem}</span></>}
+                sub={<>If it asked about your local network, click <strong>Allow</strong>, then try again.<span class="dnswhy">{d.relayProblem}</span></>}
                 end={<button class="small" onClick={() => on.relay!(true)}>Try again</button>} />
             </Rows>
           ) : (
             <Rows>
               <Row dot="bad" title={d.lan ? `Your home network can't reach it at ${d.lan}` : `${Machine} has no home-network address`}
-                sub={<>Leave the devices' DNS on <strong>Automatic</strong> until it answers here, or they can't load anything.
-                  {d.engine === 'OrbStack' && !d.relayOn && !relayRow && <> One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack.</>}</>} />
+                sub={<>Keep your devices' DNS on <strong>Automatic</strong> for now.
+                  {d.engine === 'OrbStack' && !d.relayOn && !relayRow && <> Or turn OrbStack on in System Settings › Privacy & Security › Local Network.</>}</>} />
             </Rows>
           )}
           {reaches && switching !== 'on' && (
@@ -536,18 +536,17 @@ function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devices | n
           {relayRow && (
             <Rows kind="dnsrelay">
               <Switch label={`Answer the house from ${machine}`} on={switching ? switching === 'on' : d.relayOn} disabled={!!switching}
-                sub={d.relayOn && reaches ? 'On: answering devices at home and on your tailnet, and following this computer if the router gives it a new address.'
-                  : `This computer answers DNS at ${d.lan || 'its home-network address'} itself and passes each lookup to AdGuard Home, unread. Only devices at home and on your tailnet. Off puts everything back.`}
+                sub={d.relayOn && reaches ? `On, answering at ${d.lan}.` : 'Answers your home network here and passes each lookup to AdGuard Home.'}
                 set={(v) => on.relay!(v)} />
             </Rows>
           )}
           <Rows>
             {d.tailnet ? (
               <Row dot="ok" title={<>Devices with Tailscale: <span class="dnsinline">{d.tailnet}</span></>}
-                sub="Set once in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on: every device with Tailscale on uses it, at home and away."
+                sub="Set it in Tailscale's admin console › DNS › Nameservers."
                 end={<CopyButton text={d.tailnet} copy={on.copy} />} />
             ) : (
-              <Row title="Away from home too" sub="Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, on mobile data as well."
+              <Row title="Away from home too" sub="Block ads on mobile data too, with Tailscale."
                 end={on.addApp && <button class="small" onClick={() => on.addApp!(tailnetDNS)}>Set it up</button>} />
             )}
           </Rows>
