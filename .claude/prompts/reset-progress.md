@@ -186,6 +186,20 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `web/dist/style.css`, `web/src/finances/{Transactions,Worth,Account,Collection}.tsx`, `web/src/finances/widgets/{Trend,Flow,Investments}.tsx`, `web/dist/app.js`, `app/preview/shoot.mjs` (five cases added), `CHANGELOG.md`, `.claude/prompts/{lanes,owner,reset-progress,beautify-progress}.md`, `.claude/prompts/sections/finances.md` (new).
 
 
+### PR 30: Subscriptions adds up (beautify handoff, PR 3), #1003, merged
+
+- **Owner notice:** Home › Subscriptions leads with the year saved and its month (a twelfth of it, where it said *$1,544 a year · $163 a month*); your own media's cards say *Not in total*, with **Count your own media** to put them in; *Where it comes from* adds up to the headline and a click on a share shows those apps; *Replaced now* has kind filters; *Could save* has **See all N apps →**.
+- **Checked on main, already done by #998:** Home's Fix N apps pills, This Mac's labelled bars, the category lines, the nights before backups were set up, and the Add your own app freeze (each has its preview check). Pause updates still in the card on 0.49.2 (the owner): PR 5.
+- **Files:** `web/src/status/{Subscriptions.tsx,subsMath.ts}` (new module), `app/preview/subs.mjs` (new, in `make frontend-check`), `Makefile`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs` (three cases added, one widened), `CHANGELOG.md`, `.claude/prompts/{owner,beautify-progress}.md`.
+
+### PR 31: Every logo sharp and local (beautify handoff, PR 4)
+
+- **Owner notice:** the apps' logos are twice as sharp (128 px, from the iPhone app's 180 px originals, where 64 px copies blurred on a Retina screen); ⌘K shows each app's logo beside its commands; brand tiles share one finish with an edge that holds on a dark card; Citibank, Schwab, Marcus by Goldman Sachs, Apple Wallet and Apple Cash find their logos.
+- **Found:** all 337 brands and all 71 shown apps already had a local mark (157 brands as letters in their colours; simple-icons, CC0; dashboard-icons, Apache 2.0); nothing draws a logo from the network by itself. Finances' Get the real logo, a click that asks the company's own site, is asked about in `owner.md`.
+- **Also:** *Open risks*' heading, which PR 29's entry replaced by mistake, is back, and PR 30's entry, which missed it for that reason, is here.
+- **Files:** `web/dist/applogos/*.png` (73, regenerated), `apple-client/scripts/web-app-logos.py` (128 px), `apple-client/README.md`, `web/src/parts/BrandIcon.tsx` (new), `web/src/palette/{Palette.tsx,commands.ts}`, `web/src/finances/Mark.tsx`, `web/dist/{style.css,app.js}`, `app/preview/logos.mjs` (new, in `make frontend-check`), `app/preview/shoot.mjs` (one case), `Makefile`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
+
+## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
 - **Duplicati's own schedule:** a large job's `run-script-before-required` guard (PR 12) stops a run on an empty folder; it is proven against the real server on Linux, `READY FOR MAC VERIFICATION` with a real unplugged drive.

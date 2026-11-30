@@ -7012,9 +7012,9 @@
     const mine = img ?? own[ownKey(brand, name)];
     if (mine) return /* @__PURE__ */ a3("span", { class: cls + " logo art own", "aria-hidden": "true", children: /* @__PURE__ */ a3("img", { src: mine, alt: "" }) });
     if (b?.art) return /* @__PURE__ */ a3("span", { class: cls + " logo art", "aria-hidden": "true", children: /* @__PURE__ */ a3("img", { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(b.art), alt: "" }) });
-    if (b?.letters) return /* @__PURE__ */ a3("span", { class: cls + " logo mono" + (b.letters.length > 2 ? " three" : b.letters.length > 1 ? " two" : ""), style: { background: b.bg, color: b.ink }, "aria-hidden": "true", children: b.letters });
+    if (b?.letters) return /* @__PURE__ */ a3("span", { class: cls + " logo mono" + (b.letters.length > 2 ? " three" : b.letters.length > 1 ? " two" : ""), style: { backgroundColor: b.bg, color: b.ink }, "aria-hidden": "true", children: b.letters });
     if (b) {
-      return /* @__PURE__ */ a3("span", { class: cls + " logo", style: { background: b.bg, color: b.ink }, "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: b.path, fill: "currentColor" }) }) });
+      return /* @__PURE__ */ a3("span", { class: cls + " logo", style: { backgroundColor: b.bg, color: b.ink }, "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: b.path, fill: "currentColor" }) }) });
     }
     if (auto && name.trim()) {
       const a4 = autoMark(name);
@@ -7068,7 +7068,13 @@
     "aws": "aws",
     "digital ocean": "digitalocean",
     "nitro": "discord",
-    "docker hub": "docker"
+    "docker hub": "docker",
+    // The owner's list (Nov 29): a bank as its card or statement names it.
+    "citibank": "citi",
+    "schwab": "schwab",
+    "marcus by goldman sachs": "marcus",
+    "apple wallet": "apple",
+    "apple cash": "apple"
   };
   var named2;
   var brandWords = () => named2 ??= [
@@ -23442,7 +23448,7 @@ ${pays}
       const also = `${a4.id} ${g3}`;
       const url = a4.address ? "https://" + a4.address : a4.url || "";
       const running5 = a4.state === "running";
-      const own2 = (verb2, label, run2, danger) => add({ id: `app:${a4.id}:${verb2}`, label, hint: g3, also, danger, run: run2 });
+      const own2 = (verb2, label, run2, danger) => add({ id: `app:${a4.id}:${verb2}`, label, hint: g3, also, danger, run: run2, app: { id: a4.id, name: a4.name } });
       if (running5 && url) own2("open", `Open ${a4.name}`, () => m3.open(url));
       own2("page", `${a4.name}’s page`, () => pageOpener.open(a4.id));
       if (container(a4) && !phone2 && !busy2) {
@@ -23454,6 +23460,12 @@ ${pays}
       if (url) own2("copy", `Copy ${a4.name}’s address`, () => m3.copy(url).then(() => "Address copied", () => "Could not copy the address"));
     }
     return list;
+  }
+
+  // web/src/parts/BrandIcon.tsx
+  function BrandIcon({ name, app, icon, brand, size: size2 = "md" }) {
+    if (app) return /* @__PURE__ */ a3("span", { class: "brandicon " + size2, children: /* @__PURE__ */ a3(AppMark, { id: app, name, icon: icon || "", small: size2 !== "lg" }) });
+    return /* @__PURE__ */ a3("span", { class: "brandicon " + size2, children: /* @__PURE__ */ a3(Mark2, { brand: brand ?? brandOf(void 0, name), name, size: size2 === "md" ? void 0 : size2, auto: true }) });
   }
 
   // web/src/palette/Palette.tsx
@@ -23571,6 +23583,7 @@ ${pays}
                 onMouseDown: (e3) => e3.preventDefault(),
                 onClick: () => run2(c4, "click"),
                 children: [
+                  c4.app ? /* @__PURE__ */ a3(BrandIcon, { app: c4.app.id, name: c4.app.name, icon: icons2[c4.app.id], size: "xs" }) : /* @__PURE__ */ a3("span", { class: "palspace", "aria-hidden": "true" }),
                   /* @__PURE__ */ a3("span", { class: "pallabel", children: label(c4) }),
                   c4.hint && /* @__PURE__ */ a3("span", { class: "palhint muted", children: c4.hint })
                 ]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The app logos the iPhone app ships (Shared/Assets.xcassets/AppLogos, from
 homarr-labs/dashboard-icons, Apache 2.0), for the computer's pages and the
-phone's in the browser too: each at 64 px in web/dist/applogos/<id>.png, and
+phone's in the browser too: each at 128 px in web/dist/applogos/<id>.png, and
 their ids in web/src/status/appLogos.ts, so a page asks only for the ones that
 are there. Run after fetch-app-logos.py adds some (Pillow).
 
@@ -16,7 +16,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "apple-client" / "Shared" / "Assets.xcassets" / "AppLogos"
 OUT = ROOT / "web" / "dist" / "applogos"
 IDS = ROOT / "web" / "src" / "status" / "appLogos.ts"
-SIZE = 64
+# 128 px: sharp on a Retina screen up to 64 px drawn (an app's page draws 56); 64 px copies blurred there.
+SIZE = 128
 
 OUT.mkdir(parents=True, exist_ok=True)
 ids = []
