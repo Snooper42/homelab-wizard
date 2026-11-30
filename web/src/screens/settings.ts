@@ -396,7 +396,7 @@ const settingLabels = {
   PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'What you mostly watch on (save-space, hd or 4k)', STALL_RESCUE_HOURS: 'Try another after a stuck download (hours)',
   USENET_HOST: 'Usenet server', USENET_PORT: 'Usenet server port (SSL; empty: 563)', USENET_USER: 'Usenet user name', USENET_PASSWORD: 'Usenet password',
   USENET_CONNECTIONS: 'Usenet connections at once (empty: 8)', TORRENT_DELAY_MINUTES: 'Wait for Usenet before a torrent (minutes)',
-  ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', HOST_GATEWAY: "Apps reach this machine's own apps at", SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open',
+  ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', ADGUARD_DNS_RELAY: 'Answer the house’s DNS from this machine', HOST_GATEWAY: "Apps reach this machine's own apps at", SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open',
   AUTO_ROLLBACK: 'Undo an update that breaks an app', AUTO_HEAL: 'Restart an app that stops answering', UPDATE_CHANNEL: 'Homelab update channel',
   WATCHTOWER_SCHEDULE: 'When apps update', SPEEDTEST_SCHEDULE: 'When the speed test runs', OLLAMA_MODEL: 'Model that explains logs',
   UPDATES_HELD: 'Apps with updates held',

@@ -212,6 +212,19 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Found:** Tailscale Serve, in a container, proxies to `host.docker.internal:8099` (Docker's `172.17.0.1`), but `homelab serve` listened on `LAN_BIND_IP` alone. The companion trusts callers by their source address (`companion.Local`), not by where it listens, so a second address trusts no one new; ufw lets only `172.16.0.0/12` reach 8099.
 - **Files:** `cmd/homelab/serve.go` (`companionBinds`, a listener per address, `phoneConnects`), `cmd/homelab/companionbind_test.go` (new), `.env.example`, `docs/Environment.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
 - **Open:** run here on Linux only (no `make`, `node`, gosec or govulncheck on blooch): `make coverage`, `make security` and the front end are CI's. Locally `TestEachReleasesFolderUpgrades` and `validate` fail on clean main too, from blooch's own `stacks/custom` apps; CI's checkout has none.
+### PR 34: Your devices' DNS, and Home speaks up when the house can't reach AdGuard (the owner, Nov 30)
+
+- **Owner notice:** AdGuard Home's page shows the address to give the phones and computers, large with Copy, whether it answers right now, and how to set it on each device; Home says when nothing on the home network reaches AdGuard Home, where it said nothing on Nov 30.
+- **Found:** with no address recorded (AdGuard never answered at the Mac's home address), `dnsguard.Problem` compared nothing, so the house's outage was silent (ISSUE-0029). The cause on the owner's Mac (OrbStack's published port unreachable from the network, while a plain listener is reachable) is open.
+- **Files:** `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `internal/core/{core.go,core_test.go}`, `cmd/homelab/{dnsguard.go,dnscheck.go,dnsguard_test.go}`, `internal/host/words_test.go`, `app/app.go`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js,words.mjs}`, `services/network/AdGuard Home.md`, `docs/Known Issues.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the DNS relay on the Mac (waits for the owner's yes, `lanes.md` rule 6).
+
+### PR 35: The DNS relay on the Mac (ISSUE-0029; the owner's yes, Nov 30, `lanes.md` rule 6), #1009
+
+- **Owner notice:** `./homelab adguard relay on` has the homelab answer DNS on the Mac's own address and pass each lookup to AdGuard Home on `127.0.0.1`, so a device pointed at `10.0.0.16` gets answers again where OrbStack's port can't be reached from the house.
+- **Built:** `internal/dnsrelay` (UDP and TCP, bytes passed as they are, only private, tailnet and local callers, 256 at once, 5 s per answer, 30 s idle TCP, follows the address every 30 s), `homelab adguard relay [on | off]`, the agent's `dnsrelay` part, `ADGUARD_DNS_RELAY` (default `false`), Home's words naming it, `adguard check`'s line.
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{adguard.go,agent.go,dnsguard.go}`, `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `.env.example`, `web/src/screens/settings.ts` (its name in Settings), `web/dist/app.js`, `app/preview/shoot.mjs` (Settings' save case clicks the first switch on the page shown, not one on a hidden page), `coverage-floors.txt` (`internal/dnsrelay 88`, added), `docs/{Commands,Environment,Known Issues}.md`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Open:** on macOS, taking port 53 without an administrator and the Local Network prompt for the homelab binary are for the Mac to show.
 
 ## Open risks
 
@@ -227,5 +240,7 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 ## Next concrete step
 
 The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
+
+Nov 30: the owner's house lost DNS (ISSUE-0029). PR 34 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
 
 Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).

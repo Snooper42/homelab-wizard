@@ -117,6 +117,37 @@ func TestWatchdogRecordsOnlyAnAddressAdguardAnswers(t *testing.T) {
 	}
 }
 
+// The owner's house, Nov 30: AdGuard Home answered on the Mac, nothing on
+// the home network reached it, and no address was ever recorded, so the
+// watchdog said nothing while a device pointed at the Mac got no answers.
+// Now Home says so, with OrbStack's own switch (the fake engine is OrbStack).
+func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t, "192.168.1.10:53")
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	want := "nothing on your home network reaches it at 192.168.1.10"
+	if !strings.Contains(out, want) {
+		t.Fatalf("not said:\n%s", out)
+	}
+	p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]
+	for _, w := range []string{want, "Automatic", "homelab install tailnet-dns", "Local Network"} {
+		if !strings.Contains(p, w) {
+			t.Errorf("Home's words have no %q: %q", w, p)
+		}
+	}
+	// It answers there again: the problem goes, and only now is the address kept.
+	fakeProbe(t)
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+homeDNSCheck) {
+		t.Fatalf("still a problem once it answers:\n%s", out)
+	}
+	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "192.168.1.10" {
+		t.Fatalf("not recorded once it answered: %+v", rec)
+	}
+}
+
 // AdGuard Home's DNS published on one address (ADGUARD_DNS_BIND_IP) that is
 // no longer this machine's: it can't answer the devices at all.
 func TestWatchdogSaysWhenAdguardIsPublishedOnAnAddressThatLeft(t *testing.T) {
@@ -244,6 +275,33 @@ func TestAdguardCheckPrintsWhereTheDevicesFindDNS(t *testing.T) {
 	}
 	if after := dnsguard.Load(dnsguard.Path(root)); after.LAN != before.LAN || len(dnsguard.Copies(dir)) != copies {
 		t.Error("check changed something")
+	}
+}
+
+// The check ends with what to give the phones and computers: the address
+// when the house reaches it, or Automatic until it does.
+func TestAdguardCheckSaysWhichAddressToGiveTheDevices(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	adguardConf(t, root, adguardYAML)
+	lan := "10.0.0.16"
+	fakeLAN(t, &lan)
+
+	fakeProbe(t)
+	out, _ := homelabCmd(t, root, "", "adguard", "check")
+	if !strings.Contains(out, "Their DNS, or your router's DNS setting: 10.0.0.16") || !strings.Contains(out, "DHCP reservation") {
+		t.Errorf("no address to give:\n%s", out)
+	}
+
+	fakeProbe(t, "10.0.0.16:53")
+	out, _ = homelabCmd(t, root, "", "adguard", "check")
+	for _, w := range []string{"No address on your home network answers", "Automatic", "nothing on your home network reaches it at 10.0.0.16", "Local Network"} {
+		if !strings.Contains(out, w) {
+			t.Errorf("never reached: no %q in:\n%s", w, out)
+		}
+	}
+	if strings.Contains(out, "Their DNS, or your router's DNS setting") {
+		t.Errorf("an address given that doesn't answer:\n%s", out)
 	}
 }
 

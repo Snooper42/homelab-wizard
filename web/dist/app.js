@@ -5082,6 +5082,7 @@
     USENET_CONNECTIONS: "Usenet connections at once (empty: 8)",
     TORRENT_DELAY_MINUTES: "Wait for Usenet before a torrent (minutes)",
     ADGUARD_DNS_BIND_IP: "AdGuard Home DNS listens on",
+    ADGUARD_DNS_RELAY: "Answer the house’s DNS from this machine",
     HOST_GATEWAY: "Apps reach this machine's own apps at",
     SSO_HOST: "Pocket ID address for the apps",
     HOMEBOX_ALLOW_REGISTRATION: "Homebox sign-ups open",
@@ -10947,6 +10948,87 @@
       ] })
     ] });
   }
+  var tailnetDNS = "tailnet-dns";
+  function DevicesDNS({ dns, machine, on: on2 }) {
+    const reading3 = dns === "reading", d3 = reading3 ? null : dns;
+    const reaches = !!d3?.lan && d3.lanAnswers;
+    const Machine2 = machine.charAt(0).toUpperCase() + machine.slice(1);
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDNS", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Your devices' DNS", children: d3 && /* @__PURE__ */ a3("span", { class: reaches || d3.tailnet ? "dnsstate ok" : "dnsstate bad", children: reaches ? "Answering" : d3.tailnet ? "Through Tailscale" : "Not reachable" }) }),
+      reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking AdGuard Home…" }),
+      !d3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "Can't check right now: AdGuard Home needs to be running." }),
+      d3 && /* @__PURE__ */ a3($2, { children: [
+        reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
+          /* @__PURE__ */ a3("span", { class: "dnsip", children: d3.lan }),
+          /* @__PURE__ */ a3(CopyButton, { text: d3.lan, copy: on2.copy }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: "Set it once as your router's DNS server and every device uses it. Or set it on each device, below." })
+        ] }) : /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "bad",
+            title: d3.lan ? `Your home network can't reach it at ${d3.lan}` : `${Machine2} has no home-network address`,
+            sub: /* @__PURE__ */ a3($2, { children: [
+              "Leave the devices' DNS on ",
+              /* @__PURE__ */ a3("strong", { children: "Automatic" }),
+              " until it answers here, or they can't load anything.",
+              d3.engine === "OrbStack" && /* @__PURE__ */ a3($2, { children: " One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack." })
+            ] })
+          }
+        ) }),
+        reaches && /* @__PURE__ */ a3("details", { class: "dnshow", children: [
+          /* @__PURE__ */ a3("summary", { children: "How to set it on each device" }),
+          /* @__PURE__ */ a3("ul", { children: [
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "Your router" }),
+              " (best: once for every device): its DNS server setting, ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              ". Reserve that address for ",
+              machine,
+              " there too (a DHCP reservation), so it never moves."
+            ] }),
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "iPhone and iPad:" }),
+              " Settings › Wi-Fi › ⓘ beside your network › Configure DNS › Manual › Add Server › ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              ", and delete the others."
+            ] }),
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "A Mac:" }),
+              " System Settings › Network › Wi-Fi › Details… › DNS › + › ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              ", and remove the others."
+            ] }),
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "A Windows PC:" }),
+              " Settings › Network & internet › Wi-Fi or Ethernet › your network › DNS server assignment › Edit › Manual › IPv4 › Preferred DNS ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              "."
+            ] })
+          ] })
+        ] }),
+        d3.recorded && reaches && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Your devices were set up with ${d3.recorded}`, sub: `Point them, or the router, at ${d3.lan} instead.` }) }),
+        /* @__PURE__ */ a3(Rows, { children: d3.tailnet ? /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "ok",
+            title: /* @__PURE__ */ a3($2, { children: [
+              "Devices with Tailscale: ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.tailnet })
+            ] }),
+            sub: "Set once in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on: every device with Tailscale on uses it, at home and away.",
+            end: /* @__PURE__ */ a3(CopyButton, { text: d3.tailnet, copy: on2.copy })
+          }
+        ) : /* @__PURE__ */ a3(
+          Row,
+          {
+            title: "Without touching each device",
+            sub: "Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, without the home network.",
+            end: on2.addApp && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.addApp(tailnetDNS), children: "Set it up" })
+          }
+        ) })
+      ] })
+    ] });
+  }
   function People2({ p: p3 }) {
     const { entry: entry2, people, on: on2 } = p3;
     if (!people && !entry2?.login?.length) return null;
@@ -11045,6 +11127,7 @@
       /* @__PURE__ */ a3(Facts, { p: p3 }),
       /* @__PURE__ */ a3("div", { class: "pagecols", children: [
         /* @__PURE__ */ a3("div", { class: "pagecol", children: [
+          p3.dns !== void 0 && /* @__PURE__ */ a3(DevicesDNS, { dns: p3.dns, machine: p3.machine, on: p3.on }),
           p3.entry?.kind !== "native" && p3.a.state !== "missing" && p3.a.state !== "elsewhere" && /* @__PURE__ */ a3(Log, { explainer: p3.explainer, machine: p3.machine, dozzle: p3.dozzle, on: p3.on }),
           p3.stopped !== void 0 && /* @__PURE__ */ a3(Stopped, { stopped: p3.stopped }),
           p3.privacy !== void 0 && /* @__PURE__ */ a3(Private, { privacy: p3.privacy, connect: p3.on.connect, busy: p3.busy }),
@@ -11079,6 +11162,8 @@
   var stopped = "reading";
   var privacy = "reading";
   var privateApp = "qbittorrent";
+  var homeDNS = "reading";
+  var dnsApp = "adguard-home";
   var switching = {};
   async function setSetting(appId, setting, on2) {
     switching[appId] = { ...switching[appId], [setting]: on2 };
@@ -11103,6 +11188,7 @@
       household = null;
       stopped = "reading";
       privacy = "reading";
+      homeDNS = "reading";
     }
     id = appId;
     navigate("app");
@@ -11153,17 +11239,19 @@
   }
   async function readRest() {
     const at2 = id;
-    const [w3, st, ppl, ex, pr, pv] = await Promise.allSettled([
+    const [w3, st, ppl, ex, pr, pv, dn] = await Promise.allSettled([
       go().Watchdog(),
       go().Storage(),
       go().People(),
       go().Explainer(),
       guards.has(at2) ? go().Protection() : Promise.resolve(null),
-      at2 === privateApp ? go().DownloadsPrivate() : Promise.resolve(null)
+      at2 === privateApp ? go().DownloadsPrivate() : Promise.resolve(null),
+      at2 === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null)
     ]);
     if (at2 !== id) return;
     stopped = pr.status === "fulfilled" ? pr.value : null;
     privacy = pv.status === "fulfilled" ? pv.value : null;
+    homeDNS = dn.status === "fulfilled" ? dn.value : null;
     watch = w3.status === "fulfilled" ? w3.value : null;
     disk = st.status === "fulfilled" ? st.value?.apps?.find((x2) => x2.app === id)?.bytes : void 0;
     household = ppl.status === "fulfilled" ? (ppl.value || []).filter((p3) => never2(p3.removed) && (!p3.apps?.length || p3.apps.includes(id))) : null;
@@ -11171,6 +11259,7 @@
     draw3();
   }
   var never2 = (t3) => !t3 || t3.startsWith("0001-");
+  var onCompanion = () => document.documentElement.classList.contains("companion");
   unkeptChanged.add(() => draw3());
   function draw3() {
     if (!id) return;
@@ -11208,12 +11297,17 @@
       companion: companion2,
       stopped: guards.has(id) ? stopped : void 0,
       privacy: id === privateApp ? privacy : void 0,
+      dns: id === dnsApp && !companion2 ? homeDNS : void 0,
       on: {
         back: () => navigate("status"),
         from: statusCrumb(),
         overview: () => {
           navigate("status");
           pickStatusPart("overview");
+        },
+        addApp: (appId) => {
+          navigate("status");
+          pickStatusPart("add:" + appId);
         },
         act: (action) => appActions.act(a4, action),
         details: () => appActions.details(a4),
