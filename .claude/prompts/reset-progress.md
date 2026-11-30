@@ -206,7 +206,7 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Found on the way:** an alert covered a screen's own buttons (it now sits in the bar's empty right); tabular digits pushed a headline figure off a 213 px phone (headlines keep their own).
 - **Files:** `app/{tidydrop.go,tidydrop_test.go}` (new), `app/{app.go,main.go,tidy.go,financelogo.go,bindings_test.go}`, `tools/media/{inbox.py,tests/test_media.py}`, `cmd/homelab/{media.go,adguard.go,dnsguard.go,dnsguard_test.go,doctor.go,serve_web_finances.go}`, `internal/{dnsguard,domain/dns.go,sitelogo}`, `internal/settings/settings_test.go`, `web/src/{tidy/Tidy.tsx,tidy/jobWords.ts,screens/tidy.ts,parts/Crumbs.tsx,app.ts,status/Tiles.tsx,page/AppPage.tsx}`, `web/dist/{index.html,style.css,app.js}`, `web/types/backend.d.ts`, `app/preview/{shoot.mjs,mock.js,jobwords.mjs}`, `Makefile`, `.env.example`, `CLAUDE.md`, `CHANGELOG.md`, `docs/{Tidy Up.md,Known Issues.md}`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
 
-### PR 33: Your devices' DNS, and Home speaks up when the house can't reach AdGuard (the owner, Nov 30)
+### PR 34: Your devices' DNS, and Home speaks up when the house can't reach AdGuard (the owner, Nov 30)
 
 - **Owner notice:** AdGuard Home's page shows the address to give the phones and computers, large with Copy, whether it answers right now, and how to set it on each device; Home says when nothing on the home network reaches AdGuard Home, where it said nothing on Nov 30.
 - **Found:** with no address recorded (AdGuard never answered at the Mac's home address), `dnsguard.Problem` compared nothing, so the house's outage was silent (ISSUE-0029). The cause on the owner's Mac (OrbStack's published port unreachable from the network, while a plain listener is reachable) is open.
@@ -228,6 +228,6 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 
 The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
 
-Nov 30: the owner's house lost DNS (ISSUE-0029). PR 33 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
+Nov 30: the owner's house lost DNS (ISSUE-0029). PR 34 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
 
 Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).
