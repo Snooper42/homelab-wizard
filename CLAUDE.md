@@ -48,7 +48,7 @@ The owner, Nov 29. A pull request that changes a screen is done only when all fo
 
 Frozen until the owner lifts it here. Fix only a critical security or data-loss bug in them:
 
-- The Swift iOS and iPadOS app (`apple-client/`).
+- The Swift iOS and iPadOS app (`apple-client/`): **on hold** (the owner, Nov 29, 2026). No work on it, and no pictures of it retaken, until the desktop app's four sections are done and the platforms are tested.
 - Finances (`internal/finance`, `app/finance*.go`, `web/src/finances`, `mobile/finance`), until it is the current section.
 - Ollama log explanations (`internal/explain`).
 - New catalog apps (`compose/`, `stacks/`, `services/`).

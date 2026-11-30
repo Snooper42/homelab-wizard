@@ -1,5 +1,10 @@
 # Homelab: native iPhone and iPad client
 
+> **On hold (the owner, Nov 29, 2026).** No new work on this app, and no fixes beyond a critical
+> security or data-loss bug, until the owner lifts the hold in `CLAUDE.md`
+> (*Scope freeze*). It still builds, but its screens and words can lag the
+> desktop app's. Phones use the phone's page in the browser meanwhile.
+
 A SwiftUI client for the Homelab Wizard phone companion
 (`homelab serve`, port 8099). This folder holds only source files; the
 scripts below make the Xcode project for you.

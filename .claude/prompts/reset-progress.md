@@ -179,6 +179,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Found:** the watchdog asked AdGuard Home at 127.0.0.1 when it is published on every address (the default), so the check passed however the router renumbered the Mac; `followHome` then moved the `*.domain` rewrite and alerted *the apps' names moved*, which read as all well. The homelab never writes `AdGuardHome.yaml` itself beyond the first-run wizard and the rewrite (through AdGuard Home's API); nothing kept a copy for when an image update migrates it.
 - **Files:** `internal/dnsguard/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{adguard,jobs,home,domain,main}.go`, `cmd/homelab/{dnscheck_test,home_test}.go` (this machine's address is a fake in the tests; the watchdog's AdGuard test now expects the home address asked too), `web/src/status/Tiles.tsx`, `web/src/screens/status.ts`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `coverage-floors.txt` (`internal/dnsguard 90`, added), `docs/{Commands,Known Issues}.md` (ISSUE-0027), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
 
+### Docs: what is proven, and the iPhone app on hold (the owner, Nov 29; alongside the beautify handoff)
+
+- **Owner notice:** the README now says macOS is supported and Windows, Linux and SteamOS are experimental, and the iPhone and iPad app is marked on hold there, in its own README, and in `CLAUDE.md`'s scope freeze.
+- **Files:** `CLAUDE.md`, `README.md`, `apple-client/README.md`, `docs/{Getting Started,Maintainer Guide,Parity,Roadmap}.md`, `CHANGELOG.md`, `.claude/prompts/owner.md`, this file. No code, and none of the beautify handoff's files.
+- **Carried:** in its own pull request with main merged in (Nov 30), as #1001's branch was behind.
+- **Next:** the desktop pictures and the words *Status* and *Tidy Up* in the docs, now that the handoff's PR 5 is merged (`owner.md`, *Assumptions*). Two superseded branches to delete by hand (`owner.md`, *Waiting on you*).
+
 ### PR 29: Finances' audit (beautify handoff, PR 2), #1002, merged
 
 - **Owner notice:** Finances' sidebar shows *Chase Checking*, *BofA Savings* and *Credit cards* whole (on two lines) where it cut them to *Chase …* and *Credit ca…*; Transactions' filters sit in two even rows at every window width.
