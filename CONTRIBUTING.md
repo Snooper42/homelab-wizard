@@ -33,7 +33,7 @@ Once in each checkout, turn on the commit hook, which takes AI-attribution trail
 git config core.hooksPath .githooks
 ```
 
-`scripts/repo-hygiene.sh` runs what CI's *Repo hygiene* check runs: no AI-attribution line in the repository, the Markdown links and the docs' versions (`--check`, the default), and `go mod tidy` and the generated service notes (`--check-deps`, `--check-generated`; `--fix` rewrites them). `scripts/cleanup-branches.sh` lists the remote branches whose work is already on main (`--apply` deletes those; it never deletes one with unique work, an open pull request, or a change in the last day). `scripts/reset-releases.sh` takes the build releases from before [the release process](<docs/Release Process.md>) off the releases page (a dry run unless `--apply --confirm`).
+`scripts/repo-hygiene.sh` runs what CI's *Repo hygiene* check runs on each pull request (it no longer reads the pull request's own description, the owner's call of Nov 30): no AI-attribution line in the repository, the Markdown links and the docs' versions (`--check`, the default), and `go mod tidy` and the generated service notes (`--check-deps`, `--check-generated`; `--fix` rewrites them). `scripts/cleanup-branches.sh` lists the remote branches whose work is already on main (`--apply` deletes those; it never deletes one with unique work, an open pull request, or a change in the last day). `scripts/reset-releases.sh` takes the build releases from before [the release process](<docs/Release Process.md>) off the releases page (a dry run unless `--apply --confirm`).
 
 ## Layout
 

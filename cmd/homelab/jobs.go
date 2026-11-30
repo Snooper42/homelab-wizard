@@ -972,6 +972,9 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 			}
 			results = append(results, r)
 		}
+		// Stacks run outside the homelab (data/outside.json): checked and
+		// alerted about, never restarted.
+		results = append(results, h.outsideChecks(ctx, containers, time.Now())...)
 		// The router gave this machine a new address: the apps' names
 		// follow it, before the checks below look them up.
 		if moved := h.followHome(ctx, env); len(moved) > 0 {

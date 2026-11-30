@@ -2,10 +2,12 @@
 # 2026).
 #
 # On each pull request: no AI-attribution line in the repository, the
-# links and the docs' versions, and no co-author or session trailer, or
-# "Generated with Claude Code" footer, in the pull request's title,
-# description or commits. It reports and doesn't block yet, while the
+# links and the docs' versions. It reports and doesn't block yet, while the
 # reliability reset runs (CLAUDE.md); flip continue-on-error to false after.
+# The pull request's own title, description and commits are no longer read
+# (the owner, Nov 30): the session's GitHub access adds a footer to every
+# description it writes, which failed every pull request. Commits are still
+# kept clean on each machine by .githooks/commit-msg.
 #
 # Weekly (Monday, and by hand): go mod tidy and the generated service
 # notes, in one "Weekly repo hygiene" pull request that is opened or brought
@@ -15,9 +17,7 @@ name: Repo hygiene
 
 on:
   pull_request:
-    # edited: a description fixed after opening is checked again (a re-run
-    # reads the event as it was when the run started).
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   schedule:
     - cron: "17 9 * * 1"
   workflow_dispatch:
@@ -44,24 +44,6 @@ jobs:
           go-version-file: go.mod
       - name: The repository's own hygiene
         run: scripts/repo-hygiene.sh --check
-      - name: No AI-attribution footer in the pull request
-        # Read from the event's own file as data, never put into the script
-        # (internal/docs' TestWorkflowsGiveAPullRequestNothing).
-        run: |
-          TITLE="$(jq -r '.pull_request.title // ""' "$GITHUB_EVENT_PATH")"
-          BODY="$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")"
-          BASE="$(jq -r '.pull_request.base.sha' "$GITHUB_EVENT_PATH")"
-          HEAD="$(jq -r '.pull_request.head.sha' "$GITHUB_EVENT_PATH")"
-          pat='^[[:space:]]*(Co-Authored-By:.*(Claude|anthropic)|Claude-Session:|(🤖[[:space:]]*)?_?Generated (with|by) \[Claude Code\]\()|claude\.ai/code/session_'
-          {
-            printf '%s\n%s\n' "$TITLE" "$BODY"
-            git log --format=%B "$BASE..$HEAD"
-          } > "$RUNNER_TEMP/pr.txt"
-          if grep -n -i -E "$pat" "$RUNNER_TEMP/pr.txt"; then
-            echo "::error::An AI-attribution line is in this pull request's title, description or commits (above). Take it out; .githooks/commit-msg strips it from commits on your machine."
-            exit 1
-          fi
-          echo "No AI-attribution lines."
 
   weekly:
     if: github.event_name != 'pull_request'

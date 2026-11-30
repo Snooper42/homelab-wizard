@@ -91,6 +91,29 @@ The nightly backup also sends Finances' reminders to the same topic, each on its
 
 When OrbStack (or the whole Mac) is down, ntfy is down too, so it cannot say so. With `HEARTBEAT_URL` set, every watchdog run also pings an outside monitor: the URL when all checks pass, `<URL>/fail` with the failures otherwise. Create a free check at healthchecks.io with a 15-minute period and a 15-minute grace, give it your phone's or email alerts, and put its ping URL in `HEARTBEAT_URL` (the app's Settings screen, or `.env`). If the pings stop, because the Mac is off, asleep, or offline, or launchd stopped running the watchdog, healthchecks.io alerts you.
 
+### Stacks run outside the homelab
+
+A Compose stack started from its own folder on the same machine (a media stack, say) can be watched too, without the homelab running it. List it in `data/outside.json`, and every watchdog run checks it and alerts as for the homelab's own apps, naming it (*Rusty: radarr: running but unhealthy*). The homelab never starts, stops, restarts or updates any of its containers, and never takes them for its own apps.
+
+```json
+{"stacks": [{
+  "name": "Rusty",
+  "project": "rusty",
+  "services": ["plex", "radarr"],
+  "stopped": ["kometa"],
+  "mounts": [{"name": "media drive", "path": "~/media"}],
+  "jobs": [{"name": "request checker", "status": "~/rusty/status/checker.json", "max_age": "45m"}],
+  "checks": [{"name": "Plex answers", "url": "http://127.0.0.1:32400/identity"}]
+}]}
+```
+
+- `project` is its Compose project (`com.docker.compose.project`). Each of its containers must run and not be unhealthy, except the `stopped` ones; each of `services` must have a container (optional, so one removed altogether is said).
+- `mounts`: each path must be a mounted file system, and answer within 5 seconds.
+- `jobs`: a task the stack runs by itself writes `{"finished": "<RFC 3339 time>", "ok": true, "detail": "…"}` when it finishes. It fails when the file is missing, says `ok: false` (with its `detail`), or is older than `max_age` (`45m`, `26h`, `8d`).
+- `checks`: an address must answer below 500, or with `expect` exactly (`302` for a page behind a sign-in), without following redirects.
+
+A misspelt field is an error, said by `./homelab outside` (the same checks, now) and as a failing watchdog check. A job's own words and an address go into alerts with `.env`'s secrets and anything shaped like a password or token hidden; keep passwords out of the file's addresses all the same.
+
 ## On this machine's screen
 
 Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. `DESKTOP_ALERTS=false` in Settings sends them to the phone only. Until **Set up the alert token** has run, the screen is the only place they go.
