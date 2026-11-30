@@ -225,8 +225,6 @@ Rough is fine: one line each, worst first, naming the screen.
 
 The loops add questions here: the question, the options, the one they recommend, and what they're doing meanwhile. Write your answer under it.
 
-- **Finances' Get the real logo (Nov 29):** you asked for no logos fetched at runtime. Every logo the app draws is now bundled, and nothing is fetched by itself. But Finances' **Get the real logo** (and **Get them all**), there since before, fetches one company's icon from that company's own website when you click it, and keeps it in your plan. Options: **(a) keep it** as an explicit click; **(b) remove it**, so nothing about logos ever leaves the house; **(c) keep it, off by default** behind a switch in Settings › Finances. I recommend (b), to match your rule. Meanwhile it stays as it is.
-
 - **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
 - **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
 
@@ -265,6 +263,8 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **Logos from the internet (asked Nov 29; answered Nov 29):** "I want everything in the app to be logo rich", as MoneyMatter does with its opt-in Logo.dev plug-in. Get the real logo stays, and an opt-in Logo.dev source joins it in the beautify handoff's PR 5 (off until you add a Logo.dev publishable key in Settings).
 
 - **Library's icon (Nov 29):** the open book ("i like the open book"). Done.
 

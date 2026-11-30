@@ -11,6 +11,7 @@ import { Widget } from '../finances/ui/Widget';
 import { Stat } from '../finances/ui/Amount';
 import { Legend, SplitBar, hue, type Hue } from '../finances/ui/Legend';
 import { Donut } from '../finances/ui/charts';
+import { causeOf, howFar, needsFirst, pausedLine, problems, stateOf, summary } from './jobWords';
 
 export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks';
 
@@ -35,12 +36,21 @@ export interface TidyJob {
   ended?: { ok: boolean; why?: string };
   /** Stop was pressed: it stops at its next safe point, which can take a while. */
   stopping?: boolean;
+  /** It was Pause, not Stop: the card stays, with Resume. */
+  pause?: boolean;
 }
 
 /** What a click asks for. */
 export interface TidyActions {
   run: (kind: string, action: string, args?: string[], yes?: boolean) => void;
-  stop: () => void;
+  /** Stops the job at its next safe point: pause keeps its card, with Resume. */
+  stop: (pause?: boolean) => void;
+  /** Choose files…: the system's picker, what it chose staged to organize. */
+  choose?: () => void;
+  /** Takes one staged file off (its ×). */
+  unstage?: (id: string) => void;
+  /** Organize N files: files the staged IDs into a library (inbox.py organize). */
+  organize?: (kind: string, ids: string[]) => void;
   /** Stop on a job this window didn't start: asks the computer to stop that one (its process, and when it took the lock). */
   stopElsewhere: (lock: { pid: number; start: string }) => void;
   ask: (c: TidyConfirm) => void;
@@ -257,8 +267,11 @@ function waitWords(why?: string): string {
 const Elsewhere = createContext('');
 
 /** A button that runs a job; every one waits while a job runs, this window's or another's. */
-function Go({ label, primary, job, title, onClick }: { label: string; primary?: boolean; job: TidyJob | null; title?: string; onClick: () => void }) {
-  const gone = useContext(FolderGone), other = useContext(Elsewhere);
+/** Something else is the page's one main button (Organize N files): every Go steps back to a secondary one. */
+const Demoted = createContext(false);
+
+function Go({ label, primary: asked, job, title, onClick }: { label: string; primary?: boolean; job: TidyJob | null; title?: string; onClick: () => void }) {
+  const gone = useContext(FolderGone), other = useContext(Elsewhere), primary = asked && !useContext(Demoted);
   const why = gone ? "Its folder isn't there: plug in its drive" : other ? `Waits for ${other.charAt(0).toLowerCase() + other.slice(1)} to finish` : busy(job) ? 'Waits for the job above to finish' : title;
   return <button class={primary ? 'primary small' : 'small'} disabled={busy(job) || gone || !!other} title={why} onClick={onClick}>{label}</button>;
 }
@@ -279,30 +292,72 @@ function Bar({ title, p, idle }: { title: string; p?: TidyJob['progress']; idle:
   );
 }
 
-export function JobPanel({ job, stop, done, fix, again }: { job: TidyJob; stop: () => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void }) {
+/** The job card, in its four states (the owner, Nov 29). Running: one row (what, how far, Stop), the bar, and the file
+ * in hand. Done: a headline of what changed, its figures as chips, and a panel only for a real problem, with the
+ * button it asks for. Didn't finish: the cause, once. Stopped: a calm pause, with Resume. The raw output stays in the
+ * technical log, closed on each new run. */
+export function JobPanel({ job, stop, done, fix, again, settings, copy: copyText }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void; copy?: (text: string) => void }) {
+  const st = stateOf(job);
+  // Files waiting to be organized: Organize N files is the page's one main button, so Resume steps back.
+  const demoted = useContext(Demoted);
+  const [log, setLog] = useState(false);
+  // A new run starts with its log closed, whatever the last one was left at.
+  useEffect(() => setLog(false), [job.started]);
   const p = job.progress;
-  // Stopped is what you did; a job that ended on its own without finishing says so, and why.
-  const ended = !job.ended ? '' : job.ended.ok ? 'done' : job.stopping ? 'stopped' : "didn't finish";
+  const cause = st === 'failed' ? causeOf(job) : '';
+  // A step it needs first isn't a failure: said calmly, with nothing to try again.
+  const calm = !!cause && needsFirst(cause);
+  const sum = st === 'done' ? summary(job) : null;
+  const trouble = st === 'done' || st === 'failed' ? problems(job) : [];
+  const close = <button type="button" class="iconbtn jobclose" aria-label="Close" title="Close" onClick={done}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>;
+  const icon = (k: 'ok' | 'bad' | 'pause') => <span class={'jobicon ' + k} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={k === 'ok' ? 'M20 6 9 17l-5-5' : k === 'bad' ? 'M12 8v5M12 16.5v.5' : 'M9 6v12M15 6v12'} /></svg></span>;
+  const said = st === 'done' ? sum!.headline : st === 'failed' ? `${job.title}: ${calm ? 'nothing to compare with yet' : "didn't finish"}` : st === 'paused' ? pausedLine(job) : st === 'stopping' ? `${job.title}: stopping` : `${job.title}${p ? ': ' + howFar(p) : ''}`;
   return (
-    <Card kind="tidyjob" id="tidyJob">
-      <p class="sr" role="status">{ended ? `${job.title}: ${ended}${job.ended && !job.ended.ok && job.ended.why ? '. ' + job.ended.why : ''}` : job.stopping ? `${job.title}: stopping` : job.step ? `${job.title}: step ${job.step.n} of ${job.step.total}, ${job.step.text}` : `${job.title}: started`}</p>
-      <CardHead title={ended ? `${job.title}: ${ended}` : job.stopping ? `${job.title}: stopping` : job.title}>
-        {job.ended ? <span class="actions">{again && !fix && !job.ended.ok && !job.stopping && <button class="small" onClick={again} title="Runs it again: it picks up where it left off">Try again</button>}<button class="small" onClick={done}>Close</button></span>
-          : job.stopping ? <button class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>
-          : <button class="small" onClick={stop} title="It stops at a safe point; run it again to carry on where it left off">Stop</button>}
-      </CardHead>
-      {job.step && <p class="tidystep">Step {job.step.n} of {job.step.total} · {job.step.text}</p>}
-      {!job.ended && <Bar title={job.title} p={p} idle="Starting…" />}
-      {job.stopping && !job.ended && <p class="muted tidynow">Stopping at the next safe point.</p>}
-      {p?.note && !job.ended && !job.stopping && <p class="muted tidynow">Now: {p.note}</p>}
-      {job.ended && !job.ended.ok && job.ended.why && <p class="bad">{job.ended.why}</p>}
-      {fix && <p class="tidyfix"><button class="primary small" onClick={fix.run}>{fix.label}</button> <span class="muted">Then it carries on by itself.</span></p>}
-      {!!job.lines.length && (
-        <Rows kind="tidylines">
-          {job.lines.slice(-9).map((l, i) => <Row key={i} dot={l.tone} title={<>{toneWords[l.tone] && <span class="sr">{toneWords[l.tone]}: </span>}{l.text}</>} />)}
-        </Rows>
-      )}
-      <details class="jobdetails"><summary>Show details</summary><pre role="log">{job.log.join('\n')}</pre></details>
+    <Card kind={'tidyjob jobcard ' + st + (calm ? ' calm' : '')} id="tidyJob">
+      <p class="sr" role="status">{said}</p>
+      <div class="jobtop">
+        {st === 'done' ? <>{icon('ok')}<h2 class="jobhead">{sum!.headline}</h2></>
+          : st === 'failed' ? (calm ? <>{icon('pause')}<h2 class="jobhead">{job.title}: nothing to compare with yet</h2></> : <>{icon('bad')}<h2 class="jobhead">{job.title}: didn't finish</h2></>)
+          : st === 'paused' ? <>{icon('pause')}<h2 class="jobhead">{pausedLine(job)}</h2></>
+          : <><h2 class="jobhead">{st === 'stopping' ? `${job.title}: stopping` : job.title}</h2>{p && <span class="jobfar">{howFar(p)}</span>}</>}
+        <span class="jobacts">
+          {st === 'running' && <>
+            <button type="button" class="small" onClick={() => stop(true)} title="It stops at a safe point and waits here, ready to resume">Pause</button>
+            <button type="button" class="small" onClick={() => stop(false)} title="It stops at a safe point, and picks up from there next time">Stop</button></>}
+          {st === 'stopping' && <button type="button" class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>}
+          {st === 'paused' && again && <button type="button" class={'small' + (demoted ? '' : ' primary')} onClick={again}>Resume</button>}
+          {st === 'failed' && !calm && again && !fix && <button type="button" class="small" onClick={again}>Try again</button>}
+          {(st === 'done' || st === 'failed' || st === 'paused') && close}
+        </span>
+      </div>
+      {(st === 'running' || st === 'stopping') && <>
+        <div class="track jobtrack" role="progressbar" aria-label={job.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p && p.total ? Math.floor((p.done / p.total) * 100) : undefined}>
+          <span class="fill" style={{ width: `${p && p.total ? Math.min(100, (p.done / p.total) * 100) : 0}%` }} /></div>
+        <p class="muted jobnow">{st === 'stopping' ? 'Stopping at the next safe point.' : [
+          // A step only when there's more than one (never Step 1 of 1), the file in hand, and about how long is left.
+          job.step && job.step.total > 1 ? `Step ${job.step.n} of ${job.step.total} · ${job.step.text}` : '',
+          p?.note ? `Now: ${p.note}` : '',
+          p?.eta ? (p.eta > 3600 ? `~${Math.floor(p.eta / 3600)}h ${Math.round((p.eta % 3600) / 60)}m left` : `~${Math.max(1, Math.round(p.eta / 60))}m left`) : '',
+        ].filter(Boolean).join(' · ') || 'Starting…'}</p>
+      </>}
+      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
+      {sum && sum.chips.length > 0 && <ul class="jobchips" aria-label="What it counted">{sum.chips.map((c) => <li key={c.words} title={c.title}><strong>{c.n.toLocaleString('en-US')}</strong> {c.words}</li>)}</ul>}
+      {(trouble.length > 0 || (fix && st !== 'paused')) && <div class={'jobproblems ' + (trouble.some((t) => t.tone === 'bad') || st === 'failed' ? 'bad' : 'warn')}>
+        {trouble.map((t) => (
+          <p key={t.text}><span>{t.text}</span>
+            {t.retry && again && <button type="button" class="small" onClick={again}>Retry {t.retry.toLocaleString('en-US')}</button>}
+            {t.settings && settings && <button type="button" class="linkbtn" onClick={() => settings(t.settings!.keys)}>Open {t.settings.name} settings →</button>}</p>
+        ))}
+        {fix && st !== 'paused' && <p><span>Then it carries on by itself.</span><button type="button" class="small primary" onClick={fix.run}>{fix.label}</button></p>}
+      </div>}
+      <details class="jobdetails joblog" open={log} onToggle={(e) => setLog((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>{log ? 'Hide technical log' : 'Show technical log'}</summary>
+        {log && <>
+          {copyText && <button type="button" class="linkbtn jobcopy" onClick={() => copyText(job.log.join('\n'))}>Copy log</button>}
+          {!!job.lines.length && <Rows kind="tidylines">{job.lines.map((l, i) => <Row key={i} dot={l.tone} title={<>{toneWords[l.tone] && <span class="sr">{toneWords[l.tone]}: </span>}{l.text}</>} />)}</Rows>}
+          <pre role="log">{job.log.join('\n')}</pre>
+        </>}
+      </details>
     </Card>
   );
 }
@@ -1264,6 +1319,8 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
 
 export interface TidyProps {
   d: app.TidyUp | null;
+  /** Files dropped on Library or chosen with Choose files…, waiting to be organized. */
+  staged?: app.TidyStaged[];
   /** The job holding the lock, as last followed (a job this window didn't start). */
   running?: app.TidyRunning | null;
   /** That job was asked to stop: when it took the lock, so a job after it isn't shown stopping. */
@@ -1290,6 +1347,70 @@ export interface TidyProps {
 /** A tab kept from before (New downloads, Lyrics) opens where those things are now. */
 export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', ...LIBRARIES] as string[]).includes(t) ? t as TidyTab : 'overview'));
 
+/** The library a job is about (the owner, Nov 29: Adding lyrics never on TV): its own kind, or for Organize the
+ * library it files into; the inbox's are Overview's. */
+export function mediaTypeOf(job: { kind: string; action: string; args?: string[] }): string {
+  if ((LIBRARIES as readonly string[]).includes(job.kind)) return job.kind;
+  const into = job.args?.[0] || '';
+  return job.kind === 'inbox' && job.action === 'organize' && (LIBRARIES as readonly string[]).includes(into) ? into : 'inbox';
+}
+
+/** A job running while another tab shows: one slim bar at the bottom, with Pause, Stop and the way to its tab. */
+function JobBar({ job, stop, open }: { job: TidyJob; stop: (pause?: boolean) => void; open: () => void }) {
+  const far = howFar(job.progress);
+  return (
+    <div class="jobbar" role="status" aria-label={`${job.title}${far ? ': ' + far : ''}`}>
+      <span class="jobbarname">{job.title}</span>
+      {far && <span class="jobfar">{far}</span>}
+      <span class="jobacts">
+        {job.stopping ? <button type="button" class="small" disabled>Stopping…</button> : <>
+          <button type="button" class="small" onClick={() => stop(true)}>Pause</button>
+          <button type="button" class="small" onClick={() => stop(false)}>Stop</button></>}
+        <button type="button" class="linkbtn" onClick={open}>Open {names[mediaTypeOf(job)] === 'Downloads' ? 'Inbox' : names[mediaTypeOf(job)]} →</button>
+      </span>
+    </div>
+  );
+}
+
+const kindName = (k: string) => (k === 'auto' ? 'Each where it belongs' : names[k] || k);
+
+/** What was dropped on Library (or chosen), waiting: each with its size and × , the library it goes to, and
+ * Organize N files, the page's one main button while it shows. Dropped on another library's tab, it says so with
+ * Switch to <Type>. */
+function StagingCard({ staged, tab, act, job }: { staged: app.TidyStaged[]; tab: TidyTab; act: TidyActions; job: TidyJob | null }) {
+  const counts = new Map<string, number>();
+  for (const f of staged) if (f.kind) counts.set(f.kind, (counts.get(f.kind) || 0) + 1);
+  const looks = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const guess = looks.length === 1 ? looks[0][0] : looks.length ? 'auto' : '';
+  const onLib = (LIBRARIES as readonly string[]).includes(tab);
+  const [lib, setLib] = useState(onLib ? tab : guess || 'auto');
+  // A new tab, or other files, start from where they look like they go.
+  useEffect(() => { setLib(onLib ? tab : guess || 'auto'); }, [tab, guess]);
+  const odd = onLib && lib === tab && guess && guess !== 'auto' && guess !== tab;
+  const n = staged.length;
+  return (
+    <Card kind="tidystaging" id="tidyStaging">
+      <div class="jobtop"><h2 class="jobhead">{count(n, 'file')} to organize</h2>
+        <span class="jobacts">{act.choose && <button type="button" class="small" onClick={act.choose}>Choose files…</button>}</span></div>
+      <ul class="stagelist">{staged.map((f) => (
+        <li key={f.id}>
+          <span class="stagename" title={f.name}>{f.name}</span>
+          <span class="muted stagesize">{f.size ? size(f.size) : ''}{f.kind ? ` · ${names[f.kind]}` : ' · not media'}</span>
+          {act.unstage && <button type="button" class="iconbtn jobclose" aria-label={`Take ${f.name} off`} title="Take it off" onClick={() => act.unstage!(f.id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+        </li>
+      ))}</ul>
+      {odd && <p class="stagenudge">{n === 1 ? 'It looks like' : 'They look like'} {names[guess].toLowerCase()}, not {names[tab].toLowerCase()}. <button type="button" class="small" onClick={() => setLib(guess)}>Switch to {names[guess]}</button></p>}
+      <div class="stagego">
+        <label>Into <select value={lib} onChange={(e) => setLib((e.target as HTMLSelectElement).value)}>
+          {[...LIBRARIES, 'auto'].map((k) => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
+        <button type="button" class="primary small" disabled={busy(job) || !act.organize} onClick={() => act.organize!(lib, staged.map((f) => f.id))}>Organize {count(n, 'file')}</button>
+      </div>
+      <p class="muted stagehow">Moved into the library, renamed and tagged as a download is, with Undo in What I did today.</p>
+    </Card>
+  );
+}
+
 export function TidyScreen(p: TidyProps) {
   const { d, job, act } = p;
   const [folders, setFolders] = useState(false);
@@ -1298,13 +1419,19 @@ export function TidyScreen(p: TidyProps) {
   // A job this window didn't start holds the lock: followed as it goes (screens/tidy.ts asks every few seconds).
   const other = job && !job.ended ? null : (p.running ? p.running.lock : d?.lock) || null;
   const say = !d ? '' : (d.freed ? `${size(d.freed)} won back so far · ` : '') + (waiting ? `${count(waiting, 'thing')} ${waiting === 1 ? 'needs' : 'need'} your OK` : 'Everything is tidy');
+  const staged = p.staged || [];
+  // One main button on the page (the owner, Nov 29): Organize N files while files wait, else the tab's next step.
+  // Tidy up now, the screen's standing action, is a secondary button beside Folders and when….
+  const organizing = staged.length > 0;
+  const jobHere = !!job && (tab === 'overview' || tab === mediaTypeOf(job));
   return (
     <>
       <div class="row header">
         <div><h1>Library</h1><p class="lead">{say || 'Your music, films, TV, books, and audiobooks: sorted, tagged, and lean'}</p></div>
         <div class="toolbar tidytools">
+          {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>
-          {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go primary label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
+          {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
         </div>
       </div>
       <div class="tidytabs"><Segmented label="Library's sections" value={tab} pick={(v) => p.pick(v as TidyTab)} options={[['overview', 'Inbox'], ...LIBRARIES.map((k): [string, string] => [k, names[k]])]} /></div>
@@ -1315,18 +1442,20 @@ export function TidyScreen(p: TidyProps) {
       })()}
       {job && job.kind === 'inbox' && job.action === 'scan' && tab === 'overview' && <InboxBar job={job} stop={act.stop} done={p.closeJob} copy={act.copy}
         review={() => document.querySelector('#tidy .tidyneedslook')?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
-      {job && !(job.kind === 'inbox' && job.action === 'scan') && (job.kind !== 'inbox' || tab === 'overview') && <JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)}
+      {organizing && <StagingCard staged={staged} tab={tab} act={act} job={job} />}
+      {job && !(job.kind === 'inbox' && job.action === 'scan') && jobHere && <Demoted.Provider value={organizing}><JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)} settings={act.settings} copy={act.copy}
         // A job that asked first (a swap, an apply) is tried again from its own button, which asks again.
-        again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} />}
+        again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} /></Demoted.Provider>}
       {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
-          <div class="finbody tidybody">
+          <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
             {tab === 'overview' ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} />}
-          </div>
+          </div></Demoted.Provider>
         </Elsewhere.Provider>
       )}
+      {job && !job.ended && !jobHere && <JobBar job={job} stop={act.stop} open={() => p.pick(mediaTypeOf(job) === 'inbox' ? 'overview' : mediaTypeOf(job) as TidyTab)} />}
     </>
   );
 }

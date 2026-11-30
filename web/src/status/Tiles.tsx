@@ -104,6 +104,9 @@ export interface TilesProps {
   /** The watchdog's words when the household's devices can't reach AdGuard Home's DNS (this Mac's address moved, say):
    * what changed, then how to fix it for good. Across the top, as the worst news on the page. */
   dns?: string;
+  /** Pause updates in the machine card: on a phone, which has no More… beside Update apps. On the computer it is
+   * in More… only (the owner, Nov 29: on 0.49.2 it sat in This machine, stretched past the card's edge). */
+  pauseInCard?: boolean;
   /** This machine's facts as Setup read them (none on a phone): the This Mac card. */
   mac?: HealthProps | null;
   /** On a phone: the computer's free space and power as it sends them (the machine card), for This machine. */
@@ -134,7 +137,7 @@ function gb(n: number): string {
   return g >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
 }
 
-export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns }: TilesProps) {
+export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns, pauseInCard }: TilesProps) {
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
   if (!st.apps.length) {
     return (
@@ -211,21 +214,21 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
         <div class="antfoot">{shown.length ? <Strip squares={shown.map((n, i) => (i < firstCopy && !nightTone(n) ? { key: n.date, tone: 'pre', words: 'Before backups were set up' } : { key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
           label={`The last ${shown.length} ${shown.length === 1 ? 'night' : 'nights'}`} from={`${days} nights ago`} to="Last night" /> : <span class="antempty" />}</div>
       </Card>
-      {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : (
+      {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} pause={!!pauseInCard} /> : (
         <Card kind="tile ovcard" id="statusMachine">
           <div class="anthead"><h2>Updates</h2></div>
           <div class="antfig">{u?.paused ? 'Paused' : 'On'}</div>
           <div class="antline muted" />
-          <div class="antfoot"><PauseButton paused={!!u?.paused} onPause={onPause} /></div>
+          <div class="antfoot">{pauseInCard ? <PauseButton paused={!!u?.paused} onPause={onPause} /> : <span class="antempty" />}</div>
         </Card>
       )}
     </>
   );
 }
 
-function MachineCard({ m, appsMemory, updates: u, onPause }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
+function MachineCard({ m, appsMemory, updates: u, onPause, pause }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; pause: boolean }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
-  return <Machine pause id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
+  return <Machine pause={pause} id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
 }
 
 function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {

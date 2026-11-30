@@ -557,7 +557,7 @@ async function installSheet(page, id) {
 }
 /** Back from that page, by its breadcrumbs' back button. */
 async function closeSheet(page) {
-  await page.click('#storeHead .crumbs button.back');
+  await page.click('#shellNav button.back');
   await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
 }
 /** An app's page to add, from All apps. */
@@ -715,7 +715,158 @@ const popupsWhole = async () => {
   return out;
 };
 
+// The shared layout check (CLAUDE.md, *UI Definition of Done*; the owner, Nov 29): on the screen showing, it fails with
+// each culprit's selector and box when a visible child spills out of its card or panel, two controls side by side
+// overlap, the page scrolls sideways, a button's label is cut without an ellipsis meant, or more than one main button
+// is in view. 2px of slack for subpixel rounding. opts.allow: selectors left out (a table meant to scroll sideways, a
+// card's own hover pop-up); opts.primaries: how many main buttons may show (1).
+async function assertCleanLayout(page, opts = {}) {
+  const found = await page.evaluate((o) => {
+    const out = [];
+    const slack = 2;
+    const root = document.querySelector('.screen.active') || document.body;
+    const allowed = (e) => (o.allow || []).some((sel) => e.closest(sel));
+    const shown = (e) => {
+      if (!e.checkVisibility || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+      const r = e.getBoundingClientRect();
+      return r.width > 2 && r.height > 2;
+    };
+    const name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : ''));
+    const path = (e) => { const c = e.closest('[id]'); return (c && c !== e ? name(c) + ' ' : '') + name(e); };
+    const box = (r) => `[${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}]`;
+    // Pop-ups, menus and the screen-reader text sit outside their card on purpose.
+    const floats = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === 'fixed' || (p === 'absolute' && x !== e && /tip|pop|menu|hover/i.test(x.className))) return true; } return false; };
+    const scrolls = (e, card) => { for (let x = e.parentElement; x && x !== card; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll)/.test(cs.overflowX + cs.overflowY)) return true; } return false; };
+    // 1. A child out of its card.
+    for (const card of root.querySelectorAll('.card, .tile, .subtile, .fx-card')) {
+      if (!shown(card) || allowed(card)) continue;
+      const c = card.getBoundingClientRect();
+      for (const e of card.querySelectorAll('*')) {
+        if (e.matches('.sr, .sr *, svg *, option') || allowed(e) || !shown(e) || floats(e) || scrolls(e, card)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.left < c.left - slack || r.right > c.right + slack || r.bottom > c.bottom + slack || r.top < c.top - slack) {
+          out.push(`${path(e)} ${box(r)} spills out of ${path(card)} ${box(c)}`);
+          break; // its first: the rest are usually the same fault
+        }
+      }
+    }
+    // 2. Controls side by side that overlap.
+    const controls = [...root.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role=button], .pill[tabindex]')].filter((e) => shown(e) && !allowed(e) && !floats(e));
+    const byParent = new Map();
+    for (const e of controls) { const k = e.parentElement; byParent.set(k, [...(byParent.get(k) || []), e]); }
+    for (const [, list] of byParent) {
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i].getBoundingClientRect(), b = list[j].getBoundingClientRect();
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > slack && h > slack) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
+      }
+    }
+    // 3. The page scrolling sideways; a button's label cut without an ellipsis meant.
+    for (const e of [document.scrollingElement, root, ...root.querySelectorAll('.finbody, .subpage, main')]) {
+      if (e && !allowed(e) && e.scrollWidth > e.clientWidth + slack && !['hidden', 'clip'].includes(getComputedStyle(e).overflowX)) {
+        // Which one is too wide: the last (deepest) element reaching past its right edge.
+        const edge = e.getBoundingClientRect().left + e.clientWidth;
+        const wide = [...e.querySelectorAll('*')].filter((x) => shown(x) && x.getBoundingClientRect().right > edge + slack).pop();
+        out.push(`${path(e)} scrolls sideways: ${e.scrollWidth}px in ${e.clientWidth}px${wide ? `, past its edge: ${path(wide)} ${box(wide.getBoundingClientRect())}` : ''}`);
+      }
+    }
+    for (const b of controls.filter((e) => e.matches('button'))) {
+      if (b.scrollWidth > b.clientWidth + slack && getComputedStyle(b).textOverflow !== 'ellipsis' && !b.querySelector('[style*="ellipsis"]')) out.push(`${path(b)} "${b.textContent.trim().slice(0, 30)}" cuts its label: ${b.scrollWidth}px in ${b.clientWidth}px`);
+    }
+    // 4. One main button in view.
+    const inView = (r) => r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    const mains = controls.filter((e) => e.matches('button.primary:not([disabled]), .btn.primary:not([disabled])') && inView(e.getBoundingClientRect()));
+    if (mains.length > (o.primaries ?? 1)) out.push(`${mains.length} main buttons in view: ${mains.map((e) => `"${e.textContent.trim()}"`).join(', ')}`);
+    return out;
+  }, { allow: opts.allow || [], primaries: opts.primaries });
+  if (found.length) throw new Error(`layout (${await page.evaluate(() => `${innerWidth}×${innerHeight}`)}): ` + found.slice(0, 6).join('; ') + (found.length > 6 ? ` and ${found.length - 6} more` : ''));
+}
+
+// Every screen the beautify handoff touches, at the desktop's standard and narrow sizes (both themes, as every smoke
+// runs): assertCleanLayout on each, after the screen settles.
+const layoutScreens = [
+  ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
+  ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtile', { timeout: 5000 }); }],
+  // The owner's picture, Nov 29: The last minute's charts ran past their card, and the page scrolled sideways.
+  ['Home › Analytics', 'status', async (page) => {
+    // A minute of readings first (Home samples every 10 seconds), so The last minute draws its charts.
+    await page.clock.install();
+    await page.reload();
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antMem', { timeout: 5000 });
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    // The chart and its marks inside their card, whatever the engine makes of the SVG's own width.
+    const out = await page.$$eval('#statusPart .antimeline', (fs) => fs.map((f) => { const c = f.closest('.card').getBoundingClientRect(), r = f.querySelector('.antplot').getBoundingClientRect(), m = f.querySelector('.antmarks').getBoundingClientRect(); return r.right > c.right + 2 || m.right > c.right + 2 ? `${Math.round(r.right)}/${Math.round(m.right)} past ${Math.round(c.right)}` : ''; }).filter(Boolean));
+    if (out.length) throw new Error('The last minute runs past its card: ' + out.join(', '));
+  }, { mock: { usageSeries } }],
+  ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
+  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
+  ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
+  ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
+];
+const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
+  name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await go(page);
+    await page.waitForTimeout(250);
+    await assertCleanLayout(page, layoutAllow[label] || {});
+  } })));
+// Where a screen may break a rule on purpose, and why.
+const layoutAllow = {};
+
 const smokes = [
+  // The owner, Nov 29: one bar of < > and where you are, in the shell, at the very same place on every screen (Home's
+  // too), and Back and Forward through where the window has been: Home → Security → Vaultwarden → Back → Back → Forward.
+  { name: 'The shell bar: < and > stay put on every screen, and go back and forward through history', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    const bar = '#shellNav';
+    const spots = [];
+    const look = async (where, here) => {
+      await page.waitForSelector(`${bar} .crumb.here:text-is("${here}")`, { timeout: 5000 }).catch(async () => { throw new Error(`${where}: the bar says ${await page.textContent(bar)}`); });
+      const r = await page.$$eval(`${bar} button.back, ${bar} button.fwd`, (bs) => bs.map((b) => { const x = b.getBoundingClientRect(); return [Math.round(x.x), Math.round(x.y), Math.round(x.width), Math.round(x.height)].join(','); }));
+      spots.push([where, r.join(' ')]);
+      if ((await page.locator('#statusPart .crumbs, #appPage .crumbs, #finRoot .crumbs').count()) !== 0) throw new Error(`${where}: a page draws its own crumbs too`);
+    };
+    await look('Home', 'Home');
+    if (!(await page.isDisabled(`${bar} button.fwd`))) throw new Error('Forward is not dimmed with nowhere to go');
+    await page.click('#statusSide button[data-key="security"]');
+    await look('Security', 'Security');
+    await page.click('#statusPart :text-is("Vaultwarden")');
+    await page.waitForSelector('#app h1:has-text("Vaultwarden")', { timeout: 5000 });
+    await look('Vaultwarden', 'Vaultwarden');
+    await page.click(`${bar} button.back`);
+    await look('Back to Security', 'Security');
+    await page.click(`${bar} button.back`);
+    await look('Back to Home', 'Home');
+    await page.click(`${bar} button.fwd`);
+    await look('Forward to Security', 'Security');
+    if (new Set(spots.map(([, r]) => r)).size !== 1) throw new Error('< and > moved: ' + JSON.stringify(spots));
+    // Scrolled, they stay where they were.
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 400; });
+    await page.waitForTimeout(100);
+    const scrolled = await page.$$eval(`${bar} button.back, ${bar} button.fwd`, (bs) => bs.map((b) => { const x = b.getBoundingClientRect(); return [Math.round(x.x), Math.round(x.y), Math.round(x.width), Math.round(x.height)].join(','); }).join(' '));
+    if (scrolled !== spots[0][1]) throw new Error(`scrolled, they moved: ${scrolled} from ${spots[0][1]}`);
+    // Equal buttons, each chevron at its centre.
+    const centred = await page.$$eval(`${bar} button.back, ${bar} button.fwd`, (bs) => bs.every((b) => { const r = b.getBoundingClientRect(), s = b.querySelector('svg').getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - (s.left + s.width / 2)) < 1 && Math.abs(r.top + r.height / 2 - (s.top + s.height / 2)) < 1; }));
+    if (!centred) throw new Error('a chevron is off its button\'s centre');
+  } },
+
+  // The owner, 0.49.2: Pause updates sat in This machine, stretched past the card's edge. On the computer it is in More…
+  // beside Update apps, and never in the machine card, whichever card shows (This Mac, or This machine before Setup's
+  // facts are read); the card holds the free space and its bars. A phone, without More…, keeps it in its card.
+  ...[['with Setup read', {}, '#statusMac'], ['before Setup is read', { healthFails: true, machine: { free: 52e9, total: 494e9, memory: 17179869184, power: 'plugged', keptAwake: true } }, '#statusMachine']].map(([when, mock, card]) => ({
+    name: `Home: Pause updates is in More…, not in the machine card (${when})`, screen: 'status', mock: { statusOpen: '', ...mock }, run: async (page) => {
+      await page.waitForSelector(card, { timeout: 5000 });
+      const inCard = await page.locator('#statusMac button, #statusMachine button').filter({ hasText: /Pause updates|Resume updates/ }).count();
+      if (inCard !== 0) throw new Error(`${inCard} Pause updates in the machine card`);
+      if ((await page.textContent('#pauseUpdates')).trim() !== 'Pause updates') throw new Error('More… has no Pause updates');
+      await assertCleanLayout(page);
+    } })),
+  { name: 'Home on a phone: Pause updates stays in This machine, which has no More…', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#statusMachine button:has-text("updates")', { timeout: 5000 });
+  } },
+
   // Parity, part 3 (the owner, Nov 26: the same powers, as the web page answers only at home): on a device that may
   // change things, Settings has People and Phones, and a phone can be paired there; nothing is refused as the
   // computer's own. A device that only looks has neither.
@@ -972,7 +1123,7 @@ const smokes = [
     }
     // A job's card, at the top of the tab.
     await page.click('#tidy .tidyneeds button:text-is("Scan")');
-    await page.waitForSelector('#tidyJob .progress', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobtrack', { timeout: 5000 });
     await look('A job running');
     if (bad.length) throw new Error(bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : ''));
   } },
@@ -1024,9 +1175,9 @@ const smokes = [
     if (!(await page.textContent(row)).includes('from ffmpeg.martin-riedl.de')) throw new Error('the row does not say where it comes from');
     await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
     await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: didn\'t finish")', { timeout: 5000 });
-    const why = (await page.textContent('#tidyJob p.bad')).trim();
+    const why = (await page.textContent('#tidyJob .jobcause')).trim();
     if (!why.startsWith('ffmpeg and ffprobe: Not installed.')) throw new Error('the card says ' + why);
-    await page.click('#tidyJob .tidyfix button:text-is("Install ffmpeg")');
+    await page.click('#tidyJob .jobproblems button:text-is("Install ffmpeg")');
     await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: done")', { timeout: 8000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => r.slice(0, 2).join(' ')));
     if (runs.join() !== 'tv scan,install ffmpeg,tv scan') throw new Error('ran: ' + runs.join());
@@ -1070,7 +1221,10 @@ const smokes = [
     const text = await page.textContent(row);
     if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs without online lyrics yet')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Add lyrics")`);
-    await page.waitForSelector('#tidyJob h2:text-is("Adding lyrics: done")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob h2:text-is("Lyrics added to 3,348 songs; 1,181 plain ones replaced by time-synced")', { timeout: 5000 });
+    // Each line, with its dot, in the technical log (the card says what changed, the owner, Nov 29).
+    await page.click('#tidyJob .joblog summary');
+    await page.waitForSelector('#tidyJob .tidylines li', { timeout: 3000 });
     const lines = await page.$$eval('#tidyJob .tidylines li', (ls) => ls.map((l) => [l.querySelector('.dot')?.className.trim(), l.textContent.trim()]));
     const note = lines.find((l) => l[1].includes('aren’t on LRCLIB yet'));
     if (!note || note[0] !== 'dot') throw new Error('the note line: ' + JSON.stringify(lines));
@@ -1088,7 +1242,7 @@ const smokes = [
     const text = await page.textContent(row);
     if (!text.includes('12 songs show two languages on one line')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Tidy lyrics")`);
-    await page.waitForSelector('#tidyJob h2:text-is("Tidying lyrics: done")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.tidyRuns || []);
     // Set right on this computer: never a wait on LRCLIB.
     if (!ran.some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--tidy'))) throw new Error('ran ' + JSON.stringify(ran));
@@ -1374,9 +1528,11 @@ const smokes = [
     await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Swap in your tidy library?")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
     await page.click('#tidySheet button:text-is("Swap in")');
-    await page.waitForSelector('#tidyJob h2:has-text("Swapping in your cleaned library: done")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs) !== JSON.stringify([['music', 'finalize', [], true]])) throw new Error('runs: ' + JSON.stringify(runs));
+    // Its lines are in the technical log (the card says what changed).
+    await page.click('#tidyJob .joblog summary');
     await page.waitForSelector('#tidyJob li:has-text("Swapped")', { timeout: 5000 });
     if (!(await page.isHidden('#tidySheet'))) throw new Error('the sheet stayed open');
   } },
@@ -1412,22 +1568,22 @@ const smokes = [
   { name: 'Tidy Up: a running job shows its step, bar, and what it is on; Stop asks the engine to stop, and every button waits meanwhile', screen: 'tidy', mock: { tidyHold: true, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true } : l)) }, tidyEvents: { 'audiobooks scan': [{ type: 'step', n: 1, total: 2, text: 'Reading' }, { type: 'progress', label: 'Books', done: 5, total: 20, note: 'Dune' }] } }, run: async (page) => {
     await tidyTab(page, 'Audiobooks');
     await page.click('#tidy .tidyneeds button:text-is("Scan")');
-    await page.waitForSelector('#tidyJob .tidystep:text-is("Step 1 of 2 · Reading")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobnow:has-text("Step 1 of 2 · Reading")', { timeout: 5000 });
     await page.waitForSelector('#tidyJob [role=progressbar][aria-valuenow="25"]', { timeout: 5000 });
-    await page.waitForSelector('#tidyJob .tidynow:text-is("Now: Dune")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobnow:has-text("Now: Dune")', { timeout: 5000 });
     if (!(await page.isDisabled('#tidy .tidyneeds button:text-is("Scan")'))) throw new Error('a second job could start');
     await tidyTab(page, 'Inbox');
     // Every button that does something waits; a switch's choices (Genres' library) only pick what a card shows.
     if (await page.$('#tidy .fx-board button:enabled:not([role="radio"])')) throw new Error('a button on Overview could start a second job');
     await page.click('#tidyJob button:text-is("Stop")');
     await page.waitForFunction(() => window.__MOCK.tidyStopped === true, null, { timeout: 5000 });
-    await page.waitForSelector('#tidyJob button:text-is("Close")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobclose', { timeout: 5000 });
   } },
   { name: 'Tidy Up: a job that fails says why', screen: 'tidy', mock: { tidyFails: { 'movies run': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies run': [{ type: 'step', n: 1, total: 2, text: 'Handing 42 videos to Tdarr' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
     await page.click('#tidy .tidyneeds button:text-is("Shrink")');
-    await page.waitForSelector('#tidyJob .bad:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
-    await page.click('#tidyJob button:text-is("Close")');
+    await page.waitForSelector('#tidyJob .jobcause:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
+    await page.click('#tidyJob .jobclose');
     if (await page.locator('#tidyJob').count()) throw new Error('the panel stayed');
   } },
   // A job that ends on its own without finishing isn't "stopped" (that's what Stop does): it says so and why, with Try again;
@@ -1437,7 +1593,7 @@ const smokes = [
     await page.focus('#tidy .tidyneeds button:text-is("Apply smaller files")');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#tidyJob h2:text-is("Collecting Tdarr\'s work: didn\'t finish")', { timeout: 5000 });
-    await page.waitForSelector('#tidyJob .bad:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobcause:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
     const where = await page.evaluate(() => document.activeElement?.closest('#tidyJob') ? document.activeElement.textContent : document.activeElement?.tagName);
     if (where !== 'Try again') throw new Error(`the keyboard went to ${where}`);
     const after = await page.evaluate(() => getComputedStyle(document.querySelector('#tidyJob .jobdetails > summary'), '::after').content);
@@ -1446,8 +1602,8 @@ const smokes = [
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 2, null, { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.tidyRuns[1]);
     if (JSON.stringify(ran) !== JSON.stringify(['movies', 'collect', [], false])) throw new Error(`Try again ran ${JSON.stringify(ran)}`);
-    await page.waitForSelector('#tidyJob button:text-is("Close")', { timeout: 5000 });
-    await page.click('#tidyJob button:text-is("Close")');
+    await page.waitForSelector('#tidyJob .jobclose', { timeout: 5000 });
+    await page.click('#tidyJob .jobclose');
     if (await page.evaluate(() => document.activeElement === document.body)) throw new Error('Close left the keyboard at the top of the window');
   } },
   // One figure, one way: the screen counts sizes as the engines do (1000 to a KB, as the Finder counts a drive).
@@ -1900,11 +2056,139 @@ const smokes = [
     await page.waitForSelector('#tidyJob h2:has-text("didn\'t finish")', { timeout: 5000 });
     const live = await page.$$eval('#tidyJob [role=status], #tidyJob [aria-live], #tidyJob[role]', (e) => e.map((x) => `${x.className}: ${x.textContent}`));
     if (live.length !== 1 || !/^sr: Collecting Tdarr's work: didn't finish/.test(live[0])) throw new Error(`what is read out: ${JSON.stringify(live)}`);
+    await page.click('#tidyJob .joblog summary');
+    await page.waitForSelector('#tidyJob .tidylines li strong', { timeout: 3000 });
     const said = await page.textContent('#tidyJob .tidylines li strong');
     if (said !== 'Failed: Tdarr isn\'t answering') throw new Error(`a failed line reads "${said}"`);
   } },
   // A check that found songs missing isn't asked for again as if it never ran: it says how many and whose, and offers
   // putting the old library back (asked first) or checking again; Free it… isn't offered.
+  // The owner's job card (Nov 29), in its four states: Running, Paused, Done, and a step it needs first. Each case keeps
+  // a picture of its card in light and dark (SMOKE_SHOTS).
+  ...(() => {
+    const lyricsTidy = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { synced: 9120, none: 40, not_found: 2362 }) } } : l)) };
+    const running = [{ type: 'progress', label: 'Lyrics', done: 334, total: 13933, note: '02 Divine (Meditation).m4a' }];
+    const start = async (page, wait = true) => {
+      await tidyTab(page, 'Inbox');
+      await page.click('#tidy .tidyneeds li:has-text("could get lyrics") button:text-is("Add lyrics")', { timeout: 5000 });
+      if (wait) await page.waitForSelector('#tidyJob .jobfar', { timeout: 5000 });
+    };
+    // A picture of the card in each state, light and dark, for the pull request (SMOKE_SHOTS=folder).
+    const cardShot = async (page, state, sel = '#tidyJob') => {
+      if (!process.env.SMOKE_SHOTS) return;
+      mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+      const theme = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+      await page.locator(sel).screenshot({ path: join(process.env.SMOKE_SHOTS, `job-card-${state}-${theme}.png`) });
+    };
+    // What the card shows, without its line for screen readers (said once, as the heading).
+    const shown = (page) => page.evaluate(() => { const c = document.getElementById('tidyJob')?.cloneNode(true); if (!c) return ''; c.querySelectorAll('.sr').forEach((e) => e.remove()); document.body.append(c); const t = c.innerText; c.remove(); return t; });
+    return [
+      { name: 'Library job card: running is one compact card, with Pause, Stop, the file in hand and the log closed', screen: 'tidy', mock: { tidy: lyricsTidy, tidyHold: true, tidyEvents: { 'music lyrics': running } }, run: async (page) => {
+        await start(page);
+        if ((await page.textContent('#tidyJob .jobfar')).trim() !== '334 of 13,933 · 2%') throw new Error('how far: ' + (await page.textContent('#tidyJob .jobfar')));
+        if (!(await page.textContent('#tidyJob .jobnow')).startsWith('Now: 02 Divine (Meditation).m4a')) throw new Error('the file in hand: ' + (await page.textContent('#tidyJob .jobnow')));
+        for (const b of ['Pause', 'Stop']) if (!(await page.locator(`#tidyJob .jobacts button:text-is("${b}")`).count())) throw new Error('no ' + b);
+        const box = await page.locator('#tidyJob').boundingBox();
+        if (box.height > 150) throw new Error(`the running card is ${Math.round(box.height)}px tall`);
+        if (await page.$eval('#tidyJob details.joblog', (d) => d.open)) throw new Error('the technical log starts open');
+        if ((await shown(page)).includes('$ homelab')) throw new Error('the command shows with the log closed');
+        if ((await page.textContent('#tidyJob .joblog summary')).trim() !== 'Show technical log') throw new Error('its label: ' + (await page.textContent('#tidyJob .joblog summary')));
+        await page.click('#tidyJob .joblog summary');
+        await page.waitForSelector('#tidyJob .joblog summary:text-is("Hide technical log")', { timeout: 3000 });
+        await page.click('#tidyJob .joblog summary');
+        await assertCleanLayout(page); await cardShot(page, 'running');
+        // Another library's tab: no card, one slim bar with Pause, Stop and the way back.
+        await tidyTab(page, 'TV');
+        if (await page.locator('#tidyJob').count()) throw new Error('Adding lyrics shows on TV');
+        await page.waitForSelector('#tidy .jobbar:has-text("Adding lyrics")', { timeout: 3000 });
+        await assertCleanLayout(page); await cardShot(page, 'bar-on-another-tab', '#tidy .jobbar');
+        if ((await page.locator('#tidy .jobbar').count()) !== 1) throw new Error('more than one bar');
+        await page.click('#tidy .jobbar .linkbtn:text-is("Open Music →")');
+        await page.waitForSelector('#tidyJob .jobfar', { timeout: 3000 });
+        await page.evaluate(() => { window.__MOCK.tidyStopped = true; });
+      } },
+      { name: 'Library job card: Pause is a calm pause with Resume, and Stop puts the card away', screen: 'tidy', mock: { tidy: lyricsTidy, tidyHold: true, tidyStopThrows: true, tidyEvents: { 'music lyrics': running } }, run: async (page) => {
+        await start(page);
+        await page.click('#tidyJob .jobacts button:text-is("Pause")');
+        await page.waitForSelector('#tidyJob .jobicon.pause', { timeout: 5000 });
+        const head = (await page.textContent('#tidyJob .jobhead')).trim();
+        if (head !== 'Paused adding lyrics · 334 of 13,933 checked — ready to pick up where you left off') throw new Error('it says: ' + head);
+        const text = await shown(page);
+        if (/again|error|didn’t finish|didn't finish/i.test(text)) throw new Error('the pause says: ' + text);
+        if (await page.locator('#tidyJob .bad, #tidyJob .jobproblems, #tidyJob .jobicon.bad').count()) throw new Error('a paused job in red or amber');
+        if (!(await page.locator('#tidyJob .jobacts button:text-is("Resume")').count()) || !(await page.locator('#tidyJob .jobclose').count())) throw new Error('no Resume or ×');
+        await assertCleanLayout(page); await cardShot(page, 'paused');
+        // Resume runs it again; Stop on that run stops it and puts its card away.
+        await page.evaluate(() => { window.__MOCK.tidyStopped = false; });
+        await page.click('#tidyJob .jobacts button:text-is("Resume")');
+        await page.waitForSelector('#tidyJob .jobacts button:text-is("Stop")', { timeout: 5000 });
+        await page.click('#tidyJob .jobacts button:text-is("Stop")');
+        await page.waitForSelector('#tidyJob', { state: 'detached', timeout: 5000 });
+      } },
+      { name: 'Library job card: done is one line of what changed, its figures, and only real problems with their buttons', screen: 'tidy', mock: { tidy: lyricsTidy, tidyEvents: { 'music lyrics': [
+        { type: 'ok', text: 'Lyrics added to 0 songs; 2 plain ones replaced by time-synced' },
+        { type: 'note', text: '1,826 aren’t on LRCLIB yet: asked again in a month' },
+        { type: 'warn', text: "LRCLIB didn't answer for 33 songs: run it again later" },
+        { type: 'warn', text: "Couldn't tell Navidrome about the new lyrics: no admin login: put a Navidrome administrator's user name and password in Settings › Navidrome" },
+        { type: 'result', action: 'lyrics', ok: true, songs: 13933, added: 0, upgraded: 2, synced: 10963, plain: 440, instrumental: 673, not_found: 1826, untagged: 0, failed: 33 }] } }, run: async (page) => {
+        await start(page, false);
+        await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
+        if ((await page.textContent('#tidyJob .jobhead')).trim() !== 'Lyrics updated — 2 songs upgraded to synced lyrics') throw new Error('the headline: ' + (await page.textContent('#tidyJob .jobhead')));
+        const chips = await page.$$eval('#tidyJob .jobchips li', (ls) => ls.map((l) => [l.textContent.trim(), getComputedStyle(l).fontVariantNumeric]));
+        if (chips.map(([t]) => t).join(' · ') !== '13,933 checked · 10,963 synced · 440 plain · 673 instrumental · 1,826 no online match') throw new Error('the chips: ' + JSON.stringify(chips));
+        if (chips.some(([, f]) => !f.includes('tabular-nums'))) throw new Error('a chip without tabular-nums');
+        const tops = await page.$$eval('#tidyJob .jobchips li', (ls) => new Set(ls.map((l) => Math.round(l.getBoundingClientRect().top))).size);
+        if (tops !== 1) throw new Error('the chips take more than one row');
+        if ((await shown(page)).includes('LRCLIB')) throw new Error('LRCLIB on the card');
+        if ((await page.locator('#tidyJob .jobproblems p').count()) !== 2) throw new Error('problems: ' + (await page.textContent('#tidyJob .jobproblems')));
+        if (!(await page.locator('#tidyJob .jobproblems button:text-is("Retry 33")').count())) throw new Error('no Retry 33');
+        if (/: [^:]+: /.test(await page.textContent('#tidyJob .jobproblems'))) throw new Error('a chain of colons');
+        if (await page.locator('#tidyJob button', { hasText: /^Close$/ }).count()) throw new Error('the boxy Close is back');
+        await assertCleanLayout(page); await cardShot(page, 'done');
+        await page.click('#tidyJob .jobproblems button:text-is("Open Navidrome settings →")');
+        await page.waitForSelector('#settings.active', { timeout: 5000 });
+      } },
+      { name: 'Library job card: a check with no backup to compare with says so once, calmly, with nothing to try again', screen: 'tidy', mock: {
+        tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'swapped' } : l)) },
+        tidyEvents: { 'music verify': [{ type: 'step', n: 1, total: 1, text: 'Checking nothing went missing' }, { type: 'fail', text: "There's no backup of your originals to compare with." }] },
+        tidyFails: { 'music verify': 'music verify stopped with an error: the log says why' } }, run: async (page) => {
+        await tidyTab(page, 'Inbox');
+        await page.click('#tidy .tidyneeds li:has-text("Check nothing went missing") button:text-is("Check")', { timeout: 5000 });
+        await page.waitForSelector('#tidyJob.calm', { timeout: 5000 });
+        const text = await shown(page);
+        if (text.split("There's no backup of your originals to compare with.").length !== 2) throw new Error('the cause, not once: ' + text);
+        if (/stopped with an error|the log says why|step 1 of 1/i.test(text)) throw new Error('a wrapper or a one-step header: ' + text);
+        if (await page.locator('#tidyJob button:text-is("Try again"), #tidyJob .jobicon.bad').count()) throw new Error('a Try again bound to fail, or red');
+        await assertCleanLayout(page); await cardShot(page, 'needs-a-step-first');
+      } },
+    ];
+  })(),
+  // Drag and drop (the owner, Nov 29): files dropped on another library's tab say so, with Switch to; Organize N files
+  // is the page's one main button while they wait (Tidy up now steps back); Organize files the IDs, × takes one off.
+  { name: 'Library: dropped files wait with their sizes, Switch to their library, and Organize is the one main button', screen: 'tidy', mock: {
+    staged: [{ id: 's1', name: 'Heat.1995.mkv', size: 4.2e9, dir: false, kind: 'movies' }, { id: 's2', name: 'Ronin.1998.mkv', size: 3.1e9, dir: false, kind: 'movies' }, { id: 's3', name: 'notes.txt', size: 2048, dir: false, kind: '' }] }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyStaging', { timeout: 5000 });
+    const primaries = await page.$$eval('#tidy button.primary:not([disabled])', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+    if (primaries.length !== 1 || primaries[0] !== 'Organize 3 files') throw new Error('main buttons: ' + primaries.join(', '));
+    if (!(await page.locator('#tidy .tidytools button:text-is("Tidy up now")').count())) throw new Error('Tidy up now is gone');
+    if ((await page.textContent('#tidyStaging .stagelist li:has-text("Heat.1995.mkv") .stagesize')).trim() !== '4.2 GB · Movies') throw new Error('its size: ' + (await page.textContent('#tidyStaging .stagelist li:has-text("Heat.1995.mkv") .stagesize')));
+    if ((await page.inputValue('#tidyStaging select')) !== 'music') throw new Error('on Music, it starts at ' + (await page.inputValue('#tidyStaging select')));
+    await page.click('#tidyStaging .stagenudge button:text-is("Switch to Movies")');
+    if ((await page.inputValue('#tidyStaging select')) !== 'movies') throw new Error('Switch to Movies did not');
+    if (await page.locator('#tidyStaging .stagenudge').count()) throw new Error('the nudge stays once switched');
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.locator('#tidyStaging').screenshot({ path: join(process.env.SMOKE_SHOTS, `job-card-staging-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
+    await page.click('#tidyStaging .stagelist li:has-text("notes.txt") .jobclose');
+    await page.waitForSelector('#tidyStaging button:text-is("Organize 2 files")', { timeout: 3000 });
+    await page.click('#tidyStaging button:text-is("Organize 2 files")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[1] === 'organize'), null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns.find((r) => r[1] === 'organize'));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'organize', ['movies', 's1', 's2', '--apply'], false])) throw new Error('ran ' + JSON.stringify(run));
+    await page.waitForSelector('#tidyStaging', { state: 'detached', timeout: 5000 });
+    // Organized: the tab's own next step is its one main button again (Tidy up now stays secondary).
+    await assertCleanLayout(page);
+  } },
   { name: 'Tidy Up: a music check that found songs missing says so, with Put it back and Check again', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'swapped', last: { ...l.last, verify: tidyRun('verify', 1, { original: 14000, new: 13929, set_aside: 68, missing: 3, artists_with_fewer: [{ artist: 'Radiohead', fewer: 2 }, { artist: 'Björk', fewer: 1, folder_missing: true }] }, false) } } : l)) } }, run: async (page) => {
     const row = '#tidy .tidyneeds li:has-text("3 songs didn\'t make it into the new library")';
     await page.waitForSelector(row, { timeout: 5000 });
@@ -2036,12 +2320,12 @@ const smokes = [
   { name: 'Tidy Up: Stop says it is stopping until the job reaches a safe point', screen: 'tidy', mock: { tidyHold: true, tidyStopSlow: 1500, tidyEvents: { 'tv scan': [{ type: 'step', n: 1, total: 2, text: 'Reading' }, { type: 'progress', label: 'Episodes', done: 5, total: 800, note: 'Frieren S01E05' }] } }, run: async (page) => {
     await tidyTab(page, 'TV');
     await page.click('#tidy .tidyneeds button:text-is("Scan")');
-    await page.waitForSelector('#tidyJob .tidynow:text-is("Now: Frieren S01E05")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobnow:has-text("Now: Frieren S01E05")', { timeout: 5000 });
     await page.click('#tidyJob button:text-is("Stop")');
     await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: stopping")', { timeout: 2000 });
     if (!(await page.isDisabled('#tidyJob button:text-is("Stopping…")'))) throw new Error('Stop could be pressed again');
-    await page.waitForSelector('#tidyJob .tidynow:has-text("Stopping at the next safe point")', { timeout: 2000 });
-    await page.waitForSelector('#tidyJob button:text-is("Close")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob .jobnow:has-text("Stopping at the next safe point")', { timeout: 2000 });
+    await page.waitForSelector('#tidyJob .jobclose', { timeout: 5000 });
   } },
   // Take 2 (Nov 7, the owner's ask): the thing to do next leads Needs your OK, above a step that throws things away;
   // the libraries sit on a shelf, each with what it holds, how far along it is (only what the record can say), and
@@ -2293,8 +2577,9 @@ const smokes = [
   { name: 'Each screen keeps where you were: its scroll, after quitting too', screen: 'backups', run: async (page) => {
     const top = () => page.evaluate(() => Math.round(document.querySelector('main').scrollTop));
     const scrollTo = (y) => page.evaluate((v) => { document.querySelector('main').scrollTop = v; }, y);
-    // What is at the top of the window: the same after opening again, though a card drawn late above moves the pixels.
-    const atTop = () => page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return document.elementFromPoint(m.left + m.width / 2, m.top + 60)?.closest('label, li, h2, summary, p, tr, .card')?.textContent.trim().slice(0, 60) || ''; });
+    // What is at the top of the window, just under the shell's bar: the same after opening again, though a card drawn
+    // late above moves the pixels.
+    const atTop = () => page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(), bar = document.getElementById('shellNav').getBoundingClientRect(); return document.elementFromPoint(m.left + m.width / 2, Math.max(m.top + 60, bar.bottom + 30))?.closest('label, li, h2, summary, p, tr, .card')?.textContent.trim().slice(0, 60) || ''; });
     await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
     await page.setViewportSize({ width: 1280, height: 500 });
     await page.waitForFunction(() => document.querySelector('main').scrollHeight > 1100, null, { timeout: 5000 });
@@ -5924,7 +6209,7 @@ const smokes = [
     }
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state');
     await page.waitForSelector('#app input.switch', { timeout: 5000 });
-    for (const [sel, w, h] of [['#app .crumbs .back', 0, 40], ['#app input.switch', 51, 31]]) {
+    for (const [sel, w, h] of [['#shellNav button.back', 0, 40], ['#app input.switch', 51, 31]]) {
       const [sw, sh] = await size(sel);
       if (sw < w || sh < h) small.push(`${sel} is ${sw}×${sh}`);
     }
@@ -6224,7 +6509,7 @@ const smokes = [
     await page.click('#statusRows tr:has(strong:text-is("Navidrome")) button.topage');
     await page.waitForSelector('#app h1:text-is("Navidrome")', { timeout: 5000 });
     if (await page.isVisible('#app button:text-is("Roll back")')) throw new Error('Roll back without an update');
-    await page.click('#app .crumbs .back');
+    await page.click('#shellNav button.back');
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) button.topage');
     await page.click('#appUpdates button:text-is("Roll back")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Vikunja")', { timeout: 5000 });
@@ -6336,7 +6621,7 @@ const smokes = [
     await page.waitForSelector('#cliTitle:has-text("Vikunja: update done")', { timeout: 5000 });
     await page.click('#cliActions button:has-text("Close")');
     // Notes that cannot be read leave Update there.
-    await page.click('#app .crumbs .back');
+    await page.click('#shellNav button.back');
     await page.click('#statusRows tr:has(strong:text-is("Navidrome")) button.topage');
     await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
     await page.waitForSelector('#cliActions .notes p:has-text("could not be read")', { timeout: 5000 });
@@ -6355,7 +6640,7 @@ const smokes = [
   { name: 'An answer about one log never shows under another app\'s', screen: 'app:vikunja', mock: { explainer: 'llama3.2:latest', explained: { vikunja: 'Something is wrong: Vikunja cannot reach its database.' } }, run: async (page) => {
     await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
     await page.waitForSelector('#appLog .explained .answer', { timeout: 5000 });
-    await page.click('#app .crumbs .back');
+    await page.click('#shellNav button.back');
     // Watched from the click on, so even one frame of it counts.
     await page.evaluate(() => {
       window.__leaked = false;
@@ -6975,7 +7260,7 @@ const smokes = [
     await page.waitForSelector('#appLog .applog .line:has-text("Starting server")', { timeout: 5000 });
     await page.waitForSelector('#appPeople li:has-text("Anna Smith")', { timeout: 5000 });
     if (await page.isVisible('#appPeople li:has-text("Cleo Smith")')) throw new Error('someone who does not use Vikunja is listed');
-    await page.click('#app .crumbs .back');
+    await page.click('#shellNav button.back');
     await page.waitForSelector('#status.screen.active', { timeout: 5000 });
   } },
   { name: "Restart from an app's page, which says so at once", screen: 'app:vikunja', mock: { actionDelay: 600 }, run: async (page) => {
@@ -7017,7 +7302,7 @@ const smokes = [
     };
     await mark('Vikunja', 'shipped');
     for (const [name, want] of [['Tiny App', 'small'], ['Broken App', 'letter'], ['Plain App', 'letter'], ['Vaultwarden', 'shipped']]) {
-      await page.click('#app .crumbs .back');
+      await page.click('#shellNav button.back');
       await page.click(`#statusRows tr:has(strong:text-is("${name}")) button.topage`, { timeout: 5000 });
       await mark(name, want);
     }
@@ -7071,6 +7356,19 @@ const smokes = [
     if (await page.isChecked(sw)) throw new Error('the switch went back after Status was read');
     const reach = await page.evaluate(() => window.__MOCK.status.apps.find((a) => a.id === 'paperless').reach);
     if (reach !== 'home') throw new Error('Status says ' + reach);
+  } },
+  // The owner, Nov 29: Vaultwarden's Address said "on the internet through the Cloudflare Tunnel" above its Reach it away
+  // from home switched off (Home only). Both read the app's real reach: away, both say the internet; home only, neither.
+  { name: "An app's Address and its Reach it away from home always agree", screen: 'app:paperless', run: async (page) => {
+    const sw = `#appSettings input.switch[aria-label="Reach it away from home"]`;
+    await page.waitForSelector(sw, { timeout: 5000 });
+    const said = () => page.evaluate(() => document.querySelector('#app .facts')?.textContent || '');
+    if (!(await page.isChecked(sw)) || !(await said()).includes('on the internet through the Cloudflare Tunnel')) throw new Error('away: ' + (await said()));
+    await page.click(sw);
+    await page.waitForFunction(() => !/on the internet through/.test(document.querySelector('#app .facts')?.textContent || ''), null, { timeout: 5000 })
+      .catch(async () => { throw new Error('home only, yet the Address says ' + (await said())); });
+    if (await page.isChecked(sw)) throw new Error('the switch is on');
+    if (!/not on the internet|On this machine only/.test(await said())) throw new Error('home only: ' + (await said()));
   } },
   // An update window per app: Only on Sundays under Nightly updates, said at once; one set to other days from the
   // CLI says those days, and a held app has no window to choose.
@@ -9494,7 +9792,7 @@ const smokes = [
     await page.click('#finRoot .fx-budgets li:has-text("Food") button', { timeout: 5000 });
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Transactions")', { timeout: 5000 });
     if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== 'Food') throw new Error('not filtered to Food');
-    await page.waitForSelector('#finRoot .crumbs button[aria-label="Back to Budgets"]', { timeout: 5000 });
+    await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
     // The Dashboard's Budgets to watch opens it.
     await finTab(page, 'Dashboard');
     await page.click('#finRoot .fx-budgets button.fx-icon[aria-label="Open Budgets"]', { timeout: 5000 });
@@ -9771,21 +10069,22 @@ const smokes = [
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
     await page.click('#statusAll', { timeout: 5000 });
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
-    await page.waitForSelector('#app.active .crumbs', { timeout: 5000 });
-    const trail = async (root) => (await page.textContent(`${root} .crumbs ol`)).replace(/\s*›\s*/g, ' › ').trim();
-    if ((await trail('#app')) !== 'Home › Vikunja') throw new Error(`the app's page: ${await trail('#app')}`);
-    if ((await page.getAttribute('#app .crumbs .back', 'aria-label')) !== 'Back to Home') throw new Error('the back button is not named');
-    if ((await page.getAttribute('#app .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
-    await page.click('#app .crumbs button.crumb:text-is("Home")');
+    await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
+    const trail = async () => (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
+    if ((await trail()) !== 'Home › Vikunja') throw new Error(`the app's page: ${await trail()}`);
+    // Back, through where the window has been, named with where it goes and its shortcut.
+    if (!(await page.getAttribute('#shellNav button.back', 'aria-label')).startsWith('Back to Home (')) throw new Error('the back button is not named');
+    if ((await page.getAttribute('#shellNav .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
+    await page.click('#shellNav .crumbs button.crumb:text-is("Home")');
     await page.waitForSelector('#status.active', { timeout: 5000 });
     // An account's page, under Net worth: the step's link goes up, as the back button does.
     await page.click('nav button[data-screen="finances"]');
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
-    await page.waitForSelector('#finRoot .fx-account .crumbs', { timeout: 5000 });
-    if ((await trail('#finRoot .fx-account')) !== 'Net worth › Chase Checking') throw new Error(`the account's page: ${await trail('#finRoot .fx-account')}`);
+    await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
+    if ((await trail()) !== 'Net worth › Chase Checking') throw new Error(`the account's page: ${await trail()}`);
     await page.keyboard.press('Tab');
-    await page.focus('#finRoot .crumbs .back');
+    await page.focus('#shellNav button.back');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
     if (await page.isVisible('#finRoot .fx-account')) throw new Error('the back button did not leave the account');
@@ -9793,38 +10092,39 @@ const smokes = [
   // Every page of Home but its overview opens with the same breadcrumbs, Home › the page, and Home goes back to the
   // overview (the owner, Nov 28: Analytics and Subscriptions had none, a category's page and Backups had Status').
   { name: "Breadcrumbs: every page of Home says Home › the page, and goes back", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    const trail = async () => (await page.textContent('.screen.active .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
+    const trail = async () => (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
     for (const [key, name] of [['analytics', 'Analytics'], ['subscriptions', 'Subscriptions'], ['backups', 'Backups'], ['media', 'Media']]) {
       await page.click(`#statusSide button[data-key="${key}"]`, { timeout: 5000 });
-      await page.waitForSelector(`.screen.active .crumbs [aria-current="page"]:has-text("${name}")`, { timeout: 5000 });
+      await page.waitForSelector(`#shellNav .crumbs [aria-current="page"]:has-text("${name}")`, { timeout: 5000 });
       if ((await trail()) !== `Home › ${name}`) throw new Error(`${name}: ${await trail()}`);
-      await page.click('.screen.active .crumbs button.crumb:text-is("Home")');
+      await page.click('#shellNav .crumbs button.crumb:text-is("Home")');
       await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 5000 });
     }
-    if (await page.isVisible('#status .crumbs')) throw new Error('the overview has breadcrumbs');
+    // The overview has the same bar (the owner, Nov 29: on every screen), saying just where it is.
+    if ((await trail()) !== 'Home') throw new Error('the overview\'s bar says ' + (await trail()));
   } },
   { name: "Breadcrumbs on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
     await page.click('#statusAll', { timeout: 5000 });
     await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
-    await page.waitForSelector('#app.active .crumbs .back', { timeout: 5000 });
-    if ((await page.textContent('#app .crumbs .back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#app .crumbs .back')}`);
-    if (await page.isVisible('#app .crumbs ol')) throw new Error('the trail shows on the phone');
+    await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
+    if ((await page.textContent('#shellNav button.back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#shellNav button.back')}`);
+    if (await page.isVisible('#shellNav .crumbs ol')) throw new Error('the trail shows on the phone');
   } },
   // Transactions opened from another view has Back to it: from Reports (a payee), and from the Dashboard (See all); picked
   // from its own tab, none.
   { name: 'Finances: Transactions opened from a report or a card goes back to it', screen: 'finances', run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.click('.fx-payees li:has-text("Shell") button');
-    await page.click('#finRoot .crumbs button[aria-label="Back to Reports"]', { timeout: 5000 });
+    await page.click('#shellNav button.back', { timeout: 5000 });
     await page.waitForSelector('.fx-reportsum', { timeout: 5000 });
     await finTab(page, 'Dashboard');
     await page.click('.fx-latest button[aria-label="Open Transactions"]');
-    await page.click('#finRoot .crumbs button[aria-label="Back to Dashboard"]', { timeout: 5000 });
+    await page.click('#shellNav button.back', { timeout: 5000 });
     await page.waitForSelector('.fx-latest', { timeout: 5000 });
     await finTab(page, 'Transactions');
     await page.waitForSelector('.fx-txfilters', { timeout: 5000 });
-    if (await page.$('#finRoot .crumbs')) throw new Error('Back from its own page');
+    if (await page.$('#shellNav .crumbs')) throw new Error('Back from its own page');
   } },
   // On a phone, a budget's figures take only the room they need: each bar keeps most of the row, the same as the others.
   { name: 'The phone: budgets keep their bars wide', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
@@ -9858,7 +10158,7 @@ const smokes = [
         const card = await page.textContent('#finRoot .fx-card');
         if (!card.includes('$182') || !card.includes('You paid $45.00') || !card.includes('Set A · 4/102 · Near mint')) throw new Error(`the card's page: ${card.replace(/\s+/g, ' ').slice(0, 300)}`);
         if ((await finAt(page)) !== 'Collection') throw new Error('a card is not under the Collection');
-        await page.click('#finRoot .fx-card .crumbs button[aria-label="Back to Collection"]');
+        await page.click('#shellNav button.back');
         await page.waitForSelector('#finRoot .fx-cards', { timeout: 5000 });
       } },
       { name: 'Finances: Add a card keeps it in a new Pokémon cards account', screen: 'finances', run: async (page) => {
@@ -11916,7 +12216,7 @@ const screens = [
   // system and accent; the other tabs through each platform's look (Mac, Windows, Linux).
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((tab) => ({ name: `Tidy Up, ${tab}`, screen: 'tidy', ...(tab === 'Music' ? {} : { systems: ['Mac', 'Windows', 'Linux'] }), before: async (page) => { await tidyTab(page, tab); await page.waitForTimeout(150); } })),
   { name: 'Tidy Up, a job running', screen: 'tidy', mock: { tidyEvents: { 'music run': [{ type: 'step', n: 2, total: 5, text: 'Matching albums with MusicBrainz' }, { type: 'progress', label: 'Albums', done: 4812, total: 7233, note: "Taylor Swift — Fearless (Taylor's Version)", eta: 3900 }, { type: 'ok', text: 'Read 13,990 songs' }] }, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'scanned' } : l)) } },
-    before: async (page) => { await page.evaluate(() => { window.__MOCK.tidyHold = true; }); await tidyTab(page, 'Music'); await page.click('#tidy .tidyneeds button:text-is("Build")'); await page.waitForSelector('#tidyJob .tidynow', { timeout: 5000 }); } },
+    before: async (page) => { await page.evaluate(() => { window.__MOCK.tidyHold = true; }); await tidyTab(page, 'Music'); await page.click('#tidy .tidyneeds button:text-is("Build")'); await page.waitForSelector('#tidyJob .jobnow', { timeout: 5000 }); } },
   { name: 'An app’s page', screen: 'app:vikunja', mock: { ...pageMock, explainer: 'llama3.2:latest' } },
   { name: 'The phone', screen: 'status', phone: ['companion'] },
   { name: 'The phone, an app’s page', screen: 'app:vikunja', mock: pageMock, phone: ['companion'] },
@@ -12004,6 +12304,7 @@ async function keep(page, label) {
 // keeps a picture of each screen and each check that passed (for a pull
 // request's after; a failing check's picture in app/preview/failures is
 // its before).
+smokes.push(...layoutSmokes);
 if (process.argv.includes('--smoke')) {
   const schemes = ['light', 'dark'].filter((t) => !process.argv.includes(t === 'light' ? 'dark' : 'light'));
   const [shard, shards] = (process.env.SMOKE_SHARD || '1/1').split('/').map(Number);

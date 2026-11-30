@@ -7,8 +7,8 @@ The owner's five-pull-request sequence: AdGuard DNS, the Finances audit, Subscri
 | 1 | AdGuard DNS: the address devices use is recorded and watched, AdGuard's DNS settings backed up and their changes said | MERGED | #1000 | 41a92f5 |
 | 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | MERGED | #1002 | d397f8d |
 | 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | MERGED | #1003 | fc5a873 |
-| 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | CI RUNNING | | |
-| 5 | The look pass across every screen, light and dark | IN PROGRESS (the job card, in a worktree) | | |
+| 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | MERGED | #1004 | cadfbad |
+| 5 | The look pass across every screen, light and dark, with the addendum, the locked spec, the four additions and Logo.dev | IN PROGRESS | | |
 
 ## Notes
 
@@ -66,3 +66,10 @@ PR 1 is merged, so the AdGuard upstream fix goes into PR 5 with the rest, keepin
    - `homelab doctor` warns when AdGuard has a single upstream, or keeps logging `unexpected EOF` from its upstreams. Deterministic Go tests cover both.
 
 PR 5's description ends with a complete Requirement Receipt before it is merged. Then this file says `COMPLETE`, `owner.md` gets *What's Ready To See On Your Mac* at its top, every watcher is cancelled, and work stops on clean `main`.
+
+## PR 5 addition: Logo.dev, opt-in (the owner, Nov 29, answering the logo question)
+
+"I want everything in the app to be logo rich": as MoneyMatter does (its Logo.dev plug-in; its idea only, none of its AGPL code), an **opt-in** Logo.dev source. This replaces the earlier "never Logo.dev" for this one, opt-in use.
+- **Off until set up:** `LOGO_DEV_TOKEN` (a Logo.dev publishable key, `pk_…`, in `.env` only, entered in Settings). The key is the switch: empty, nothing is ever asked of Logo.dev; removing it turns it off.
+- **On:** **Get the real logo** and **Get them all** ask `img.logo.dev/<the company's website>` first, then the company's own site as now. Each logo is kept in the household's plan, on this computer, and shown wherever its brand is: Finances, Subscriptions, the palette. Only the company's website name goes out (with this computer's address), never an amount, an account or a payee's own words.
+- **Get the real logo** stays.
