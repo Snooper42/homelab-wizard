@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -583,5 +584,23 @@ func TestHomeDNS(t *testing.T) {
 	}
 	if _, err := HomeDNS(ctx, t.TempDir()); err == nil {
 		t.Error("without a homelab")
+	}
+	// The relay switched on but refused the port: the page says why.
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("ADGUARD_DNS_RELAY=true\nADGUARD_DNS_BIND_IP=127.0.0.1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := (dnsrelay.Status{Problem: "the relay couldn't take port 53 at 10.0.0.16: permission denied"}).Save(dnsrelay.StatusPath(root)); err != nil {
+		t.Fatal(err)
+	}
+	withDocker(t, &runner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{running("homelab_network", "adguard-home")}}})
+	down = []string{"10.0.0.16:53"}
+	d, err = HomeDNS(ctx, root)
+	if err != nil || !d.RelayOn || !strings.Contains(d.RelayProblem, "permission denied") {
+		t.Fatalf("the relay refused: %+v, %v", d, err)
+	}
+	// Answering: no problem said, whatever the file kept.
+	down = nil
+	if d, _ = HomeDNS(ctx, root); !d.RelayOn || d.RelayProblem != "" || !d.LANAnswers {
+		t.Fatalf("the relay answering: %+v", d)
 	}
 }

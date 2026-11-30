@@ -117,6 +117,8 @@ function renderTiles(st: api.Status) {
     pauseInCard: onPhone(),
     appsMemory: lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
+    // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
+    dnsActions: onPhone() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
@@ -684,6 +686,8 @@ export function undoNow(): boolean {
 // An app's page (screens/apppage.ts) runs the rows' actions with its own
 // buttons and follows what they do; it sets how a row opens it.
 export const pageOpener = { open: (_id: string) => {} };
+/** Home's DNS banner's Answer the house: AdGuard Home's page, the relay turning on (apppage.ts sets it). */
+export const dnsRelayer = { answer: () => {} };
 export const appActions = { act: (a: api.AppStatus, action: string) => appListActions.act(a, action), stopFor: (a: api.AppStatus, until: string) => runAppAction(a, 'stop', until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a: api.AppStatus) => showDetails(a) };
 /** The apps stopped on purpose, from the last Status. */
 export const heldNow = () => held;

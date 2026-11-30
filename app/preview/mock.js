@@ -365,6 +365,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (apply && M.jobApps?.[action]) await this.playApps(M.jobApps[action]);
       // homelabDelay: a long command (ms more once applied), to hide it while it runs.
       if (apply && M.homelabDelay) await later(null, M.homelabDelay);
+      // AdGuard Home's switch (homelab adguard relay on|off): the house answered from this computer, or, with
+      // relayRefuses, the reason it couldn't take port 53.
+      if (/^dns-relay-(on|off)$/.test(action) && M.homeDNS) {
+        const on = action === 'dns-relay-on';
+        M.homeDNS = { ...M.homeDNS, relayOn: on, engine: undefined, problem: undefined,
+          lanAnswers: on && !M.relayRefuses, relayProblem: on && M.relayRefuses ? M.relayRefuses : undefined };
+      }
       // Remove from an app's page: its container goes (missing on Status).
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },

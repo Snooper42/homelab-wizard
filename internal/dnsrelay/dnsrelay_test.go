@@ -304,3 +304,64 @@ func TestRelayStopsWhenSwitchedOff(t *testing.T) {
 		t.Fatal("the port still taken after it stopped")
 	}
 }
+
+// It tells where it answers each time that changes, and that it stopped.
+func TestRelaySaysWhereItAnswers(t *testing.T) {
+	up := newUpstream(t)
+	var mu sync.Mutex
+	var told []string
+	addr := "127.0.0.1"
+	r := Relay{Upstream: up.addr, Port: 0, Follow: 10 * time.Millisecond, Tick: 10 * time.Millisecond,
+		Address: func() (string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			if addr == "" {
+				return "", errors.New("no network")
+			}
+			return addr, nil
+		},
+		Now: func(at string) { mu.Lock(); told = append(told, at); mu.Unlock() }}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+	waitFor := func(n int) []string {
+		for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+			mu.Lock()
+			if len(told) >= n {
+				out := append([]string(nil), told...)
+				mu.Unlock()
+				return out
+			}
+			mu.Unlock()
+		}
+		t.Fatalf("told %v, want %d", told, n)
+		return nil
+	}
+	if got := waitFor(1); !strings.HasPrefix(got[0], "127.0.0.1:") {
+		t.Fatalf("listening: %q", got)
+	}
+	mu.Lock()
+	addr = ""
+	mu.Unlock()
+	if got := waitFor(2); got[1] != "" {
+		t.Fatalf("stopped: %q", got)
+	}
+	cancel()
+	<-done
+}
+
+// The Status file: written, read back, and nothing when there is none.
+func TestStatusRoundTrip(t *testing.T) {
+	p := StatusPath(t.TempDir())
+	if s := LoadStatus(p); s != (Status{}) {
+		t.Fatalf("none: %+v", s)
+	}
+	at := time.Date(2026, 11, 30, 18, 0, 0, 0, time.UTC)
+	want := Status{Listening: "10.0.0.16:53", At: at}
+	if err := want.Save(p); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadStatus(p); !got.At.Equal(at) || got.Listening != want.Listening || got.Problem != "" {
+		t.Fatalf("read back %+v", got)
+	}
+}

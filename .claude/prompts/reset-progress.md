@@ -231,6 +231,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{adguard.go,agent.go,dnsguard.go}`, `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `.env.example`, `web/src/screens/settings.ts` (its name in Settings), `web/dist/app.js`, `app/preview/shoot.mjs` (Settings' save case clicks the first switch on the page shown, not one on a hidden page), `coverage-floors.txt` (`internal/dnsrelay 88`, added), `docs/{Commands,Environment,Known Issues}.md`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
 - **Open:** on macOS, taking port 53 without an administrator and the Local Network prompt for the homelab binary are for the Mac to show.
 
+### PR 36: The DNS relay is a switch (the owner, Dec 1, from the mockups)
+
+- **Owner notice:** AdGuard Home's page › *Your devices' DNS* › **Answer the house from this Mac** turns the relay on or off without Terminal, with *Turning on…*, the address once the house reaches it, or why port 53 was refused with **Try again**; Home's DNS warning has the same button.
+- **Changed:** the relay process waits while switched off and reads its switch every 2 s (it ended, and the agent looked again in 15 min); it keeps its state in `data/dns-relay.json` (`dnsrelay.Status`); `dnsguard.Devices` gains `relayOn`, `relayProblem`; the app's `Homelab` binding gains `dns-relay-on|off` (computer only, the install lock).
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}`, `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}`, `internal/dnsguard/dnsguard.go`, `internal/core/{core.go,core_test.go}`, `app/{app.go,app_test.go}`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts,screens/status.ts,status/Tiles.tsx}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js}`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the setup walkthrough from the mockups, if the owner wants it.
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.

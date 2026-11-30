@@ -1573,6 +1573,11 @@ func (a *App) Homelab(action, target string, apply bool) error {
 			}
 			emitEvent(a.ctx, "cli:log", "")
 		}
+	case "dns-relay-on", "dns-relay-off":
+		// AdGuard Home's page: the house's DNS answered by this machine
+		// itself (homelab adguard relay on|off). It starts AdGuard Home again
+		// on its new address, so one at a time with an install.
+		args, apply, lock = []string{"adguard", "relay", strings.TrimPrefix(action, "dns-relay-")}, false, true
 	case "duplicati-setup":
 		// Create the Duplicati backup jobs (Backups › Off-site jobs).
 		args, apply = []string{"duplicati", "setup"}, true
