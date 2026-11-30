@@ -1,5 +1,7 @@
 # Beautify handoff (Nov 29): progress
 
+**COMPLETE (Nov 30, 2026).** All five pull requests merged on green CI: #1000, #1002, #1003, #1004, #1005. Nothing here is `VERIFIED`: the owner's checks are at the top of `owner.md`, *What's Ready To See On Your Mac*. No loop, watcher or scheduled task is left running.
+
 The owner's five-pull-request sequence: AdGuard DNS, the Finances audit, Subscriptions and Home, local logos, the look pass. One session, one pull request at a time; each is squash-merged on green before the next starts. After PR 5: `COMPLETE`, and no more pull requests from this handoff.
 
 | PR | What | Status | Pull request | Head |
@@ -8,7 +10,7 @@ The owner's five-pull-request sequence: AdGuard DNS, the Finances audit, Subscri
 | 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | MERGED | #1002 | d397f8d |
 | 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | MERGED | #1003 | fc5a873 |
 | 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | MERGED | #1004 | cadfbad |
-| 5 | The look pass across every screen, light and dark, with the addendum, the locked spec, the four additions and Logo.dev | IN PROGRESS | | |
+| 5 | The look pass across every screen, light and dark, with the addendum, the locked spec, the four additions and Logo.dev | MERGED (squash-merged only on green) | #1005 | the squash commit |
 
 ## Notes
 
