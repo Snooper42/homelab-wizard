@@ -31,6 +31,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/docs"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -861,6 +862,16 @@ func (a *App) Protection() (crowdsec.Protection, error) {
 	ctx, cancel := a.timed()
 	defer cancel()
 	return core.Protection(ctx, a.root)
+}
+
+// HomeDNS is AdGuard Home's page's "Your devices' DNS": the address to give
+// the phones and computers (or the router), whether AdGuard Home answers
+// there now, the Tailscale one, and what is wrong in words. It fails with
+// "not running" until AdGuard Home runs.
+func (a *App) HomeDNS() (dnsguard.Devices, error) {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.HomeDNS(ctx, a.root)
 }
 
 // Downloads is Status's Downloads card: what the media apps have on the

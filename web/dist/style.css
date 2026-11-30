@@ -424,6 +424,17 @@ table.grouped tbody tr .rowActions > .topage { color:var(--muted); }
 html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 .pagecard .remove { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; }
 .pagecard .remove button { white-space:normal; text-align:left; max-width:100%; }
+/* AdGuard Home's page: the one address to give the devices, large enough to read across a room and copy (the owner, Nov 30). */
+#appDNS .dnsstate { font-size:12px; font-weight:600; }
+#appDNS .dnsstate.ok { color:var(--ok); }
+#appDNS .dnsstate.bad { color:var(--bad); }
+#appDNS .dnsaddr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:4px 0 12px; }
+#appDNS .dnsip { font-family:var(--mono); font-size:28px; font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+#appDNS .dnsaddr p { flex-basis:100%; margin:0; font-size:13px; }
+#appDNS .dnsinline { font-family:var(--mono); white-space:nowrap; -webkit-user-select:text; user-select:text; }
+#appDNS .dnshow { margin-top:10px; font-size:13px; }
+#appDNS .dnshow summary { cursor:pointer; color:var(--link, var(--text)); }
+#appDNS .dnshow ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
 
 .apppage { display:flex; flex-direction:column; gap:18px; max-width:1080px; }
 .apppage .back { align-self:flex-start; font-size:13px; }
