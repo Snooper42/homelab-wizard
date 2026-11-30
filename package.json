@@ -9,7 +9,7 @@
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "playwright": "1.65.1",
-    "typescript": "5.9.3"
+    "typescript": "6.0.3"
   },
   "dependencies": {
     "preact": "11.2.0"
