@@ -784,6 +784,17 @@ async function assertCleanLayout(page, opts = {}) {
 
 // Every screen the beautify handoff touches, at the desktop's standard and narrow sizes (both themes, as every smoke
 // runs): assertCleanLayout on each, after the screen settles.
+// AdGuard Home's page's "Your devices' DNS" (the owner, Nov 30): the house reaching it at the Mac's address, and the
+// owner's house that night, where it answered on the Mac and nothing on the home network reached it (OrbStack).
+const dnsReached = { lan: '192.168.1.10', lanAnswers: true, here: true };
+const dnsUnreached = { lan: '10.0.0.16', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.16' };
+/** A picture of AdGuard Home's DNS card in this theme, for the pull request (SMOKE_SHOTS=folder). */
+async function dnsShot(page, name) {
+  if (!process.env.SMOKE_SHOTS) return;
+  mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+  const theme = await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  await page.locator('#appDNS').screenshot({ path: join(process.env.SMOKE_SHOTS, `dns-${name}-${theme}.png`) });
+}
 const layoutScreens = [
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
   ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtile', { timeout: 5000 }); }],
@@ -805,6 +816,8 @@ const layoutScreens = [
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
+  ["AdGuard Home's page, the house reaches it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 }); await page.click('#appDNS .dnshow summary'); }, { mock: { homeDNS: dnsReached } }],
+  ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
@@ -817,6 +830,52 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
 const layoutAllow = {};
 
 const smokes = [
+  // AdGuard Home's page says which address to give the devices (the owner, Nov 30: "make it easy for me to locate the
+  // DNS that I have to configure manually on every device"): large, with Copy, and how to set it on each device.
+  { name: "AdGuard Home's page: the address to give the devices, to copy, and how to set it", screen: 'app:adguard-home', mock: { homeDNS: dnsReached }, run: async (page) => {
+    await page.waitForSelector('#appDNS .dnsip:text-is("192.168.1.10")', { timeout: 5000 });
+    if ((await page.textContent('#appDNS .dnsstate')).trim() !== 'Answering') throw new Error('its state: ' + (await page.textContent('#appDNS .dnsstate')));
+    await page.click('#appDNS .dnsaddr button:text-is("Copy")');
+    await page.waitForSelector('#appDNS .dnsaddr button:has-text("Copied")', { timeout: 3000 });
+    if (await page.isVisible('#appDNS .dnshow li')) throw new Error('the steps are open before they are asked for');
+    await page.click('#appDNS .dnshow summary');
+    const steps = await page.$$eval('#appDNS .dnshow li', (ls) => ls.map((l) => l.textContent));
+    for (const w of ['Your router', 'iPhone and iPad', 'A Mac', 'A Windows PC']) if (!steps.some((t) => t.startsWith(w) && t.includes('192.168.1.10'))) throw new Error(`no ${w} step with the address: ${steps.join(' | ')}`);
+    if (!steps[0].includes('DHCP reservation')) throw new Error('the router step keeps no address: ' + steps[0]);
+    await dnsShot(page, 'answering');
+    // No Tailscale route yet: the way to set it up, which opens its page to add.
+    await page.click('#appDNS button:text-is("Set it up")');
+    await page.waitForSelector('#status[data-part="add"] #storeHead h1:text-is("Ad blocking on the tailnet")', { timeout: 5000 });
+  } },
+  // The owner's house, Nov 30: AdGuard Home answered on the Mac and nothing on the home network reached it. The page
+  // says so, offers no address that doesn't answer, says to leave the devices on Automatic, and names OrbStack's switch.
+  { name: "AdGuard Home's page: an address the house can't reach is never offered", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached }, run: async (page) => {
+    await page.waitForSelector('#appDNS .dnsstate.bad:text-is("Not reachable")', { timeout: 5000 });
+    const text = await page.textContent('#appDNS');
+    for (const w of ["can't reach it at 10.0.0.16", 'Automatic', 'Local Network']) if (!text.includes(w)) throw new Error(`no "${w}": ${text}`);
+    if ((await page.locator('#appDNS .dnsip, #appDNS .dnshow, #appDNS button:text-is("Copy")').count()) !== 0) throw new Error('an address offered that does not answer');
+    if (/homelab |tailnet-dns/.test(text)) throw new Error('a command on the page: ' + text);
+    await dnsShot(page, 'not-reachable');
+  } },
+  // With ad blocking on the tailnet: the Tailscale address to copy, and no Set it up.
+  { name: "AdGuard Home's page: the Tailscale address, with ad blocking on the tailnet", screen: 'app:adguard-home', mock: { homeDNS: { ...dnsUnreached, engine: undefined, problem: undefined, tailnet: '100.64.0.7' } }, run: async (page) => {
+    await page.waitForSelector('#appDNS li:has-text("Devices with Tailscale: 100.64.0.7") button:text-is("Copy")', { timeout: 5000 });
+    if (await page.locator('#appDNS button:text-is("Set it up")').count()) throw new Error('Set it up, with it set up');
+    if ((await page.textContent('#appDNS .dnsstate.ok')) !== 'Through Tailscale') throw new Error('the household has DNS through Tailscale, and the card says otherwise');
+    if (await page.locator('#appDNS :text("Local Network")').count()) throw new Error("OrbStack's switch named on another engine");
+    await dnsShot(page, 'tailscale');
+  } },
+  // Only AdGuard Home's page has it, and only on this computer.
+  { name: "Your devices' DNS is on AdGuard Home's page only", screen: 'app:vikunja', mock: { homeDNS: dnsReached }, run: async (page) => {
+    await page.waitForSelector('#app h1:has-text("Vikunja")', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.locator('#appDNS').count()) throw new Error("on Vikunja's page");
+  } },
+  { name: "Your devices' DNS is not on the phone", screen: 'app:adguard-home', phone: ['companion'], mock: { homeDNS: dnsReached }, run: async (page) => {
+    await page.waitForSelector('#app h1:has-text("AdGuard Home")', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.locator('#appDNS').count()) throw new Error('on the phone');
+  } },
   // The owner, Nov 29: one bar of < > and where you are, in the shell, at the very same place on every screen (Home's
   // too), and Back and Forward through where the window has been: Home → Security → Vaultwarden → Back → Back → Forward.
   { name: 'The shell bar: < and > stay put on every screen, and go back and forward through history', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {

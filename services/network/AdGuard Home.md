@@ -59,6 +59,7 @@ DNS for the house. It blocks ads and trackers and answers every `*.example.com` 
 - **Filters › DNS rewrites:** the `*.example.com` rewrite lives here. Add your own for LAN devices, such as a printer.
 - **Settings › Client settings:** name devices by address, so the log shows "Kitchen iPad" instead of 192.168.1.x.
 - **Setup guide:** how to point each kind of device at it.
+- **Which address to give the devices:** the homelab app's AdGuard Home page, *Your devices' DNS*, shows it large with **Copy**, whether it answers there right now, and the steps for the router, iPhone and iPad, a Mac and a Windows PC. It offers an address only when it answers. `./homelab adguard check` ends with the same: *Their DNS, or your router's DNS setting: …*, or *leave their DNS on Automatic* when nothing on the home network reaches it.
 
 ## Connects to
 
@@ -118,3 +119,4 @@ curl -s -u admin:<password> "http://localhost:3003/control/querylog?limit=20"
 | A device can't open `*.example.com` | Its DNS is not 192.168.1.10. Check with `dig npm.example.com @192.168.1.10` |
 | The Mac can't open `*.example.com`, often with a VPN on | `./homelab domain resolver --apply` |
 | A site is broken by blocking | Query log › find the blocked request › Unblock |
+| It answers on the Mac (`127.0.0.1`) but no device reaches it at the Mac's address, and Home says *nothing on your home network reaches it* | Leave the devices' DNS on Automatic so the house stays online. With OrbStack: System Settings › Privacy & Security › Local Network › OrbStack on, then `orb stop` and open OrbStack again. Ad blocking on the tailnet (`./homelab install tailnet-dns`) doesn't go through the home network at all (ISSUE-0029) |
