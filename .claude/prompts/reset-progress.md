@@ -238,7 +238,14 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner notice:** AdGuard Home's page › *Your devices' DNS* › **Answer the house from this Mac** turns the relay on or off without Terminal, with *Turning on…*, the address once the house reaches it, or why port 53 was refused with **Try again**; Home's DNS warning has the same button.
 - **Changed:** the relay process waits while switched off and reads its switch every 2 s (it ended, and the agent looked again in 15 min); it keeps its state in `data/dns-relay.json` (`dnsrelay.Status`); `dnsguard.Devices` gains `relayOn`, `relayProblem`; the app's `Homelab` binding gains `dns-relay-on|off` (computer only, the install lock).
 - **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}`, `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}`, `internal/dnsguard/dnsguard.go`, `internal/core/{core.go,core_test.go}`, `app/{app.go,app_test.go}`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts,screens/status.ts,status/Tiles.tsx}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js}`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
-- **Next:** the setup walkthrough from the mockups, if the owner wants it.
+- **Next:** the setup walkthrough from the mockups (PR 37).
+
+### PR 37: Set up your devices, step by step (the owner's mockup, Dec 1), #1014
+
+- **Owner notice:** once the house reaches AdGuard Home, *Your devices' DNS* › **Set up your devices…** walks four steps in the card, and **Check a device** shows a phone's address when its first lookup reaches the relay.
+- **Changed:** the relay notes the last device it answered (not loopback, not the machine itself) in `data/dns-relay.json` (`lastFrom`, `lastAt`), on a new device or every 3 s at most; `dnsguard.Devices` gains `lastDevice`, `lastDeviceAt`; the page reads it again every 3 s on step 4 only, and passes a lookup from the last 2 minutes before the step opened.
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}`, `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}`, `internal/dnsguard/dnsguard.go`, `internal/core/{core.go,core_test.go}`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs`, `services/network/AdGuard Home.md`, `docs/Environment.md`, `.github/dependabot.yml` (TypeScript 7 skipped; #1007 closed), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the owner's Mac run of the DNS card (`owner.md`, *Your House's DNS*).
 
 ## Open risks
 

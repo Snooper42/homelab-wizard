@@ -818,6 +818,7 @@ const layoutScreens = [
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
   ["AdGuard Home's page, the house reaches it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 }); await page.click('#appDNS .dnshow summary'); }, { mock: { homeDNS: dnsReached } }],
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
+  ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
@@ -894,6 +895,46 @@ const smokes = [
   } },
   // The owner's house, Nov 30: AdGuard Home answered on the Mac and nothing on the home network reached it. The page
   // says so, offers no address that doesn't answer, says to leave the devices on Automatic, and names OrbStack's switch.
+  // The setup walkthrough (the owner's mockup, Dec 1): four steps in the card, and step 4 sees a real device's lookup.
+  { name: "AdGuard Home's page: the setup walks four steps and sees a device look something up", screen: 'app:adguard-home', mock: { homeDNS: { ...dnsReached, relayOn: true } }, run: async (page) => {
+    await page.click('#appDNS button:text-is("Set up your devices…")');
+    // The walkthrough takes the card's place: the address block and the switches are gone while it is open.
+    if (await page.locator('#appDNS .dnsip').count()) throw new Error('the address block is still under the walkthrough');
+    if (await page.locator('#appDNS input.switch').count()) throw new Error('the switches are still under the walkthrough');
+    const now = async () => (await page.locator('#appDNS .dnssteps li.now').innerText()).replace(/\s+/g, ' ');
+    if (!/Answer the house from this Mac.*192\.168\.1\.10 answers\./.test(await now())) throw new Error('step 1: ' + await now());
+    await dnsShot(page, 'setup-1');
+    await page.click('#appDNS .dnsnav button:text-is("Next")');
+    const two = await now();
+    for (const want of ['Point your devices at 192.168.1.10', '192.168.1.1', 'Configure DNS', 'DNS server assignment'])
+      if (!two.includes(want)) throw new Error(`step 2 lacks ${want}: ${two}`);
+    await dnsShot(page, 'setup-2');
+    await page.click('#appDNS .dnsnav button:text-is("Next")');
+    if (!/Keep this Mac's address.*reserve 192\.168\.1\.10/.test(await now())) throw new Error('step 3: ' + await now());
+    // Back goes back a step, and the done step shows its tick.
+    await page.click('#appDNS .dnsnav button:text-is("Back")');
+    if (!(await now()).startsWith('2')) throw new Error('Back: ' + await now());
+    await page.click('#appDNS .dnsnav button:text-is("Next")');
+    await page.click('#appDNS .dnsnav button:text-is("Next")');
+    if (!/Waiting for its lookup/.test(await now())) throw new Error('step 4 waits: ' + await now());
+    // A phone looks something up: the relay notes its address, and step 4 sees it on its next read.
+    await page.evaluate(() => { window.__MOCK.homeDNS = { ...window.__MOCK.homeDNS, lastDevice: '192.168.1.42', lastDeviceAt: new Date().toISOString() }; });
+    await page.waitForSelector('#appDNS .dnssteps li.now:has-text("192.168.1.42 looked something up just now")', { timeout: 8000 });
+    await dnsShot(page, 'setup-4');
+    await page.click('#appDNS .dnsnav button:text-is("Done")');
+    if (await page.locator('#appDNS .dnssteps').count()) throw new Error('Done left the walkthrough open');
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 3000 });
+  } },
+  { name: "AdGuard Home's page: an old lookup doesn't pass step 4", screen: 'app:adguard-home', mock: { homeDNS: { ...dnsReached, relayOn: true, lastDevice: '192.168.1.42', lastDeviceAt: hoursAgo(3) } }, run: async (page) => {
+    await page.click('#appDNS button:text-is("Set up your devices…")');
+    for (let i = 0; i < 3; i++) await page.click('#appDNS .dnsnav button:text-is("Next")');
+    const text = await page.locator('#appDNS .dnssteps li.now').innerText();
+    if (/looked something up/.test(text) || !/Waiting/.test(text)) throw new Error('a 3-hour-old lookup passed: ' + text);
+  } },
+  { name: "AdGuard Home's page: no setup while the house can't reach it", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached }, run: async (page) => {
+    await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 });
+    if (await page.locator('#appDNS button:text-is("Set up your devices…")').count()) throw new Error('a setup for an address nothing reaches');
+  } },
   { name: "AdGuard Home's page: an address the house can't reach is never offered", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached }, run: async (page) => {
     await page.waitForSelector('#appDNS .dnsstate.bad:text-is("Not reachable")', { timeout: 5000 });
     const text = await page.textContent('#appDNS');

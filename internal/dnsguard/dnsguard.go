@@ -201,6 +201,11 @@ type Devices struct {
 	// RelayProblem is why the relay, switched on, isn't answering, in
 	// words ("couldn't take port 53 at 10.0.0.16: ..."); "" otherwise.
 	RelayProblem string `json:"relayProblem,omitempty"`
+	// LastDevice is the last device other than this machine the relay
+	// answered (its address), and LastDeviceAt when (RFC 3339): the
+	// setup's "check a device" step.
+	LastDevice   string `json:"lastDevice,omitempty"`
+	LastDeviceAt string `json:"lastDeviceAt,omitempty"`
 }
 
 // Devices is the page's view of a look.

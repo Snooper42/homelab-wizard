@@ -7,7 +7,7 @@
 // on the Mac was reachable from the house.
 //
 // It passes the bytes of each lookup and answer as they are: it reads no
-// names and keeps nothing. It answers only addresses a home network, the
+// names, and keeps only the last device it answered (Seen). It answers only addresses a home network, the
 // tailnet or this machine itself can have, a bounded number at a time,
 // each within a few seconds.
 package dnsrelay
@@ -50,6 +50,9 @@ type Relay struct {
 	Now func(at string)
 	// Tick is how often On is asked: 2 seconds when zero.
 	Tick time.Duration
+	// Seen, when set, is told the address of each caller it answers (never
+	// what was asked), for the setup's "check a device" step.
+	Seen func(from netip.Addr)
 }
 
 const (
@@ -88,6 +91,11 @@ type Status struct {
 	Listening string `json:"listening,omitempty"`
 	// Problem is why it doesn't, in words, while it is switched on.
 	Problem string `json:"problem,omitempty"`
+	// LastFrom is the last device other than this machine it answered (its
+	// address only, never what it asked), and LastAt when: the setup's
+	// "check a device" step.
+	LastFrom string    `json:"lastFrom,omitempty"`
+	LastAt   time.Time `json:"lastAt,omitzero"`
 	// At is when it said so.
 	At time.Time `json:"at"`
 }
@@ -227,8 +235,12 @@ func (r Relay) serveUDP(ctx context.Context, pc net.PacketConn) {
 		if err != nil {
 			return
 		}
-		if !Allowed(callerOf(from)) {
+		who := callerOf(from)
+		if !Allowed(who) {
 			continue
+		}
+		if r.Seen != nil {
+			r.Seen(who)
 		}
 		select {
 		case slots <- struct{}{}:
@@ -277,9 +289,13 @@ func (r Relay) serveTCP(ctx context.Context, ln net.Listener) {
 		if err != nil {
 			return
 		}
-		if !Allowed(callerOf(c.RemoteAddr())) {
+		who := callerOf(c.RemoteAddr())
+		if !Allowed(who) {
 			c.Close()
 			continue
+		}
+		if r.Seen != nil {
+			r.Seen(who)
 		}
 		select {
 		case slots <- struct{}{}:

@@ -6,6 +6,7 @@ The one file you need. The loops read it at the start of every session.
 
 **Once the update with *The DNS relay is a switch* reaches your Mac:** the app › Home › Network › AdGuard Home › *Your devices' DNS* › turn on **Answer the house from this Mac**. It says *Turning on…*, then shows `10.0.0.16` in large type once the house reaches it. Then set `10.0.0.16` as your router's DNS server (or each device's: *How to set it on each device*), and reserve `10.0.0.16` for the Mac in the router. If it says *This Mac didn't let the relay answer on port 53*, click **Allow** if macOS asked about the local network, then **Try again**; if it still won't, paste me the grey line under it. (`READY FOR MAC VERIFICATION`.)
 
+**Then, with *Set up your devices* in the update's notes:** click **Set up your devices…** under the address, follow the four steps, and on **Check a device** open any website on your phone (its Wi-Fi DNS pointed at `10.0.0.16`). Within a few seconds it should say *10.0.0.x looked something up just now* with the phone's address (Settings › Wi-Fi › ⓘ shows it). If it keeps *Waiting for its lookup…*, the phone isn't using the Mac yet. (`READY FOR MAC VERIFICATION`.)
 
 *What happened:* with your devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. AdGuard Home answers on the Mac itself, but nothing on your home network reaches it at `10.0.0.16`, not even your PC, which can reach a plain program on the Mac. The cause, somewhere between your network and OrbStack's port, isn't known yet (ISSUE-0029). Your devices' DNS is on Automatic, so the house works; ads aren't blocked meanwhile.
 
@@ -292,7 +293,7 @@ Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest 
 - **The app logos' export script is under `apple-client/` (Nov 29):** `apple-client/scripts/web-app-logos.py` makes the computer's 128 px copies from the iPhone app's own 180 px logos. Its one size changed (64 to 128); the iPhone app itself is untouched (frozen).
 
 - **The notification button says *Open Home*, its link stays `homelab://status` (Nov 28):** the link is what the app and phones already open; only its words follow the rename.
-- **TypeScript stays at 5.9.3 (Nov 28):** Dependabot's #981 also asked for TypeScript 7, the native compiler, which has no JavaScript API yet; the words check (`app/preview/words.mjs`) needs it. Preact 11 came in; TypeScript 7 waits.
+- **TypeScript stays at 5.9.3 (Nov 28):** Dependabot's #981 also asked for TypeScript 7, the native compiler, which has no JavaScript API yet; the words check (`app/preview/words.mjs`) needs it. Preact 11 came in; TypeScript 7 waits. Nov 30: Dependabot asked again (#1007, which fails the words check); it is closed, and `.github/dependabot.yml` now skips TypeScript 7 until it has a JavaScript API.
 - **A native app's uptime comes from the program on its port (Nov 28):** `lsof` finds it and `ps` says when it started. Where either can't say (Windows), the tile still says *Running*.
 
 - **Immich's restore fix applied to every PostgreSQL dump load (Phase 2, H1):** the dump's `set_config('search_path', '', false)` line is rewritten as Immich's own restore instructions do. pg_dump names every object with its schema, so the other apps' loads are unchanged; without it, an Immich rollback would now fail loudly on its indexes.
