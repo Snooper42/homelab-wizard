@@ -35,7 +35,10 @@ func main() {
 		OnBeforeClose: app.beforeClose,
 		OnShutdown:    app.shutdown,
 		Bind:          []interface{}{app},
-		Menu:          appMenu(app),
+		// Files dropped on Library's drop zone (style.css: --wails-drop-target: drop) come as their paths, to be
+		// organized; nowhere else does a drop open a file in the window.
+		DragAndDrop: &options.DragAndDrop{EnableFileDrop: true, DisableWebViewDrop: true},
+		Menu:        appMenu(app),
 		// The Mac: the window buttons inside the sidebar, which shows the
 		// desktop through it (style.css, html.os-mac), as in Finder and Mail.
 		Mac: &mac.Options{

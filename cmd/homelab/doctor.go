@@ -135,6 +135,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 			if st, _ := report.State("open-webui"); st == detect.Running && !explain.Up(ctx) {
 				u.Warn("Open WebUI is installed but Ollama does not answer on this machine: %s", hp.InstallOllama)
 			}
+			h.doctorUpstreams(ctx, client, report)
 			if ms := moves(h.catalog, containers); len(ms) > 0 {
 				u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
 			}

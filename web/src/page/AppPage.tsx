@@ -323,11 +323,19 @@ function Header({ p }: { p: AppPageProps }) {
   );
 }
 
+/** Where an app can be reached, from what it is now: its Reach it away from home (a.reach), the same the switch
+ * below shows, never the catalog's default (the owner, Nov 29: Vaultwarden's Address said "on the internet" above
+ * its switch saying "Home only"). An app without the switch is as the catalog publishes it. */
+export function reachWords(a: { reach?: string; address?: string }, entry?: { public?: boolean } | null): string {
+  const outside = a.reach ? a.reach === 'away' : !!entry?.public;
+  return outside ? 'At home, and on the internet through the Cloudflare Tunnel'
+    : a.address ? 'Your own private network, not on the internet' : 'On this machine only';
+}
+
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = a.address ? 'https://' + a.address : a.url || '';
-  const reach = entry?.public ? 'At home, and on the internet through the Cloudflare Tunnel'
-    : a.address ? 'Your own private network, not on the internet' : 'On this machine only';
+  const reach = reachWords(a, entry);
   const seen = { watching: p.watching, stopped: a.state === 'stopped' };
   const [weekValue] = weekWords(days, p.outages, Date.now(), seen);
   const late = o && !never(o.lastRun) && Date.now() - new Date(o.lastRun).getTime() > (o.staleAfterHours || 30) * 36e5;

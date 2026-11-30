@@ -20,6 +20,7 @@ import { $, $$, $1, go, isMac, minute, mod, onPhone, showError } from './core';
 import { h as vnode, render } from 'preact';
 import { onTabChange, tabbed } from './tabs';
 import { nav, settle, Trail, type Place } from './history';
+import { mountShellNav } from './parts/Crumbs';
 import { closeSheets } from './parts/Sheet';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
@@ -174,6 +175,8 @@ nav.label = (p: Place) => {
   if (p.screen === 'app') return p.app || 'App';
   return document.querySelector(`nav button[data-screen="${p.screen}"] span`)?.textContent?.trim() || p.screen;
 };
+// One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
+{ const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
 /** A small arrow at that edge for a moment: where Back or Forward went. */
 let hintGone: number | undefined;
 function swipeHint(way: 'back' | 'forward') {

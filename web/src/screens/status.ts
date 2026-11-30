@@ -114,6 +114,7 @@ function renderTiles(st: api.Status) {
     openBackups: () => navigate('backups'),
     mac: machineNow(),
     machine: onPhone() || phoneMachine?.memory ? phoneMachine : null,
+    pauseInCard: onPhone(),
     appsMemory: lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
   });

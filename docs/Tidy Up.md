@@ -27,6 +27,8 @@ Under it, when there is one, **Needs a look**: each download no engine could pla
 
 ### What I did today
 
+**Drop files to organize them:** drag music, films, shows or books onto Library's window (or **Choose files…**). They wait in a card with each one's size and the library it looks like it goes in. Dropped on another library's tab, the card says so with **Switch to Movies** (or whichever). **Organize N files** then files them through the same engines and Undo as a download (`homelab media inbox organize <library> <path>… --apply`, or `auto` to file each by what it is), at once, without the inbox's five-minute wait. The window gets each file's own path from the system: nothing is uploaded through the page, and the page can only organize what was dropped or chosen. While files wait, **Organize N files** is the page's one main button.
+
 Then **What I did today**: a line for each download the inbox filed that day, newest first, saying what it is, where it went, and what was done (tags cleaned, lyrics added, too big so Tdarr shrinks it first, the better copy kept), from the inbox's record in `data/media-filed.jsonl` (`HOMELAB_MEDIA_FILED_LOG`). **Undo** (`homelab media inbox undo <id>`) moves just the files that download became back where it came from, a folder as a folder, and the inbox leaves them there until they change; a book added to Calibre has no Undo here. 
 
 ### Needs your OK, your libraries, and what was done

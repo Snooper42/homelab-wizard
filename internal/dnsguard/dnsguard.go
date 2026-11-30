@@ -351,3 +351,39 @@ func Before(confDir string, now Settings) (string, Settings) {
 	}
 	return "", Settings{}
 }
+
+// Servers are the upstream lines that name a server: not blank, not a
+// comment ("#"), not a per-domain rule's header alone.
+func Servers(list []string) []string {
+	var out []string
+	for _, u := range list {
+		if u = strings.TrimSpace(u); u != "" && !strings.HasPrefix(u, "#") {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+// SingleUpstream reports whether AdGuard Home has one upstream server (or
+// none): when that one drops a connection, every lookup fails.
+func SingleUpstream(s Settings) bool { return len(Servers(s.Upstream)) <= 1 }
+
+// UpstreamFailures counts AdGuard Home's log lines where asking an upstream
+// failed outright (dnsproxy's "exchange failed" with an unexpected EOF or a
+// 502), and the server the last one named.
+func UpstreamFailures(log string) (n int, server string) {
+	for _, line := range strings.Split(log, "\n") {
+		if !strings.Contains(line, "exchange failed") || !(strings.Contains(line, "unexpected EOF") || strings.Contains(line, "502")) {
+			continue
+		}
+		n++
+		if i := strings.Index(line, "upstream="); i >= 0 {
+			server = strings.Fields(line[i+len("upstream="):] + " ")[0]
+		}
+	}
+	return n, server
+}
+
+// FailuresToSay is how many failed exchanges in an hour doctor warns at: a
+// few are the internet's; this many are a server that keeps dropping.
+const FailuresToSay = 5

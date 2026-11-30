@@ -36,9 +36,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
 | ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0028: AdGuard Home's one upstream dropped lookups (`unexpected EOF`)
+
+Found on the owner's machine (Nov 29, 2026): AdGuard Home's log repeated `unexpected EOF` from `dns10.quad9.net`, and each one was a failed lookup somewhere in the house.
+
+**What the code allowed:** a fresh AdGuard Home asks a single upstream (Quad9, its first-run default), one at a time. When that one connection drops, nothing else answers, and no check looked at AdGuard's own upstreams.
+
+**Fixed (Nov 30, 2026; `MERGED`, not `VERIFIED`):**
+- `homelab adguard setup` replaces AdGuard's first-run default with two providers over TLS (`tls://1dot1dot1dot1.cloudflare-dns.com`, `tls://dns.quad9.net`), asked in parallel, with bootstrap `1.1.1.1` and `9.9.9.9`; it keeps a copy of the settings first and never touches upstreams the household chose (`cmd/homelab/adguard.go`, `internal/domain/dns.go`).
+- `homelab doctor` warns when AdGuard Home has one upstream, or logged five or more upstream failures (`unexpected EOF`, 502) in the last hour (`internal/dnsguard`, `cmd/homelab/dnsguard.go`).
+
+**Verify:** `.claude/prompts/owner.md`, *Check The Look Pass On Your Mac*, item 7.
 
 ## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
 
