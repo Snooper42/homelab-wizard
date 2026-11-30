@@ -2,7 +2,10 @@
 
 The one file you need. The loops read it at the start of every session.
 
-## Your House's DNS (Nov 30)
+## Your House's DNS (Nov 30; the switch, Dec 1)
+
+**Once the update with *The DNS relay is a switch* reaches your Mac:** the app › Home › Network › AdGuard Home › *Your devices' DNS* › turn on **Answer the house from this Mac**. It says *Turning on…*, then shows `10.0.0.16` in large type once the house reaches it. Then set `10.0.0.16` as your router's DNS server (or each device's: *How to set it on each device*), and reserve `10.0.0.16` for the Mac in the router. If it says *This Mac didn't let the relay answer on port 53*, click **Allow** if macOS asked about the local network, then **Try again**; if it still won't, paste me the grey line under it. (`READY FOR MAC VERIFICATION`.)
+
 
 *What happened:* with your devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. AdGuard Home answers on the Mac itself, but nothing on your home network reaches it at `10.0.0.16`, not even your PC, which can reach a plain program on the Mac. The cause, somewhere between your network and OrbStack's port, isn't known yet (ISSUE-0029). Your devices' DNS is on Automatic, so the house works; ads aren't blocked meanwhile.
 

@@ -134,10 +134,9 @@ func Problem(r Record, now Look) string {
 	// devices with ad blocking on the tailnet have their own way in, so
 	// then it is no problem of the household's.
 	if r.LAN == "" && now.LAN != "" && now.Here && !now.Answers && now.Tailnet == "" {
-		return fmt.Sprintf("AdGuard Home answers on %s itself, but nothing on your home network reaches it at %s, so a phone or computer set to use %s for DNS can't look anything up. "+
-			"Leave the devices' DNS on Automatic until it answers there.%s "+
-			"Or have %s answer the house itself: homelab adguard relay on. Or skip the home network: homelab install tailnet-dns sends the lookups of every device with Tailscale on to AdGuard Home through Tailscale, at home and away.",
-			this, now.LAN, now.LAN, engineFix(now.Engine), this)
+		return fmt.Sprintf("AdGuard Home answers on %s itself, but nothing on your home network reaches it at %s. "+
+			"Keep your devices' DNS on Automatic for now.%s Or have %s answer the house itself: homelab adguard relay on. Or reach it through Tailscale: homelab install tailnet-dns.",
+			this, now.LAN, engineFix(now.Engine), this)
 	}
 	return ""
 }
@@ -148,7 +147,7 @@ func engineFix(engine string) string {
 	if engine != "OrbStack" {
 		return ""
 	}
-	return " With OrbStack, macOS may be keeping it off your home network: turn OrbStack on in System Settings › Privacy & Security › Local Network, then run orb stop and open OrbStack again."
+	return " With OrbStack, also try System Settings › Privacy & Security › Local Network › OrbStack, then orb stop."
 }
 
 // Bound is the one address AdGuard Home's DNS is published on
@@ -196,6 +195,12 @@ type Devices struct {
 	Engine string `json:"engine,omitempty"`
 	// Problem is Problem's words, "" when all is well.
 	Problem string `json:"problem,omitempty"`
+	// RelayOn: the relay is switched on (ADGUARD_DNS_RELAY), so this
+	// machine answers the house itself (internal/dnsrelay).
+	RelayOn bool `json:"relayOn"`
+	// RelayProblem is why the relay, switched on, isn't answering, in
+	// words ("couldn't take port 53 at 10.0.0.16: ..."); "" otherwise.
+	RelayProblem string `json:"relayProblem,omitempty"`
 }
 
 // Devices is the page's view of a look.

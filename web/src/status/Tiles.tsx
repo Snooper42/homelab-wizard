@@ -1,5 +1,6 @@
 import { Fragment, render, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { thisMachine } from '../core';
 import { bytes } from '../format';
 import { Card } from '../parts/Card';
 import { useHoverCard } from '../parts/Hover';
@@ -104,6 +105,9 @@ export interface TilesProps {
   /** The watchdog's words when the household's devices can't reach AdGuard Home's DNS (this Mac's address moved, say):
    * what changed, then how to fix it for good. Across the top, as the worst news on the page. */
   dns?: string;
+  /** The DNS banner's buttons, on this computer: Answer the house (the relay, when the house can't reach AdGuard Home),
+   * and AdGuard Home's page. None on a phone. */
+  dnsActions?: { answer: () => void; open: () => void };
   /** Pause updates in the machine card: on a phone, which has no More… beside Update apps. On the computer it is
    * in More… only (the owner, Nov 29: on 0.49.2 it sat in This machine, stretched past the card's edge). */
   pauseInCard?: boolean;
@@ -137,7 +141,7 @@ function gb(n: number): string {
   return g >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
 }
 
-export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns, pauseInCard }: TilesProps) {
+export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns, dnsActions, pauseInCard }: TilesProps) {
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
   if (!st.apps.length) {
     return (
@@ -167,12 +171,20 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   // What changed, said first and strong; how to fix it for good, under it.
   const dnsCut = dns ? dns.indexOf('. ') : -1;
   const [dnsWhat, dnsFix] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
+  const machineWord = thisMachine.replace(/^This/, 'this');
   return (
     <>
       {dns && (
         <Card kind="notice ovbanner" id="statusDNS">
           <span class="ovbannertext"><strong>{dnsWhat}</strong>
             {dnsFix && <span class="muted">{dnsFix}</span>}</span>
+          {dnsActions && (
+            <span class="ovbanneracts">
+              {/* The house can't reach AdGuard Home at all: this computer can answer it itself (the relay). */}
+              {/reaches it at/.test(dns) && <button class="primary small" onClick={dnsActions.answer}>Answer the house from {machineWord}</button>}
+              <button class="small" onClick={dnsActions.open}>Open AdGuard Home</button>
+            </span>
+          )}
         </Card>
       )}
       {agentDown && (

@@ -14,9 +14,12 @@ package dnsrelay
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -42,6 +45,9 @@ type Relay struct {
 	// On, when set, is asked every Tick: false stops the relay, so switched
 	// off (homelab adguard relay off) it lets the port go within seconds.
 	On func() bool
+	// Now, when set, is told where it answers each time that changes: the
+	// address and port, or "" when it stops (for its Status file).
+	Now func(at string)
 	// Tick is how often On is asked: 2 seconds when zero.
 	Tick time.Duration
 }
@@ -65,6 +71,47 @@ func Allowed(addr netip.Addr) bool {
 }
 
 var tailnet = netip.MustParsePrefix("100.64.0.0/10")
+
+func (r Relay) now(at string) {
+	if r.Now != nil {
+		r.Now(at)
+	}
+}
+
+// Key switches the relay on in .env: ADGUARD_DNS_RELAY=true.
+const Key = "ADGUARD_DNS_RELAY"
+
+// Status is what the relay last said of itself, for AdGuard Home's page
+// (data/dns-relay.json): where it answers, or why it doesn't.
+type Status struct {
+	// Listening is where it answers ("10.0.0.16:53"), "" when it doesn't.
+	Listening string `json:"listening,omitempty"`
+	// Problem is why it doesn't, in words, while it is switched on.
+	Problem string `json:"problem,omitempty"`
+	// At is when it said so.
+	At time.Time `json:"at"`
+}
+
+// StatusPath is where the relay keeps its Status.
+func StatusPath(root string) string { return filepath.Join(root, "data", "dns-relay.json") }
+
+// LoadStatus reads the Status; none (or unreadable) is the zero Status.
+func LoadStatus(path string) Status {
+	var s Status
+	if data, err := os.ReadFile(path); err == nil { // #nosec G304 -- the homelab's own data folder
+		_ = json.Unmarshal(data, &s)
+	}
+	return s
+}
+
+// Save writes the Status.
+func (s Status) Save(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	data, _ := json.MarshalIndent(s, "", "  ")
+	return os.WriteFile(path, append(data, '\n'), 0o644) // #nosec G306 -- an address and a sentence, no secret
+}
 
 func (r Relay) say(format string, args ...any) {
 	if r.Say != nil {
@@ -116,6 +163,7 @@ func (r Relay) Run(ctx context.Context) error {
 				stop()
 				stop = nil
 				r.say("stopped relaying at %s", at)
+				r.now("")
 			}
 			at = now
 			if at != "" {
@@ -123,6 +171,7 @@ func (r Relay) Run(ctx context.Context) error {
 					return fmt.Errorf("the relay couldn't take port %d at %s: %w", r.Port, at, err)
 				}
 				r.say("relaying DNS at %s to AdGuard Home at %s", net.JoinHostPort(at, strconv.Itoa(r.Port)), r.Upstream)
+				r.now(net.JoinHostPort(at, strconv.Itoa(r.Port)))
 			} else {
 				r.say("no home-network address: not relaying until there is one")
 			}
