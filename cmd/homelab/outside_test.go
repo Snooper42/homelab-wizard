@@ -1,0 +1,107 @@
+package main
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
+)
+
+// A stack run outside the homelab (data/outside.json) is checked and
+// alerted about by the watchdog, never restarted, and its Radarr isn't
+// taken for the homelab's.
+func TestWatchdogChecksAnOutsideStack(t *testing.T) {
+	var mu sync.Mutex
+	var downs []string
+	ntfy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		body, _ := io.ReadAll(r.Body)
+		if r.Header.Get("Title") == core.DownTitle {
+			downs = append(downs, string(body))
+		}
+	}))
+	defer ntfy.Close()
+	plex := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer plex.Close()
+	u, _ := url.Parse(ntfy.URL)
+	calls := fakeDocker(t, []docker.FakeContainer{
+		{Name: "rusty-plex", Image: "plexinc/pms-docker", Running: true, Health: "healthy", Project: "rusty", Service: "plex"},
+		{Name: "rusty-radarr", Image: "lscr.io/linuxserver/radarr", Running: true, Health: "unhealthy", Project: "rusty", Service: "radarr"},
+		{Name: "rusty-kometa", Image: "kometateam/kometa", Running: false, Project: "rusty", Service: "kometa"},
+	})
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
+	status := filepath.Join(t.TempDir(), "checker.json")
+	if err := os.WriteFile(status, []byte(`{"finished": "`+time.Now().UTC().Format(time.RFC3339)+`", "ok": true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	config := `{"stacks": [{"name": "Rusty", "project": "rusty", "stopped": ["kometa"],
+		"jobs": [{"name": "request checker", "status": ` + quote(status) + `, "max_age": "45m"}],
+		"checks": [{"name": "Plex answers", "url": "` + plex.URL + `/identity"}]}]}`
+	if err := os.MkdirAll(filepath.Dir(outside.File(root)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(outside.File(root), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, code := homelabCmd(t, root, "", "outside")
+	for _, want := range []string{"Rusty: plex", "Rusty: radarr: running but unhealthy", "Rusty: request checker", "Rusty: Plex answers", "1 check(s) failing"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("homelab outside (exit %d) is missing %q:\n%s", code, want, out)
+		}
+	}
+	if code == 0 || strings.Contains(out, "kometa") {
+		t.Errorf("homelab outside (exit %d), with kometa stopped on purpose:\n%s", code, out)
+	}
+
+	for range 3 {
+		homelabCmd(t, root, "", "watchdog")
+	}
+	mu.Lock()
+	alerted := strings.Join(downs, "\n")
+	mu.Unlock()
+	if !strings.Contains(alerted, "Rusty: radarr") {
+		t.Errorf("no down alert names Rusty's Radarr: %q", alerted)
+	}
+	if log := readCalls(t, calls); strings.Contains(log, "restart") || strings.Contains(log, "rusty-radarr up") {
+		t.Errorf("the watchdog touched an outside stack:\n%s", log)
+	}
+	if out, _ := homelabCmd(t, root, "", "status"); strings.Contains(out, "rusty-radarr") {
+		t.Errorf("Status takes Rusty's Radarr for the homelab's:\n%s", out)
+	}
+}
+
+func TestOutsideCommand(t *testing.T) {
+	fakeDocker(t, nil)
+	root, _ := repoCopy(t)
+	if out, code := homelabCmd(t, root, "", "outside"); code != 0 || !strings.Contains(out, "no outside stacks") {
+		t.Errorf("without data/outside.json (exit %d):\n%s", code, out)
+	}
+	if err := os.MkdirAll(filepath.Dir(outside.File(root)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(outside.File(root), []byte(`{"stacks": [{"name": "Rusty"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, root, "", "outside"); code == 0 || !strings.Contains(out, "needs its Compose project") {
+		t.Errorf("a stack without its project (exit %d):\n%s", code, out)
+	}
+	// The watchdog says so too, as a failing check.
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "outside stacks: data/outside.json") {
+		t.Errorf("the watchdog with a bad data/outside.json:\n%s", out)
+	}
+}
+
+// quote is s as a JSON string (a Windows path's backslashes).
+func quote(s string) string { return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"` }
