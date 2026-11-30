@@ -94,6 +94,7 @@ Domain:
 Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab backup                       dump databases, archive volumes, copy .env
   homelab watchdog                     check the tunnel and public apps; alert via ntfy
+  homelab outside                      check the stacks run outside the homelab (data/outside.json)
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs         create the backup jobs (passphrases in .env) / list them
@@ -273,6 +274,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"homepage":     h.homepageCmd,
 		"digest":       h.digestCmd,
 		"watchdog":     h.watchdog,
+		"outside":      h.outsideCmd,
 		"notify":       h.notify,
 		"away":         h.away,
 		"pin":          h.pin(true),

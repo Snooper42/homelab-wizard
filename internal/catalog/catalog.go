@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 )
 
 // App is a compose service, or a native Mac app, plus its x-homelab metadata.
@@ -246,6 +247,10 @@ type Catalog struct {
 	Apps       []*App
 	Categories []compose.Category
 	Bundles    []compose.Bundle
+	// Outside are the Compose projects of stacks run outside the homelab
+	// (data/outside.json, internal/outside): their containers are never
+	// taken for the homelab's own apps running elsewhere.
+	Outside    map[string]bool
 	byID       map[string]*App
 	byAlias    map[string]*App
 	loadIssues []Issue
@@ -302,6 +307,7 @@ func Load(root string) (*Catalog, error) {
 	}
 	c := New(files...)
 	c.Root = root
+	c.Outside = outside.Projects(root)
 	if SmallBaseline(root) {
 		c.Shrink()
 	}
