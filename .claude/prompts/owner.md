@@ -2,6 +2,22 @@
 
 The one file you need. The loops read it at the start of every session.
 
+## Your House's DNS (Nov 30; the switch, Dec 1)
+
+**Once the update with *The DNS relay is a switch* reaches your Mac:** the app › Home › Network › AdGuard Home › *Your devices' DNS* › turn on **Answer the house from this Mac**. It says *Turning on…*, then shows `10.0.0.16` in large type once the house reaches it. Then set `10.0.0.16` as your router's DNS server (or each device's: *How to set it on each device*), and reserve `10.0.0.16` for the Mac in the router. If it says *This Mac didn't let the relay answer on port 53*, click **Allow** if macOS asked about the local network, then **Try again**; if it still won't, paste me the grey line under it. (`READY FOR MAC VERIFICATION`.)
+
+**Then, with *Set up your devices* in the update's notes:** click **Set up your devices…** under the address, follow the four steps, and on **Check a device** open any website on your phone (its Wi-Fi DNS pointed at `10.0.0.16`). Within a few seconds it should say *10.0.0.x looked something up just now* with the phone's address (Settings › Wi-Fi › ⓘ shows it). If it keeps *Waiting for its lookup…*, the phone isn't using the Mac yet. (`READY FOR MAC VERIFICATION`.)
+
+*What happened:* with your devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. AdGuard Home answers on the Mac itself, but nothing on your home network reaches it at `10.0.0.16`, not even your PC, which can reach a plain program on the Mac. The cause, somewhere between your network and OrbStack's port, isn't known yet (ISSUE-0029). Your devices' DNS is on Automatic, so the house works; ads aren't blocked meanwhile.
+
+**To get ad blocking back without the home network** (it reaches AdGuard Home through Tailscale instead, at home and away):
+
+1. In the homelab folder: `./homelab install tailnet-dns`, then `./homelab adguard check`. Its last lines give the Tailscale address (`100.x.y.z`).
+2. [Tailscale admin console](https://login.tailscale.com/admin/dns) › DNS › Nameservers › Add nameserver › Custom › that address › Save › turn on **Override DNS servers**.
+3. Each iPhone, iPad and Mac: Tailscale connected, Wi-Fi DNS on Automatic. Nothing to type on any device.
+
+**After the update with *Your devices' DNS* in its name** (`READY FOR MAC VERIFICATION`): the app's AdGuard Home page shows *Your devices' DNS*. Today it should say *Not reachable* for `10.0.0.16`, with the OrbStack switch; after the steps above, *Through Tailscale* with the `100.x.y.z` address to copy. Home's top says *nothing on your home network reaches it at 10.0.0.16* until either is fixed. `./homelab adguard check` ends with *What to give the phones and computers*.
+
 ## What's Ready To See On Your Mac
 
 *The beautify handoff is done (Nov 30): five pull requests, each merged on green CI. Everything below is `READY FOR MAC VERIFICATION`, none `VERIFIED`: that needs your eyes on the real Mac. First, Settings › This Mac › Version should be the newest release; if not, click **Update** there.*
@@ -249,6 +265,8 @@ The loops add questions here: the question, the options, the one they recommend,
 
 - **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
 - **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
+- **Two old branches to delete by hand (Nov 29):** `claude/master-handoff-hygiene-7on3sb-home-strip` (closed #989) and `claude/master-handoff-hygiene-7on3sb-home-words` (no pull request). Main has newer versions of all their changes (folded into #990 and later). A session can push only to its own branch, so delete them on GitHub › Branches. Keep `gh-pages` (the docs site), `iphone-screenshots` (CI writes it) and any branch with an open pull request.
+- **The repository's GitHub description says 50+ apps (Nov 29):** the catalog has 73 (`./homelab apps`) and the README says 70+. Edit it on the repository's main page, the gear beside *About*.
 
 - **Why you see nothing change (account C, Nov 23):** what I found, and two questions only you can answer.
   - **The computer's app:** every change to main that touches it is published as a numbered release, with the Mac, Windows and Linux files: the newest is **0.40.3, Sat Nov 21, 1:52 PM ET**. The two changes merged after it were the iPhone app's only, so the computer's app hasn't changed since Saturday afternoon. Your Mac looks for a new build every 15 minutes and downloads it, but puts it in place only when you click **Update** or quit the app (with *install when the app quits* on): an app left open all the time keeps the old one. Its update tests pass, and each build's Mac download count suggests your Mac fetches them.
@@ -261,16 +279,21 @@ The loops add questions here: the question, the options, the one they recommend,
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
 
+- **The docs' pictures and the old screen names wait for the beautify handoff (Nov 29):** the README's tour and `docs/` still show and say *Status* and *Tidy Up* in places, where the app now says Home and Library. The handoff's PR 3 (Subscriptions and Home) and PR 5 (the look pass across every screen) change those screens, so pictures taken now would be stale within days. After PR 5 merges, one pull request retakes the desktop pictures (`make screenshots`) and brings the words in line. The iPhone pictures stay as they are while that app is on hold.
+- **AdGuard Home's rate limit stays as AdGuard sets it (Nov 30):** on the night of the DNS trouble I told you to keep it at 0 and called the shared limit a bug. That overstated it: AdGuard's default (20 a second, shared by each /24) is the same in ordinary home setups, and turning it to 0 didn't change your problem. Yours is at 0 now; that's fine to keep, or put back to 20. The app changes nothing about it.
+- **An address that doesn't answer is never offered (Nov 30):** AdGuard Home's page shows `10.0.0.16` to copy only while AdGuard Home answers there; otherwise it says to leave the devices on Automatic, so no one copies an address that takes the house offline.
+
 - **Tidy up now is a secondary button (Nov 30):** your one-main-button rule makes **Organize N files** (or the tab's next step) the blue one; Tidy up now stays beside **Folders and when…**, grey, and works as before.
 - **Alerts sit in the right of the `< >` bar (Nov 30):** they were 44 px down, over a screen's own buttons (**Back up now** couldn't be clicked for 7 seconds after a *wait for…* alert). The bar's right side is empty, so they go there.
 - **Figures line up in columns app-wide (Nov 30), except headline figures:** a big standalone number (*21 of 22 running*) keeps its proportional digits, which also keep it whole on a 213 px phone.
 - **AdGuard's upstreams change only from AdGuard's first-run default (Nov 30):** `homelab adguard setup` replaces a lone Quad9 (AdGuard's own default) with Cloudflare and Quad9 over TLS, in parallel, and leaves any upstream you chose alone; doctor only warns.
 - **Logo.dev is asked by a company's website name only (Nov 30):** never an amount, an account or a note. Each logo it gives is kept on this computer like any other. Its key is a `TOKEN`, so Settings hides it and `homelab report` scrubs it.
+- **The phone companion's addresses are listed by hand, never guessed (Nov 30):** `COMPANION_BIND_IP` takes the addresses written in it; the companion doesn't add Docker's address on its own when `LAN_BIND_IP` is 127.0.0.1, so no machine starts listening somewhere new after an update. On blooch it is `127.0.0.1,172.17.0.1`. Its Settings label is the key's own for now: the label needs `web/dist` rebuilt, which this server can't (no Node).
 
 - **The app logos' export script is under `apple-client/` (Nov 29):** `apple-client/scripts/web-app-logos.py` makes the computer's 128 px copies from the iPhone app's own 180 px logos. Its one size changed (64 to 128); the iPhone app itself is untouched (frozen).
 
 - **The notification button says *Open Home*, its link stays `homelab://status` (Nov 28):** the link is what the app and phones already open; only its words follow the rename.
-- **TypeScript stays at 5.9.3 (Nov 28):** Dependabot's #981 also asked for TypeScript 7, the native compiler, which has no JavaScript API yet; the words check (`app/preview/words.mjs`) needs it. Preact 11 came in; TypeScript 7 waits.
+- **TypeScript stays at 5.9.3 (Nov 28):** Dependabot's #981 also asked for TypeScript 7, the native compiler, which has no JavaScript API yet; the words check (`app/preview/words.mjs`) needs it. Preact 11 came in; TypeScript 7 waits. Nov 30: Dependabot asked again (#1007, which fails the words check); it is closed, and `.github/dependabot.yml` now skips TypeScript 7 until it has a JavaScript API.
 - **A native app's uptime comes from the program on its port (Nov 28):** `lsof` finds it and `ps` says when it started. Where either can't say (Windows), the tile still says *Running*.
 
 - **Immich's restore fix applied to every PostgreSQL dump load (Phase 2, H1):** the dump's `set_config('search_path', '', false)` line is rewritten as Immich's own restore instructions do. pg_dump names every object with its schema, so the other apps' loads are unchanged; without it, an Immich rollback would now fail loudly on its indexes.
@@ -291,6 +314,10 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **The footer on every pull request (Nov 30):** "I don't want to have to edit every pull request." This session's GitHub access adds `_Generated by [Claude Code](https://claude.ai/code)_` to every description it writes, and *Repo hygiene* (report-only, `continue-on-error: true`) fails on it. **Your call: a pull request may merge when that is the only thing *Repo hygiene* found.** Before merging, the session reads the check's log and merges only if the one line it names is that exact footer in the description; any other attribution line (a co-author, a session link, *🤖 Generated with Claude Code*, or one in a title or commit) still stops the merge. The workflow itself is unchanged.
+
+- **The DNS relay on the Mac (asked Nov 30; answered Nov 30):** yes ("Yes, merge it"). It merges as #1009 once CI is green. It stays off until you run `./homelab adguard relay on`; `./homelab adguard relay off` undoes it. To try it: in the homelab folder, `./homelab adguard relay on`, then `./homelab adguard relay` (Ctrl-C stops it; the agent runs it by itself within 15 minutes). `./homelab adguard check` should end with *Their DNS, or your router's DNS setting: 10.0.0.16*, and on the PC `nslookup example.com 10.0.0.16` should answer. If macOS asks to let `homelab` find devices on your local network, click **Allow**; if the relay says it *couldn't take port 53*, paste that line back here.
 
 - **Logos from the internet (asked Nov 29; answered Nov 29):** "I want everything in the app to be logo rich", as MoneyMatter does with its opt-in Logo.dev plug-in. Get the real logo stays, and an opt-in Logo.dev source joins it in the beautify handoff's PR 5 (off until you add a Logo.dev publishable key in Settings).
 

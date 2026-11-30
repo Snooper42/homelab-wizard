@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
-	"net"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/dnsprobe"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 )
@@ -39,16 +39,7 @@ const (
 // adguardDNSAddr is where this machine reaches AdGuard Home's DNS: the
 // address its port 53 is published on (compose/network.yaml), or this
 // machine itself when it is published on every address.
-func adguardDNSAddr(env map[string]string) string {
-	ip := env["ADGUARD_DNS_BIND_IP"]
-	if ip == "" {
-		ip = env["LAN_BIND_IP"]
-	}
-	if ip == "" || ip == "0.0.0.0" {
-		ip = "127.0.0.1"
-	}
-	return net.JoinHostPort(ip, "53")
-}
+func adguardDNSAddr(env map[string]string) string { return dnsguard.HereAddr(env) }
 
 // checkDNS asks AdGuard Home, then, when it does not answer and askPublic,
 // the public resolvers. Without askPublic a failure is dnsAdguardDown

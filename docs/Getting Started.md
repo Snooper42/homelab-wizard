@@ -152,7 +152,7 @@ In Home mode, first install the **Tailscale** app on the phone and sign in with 
 | Tailscale | Reach the apps at home and away (Home mode) | your Tailscale account |
 | Bitwarden | Use the shared password manager | the passwords address, with the account from step 2 |
 | Immich | Back up photos and browse them by face, place, or thing | the photos address |
-| The Homelab app (iPhone and iPad) | See Status, Backups, and Finances, and start or restart an app, behind Face ID | pair it with the QR code in Settings › **Phones** (below); built with Xcode on your Mac for now ([apple-client](<../apple-client/README.md>)) |
+| The Homelab app (iPhone and iPad), *on hold* | See Status, Backups, and Finances, and start or restart an app, behind Face ID | pair it with the QR code in Settings › **Phones** (below); built with Xcode on your Mac for now ([apple-client](<../apple-client/README.md>)) |
 | ntfy | Get the homelab's alerts (the person who looks after it) | the ntfy address, as user `phone` |
 | Jellyfin or Infuse | Watch the movies and shows you own | the Jellyfin address |
 | Any Subsonic music app, or Feishin in a browser | Listen to your music | the music address |

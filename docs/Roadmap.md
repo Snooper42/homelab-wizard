@@ -287,7 +287,7 @@ Music and books arrive messy; the homelab tidies them, the same way on every sys
 
 ### Later
 
-- [ ] A native iOS app with widgets and Lock Screen status in the App Store, once signing is in place (the app itself is in `apple-client/`, built with Xcode on your own Mac)
+- [ ] *(On hold, Nov 29, 2026: after the desktop app's sections and the platform tests.)* A native iOS app with widgets and Lock Screen status in the App Store, once signing is in place (the app itself is in `apple-client/`, built with Xcode on your own Mac)
   - Progress in November 2026: the Homelab app for iPhone and iPad has Status, each app's page, Backups, Finances, alerts, a Home Screen widget and a money widget, behind Face ID ([apple-client](<../apple-client/README.md>)). Still open: the App Store, which waits for signing
 - [ ] The taskbar and Dock icon in the colour picked in Appearance
 - [ ] A router that can hand out the AdGuard DNS server (ISSUE-0008)
