@@ -3,7 +3,7 @@ import { type Day, mountAppPage } from '../page/AppPage';
 import { stateOf } from '../status/AppList';
 import { icons, readIcon } from '../status/appIcons';
 import { stoppedNext } from '../status/stopFor';
-import { appActions, appsBusyNow, cliFlow, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
+import { appActions, appsBusyNow, cliFlow, dnsRelayer, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
 import { backupsData } from './backups';
 import { catalog } from './choose';
 import { usedByPeople } from './settings';
@@ -29,6 +29,35 @@ const privateApp = 'qbittorrent';
 // (the owner, Nov 30: "make it easy for me to locate the DNS"). On this computer: the phone has no such call.
 let homeDNS: dnsguard.Devices | null | 'reading' = 'reading';
 const dnsApp = 'adguard-home';
+// The relay being switched, until the house's DNS settles: 'on' or 'off', '' when not.
+let relaySwitching: '' | 'on' | 'off' = '';
+const homeDNSNow = async () => {
+  try { homeDNS = await go().HomeDNS(); } catch { homeDNS = null; }
+  if (id === dnsApp) draw();
+};
+/** AdGuard Home's switch, and Home's button: the house's DNS answered by this computer itself (homelab adguard relay
+ * on|off). It shows Turning on… and asks again every 2 seconds until the house's DNS answers, the relay says why it
+ * can't, or 40 seconds pass. */
+export async function setRelay(on: boolean) {
+  relaySwitching = on ? 'on' : 'off';
+  draw();
+  try {
+    await inTurn(on ? 'Answering the house’s DNS' : 'Stopping the DNS relay', () => go().Homelab(on ? 'dns-relay-on' : 'dns-relay-off', '', false));
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      await homeDNSNow();
+      const d = homeDNS;
+      if (d && d !== 'reading' && (on ? d.relayOn && (d.lanAnswers || !!d.relayProblem) : !d.relayOn)) break;
+    }
+  } catch (e) { showError(e); }
+  relaySwitching = '';
+  await homeDNSNow();
+}
+/** Home's button: AdGuard Home's page, with the relay turning on in front of you. */
+export function answerHouse() {
+  openApp(dnsApp);
+  void setRelay(true);
+}
 // Its settings switched since the click, by app, until Status says so.
 const switching: Record<string, Record<string, boolean>> = {};
 async function setSetting(appId: string, setting: string, on: boolean) {
@@ -58,6 +87,7 @@ export function openApp(appId: string) {
   $('app').scrollIntoView?.({ block: 'start' });
 }
 pageOpener.open = openApp;
+dnsRelayer.answer = answerHouse;
 
 /** Reads what the page shows again (picking it, ⌘R). */
 export function refreshApp() {
@@ -141,11 +171,13 @@ function draw() {
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
     dns: id === dnsApp && !companion ? homeDNS : undefined,
+    relaySwitching,
     on: {
       back: () => navigate('status'),
       from: statusCrumb(),
       overview: () => { navigate('status'); pickStatusPart('overview'); },
       addApp: (appId: string) => { navigate('status'); pickStatusPart('add:' + appId); },
+      relay: companion ? undefined : (on: boolean) => { void setRelay(on); },
       act: (action) => appActions.act(a, action),
       details: () => appActions.details(a),
       stopFor: (until) => appActions.stopFor(a, until),

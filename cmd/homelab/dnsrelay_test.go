@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"net"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -112,4 +114,64 @@ func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 	if _, code := homelabCmd(t, t.TempDir(), "", "adguard", "relay", "sideways"); code == 0 {
 		t.Error("a word relay doesn't know")
 	}
+}
+
+// The relay waits while it is off rather than ending, so the switch acts in
+// seconds; it keeps where it answers, or why it doesn't, for AdGuard Home's
+// page; and a port it can't take is said there and tried again.
+func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
+	lan := "127.0.0.1"
+	fakeLAN(t, &lan)
+	prevPort, prevTick, prevRetry := relayPort, relayTick, relayRetry
+	relayPort, relayTick, relayRetry = 0, 10*time.Millisecond, 20*time.Millisecond
+	t.Cleanup(func() { relayPort, relayTick, relayRetry = prevPort, prevTick, prevRetry })
+	root, _ := repoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := func() dnsrelay.Status { return dnsrelay.LoadStatus(dnsrelay.StatusPath(root)) }
+	setEnv := func(k, v string) {
+		if err := h.setEnv(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waitFor := func(what string, ok func(dnsrelay.Status) bool) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+			if s := status(); ok(s) {
+				return
+			}
+		}
+		t.Fatalf("%s: %+v", what, status())
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- h.adguardRelay(ctx, nil) }()
+
+	waitFor("off", func(s dnsrelay.Status) bool { return !s.At.IsZero() && s.Listening == "" && s.Problem == "" })
+	setEnv(relayKey, "true")
+	waitFor("on, AdGuard still on every address", func(s dnsrelay.Status) bool { return strings.Contains(s.Problem, "every address") })
+	setEnv("ADGUARD_DNS_BIND_IP", "127.0.0.1")
+	waitFor("answering", func(s dnsrelay.Status) bool { return strings.HasPrefix(s.Listening, "127.0.0.1:") })
+	setEnv(relayKey, "false")
+	waitFor("switched off", func(s dnsrelay.Status) bool { return s.Listening == "" && s.Problem == "" })
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("the relay after its context ended: %v", err)
+	}
+
+	// A port it can't take: the page says why, and it tries again.
+	taken, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+	relayPort = taken.LocalAddr().(*net.UDPAddr).Port
+	setEnv(relayKey, "true")
+	ctx, cancel = context.WithCancel(context.Background())
+	go func() { done <- h.adguardRelay(ctx, nil) }()
+	waitFor("a taken port", func(s dnsrelay.Status) bool { return strings.Contains(s.Problem, "couldn't take port") })
+	cancel()
+	<-done
 }
