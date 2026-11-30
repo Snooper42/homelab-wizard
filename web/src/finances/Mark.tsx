@@ -52,7 +52,7 @@ export interface MarkProps {
   type?: string;
   /** An image of one's own not saved yet (a form's): drawn before any kept. */
   img?: string;
-  size?: 'sm' | 'lg';
+  size?: 'xs' | 'sm' | 'lg';
   /** A payee with no brand: its own mark, its initials on a colour its name picks (autoMark). */
   auto?: boolean;
   /** Its category's colour (hues.ts, 1 to 8): an icon or letter is drawn in it, on its soft tint. */
@@ -118,10 +118,10 @@ export function Mark({ brand, kind, name, type, size, img, auto, hue }: MarkProp
   const mine = img ?? own[ownKey(brand, name)];
   if (mine) return <span class={cls + ' logo art own'} aria-hidden="true"><img src={mine} alt="" /></span>;
   if (b?.art) return <span class={cls + ' logo art'} aria-hidden="true"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.art)} alt="" /></span>;
-  if (b?.letters) return <span class={cls + ' logo mono' + (b.letters.length > 2 ? ' three' : b.letters.length > 1 ? ' two' : '')} style={{ background: b.bg, color: b.ink }} aria-hidden="true">{b.letters}</span>;
+  if (b?.letters) return <span class={cls + ' logo mono' + (b.letters.length > 2 ? ' three' : b.letters.length > 1 ? ' two' : '')} style={{ backgroundColor: b.bg, color: b.ink }} aria-hidden="true">{b.letters}</span>;
   if (b) {
     return (
-      <span class={cls + ' logo'} style={{ background: b.bg, color: b.ink }} aria-hidden="true">
+      <span class={cls + ' logo'} style={{ backgroundColor: b.bg, color: b.ink }} aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d={b.path!} fill="currentColor" /></svg>
       </span>
     );
@@ -148,6 +148,8 @@ const aliases: Record<string, string> = {
   'comcast': 'xfinity', 'youtube tv': 'youtube', 'youtube premium': 'youtube', 'amc theatres': 'amc', 'a list': 'amc',
   'fid bkg': 'fidelity', 'fidelity investments': 'fidelity', 'florida power': 'fpl', 'florida power and light': 'fpl', 'applecard': 'apple', 'gs bank': 'goldmansachs', 'gsbank': 'goldmansachs', 'royal caribbean international': 'royalcaribbean',
   'plex pass': 'plex', 'mullvad': 'mullvad', 'aws': 'aws', 'digital ocean': 'digitalocean', 'nitro': 'discord', 'docker hub': 'docker',
+  // The owner's list (Nov 29): a bank as its card or statement names it.
+  'citibank': 'citi', 'schwab': 'schwab', 'marcus by goldman sachs': 'marcus', 'apple wallet': 'apple', 'apple cash': 'apple',
 };
 
 /** Each brand's names in words, longest first, so "Amazon Prime Video" wins over "Amazon". */

@@ -6,8 +6,8 @@ The owner's five-pull-request sequence: AdGuard DNS, the Finances audit, Subscri
 |---|---|---|---|---|
 | 1 | AdGuard DNS: the address devices use is recorded and watched, AdGuard's DNS settings backed up and their changes said | MERGED | #1000 | 41a92f5 |
 | 2 | Finances audit: the sidebar's long names, Transactions' filters, sentence case, every tab in light and dark | MERGED | #1002 | d397f8d |
-| 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | CI RUNNING | | |
-| 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | IN PROGRESS (built in a worktree) | | |
+| 3 | Subscriptions' math and layout; what #998 left of Home; the Add your own app freeze checked | MERGED | #1003 | fc5a873 |
+| 4 | One local logo system: apps, subscriptions, banks and payees, no network calls | CI RUNNING | | |
 | 5 | The look pass across every screen, light and dark | IN PROGRESS (the job card, in a worktree) | | |
 
 ## Notes

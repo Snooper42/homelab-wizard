@@ -2,6 +2,8 @@ import { render } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { type Command, commands, match } from './commands';
 import { focusScreen } from '../app';
+import { BrandIcon } from '../parts/BrandIcon';
+import { icons as appIcons } from '../status/appIcons';
 
 interface PaletteProps {
   /** Read each time it opens. */
@@ -64,6 +66,7 @@ export function Palette({ list, close }: PaletteProps) {
             onMouseMove={() => { if (i !== at) { setAt(i); setSure(null); } }}
             onMouseDown={(e) => e.preventDefault() /* the focus stays in the field */}
             onClick={() => run(c, 'click')}>
+            {c.app ? <BrandIcon app={c.app.id} name={c.app.name} icon={appIcons[c.app.id]} size="xs" /> : <span class="palspace" aria-hidden="true" />}
             <span class="pallabel">{label(c)}</span>{c.hint && <span class="palhint muted">{c.hint}</span>}
           </li>
         ))}

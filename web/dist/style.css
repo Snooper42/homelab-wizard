@@ -1210,6 +1210,29 @@ table.copies tr.copy td.when, table.copies tr.copy td.size, table.copies tr.copy
 .fmark.tint.t8 { background:var(--cat-8-soft); color:var(--cat-8-ink); }
 @media (forced-colors: active) { .fmark.tint { background:Canvas; color:CanvasText; box-shadow:inset 0 0 0 1px CanvasText; } }
 .fmark.logo { box-shadow:none; }
+/* BrandIcon's four sizes (parts/BrandIcon.tsx): an app's logo or a brand's tile, one squircle each. */
+.brandicon { display:inline-flex; flex:none; }
+.brandicon.xs .appmark { width:18px; height:18px; border-radius:5px; padding:1px; font-size:9px; box-shadow:none; }
+.brandicon.sm .appmark { width:24px; height:24px; border-radius:7px; padding:2px; font-size:11px; box-shadow:none; }
+.brandicon.md .appmark { width:32px; height:32px; border-radius:9px; padding:3px; font-size:14px; box-shadow:none; }
+.brandicon.lg .appmark { width:42px; height:42px; border-radius:11px; padding:5px; font-size:17px; }
+.brandicon .appmark.icon.fill { padding:0; }
+.pallist li .palspace { flex:none; width:18px; }
+/* Every brand's own tile, one finish (the owner, Nov 29): a soft light from the top, and a hairline that keeps a white
+ * or black tile's edge on any card. Its colour is the brand's (backgroundColor, inline), so the light lies over it. */
+.fmark.logo:not(.art):not(.own) { background-image:linear-gradient(180deg, var(--glow-18), transparent 52%, var(--shade-07)); box-shadow:inset 0 0 0 1px var(--shade-08); }
+.fmark.mono { text-shadow:0 1px 0 var(--shade-08); }
+.fmark.xs { width:18px; height:18px; border-radius:5px; font-size:9px; }
+.fmark.xs.mono { font-size:8.5px; } .fmark.xs.mono.two, .fmark.xs.mono.three { font-size:6.5px; letter-spacing:-.04em; }
+@media (prefers-color-scheme: dark) {
+  .fmark.logo:not(.art):not(.own) { box-shadow:inset 0 0 0 1px var(--glow-12); }
+  .fmark.art, .fmark.own { box-shadow:inset 0 0 0 1px var(--glow-14); }
+  /* An app's logo on its own tile: the same hairline, so a white tile doesn't glare out of a dark card. */
+  .appmark.icon { border-color:var(--glow-12); }
+  .appmark.icon.fill { box-shadow:0 0 0 1px var(--glow-12); }
+  .appmark.mini.icon.fill { box-shadow:0 0 0 2px var(--panel), 0 0 0 3px var(--glow-1); }
+}
+@media (forced-colors: active) { .fmark.logo { background-image:none; } .fmark.mono { text-shadow:none; } }
 .fmark.art { background:var(--white); box-shadow:inset 0 0 0 1px var(--shade-08); }
 .fmark.art img { width:74%; height:74%; object-fit:contain; display:block; }
 .fmark.mono { font-size:15px; font-weight:800; letter-spacing:-.02em; line-height:1; }
@@ -2428,7 +2451,7 @@ html.palette-open #palette::before { content:""; position:fixed; inset:0; z-inde
 .palette .palfield { width:100%; box-sizing:border-box; padding:14px 16px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; color:var(--text); font:inherit; font-size:17px; outline:none; }
 .palette .pallist { list-style:none; margin:0; padding:6px; overflow-y:auto; }
 .palette .pallist:empty { display:none; }
-.palette .pallist li { display:flex; align-items:baseline; gap:12px; padding:8px 10px; border-radius:8px; cursor:default; }
+.palette .pallist li { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:default; }
 .palette .pallist li.picked { background:var(--accent-soft); color:var(--link); }
 .palette .pallist li.danger, .palette .pallist li.danger.picked { color:var(--bad); }
 .palette .pallabel { flex:1; min-width:0; overflow-wrap:anywhere; }

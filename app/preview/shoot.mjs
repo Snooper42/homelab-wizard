@@ -4903,6 +4903,30 @@ const smokes = [
   // The command palette: ⌘K (Ctrl+K) on any screen opens a field over it; an app's name lists its Open, page, Restart,
   // Stop, and Logs, the arrows pick, Return runs, a name nothing has says so, and Escape closes it with the focus back
   // where it was. Its field is a combobox whose active option follows the arrows (VoiceOver reads it).
+  // The owner, Nov 29: every app's logo crisp and local. ⌘K's rows for an app show its logo, drawn from a picture at
+  // least twice its size (sharp on a Retina screen) and from this computer; the screens' rows keep the same left edge.
+  { name: 'Command palette: an app’s rows show its logo, sharp and local', screen: 'backups', run: async (page) => {
+    const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+    await page.waitForSelector('#recoveryKit', { timeout: 5000 });
+    await page.keyboard.press(mac ? 'Meta+k' : 'Control+k');
+    await page.waitForSelector('.palette .palfield', { timeout: 3000 });
+    await page.keyboard.type('vault');
+    await page.waitForFunction(() => [...document.querySelectorAll('.palette [role=option] .brandicon img')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 });
+    const marks = await page.$$eval('.palette [role=option] .brandicon', (bs) => bs.map((b) => {
+      const img = b.querySelector('img'), box = b.getBoundingClientRect();
+      return { src: img?.getAttribute('src') || '', natural: img?.naturalWidth || 0, shown: Math.round(box.width) };
+    }));
+    if (!marks.length) throw new Error('no logo beside the app');
+    for (const x of marks) {
+      if (/^https?:/.test(x.src)) throw new Error('a logo fetched from ' + x.src);
+      if (x.natural < x.shown * 2) throw new Error(`a ${x.natural}px picture drawn ${x.shown}px wide: blurry on a Retina screen`);
+    }
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Backspace');
+    const lefts = await page.$$eval('.palette [role=option] .pallabel', (ls) => [...new Set(ls.map((l) => Math.round(l.getBoundingClientRect().left)))]);
+    if (lefts.length !== 1) throw new Error('the rows start at different places: ' + lefts.join(', '));
+    await page.keyboard.press('Escape');
+  } },
   { name: 'Command palette: ⌘K, an app’s name, the arrows, and Escape', screen: 'backups', run: async (page) => {
     const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
     const palette = () => page.keyboard.press(mac ? 'Meta+k' : 'Control+k');

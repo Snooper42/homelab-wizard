@@ -34,6 +34,10 @@ echo "== What this Mac itself asks"; scutil --dns | grep nameserver | sort -u
 2. **Transactions:** the search across the top; the pickers (account, category, tag, month, in or out) side by side in one even row under it, at a narrow window as at a wide one.
 3. **Net worth:** *Track from then* and *Count everything*, in sentence case.
 
+## Check Logos On Your Mac (1 Minute, Nov 29)
+
+Each app's logo sharp on Home's rows and an app's page (they were 64 px copies, soft on a Retina screen); ⌘K, type an app's name: its logo beside each of its commands; on a dark card, a white or black brand tile keeps its edge.
+
 ## Check Subscriptions On Your Mac (1 Minute, Nov 29)
 
 Home › Subscriptions: the year saved in large green type, its month under it (the year ÷ 12); *Not in total* on Spotify, Netflix and the rest of your own media, and **Count your own media** putting them in; a click on a colour in *Where it comes from* shows just those apps below; *Could save* ends with **See all N apps →**.
@@ -221,6 +225,8 @@ Rough is fine: one line each, worst first, naming the screen.
 
 The loops add questions here: the question, the options, the one they recommend, and what they're doing meanwhile. Write your answer under it.
 
+- **Finances' Get the real logo (Nov 29):** you asked for no logos fetched at runtime. Every logo the app draws is now bundled, and nothing is fetched by itself. But Finances' **Get the real logo** (and **Get them all**), there since before, fetches one company's icon from that company's own website when you click it, and keeps it in your plan. Options: **(a) keep it** as an explicit click; **(b) remove it**, so nothing about logos ever leaves the house; **(c) keep it, off by default** behind a switch in Settings › Finances. I recommend (b), to match your rule. Meanwhile it stays as it is.
+
 - **Home's Vision (Nov 28):** the paragraph at the top of `.claude/prompts/sections/home.md` steers every Home change. Correct it there if it's off. Meanwhile the audit goes on.
 - **Settings on a first run (Nov 28):** the last session saw *AdGuard Home* and *Nginx Proxy Manager and CrowdSec* listed under *This Mac*. I couldn't make the preview do it. If you see it again, a screenshot of Settings' list, and whether it was right after installing.
 
@@ -234,6 +240,8 @@ The loops add questions here: the question, the options, the one they recommend,
 ## Assumptions the agents made
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
+
+- **The app logos' export script is under `apple-client/` (Nov 29):** `apple-client/scripts/web-app-logos.py` makes the computer's 128 px copies from the iPhone app's own 180 px logos. Its one size changed (64 to 128); the iPhone app itself is untouched (frozen).
 
 - **The notification button says *Open Home*, its link stays `homelab://status` (Nov 28):** the link is what the app and phones already open; only its words follow the rename.
 - **TypeScript stays at 5.9.3 (Nov 28):** Dependabot's #981 also asked for TypeScript 7, the native compiler, which has no JavaScript API yet; the words check (`app/preview/words.mjs`) needs it. Preact 11 came in; TypeScript 7 waits.
