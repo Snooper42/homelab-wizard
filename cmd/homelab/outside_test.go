@@ -103,5 +103,33 @@ func TestOutsideCommand(t *testing.T) {
 	}
 }
 
+// An outside job's own words go to an alert: a password or token in them,
+// or one of .env's secrets, is hidden first.
+func TestOutsideChecksHideSecrets(t *testing.T) {
+	fakeDocker(t, nil)
+	root, _ := repoCopy(t, "NTFY_PUBLISH_TOKEN=tk_outside_secret_value")
+	status := filepath.Join(t.TempDir(), "sync.json")
+	detail := `upload refused: token=abcd1234efgh5678 for https://me:hunter2pass@example.com (tk_outside_secret_value)`
+	if err := os.WriteFile(status, []byte(`{"finished": "`+time.Now().UTC().Format(time.RFC3339)+`", "ok": false, "detail": `+quote(detail)+`}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(outside.File(root)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	config := `{"stacks": [{"name": "Rusty", "project": "rusty", "jobs": [{"name": "sync", "status": ` + quote(status) + `, "max_age": "1h"}]}]}`
+	if err := os.WriteFile(outside.File(root), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "outside")
+	if code == 0 || !strings.Contains(out, "Rusty: sync: its last run failed: upload refused") {
+		t.Fatalf("homelab outside (exit %d):\n%s", code, out)
+	}
+	for _, secret := range []string{"abcd1234efgh5678", "hunter2pass", "tk_outside_secret_value"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("a secret in an outside job's words reached the output (%s):\n%s", secret, out)
+		}
+	}
+}
+
 // quote is s as a JSON string (a Windows path's backslashes).
 func quote(s string) string { return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"` }

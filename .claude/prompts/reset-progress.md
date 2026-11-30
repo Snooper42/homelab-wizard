@@ -247,6 +247,14 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}`, `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}`, `internal/dnsguard/dnsguard.go`, `internal/core/{core.go,core_test.go}`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs`, `services/network/AdGuard Home.md`, `docs/Environment.md`, `.github/dependabot.yml` (TypeScript 7 skipped; #1007 closed), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
 - **Next:** the owner's Mac run of the DNS card (`owner.md`, *Your House's DNS*).
 
+
+### PR 38: Outside stacks (Javi Ferrer's #1010, carried; the owner's yes, Nov 30)
+
+- **Owner notice:** a Compose stack run beside the homelab and listed in `data/outside.json` is checked by every watchdog run (its containers, mounts, self-run jobs and addresses) and alerted about by name, never restarted; `./homelab outside` runs the same checks now.
+- **Javi's:** `internal/outside` (new), `cmd/homelab/outside.go` (new), the watchdog's call, `homelab outside`, `catalog.Outside` and `detect.Analyze` leaving those projects' containers alone, with tests.
+- **Added in the carry:** results scrubbed with `phoneLog` (`.env`'s secrets and password or token shapes) before an alert, `TestOutsideChecksHideSecrets` (failed on Javi's version: three secrets in the output); `docs/Monitoring.md` (*Stacks run outside the homelab*, which the command now points at in place of a missing `docs/Outside stacks.md`), `docs/Commands.md`, `coverage-floors.txt` (`internal/outside 94`; measured 96.6%), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Also (the owner, Nov 30: "remove the hygiene check to reduce friction"):** `.github/workflows/repo-hygiene.yml` no longer reads a pull request's title, description or commits (the session's footer failed every one), and no longer runs on an edited description; its repository check and weekly tidy stay. `CONTRIBUTING.md`, `owner.md` (*Answered*) say so.
+- **Next:** back to the section's log (Finances), or the docs' pictures (`owner.md`, *Assumptions*).
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
