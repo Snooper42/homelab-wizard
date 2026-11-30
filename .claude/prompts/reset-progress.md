@@ -255,6 +255,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Added in the carry:** results scrubbed with `phoneLog` (`.env`'s secrets and password or token shapes) before an alert, `TestOutsideChecksHideSecrets` (failed on Javi's version: three secrets in the output); `docs/Monitoring.md` (*Stacks run outside the homelab*, which the command now points at in place of a missing `docs/Outside stacks.md`), `docs/Commands.md`, `coverage-floors.txt` (`internal/outside 94`; measured 96.6%), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
 - **Also (the owner, Nov 30: "remove the hygiene check to reduce friction"):** `.github/workflows/repo-hygiene.yml` no longer reads a pull request's title, description or commits (the session's footer failed every one), and no longer runs on an edited description; its repository check and weekly tidy stay. `CONTRIBUTING.md`, `owner.md` (*Answered*) say so.
 - **Next:** back to the section's log (Finances), or the docs' pictures (`owner.md`, *Assumptions*).
+
+### PR 39: the companion's web page on a server that isn't in a home, `COMPANION_TAILNET_AWAY` (Javi Ferrer, Nov 30, blooch)
+
+- **Owner notice:** on a server in a datacenter (blooch), `COMPANION_TAILNET_AWAY=yes` makes `https://homelab.<tailnet>.ts.net:8099` open the companion on a Mac or phone on the tailnet, where every device got *the web page answers only at home: this device is away from the home network*.
+- **Found:** `tailnet.AtHome` calls a device at home when Tailscale reaches it straight at a private address. A datacenter machine reaches every device over the internet or a relay, so none is ever at home and the web page (and the iPhone app's `/api`) answers nobody over the tailnet.
+- **Changed:** `cmd/homelab/serve_home.go` (`tailnetAway`, read from `.env` on each request, before Tailscale is asked), `cmd/homelab/serve.go` (`phoneConnects`), `cmd/homelab/tailnetaway_test.go` (new), `.env.example`, `docs/Environment.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`. Empty by default: no machine changes until someone sets it.
+- **Open:** run on Linux only (no `make`, `node`, gosec or govulncheck on blooch): `make coverage`, `make security` are CI's. No Settings label (needs `web/dist` rebuilt); the key shows as itself.
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
