@@ -241,3 +241,30 @@ func TestSameNetwork(t *testing.T) {
 		t.Fatal("networkOf")
 	}
 }
+
+func TestUpstreamsSaidWhenOneServerCarriesTheHouse(t *testing.T) {
+	if !SingleUpstream(Settings{Upstream: []string{"https://dns10.quad9.net/dns-query"}}) || !SingleUpstream(Settings{}) {
+		t.Fatal("one upstream (or none) is single")
+	}
+	if !SingleUpstream(Settings{Upstream: []string{"# my old one", "  ", "tls://dns.quad9.net"}}) {
+		t.Fatal("a comment and a blank line are not servers")
+	}
+	if SingleUpstream(Settings{Upstream: []string{"tls://1dot1dot1dot1.cloudflare-dns.com", "tls://dns.quad9.net"}}) {
+		t.Fatal("two servers are not single")
+	}
+	// The owner's AdGuard Home log (Nov 29), with a line that isn't a failure and one that failed otherwise.
+	log := strings.Join([]string{
+		`2026/11/29 21:04:11.123 [info] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";homelab-dns-check-1a2b.example.com. IN A" duration=1.2s err="requesting https://dns10.quad9.net:443/dns-query: unexpected EOF"`,
+		`2026/11/29 21:05:02.000 [info] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query question=";apple.com. IN A" err="expected status 200, got 502"`,
+		`2026/11/29 21:06:00.000 [info] dnsproxy: exchange failed upstream=tls://dns.quad9.net:853 question=";x. IN A" err="i/o timeout"`,
+		`2026/11/29 21:07:00.000 [info] served 120 queries`,
+		`2026/11/29 21:08:11.123 [info] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query err="unexpected EOF"`,
+	}, "\n")
+	n, server := UpstreamFailures(log)
+	if n != 3 || server != "https://dns10.quad9.net:443/dns-query" {
+		t.Fatalf("%d failures, last %q", n, server)
+	}
+	if n, _ := UpstreamFailures(""); n != 0 {
+		t.Fatal("no log, no failures")
+	}
+}

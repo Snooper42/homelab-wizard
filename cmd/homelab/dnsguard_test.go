@@ -1,6 +1,13 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -237,5 +244,72 @@ func TestAdguardCheckPrintsWhereTheDevicesFindDNS(t *testing.T) {
 	}
 	if after := dnsguard.Load(dnsguard.Path(root)); after.LAN != before.LAN || len(dnsguard.Copies(dir)) != copies {
 		t.Error("check changed something")
+	}
+}
+
+// One upstream carries the house, and it keeps dropping (the owner's log,
+// Nov 29): doctor says both, with what to do.
+func TestDoctorSaysWhenOneUpstreamCarriesTheHouse(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	adguardConf(t, root, adguardYAML) // its one upstream: Quad9 over HTTPS
+	prev := adguardLogs
+	t.Cleanup(func() { adguardLogs = prev })
+	logs := strings.Repeat("[info] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query err=\"unexpected EOF\"\n", 6)
+	adguardLogs = func(context.Context, *docker.Client, string) string { return logs }
+	out, _ := homelabCmd(t, root, "", "doctor")
+	for _, want := range []string{"AdGuard Home asks one upstream DNS server (https://dns10.quad9.net/dns-query)", "couldn't get answers from https://dns10.quad9.net:443/dns-query 6 times in the last hour"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	// Two upstreams, and a quiet log: neither said.
+	adguardConf(t, root, strings.Replace(adguardYAML, "    - https://dns10.quad9.net/dns-query\n", "    - tls://1dot1dot1dot1.cloudflare-dns.com\n    - tls://dns.quad9.net\n", 1))
+	logs = strings.Repeat("[info] dnsproxy: exchange failed upstream=tls://dns.quad9.net:853 err=\"unexpected EOF\"\n", 2)
+	out, _ = homelabCmd(t, root, "", "doctor")
+	if strings.Contains(out, "asks one upstream") || strings.Contains(out, "couldn't get answers") || !strings.Contains(out, "AdGuard Home asks 2 upstream DNS servers") {
+		t.Errorf("two upstreams, two failures:\n%s", out)
+	}
+}
+
+// Setup gives AdGuard Home two DNS providers over TLS, asked in parallel,
+// when it still has only its wizard's one; upstreams the household chose
+// stay as they are.
+func TestAdguardSetupGivesItRedundantUpstreamsOnlyInPlaceOfTheDefault(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	for _, c := range []struct {
+		name     string
+		has      []string
+		wantSent bool
+	}{
+		{"the wizard's own", []string{"https://dns10.quad9.net/dns-query"}, true},
+		{"none", nil, true},
+		{"the household's own", []string{"https://dns.nextdns.io/abc123"}, false},
+	} {
+		var sent map[string]any
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/control/dns_info":
+				_ = json.NewEncoder(w).Encode(map[string]any{"upstream_dns": c.has, "bootstrap_dns": []string{"9.9.9.10"}, "upstream_mode": "load_balance"})
+			case "/control/dns_config":
+				_ = json.NewDecoder(r.Body).Decode(&sent)
+			}
+		}))
+		u, _ := url.Parse(srv.URL)
+		root, _ := repoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PORT="+u.Port(), "ADGUARD_SETUP_PORT=1", "ADGUARD_PASSWORD=pw")
+		out, code := homelabCmd(t, root, "", "adguard", "setup")
+		srv.Close()
+		if code != 0 {
+			t.Fatalf("%s: exit %d:\n%s", c.name, code, out)
+		}
+		if !c.wantSent {
+			if sent != nil || !strings.Contains(out, "keeps the upstream DNS servers you set") {
+				t.Errorf("%s: changed them (%v):\n%s", c.name, sent, out)
+			}
+			continue
+		}
+		if fmt.Sprint(sent["upstream_dns"]) != "[tls://1dot1dot1dot1.cloudflare-dns.com tls://dns.quad9.net]" || sent["upstream_mode"] != "parallel" || fmt.Sprint(sent["bootstrap_dns"]) != "[1.1.1.1 9.9.9.9]" {
+			t.Errorf("%s: sent %v", c.name, sent)
+		}
 	}
 }

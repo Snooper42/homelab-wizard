@@ -428,7 +428,14 @@ func (a *App) TidyRun(kind, action string, args []string, yes bool) error {
 	})
 	err = c.Wait()
 	if ctx.Err() != nil && a.ctx.Err() == nil {
-		return errors.New("stopped: run it again to carry on where it left off")
+		return errors.New("stopped: it picks up where it left off next time")
+	}
+	// What Organize filed no longer waits; what it couldn't stays, to try again or take off.
+	if kind == "inbox" && action == "organize" && err == nil {
+		for _, id := range args[1:] {
+			a.TidyUnstage(id)
+		}
+		emitEvent(a.ctx, "tidy:staged", a.TidyStaged())
 	}
 	if err != nil {
 		// Its reason, not "exit status 1": what it wrote last on its errors, or the last line it marked ✗.
@@ -447,7 +454,7 @@ func tidyArgs(kind, action string, args []string, yes bool) ([]string, error) {
 	switch kind {
 	case "inbox":
 		cli = []string{"media", "inbox"}
-		if action == "undo" || needsAnswer(action) {
+		if action == "undo" || needsAnswer(action) || action == "organize" {
 			cli = append(cli, action)
 		}
 	case "scrubber":
@@ -514,6 +521,24 @@ func tidyScreenArgs(kind, action string, args []string) ([]string, error) {
 		case kind == "inbox" && action == "undo" && tidyFiledID.MatchString(a):
 			out = append(out, a)
 			runs++
+		case kind == "inbox" && action == "organize" && i == 0:
+			// Organize: the library, then what waits for it, by ID (tidydrop.go): never a path of the page's.
+			if !slices.Contains(organizeKinds, a) {
+				return nil, fmt.Errorf("Library doesn't organize into %q", a)
+			}
+			var ids []string
+			for _, x := range args[1:] {
+				if x == "--apply" {
+					out = append(out, x)
+				} else {
+					ids = append(ids, x)
+				}
+			}
+			paths, err := stagedPaths(ids)
+			if err != nil {
+				return nil, err
+			}
+			return append(append([]string{a}, paths...), out...), nil
 		case kind == "inbox" && needsAnswer(action) && i == 0:
 			// Needs a look's answers: the download (one Needs a look listed:
 			// TidyRun checks), then for name what it is, in the person's words.

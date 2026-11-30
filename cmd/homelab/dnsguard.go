@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"io"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -379,4 +381,34 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 	}
 	u.OK("AdGuard Home has its settings from %s again; today's are kept in %s", dnsguard.CopyTime(from).Local().Format("Mon Jan 2, 3:04 PM"), dnsguard.CopiesDir(dir))
 	return nil
+}
+
+// adguardLogs is AdGuard Home's log of the last hour (its own, on stderr
+// as on stdout); the tests write it.
+var adguardLogs = func(ctx context.Context, client *docker.Client, name string) string {
+	out, _ := procattr.Hide(exec.CommandContext(ctx, client.Bin, "logs", "--since", "1h", name)).CombinedOutput()
+	return string(out)
+}
+
+// doctorUpstreams says when one upstream DNS server carries the house (when
+// it drops a connection, every lookup fails), and when AdGuard Home's log
+// shows its upstreams failing again and again (the owner's, Nov 29: Quad9's
+// unexpected EOF and a 502).
+func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, report *detect.Report) {
+	c, ok := runningContainer(report, adguardID)
+	if !ok {
+		return
+	}
+	u := h.ui
+	if s, err := dnsguard.ReadSettings(dnsguard.ConfigFile(h.adguardConfDir(h.envMap()))); err == nil {
+		servers := dnsguard.Servers(s.Upstream)
+		if dnsguard.SingleUpstream(s) {
+			u.Warn("AdGuard Home asks one upstream DNS server (%s): when it drops a connection, every lookup in the house fails. Add a second in AdGuard Home (Settings › DNS settings, Parallel requests), or, if you never chose one, homelab adguard setup gives it two over TLS", strings.Join(append(servers, "none")[:max(1, len(servers))], ", "))
+		} else {
+			u.OK("AdGuard Home asks %d upstream DNS servers", len(servers))
+		}
+	}
+	if n, server := dnsguard.UpstreamFailures(adguardLogs(ctx, client, c.Name)); n >= dnsguard.FailuresToSay {
+		u.Warn("AdGuard Home couldn't get answers from %s %d times in the last hour (unexpected EOF or 502), so lookups failed: give it a second upstream asked in parallel (homelab adguard setup does, if you never chose your own)", server, n)
+	}
 }

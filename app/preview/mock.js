@@ -55,7 +55,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   window.go = { main: { App: {
     Host: () => later(M.host),
     // health: how this machine looks after the homelab (Setup's tiles, Status' line).
-    Health: () => later(M.health || { agent: 'running', lastCheck: new Date(Date.now() - 4 * 60000).toISOString(), power: 'plugged', keptAwake: true }),
+    // M.healthFails: Setup's facts not read (the agent not answering yet), so Home draws This machine.
+    Health: () => (M.healthFails ? Promise.reject(new Error('the agent is not answering')) : later(M.health || { agent: 'running', lastCheck: new Date(Date.now() - 4 * 60000).toISOString(), power: 'plugged', keptAwake: true })),
     StartAgent: () => { M.agentStarted = true; M.health = { ...(M.health || {}), agent: 'running' }; return later(null); },
     Catalog: () => later(M.catalog),
     SavingsRows: () => later(M.savingsRows || []),
@@ -476,6 +477,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SendToPhone: (device, link, title) => { (M.sent ??= []).push({ device, link, title }); return later(null); },
     SetStatusFolds: (open) => { M.statusFolds = open; (M.statusFoldsSaved ??= []).push(open); return later(null); },
     TidyStop: () => { M.tidyStopped = true; return later(null); },
+    // What waits to be organized (app/tidydrop.go): M.staged; Choose files… adds M.chosen; × takes one off.
+    TidyStaged: () => later(M.staged || []),
+    TidyChooseFiles: () => { M.staged = [...(M.staged || []), ...(M.chosen || [])]; return later(M.staged); },
+    TidyUnstage: (id) => { M.staged = (M.staged || []).filter((f) => id && f.id !== id); return later(M.staged); },
     // A job this window didn't start: M.tidyLocks plays what each ask finds (its step and bar); one with no lock ends it.
     TidyLock: () => {
       // M.tidyLockFails: how many asks fail first (a busy disk, say), then they answer.
@@ -503,6 +508,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (M.tidyAfter?.[`${kind} ${action}`]) Object.assign(M, M.tidyAfter[`${kind} ${action}`]);
       // M.tidyHold: a job still running (until TidyStop).
       if (M.tidyHold) await new Promise((r) => { const t = setInterval(() => { if (M.tidyStopped) { clearInterval(t); r(); } }, 50); });
+      // M.tidyStopThrows: a stopped job ends as the computer's does, with its error (app/tidy.go).
+      if (M.tidyStopThrows && M.tidyStopped) throw new Error('stopped: it picks up where it left off next time');
+      // Organize: what it filed no longer waits (app/tidy.go tells the window).
+      if (kind === 'inbox' && action === 'organize') { M.staged = (M.staged || []).filter((f) => !args.includes(f.id)); emit('tidy:staged', M.staged); }
       return later(null);
     },
     AddCustom: () => later(M.catalog),

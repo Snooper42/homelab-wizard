@@ -58,7 +58,7 @@ func TestListAndSave(t *testing.T) {
 // placeholder .env.example gives it, as a generated pepper or salt has.
 func TestSecretKeys(t *testing.T) {
 	keys := SecretKeys(filepath.Join("..", ".."))
-	for _, k := range []string{"HOMEBOX_API_KEY_PEPPER", "GHOSTFOLIO_ACCESS_TOKEN_SALT", "JELLYFIN_API_KEY", "NAVIDROME_ADMIN_PASSWORD", "CLOUDFLARE_API_TOKEN"} {
+	for _, k := range []string{"HOMEBOX_API_KEY_PEPPER", "GHOSTFOLIO_ACCESS_TOKEN_SALT", "JELLYFIN_API_KEY", "NAVIDROME_ADMIN_PASSWORD", "CLOUDFLARE_API_TOKEN", "LOGO_DEV_TOKEN", "WALLOS_API_KEY"} {
 		if !keys[k] {
 			t.Errorf("%s is not marked secret", k)
 		}

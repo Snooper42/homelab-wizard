@@ -29,14 +29,24 @@ let running: app.TidyRunning | null = null;
 let following: number | undefined;
 // A job this window didn't start that was asked to stop: when it took the lock.
 let stoppingElsewhere = '';
+// What was dropped on Library, or chosen with Choose files…, waiting for Organize (app/tidydrop.go).
+let staged: app.TidyStaged[] = [];
+let stagedHeard = false;
+function hearStaged() {
+  if (stagedHeard) return;
+  stagedHeard = true;
+  window.runtime?.EventsOn?.('tidy:staged', (s: app.TidyStaged[]) => { staged = s || []; draw(); });
+  Promise.resolve((go() as any).TidyStaged?.()).then((s: app.TidyStaged[] | undefined) => { staged = s || []; draw(); }, () => {});
+}
 const FOLLOW_MS = 3000;
 
 function pickTab(t: TidyTab) { tab = t; try { localStorage.setItem('homelab.tidyTab', t); } catch { /* none */ } if (t === 'books' && !review) loadReview(); draw(); tabChanged(); }
 function draw() {
+  hearStaged();
   const d = tidyData.value || null;
   mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t) });
   mountTidy($('tidyRoot'), {
-    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere,
+    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged,
     reload: () => { tidyData.load(); },
     reloadReview: () => { loadReview(); },
     pick: (t) => pickTab(t),
@@ -44,7 +54,11 @@ function draw() {
     closeJob: () => { job = null; draw(); (document.querySelector('#tidyMenu .tidymenuitem.on, #tidy .seg button[aria-checked="true"]') as HTMLElement | null)?.focus(); },
     toggle: (id) => { if (skip.has(id)) skip.delete(id); else skip.add(id); draw(); },
     act: {
-      run, stop: () => { if (job && !job.ended) { job.stopping = true; draw(); } go().TidyStop(); },
+      // Pause stops at a safe point and keeps the card, with Resume; Stop stops there and puts the card away.
+      run, stop: (pause?: boolean) => { if (job && !job.ended) { job.stopping = true; job.pause = !!pause; draw(); } go().TidyStop(); },
+      choose: () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
+      unstage: (id: string) => Promise.resolve(go().TidyUnstage(id)).then((s) => { staged = s || []; draw(); }, showError),
+      organize: (kind: string, ids: string[]) => run('inbox', 'organize', [kind, ...ids, '--apply']),
       stopElsewhere: (lock) => {
         stoppingElsewhere = lock.start;
         draw();
@@ -119,7 +133,7 @@ tidyData.watch(draw);
 window.addEventListener('focus', () => {
   if ($('tidy').classList.contains('active') && (!job || job.ended) && (tidyData.value?.checks || []).some((c) => !c.ok && c.needs)) tidyData.load();
 });
-export function loadTidy() { running = null; if (tab === 'books' && !review) loadReview(); return tidyData.load(); }
+export function loadTidy() { hearStaged(); running = null; if (tab === 'books' && !review) loadReview(); return tidyData.load(); }
 async function loadReview() {
   reviewError = '';
   try { review = await go().TidyReview(); } catch (e) { review = null; reviewError = errorText(e); }
@@ -163,6 +177,8 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
     job.ended = { ok: false, why: errorText(e) };
   }
   if (kind === 'books' && action === 'review') { skip.clear(); await loadReview(); }
+  // Stop (not Pause): stopped where it was safe, and the card put away.
+  if (job.stopping && !job.pause && !job.ended.ok) job = null;
   draw();
   tidyData.load();
 }

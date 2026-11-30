@@ -42,6 +42,9 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
   homelab media inbox leave <path>         leave a download be: Tidy Up never files it
   homelab media inbox keep <path>          songs already in the library: file them all the same
   homelab media inbox discard <path>       songs already in the library: the download to %[1]s
+  homelab media inbox organize <library> <path>... [--apply]
+                                           file files you chose into music, movies, tv, books,
+                                           audiobooks (or auto) now, with Undo, as a download is
   homelab media scrub [--apply]            sweep leftovers whose film, song or book is gone
   homelab media tdarr setup [--apply]      Tdarr's space-saving libraries for films and TV
   homelab media restore <run> [--yes]      put back what one run put in %[1]s (Undo on Tidy Up)
@@ -72,7 +75,8 @@ func (h *homelab) media(ctx context.Context, args []string) error {
 	case "inbox":
 		// What I did today's Undo, and Needs a look's answers: homelab media
 		// inbox undo <id>, name <path> movie|episode|album ..., leave <path>.
-		if len(args) > 1 && (args[1] == "undo" || args[1] == "name" || args[1] == "leave" || args[1] == "keep" || args[1] == "discard") {
+		// organize <library> <path>...: what was dropped on Library, filed now.
+		if len(args) > 1 && (args[1] == "undo" || args[1] == "name" || args[1] == "leave" || args[1] == "keep" || args[1] == "discard" || args[1] == "organize") {
 			return h.mediaEngine(ctx, "inbox", args[1], args[2:])
 		}
 		return h.mediaEngine(ctx, "inbox", "scan", args[1:])

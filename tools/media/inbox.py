@@ -12,6 +12,10 @@ The inbox: watches Downloads, and files every finished download into the right l
                                      a download Tidy Up couldn't place (Needs a look): rename it as you
                                      say, and file it
   python3 inbox.py leave <path>      Needs a look's Leave it: the sweep never touches it again
+  python3 inbox.py organize <library> <path>... [--apply]
+                                     files dropped on Library (or chosen with Choose files…) into that
+                                     library now (music, movies, tv, books, audiobooks, or auto), with
+                                     Undo in What I did today, as a download is
 
 A download is ready once nothing in it has changed for 5 minutes and no partial file (.part,
 .crdownload, .!qB...) is left; macOS's ._ files are ignored. In qBittorrent's downloads folder it
@@ -869,8 +873,57 @@ def sweep(apply):
         sys.exit(1)
 
 
+LIBRARY_KINDS = ("music", "movies", "tv", "books", "audiobooks")
+
+
+def organize(want, paths, apply):
+    """Files what was dropped on Library into the library asked for, now: no wait for it to settle (the person
+    chose it), each through the same engine a download goes through, with its Undo. auto files each by what it is."""
+    if want != "auto" and want not in LIBRARY_KINDS:
+        mc.die("Which library? %s, or auto" % ", ".join(LIBRARY_KINDS))
+    filed, failed, nothing = {}, [], []
+    for raw in paths:
+        item = Path(raw).expanduser()
+        if not item.exists():
+            ui.warn("%s isn't there any more" % item.name)
+            failed.append(str(item))
+            continue
+        kinds = classify(item)
+        if want != "auto":
+            kinds = {want: kinds[want]} if want in kinds else {}
+        if not kinds:
+            what = KIND_TITLE.get(want, "").lower() or "music, films, shows or books"
+            ui.warn("%s has no %s in it: it's left where it is" % (item.name, what))
+            nothing.append(str(item))
+            continue
+        for kind, files in kinds.items():
+            if kind == "books":
+                added, dupes = add_books(files, apply)
+                filed.setdefault("books", []).extend(added)
+                if apply and len(added) + len(dupes) < len(files):
+                    failed.append(str(item))
+                continue
+            if not apply:
+                ui.kv(item.name, "→ %s" % KIND_TITLE[kind])
+                continue
+            ok, res = engine(kind, files, apply)
+            filed.setdefault(kind, []).extend(res.get("filed") or [])
+            done = res.get("songs_filed") or res.get("filed") or []
+            if ok and done:
+                mc.note_filed(describe(kind, item, done, res))
+            if not ok:
+                failed.append(str(item))
+                ui.warn("%s: %s" % (item.name, friendly_why(kind, res.get("why"))))
+    n = sum(len(v) for v in filed.values())
+    if apply:
+        ui.ok("Filed %s into %s" % (plural(n, "item"), KIND_TITLE.get(want, "your libraries")))
+    ui.result(action="organize", ok=not failed, applied=apply, library=want, filed=filed, failed=failed, nothing=nothing)
+    if failed:
+        sys.exit(1)
+
+
 def main():
-    ap = mc.base_parser("inbox.py", __doc__, ["scan", "undo", "name", "leave", "keep", "discard"])
+    ap = mc.base_parser("inbox.py", __doc__, ["scan", "undo", "name", "leave", "keep", "discard", "organize"])
     args = ap.parse_args()
     mc.begin(args, "inbox", "inbox %s" % (args.action if args.action != "scan" else "apply" if args.apply else "preview"))
     if args.action == "undo":
@@ -893,6 +946,11 @@ def main():
             mc.die('inbox.py name <path> movie "<title>" [<year>], episode "<show>" <season> [<episode>], '
                    'or album <MusicBrainz release id>')
         name_as(args.paths[0], args.paths[1], args.paths[2:])
+        return
+    if args.action == "organize":
+        if len(args.paths) < 2:
+            mc.die("inbox.py organize <library> <path>...")
+        organize(args.paths[0], args.paths[1:], args.apply)
         return
     sweep(args.apply)
 
