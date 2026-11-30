@@ -3,7 +3,7 @@ import { type Day, mountAppPage } from '../page/AppPage';
 import { stateOf } from '../status/AppList';
 import { icons, readIcon } from '../status/appIcons';
 import { stoppedNext } from '../status/stopFor';
-import { appActions, appsBusyNow, cliFlow, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
+import { appActions, appsBusyNow, cliFlow, dnsRelayer, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
 import { backupsData } from './backups';
 import { catalog } from './choose';
 import { usedByPeople } from './settings';
@@ -25,6 +25,39 @@ let stopped: crowdsec.Protection | null | 'reading' = 'reading';
 // (on this computer: the phone has no such call).
 let privacy: wiring.Privacy | null | 'reading' = 'reading';
 const privateApp = 'qbittorrent';
+// AdGuard Home's page says which address to give the phones and computers, and whether the house reaches it
+// (the owner, Nov 30: "make it easy for me to locate the DNS"). On this computer: the phone has no such call.
+let homeDNS: dnsguard.Devices | null | 'reading' = 'reading';
+const dnsApp = 'adguard-home';
+// The relay being switched, until the house's DNS settles: 'on' or 'off', '' when not.
+let relaySwitching: '' | 'on' | 'off' = '';
+const homeDNSNow = async () => {
+  try { homeDNS = await go().HomeDNS(); } catch { homeDNS = null; }
+  if (id === dnsApp) draw();
+};
+/** AdGuard Home's switch, and Home's button: the house's DNS answered by this computer itself (homelab adguard relay
+ * on|off). It shows Turning on… and asks again every 2 seconds until the house's DNS answers, the relay says why it
+ * can't, or 40 seconds pass. */
+export async function setRelay(on: boolean) {
+  relaySwitching = on ? 'on' : 'off';
+  draw();
+  try {
+    await inTurn(on ? 'Answering the house’s DNS' : 'Stopping the DNS relay', () => go().Homelab(on ? 'dns-relay-on' : 'dns-relay-off', '', false));
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      await homeDNSNow();
+      const d = homeDNS;
+      if (d && d !== 'reading' && (on ? d.relayOn && (d.lanAnswers || !!d.relayProblem) : !d.relayOn)) break;
+    }
+  } catch (e) { showError(e); }
+  relaySwitching = '';
+  await homeDNSNow();
+}
+/** Home's button: AdGuard Home's page, with the relay turning on in front of you. */
+export function answerHouse() {
+  openApp(dnsApp);
+  void setRelay(true);
+}
 // Its settings switched since the click, by app, until Status says so.
 const switching: Record<string, Record<string, boolean>> = {};
 async function setSetting(appId: string, setting: string, on: boolean) {
@@ -46,7 +79,7 @@ export const openedApp = () => id;
 
 /** Opens an app's page, from its row or the app's --screen app:<id>. */
 export function openApp(appId: string) {
-  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; }
+  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; }
   id = appId;
   navigate('app');
   const h1 = $1('#app h1');
@@ -54,6 +87,7 @@ export function openApp(appId: string) {
   $('app').scrollIntoView?.({ block: 'start' });
 }
 pageOpener.open = openApp;
+dnsRelayer.answer = answerHouse;
 
 /** Reads what the page shows again (picking it, ⌘R). */
 export function refreshApp() {
@@ -97,11 +131,12 @@ async function readIconOf(of: string) {
 
 async function readRest() {
   const at = id;
-  const [w, st, ppl, ex, pr, pv] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
-    at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null)]);
+  const [w, st, ppl, ex, pr, pv, dn] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
+    at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null)]);
   if (at !== id) return;
   stopped = pr.status === 'fulfilled' ? pr.value : null;
   privacy = pv.status === 'fulfilled' ? pv.value : null;
+  homeDNS = dn.status === 'fulfilled' ? dn.value : null;
   watch = w.status === 'fulfilled' ? w.value : null;
   disk = st.status === 'fulfilled' ? st.value?.apps?.find((x) => x.app === id)?.bytes : undefined;
   household = ppl.status === 'fulfilled' ? (ppl.value || []).filter((p) => never(p.removed) && (!p.apps?.length || p.apps.includes(id))) : null;
@@ -109,6 +144,7 @@ async function readRest() {
   draw();
 }
 const never = (t?: string) => !t || t.startsWith('0001-');
+const onCompanion = () => document.documentElement.classList.contains('companion');
 // The dot on its ⚙ follows a Saved tick in its sign-in details.
 unkeptChanged.add(() => draw());
 
@@ -134,10 +170,15 @@ function draw() {
     machine: thisMachine.replace(/^This/, 'this'), companion,
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
+    dns: id === dnsApp && !companion ? homeDNS : undefined,
+    relaySwitching,
     on: {
       back: () => navigate('status'),
       from: statusCrumb(),
       overview: () => { navigate('status'); pickStatusPart('overview'); },
+      addApp: (appId: string) => { navigate('status'); pickStatusPart('add:' + appId); },
+      relay: companion ? undefined : (on: boolean) => { void setRelay(on); },
+      checkDNS: companion ? undefined : () => { void homeDNSNow(); },
       act: (action) => appActions.act(a, action),
       details: () => appActions.details(a),
       stopFor: (until) => appActions.stopFor(a, until),

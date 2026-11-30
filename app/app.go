@@ -31,6 +31,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/docs"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -863,6 +864,16 @@ func (a *App) Protection() (crowdsec.Protection, error) {
 	return core.Protection(ctx, a.root)
 }
 
+// HomeDNS is AdGuard Home's page's "Your devices' DNS": the address to give
+// the phones and computers (or the router), whether AdGuard Home answers
+// there now, the Tailscale one, and what is wrong in words. It fails with
+// "not running" until AdGuard Home runs.
+func (a *App) HomeDNS() (dnsguard.Devices, error) {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.HomeDNS(ctx, a.root)
+}
+
 // Downloads is Status's Downloads card: what the media apps have on the
 // way, in plain words, and how full the media drive is (arr item 6); the
 // zero card when no media app is installed.
@@ -1562,6 +1573,11 @@ func (a *App) Homelab(action, target string, apply bool) error {
 			}
 			emitEvent(a.ctx, "cli:log", "")
 		}
+	case "dns-relay-on", "dns-relay-off":
+		// AdGuard Home's page: the house's DNS answered by this machine
+		// itself (homelab adguard relay on|off). It starts AdGuard Home again
+		// on its new address, so one at a time with an install.
+		args, apply, lock = []string{"adguard", "relay", strings.TrimPrefix(action, "dns-relay-")}, false, true
 	case "duplicati-setup":
 		// Create the Duplicati backup jobs (Backups › Off-site jobs).
 		args, apply = []string{"duplicati", "setup"}, true

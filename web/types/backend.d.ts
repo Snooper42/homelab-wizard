@@ -551,6 +551,22 @@ declare namespace custom {
   }
 }
 
+declare namespace dnsguard {
+  interface Devices {
+    lan: string;
+    lanAnswers: boolean;
+    here: boolean;
+    tailnet?: string;
+    recorded?: string;
+    engine?: string;
+    problem?: string;
+    relayOn: boolean;
+    relayProblem?: string;
+    lastDevice?: string;
+    lastDeviceAt?: string;
+  }
+}
+
 declare namespace docker {
   interface Stat {
     name: string;
@@ -1492,6 +1508,7 @@ interface Backend {
     FixQbitPassword(): Promise<void>;
     Health(): Promise<app.HealthInfo>;
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;
+    HomeDNS(): Promise<dnsguard.Devices>;
     Homelab(arg1: string, arg2: string, arg3: boolean): Promise<void>;
     Host(): Promise<app.HostInfo>;
     Install(arg1: string[], arg2: Record<string, string>): Promise<api.Started[]>;

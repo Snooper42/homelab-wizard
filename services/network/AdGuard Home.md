@@ -59,6 +59,18 @@ DNS for the house. It blocks ads and trackers and answers every `*.example.com` 
 - **Filters › DNS rewrites:** the `*.example.com` rewrite lives here. Add your own for LAN devices, such as a printer.
 - **Settings › Client settings:** name devices by address, so the log shows "Kitchen iPad" instead of 192.168.1.x.
 - **Setup guide:** how to point each kind of device at it.
+- **Which address to give the devices:** the homelab app's AdGuard Home page, *Your devices' DNS*, shows it large with **Copy**, whether it answers there right now, and the steps for the router, iPhone and iPad, a Mac and a Windows PC. It offers an address only when it answers. `./homelab adguard check` ends with the same: *Their DNS, or your router's DNS setting: …*, or *leave their DNS on Automatic* when nothing on the home network reaches it.
+
+## The DNS relay
+
+On a machine whose container engine doesn't let the house reach AdGuard Home's own port (ISSUE-0029: it answers at `127.0.0.1`, and nothing on the home network reaches it at the machine's address), the homelab can answer the house itself.
+
+- **In the app:** AdGuard Home's page › *Your devices' DNS* › **Answer the house from this Mac** (this PC, this machine) does the same as the commands below, says *Turning on…*, and shows the address once the house reaches it, or why the relay couldn't take port 53, with **Try again**. Home's DNS warning has the same button. Once the house reaches it, **Set up your devices…** walks the router (or each device), keeping the machine's address, and a check that a real device's lookup arrives.
+- `./homelab adguard relay on` publishes AdGuard Home's DNS on `127.0.0.1` only (`ADGUARD_DNS_BIND_IP`), starts it again there, and switches the relay on (`ADGUARD_DNS_RELAY=true`). The agent's relay reads its switch every 2 seconds and starts answering at once; `./homelab adguard relay` runs it in Terminal instead. It keeps where it answers, or why it can't, in `data/dns-relay.json` for the page.
+- The relay listens on this machine's home-network address, port 53, over UDP and TCP, and passes each lookup to AdGuard Home on `127.0.0.1:53` as it is, then the answer back. It reads no names and keeps only the address of the last device it answered, with the time, for the setup's **Check a device** step. It answers only home-network, tailnet and local addresses, 256 lookups at a time, each within 5 seconds, and follows a new address from the router within 30 seconds.
+- AdGuard Home then sees every lookup from the house as coming from one address, so its per-device statistics lump them together, as with ad blocking on the tailnet.
+- `./homelab adguard check` says whether it is on, and whether the house reaches it (*What to give the phones and computers*).
+- `./homelab adguard relay off` switches the relay off, and it lets port 53 go within seconds (it reads its switch every 2 seconds); then AdGuard Home's DNS goes back on every address.
 
 ## Connects to
 
@@ -118,3 +130,4 @@ curl -s -u admin:<password> "http://localhost:3003/control/querylog?limit=20"
 | A device can't open `*.example.com` | Its DNS is not 192.168.1.10. Check with `dig npm.example.com @192.168.1.10` |
 | The Mac can't open `*.example.com`, often with a VPN on | `./homelab domain resolver --apply` |
 | A site is broken by blocking | Query log › find the blocked request › Unblock |
+| It answers on the Mac (`127.0.0.1`) but no device reaches it at the Mac's address, and Home says *nothing on your home network reaches it* | Leave the devices' DNS on Automatic so the house stays online. With OrbStack: System Settings › Privacy & Security › Local Network › OrbStack on, then `orb stop` and open OrbStack again. Ad blocking on the tailnet (`./homelab install tailnet-dns`) doesn't go through the home network at all (ISSUE-0029) |

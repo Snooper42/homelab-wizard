@@ -12,7 +12,7 @@ One page that says what works on each device, and why something doesn't. It was 
 
 - **Computer:** Homelab Wizard, the desktop app on the machine that runs the homelab. It is the same on a Mac, Windows and Linux except where [Host › The same on every system](<Host.md#the-same-on-every-system>) says otherwise; that table has every difference by system, so this page only points to it.
 - **Phone's page:** the phone companion (`homelab serve`) in a phone's browser. It is the computer's own screens (the same bundle, drawn under `html.companion`), with only the calls in `phoneMethods`. Any phone works: Android, a partner's, a visitor's.
-- **iPhone:** the Homelab app (`apple-client`), on an iPhone.
+- **iPhone:** the Homelab app (`apple-client`), on an iPhone. *On hold since Nov 29, 2026:* its columns below are as it last was and can lag the computer's.
 - **iPad:** the same app on an iPad, in a split view with a sidebar.
 
 What a phone may do also depends on how it was paired, on every phone (the phone's page and the app alike):

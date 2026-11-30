@@ -179,6 +179,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Found:** the watchdog asked AdGuard Home at 127.0.0.1 when it is published on every address (the default), so the check passed however the router renumbered the Mac; `followHome` then moved the `*.domain` rewrite and alerted *the apps' names moved*, which read as all well. The homelab never writes `AdGuardHome.yaml` itself beyond the first-run wizard and the rewrite (through AdGuard Home's API); nothing kept a copy for when an image update migrates it.
 - **Files:** `internal/dnsguard/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{dnsguard,dnsguard_test}.go` (new), `cmd/homelab/{adguard,jobs,home,domain,main}.go`, `cmd/homelab/{dnscheck_test,home_test}.go` (this machine's address is a fake in the tests; the watchdog's AdGuard test now expects the home address asked too), `web/src/status/Tiles.tsx`, `web/src/screens/status.ts`, `web/dist/app.js`, `app/preview/shoot.mjs` (one case), `coverage-floors.txt` (`internal/dnsguard 90`, added), `docs/{Commands,Known Issues}.md` (ISSUE-0027), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
 
+### Docs: what is proven, and the iPhone app on hold (the owner, Nov 29; alongside the beautify handoff)
+
+- **Owner notice:** the README now says macOS is supported and Windows, Linux and SteamOS are experimental, and the iPhone and iPad app is marked on hold there, in its own README, and in `CLAUDE.md`'s scope freeze.
+- **Files:** `CLAUDE.md`, `README.md`, `apple-client/README.md`, `docs/{Getting Started,Maintainer Guide,Parity,Roadmap}.md`, `CHANGELOG.md`, `.claude/prompts/owner.md`, this file. No code, and none of the beautify handoff's files.
+- **Carried:** in its own pull request with main merged in (Nov 30), as #1001's branch was behind.
+- **Next:** the desktop pictures and the words *Status* and *Tidy Up* in the docs, now that the handoff's PR 5 is merged (`owner.md`, *Assumptions*). Two superseded branches to delete by hand (`owner.md`, *Waiting on you*).
+
 ### PR 29: Finances' audit (beautify handoff, PR 2), #1002, merged
 
 - **Owner notice:** Finances' sidebar shows *Chase Checking*, *BofA Savings* and *Credit cards* whole (on two lines) where it cut them to *Chase …* and *Credit ca…*; Transactions' filters sit in two even rows at every window width.
@@ -206,6 +213,40 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Found on the way:** an alert covered a screen's own buttons (it now sits in the bar's empty right); tabular digits pushed a headline figure off a 213 px phone (headlines keep their own).
 - **Files:** `app/{tidydrop.go,tidydrop_test.go}` (new), `app/{app.go,main.go,tidy.go,financelogo.go,bindings_test.go}`, `tools/media/{inbox.py,tests/test_media.py}`, `cmd/homelab/{media.go,adguard.go,dnsguard.go,dnsguard_test.go,doctor.go,serve_web_finances.go}`, `internal/{dnsguard,domain/dns.go,sitelogo}`, `internal/settings/settings_test.go`, `web/src/{tidy/Tidy.tsx,tidy/jobWords.ts,screens/tidy.ts,parts/Crumbs.tsx,app.ts,status/Tiles.tsx,page/AppPage.tsx}`, `web/dist/{index.html,style.css,app.js}`, `web/types/backend.d.ts`, `app/preview/{shoot.mjs,mock.js,jobwords.mjs}`, `Makefile`, `.env.example`, `CLAUDE.md`, `CHANGELOG.md`, `docs/{Tidy Up.md,Known Issues.md}`, `.claude/prompts/{owner,reset-progress,beautify-progress}.md`.
 
+### PR 33: the phone companion listens where `COMPANION_BIND_IP` says (the owner, Nov 30, setting up blooch)
+
+- **Owner notice:** on a server that keeps `LAN_BIND_IP=127.0.0.1` (blooch, a machine on the internet), `COMPANION_BIND_IP=127.0.0.1,172.17.0.1` makes `https://homelab.<tailnet>.ts.net:8099` open the companion, where it timed out (before the ufw rule) and then said 502.
+- **Found:** Tailscale Serve, in a container, proxies to `host.docker.internal:8099` (Docker's `172.17.0.1`), but `homelab serve` listened on `LAN_BIND_IP` alone. The companion trusts callers by their source address (`companion.Local`), not by where it listens, so a second address trusts no one new; ufw lets only `172.16.0.0/12` reach 8099.
+- **Files:** `cmd/homelab/serve.go` (`companionBinds`, a listener per address, `phoneConnects`), `cmd/homelab/companionbind_test.go` (new), `.env.example`, `docs/Environment.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Open:** run here on Linux only (no `make`, `node`, gosec or govulncheck on blooch): `make coverage`, `make security` and the front end are CI's. Locally `TestEachReleasesFolderUpgrades` and `validate` fail on clean main too, from blooch's own `stacks/custom` apps; CI's checkout has none.
+### PR 34: Your devices' DNS, and Home speaks up when the house can't reach AdGuard (the owner, Nov 30)
+
+- **Owner notice:** AdGuard Home's page shows the address to give the phones and computers, large with Copy, whether it answers right now, and how to set it on each device; Home says when nothing on the home network reaches AdGuard Home, where it said nothing on Nov 30.
+- **Found:** with no address recorded (AdGuard never answered at the Mac's home address), `dnsguard.Problem` compared nothing, so the house's outage was silent (ISSUE-0029). The cause on the owner's Mac (OrbStack's published port unreachable from the network, while a plain listener is reachable) is open.
+- **Files:** `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `internal/core/{core.go,core_test.go}`, `cmd/homelab/{dnsguard.go,dnscheck.go,dnsguard_test.go}`, `internal/host/words_test.go`, `app/app.go`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js,words.mjs}`, `services/network/AdGuard Home.md`, `docs/Known Issues.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the DNS relay on the Mac (waits for the owner's yes, `lanes.md` rule 6).
+
+### PR 35: The DNS relay on the Mac (ISSUE-0029; the owner's yes, Nov 30, `lanes.md` rule 6), #1009
+
+- **Owner notice:** `./homelab adguard relay on` has the homelab answer DNS on the Mac's own address and pass each lookup to AdGuard Home on `127.0.0.1`, so a device pointed at `10.0.0.16` gets answers again where OrbStack's port can't be reached from the house.
+- **Built:** `internal/dnsrelay` (UDP and TCP, bytes passed as they are, only private, tailnet and local callers, 256 at once, 5 s per answer, 30 s idle TCP, follows the address every 30 s), `homelab adguard relay [on | off]`, the agent's `dnsrelay` part, `ADGUARD_DNS_RELAY` (default `false`), Home's words naming it, `adguard check`'s line.
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}` (new), `cmd/homelab/{adguard.go,agent.go,dnsguard.go}`, `internal/dnsguard/{dnsguard.go,dnsguard_test.go}`, `.env.example`, `web/src/screens/settings.ts` (its name in Settings), `web/dist/app.js`, `app/preview/shoot.mjs` (Settings' save case clicks the first switch on the page shown, not one on a hidden page), `coverage-floors.txt` (`internal/dnsrelay 88`, added), `docs/{Commands,Environment,Known Issues}.md`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Open:** on macOS, taking port 53 without an administrator and the Local Network prompt for the homelab binary are for the Mac to show.
+
+### PR 36: The DNS relay is a switch (the owner, Dec 1, from the mockups)
+
+- **Owner notice:** AdGuard Home's page › *Your devices' DNS* › **Answer the house from this Mac** turns the relay on or off without Terminal, with *Turning on…*, the address once the house reaches it, or why port 53 was refused with **Try again**; Home's DNS warning has the same button.
+- **Changed:** the relay process waits while switched off and reads its switch every 2 s (it ended, and the agent looked again in 15 min); it keeps its state in `data/dns-relay.json` (`dnsrelay.Status`); `dnsguard.Devices` gains `relayOn`, `relayProblem`; the app's `Homelab` binding gains `dns-relay-on|off` (computer only, the install lock).
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}`, `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}`, `internal/dnsguard/dnsguard.go`, `internal/core/{core.go,core_test.go}`, `app/{app.go,app_test.go}`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts,screens/status.ts,status/Tiles.tsx}`, `web/dist/{style.css,app.js}`, `app/preview/{shoot.mjs,mock.js}`, `services/network/AdGuard Home.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the setup walkthrough from the mockups (PR 37).
+
+### PR 37: Set up your devices, step by step (the owner's mockup, Dec 1), #1014
+
+- **Owner notice:** once the house reaches AdGuard Home, *Your devices' DNS* › **Set up your devices…** walks four steps in the card, and **Check a device** shows a phone's address when its first lookup reaches the relay.
+- **Changed:** the relay notes the last device it answered (not loopback, not the machine itself) in `data/dns-relay.json` (`lastFrom`, `lastAt`), on a new device or every 3 s at most; `dnsguard.Devices` gains `lastDevice`, `lastDeviceAt`; the page reads it again every 3 s on step 4 only, and passes a lookup from the last 2 minutes before the step opened.
+- **Files:** `internal/dnsrelay/{dnsrelay.go,dnsrelay_test.go}`, `cmd/homelab/{dnsrelay.go,dnsrelay_test.go}`, `internal/dnsguard/dnsguard.go`, `internal/core/{core.go,core_test.go}`, `web/types/backend.d.ts`, `web/src/{page/AppPage.tsx,screens/apppage.ts}`, `web/dist/{style.css,app.js}`, `app/preview/shoot.mjs`, `services/network/AdGuard Home.md`, `docs/Environment.md`, `.github/dependabot.yml` (TypeScript 7 skipped; #1007 closed), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the owner's Mac run of the DNS card (`owner.md`, *Your House's DNS*).
+
 ## Open risks
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
@@ -220,5 +261,7 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 ## Next concrete step
 
 The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
+
+Nov 30: the owner's house lost DNS (ISSUE-0029). PR 34 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
 
 Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).

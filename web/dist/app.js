@@ -1933,7 +1933,7 @@
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
   }
-  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory, dns, pauseInCard }) {
+  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory, dns, dnsActions, pauseInCard }) {
     if (!st.apps.length) {
       return /* @__PURE__ */ a3(Card, { kind: "emptystate", id: "statusEmpty", children: [
         /* @__PURE__ */ a3("h2", { children: "No apps yet" }),
@@ -1955,11 +1955,21 @@
     const firstCopy = ((f4) => f4 < 0 ? shown9.length : f4)(shown9.findIndex((n3) => Object.values(n3.apps || {}).includes("copied")));
     const dnsCut = dns ? dns.indexOf(". ") : -1;
     const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
+    const machineWord = thisMachine.replace(/^This/, "this");
     return /* @__PURE__ */ a3($2, { children: [
-      dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
-        /* @__PURE__ */ a3("strong", { children: dnsWhat }),
-        dnsFix && /* @__PURE__ */ a3("span", { class: "muted", children: dnsFix })
-      ] }) }),
+      dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: [
+        /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
+          /* @__PURE__ */ a3("strong", { children: dnsWhat }),
+          dnsFix && /* @__PURE__ */ a3("span", { class: "muted", children: dnsFix })
+        ] }),
+        dnsActions && /* @__PURE__ */ a3("span", { class: "ovbanneracts", children: [
+          /reaches it at/.test(dns) && /* @__PURE__ */ a3("button", { class: "primary small", onClick: dnsActions.answer, children: [
+            "Answer the house from ",
+            machineWord
+          ] }),
+          /* @__PURE__ */ a3("button", { class: "small", onClick: dnsActions.open, children: "Open AdGuard Home" })
+        ] })
+      ] }),
       agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
           /* @__PURE__ */ a3("strong", { children: "Backups and checks are stopped" }),
@@ -5082,6 +5092,7 @@
     USENET_CONNECTIONS: "Usenet connections at once (empty: 8)",
     TORRENT_DELAY_MINUTES: "Wait for Usenet before a torrent (minutes)",
     ADGUARD_DNS_BIND_IP: "AdGuard Home DNS listens on",
+    ADGUARD_DNS_RELAY: "Answer the house’s DNS from this machine",
     HOST_GATEWAY: "Apps reach this machine's own apps at",
     SSO_HOST: "Pocket ID address for the apps",
     HOMEBOX_ALLOW_REGISTRATION: "Homebox sign-ups open",
@@ -9340,7 +9351,9 @@
       machine: onPhone() || phoneMachine?.memory ? phoneMachine : null,
       pauseInCard: onPhone(),
       appsMemory: lastStats.reduce((n4, x2) => n4 + parseMem(x2.mem), 0),
-      dns: dnsTrouble
+      dns: dnsTrouble,
+      // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
+      dnsActions: onPhone() ? void 0 : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open("adguard-home") }
     });
     if (!backupsData.value && Date.now() - backupsAsked > 6e4) {
       backupsAsked = Date.now();
@@ -10008,6 +10021,8 @@
     return true;
   }
   var pageOpener = { open: (_id) => {
+  } };
+  var dnsRelayer = { answer: () => {
   } };
   var appActions = { act: (a4, action) => appListActions.act(a4, action), stopFor: (a4, until) => runAppAction(a4, "stop", until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a4) => showDetails(a4) };
   var heldNow = () => held;
@@ -10947,6 +10962,184 @@
       ] })
     ] });
   }
+  var tailnetDNS = "tailnet-dns";
+  function DNSSetup({ d: d3, machine, on: on2, close: close3 }) {
+    const [step2, setStep] = d2(0);
+    const [from2] = d2(() => Date.now());
+    A2(() => {
+      if (step2 !== 3 || !on2.checkDNS) return;
+      const t3 = setInterval(on2.checkDNS, 3e3);
+      return () => clearInterval(t3);
+    }, [step2]);
+    const gateway = d3.lan.replace(/\.\d+$/, ".1");
+    const seen2 = !!d3.lastDevice && !!d3.lastDeviceAt && Date.parse(d3.lastDeviceAt) >= from2 - 12e4;
+    const steps = [
+      [`Answer the house from ${machine}`, d3.lanAnswers ? /* @__PURE__ */ a3("span", { class: "dnsok", children: [
+        /* @__PURE__ */ a3(Icon, { name: "check" }),
+        " ",
+        /* @__PURE__ */ a3("strong", { children: d3.lan }),
+        " answers."
+      ] }) : /* @__PURE__ */ a3("span", { children: [
+        "Turn on ",
+        /* @__PURE__ */ a3("strong", { children: [
+          "Answer the house from ",
+          machine
+        ] }),
+        " first."
+      ] })],
+      [`Point your devices at ${d3.lan}`, /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { children: [
+          /* @__PURE__ */ a3("strong", { children: "Your router:" }),
+          " its admin page (often ",
+          /* @__PURE__ */ a3("span", { class: "dnsinline", children: gateway }),
+          ") › DNS server › ",
+          /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+          "."
+        ] }),
+        /* @__PURE__ */ a3("span", { children: [
+          /* @__PURE__ */ a3("strong", { children: "Or each device:" }),
+          " iPhone and iPad: Settings › Wi-Fi › ⓘ › Configure DNS › Manual. Mac: System Settings › Network › Wi-Fi › Details › DNS. Windows: Settings › Network › DNS server assignment."
+        ] })
+      ] })],
+      [`Keep ${machine}'s address`, /* @__PURE__ */ a3("span", { children: [
+        "In the same admin page, reserve ",
+        /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+        " for ",
+        machine,
+        " (a DHCP reservation)."
+      ] })],
+      ["Check a device", seen2 ? /* @__PURE__ */ a3("span", { class: "dnsok", children: [
+        /* @__PURE__ */ a3(Icon, { name: "check" }),
+        " ",
+        /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lastDevice }),
+        " looked something up ",
+        ago(d3.lastDeviceAt),
+        "."
+      ] }) : d3.relayOn ? /* @__PURE__ */ a3("span", { class: "muted", children: "Open any website on a phone. Waiting for its lookup…" }) : /* @__PURE__ */ a3("span", { class: "muted", children: "Open any website on a phone: if it loads, it works." })]
+    ];
+    return /* @__PURE__ */ a3("div", { class: "dnssetup", children: [
+      /* @__PURE__ */ a3("ol", { class: "dnssteps", children: steps.map(([title, body], i3) => /* @__PURE__ */ a3("li", { class: i3 === step2 ? "now" : i3 < step2 ? "done" : "", "aria-current": i3 === step2 ? "step" : void 0, children: [
+        /* @__PURE__ */ a3("span", { class: "dnsbadge", "aria-hidden": "true", children: i3 < step2 ? "✓" : i3 + 1 }),
+        /* @__PURE__ */ a3("div", { class: "dnsstep", children: [
+          /* @__PURE__ */ a3("strong", { children: title }),
+          i3 === step2 && /* @__PURE__ */ a3("div", { class: "dnsbody", children: body })
+        ] })
+      ] }, i3)) }),
+      /* @__PURE__ */ a3("div", { class: "dnsnav", children: [
+        step2 > 0 ? /* @__PURE__ */ a3("button", { class: "small", onClick: () => setStep(step2 - 1), children: "Back" }) : /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Close" }),
+        step2 < 3 ? /* @__PURE__ */ a3("button", { class: "small", disabled: step2 === 0 && !d3.lanAnswers, onClick: () => setStep(step2 + 1), children: "Next" }) : /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Done" })
+      ] })
+    ] });
+  }
+  function DevicesDNS({ dns, machine, on: on2, switching: switching2 }) {
+    const reading3 = dns === "reading", d3 = reading3 ? null : dns;
+    const reaches = !!d3?.lan && d3.lanAnswers;
+    const Machine2 = machine.charAt(0).toUpperCase() + machine.slice(1);
+    const [setup, setSetup] = d2(false);
+    const relayRow = !!d3 && !!on2.relay && (d3.relayOn || !reaches && d3.here);
+    const refused = !!d3?.relayOn && !reaches && !!d3.relayProblem && !switching2;
+    const [state3, tone] = switching2 === "on" ? ["Turning on…", "warn"] : switching2 === "off" ? ["Turning off…", "warn"] : reaches ? ["Answering", "ok"] : d3?.tailnet ? ["Through Tailscale", "ok"] : ["Not reachable", "bad"];
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDNS", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Your devices' DNS", children: d3 && /* @__PURE__ */ a3("span", { class: "dnsstate " + tone, children: state3 }) }),
+      reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking AdGuard Home…" }),
+      !d3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "Can't check right now: AdGuard Home needs to be running." }),
+      d3 && setup && reaches && /* @__PURE__ */ a3(DNSSetup, { d: d3, machine, on: on2, close: () => setSetup(false) }),
+      d3 && !(setup && reaches) && /* @__PURE__ */ a3($2, { children: [
+        switching2 === "on" ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Answering the house from ${machine}`, sub: "About 10 seconds." }) }) : reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
+          /* @__PURE__ */ a3("span", { class: "dnsip", children: d3.lan }),
+          /* @__PURE__ */ a3(CopyButton, { text: d3.lan, copy: on2.copy }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: "Set it as your router's DNS server." }),
+          on2.checkDNS && /* @__PURE__ */ a3("button", { class: "small", onClick: () => setSetup(true), children: "Set up your devices…" })
+        ] }) : refused ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "bad",
+            title: `${Machine2} didn't let the relay answer on port 53`,
+            sub: /* @__PURE__ */ a3($2, { children: [
+              "If it asked about your local network, click ",
+              /* @__PURE__ */ a3("strong", { children: "Allow" }),
+              ", then try again.",
+              /* @__PURE__ */ a3("span", { class: "dnswhy", children: d3.relayProblem })
+            ] }),
+            end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.relay(true), children: "Try again" })
+          }
+        ) }) : /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "bad",
+            title: d3.lan ? `Your home network can't reach it at ${d3.lan}` : `${Machine2} has no home-network address`,
+            sub: /* @__PURE__ */ a3($2, { children: [
+              "Keep your devices' DNS on ",
+              /* @__PURE__ */ a3("strong", { children: "Automatic" }),
+              " for now.",
+              d3.engine === "OrbStack" && !d3.relayOn && !relayRow && /* @__PURE__ */ a3($2, { children: " Or turn OrbStack on in System Settings › Privacy & Security › Local Network." })
+            ] })
+          }
+        ) }),
+        reaches && switching2 !== "on" && /* @__PURE__ */ a3("details", { class: "dnshow", children: [
+          /* @__PURE__ */ a3("summary", { children: "How to set it on each device" }),
+          /* @__PURE__ */ a3("ul", { children: [
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "Your router" }),
+              " (best: once for every device): its DNS server setting, ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              ". Reserve that address for ",
+              machine,
+              " there too (a DHCP reservation), so it never moves."
+            ] }),
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "iPhone and iPad:" }),
+              " Settings › Wi-Fi › ⓘ beside your network › Configure DNS › Manual › Add Server › ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              ", and delete the others."
+            ] }),
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "A Mac:" }),
+              " System Settings › Network › Wi-Fi › Details… › DNS › + › ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              ", and remove the others."
+            ] }),
+            /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3("strong", { children: "A Windows PC:" }),
+              " Settings › Network & internet › Wi-Fi or Ethernet › your network › DNS server assignment › Edit › Manual › IPv4 › Preferred DNS ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.lan }),
+              "."
+            ] })
+          ] })
+        ] }),
+        d3.recorded && reaches && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Your devices were set up with ${d3.recorded}`, sub: `Point them, or the router, at ${d3.lan} instead.` }) }),
+        relayRow && /* @__PURE__ */ a3(Rows, { kind: "dnsrelay", children: /* @__PURE__ */ a3(
+          Switch2,
+          {
+            label: `Answer the house from ${machine}`,
+            on: switching2 ? switching2 === "on" : d3.relayOn,
+            disabled: !!switching2,
+            sub: d3.relayOn && reaches ? `On, answering at ${d3.lan}.` : "Answers your home network here and passes each lookup to AdGuard Home.",
+            set: (v3) => on2.relay(v3)
+          }
+        ) }),
+        /* @__PURE__ */ a3(Rows, { children: d3.tailnet ? /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "ok",
+            title: /* @__PURE__ */ a3($2, { children: [
+              "Devices with Tailscale: ",
+              /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.tailnet })
+            ] }),
+            sub: "Set it in Tailscale's admin console › DNS › Nameservers.",
+            end: /* @__PURE__ */ a3(CopyButton, { text: d3.tailnet, copy: on2.copy })
+          }
+        ) : /* @__PURE__ */ a3(
+          Row,
+          {
+            title: "Away from home too",
+            sub: "Block ads on mobile data too, with Tailscale.",
+            end: on2.addApp && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.addApp(tailnetDNS), children: "Set it up" })
+          }
+        ) })
+      ] })
+    ] });
+  }
   function People2({ p: p3 }) {
     const { entry: entry2, people, on: on2 } = p3;
     if (!people && !entry2?.login?.length) return null;
@@ -11045,6 +11238,7 @@
       /* @__PURE__ */ a3(Facts, { p: p3 }),
       /* @__PURE__ */ a3("div", { class: "pagecols", children: [
         /* @__PURE__ */ a3("div", { class: "pagecol", children: [
+          p3.dns !== void 0 && /* @__PURE__ */ a3(DevicesDNS, { dns: p3.dns, machine: p3.machine, on: p3.on, switching: p3.relaySwitching || "" }),
           p3.entry?.kind !== "native" && p3.a.state !== "missing" && p3.a.state !== "elsewhere" && /* @__PURE__ */ a3(Log, { explainer: p3.explainer, machine: p3.machine, dozzle: p3.dozzle, on: p3.on }),
           p3.stopped !== void 0 && /* @__PURE__ */ a3(Stopped, { stopped: p3.stopped }),
           p3.privacy !== void 0 && /* @__PURE__ */ a3(Private, { privacy: p3.privacy, connect: p3.on.connect, busy: p3.busy }),
@@ -11079,6 +11273,38 @@
   var stopped = "reading";
   var privacy = "reading";
   var privateApp = "qbittorrent";
+  var homeDNS = "reading";
+  var dnsApp = "adguard-home";
+  var relaySwitching = "";
+  var homeDNSNow = async () => {
+    try {
+      homeDNS = await go().HomeDNS();
+    } catch {
+      homeDNS = null;
+    }
+    if (id === dnsApp) draw3();
+  };
+  async function setRelay(on2) {
+    relaySwitching = on2 ? "on" : "off";
+    draw3();
+    try {
+      await inTurn(on2 ? "Answering the house’s DNS" : "Stopping the DNS relay", () => go().Homelab(on2 ? "dns-relay-on" : "dns-relay-off", "", false));
+      for (let i3 = 0; i3 < 20; i3++) {
+        await new Promise((r3) => setTimeout(r3, 2e3));
+        await homeDNSNow();
+        const d3 = homeDNS;
+        if (d3 && d3 !== "reading" && (on2 ? d3.relayOn && (d3.lanAnswers || !!d3.relayProblem) : !d3.relayOn)) break;
+      }
+    } catch (e3) {
+      showError(e3);
+    }
+    relaySwitching = "";
+    await homeDNSNow();
+  }
+  function answerHouse() {
+    openApp(dnsApp);
+    void setRelay(true);
+  }
   var switching = {};
   async function setSetting(appId, setting, on2) {
     switching[appId] = { ...switching[appId], [setting]: on2 };
@@ -11103,6 +11329,7 @@
       household = null;
       stopped = "reading";
       privacy = "reading";
+      homeDNS = "reading";
     }
     id = appId;
     navigate("app");
@@ -11114,6 +11341,7 @@
     $("app").scrollIntoView?.({ block: "start" });
   }
   pageOpener.open = openApp;
+  dnsRelayer.answer = answerHouse;
   function refreshApp() {
     if (!id) return show2("status");
     draw3();
@@ -11153,17 +11381,19 @@
   }
   async function readRest() {
     const at2 = id;
-    const [w3, st, ppl, ex, pr, pv] = await Promise.allSettled([
+    const [w3, st, ppl, ex, pr, pv, dn] = await Promise.allSettled([
       go().Watchdog(),
       go().Storage(),
       go().People(),
       go().Explainer(),
       guards.has(at2) ? go().Protection() : Promise.resolve(null),
-      at2 === privateApp ? go().DownloadsPrivate() : Promise.resolve(null)
+      at2 === privateApp ? go().DownloadsPrivate() : Promise.resolve(null),
+      at2 === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null)
     ]);
     if (at2 !== id) return;
     stopped = pr.status === "fulfilled" ? pr.value : null;
     privacy = pv.status === "fulfilled" ? pv.value : null;
+    homeDNS = dn.status === "fulfilled" ? dn.value : null;
     watch = w3.status === "fulfilled" ? w3.value : null;
     disk = st.status === "fulfilled" ? st.value?.apps?.find((x2) => x2.app === id)?.bytes : void 0;
     household = ppl.status === "fulfilled" ? (ppl.value || []).filter((p3) => never2(p3.removed) && (!p3.apps?.length || p3.apps.includes(id))) : null;
@@ -11171,6 +11401,7 @@
     draw3();
   }
   var never2 = (t3) => !t3 || t3.startsWith("0001-");
+  var onCompanion = () => document.documentElement.classList.contains("companion");
   unkeptChanged.add(() => draw3());
   function draw3() {
     if (!id) return;
@@ -11208,12 +11439,24 @@
       companion: companion2,
       stopped: guards.has(id) ? stopped : void 0,
       privacy: id === privateApp ? privacy : void 0,
+      dns: id === dnsApp && !companion2 ? homeDNS : void 0,
+      relaySwitching,
       on: {
         back: () => navigate("status"),
         from: statusCrumb(),
         overview: () => {
           navigate("status");
           pickStatusPart("overview");
+        },
+        addApp: (appId) => {
+          navigate("status");
+          pickStatusPart("add:" + appId);
+        },
+        relay: companion2 ? void 0 : (on2) => {
+          void setRelay(on2);
+        },
+        checkDNS: companion2 ? void 0 : () => {
+          void homeDNSNow();
         },
         act: (action) => appActions.act(a4, action),
         details: () => appActions.details(a4),

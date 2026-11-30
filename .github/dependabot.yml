@@ -35,3 +35,9 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    # TypeScript 7 (the native compiler) has no JavaScript API yet, and the
+    # words check (app/preview/words.mjs) is built on it: TypeScript stays at
+    # 5.9 until it has one (the owner, Nov 28; #1007 closed Nov 30).
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
