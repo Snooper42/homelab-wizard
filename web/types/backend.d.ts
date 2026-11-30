@@ -560,6 +560,8 @@ declare namespace dnsguard {
     recorded?: string;
     engine?: string;
     problem?: string;
+    relayOn: boolean;
+    relayProblem?: string;
   }
 }
 

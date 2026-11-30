@@ -1933,7 +1933,7 @@
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
   }
-  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory, dns, pauseInCard }) {
+  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory, dns, dnsActions, pauseInCard }) {
     if (!st.apps.length) {
       return /* @__PURE__ */ a3(Card, { kind: "emptystate", id: "statusEmpty", children: [
         /* @__PURE__ */ a3("h2", { children: "No apps yet" }),
@@ -1955,11 +1955,21 @@
     const firstCopy = ((f4) => f4 < 0 ? shown9.length : f4)(shown9.findIndex((n3) => Object.values(n3.apps || {}).includes("copied")));
     const dnsCut = dns ? dns.indexOf(". ") : -1;
     const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
+    const machineWord = thisMachine.replace(/^This/, "this");
     return /* @__PURE__ */ a3($2, { children: [
-      dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
-        /* @__PURE__ */ a3("strong", { children: dnsWhat }),
-        dnsFix && /* @__PURE__ */ a3("span", { class: "muted", children: dnsFix })
-      ] }) }),
+      dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: [
+        /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
+          /* @__PURE__ */ a3("strong", { children: dnsWhat }),
+          dnsFix && /* @__PURE__ */ a3("span", { class: "muted", children: dnsFix })
+        ] }),
+        dnsActions && /* @__PURE__ */ a3("span", { class: "ovbanneracts", children: [
+          /reaches it at/.test(dns) && /* @__PURE__ */ a3("button", { class: "primary small", onClick: dnsActions.answer, children: [
+            "Answer the house from ",
+            machineWord
+          ] }),
+          /* @__PURE__ */ a3("button", { class: "small", onClick: dnsActions.open, children: "Open AdGuard Home" })
+        ] })
+      ] }),
       agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
           /* @__PURE__ */ a3("strong", { children: "Backups and checks are stopped" }),
@@ -9341,7 +9351,9 @@
       machine: onPhone() || phoneMachine?.memory ? phoneMachine : null,
       pauseInCard: onPhone(),
       appsMemory: lastStats.reduce((n4, x2) => n4 + parseMem(x2.mem), 0),
-      dns: dnsTrouble
+      dns: dnsTrouble,
+      // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
+      dnsActions: onPhone() ? void 0 : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open("adguard-home") }
     });
     if (!backupsData.value && Date.now() - backupsAsked > 6e4) {
       backupsAsked = Date.now();
@@ -10009,6 +10021,8 @@
     return true;
   }
   var pageOpener = { open: (_id) => {
+  } };
+  var dnsRelayer = { answer: () => {
   } };
   var appActions = { act: (a4, action) => appListActions.act(a4, action), stopFor: (a4, until) => runAppAction(a4, "stop", until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a4) => showDetails(a4) };
   var heldNow = () => held;
@@ -10949,20 +10963,38 @@
     ] });
   }
   var tailnetDNS = "tailnet-dns";
-  function DevicesDNS({ dns, machine, on: on2 }) {
+  function DevicesDNS({ dns, machine, on: on2, switching: switching2 }) {
     const reading3 = dns === "reading", d3 = reading3 ? null : dns;
     const reaches = !!d3?.lan && d3.lanAnswers;
     const Machine2 = machine.charAt(0).toUpperCase() + machine.slice(1);
+    const relayRow = !!d3 && !!on2.relay && (d3.relayOn || !reaches && d3.here);
+    const refused = !!d3?.relayOn && !reaches && !!d3.relayProblem && !switching2;
+    const [state3, tone] = switching2 === "on" ? ["Turning on…", "warn"] : switching2 === "off" ? ["Turning off…", "warn"] : reaches ? ["Answering", "ok"] : d3?.tailnet ? ["Through Tailscale", "ok"] : ["Not reachable", "bad"];
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDNS", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Your devices' DNS", children: d3 && /* @__PURE__ */ a3("span", { class: reaches || d3.tailnet ? "dnsstate ok" : "dnsstate bad", children: reaches ? "Answering" : d3.tailnet ? "Through Tailscale" : "Not reachable" }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Your devices' DNS", children: d3 && /* @__PURE__ */ a3("span", { class: "dnsstate " + tone, children: state3 }) }),
       reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking AdGuard Home…" }),
       !d3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "Can't check right now: AdGuard Home needs to be running." }),
       d3 && /* @__PURE__ */ a3($2, { children: [
-        reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
+        switching2 === "on" ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Answering the house from ${machine}`, sub: "About 10 seconds: AdGuard Home starts again on this computer only, then the relay takes port 53 on its home-network address." }) }) : reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
           /* @__PURE__ */ a3("span", { class: "dnsip", children: d3.lan }),
           /* @__PURE__ */ a3(CopyButton, { text: d3.lan, copy: on2.copy }),
           /* @__PURE__ */ a3("p", { class: "muted", children: "Set it once as your router's DNS server and every device uses it. Or set it on each device, below." })
-        ] }) : /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
+        ] }) : refused ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "bad",
+            title: `${Machine2} didn't let the relay answer on port 53`,
+            sub: /* @__PURE__ */ a3($2, { children: [
+              "If it asked whether Homelab Wizard may find devices on your local network, click ",
+              /* @__PURE__ */ a3("strong", { children: "Allow" }),
+              ", then try again. Your devices' DNS stays on ",
+              /* @__PURE__ */ a3("strong", { children: "Automatic" }),
+              " meanwhile.",
+              /* @__PURE__ */ a3("span", { class: "dnswhy", children: d3.relayProblem })
+            ] }),
+            end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.relay(true), children: "Try again" })
+          }
+        ) }) : /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
           Row,
           {
             dot: "bad",
@@ -10971,11 +11003,11 @@
               "Leave the devices' DNS on ",
               /* @__PURE__ */ a3("strong", { children: "Automatic" }),
               " until it answers here, or they can't load anything.",
-              d3.engine === "OrbStack" && /* @__PURE__ */ a3($2, { children: " One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack." })
+              d3.engine === "OrbStack" && !d3.relayOn && !relayRow && /* @__PURE__ */ a3($2, { children: " One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack." })
             ] })
           }
         ) }),
-        reaches && /* @__PURE__ */ a3("details", { class: "dnshow", children: [
+        reaches && switching2 !== "on" && /* @__PURE__ */ a3("details", { class: "dnshow", children: [
           /* @__PURE__ */ a3("summary", { children: "How to set it on each device" }),
           /* @__PURE__ */ a3("ul", { children: [
             /* @__PURE__ */ a3("li", { children: [
@@ -11007,6 +11039,16 @@
           ] })
         ] }),
         d3.recorded && reaches && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Your devices were set up with ${d3.recorded}`, sub: `Point them, or the router, at ${d3.lan} instead.` }) }),
+        relayRow && /* @__PURE__ */ a3(Rows, { kind: "dnsrelay", children: /* @__PURE__ */ a3(
+          Switch2,
+          {
+            label: `Answer the house from ${machine}`,
+            on: switching2 ? switching2 === "on" : d3.relayOn,
+            disabled: !!switching2,
+            sub: d3.relayOn && reaches ? "On: answering devices at home and on your tailnet, and following this computer if the router gives it a new address." : `This computer answers DNS at ${d3.lan || "its home-network address"} itself and passes each lookup to AdGuard Home, unread. Only devices at home and on your tailnet. Off puts everything back.`,
+            set: (v3) => on2.relay(v3)
+          }
+        ) }),
         /* @__PURE__ */ a3(Rows, { children: d3.tailnet ? /* @__PURE__ */ a3(
           Row,
           {
@@ -11021,8 +11063,8 @@
         ) : /* @__PURE__ */ a3(
           Row,
           {
-            title: "Without touching each device",
-            sub: "Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, without the home network.",
+            title: "Away from home too",
+            sub: "Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, on mobile data as well.",
             end: on2.addApp && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.addApp(tailnetDNS), children: "Set it up" })
           }
         ) })
@@ -11127,7 +11169,7 @@
       /* @__PURE__ */ a3(Facts, { p: p3 }),
       /* @__PURE__ */ a3("div", { class: "pagecols", children: [
         /* @__PURE__ */ a3("div", { class: "pagecol", children: [
-          p3.dns !== void 0 && /* @__PURE__ */ a3(DevicesDNS, { dns: p3.dns, machine: p3.machine, on: p3.on }),
+          p3.dns !== void 0 && /* @__PURE__ */ a3(DevicesDNS, { dns: p3.dns, machine: p3.machine, on: p3.on, switching: p3.relaySwitching || "" }),
           p3.entry?.kind !== "native" && p3.a.state !== "missing" && p3.a.state !== "elsewhere" && /* @__PURE__ */ a3(Log, { explainer: p3.explainer, machine: p3.machine, dozzle: p3.dozzle, on: p3.on }),
           p3.stopped !== void 0 && /* @__PURE__ */ a3(Stopped, { stopped: p3.stopped }),
           p3.privacy !== void 0 && /* @__PURE__ */ a3(Private, { privacy: p3.privacy, connect: p3.on.connect, busy: p3.busy }),
@@ -11164,6 +11206,36 @@
   var privateApp = "qbittorrent";
   var homeDNS = "reading";
   var dnsApp = "adguard-home";
+  var relaySwitching = "";
+  var homeDNSNow = async () => {
+    try {
+      homeDNS = await go().HomeDNS();
+    } catch {
+      homeDNS = null;
+    }
+    if (id === dnsApp) draw3();
+  };
+  async function setRelay(on2) {
+    relaySwitching = on2 ? "on" : "off";
+    draw3();
+    try {
+      await inTurn(on2 ? "Answering the house’s DNS" : "Stopping the DNS relay", () => go().Homelab(on2 ? "dns-relay-on" : "dns-relay-off", "", false));
+      for (let i3 = 0; i3 < 20; i3++) {
+        await new Promise((r3) => setTimeout(r3, 2e3));
+        await homeDNSNow();
+        const d3 = homeDNS;
+        if (d3 && d3 !== "reading" && (on2 ? d3.relayOn && (d3.lanAnswers || !!d3.relayProblem) : !d3.relayOn)) break;
+      }
+    } catch (e3) {
+      showError(e3);
+    }
+    relaySwitching = "";
+    await homeDNSNow();
+  }
+  function answerHouse() {
+    openApp(dnsApp);
+    void setRelay(true);
+  }
   var switching = {};
   async function setSetting(appId, setting, on2) {
     switching[appId] = { ...switching[appId], [setting]: on2 };
@@ -11200,6 +11272,7 @@
     $("app").scrollIntoView?.({ block: "start" });
   }
   pageOpener.open = openApp;
+  dnsRelayer.answer = answerHouse;
   function refreshApp() {
     if (!id) return show2("status");
     draw3();
@@ -11298,6 +11371,7 @@
       stopped: guards.has(id) ? stopped : void 0,
       privacy: id === privateApp ? privacy : void 0,
       dns: id === dnsApp && !companion2 ? homeDNS : void 0,
+      relaySwitching,
       on: {
         back: () => navigate("status"),
         from: statusCrumb(),
@@ -11308,6 +11382,9 @@
         addApp: (appId) => {
           navigate("status");
           pickStatusPart("add:" + appId);
+        },
+        relay: companion2 ? void 0 : (on2) => {
+          void setRelay(on2);
         },
         act: (action) => appActions.act(a4, action),
         details: () => appActions.details(a4),

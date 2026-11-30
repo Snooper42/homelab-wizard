@@ -196,6 +196,12 @@ type Devices struct {
 	Engine string `json:"engine,omitempty"`
 	// Problem is Problem's words, "" when all is well.
 	Problem string `json:"problem,omitempty"`
+	// RelayOn: the relay is switched on (ADGUARD_DNS_RELAY), so this
+	// machine answers the house itself (internal/dnsrelay).
+	RelayOn bool `json:"relayOn"`
+	// RelayProblem is why the relay, switched on, isn't answering, in
+	// words ("couldn't take port 53 at 10.0.0.16: ..."); "" otherwise.
+	RelayProblem string `json:"relayProblem,omitempty"`
 }
 
 // Devices is the page's view of a look.

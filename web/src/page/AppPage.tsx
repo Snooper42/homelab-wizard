@@ -39,6 +39,8 @@ export interface AppPageActions {
   /** Copies text and says what was copied. */
   /** Opens an app's page to add it (Home › its tile). */
   addApp?: (id: string) => void;
+  /** AdGuard Home's page, on this computer: the house's DNS answered by this computer itself, on or off. */
+  relay?: (on: boolean) => void;
   copy: (text: string) => Promise<string>;
   /** The end of its log: its last lines. */
   logs: (lines: number) => Promise<string>;
@@ -117,6 +119,8 @@ export interface AppPageProps {
   privacy?: wiring.Privacy | null | 'reading';
   /** AdGuard Home's page, on this computer: the address to give the phones and computers, and whether the house reaches it ('reading' until it answers, null when it could not be read). Left out elsewhere. */
   dns?: dnsguard.Devices | null | 'reading';
+  /** The relay being switched on AdGuard Home's page, until the house's DNS settles: 'on' or 'off'; '' when not. */
+  relaySwitching?: '' | 'on' | 'off';
   on: AppPageActions;
 }
 
@@ -478,32 +482,46 @@ const tailnetDNS = 'tailnet-dns';
 /** AdGuard Home's page (the owner, Nov 30: "make it easy for me to locate the DNS that I have to configure manually
  * on every device"): the address to give the phones and computers, whether the house reaches it right now, the
  * Tailscale one, and how to set it on each. An address that doesn't answer is never offered to copy. */
-function DevicesDNS({ dns, machine, on }: { dns: dnsguard.Devices | null | 'reading'; machine: string; on: AppPageActions }) {
+function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devices | null | 'reading'; machine: string; on: AppPageActions; switching: '' | 'on' | 'off' }) {
   const reading = dns === 'reading', d = reading ? null : dns;
   const reaches = !!d?.lan && d.lanAnswers;
   const Machine = machine.charAt(0).toUpperCase() + machine.slice(1);
+  // The relay (the owner, Nov 30: a switch, so no one needs Terminal for it): shown while it is on, or while the house
+  // can't reach AdGuard Home and it could; not when the home network reaches AdGuard Home by itself.
+  const relayRow = !!d && !!on.relay && (d.relayOn || (!reaches && d.here));
+  const refused = !!d?.relayOn && !reaches && !!d.relayProblem && !switching;
+  const [state, tone] = switching === 'on' ? ['Turning on…', 'warn'] : switching === 'off' ? ['Turning off…', 'warn']
+    : reaches ? ['Answering', 'ok'] : d?.tailnet ? ['Through Tailscale', 'ok'] : ['Not reachable', 'bad'];
   return (
     <Card kind="alerts pagecard" id="appDNS">
       {/* The household's state, not only the home network's: with Tailscale's way in, its devices have DNS. */}
-      <CardHead title="Your devices' DNS">{d && <span class={reaches || d.tailnet ? 'dnsstate ok' : 'dnsstate bad'}>{reaches ? 'Answering' : d.tailnet ? 'Through Tailscale' : 'Not reachable'}</span>}</CardHead>
+      <CardHead title="Your devices' DNS">{d && <span class={'dnsstate ' + tone}>{state}</span>}</CardHead>
       {reading && <Empty>Asking AdGuard Home…</Empty>}
       {!d && !reading && <Empty>Can't check right now: AdGuard Home needs to be running.</Empty>}
       {d && (
         <>
-          {reaches ? (
+          {switching === 'on' ? (
+            <Rows><Row dot="warn" title={`Answering the house from ${machine}`} sub="About 10 seconds: AdGuard Home starts again on this computer only, then the relay takes port 53 on its home-network address." /></Rows>
+          ) : reaches ? (
             <div class="dnsaddr">
               <span class="dnsip">{d.lan}</span>
               <CopyButton text={d.lan} copy={on.copy} />
               <p class="muted">Set it once as your router's DNS server and every device uses it. Or set it on each device, below.</p>
             </div>
+          ) : refused ? (
+            <Rows>
+              <Row dot="bad" title={`${Machine} didn't let the relay answer on port 53`}
+                sub={<>If it asked whether Homelab Wizard may find devices on your local network, click <strong>Allow</strong>, then try again. Your devices' DNS stays on <strong>Automatic</strong> meanwhile.<span class="dnswhy">{d.relayProblem}</span></>}
+                end={<button class="small" onClick={() => on.relay!(true)}>Try again</button>} />
+            </Rows>
           ) : (
             <Rows>
               <Row dot="bad" title={d.lan ? `Your home network can't reach it at ${d.lan}` : `${Machine} has no home-network address`}
                 sub={<>Leave the devices' DNS on <strong>Automatic</strong> until it answers here, or they can't load anything.
-                  {d.engine === 'OrbStack' && <> One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack.</>}</>} />
+                  {d.engine === 'OrbStack' && !d.relayOn && !relayRow && <> One known cause: turn OrbStack on in System Settings › Privacy & Security › Local Network, then quit and reopen OrbStack.</>}</>} />
             </Rows>
           )}
-          {reaches && (
+          {reaches && switching !== 'on' && (
             <details class="dnshow">
               <summary>How to set it on each device</summary>
               <ul>
@@ -515,13 +533,21 @@ function DevicesDNS({ dns, machine, on }: { dns: dnsguard.Devices | null | 'read
             </details>
           )}
           {d.recorded && reaches && <Rows><Row dot="warn" title={`Your devices were set up with ${d.recorded}`} sub={`Point them, or the router, at ${d.lan} instead.`} /></Rows>}
+          {relayRow && (
+            <Rows kind="dnsrelay">
+              <Switch label={`Answer the house from ${machine}`} on={switching ? switching === 'on' : d.relayOn} disabled={!!switching}
+                sub={d.relayOn && reaches ? 'On: answering devices at home and on your tailnet, and following this computer if the router gives it a new address.'
+                  : `This computer answers DNS at ${d.lan || 'its home-network address'} itself and passes each lookup to AdGuard Home, unread. Only devices at home and on your tailnet. Off puts everything back.`}
+                set={(v) => on.relay!(v)} />
+            </Rows>
+          )}
           <Rows>
             {d.tailnet ? (
               <Row dot="ok" title={<>Devices with Tailscale: <span class="dnsinline">{d.tailnet}</span></>}
                 sub="Set once in the Tailscale admin console › DNS › Nameservers, with Override DNS servers on: every device with Tailscale on uses it, at home and away."
                 end={<CopyButton text={d.tailnet} copy={on.copy} />} />
             ) : (
-              <Row title="Without touching each device" sub="Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, without the home network."
+              <Row title="Away from home too" sub="Ad blocking on the tailnet sends every lookup from devices with Tailscale on to AdGuard Home, at home and away, on mobile data as well."
                 end={on.addApp && <button class="small" onClick={() => on.addApp!(tailnetDNS)}>Set it up</button>} />
             )}
           </Rows>
@@ -617,7 +643,7 @@ export function AppPage(p: AppPageProps) {
       <Facts p={p} />
       <div class="pagecols">
         <div class="pagecol">
-          {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} />}
+          {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} busy={p.busy} />}

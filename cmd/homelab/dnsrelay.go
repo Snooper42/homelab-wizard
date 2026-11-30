@@ -19,7 +19,15 @@ import (
 // homelab adguard relay on.
 
 // relayKey switches the relay on: ADGUARD_DNS_RELAY=true.
-const relayKey = "ADGUARD_DNS_RELAY"
+const relayKey = dnsrelay.Key
+
+// relayTick is how often the relay reads its switch while it is off, and
+// relayRetry how long it waits after a port it couldn't take: so the
+// switch on AdGuard Home's page acts in seconds. The tests shorten both.
+var (
+	relayTick  = 2 * time.Second
+	relayRetry = 30 * time.Second
+)
 
 // relayPort is where the relay answers: DNS's port. The tests take a free
 // one.
@@ -45,24 +53,56 @@ func (h *homelab) adguardRelay(ctx context.Context, args []string) error {
 	return fmt.Errorf("usage: homelab adguard relay [on | off]")
 }
 
-// runRelay relays until ctx ends. Switched off, or with AdGuard Home still
-// holding port 53 on every address, it says so and ends cleanly: the agent
-// looks again later.
+// runRelay relays until ctx ends (the agent runs it all the time). While
+// it is switched off, or AdGuard Home still holds port 53 on every address,
+// it says so once and reads its switch again every relayTick, so switching
+// it on (AdGuard Home's page, or homelab adguard relay on) acts in seconds.
+// What it last said is kept in data/dns-relay.json for the page.
 func (h *homelab) runRelay(ctx context.Context) error {
-	env := h.envMap()
-	if env[relayKey] != "true" {
-		h.ui.Info("the DNS relay is off (homelab adguard relay on switches it on)")
-		return nil
+	path := dnsrelay.StatusPath(h.root)
+	tell := func(s dnsrelay.Status) {
+		s.At = time.Now()
+		if err := s.Save(path); err != nil {
+			h.ui.Warn("could not keep the relay's state: %v", err)
+		}
 	}
-	if b := dnsguard.Bound(env); b != "127.0.0.1" {
-		h.ui.Warn("the DNS relay is on, but AdGuard Home's DNS is published on %s, which the relay's port would collide with: homelab adguard relay on publishes it on 127.0.0.1", cmp.Or(b, "every address"))
-		return nil
+	said := ""
+	say := func(words string) {
+		if words != said {
+			h.ui.Info("%s", words)
+			said = words
+		}
 	}
-	r := dnsrelay.Relay{Upstream: dnsguard.HereAddr(env), Address: lanAddress, Port: relayPort,
-		Say: func(format string, args ...any) { h.ui.Info(format, args...) },
-		// relay off writes .env: read again every few seconds, so the port goes with it.
-		On: func() bool { return h.envMap()[relayKey] == "true" }}
-	return r.Run(ctx)
+	on := func() bool { return h.envMap()[relayKey] == "true" }
+	for ctx.Err() == nil {
+		env := h.envMap()
+		wait := relayTick
+		switch b := dnsguard.Bound(env); {
+		case !on():
+			tell(dnsrelay.Status{})
+			say("the DNS relay is off (homelab adguard relay on switches it on)")
+		case b != "127.0.0.1":
+			tell(dnsrelay.Status{Problem: "AdGuard Home still answers on every address, so the relay can't take port 53: switch the relay off and on again"})
+			say(fmt.Sprintf("the DNS relay is on, but AdGuard Home's DNS is published on %s, which the relay's port would collide with: homelab adguard relay on publishes it on 127.0.0.1", cmp.Or(b, "every address")))
+		default:
+			said = ""
+			r := dnsrelay.Relay{Upstream: dnsguard.HereAddr(env), Address: lanAddress, Port: relayPort,
+				Say: func(format string, args ...any) { h.ui.Info(format, args...) },
+				// relay off writes .env: read again every few seconds, so the port goes with it.
+				On:  on,
+				Now: func(at string) { tell(dnsrelay.Status{Listening: at}) }}
+			if err := r.Run(ctx); err != nil {
+				tell(dnsrelay.Status{Problem: err.Error()})
+				h.ui.Warn("%v (trying again in %s)", err, relayRetry)
+				wait = relayRetry
+			}
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+		}
+	}
+	return nil
 }
 
 // switchRelay writes the relay's switch and AdGuard Home's DNS address to

@@ -28,6 +28,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/dnsprobe"
+	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
@@ -717,5 +718,9 @@ func HomeDNS(ctx context.Context, root string) (dnsguard.Devices, error) {
 			look.Engine = info.Runtime()
 		}
 	}
-	return dnsguard.Load(dnsguard.Path(root)).Devices(look), nil
+	d := dnsguard.Load(dnsguard.Path(root)).Devices(look)
+	if d.RelayOn = env[dnsrelay.Key] == "true"; d.RelayOn && !d.LANAnswers {
+		d.RelayProblem = dnsrelay.LoadStatus(dnsrelay.StatusPath(root)).Problem
+	}
+	return d, nil
 }
