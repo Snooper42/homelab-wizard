@@ -79,12 +79,12 @@ export function troubleLine(apps: api.AppStatus[]): string {
  * recreated with them). The Fix button, the Apps card, each category's amber pill and the app's own row all count
  * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
 export const needsFix = (a: api.AppStatus) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || !!a.settingsChanged;
-/** The apps Fix has something for, and what, in a few words: "AdGuard Home, Stirling PDF +3 · settings changed". */
+/** The apps Fix has something for, and what, in a few words that fit the card: "AdGuard Home · settings changed",
+ * or "3 apps · settings changed" (names on hover: a list of three was cut before the words that say what's wrong). */
 export function fixLine(apps: api.AppStatus[]): string {
   const said: Record<string, string> = { missing: 'missing', unhealthy: 'unwell', restarting: 'restarting', 'not-answering': 'not answering', settings: 'settings changed' };
   const whys = new Set(apps.map(reason));
-  const names = apps.map((a) => a.name);
-  const who = names.length > 3 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+  const who = apps.length === 1 ? apps[0].name : `${apps.length} apps`;
   return `${who} · ${whys.size === 1 ? said[[...whys][0]] || 'need a look' : 'need a look'}`;
 }
 /** What Home shows in amber: what Fix repairs, less the warnings closed with × (status/dismissed.ts). */
@@ -213,7 +213,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
             : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname">{one.name} {lower(words ? words(one) : one.state)}</span></span>
             : trouble.length ? <span class="antwho"><span class="antname">{troubleLine(trouble)}</span></span>
             // Running, but Fix has something for them: named in amber, with × to close it (the owner, Dec 1).
-            : fixing.length ? <span class="antwho antfix"><span class="antname warn">{fixLine(fixing)}</span>
+            : fixing.length ? <span class="antwho antfix"><span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>
               <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
             : null}
         </div>

@@ -1973,8 +1973,7 @@
   function fixLine(apps2) {
     const said2 = { missing: "missing", unhealthy: "unwell", restarting: "restarting", "not-answering": "not answering", settings: "settings changed" };
     const whys = new Set(apps2.map(reason));
-    const names5 = apps2.map((a4) => a4.name);
-    const who = names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ");
+    const who = apps2.length === 1 ? apps2[0].name : `${apps2.length} apps`;
     return `${who} · ${whys.size === 1 ? said2[[...whys][0]] || "need a look" : "need a look"}`;
   }
   var attention = (a4) => needsFix(a4) && !isDismissed(a4);
@@ -2063,7 +2062,7 @@
             lower(words5 ? words5(one) : one.state)
           ] })
         ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "antwho", children: /* @__PURE__ */ a3("span", { class: "antname", children: troubleLine(trouble2) }) }) : fixing.length ? /* @__PURE__ */ a3("span", { class: "antwho antfix", children: [
-          /* @__PURE__ */ a3("span", { class: "antname warn", children: fixLine(fixing) }),
+          /* @__PURE__ */ a3("span", { class: "antname warn", title: fixing.map((a4) => a4.name).join(", "), children: fixLine(fixing) }),
           /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fixing), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }) : null }),
         /* @__PURE__ */ a3("div", { class: "antfoot", children: one ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [

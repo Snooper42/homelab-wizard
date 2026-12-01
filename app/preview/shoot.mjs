@@ -3528,8 +3528,10 @@ const smokes = [
     await page.waitForSelector('#statusPanel .ovrow[data-key="media-automation"]', { timeout: 5000 });
     const rows = await page.$$eval('#statusPanel .ovrow', (rs) => rs.map((r) => r.dataset.key).filter((k) => k !== 'own'));
     if (rows[rows.length - 1] !== 'media-automation') throw new Error('panel rows: ' + rows.join(', '));
-    const said = await page.textContent('#statusPanel .ovrow[data-key="media-automation"] .ovname .muted');
-    if (said !== 'Finds and downloads what you ask for in Seerr') throw new Error(`its line: ${said}`);
+    // The owner, Dec 1, "way less words": a category's row is its name; the line under it went (arr item 8's
+    // "Finds and downloads what you ask for in Seerr" with it). Its apps stay named on hover.
+    if (await page.locator('#statusPanel .ovrow[data-key="media-automation"] .ovname .muted').count()) throw new Error('a line still sits under Media automation');
+    if (!/Prowlarr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media-automation"]', 'title'))) throw new Error('its apps are not named on hover');
     // Its row names two and counts the rest; every one of them is in its tooltip.
     if (!/Seerr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media"]', 'title'))) throw new Error('Seerr is not in Media');
   } },
@@ -4135,7 +4137,7 @@ const smokes = [
   { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
     await page.waitForSelector('#fixIt:not([hidden])', { timeout: 5000 });
     if ((await page.textContent('#fixIt')).trim() !== 'Fix 2 apps') throw new Error('the button says ' + (await page.textContent('#fixIt')));
-    await page.waitForSelector('#statusApps .antfix:has-text("settings changed")', { timeout: 3000 });
+    await page.waitForSelector('#statusApps .antfix:has-text("2 apps · settings changed")', { timeout: 3000 });
     // The owner, Dec 1: the headline is the count alone; what needs a look is the line under it.
     if (await page.locator('#statusApps .antfig:has-text("need attention")').count()) throw new Error('"need attention" is still in the Apps headline');
     await page.waitForSelector('#statusPanelCard .ovli .ovfix', { timeout: 5000 });
