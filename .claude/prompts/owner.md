@@ -28,11 +28,15 @@ In the homelab folder:
 
 Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`, ISSUE-0030.)
 
+## Check The Fewer Words On Your Mac (2 Minutes, same update)
+
+1. **Home:** each category row is its name and a green count; a yellow pill has a small **×**. Click it: the pill goes, and so do the Apps card's yellow line and **Fix N apps** if nothing else needs a look.
+2. **AdGuard Home's page:** the pill says **New settings** with **Apply** (or *Running* once applied). **Apply**, or **Restart**, and it goes for good. No subtitle under the name; *Memory* is one number; This week's error shows on hover.
+
 ## Parked (one at a time, after the check above)
 
 | What | Waits on |
 |---|---|
-| Fewer words, Apple-like: Home and an app's page; **×** to dismiss a yellow warning | Next pull request (you asked, Dec 1) |
 | Turn the Cloudflare tunnel off | Every device on Tailscale first |
 | UPnP on the Xfinity router, for direct connections on mobile data | Your call: it lets any device at home open ports |
 | Why the house can't reach AdGuard's port 53 at `10.0.0.16` (ISSUE-0029) | Not needed while Tailscale carries DNS |

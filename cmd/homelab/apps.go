@@ -1297,12 +1297,30 @@ func (h *homelab) startApps(ctx context.Context, client *docker.Client, p docker
 	if cs, err := client.Containers(ctx); err == nil {
 		lost = lostNetwork(cs, p.Name)
 	}
-	var plain, remake []string
+	// Restart applies settings changed since an app started (an edit to
+	// .env, an upgrade): a plain restart keeps the container as it was made,
+	// so "its settings changed" outlived it (the owner's AdGuard Home, Dec 1).
+	changed := map[string]bool{}
+	if action == "restart" {
+		if cs, err := client.Containers(ctx); err == nil {
+			changed = api.Changed(ctx, h.catalog, client, h.envFile, cs)
+		}
+	}
+	var plain, remake, apply []string
 	for _, id := range ids {
-		if lost[id] {
+		switch {
+		case lost[id]:
 			remake = append(remake, id)
-		} else {
+		case changed[id]:
+			apply = append(apply, id)
+		default:
 			plain = append(plain, id)
+		}
+	}
+	if len(apply) > 0 {
+		h.ui.Info("%s: its settings changed since it started, so it is made again with them", strings.Join(apply, ", "))
+		if err := client.Compose(ctx, p, profiles, append([]string{"up", "--detach", "--no-deps"}, apply...)...); err != nil {
+			return err
 		}
 	}
 	if len(remake) > 0 {

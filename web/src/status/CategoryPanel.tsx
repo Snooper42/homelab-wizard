@@ -2,7 +2,8 @@ import { render } from 'preact';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Icon } from '../Icon';
-import { needsFix } from './Tiles';
+import { attention } from './Tiles';
+import { dismiss } from './dismissed';
 
 export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; stopped: string[];
   /** What its line says in place of its apps' names while none stopped (Media automation's, arr item 8). */
@@ -22,20 +23,27 @@ export function CategoryPanel({ rows, icons, open }: { rows: PanelRow[]; icons?:
           // A stopped app named first, then the others: two while they fit on the row, else one, and a count.
           const lead = r.stopped.length ? [`${r.stopped.join(', ')} stopped`, ...names.filter((n) => !r.stopped.includes(n))] : names;
           const shown = lead.length > 1 && lead[0].length + lead[1].length <= lineFits ? 2 : 1;
-          const line = !r.stopped.length && r.summary ? r.summary : lead.slice(0, shown).join(r.stopped.length ? ' · ' : ', ') + (lead.length > shown ? ` +${lead.length - shown}` : '');
+          // Its apps' names only when one stopped: the row is its name otherwise (the owner, Dec 1: "way less words").
+          const line = r.stopped.length ? lead.slice(0, shown).join(' · ') + (lead.length > shown ? ` +${lead.length - shown}` : '') : '';
           const warn = r.stopped.length > 0;
           // Those Fix repairs, said on their row: an amber pill beside the running count, so "Fix 3 apps" up top
-          // matches what the rows show (a running app not answering, or with changed settings, was a green tick).
-          const fix = r.apps.filter(needsFix);
+          // matches what the rows show, with × to close it until something new goes wrong (the owner, Dec 1). The ×
+          // and the chevron sit beside the row's button, never in it: a button can't hold another.
+          const fix = r.apps.filter(attention);
           return (
-            <li key={r.id}>
+            <li key={r.id} class="ovli">
               <button type="button" class="ovrow" data-key={r.id} title={names.join(', ')} onClick={() => open(r.id)}>
                 <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}</span>
-                <span class="ovname"><strong>{r.label}</strong><span class={'muted' + (line === r.summary ? ' ovsum' : '')}>{line}</span></span>
+                <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
                 <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
-                {fix.length > 0 && <span class="pill warn ovfix" title={fix.map((a) => a.name).join(', ')}><span>⚠ {fix.length}<span class="pillword"> need{fix.length === 1 ? 's' : ''} attention</span></span></span>}
-                <Icon name="chevron" />
               </button>
+              {fix.length > 0 && (
+                <span class="pill warn ovfix" title={fix.map((a) => a.name).join(', ')}>
+                  <span>⚠ {fix.length}<span class="pillword"> need{fix.length === 1 ? 's' : ''} attention</span></span>
+                  <button type="button" class="pillx" aria-label={`Hide the warning on ${r.label}`} title="Hide this warning until something new goes wrong" onClick={() => dismiss(fix)}><Icon name="x" /></button>
+                </span>
+              )}
+              <button type="button" class="ovchev" tabIndex={-1} aria-hidden="true" onClick={() => open(r.id)}><Icon name="chevron" /></button>
             </li>
           );
         })}

@@ -3318,6 +3318,23 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .ovpanel { padding:8px 20px; border-radius:20px; margin-bottom:16px; }
 .ovrows { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:44px; }
 .ovrows li { border-bottom:1px solid var(--line); }
+/* The row's button, then its amber pill with ×, then the chevron: siblings, so the × is a button of its own (the owner, Dec 1). */
+.ovrows li.ovli { display:flex; align-items:center; gap:10px; }
+.ovli > .ovrow { flex:1; min-width:0; width:auto; }
+.ovli > .ovfix { flex:none; }
+.ovchev { all:unset; display:flex; align-items:center; color:var(--muted); cursor:default; }
+.ovchev .icon { width:16px; height:16px; }
+/* × on an amber warning: small, quiet until pointed at. */
+.pillx { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; flex:none; width:18px; height:18px; margin-left:4px; border-radius:50%; color:inherit; opacity:.65; cursor:default; }
+.pillx:hover { opacity:1; background:color-mix(in srgb, currentColor 16%, transparent); }
+.pillx:focus-visible { opacity:1; outline:2px solid var(--accent); outline-offset:1px; }
+.pillx .icon { width:12px; height:12px; }
+/* Apply, inside an app's amber pill: a small, plain action. */
+.pillact { all:unset; box-sizing:border-box; margin-left:8px; padding:1px 8px; border-radius:999px; font-weight:600; color:inherit; background:color-mix(in srgb, currentColor 16%, transparent); cursor:default; }
+.pillact:hover { background:color-mix(in srgb, currentColor 26%, transparent); }
+.pillact:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.pillact:disabled { opacity:.5; }
+.antwho.antfix { gap:2px; }
 .ovrow { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:14px; width:100%; padding:14px 0; cursor:default; }
 .ovrow:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
 .ovrow:hover strong { color:var(--link); }
@@ -3333,7 +3350,7 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .ovname .muted.ovsum { white-space:normal; overflow:visible; line-height:1.3; }
 .ovrow > .icon { color:var(--muted); }
 @container (max-width: 860px) { #tiles.tiles { grid-template-columns:1fr; } #tiles .ovcard { min-height:0; } .ovrows { grid-template-columns:minmax(0, 1fr); } }
-@media (max-width: 700px) { #tiles.tiles { grid-template-columns:1fr; } .ovrows { grid-template-columns:minmax(0, 1fr); } .ovpanel { padding:4px 14px; } .ovrow { gap:10px; } .ovname { margin-left:4px; } .ovrow .pill { padding:2px 8px; } .ovrow .pillword { display:none; } }
+@media (max-width: 700px) { #tiles.tiles { grid-template-columns:1fr; } .ovrows { grid-template-columns:minmax(0, 1fr); } .ovpanel { padding:4px 14px; } .ovrow { gap:10px; } .ovname { margin-left:4px; } .ovrow .pill, .ovli > .ovfix { padding:2px 8px; } .ovrow .pillword, .ovli > .ovfix .pillword { display:none; } .ovrows li.ovli { gap:8px; } }
 #tiles .ovcard { background:color-mix(in srgb, var(--panel) 78%, transparent); border:1px solid var(--line); box-shadow:none; backdrop-filter:blur(12px); }
 @media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { #tiles .ovcard { background:var(--glow-04); border-color:var(--glow-1); } }
 @media (prefers-contrast: more) { #tiles .ovcard { background:var(--panel); border-color:var(--line-strong); } }

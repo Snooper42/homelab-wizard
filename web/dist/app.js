@@ -583,13 +583,13 @@
 
   // web/src/ActionLink.tsx
   function ActionLink({ onClick, title, id: id2, cls, children }) {
-    const key6 = (e3) => {
+    const key7 = (e3) => {
       if (e3.key === "Enter" || e3.key === " ") {
         e3.preventDefault();
         onClick(e3);
       }
     };
-    return /* @__PURE__ */ a3("a", { id: id2, class: cls, tabIndex: 0, role: "button", title, onClick, onKeyDown: key6, children });
+    return /* @__PURE__ */ a3("a", { id: id2, class: cls, tabIndex: 0, role: "button", title, onClick, onKeyDown: key7, children });
   }
 
   // web/src/icons.ts
@@ -610,6 +610,7 @@
     film: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     chevron: '<polyline points="9 18 15 12 9 6"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
     "eye-off": '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
     folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
@@ -1424,6 +1425,59 @@
     return ["It was stopped outside the homelab (by Docker, or a shutdown).", "Start starts it again."];
   }
 
+  // web/src/status/dismissed.ts
+  var key = "homelab.dismissed";
+  var listeners = /* @__PURE__ */ new Set();
+  function reason(a4) {
+    if (a4.state === "missing") return "missing";
+    if (a4.health === "unhealthy") return "unhealthy";
+    if (a4.health === "restarting") return "restarting";
+    if (a4.notAnswering) return "not-answering";
+    if (a4.settingsChanged) return "settings";
+    return "";
+  }
+  function load() {
+    try {
+      const v3 = localStorage.getItem(key);
+      return v3 ? JSON.parse(v3) : {};
+    } catch {
+      return {};
+    }
+  }
+  function save(d3) {
+    try {
+      localStorage.setItem(key, JSON.stringify(d3));
+    } catch {
+    }
+  }
+  function isDismissed(a4) {
+    const why = reason(a4);
+    return why !== "" && load()[a4.id] === why;
+  }
+  function dismiss(apps2) {
+    const d3 = load();
+    for (const a4 of apps2) {
+      const why = reason(a4);
+      if (why) d3[a4.id] = why;
+    }
+    save(d3);
+    listeners.forEach((f4) => f4());
+  }
+  function forgetMended(apps2) {
+    const d3 = load();
+    let changed5 = false;
+    for (const a4 of apps2) {
+      if (d3[a4.id] && d3[a4.id] !== reason(a4)) {
+        delete d3[a4.id];
+        changed5 = true;
+      }
+    }
+    if (changed5) save(d3);
+  }
+  function onDismiss(f4) {
+    listeners.add(f4);
+  }
+
   // web/src/status/appLogos.ts
   var appLogos = /* @__PURE__ */ new Set([
     "actual-budget",
@@ -1916,6 +1970,14 @@
     return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
   }
   var needsFix = (a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || !!a4.settingsChanged;
+  function fixLine(apps2) {
+    const said2 = { missing: "missing", unhealthy: "unwell", restarting: "restarting", "not-answering": "not answering", settings: "settings changed" };
+    const whys = new Set(apps2.map(reason));
+    const names5 = apps2.map((a4) => a4.name);
+    const who = names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ");
+    return `${who} · ${whys.size === 1 ? said2[[...whys][0]] || "need a look" : "need a look"}`;
+  }
+  var attention = (a4) => needsFix(a4) && !isDismissed(a4);
   var troubled = (a4, held3 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held3[a4.id] || keptRestarting(held3[a4.id]));
   function PauseButton({ paused, onPause }) {
     const [busy2, setBusy] = d2(false);
@@ -1943,7 +2005,7 @@
     const running5 = st.apps.filter((a4) => a4.state === "running");
     const counted2 = st.apps.filter((a4) => !awaitingJobs(a4)).length;
     const trouble2 = st.apps.filter((a4) => troubled(a4, st.stopped));
-    const fixing = st.apps.filter(needsFix).length;
+    const fixing = st.apps.filter(attention);
     const u3 = st.updates;
     const lower = (w3) => w3.charAt(0).toLowerCase() + w3.slice(1);
     const one = trouble2.length === 1 ? trouble2[0] : null;
@@ -1991,14 +2053,7 @@
           ] })
         ] }) : /* @__PURE__ */ a3($2, { children: [
           running5.length,
-          /* @__PURE__ */ a3("span", { class: "muted", children: " running" }),
-          fixing > 0 && /* @__PURE__ */ a3("span", { class: "warn antfix", children: [
-            " · ",
-            fixing,
-            " need",
-            fixing === 1 ? "s" : "",
-            " attention"
-          ] })
+          /* @__PURE__ */ a3("span", { class: "muted", children: " running" })
         ] }) }),
         /* @__PURE__ */ a3("div", { class: "antline muted", children: st.missing ? /* @__PURE__ */ a3("span", { class: "bad", children: st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down` }) : one ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
           /* @__PURE__ */ a3(AppMark, { id: one.id, name: one.name, icon: "", small: true }),
@@ -2007,7 +2062,10 @@
             " ",
             lower(words5 ? words5(one) : one.state)
           ] })
-        ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "antwho", children: /* @__PURE__ */ a3("span", { class: "antname", children: troubleLine(trouble2) }) }) : null }),
+        ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "antwho", children: /* @__PURE__ */ a3("span", { class: "antname", children: troubleLine(trouble2) }) }) : fixing.length ? /* @__PURE__ */ a3("span", { class: "antwho antfix", children: [
+          /* @__PURE__ */ a3("span", { class: "antname warn", children: fixLine(fixing) }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fixing), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
+        ] }) : null }),
         /* @__PURE__ */ a3("div", { class: "antfoot", children: one ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
           start && one.state !== "running" && /* @__PURE__ */ a3("button", { type: "button", class: "primary small", onClick: () => start(one), children: [
             /* @__PURE__ */ a3(Icon, { name: "start" }),
@@ -2211,14 +2269,14 @@
 
   // web/src/status/machine.ts
   var now = null;
-  var listeners = /* @__PURE__ */ new Set();
+  var listeners2 = /* @__PURE__ */ new Set();
   function setMachine(p3) {
     now = p3;
-    listeners.forEach((f4) => f4());
+    listeners2.forEach((f4) => f4());
   }
   var machineNow = () => now;
   var onMachine = (f4) => {
-    listeners.add(f4);
+    listeners2.add(f4);
   };
 
   // web/src/store.ts
@@ -2450,11 +2508,11 @@
   }
   function Form(p3) {
     const [edits, setEdits] = d2({});
-    const edit = (key6, value) => {
+    const edit = (key7, value) => {
       setEdits((old) => {
         const next = { ...old };
-        if (value === void 0) delete next[key6];
-        else next[key6] = value;
+        if (value === void 0) delete next[key7];
+        else next[key7] = value;
         p3.on.edited(next);
         return next;
       });
@@ -2994,10 +3052,10 @@
       if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
     }, [log2]);
     const phrase = o4.everythingElse ? "delete everything" : "uninstall";
-    const set2 = (key6, on3) => {
-      const next = { ...o4, [key6]: on3 };
-      if (key6 === "folder" && on3) next.data = true;
-      if (key6 === "data" && !on3) next.folder = false;
+    const set2 = (key7, on3) => {
+      const next = { ...o4, [key7]: on3 };
+      if (key7 === "folder" && on3) next.data = true;
+      if (key7 === "data" && !on3) next.folder = false;
       setO(next);
       setPlan("");
       setTyped("");
@@ -3315,7 +3373,7 @@
       /* @__PURE__ */ a3("ul", { class: cls, children: items.map((i3, n3) => /* @__PURE__ */ a3("li", { children: i3 }, n3)) })
     ] });
   }
-  function Plan({ plan: p3, appName: appName2, reason }) {
+  function Plan({ plan: p3, appName: appName2, reason: reason2 }) {
     if (p3 === null) return /* @__PURE__ */ a3($2, { children: "Nothing selected yet. Pick something to start with, or tick an app." });
     if (typeof p3 === "string") return /* @__PURE__ */ a3("p", { class: "bad", children: p3 });
     const picked = p3.start.filter((id2) => !p3.added[id2]);
@@ -3339,12 +3397,12 @@
       /* @__PURE__ */ a3(List, { title: "Waiting for a setting", cls: "warn", items: needs.map((s3) => /* @__PURE__ */ a3("span", { children: [
         /* @__PURE__ */ a3("strong", { children: appName2(s3.app) }),
         ": ",
-        reason(s3.reason)
+        reason2(s3.reason)
       ] })) }),
       /* @__PURE__ */ a3(List, { title: "Runs outside the homelab", items: outside.map((s3) => /* @__PURE__ */ a3("span", { children: [
         /* @__PURE__ */ a3("strong", { children: appName2(s3.app) }),
         " ",
-        reason(s3.reason)
+        reason2(s3.reason)
       ] })) }),
       /* @__PURE__ */ a3(List, { title: "Problems", cls: "bad", items: p3.problems }),
       /* @__PURE__ */ a3(List, { title: "Worth knowing", cls: "warn", items: p3.warnings }),
@@ -3593,7 +3651,7 @@
     draw();
     show();
   }
-  function dismiss() {
+  function dismiss2() {
     bg = null;
     hidden = false;
     draw();
@@ -3612,7 +3670,7 @@
           next.length > 1 ? ` (+${next.length - 1})` : ""
         ] })
       ] }),
-      b.state !== "running" && /* @__PURE__ */ a3("button", { class: "bgdismiss", onClick: dismiss, "aria-label": `Dismiss ${b.title}`, children: "×" })
+      b.state !== "running" && /* @__PURE__ */ a3("button", { class: "bgdismiss", onClick: dismiss2, "aria-label": `Dismiss ${b.title}`, children: "×" })
     ] });
   }
   watchJobs(() => {
@@ -3810,8 +3868,8 @@
 
   // web/src/parts/Crumbs.tsx
   var pages = /* @__PURE__ */ new Map();
-  var listeners2 = /* @__PURE__ */ new Set();
-  var changed2 = () => listeners2.forEach((f4) => f4());
+  var listeners3 = /* @__PURE__ */ new Set();
+  var changed2 = () => listeners3.forEach((f4) => f4());
   var showing = () => {
     for (const p3 of pages.values()) if (p3.at?.closest(".screen")?.classList.contains("active")) return p3;
     return null;
@@ -3833,10 +3891,10 @@
     const [, redraw] = d2(0);
     A2(() => {
       const again = () => redraw((n3) => n3 + 1);
-      listeners2.add(again);
+      listeners3.add(again);
       const off2 = nav.trail.subscribe(again);
       return () => {
-        listeners2.delete(again);
+        listeners3.delete(again);
         off2();
       };
     }, []);
@@ -3998,7 +4056,7 @@
     const goes = Object.entries(app.goesWith || {});
     const needs = (app.dependsOn || []).filter((d3) => catalog2.apps.find((a4) => a4.id === d3)?.kind !== "helper");
     const keys2 = new Set([app, ...(app.dependsOn || []).map((d3) => catalog2.apps.find((a4) => a4.id === d3))].flatMap((a4) => a4?.inputs || []));
-    for (const [key6, q2] of Object.entries(questions)) if (q2.apps.includes(app.id)) keys2.add(key6);
+    for (const [key7, q2] of Object.entries(questions)) if (q2.apps.includes(app.id)) keys2.add(key7);
     const asks = keys2.size;
     if (part === "head") return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: app.name }),
@@ -4113,9 +4171,9 @@
   // web/src/status/appIcons.ts
   var icons2 = {};
   var asked = /* @__PURE__ */ new Set();
-  var listeners3 = [];
+  var listeners4 = [];
   function onIcon(f4) {
-    listeners3.push(f4);
+    listeners4.push(f4);
   }
   async function readIcon(id2) {
     asked.add(id2);
@@ -4126,7 +4184,7 @@
     }
     if (icon === (icons2[id2] || "")) return false;
     icons2[id2] = icon;
-    listeners3.forEach((f4) => f4());
+    listeners4.forEach((f4) => f4());
     return true;
   }
   var queue = [];
@@ -4161,10 +4219,10 @@
     if (form2) $("customBody").appendChild(form2);
   }
   function openInstall(ids, about) {
-    const key6 = about?.set ? "set:" + about.set : about?.app || ids[0];
-    if (!key6) return;
+    const key7 = about?.set ? "set:" + about.set : about?.app || ids[0];
+    if (!key7) return;
     navigate("status");
-    pickStatusPart("add:" + key6);
+    pickStatusPart("add:" + key7);
   }
   var shown3 = "";
   var guides = {};
@@ -4172,40 +4230,40 @@
   var offerRows;
   var offersAsked = false;
   var lastStore = null;
-  function redrawStore(key6) {
-    if (lastStore && lastStore[0] === key6 && shown3 === key6) showStore(...lastStore);
+  function redrawStore(key7) {
+    if (lastStore && lastStore[0] === key7 && shown3 === key7) showStore(...lastStore);
   }
-  function askGuide(key6) {
-    if (!guideAsked.has(key6) && !onPhone()) {
-      guideAsked.add(key6);
-      Promise.resolve(go().AppGuide?.(key6)).then((g3) => {
-        guides[key6] = g3 || {};
-        redrawStore(key6);
+  function askGuide(key7) {
+    if (!guideAsked.has(key7) && !onPhone()) {
+      guideAsked.add(key7);
+      Promise.resolve(go().AppGuide?.(key7)).then((g3) => {
+        guides[key7] = g3 || {};
+        redrawStore(key7);
       }, () => {
-        guides[key6] = {};
+        guides[key7] = {};
       });
     }
     if (!offersAsked) {
       offersAsked = true;
       Promise.resolve(go().SavingsRows?.()).then((o4) => {
         offerRows = o4 || [];
-        redrawStore(key6);
+        redrawStore(key7);
       }, () => {
         offerRows = [];
       });
     }
   }
-  function showStore(key6, trail2) {
+  function showStore(key7, trail2) {
     place();
-    lastStore = [key6, trail2];
-    const set2 = key6.startsWith("set:") ? catalog?.presets.find((p3) => p3.id === key6.slice(4)) : void 0;
-    const app = set2 ? void 0 : catalog?.apps.find((a4) => a4.id === key6);
+    lastStore = [key7, trail2];
+    const set2 = key7.startsWith("set:") ? catalog?.presets.find((p3) => p3.id === key7.slice(4)) : void 0;
+    const app = set2 ? void 0 : catalog?.apps.find((a4) => a4.id === key7);
     if (!catalog || !set2 && !app) {
       mountStore($("storeHead"), $("storeFacts"), $("storeNotes"), null);
       return;
     }
-    if (key6 !== shown3 && !installing) {
-      shown3 = key6;
+    if (key7 !== shown3 && !installing) {
+      shown3 = key7;
       selected.clear();
       (set2 ? set2.apps : [app.id]).forEach((id2) => selected.add(id2));
       clearInstall();
@@ -4559,9 +4617,9 @@
         const first2 = (x2) => !x2 ? thisMachine : typeof x2 === "string" ? x2 : x2.pages[0] || thisMachine;
         pickSettingsPage(page === "Advanced" ? first2(apps2[0]) : page);
       },
-      set: async (key6, value) => {
+      set: async (key7, value) => {
         try {
-          await go().SaveSettings({ [key6]: value });
+          await go().SaveSettings({ [key7]: value });
         } catch (e3) {
           showError(e3);
         }
@@ -4848,7 +4906,7 @@
   var form = null;
   var formVersion = 0;
   var settingsView = () => ({ query: $("settingsSearch").value, page: settingsPage, showAll: settingsShowAll });
-  var isSecret = (key6) => !!form?.pages.some((pg) => pg.items.some((s3) => s3.key === key6 && s3.secret));
+  var isSecret = (key7) => !!form?.pages.some((pg) => pg.items.some((s3) => s3.key === key7 && s3.secret));
   var formActions = {
     edited: (edits) => {
       for (const k3 of Object.keys(changed4)) delete changed4[k3];
@@ -4857,39 +4915,39 @@
     },
     // The test checks the saved values, so a value just typed is saved
     // first, with the ones its test reads too (the Domain for the token).
-    test: async (key6, pending2) => {
+    test: async (key7, pending2) => {
       let used = false;
-      const save3 = {};
-      for (const k3 of testReads[key6] || []) if (k3 in changed4 && !(isSecret(k3) && changed4[k3] === "")) save3[k3] = changed4[k3];
+      const save4 = {};
+      for (const k3 of testReads[key7] || []) if (k3 in changed4 && !(isSecret(k3) && changed4[k3] === "")) save4[k3] = changed4[k3];
       if (pending2 !== void 0) {
-        if (!(isSecret(key6) && pending2 === "")) save3[key6] = pending2;
+        if (!(isSecret(key7) && pending2 === "")) save4[key7] = pending2;
         used = true;
       }
-      if (Object.keys(save3).length) {
+      if (Object.keys(save4).length) {
         try {
-          await go().SaveSettings(save3);
+          await go().SaveSettings(save4);
         } catch (e3) {
           return { result: { tone: "bad", text: errorText(e3) }, used: false };
         }
       }
       try {
-        const r3 = await go().TestSetting(key6);
+        const r3 = await go().TestSetting(key7);
         return { result: { tone: r3.ok ? "ok" : "bad", text: (r3.ok ? "✓ " : "✗ ") + r3.message }, used };
       } catch (e3) {
         return { result: { tone: "bad", text: errorText(e3) }, used };
       }
     },
-    copy: async (key6) => {
+    copy: async (key7) => {
       try {
-        await go().CopySetting(key6);
+        await go().CopySetting(key7);
         return { tone: "ok", text: "✓ Copied. Paste it into Proton Pass; the clipboard clears in 90 seconds." };
       } catch (e3) {
         return { tone: "bad", text: errorText(e3) };
       }
     },
-    choose: async (key6) => {
+    choose: async (key7) => {
       try {
-        return await go().ChooseFolder(key6) || "";
+        return await go().ChooseFolder(key7) || "";
       } catch (e3) {
         showError(e3);
         return "";
@@ -4910,14 +4968,14 @@
       prefixes: [[norm(a4.id), 0], [norm(a4.name), 2], [norm(a4.id.split("-")[0]), 1]]
     }));
     const main2 = (a4) => a4 && a4.helper && a4.stack && apps2.find((b) => !b.helper && b.stack === a4.stack) || a4;
-    const appOf = (key6) => main2(findApp(key6));
-    const findApp = (key6) => {
-      const own2 = apps2.find((a4) => a4.inputs.has(key6));
+    const appOf = (key7) => main2(findApp(key7));
+    const findApp = (key7) => {
+      const own2 = apps2.find((a4) => a4.inputs.has(key7));
       if (own2) return own2;
       let best = null, score = 0;
       for (const a4 of apps2) {
         for (const [p3, bonus] of a4.prefixes) {
-          const sc = key6.startsWith(p3) ? p3.length * 10 + bonus + (a4.helper ? 0 : 3) : 0;
+          const sc = key7.startsWith(p3) ? p3.length * 10 + bonus + (a4.helper ? 0 : 3) : 0;
           if (sc > score) {
             best = a4;
             score = sc;
@@ -5114,26 +5172,26 @@
   var upper = /* @__PURE__ */ new Set(["API", "URL", "DNS", "IP", "HTTP", "HTTPS", "ID", "PDF", "AI", "IGDB", "SSL", "UI", "OCR", "JWT", "SSO", "VPN"]);
   var wordLabels = { DB: "database", NEXTAUTH: "NextAuth", MEILI: "Meilisearch", SCREENSCRAPER: "ScreenScraper", NPM: "Nginx Proxy Manager" };
   var envPrefix = (t3) => t3.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_";
-  function keyApp(key6) {
+  function keyApp(key7) {
     let best = null, score = 0;
     for (const a4 of catalog?.apps || []) {
       const first2 = envPrefix(a4.id.split("-")[0]);
       const prefixes = [envPrefix(a4.id), envPrefix(a4.name)];
       if (a4.kind !== "helper" && envPrefix(a4.name).startsWith(first2)) prefixes.push(first2);
       for (const p3 of prefixes) {
-        const sc = key6.startsWith(p3) ? p3.length * 2 + (a4.kind === "helper" ? 0 : 1) : 0;
+        const sc = key7.startsWith(p3) ? p3.length * 2 + (a4.kind === "helper" ? 0 : 1) : 0;
         if (sc > score) {
-          best = [a4.name, key6.slice(p3.length)];
+          best = [a4.name, key7.slice(p3.length)];
           score = sc;
         }
       }
     }
     return best;
   }
-  function settingLabel(key6) {
-    if (settingLabels[key6]) return settingLabels[key6];
-    const app = keyApp(key6);
-    const words5 = (app ? app[1] : key6).split("_").filter(Boolean).map((w3) => wordLabels[w3] || (upper.has(w3) ? w3 : w3.toLowerCase()));
+  function settingLabel(key7) {
+    if (settingLabels[key7]) return settingLabels[key7];
+    const app = keyApp(key7);
+    const words5 = (app ? app[1] : key7).split("_").filter(Boolean).map((w3) => wordLabels[w3] || (upper.has(w3) ? w3 : w3.toLowerCase()));
     if (app) return [app[0], ...words5].join(" ");
     const text2 = words5.join(" ");
     return text2.charAt(0).toUpperCase() + text2.slice(1);
@@ -5308,7 +5366,7 @@
   var laterKey = "";
   var finishing = false;
   var companion = () => document.documentElement.classList.contains("companion");
-  var key = (s3) => `${s3.version}|${s3.files}|${s3.app}`;
+  var key2 = (s3) => `${s3.version}|${s3.files}|${s3.app}`;
   var ready = () => state?.state === "ready";
   var running3 = () => !!step && step.step !== "done" && step.step !== "failed";
   function draw2() {
@@ -5318,7 +5376,7 @@
       mountUpdateLine(box, null);
       return;
     }
-    const hidden3 = !running3() && step?.step !== "failed" && ready() && laterKey === key(state) && !state.updated && !state.notInstalled;
+    const hidden3 = !running3() && step?.step !== "failed" && ready() && laterKey === key2(state) && !state.updated && !state.notInstalled;
     const shown9 = lineShown(state, step) && !hidden3;
     box.hidden = !shown9;
     const failed = step?.step === "failed" || !!state.notInstalled && !step && !state.updated;
@@ -5338,7 +5396,7 @@
     draw2();
   }
   function later() {
-    if (state) laterKey = key(state);
+    if (state) laterKey = key2(state);
     draw2();
   }
   function showLine() {
@@ -5830,10 +5888,10 @@
     mountSideMenu($("setupSide"), onPhone() ? null : {
       label: "Setup",
       here: setupHere,
-      pick: (key6) => {
-        setupHere = key6;
+      pick: (key7) => {
+        setupHere = key7;
         drawSetupSide(left);
-        goToPart("setup", key6 === "steps" ? null : $("healthTiles"));
+        goToPart("setup", key7 === "steps" ? null : $("healthTiles"));
       },
       items: [
         { key: "steps", label: "Steps", icon: sideIcons.steps, count: left || void 0 },
@@ -7440,10 +7498,10 @@
   }
 
   // web/src/status/changed.ts
-  var key2 = "homelab.statusSeen";
+  var key3 = "homelab.statusSeen";
   function loadSeen() {
     try {
-      const v3 = localStorage.getItem(key2);
+      const v3 = localStorage.getItem(key3);
       return v3 ? JSON.parse(v3) : null;
     } catch {
       return null;
@@ -7452,7 +7510,7 @@
   function saveSeen(apps2) {
     const seen2 = Object.fromEntries(apps2.map((a4) => [a4.id, { state: a4.state, since: a4.since, updatedAt: a4.updatedAt }]));
     try {
-      localStorage.setItem(key2, JSON.stringify(seen2));
+      localStorage.setItem(key3, JSON.stringify(seen2));
     } catch {
     }
   }
@@ -7526,12 +7584,12 @@
     return notes.split("\n").map((l3) => l3.replace(/^\s*(#+|[-*+]|\d+\.)\s+/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim()).filter((l3) => l3 && !/^(what'?s changed|changelog|release notes?)$/i.test(l3)).slice(0, n3);
   }
   var newest = {};
-  function HeldNotes({ a: a4, load }) {
+  function HeldNotes({ a: a4, load: load2 }) {
     const [p3, setP] = d2(null);
     const [problem, setProblem] = d2("");
     A2(() => {
       let live = true;
-      (newest[a4.id] ||= load(a4.id)).then((v3) => live && setP(v3), (e3) => {
+      (newest[a4.id] ||= load2(a4.id)).then((v3) => live && setP(v3), (e3) => {
         delete newest[a4.id];
         if (live) setProblem(String(e3?.message || e3));
       });
@@ -7575,7 +7633,7 @@
     timer: "It started again at the time you set when you stopped it",
     docker: "Docker started it again after it stopped on its own; its log says why"
   };
-  function Uptime({ a: a4, week: week2, outages: outages2, load }) {
+  function Uptime({ a: a4, week: week2, outages: outages2, load: load2 }) {
     if (a4.state !== "running" || !a4.since) return null;
     const mins = Math.max(0, Math.round((Date.now() - new Date(a4.since).getTime()) / 6e4)), hours = Math.round(mins / 60);
     const up = mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
@@ -7593,7 +7651,7 @@
         a4.restarts,
         "×"
       ] }),
-      a4.held && /* @__PURE__ */ a3(Hover, { cls: "badge", wide: true, lazy: true, label: "updates held", tip: /* @__PURE__ */ a3(HeldNotes, { a: a4, load }) }),
+      a4.held && /* @__PURE__ */ a3(Hover, { cls: "badge", wide: true, lazy: true, label: "updates held", tip: /* @__PURE__ */ a3(HeldNotes, { a: a4, load: load2 }) }),
       a4.settingsChanged && /* @__PURE__ */ a3("span", { class: "badge warn", title: "Its settings (.env or its compose file) changed since it started, so it still runs the old ones; Fix it recreates it with the new ones", children: "settings changed" }),
       week2 !== void 0 && week2 < 0.99 && /* @__PURE__ */ a3(Hover, { cls: "badge warn", wide: true, label: `${Math.floor(week2 * 1e3) / 10}% up this week`, tip: /* @__PURE__ */ a3(WeekOutages, { outages: outages2 }) })
     ] });
@@ -8227,33 +8285,38 @@
       const names5 = r3.apps.map((a4) => a4.name);
       const lead2 = r3.stopped.length ? [`${r3.stopped.join(", ")} stopped`, ...names5.filter((n3) => !r3.stopped.includes(n3))] : names5;
       const shown9 = lead2.length > 1 && lead2[0].length + lead2[1].length <= lineFits ? 2 : 1;
-      const line = !r3.stopped.length && r3.summary ? r3.summary : lead2.slice(0, shown9).join(r3.stopped.length ? " · " : ", ") + (lead2.length > shown9 ? ` +${lead2.length - shown9}` : "");
+      const line = r3.stopped.length ? lead2.slice(0, shown9).join(" · ") + (lead2.length > shown9 ? ` +${lead2.length - shown9}` : "") : "";
       const warn = r3.stopped.length > 0;
-      const fix = r3.apps.filter(needsFix);
-      return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: [
-        /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
-        /* @__PURE__ */ a3("span", { class: "ovname", children: [
-          /* @__PURE__ */ a3("strong", { children: r3.label }),
-          /* @__PURE__ */ a3("span", { class: "muted" + (line === r3.summary ? " ovsum" : ""), children: line })
+      const fix = r3.apps.filter(attention);
+      return /* @__PURE__ */ a3("li", { class: "ovli", children: [
+        /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: [
+          /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
+          /* @__PURE__ */ a3("span", { class: "ovname", children: [
+            /* @__PURE__ */ a3("strong", { children: r3.label }),
+            line && /* @__PURE__ */ a3("span", { class: "muted", children: line })
+          ] }),
+          /* @__PURE__ */ a3("span", { class: "pill " + (warn ? "warn" : "ok"), children: [
+            !warn && /* @__PURE__ */ a3(Icon, { name: "check" }),
+            /* @__PURE__ */ a3("span", { children: [
+              warn ? `${running5} of ${r3.apps.length}` : running5,
+              /* @__PURE__ */ a3("span", { class: "pillword", children: " running" })
+            ] })
+          ] })
         ] }),
-        /* @__PURE__ */ a3("span", { class: "pill " + (warn ? "warn" : "ok"), children: [
-          !warn && /* @__PURE__ */ a3(Icon, { name: "check" }),
+        fix.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: fix.map((a4) => a4.name).join(", "), children: [
           /* @__PURE__ */ a3("span", { children: [
-            warn ? `${running5} of ${r3.apps.length}` : running5,
-            /* @__PURE__ */ a3("span", { class: "pillword", children: " running" })
-          ] })
+            "⚠ ",
+            fix.length,
+            /* @__PURE__ */ a3("span", { class: "pillword", children: [
+              " need",
+              fix.length === 1 ? "s" : "",
+              " attention"
+            ] })
+          ] }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": `Hide the warning on ${r3.label}`, title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fix), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }),
-        fix.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: fix.map((a4) => a4.name).join(", "), children: /* @__PURE__ */ a3("span", { children: [
-          "⚠ ",
-          fix.length,
-          /* @__PURE__ */ a3("span", { class: "pillword", children: [
-            " need",
-            fix.length === 1 ? "s" : "",
-            " attention"
-          ] })
-        ] }) }),
-        /* @__PURE__ */ a3(Icon, { name: "chevron" })
-      ] }) }, r3.id);
+        /* @__PURE__ */ a3("button", { type: "button", class: "ovchev", tabIndex: -1, "aria-hidden": "true", onClick: () => open5(r3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
+      ] }, r3.id);
     }) }) });
   }
   var mountCategoryPanel = (el3, p3) => Q(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
@@ -8840,12 +8903,12 @@
     const d3 = new Date(when3);
     return isNaN(d3.getTime()) || d3.getFullYear() < 2e3 ? "" : dayText(d3, { day: "numeric", month: "short", year: "numeric" });
   };
-  function ReleaseNotes({ name, load, onUpdate, onCancel, open: open5 }) {
+  function ReleaseNotes({ name, load: load2, onUpdate, onCancel, open: open5 }) {
     const [preview, setPreview] = d2(null);
     const [problem, setProblem] = d2("");
     A2(() => {
       let live = true;
-      load().then((p3) => live && setPreview(p3), (e3) => live && setProblem(String(e3?.message || e3)));
+      load2().then((p3) => live && setPreview(p3), (e3) => live && setProblem(String(e3?.message || e3)));
       return () => {
         live = false;
       };
@@ -9274,6 +9337,12 @@
   backupsData.watch(() => {
     if (lastStatus) renderTiles(lastStatus);
   });
+  onDismiss(() => {
+    if (lastStatus) {
+      renderTiles(lastStatus);
+      renderAppList(lastStatus);
+    }
+  });
   onMachine(() => {
     if (lastStatus) renderTiles(lastStatus);
   });
@@ -9372,7 +9441,7 @@
       });
     }
     labelPause(st);
-    const fixable = st.apps.filter(needsFix);
+    const fixable = st.apps.filter(attention);
     const fixN = Math.max(fixable.length, st.missing || 0);
     $("fixIt").hidden = !fixN;
     $("fixIt").textContent = fixN === 1 ? "Fix 1 app" : `Fix ${fixN} apps`;
@@ -9594,27 +9663,27 @@
     box.value = "";
     pickStatusPart("find", text2);
   });
-  function pickStatusPart(key6, find2 = "") {
-    if (key6 === "backups") {
+  function pickStatusPart(key7, find2 = "") {
+    if (key7 === "backups") {
       navigate("backups");
       focusScreen("backups");
       return;
     }
     findText = find2;
     if (!$("status").classList.contains("active")) navigate("status");
-    if (key6 === statusHere && key6 !== "find") {
+    if (key7 === statusHere && key7 !== "find") {
       goToPart("status", null);
       return;
     }
-    if (key6.startsWith("add:") && !statusHere.startsWith("add:")) storeFrom = statusHere;
-    statusHere = key6;
+    if (key7.startsWith("add:") && !statusHere.startsWith("add:")) storeFrom = statusHere;
+    statusHere = key7;
     drawStatusSide();
     drawStatusPart();
     goToPart("status", null);
     tabChanged();
   }
-  keepsTabs("status", () => statusHere, (key6) => {
-    statusHere = key6;
+  keepsTabs("status", () => statusHere, (key7) => {
+    statusHere = key7;
     drawStatusSide();
     drawStatusPart();
   });
@@ -9822,6 +9891,7 @@
     if (catalog) renderApps();
     batteryPaused = new Set(st.batteryPaused || []);
     held = st.stopped || {};
+    forgetMended(st.apps);
     renderTiles(st);
     showWall();
     $("statusRows").closest("table").hidden = false;
@@ -10593,7 +10663,7 @@
     if (!shown9.length) return "";
     const o4 = shown9.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
     const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
-    const line = o4.to ? `Last down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}: ${o4.problem}` : `Down since ${at2}: ${o4.problem}`;
+    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
     return shown9.length > 1 ? `${line} · ${shown9.length} outages` : line;
   }
   function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
@@ -10604,11 +10674,11 @@
       return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
     }
     const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
-    if (!missed2.length) return ["Up all week", "Every check passed, every 15 minutes"];
+    if (!missed2.length) return ["Up all week", ""];
     const share4 = Math.floor(ok / all * 1e3) / 10;
     const first2 = new Date(now2);
     const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
-    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2) || "Each check it missed passed the next time"];
+    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
     const n3 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
     return [`Up ${share4}%`, `It didn't answer ${n3} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
   }
@@ -10620,7 +10690,7 @@
         /* @__PURE__ */ a3("span", { class: "bar " + dayTone(d3) }),
         d3.letter
       ] }, d3.name)) }),
-      /* @__PURE__ */ a3("span", { children: line })
+      /* @__PURE__ */ a3("span", { title: outages2?.length ? outages2.reduce((x2, y3) => new Date(y3.from) > new Date(x2.from) ? y3 : x2).problem : void 0, children: line })
     ] });
   }
   function LogLines({ text: text2 }) {
@@ -10697,8 +10767,10 @@
   }
   function Header({ p: p3 }) {
     const { a: a4, entry: entry2, pending: pending2, busy: busy2, on: on2 } = p3;
-    const [tone, words5] = pending2 && !pending2.failed ? ["warn", pending2.note || doing3[pending2.action] || "Working…"] : p3.state;
-    const up = a4.state === "running" && !pending2 ? uptime(a4.since) : "";
+    const newSettings = a4.state === "running" && !pending2 && reason(a4) === "settings";
+    const [closed, setClosed] = d2(() => isDismissed(a4));
+    const [tone, words5] = pending2 && !pending2.failed ? ["warn", pending2.note || doing3[pending2.action] || "Working…"] : newSettings ? closed ? ["ok", "Running"] : ["warn", "New settings"] : p3.state;
+    const up = tone === "ok" && a4.state === "running" && !pending2 ? uptime(a4.since) : "";
     const url = a4.address ? "https://" + a4.address : a4.url || "";
     const run2 = (action, label, title, danger = false) => /* @__PURE__ */ a3("button", { class: "btn change" + (danger ? " danger" : ""), title, disabled: busy2, onClick: () => on2.act(action), children: label });
     const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
@@ -10735,10 +10807,16 @@
             /* @__PURE__ */ a3("span", { class: "pill " + tone, children: [
               /* @__PURE__ */ a3("span", { class: "dot " + tone }),
               words5,
-              up && ` · ${up}`
+              up && ` · ${up}`,
+              newSettings && !closed && /* @__PURE__ */ a3($2, { children: [
+                /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy2, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply" }),
+                /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => {
+                  dismiss([a4]);
+                  setClosed(true);
+                }, children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
+              ] })
             ] })
           ] }),
-          entry2?.description && /* @__PURE__ */ a3("p", { class: "lead", children: entry2.description }),
           p3.next?.[0] && !pending2 && /* @__PURE__ */ a3("p", { class: "stopnext", role: "note", children: [
             p3.next[0],
             p3.next[1] && /* @__PURE__ */ a3("span", { class: "change", children: [
@@ -10790,18 +10868,15 @@
       ] })
     ] });
   }
-  function reachWords(a4, entry2) {
-    const outside = a4.reach ? a4.reach === "away" : !!entry2?.public;
-    return outside ? "At home, and on the internet through the Cloudflare Tunnel" : a4.address ? "Your own private network, not on the internet" : "On this machine only";
+  function onInternet(a4, entry2) {
+    return a4.reach ? a4.reach === "away" : !!entry2?.public;
   }
   function Facts({ p: p3 }) {
     const { a: a4, entry: entry2, usage: usage2, disk: disk2, days, backup: o4, on: on2 } = p3;
     const url = a4.address ? "https://" + a4.address : a4.url || "";
-    const reach = reachWords(a4, entry2);
     const seen2 = { watching: p3.watching, stopped: a4.state === "stopped" };
     const [weekValue] = weekWords(days, p3.outages, Date.now(), seen2);
     const late = o4 && !never(o4.lastRun) && Date.now() - new Date(o4.lastRun).getTime() > (o4.staleAfterHours || 30) * 36e5;
-    const tested = o4 && !never(o4.restoreTest?.lastTest) ? `Restore test passed ${dayText(new Date(o4.restoreTest.lastTest), { day: "numeric", month: "short" })}` : "No restore test yet";
     return /* @__PURE__ */ a3("div", { class: "tiles facts", children: [
       /* @__PURE__ */ a3(
         Tile,
@@ -10812,7 +10887,7 @@
             on2.open(url);
           }, children: /* @__PURE__ */ a3(Address, { text: url.replace(/^https?:\/\//, "") }) }) : /* @__PURE__ */ a3("span", { class: "muted", children: "None" }),
           sub: /* @__PURE__ */ a3($2, { children: [
-            url ? reach : "It has no web page",
+            url ? onInternet(a4, entry2) && "Also on the internet" : "No web page",
             url && /* @__PURE__ */ a3(CopyButton, { text: url, copy: on2.copy })
           ] })
         }
@@ -10820,19 +10895,9 @@
       /* @__PURE__ */ a3(
         Tile,
         {
-          label: "Uses now",
-          value: a4.state !== "running" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Nothing" }) : usage2 ? /* @__PURE__ */ a3($2, { children: [
-            memory2(usage2.mem),
-            /* @__PURE__ */ a3("small", { children: " of memory" })
-          ] }) : /* @__PURE__ */ a3("span", { class: "muted", children: usage2 === null ? "Not measured" : "…" }),
-          sub: a4.state !== "running" ? "It is not running" : /* @__PURE__ */ a3($2, { children: [
-            usage2 ? `${usage2.cpu < 10 ? usage2.cpu.toFixed(1) : Math.round(usage2.cpu)}% of a processor` : usage2 === null ? "The container runtime did not say" : "Reading what it uses…",
-            !!disk2 && /* @__PURE__ */ a3("span", { children: [
-              "· ",
-              bytes(disk2),
-              " on disk"
-            ] })
-          ] })
+          label: "Memory",
+          value: a4.state !== "running" ? /* @__PURE__ */ a3("span", { class: "muted", children: "—" }) : usage2 ? memory2(usage2.mem) : /* @__PURE__ */ a3("span", { class: "muted", children: usage2 === null ? "Not measured" : "…" }),
+          sub: a4.state !== "running" ? "Not running" : ""
         }
       ),
       /* @__PURE__ */ a3(Tile, { label: "This week", value: weekValue, tone: weekShare(days) < 0.99 ? "warn" : "", sub: /* @__PURE__ */ a3(Week, { days, outages: p3.outages, seen: seen2 }) }),
@@ -10849,7 +10914,7 @@
             ] })
           ] }),
           sub: /* @__PURE__ */ a3($2, { children: [
-            o4 ? tested : "",
+            o4 && !never(o4.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o4.restoreTest.lastTest), { day: "numeric", month: "short" })}` : o4 ? "Not tested yet" : "",
             /* @__PURE__ */ a3(ActionLink, { onClick: on2.openBackups, children: "Backups ›" })
           ] })
         }
@@ -11049,19 +11114,13 @@
         switching2 === "on" ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Answering the house from ${machine}`, sub: "About 10 seconds." }) }) : reaches ? /* @__PURE__ */ a3("div", { class: "dnsaddr", children: [
           /* @__PURE__ */ a3("span", { class: "dnsip", children: d3.lan }),
           /* @__PURE__ */ a3(CopyButton, { text: d3.lan, copy: on2.copy }),
-          /* @__PURE__ */ a3("p", { class: "muted", children: "Set it as your router's DNS server." }),
           on2.checkDNS && /* @__PURE__ */ a3("button", { class: "small", onClick: () => setSetup(true), children: "Set up your devices…" })
         ] }) : refused ? /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
           Row,
           {
             dot: "bad",
-            title: `${Machine2} didn't let the relay answer on port 53`,
-            sub: /* @__PURE__ */ a3($2, { children: [
-              "If it asked about your local network, click ",
-              /* @__PURE__ */ a3("strong", { children: "Allow" }),
-              ", then try again.",
-              /* @__PURE__ */ a3("span", { class: "dnswhy", children: d3.relayProblem })
-            ] }),
+            title: /* @__PURE__ */ a3("span", { title: d3.relayProblem, children: `${Machine2} didn't let the relay answer on port 53` }),
+            sub: "Use Tailscale below instead.",
             end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.relay(true), children: "Try again" })
           }
         ) }) : /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(
@@ -11077,7 +11136,7 @@
             ] })
           }
         ) }),
-        reaches && switching2 !== "on" && /* @__PURE__ */ a3("details", { class: "dnshow", children: [
+        reaches && switching2 !== "on" && !on2.checkDNS && /* @__PURE__ */ a3("details", { class: "dnshow", children: [
           /* @__PURE__ */ a3("summary", { children: "How to set it on each device" }),
           /* @__PURE__ */ a3("ul", { children: [
             /* @__PURE__ */ a3("li", { children: [
@@ -11124,10 +11183,9 @@
           {
             dot: "ok",
             title: /* @__PURE__ */ a3($2, { children: [
-              "Devices with Tailscale: ",
+              "Tailscale ",
               /* @__PURE__ */ a3("span", { class: "dnsinline", children: d3.tailnet })
             ] }),
-            sub: "Set it in Tailscale's admin console › DNS › Nameservers.",
             end: /* @__PURE__ */ a3(CopyButton, { text: d3.tailnet, copy: on2.copy })
           }
         ) : /* @__PURE__ */ a3(
@@ -11186,7 +11244,7 @@
             disabled: busy2 || "updates" in switching2,
             on: updates,
             set: (v3) => on2.setting("updates", v3),
-            sub: !updates ? "Held" : ownDays ? `On ${daysText} only` : "Every night"
+            sub: !updates ? "Held" : ownDays ? `On ${daysText} only` : void 0
           }
         ),
         container && updates && /* @__PURE__ */ a3(Switch2, { label: `Only on ${daysText}`, disabled: busy2 || "sundays" in switching2, on: ownDays, set: (v3) => on2.setting("sundays", v3) }),
@@ -11197,7 +11255,7 @@
             disabled: busy2 || "alerts" in switching2,
             on: alerts,
             set: (v3) => on2.setting("alerts", v3),
-            sub: alerts ? `On your phone and ${p3.machine}` : "Shown on Home, without an alert"
+            sub: alerts ? void 0 : "Shown on Home only"
           }
         ),
         a4.reach && /* @__PURE__ */ a3(
@@ -11357,8 +11415,8 @@
     for (let i3 = 6; i3 >= 0; i3--) {
       const d3 = /* @__PURE__ */ new Date();
       d3.setDate(d3.getDate() - i3);
-      const key6 = `${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}-${String(d3.getDate()).padStart(2, "0")}`;
-      const [ok, all] = runs2[key6] || [0, 0];
+      const key7 = `${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}-${String(d3.getDate()).padStart(2, "0")}`;
+      const [ok, all] = runs2[key7] || [0, 0];
       out.push({ letter: dayText(d3, { weekday: "narrow" }), name: dayText(d3, { weekday: "long", day: "numeric", month: "short" }), weekday: dayText(d3, { weekday: "long" }), ok, all, today: i3 === 0 });
     }
     return out;
@@ -12239,12 +12297,12 @@
     for (const t3 of txs) {
       if (!inRange(t3, r3)) continue;
       for (const p3 of parts(t3, income)) {
-        const key6 = p3.category.toLowerCase();
-        const g3 = parent.get(key6) || name.get(key6) || p3.category;
+        const key7 = p3.category.toLowerCase();
+        const g3 = parent.get(key7) || name.get(key7) || p3.category;
         const top = groups4.get(g3) || { name: g3, amount: 0, children: [] };
         top.amount += p3.amount;
-        if (parent.get(key6)) {
-          const child = top.children.find((c4) => c4.name.toLowerCase() === key6) || (top.children.push({ name: name.get(key6) || p3.category, amount: 0 }), top.children.at(-1));
+        if (parent.get(key7)) {
+          const child = top.children.find((c4) => c4.name.toLowerCase() === key7) || (top.children.push({ name: name.get(key7) || p3.category, amount: 0 }), top.children.at(-1));
           child.amount += p3.amount;
         }
         groups4.set(g3, top);
@@ -12266,11 +12324,11 @@
     const by = /* @__PURE__ */ new Map();
     for (const t3 of txs) {
       if (t3.to || t3.amount >= 0 || !inRange(t3, r3) || !t3.payee) continue;
-      const key6 = t3.payee.toLowerCase();
-      const p3 = by.get(key6) || { payee: t3.payee, amount: 0, count: 0 };
+      const key7 = t3.payee.toLowerCase();
+      const p3 = by.get(key7) || { payee: t3.payee, amount: 0, count: 0 };
       p3.amount -= t3.amount;
       p3.count++;
-      by.set(key6, p3);
+      by.set(key7, p3);
     }
     return [...by.values()].sort((a4, b) => b.amount - a4.amount).slice(0, n3);
   }
@@ -12333,7 +12391,7 @@
   }
 
   // web/src/finances/Transactions.tsx
-  function LinksWidget({ v: v3, L: L2, ledger, save: save3 }) {
+  function LinksWidget({ v: v3, L: L2, ledger, save: save4 }) {
     const [busy2, setBusy] = d2(false);
     const found2 = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x2) => !x2.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions));
     if (!found2.size) return null;
@@ -12341,7 +12399,7 @@
     const keep3 = async (change) => {
       if (busy2) return;
       setBusy(true);
-      await save3({ ...ledger, transactions: ledger.transactions.map(change) });
+      await save4({ ...ledger, transactions: ledger.transactions.map(change) });
       setBusy(false);
     };
     const link = (ids) => keep3((t3) => ids.includes(t3.id) ? { ...t3, payment: found2.get(t3.id).payment } : t3);
@@ -12403,14 +12461,14 @@
     Math.abs(t3.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     dayShort(t3.date)
   ].filter(Boolean).join(" ").toLowerCase();
-  function PairsWidget({ L: L2, ledger, save: save3 }) {
+  function PairsWidget({ L: L2, ledger, save: save4 }) {
     const [busy2, setBusy] = d2(false);
     const list = pairs(ledger.transactions);
     if (!list.length) return null;
     const keep3 = async (change) => {
       if (busy2) return;
       setBusy(true);
-      await save3({ ...ledger, transactions: change(ledger.transactions) });
+      await save4({ ...ledger, transactions: change(ledger.transactions) });
       setBusy(false);
     };
     const join = (ps) => keep3((txs) => {
@@ -13161,9 +13219,9 @@
       problem && /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: problem })
     ] });
   }
-  function withLogo(plan, key6, img, opened3, had) {
+  function withLogo(plan, key7, img, opened3, had) {
     const logos = { ...plan.logos || {} };
-    if (img) logos[key6] = img;
+    if (img) logos[key7] = img;
     else if (had) delete logos[opened3];
     return Object.keys(logos).length ? logos : void 0;
   }
@@ -13723,9 +13781,9 @@
     }, []);
     const papered = (a4) => a4.kind === "loan" && !!a4.firstDue && (a4.original || 0) > 0;
     const firstShown = groups.flatMap((g3) => accounts.filter((a4) => g3.kinds.includes(a4.kind) && !papered(a4)))[0]?.id;
-    const read = (key6, was) => {
-      const n3 = parseAmount(typed[key6] ?? "");
-      return typed[key6]?.trim() && !isNaN(n3) ? n3 : was;
+    const read = (key7, was) => {
+      const n3 = parseAmount(typed[key7] ?? "");
+      return typed[key7]?.trim() && !isNaN(n3) ? n3 : was;
     };
     const submit = (e3) => {
       e3.preventDefault();
@@ -13736,7 +13794,7 @@
       const today = todayISO();
       keep3({ ...plan, updated: today, cushion: Math.max(0, read("cushion", plan.cushion || 0)), accounts: accounts.map((a4) => ({ ...a4, balance: read(a4.id, est(a4)), pending: a4.kind === "card" ? read(a4.id + ":p", a4.pending || 0) : a4.pending, updated: today })) });
     };
-    const type = (key6) => (e3) => setTyped({ ...typed, [key6]: e3.target.value });
+    const type = (key7) => (e3) => setTyped({ ...typed, [key7]: e3.target.value });
     const [pulled, setPulled] = d2({});
     const fromApp = async (app) => {
       setPulled({ busy: app.name });
@@ -15851,14 +15909,14 @@
     if (m3.spent <= 0) return null;
     const f4 = fire(m3.spent * 12, have, monthly, withdraw, growth);
     const share4 = Math.min(100, have / f4.target * 100);
-    const set2 = (key6, text2, lo, hi) => {
+    const set2 = (key7, text2, lo, hi) => {
       const n3 = parseAmount(text2);
-      if (isNaN(n3) || n3 < lo || n3 > hi || key6 === "withdraw" && n3 === 0) {
-        setProblem(key6 === "withdraw" ? "A share to spend a year is more than 0 and at most 20%." : "Growth a year is between -10% and 20%.");
+      if (isNaN(n3) || n3 < lo || n3 > hi || key7 === "withdraw" && n3 === 0) {
+        setProblem(key7 === "withdraw" ? "A share to spend a year is more than 0 and at most 20%." : "Growth a year is between -10% and 20%.");
         return;
       }
       setProblem("");
-      keep3({ ...v3.plan, [key6]: n3 });
+      keep3({ ...v3.plan, [key7]: n3 });
     };
     const range = f4.sooner !== null && f4.later !== null && f4.sooner !== f4.later ? ` (${when2(v3.today, f4.sooner)} at ${growth + 2}%, ${when2(v3.today, f4.later)} at ${growth - 2}%)` : "";
     return /* @__PURE__ */ a3(Widget, { title: "Financial independence", span: "all", kind: "fx-fire", children: [
@@ -16748,7 +16806,7 @@
     const [busy2, setBusy] = d2(false);
     const live = T2(true);
     const why = (e3) => String(e3?.message || e3);
-    const load = async () => {
+    const load2 = async () => {
       try {
         const r3 = await ops.list(account.id, h3.symbol);
         if (live.current) {
@@ -16761,7 +16819,7 @@
     };
     A2(() => {
       live.current = true;
-      load();
+      load2();
       return () => {
         live.current = false;
       };
@@ -16772,7 +16830,7 @@
       try {
         await ops.remove(t3);
         setAsking("");
-        await load();
+        await load2();
       } catch (e3) {
         if (live.current) setProblem(why(e3));
       } finally {
@@ -16792,7 +16850,7 @@
       ] }),
       list && list.length > 0 && /* @__PURE__ */ a3("ul", { children: list.map((t3) => editing2 === t3.id ? /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(TradeForm, { t: t3, symbol: h3.symbol, change: ops.change, done: async (saved) => {
         setEditing("");
-        if (saved) await load();
+        if (saved) await load2();
       } }) }, t3.id) : /* @__PURE__ */ a3("li", { class: "fx-trade", children: [
         /* @__PURE__ */ a3("span", { class: "fx-tradewhat", children: [
           /* @__PURE__ */ a3("strong", { children: t3.sold ? "Sold" : "Bought" }),
@@ -17302,7 +17360,7 @@
     const [day3, setDay] = d2(v3.plan.trackFrom || "");
     const [busy2, setBusy] = d2(false);
     const first2 = firstKept(v3);
-    const save3 = async (to) => {
+    const save4 = async (to) => {
       if (!keep3 || busy2) return;
       setBusy(true);
       await keep3({ ...v3.plan, trackFrom: to || void 0 });
@@ -17333,10 +17391,10 @@
           "Track from ",
           /* @__PURE__ */ a3("input", { type: "date", name: "trackFrom", value: day3, max: v3.today, onInput: (e3) => setDay(e3.target.value) })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || day3 === (v3.plan.trackFrom || "") || !!day3 && day3 > v3.today, onClick: () => save3(day3), children: "Track from then" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || day3 === (v3.plan.trackFrom || "") || !!day3 && day3 > v3.today, onClick: () => save4(day3), children: "Track from then" }),
         v3.plan.trackFrom && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => {
           setDay("");
-          save3("");
+          save4("");
         }, children: "Count everything" })
       ] }),
       !!back2.length && !!v3.worthEstimated?.length && /* @__PURE__ */ a3("details", { class: "fx-goesbackhow", children: [
@@ -18482,7 +18540,7 @@ ${pays}
 
   // web/src/finances/Reports.tsx
   function Reports({ v: v3, ledger, exportFile: exportFile2, open: open5 }) {
-    const [key6, setKey] = d2("month");
+    const [key7, setKey] = d2("month");
     const [saved, setSaved] = d2("");
     const [tag, setTag] = d2("");
     const [trendOf, setTrendOf] = d2("");
@@ -18494,7 +18552,7 @@ ${pays}
     const typed = picked ? kept5.filter((t3) => t3.tags?.includes(picked)) : kept5;
     const txs = inHome(v3.plan, typed);
     const all = ranges(v3.today, txs[0]?.date || v3.today);
-    const r3 = all.find((x2) => x2.key === key6) || all[0];
+    const r3 = all.find((x2) => x2.key === key7) || all[0];
     const sum = totals2(txs, r3);
     const groups4 = byCategory(txs, v3.categories || [], r3);
     const months = byMonth(txs, r3).filter((m3) => tracked(v3, m3.month));
@@ -18502,7 +18560,7 @@ ${pays}
     const payees = allPayees ? everyPayee : everyPayee.slice(0, 5);
     const tagged = picked ? [] : byTag(txs, v3.categories || [], r3);
     const account = (id2) => v3.plan.accounts?.find((a4) => a4.id === id2)?.name || id2;
-    const save3 = async () => {
+    const save4 = async () => {
       setSaved("Saving…");
       try {
         const currency = v3.plan.rates && Object.keys(v3.plan.rates).length ? (id2) => v3.plan.accounts?.find((a4) => a4.id === id2)?.currency || currencyCode() : void 0;
@@ -18514,7 +18572,7 @@ ${pays}
     const yearGroups = byCategory(txs, v3.categories || [], twelveMonths(v3.today));
     const most = groups4[0]?.amount || 1;
     const spent = groups4.reduce((s3, g3) => s3 + g3.amount, 0);
-    const inMonth = key6 === "month" || key6 === "last" ? r3.from.slice(0, 7) : void 0;
+    const inMonth = key7 === "month" || key7 === "last" ? r3.from.slice(0, 7) : void 0;
     const opens = (f4) => open5 ? () => open5({ ...f4, month: inMonth }) : void 0;
     return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
       /* @__PURE__ */ a3(Widget, { title: picked ? `Reports, tagged ${picked}` : "Reports", span: "all", kind: "fx-reportsum", actions: /* @__PURE__ */ a3($2, { children: [
@@ -18523,7 +18581,7 @@ ${pays}
           tags.map((x2) => /* @__PURE__ */ a3("option", { value: x2, children: x2 }, x2))
         ] }),
         /* @__PURE__ */ a3(Segmented, { label: "Which stretch", value: r3.key, pick: setKey, options: all.map((x2) => [x2.key, x2.label]) }),
-        exportFile2 && !!txs.length && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: save3, children: "Export CSV" })
+        exportFile2 && !!txs.length && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: save4, children: "Export CSV" })
       ] }), children: [
         /* @__PURE__ */ a3("div", { class: "fx-stats", children: [
           /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: sum.in, form: "whole", tone: "in" }), caption: "Money in" }),
@@ -18923,14 +18981,14 @@ ${pays}
   var currencies = ["USD", "CAD", "EUR", "GBP", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "JPY", "MXN", "INR", "ZAR"];
   var newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
   function CalendarFeed({ v: v3, calendar, busy: busy2, set: set2 }) {
-    const key6 = v3.plan.calendarKey, amounts = !!v3.plan.calendarAmounts;
+    const key7 = v3.plan.calendarKey, amounts = !!v3.plan.calendarAmounts;
     const [link, setLink] = d2({});
     const [said2, setSaid] = d2("");
     const [withAmounts, setWithAmounts] = d2(false);
     A2(() => {
-      if (!key6 || link.key === key6) return;
-      calendar().then((url) => setLink({ key: key6, url }), (e3) => setLink({ key: key6, problem: String(e3?.message || e3) }));
-    }, [key6]);
+      if (!key7 || link.key === key7) return;
+      calendar().then((url) => setLink({ key: key7, url }), (e3) => setLink({ key: key7, problem: String(e3?.message || e3) }));
+    }, [key7]);
     const copy = async () => {
       try {
         if (window.runtime?.ClipboardSetText) await window.runtime.ClipboardSetText(link.url);
@@ -18942,7 +19000,7 @@ ${pays}
     };
     return /* @__PURE__ */ a3("fieldset", { class: "fincalendar", children: [
       /* @__PURE__ */ a3("legend", { children: "Calendar feed" }),
-      !key6 ? /* @__PURE__ */ a3($2, { children: [
+      !key7 ? /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Paydays and bills in your phone's calendar, through a private link." }),
         /* @__PURE__ */ a3("label", { class: "fcheckbox", children: [
           /* @__PURE__ */ a3("input", { type: "checkbox", checked: withAmounts, onClick: (e3) => setWithAmounts(e3.currentTarget.checked) }),
@@ -18950,14 +19008,14 @@ ${pays}
         ] }),
         /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => set2(newKey(), withAmounts), children: "Make a calendar link" }) })
       ] }) : /* @__PURE__ */ a3($2, { children: [
-        link.key === key6 && link.url && /* @__PURE__ */ a3("div", { class: "fincalendarlink", children: [
+        link.key === key7 && link.url && /* @__PURE__ */ a3("div", { class: "fincalendarlink", children: [
           /* @__PURE__ */ a3("input", { readOnly: true, value: link.url, "aria-label": "Calendar link", onFocus: (e3) => e3.target.select() }),
           /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: copy, children: "Copy" })
         ] }),
-        link.key === key6 && link.problem && /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: link.problem }),
+        link.key === key7 && link.problem && /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: link.problem }),
         /* @__PURE__ */ a3("p", { class: "fx-sub", role: "status", children: said2 || "Subscribe to it in your phone's calendar (on an iPhone: Settings › Calendar › Accounts › Add Account › Other › Add Subscribed Calendar). Anyone with the link sees what it shows." }),
         /* @__PURE__ */ a3("label", { class: "fcheckbox", children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", disabled: busy2, checked: amounts, onClick: (e3) => set2(key6, e3.currentTarget.checked) }),
+          /* @__PURE__ */ a3("input", { type: "checkbox", disabled: busy2, checked: amounts, onClick: (e3) => set2(key7, e3.currentTarget.checked) }),
           " With amounts"
         ] }),
         /* @__PURE__ */ a3("p", { class: "fincalendarbuttons", children: [
@@ -18975,13 +19033,13 @@ ${pays}
   }
   var reminders = [["due", "A bill or card due tomorrow"], ["cushion", "Three days before a paycheck leaves checking under the cushion"], ["renewal", "A week before a yearly payment renews"], ["balances", "Each week the balances go without an update"]];
   var calendars = [["us", "US bank holidays"], ["uk", "UK bank holidays (England and Wales)"], ["none", "Weekends only"]];
-  function Settings2({ v: v3, save: save3, calendar }) {
+  function Settings2({ v: v3, save: save4, calendar }) {
     const [busy2, setBusy] = d2(false);
     const [problem, setProblem] = d2("");
     const currency = v3.plan.currency || "USD", holidays = v3.plan.holidays || "us", rates = v3.plan.rates || {};
     const keep3 = async (s3) => {
       setBusy(true);
-      await save3({ rates: v3.plan.rates, quiet: v3.plan.quiet, calendarKey: v3.plan.calendarKey, calendarAmounts: v3.plan.calendarAmounts, ...s3 });
+      await save4({ rates: v3.plan.rates, quiet: v3.plan.quiet, calendarKey: v3.plan.calendarKey, calendarAmounts: v3.plan.calendarAmounts, ...s3 });
       setBusy(false);
     };
     const quiet2 = v3.plan.quiet || [];
@@ -19033,7 +19091,7 @@ ${pays}
           words5
         ] }, kind))
       ] }),
-      calendar && /* @__PURE__ */ a3(CalendarFeed, { v: v3, calendar, busy: busy2, set: (key6, amounts) => keep3({ currency, holidays, calendarKey: key6, calendarAmounts: amounts }) })
+      calendar && /* @__PURE__ */ a3(CalendarFeed, { v: v3, calendar, busy: busy2, set: (key7, amounts) => keep3({ currency, holidays, calendarKey: key7, calendarAmounts: amounts }) })
     ] });
   }
   var groups2 = {
@@ -19874,8 +19932,8 @@ ${pays}
     const [folded2, setFolded] = d2(readFolded);
     const list = grouped(v3);
     if (!list.length) return null;
-    const fold2 = (key6) => {
-      const next = folded2.includes(key6) ? folded2.filter((k3) => k3 !== key6) : [...folded2, key6];
+    const fold2 = (key7) => {
+      const next = folded2.includes(key7) ? folded2.filter((k3) => k3 !== key7) : [...folded2, key7];
       setFolded(next);
       try {
         localStorage.setItem(foldedKey, JSON.stringify(next));
@@ -20078,11 +20136,11 @@ ${pays}
   }
 
   // web/src/finances/Arrange.tsx
-  var key3 = "homelab.finances.layout";
+  var key4 = "homelab.finances.layout";
   var widths = ["third", "half", "full"];
   function readLayout() {
     try {
-      const l3 = JSON.parse(localStorage.getItem(key3) || "null");
+      const l3 = JSON.parse(localStorage.getItem(key4) || "null");
       if (!l3 || !Array.isArray(l3.order)) return null;
       const ok = (x2) => typeof x2 === "string";
       const w3 = {};
@@ -20094,8 +20152,8 @@ ${pays}
   }
   function keepLayout(l3) {
     try {
-      if (l3) localStorage.setItem(key3, JSON.stringify(l3));
-      else localStorage.removeItem(key3);
+      if (l3) localStorage.setItem(key4, JSON.stringify(l3));
+      else localStorage.removeItem(key4);
     } catch {
     }
   }
@@ -20129,14 +20187,14 @@ ${pays}
     const hidden3 = new Set(layout?.hidden || []);
     const shown9 = all.filter((s3) => !hidden3.has(s3.id));
     const widthOf = (s3) => layout?.widths[s3.id] || s3.width;
-    const save3 = (l3) => {
+    const save4 = (l3) => {
       keepLayout(l3);
       setLayout(l3);
     };
     const base = () => layout ? { ...layout, widths: { ...layout.widths }, hidden: [...layout.hidden] } : { order: all.map((s3) => s3.id), hidden: [], widths: {} };
     const reorder = (ids) => {
       const l3 = base();
-      save3({ ...l3, order: [...ids, ...all.map((s3) => s3.id).filter((id2) => !ids.includes(id2))] });
+      save4({ ...l3, order: [...ids, ...all.map((s3) => s3.id).filter((id2) => !ids.includes(id2))] });
     };
     const move = (id2, by) => {
       const ids = shown9.map((s3) => s3.id), i3 = ids.indexOf(id2), j3 = i3 + by;
@@ -20154,11 +20212,11 @@ ${pays}
     const setWidth = (id2, w3) => {
       const l3 = base();
       l3.widths[id2] = w3;
-      save3(l3);
+      save4(l3);
     };
     const hide = (id2, off2) => {
       const l3 = base();
-      save3({ ...l3, hidden: off2 ? [...l3.hidden, id2] : l3.hidden.filter((x2) => x2 !== id2) });
+      save4({ ...l3, hidden: off2 ? [...l3.hidden, id2] : l3.hidden.filter((x2) => x2 !== id2) });
     };
     return /* @__PURE__ */ a3($2, { children: [
       editing2 && button,
@@ -20870,8 +20928,8 @@ ${pays}
     return Uint8Array.from(words5, (w3) => index.get(w3));
   }
   async function pbkdf2(password, salt, bytes3) {
-    const key6 = await subtle().importKey("raw", password, "PBKDF2", false, ["deriveBits"]);
-    return new Uint8Array(await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 1 }, key6, bytes3 * 8));
+    const key7 = await subtle().importKey("raw", password, "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 1 }, key7, bytes3 * 8));
   }
   function salsa8(b, o4, x2) {
     for (let i3 = 0; i3 < 16; i3++) x2[i3] = b[o4 + i3];
@@ -20942,17 +21000,17 @@ ${pays}
     return pbkdf2(password, bytes3, dkLen);
   }
   var aes = (raw, use) => subtle().importKey("raw", raw, "AES-GCM", false, use);
-  async function seal(key6, data2, ad) {
+  async function seal(key7, data2, ad) {
     const nonce = random(12);
-    const out = new Uint8Array(await subtle().encrypt({ name: "AES-GCM", iv: nonce, additionalData: ad }, key6, data2));
+    const out = new Uint8Array(await subtle().encrypt({ name: "AES-GCM", iv: nonce, additionalData: ad }, key7, data2));
     const all = new Uint8Array(12 + out.length);
     all.set(nonce);
     all.set(out, 12);
     return all;
   }
-  async function open3(key6, data2, ad) {
+  async function open3(key7, data2, ad) {
     if (data2.length < 28) throw new Error("nothing sealed");
-    return new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: data2.subarray(0, 12), additionalData: ad }, key6, data2.subarray(12)));
+    return new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: data2.subarray(0, 12), additionalData: ad }, key7, data2.subarray(12)));
   }
   var stretch = async (secret, salt) => aes(await scrypt(secret, unb64(salt), N2, R, P2, 32), ["encrypt", "decrypt"]);
   var passphraseBytes = (s3) => enc.encode(s3.normalize("NFKC"));
@@ -20970,7 +21028,7 @@ ${pays}
     }
     return aes(raw, ["encrypt", "decrypt"]);
   }
-  var sealData = async (key6, username, data2) => b64(await seal(key6, enc.encode(JSON.stringify(data2)), aad("homelab-finances", username)));
+  var sealData = async (key7, username, data2) => b64(await seal(key7, enc.encode(JSON.stringify(data2)), aad("homelab-finances", username)));
   async function turnOn(data2, username, ways) {
     if (!ways.prf && (ways.passphrase || "").length < MIN_PASSPHRASE) throw new Error(`A passphrase is ${MIN_PASSPHRASE} characters or more.`);
     const raw = random(32);
@@ -20985,30 +21043,30 @@ ${pays}
       kdf.passphraseSalt = b64(random(16));
       wrappedByPasskey = await wrap(await stretch(passphraseBytes(ways.passphrase), kdf.passphraseSalt));
     }
-    const key6 = await aes(raw, ["encrypt", "decrypt"]);
+    const key7 = await aes(raw, ["encrypt", "decrypt"]);
     raw.fill(0);
-    return { envelope: { version: 1, kdf, wrappedByPasskey, wrappedByCode, sealed: await sealData(key6, username, data2) }, key: key6 };
+    return { envelope: { version: 1, kdf, wrappedByPasskey, wrappedByCode, sealed: await sealData(key7, username, data2) }, key: key7 };
   }
   var unlockWithCode = async (e3, username, code2) => unwrap(await stretch(code2, e3.kdf.salt), e3.wrappedByCode, username, "That recovery code doesn’t open these Finances. Check each word and try again.");
   var unlockWithPassphrase = async (e3, username, passphrase) => unwrap(await stretch(passphraseBytes(passphrase), e3.kdf.passphraseSalt || ""), e3.wrappedByPasskey, username, "That passphrase doesn’t open these Finances. Try again, or use your recovery code.");
   var unlockWithPasskey = async (e3, username, secret) => unwrap(await fromPasskey(secret), e3.wrappedByPasskey, username, "That passkey doesn’t open these Finances. Use your recovery code instead.");
-  async function openSealed(key6, e3, username) {
+  async function openSealed(key7, e3, username) {
     let plain3;
     try {
-      plain3 = await open3(key6, unb64(e3.sealed), aad("homelab-finances", username));
+      plain3 = await open3(key7, unb64(e3.sealed), aad("homelab-finances", username));
     } catch {
       throw new Error("These private Finances couldn’t be opened: they were changed, or aren’t yours.");
     }
     return JSON.parse(new TextDecoder().decode(plain3));
   }
-  async function reseal(key6, e3, username, data2) {
+  async function reseal(key7, e3, username, data2) {
     const { rev: _rev, ...rest } = e3;
-    return { ...rest, sealed: await sealData(key6, username, data2) };
+    return { ...rest, sealed: await sealData(key7, username, data2) };
   }
-  var sealText = async (key6, username, text2) => b64(await seal(key6, enc.encode(text2), aad("homelab-finances-receipt", username)));
-  async function openText(key6, username, sealed) {
+  var sealText = async (key7, username, text2) => b64(await seal(key7, enc.encode(text2), aad("homelab-finances-receipt", username)));
+  async function openText(key7, username, sealed) {
     try {
-      return new TextDecoder().decode(await open3(key6, unb64(sealed), aad("homelab-finances-receipt", username)));
+      return new TextDecoder().decode(await open3(key7, unb64(sealed), aad("homelab-finances-receipt", username)));
     } catch {
       throw new Error("This receipt couldn’t be opened: it was changed, or isn’t yours.");
     }
@@ -21021,7 +21079,7 @@ ${pays}
   var known2 = null;
   var me = {};
   var envelope = null;
-  var key4 = null;
+  var key5 = null;
   var data = null;
   var real;
   var watchers2 = [];
@@ -21127,7 +21185,7 @@ ${pays}
       offlineAt = "";
       if (!latest2) {
         await keptForget();
-        key4 = null;
+        key5 = null;
         data = null;
         envelope = null;
         state2 = "plain";
@@ -21150,7 +21208,7 @@ ${pays}
         kept3.pending = void 0;
       }
       envelope = latest2;
-      if (key4) data = await openSealed(key4, latest2, me.person);
+      if (key5) data = await openSealed(key5, latest2, me.person);
       await remember(latest2);
       tell2();
     })().finally(() => {
@@ -21190,7 +21248,7 @@ ${pays}
         throw e3;
       }
     }
-    if (state2 === "locked" || !key4 || !data) throw new Locked();
+    if (state2 === "locked" || !key5 || !data) throw new Locked();
     touched();
     switch (method) {
       case "Finances":
@@ -21198,19 +21256,19 @@ ${pays}
       case "FinancesLedger":
         return { ...data.ledger, rev: envelope.rev };
       case "SaveFinances":
-        await save({ ...data, plan: unrev(args[0]) });
+        await save2({ ...data, plan: unrev(args[0]) });
         return view();
       case "SaveFinancesLedger":
-        await save({ ...data, ledger: unrev(args[0]) });
+        await save2({ ...data, ledger: unrev(args[0]) });
         return { ...data.ledger, rev: envelope.rev };
       case "SaveFinancesReceipt": {
-        const sealed = await sealText(key4, me.person, String(args[0]));
+        const sealed = await sealText(key5, me.person, String(args[0]));
         return sealedCalls().SaveFinancesSealedReceipt(sealed).catch((e3) => {
           throw isAway(e3) ? new Error("A receipt waits until the homelab answers: add it again when you’re home.") : e3;
         });
       }
       case "FinancesReceipt":
-        return openText(key4, me.person, await sealedCalls().FinancesSealedReceipt(String(args[0])));
+        return openText(key5, me.person, await sealedCalls().FinancesSealedReceipt(String(args[0])));
     }
     return pass();
   }
@@ -21237,8 +21295,8 @@ ${pays}
   }
   var CHANGED = "Your Finances were changed on another of your devices after this was read. The latest is shown now: make your change again.";
   var AWAY_CHANGED = "While you were away, your Finances were changed on another of your devices, so the change made here wasn’t kept. The latest is shown now: make it again.";
-  async function save(next) {
-    const sealed = await reseal(key4, envelope, me.person, next);
+  async function save2(next) {
+    const sealed = await reseal(key5, envelope, me.person, next);
     const base = kept3?.pending?.was ?? envelope.rev;
     notice = "";
     try {
@@ -21261,7 +21319,7 @@ ${pays}
       if (!/changed on another device/.test(String(e3?.message))) throw e3;
       const latest2 = await sealedCalls().FinancesSealed();
       if (latest2) {
-        data = await openSealed(key4, latest2, me.person);
+        data = await openSealed(key5, latest2, me.person);
         envelope = latest2;
       }
       throw new Error(CHANGED);
@@ -21287,7 +21345,7 @@ ${pays}
     }
     data = await openSealed(k3, latest2, me.person);
     envelope = latest2;
-    key4 = k3;
+    key5 = k3;
     state2 = "open";
     await view();
     touched();
@@ -21306,7 +21364,7 @@ ${pays}
   }
   function lock() {
     if (state2 !== "open") return;
-    key4 = null;
+    key5 = null;
     data = null;
     state2 = "locked";
     clearTimeout(idle);
@@ -21372,22 +21430,22 @@ ${pays}
     envelope = { ...sealed, rev: r3.rev };
     await remember(envelope);
     data = { plan, ledger: { ...ledger, transactions } };
-    key4 = k0.key;
+    key5 = k0.key;
     state2 = "open";
     touched();
     tell2();
   }
   async function turnOff() {
-    if (state2 !== "open" || !key4 || !data || !envelope) throw new Locked();
+    if (state2 !== "open" || !key5 || !data || !envelope) throw new Locked();
     const ledger = data.ledger;
     const pictures2 = /* @__PURE__ */ new Map();
     for (const t3 of ledger.transactions || []) {
-      if (t3.receipt?.endsWith(".sealed")) pictures2.set(t3.id, await openText(key4, me.person, await sealedCalls().FinancesSealedReceipt(t3.receipt)));
+      if (t3.receipt?.endsWith(".sealed")) pictures2.set(t3.id, await openText(key5, me.person, await sealedCalls().FinancesSealedReceipt(t3.receipt)));
     }
     const bare = { ...ledger, transactions: (ledger.transactions || []).map((t3) => pictures2.has(t3.id) ? { ...t3, receipt: void 0 } : t3) };
     await sealedCalls().UnsealFinances(envelope.rev, data.plan, bare);
     await keptForget();
-    key4 = null;
+    key5 = null;
     data = null;
     envelope = null;
     state2 = "plain";
@@ -21820,8 +21878,8 @@ ${pays}
       },
       edit: open4,
       setSince,
-      saveSettings: (s3) => save2({ ...financesData.value.plan, currency: s3.currency, holidays: s3.holidays, rates: s3.rates, quiet: s3.quiet?.length ? s3.quiet : void 0, calendarKey: s3.calendarKey, calendarAmounts: s3.calendarKey ? s3.calendarAmounts || void 0 : void 0 }),
-      keep: save2,
+      saveSettings: (s3) => save3({ ...financesData.value.plan, currency: s3.currency, holidays: s3.holidays, rates: s3.rates, quiet: s3.quiet?.length ? s3.quiet : void 0, calendarKey: s3.calendarKey, calendarAmounts: s3.calendarKey ? s3.calendarAmounts || void 0 : void 0 }),
+      keep: save3,
       exportFile,
       // A month's page: opened in the browser to print (it prints itself); on a phone, shared or downloaded.
       printMonth: async (name, html) => phone ? exportFile(name, html) : `Opened ${await go().PrintFinances(name, html)} to print`,
@@ -21848,7 +21906,7 @@ ${pays}
       } }
     });
     if (v3) readEachMorning(v3);
-    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save2, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
+    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
     if (!phone) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
       tab = t3;
       group = "";
@@ -21889,7 +21947,7 @@ ${pays}
     setTimeout(() => URL.revokeObjectURL(a4.href), 6e4);
     return `Downloaded ${name}`;
   }
-  async function save2(plan) {
+  async function save3(plan) {
     try {
       financesData.set(await go().SaveFinances(plan));
       return true;
@@ -21913,15 +21971,15 @@ ${pays}
       return false;
     }
   }
-  function setSince(key6, state3) {
+  function setSince(key7, state3) {
     const v3 = financesData.value;
     const waiting2 = new Set((v3.since || []).filter((s3) => s3.waiting).map((s3) => s3.key));
     const held3 = new Set((v3.since || []).filter((s3) => s3.inBalance).map((s3) => s3.key));
-    waiting2.delete(key6);
-    held3.delete(key6);
-    if (state3 === "waiting") waiting2.add(key6);
-    if (state3 === "inBalance") held3.add(key6);
-    return save2({ ...v3.plan, waiting: [...waiting2], inBalance: held3.size ? [...held3] : void 0, notYet: void 0 });
+    waiting2.delete(key7);
+    held3.delete(key7);
+    if (state3 === "waiting") waiting2.add(key7);
+    if (state3 === "inBalance") held3.add(key7);
+    return save3({ ...v3.plan, waiting: [...waiting2], inBalance: held3.size ? [...held3] : void 0, notYet: void 0 });
   }
   var toggled = 0;
   function toggleHideAmounts() {
@@ -21930,7 +21988,7 @@ ${pays}
     toggled = Date.now();
     const plan = { ...v3.plan, hideAmounts: !v3.plan.hideAmounts || void 0 };
     financesData.set({ ...v3, plan });
-    save2(plan);
+    save3(plan);
   }
   function openFinanceForm(what2, id2, kind) {
     open4(what2, id2, kind);
@@ -21939,7 +21997,7 @@ ${pays}
     const v3 = financesData.value;
     if (!v3 || v3.readOnly) return;
     editing = { what: what2, id: id2, kind, n: ++opened2 };
-    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save2, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
+    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
     $("finSheet").hidden = false;
   }
   function close2() {
@@ -22378,7 +22436,7 @@ ${pays}
     const [sure, setSure] = d2(false);
     const [entry2, setEntry] = d2({ c: null, v: {} });
     const typed = entry2.c === c4 ? entry2.v : {};
-    const type = (key6, v3) => setEntry((e3) => ({ c: c4, v: { ...e3.c === c4 ? e3.v : {}, [key6]: v3 } }));
+    const type = (key7, v3) => setEntry((e3) => ({ c: c4, v: { ...e3.c === c4 ? e3.v : {}, [key7]: v3 } }));
     A2(() => setSure(false), [c4]);
     const [found2, setFound2] = d2(null);
     const look2 = found2?.c === c4 ? found2 : null;
@@ -22395,9 +22453,9 @@ ${pays}
         (e3) => setFound2((f4) => f4?.c === asked2 && f4.busy ? { c: asked2, error: errorText(e3) } : f4)
       );
     };
-    const typeAndForget = (key6, v3) => {
-      type(key6, v3);
-      if (look2 && (!c4?.find?.needs || key6 === c4.find.needs)) setFound2(null);
+    const typeAndForget = (key7, v3) => {
+      type(key7, v3);
+      if (look2 && (!c4?.find?.needs || key7 === c4.find.needs)) setFound2(null);
     };
     return /* @__PURE__ */ a3(Sheet, { id: "tidySheet", titleId: "tidySheetTitle", onClose: close3, children: [
       /* @__PURE__ */ a3("h2", { id: "tidySheetTitle", children: c4?.title }),
@@ -23225,7 +23283,7 @@ ${pays}
       if (!last(l3, "playlists")?.ok) extra.push({ kind: "music", title: "A smart playlist for each of your genres", sub: "Navidrome fills them by itself as music is added", go: { label: "Make playlists", run: () => act.run("music", "playlists"), quiet: true } });
       const lr = last(l3, "lyrics"), ly = lr?.result;
       if (lr && ly) {
-        const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "don't have online lyrics yet"]].filter(([key6]) => n2(ly[key6]) > 0).map(([key6, words5], i3) => `${i3 ? n2(ly[key6]).toLocaleString() : count2(n2(ly[key6]), "song")} ${words5}`);
+        const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "don't have online lyrics yet"]].filter(([key7]) => n2(ly[key7]) > 0).map(([key7, words5], i3) => `${i3 ? n2(ly[key7]).toLocaleString() : count2(n2(ly[key7]), "song")} ${words5}`);
         const found2 = n2(ly.to_clean) ? `${count2(n2(ly.to_clean), "song")} with two languages on one line` : "none with two languages on one line";
         extra.push({
           kind: "lyrics",
@@ -23446,11 +23504,11 @@ ${pays}
   function TidyMenu({ tab: tab3, pick, d: d3 }) {
     const here3 = tabNow(tab3);
     const dr = d3?.drive;
-    const item = (key6, label, icon, n3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "finmenuitem tidymenuitem" + (here3 === key6 ? " on" : ""), "data-tab": key6, "aria-current": here3 === key6 ? "page" : void 0, onClick: () => pick(key6), children: [
+    const item = (key7, label, icon, n3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "finmenuitem tidymenuitem" + (here3 === key7 ? " on" : ""), "data-tab": key7, "aria-current": here3 === key7 ? "page" : void 0, onClick: () => pick(key7), children: [
       /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: icon }) }),
       /* @__PURE__ */ a3("span", { children: label }),
       !!n3 && /* @__PURE__ */ a3("span", { class: "count", children: n3 })
-    ] }) }, key6);
+    ] }) }, key7);
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3("ul", { class: "finmenu tidymenu", "aria-label": "Library", children: [
         item("overview", "Overview", "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z", (d3?.needs || []).length || void 0),
@@ -23952,9 +24010,9 @@ ${pays}
     } });
     const page = sendable();
     if (page && !phone2) for (const t3 of targetsFor(page.link)) add({ id: `send:${t3.id}`, label: `Send ${page.title} to ${t3.name}`, also: "send to my phone open on", run: () => sendTo(t3, page.link, page.title) });
-    for (const [id2, label, key6, also] of screenList) {
+    for (const [id2, label, key7, also] of screenList) {
       if (phone2 && (id2 === "setup" || id2 === "choose")) continue;
-      add({ id: "screen:" + id2, label, hint: mod + key6, also: "screen go " + also, run: () => navigate(id2) });
+      add({ id: "screen:" + id2, label, hint: mod + key7, also: "screen go " + also, run: () => navigate(id2) });
     }
     const apps2 = Object.values(statusById);
     if (!apps2.length) return list;
@@ -24163,11 +24221,11 @@ ${pays}
   }
 
   // web/src/place.ts
-  var key5 = "homelab.place";
+  var key6 = "homelab.place";
   var kept4 = /* @__PURE__ */ new Set(["choose", "status", "backups", "setup", "settings", "finances", "tidy"]);
   var places = {};
   try {
-    places = JSON.parse(localStorage.getItem(key5) || "{}") || {};
+    places = JSON.parse(localStorage.getItem(key6) || "{}") || {};
   } catch {
     places = {};
   }
@@ -24179,7 +24237,7 @@ ${pays}
     const all = sections(screen);
     places[screen] = { top: aiming.screen === screen ? aiming.top : Math.round(main().scrollTop), open: all.filter((d3) => d3.open).map((d3) => d3.id), shut: all.filter((d3) => !d3.open).map((d3) => d3.id) };
     try {
-      localStorage.setItem(key5, JSON.stringify(places));
+      localStorage.setItem(key6, JSON.stringify(places));
     } catch {
     }
   }
