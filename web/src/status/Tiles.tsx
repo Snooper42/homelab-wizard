@@ -228,7 +228,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
             : fixing.length ? <span class="antwho antfix">{fix
               ? <button type="button" class="pillgo warn" title={fixing.map((a) => a.name).join(', ')} onClick={() => fix(fixing)}>{(({ verb, more }) => `${verb}${more}`)(fixAction(fixing))} · {fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`}</button>
               : <span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>}
-              <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
+              <button type="button" class="pillx warn" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
             : null}
         </div>
         <div class="antfoot">

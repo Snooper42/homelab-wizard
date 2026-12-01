@@ -2074,7 +2074,7 @@
             " · ",
             fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`
           ] }) : /* @__PURE__ */ a3("span", { class: "antname warn", title: fixing.map((a4) => a4.name).join(", "), children: fixLine(fixing) }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fixing), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
+          /* @__PURE__ */ a3("button", { type: "button", class: "pillx warn", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fixing), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }) : null }),
         /* @__PURE__ */ a3("div", { class: "antfoot", children: one ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
           start && one.state !== "running" && /* @__PURE__ */ a3("button", { type: "button", class: "primary small", onClick: () => start(one), children: [
