@@ -3390,10 +3390,11 @@ const smokes = [
   // Usability task 2's re-run, item 17's words: an app's page says where it's reached without "tailnet", and Status'
   // Status names a setting as Settings does, never by its code name.
   { name: 'An app’s page and Status in plain words: no tailnet, no setting’s code name', screen: 'app:vikunja', run: async (page) => {
-    await page.waitForSelector('#app :text("not on the internet")', { timeout: 5000 });
+    await page.waitForSelector('#app .tile:has-text("Address") .value a', { timeout: 5000 });
     const facts = await page.$eval('#app', (e) => e.innerText);
     if (/tailnet/i.test(facts)) throw new Error('the page says tailnet');
-    if (!/own private network/.test(facts)) throw new Error('the page doesn’t say where it is reached');
+    // The owner, Dec 1, "way less words": home only, the usual case, says nothing of where it is reached.
+    if (/own private network/.test(facts)) throw new Error('the Address still says "own private network"');
     await page.click('button[data-screen="status"]');
     await page.waitForSelector('#statusRows tr', { timeout: 5000 });
     const shown = await page.$eval('main', (m) => m.innerText);
@@ -3942,14 +3943,21 @@ const smokes = [
   // Thursday": with two, how many times; with misses but no outage, that each passed the next time; from an older agent
   // with no outages, how many checks it didn't answer.
   ...[
+    // The owner, Dec 1, "way less words": when, on the tile; why (the raw error), on hover.
     ['its last outage, and why', { vikunja: [{ from: dayAt(5, 14, 0), to: dayAt(5, 14, 30), problem: 'nothing answers on its port' }, { from: dayAt(3, 3, 10), to: dayAt(3, 3, 55), problem: 'HTTP 502' }] },
-      (d) => `Last down ${d} at 3:10 AM for 45 minutes: HTTP 502 · 2 outages`],
-    ['misses that passed the next time', {}, () => 'Each check it missed passed the next time'],
-    ['from an older agent', undefined, (d, long) => `It didn't answer 3 of its checks on ${long}`],
-  ].map(([what, outages, want]) => ({ name: `An app's week says ${what}`, screen: 'app:vikunja', mock: { ...pageMock, watchdog: { ...watchdog, ...(outages ? { outages } : {}) } }, run: async (page) => {
+      (d) => `Down ${d} at 3:10 AM for 45 minutes · 2 outages`, 'HTTP 502'],
+    // Misses that each passed the next time: nothing to say under Up 99%.
+    ['misses that passed the next time', {}, () => '', ''],
+    ['from an older agent', undefined, (d, long) => `It didn't answer 3 of its checks on ${long}`, ''],
+  ].map(([what, outages, want, why]) => ({ name: `An app's week says ${what}`, screen: 'app:vikunja', mock: { ...pageMock, watchdog: { ...watchdog, ...(outages ? { outages } : {}) } }, run: async (page) => {
     const d = new Date(); d.setDate(d.getDate() - 3);
     const words = want(d.toLocaleDateString('en-US', { weekday: 'short' }), d.toLocaleDateString('en-US', { weekday: 'long' }));
-    await page.waitForSelector(`.tile:has-text("This week"):has-text("${words}")`, { timeout: 5000 });
+    const tile = '.tile:has-text("This week")';
+    await page.waitForSelector(`${tile} .value:has-text("Up")`, { timeout: 5000 });
+    if (words) await page.waitForSelector(`${tile}:has-text("${words}")`, { timeout: 5000 });
+    const text = await page.textContent(tile);
+    for (const w of ['Last down', 'Each check it missed passed the next time', 'HTTP 502', 'Every check passed']) if (text.includes(w)) throw new Error(`the tile still says "${w}": ${text}`);
+    if (why && !(await page.locator(`${tile} [title*="${why}"]`).count())) throw new Error(`"${why}" is not on hover`);
   } })),
   // A stopped app's week, with the watchdog running (Status's header says checks are on): not "once Setup turns it on",
   // but that the watchdog doesn't check it while it's stopped (Account 3's tester, task 2).
@@ -7483,7 +7491,8 @@ const smokes = [
     if (!(await page.isVisible('nav button[data-screen="status"].active'))) throw new Error('Status is not the picked screen on an app page');
     await page.waitForSelector('#app .pill.ok:has-text("Running · up 8 hours")');
     await page.waitForSelector('#app .tile:has-text("Address") .value a', { timeout: 5000 });
-    await page.waitForSelector('#app .tile:has-text("Uses now") .value:has-text("182 MB")', { timeout: 5000 });
+    await page.waitForSelector('#app .tile:has-text("Memory") .value:text-is("182 MB")', { timeout: 5000 });
+    for (const w of ['of memory', 'of a processor', 'on disk']) if (await page.locator(`#app .facts :text("${w}")`).count()) throw new Error(`the Memory tile still says "${w}"`);
     await page.waitForSelector('#app .tile:has-text("This week") .value:has-text("Up 99")', { timeout: 5000 });
     if ((await page.$$('#app .weekbars .bar.warn')).length !== 1) throw new Error('the day with missed checks is not marked');
     await page.waitForSelector('#app .tile:has-text("Last backup") .value:has-text("Today"), #app .tile:has-text("Last backup") .value:has-text("Yesterday")', { timeout: 5000 });
@@ -7562,7 +7571,8 @@ const smokes = [
     await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 300 });
     await page.waitForSelector(`${sw('Nightly updates')}:not([disabled])`, { timeout: 5000 });
     await page.click(sw('Tell me if it stops'));
-    await page.waitForSelector('#appSettings:has-text("without an alert")', { timeout: 300 });
+    await page.waitForSelector('#appSettings:has-text("Shown on Home only")', { timeout: 300 });
+    if (await page.locator('#appSettings :text("without an alert")').count()) throw new Error('the old words are still under Tell me if it stops');
     await page.waitForSelector(`${sw('Tell me if it stops')}:not([disabled])`, { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false], ['vikunja', 'alerts', false]])) throw new Error('set ' + JSON.stringify(set));
@@ -7650,7 +7660,9 @@ const smokes = [
   { name: "A stopped app's page offers Start, and uses nothing", screen: 'app:mealie', run: async (page) => {
     await page.waitForSelector('#app h1:text-is("Mealie")', { timeout: 5000 });
     await page.waitForSelector('#app .pill.warn:has-text("Stopped")');
-    await page.waitForSelector('#app .tile:has-text("Uses now") .value:has-text("Nothing")');
+    await page.waitForSelector('#app .tile:has-text("Memory") .value:has-text("—")');
+    await page.waitForSelector('#app .tile:has-text("Memory"):has-text("Not running")');
+    if (await page.locator('#app .tile:has-text("Uses now")').count()) throw new Error('"Uses now" is still a tile');
     if (await page.isVisible('#app button:text-is("Restart")')) throw new Error('Restart on a stopped app');
     await page.click('#app button:text-is("Start")');
     await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 5000 });
