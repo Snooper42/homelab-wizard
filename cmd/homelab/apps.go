@@ -1302,9 +1302,7 @@ func (h *homelab) startApps(ctx context.Context, client *docker.Client, p docker
 	// so "its settings changed" outlived it (the owner's AdGuard Home, Dec 1).
 	changed := map[string]bool{}
 	if action == "restart" {
-		if cs, err := client.Containers(ctx); err == nil {
-			changed = api.Changed(ctx, h.catalog, client, h.envFile, cs)
-		}
+		changed = h.changedIn(ctx, client, p, ids)
 	}
 	var plain, remake, apply []string
 	for _, id := range ids {
@@ -1333,6 +1331,33 @@ func (h *homelab) startApps(ctx context.Context, client *docker.Client, p docker
 		return client.Compose(ctx, p, profiles, append([]string{action}, plain...)...)
 	}
 	return nil
+}
+
+// changedIn is which of ids, in project p, run a container made from other
+// settings than p's compose file and .env give now: only p is asked, so a
+// restart doesn't read every project's settings (api.Changed does, for
+// Status).
+func (h *homelab) changedIn(ctx context.Context, client *docker.Client, p docker.Project, ids []string) map[string]bool {
+	changed := map[string]bool{}
+	cs, err := client.Containers(ctx)
+	if err != nil {
+		return changed
+	}
+	want, err := client.ConfigHashes(ctx, p)
+	if err != nil {
+		return changed
+	}
+	for _, c := range cs {
+		if c.Project() != p.Name {
+			continue
+		}
+		svc := c.Service()
+		made := c.Labels[docker.ConfigHashLabel]
+		if made != "" && want[svc] != "" && want[svc] != made && slices.Contains(ids, svc) {
+			changed[svc] = true
+		}
+	}
+	return changed
 }
 
 // lostNetwork is the services of project whose container joined another
