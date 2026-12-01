@@ -1,7 +1,8 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
 import { drawFoot, hostData } from './setup';
-import { mountTiles, needsFix, troubled, type MachineFacts } from '../status/Tiles';
+import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
+import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
 import { mountUndoNote } from '../status/UndoNote';
 import { stoppedWords } from '../status/stopFor';
@@ -51,6 +52,8 @@ let outages: Record<string, health.Outage[]> = {};
 let backupsAsked = 0;
 // The Backups and This Mac cards redraw as their reads come in.
 backupsData.watch(() => { if (lastStatus) renderTiles(lastStatus); });
+// A warning closed with ×: the card, the rows and Fix's count drop it at once.
+onDismiss(() => { if (lastStatus) { renderTiles(lastStatus); renderAppList(lastStatus); } });
 onMachine(() => { if (lastStatus) renderTiles(lastStatus); });
 /** Last night's copies for the Backups card: how many are fresh of those not waiting for a drive, when, and which were skipped. */
 function lastNight() {
@@ -110,6 +113,7 @@ function renderTiles(st: api.Status) {
     nights: backupsData.value?.nights,
     week: weekSquares(),
     startAll: (apps) => { groupAct(apps.filter((a) => a.state === 'stopped'), 'start', () => {}); },
+    fix: fixGroup,
     seeAll: () => showEveryApp(),
     openBackups: () => navigate('backups'),
     mac: machineNow(),
@@ -136,7 +140,8 @@ function renderTiles(st: api.Status) {
   // (a stopped optional app was stopped on purpose).
   // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).
   labelPause(st);
-  const fixable = st.apps.filter(needsFix);
+  // Less the warnings closed with × (status/dismissed.ts): the app's page still offers its repair.
+  const fixable = st.apps.filter(attention);
   const fixN = Math.max(fixable.length, st.missing || 0);
   $('fixIt').hidden = !fixN;
   $('fixIt').textContent = fixN === 1 ? 'Fix 1 app' : `Fix ${fixN} apps`;
@@ -207,8 +212,18 @@ function drawPanel() {
   $('status').classList.toggle('listview', list);
   mountCategoryPanel($('statusPanel'), list || !statusParts.length ? null : {
     rows: statusParts.filter((p) => p.apps.length).map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
-    icons, open: (id) => pickStatusPart(id),
+    icons, open: (id) => pickStatusPart(id), fix: fixGroup,
   });
+}
+
+// The yellow's action (the owner, Dec 1): restart the apps it names, which applies new settings and is the fix for
+// one unwell or not answering; start one missing. One at a time, each row saying so (groupAct).
+function fixGroup(apps: api.AppStatus[]) {
+  const gone = apps.filter((a) => a.state === 'missing'), rest = apps.filter((a) => a.state !== 'missing');
+  void (async () => {
+    if (rest.length) await groupAct(rest, 'restart', () => {});
+    if (gone.length) await groupAct(gone, 'start', () => {});
+  })();
 }
 onListView(drawPanel);
 
@@ -508,6 +523,7 @@ function drawStatus() {
   if (catalog) renderApps(); // Choose apps ticks what runs
   batteryPaused = new Set(st.batteryPaused || []);
   held = st.stopped || {};
+  forgetMended(st.apps);
   renderTiles(st);
   showWall();
   $('statusRows').closest('table').hidden = false;

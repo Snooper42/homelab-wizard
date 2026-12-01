@@ -12,8 +12,11 @@ var lanAddress = domain.LANAddress
 
 // followHome moves the apps' names when the router has given this machine
 // another address on the home network: AdGuard's *.domain rewrite and the
-// Cloudflare record, whichever domain setup wrote (domain.Home). It
-// returns what it moved; what fails is tried again on the next run.
+// Cloudflare record, whichever domain setup wrote (domain.Home). With the
+// names on this machine's own Tailscale address (NAMES_ON_TAILNET), AdGuard's
+// rewrite follows that address instead, and the Cloudflare record alone
+// follows the home one. It returns what it moved; what fails is tried again
+// on the next run.
 func (h *homelab) followHome(ctx context.Context, env map[string]string) []string {
 	dom := env["HOMELAB_DOMAIN"]
 	path := domain.HomePath(h.root)
@@ -21,36 +24,53 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 	if dom == "" || home.Address == "" {
 		return nil
 	}
-	ip, err := lanAddress()
-	if err != nil || !home.Follows(ip) {
-		return nil
-	}
+	onTailnet := namesOnTailnet(env)
 	var moved []string
-	done := true
-	if home.AdGuard && env["ADGUARD_PASSWORD"] != "" {
-		ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
-		h.keepAdguardCopy(env)
-		if _, err := ag.UpsertRewrite(ctx, "*."+dom, ip); err != nil {
-			h.ui.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Address, err)
-			done = false
-		} else {
-			moved = append(moved, "AdGuard Home: *."+dom+" → "+ip)
+	save := false
+	if onTailnet && home.AdGuard && home.Tailnet != "" && env["ADGUARD_PASSWORD"] != "" {
+		// A new Tailscale address is rare (signing the machine out and in
+		// again); when Tailscale is off, the names stay where they are.
+		if ts := hostTailnetIP(ctx); ts != "" && ts != home.Tailnet {
+			ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
+			h.keepAdguardCopy(env)
+			if _, err := ag.UpsertRewrite(ctx, "*."+dom, ts); err != nil {
+				h.ui.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Tailnet, err)
+			} else {
+				moved = append(moved, "AdGuard Home: *."+dom+" → "+ts)
+				home.Tailnet, save = ts, true
+			}
 		}
 	}
-	if home.Cloudflare && env["CLOUDFLARE_API_TOKEN"] != "" {
-		cf := domain.NewCloudflare(env["CLOUDFLARE_API_TOKEN"])
-		cf.BaseURL = cloudflareAPI
-		if _, err := domain.HomeRecord(ctx, cf, dom, ip); err != nil {
-			h.ui.Warn("Cloudflare still sends *.%s to %s: %v", dom, home.Address, err)
-			done = false
-		} else {
-			moved = append(moved, "Cloudflare DNS: *."+dom+" → "+ip)
+	ip, err := lanAddress()
+	if err == nil && home.Follows(ip) {
+		done := true
+		if home.AdGuard && !onTailnet && env["ADGUARD_PASSWORD"] != "" {
+			ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
+			h.keepAdguardCopy(env)
+			if _, err := ag.UpsertRewrite(ctx, "*."+dom, ip); err != nil {
+				h.ui.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Address, err)
+				done = false
+			} else {
+				moved = append(moved, "AdGuard Home: *."+dom+" → "+ip)
+			}
+		}
+		if home.Cloudflare && env["CLOUDFLARE_API_TOKEN"] != "" {
+			cf := domain.NewCloudflare(env["CLOUDFLARE_API_TOKEN"])
+			cf.BaseURL = cloudflareAPI
+			if _, err := domain.HomeRecord(ctx, cf, dom, ip); err != nil {
+				h.ui.Warn("Cloudflare still sends *.%s to %s: %v", dom, home.Address, err)
+				done = false
+			} else {
+				moved = append(moved, "Cloudflare DNS: *."+dom+" → "+ip)
+			}
+		}
+		if done {
+			home.Address, save = ip, true
 		}
 	}
-	if done {
-		home.Address = ip
+	if save {
 		if err := home.Save(path); err != nil {
-			h.ui.Warn("could not keep the new home address: %v", err)
+			h.ui.Warn("could not keep the new address: %v", err)
 		}
 	}
 	return moved

@@ -136,6 +136,9 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 				u.Warn("Open WebUI is installed but Ollama does not answer on this machine: %s", hp.InstallOllama)
 			}
 			h.doctorUpstreams(ctx, client, report)
+			if st, _ := report.State("adguard-home"); st == detect.Running {
+				h.warnHostDNS(ctx)
+			}
 			if ms := moves(h.catalog, containers); len(ms) > 0 {
 				u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
 			}
@@ -203,8 +206,16 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 		lctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		addrs, err := net.DefaultResolver.LookupHost(lctx, probe)
 		cancel()
+		// With the names on this machine's own Tailscale address, AdGuard
+		// Home answers with that one: just as right.
+		ts := ""
+		if namesOnTailnet(h.envMap()) {
+			ts = hostTailnetIP(ctx)
+		}
 		if err == nil && slices.Contains(addrs, lan) {
 			u.OK("home DNS: %s → %s", probe, lan)
+		} else if err == nil && ts != "" && slices.Contains(addrs, ts) {
+			u.OK("home DNS: %s → %s (this machine's own Tailscale address)", probe, ts)
 		} else {
 			u.Info("%s does not find its apps by name (%s does not resolve to %s): homelab domain resolver --apply (Setup › %s finds its apps by name) fixes it, also with a VPN on", h.host.Machine, probe, lan, strings.ToUpper(h.host.Machine[:1])+h.host.Machine[1:])
 		}

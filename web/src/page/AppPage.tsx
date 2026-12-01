@@ -15,6 +15,7 @@ import { Sheet } from '../parts/Sheet';
 import { Tile } from '../status/Tiles';
 import { lasted, type Pending } from '../status/AppList';
 import { stopChoices } from '../status/stopFor';
+import { dismiss, isDismissed, reason } from '../status/dismissed';
 import { attackDetail, attackFrom, attackWords } from '../status/attack';
 
 /** What the page does; screens/apppage.ts runs each. */
@@ -170,7 +171,7 @@ export function lastDown(outages: health.Outage[], weekFrom: number, now = Date.
   if (!shown.length) return '';
   const o = shown.reduce((a, b) => (new Date(b.from) > new Date(a.from) ? b : a));
   const from = new Date(o.from), at = `${dayText(from, { weekday: 'short' })} at ${clockText(from)}`;
-  const line = o.to ? `Last down ${at} for ${lasted(new Date(o.to).getTime() - from.getTime())}: ${o.problem}` : `Down since ${at}: ${o.problem}`;
+  const line = o.to ? `Down ${at} for ${lasted(new Date(o.to).getTime() - from.getTime())}` : `Down since ${at}`;
   return shown.length > 1 ? `${line} · ${shown.length} outages` : line;
 }
 
@@ -186,11 +187,11 @@ export function weekWords(days: Day[], outages?: health.Outage[], now = Date.now
     return ['Not checked yet', 'The watchdog checks it every 15 minutes once Setup turns it on'];
   }
   const missed = days.filter((d) => d.all && d.ok < d.all);
-  if (!missed.length) return ['Up all week', 'Every check passed, every 15 minutes'];
+  if (!missed.length) return ['Up all week', ''];
   const share = Math.floor((ok / all) * 1000) / 10;
   const first = new Date(now);
   const weekFrom = new Date(first.getFullYear(), first.getMonth(), first.getDate() - 6).getTime();
-  if (outages) return [`Up ${share}%`, lastDown(outages, weekFrom, now) || 'Each check it missed passed the next time'];
+  if (outages) return [`Up ${share}%`, lastDown(outages, weekFrom, now)];
   const n = missed.reduce((k, d) => k + d.all - d.ok, 0);
   return [`Up ${share}%`, `It didn't answer ${n} of its checks on ${missed.map((d) => d.weekday).join(', ')}`];
 }
@@ -207,7 +208,8 @@ function Week({ days, outages, seen }: { days: Day[]; outages?: health.Outage[];
           </span>
         ))}
       </div>
-      <span>{line}</span>
+      {/* Why it was last down, on hover: the line says when (the owner, Dec 1: "way less words"). */}
+      <span title={outages?.length ? outages.reduce((x, y) => (new Date(y.from) > new Date(x.from) ? y : x)).problem : undefined}>{line}</span>
     </>
   );
 }
@@ -280,8 +282,13 @@ function CopyButton({ text, copy }: { text: string; copy: (t: string) => Promise
 
 function Header({ p }: { p: AppPageProps }) {
   const { a, entry, pending, busy, on } = p;
-  const [tone, words] = pending && !pending.failed ? ['warn', pending.note || doing[pending.action] || 'Working…'] : p.state;
-  const up = a.state === 'running' && !pending ? uptime(a.since) : '';
+  // New settings waiting: Apply (a restart, which now applies them) and × to close it until something new goes
+  // wrong (the owner, Dec 1: the pill named a Fix this page didn't have, and outlived a restart).
+  const newSettings = a.state === 'running' && !pending && reason(a) === 'settings';
+  const [closed, setClosed] = useState(() => isDismissed(a));
+  const [tone, words] = pending && !pending.failed ? ['warn', pending.note || doing[pending.action] || 'Working…']
+    : newSettings ? (closed ? ['ok', 'Running'] : ['warn', 'New settings']) : p.state;
+  const up = tone === 'ok' && a.state === 'running' && !pending ? uptime(a.since) : '';
   const url = a.address ? 'https://' + a.address : a.url || '';
   const run = (action: string, label: string, title: string, danger = false) => (
     <button class={'btn change' + (danger ? ' danger' : '')} title={title} disabled={busy} onClick={() => on.act(action)}>{label}</button>
@@ -306,9 +313,14 @@ function Header({ p }: { p: AppPageProps }) {
         <div>
           <div class="titlerow">
             <h1>{a.name}</h1>
-            <span class={'pill ' + tone}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>
+            {/* New settings waiting: the yellow is the button (the owner, Dec 1: "a call to action"), × beside it. */}
+            {newSettings && !closed ? (
+              <span class="pill warn">
+                <button type="button" class="pillact" disabled={busy} title="Restart it with its new settings" onClick={() => on.act('restart')}>Apply new settings</button>
+                <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => { dismiss([a]); setClosed(true); }}><Icon name="x" /></button>
+              </span>
+            ) : <span class={'pill ' + tone}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
           </div>
-          {entry?.description && <p class="lead">{entry.description}</p>}
           {p.next?.[0] && !pending && (
             <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}
               {p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
@@ -336,8 +348,12 @@ function Header({ p }: { p: AppPageProps }) {
 /** Where an app can be reached, from what it is now: its Reach it away from home (a.reach), the same the switch
  * below shows, never the catalog's default (the owner, Nov 29: Vaultwarden's Address said "on the internet" above
  * its switch saying "Home only"). An app without the switch is as the catalog publishes it. */
+export function onInternet(a: { reach?: string }, entry?: { public?: boolean } | null): boolean {
+  return a.reach ? a.reach === 'away' : !!entry?.public;
+}
+
 export function reachWords(a: { reach?: string; address?: string }, entry?: { public?: boolean } | null): string {
-  const outside = a.reach ? a.reach === 'away' : !!entry?.public;
+  const outside = onInternet(a, entry);
   return outside ? 'At home, and on the internet through the Cloudflare Tunnel'
     : a.address ? 'Your own private network, not on the internet' : 'On this machine only';
 }
@@ -345,21 +361,19 @@ export function reachWords(a: { reach?: string; address?: string }, entry?: { pu
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = a.address ? 'https://' + a.address : a.url || '';
-  const reach = reachWords(a, entry);
   const seen = { watching: p.watching, stopped: a.state === 'stopped' };
   const [weekValue] = weekWords(days, p.outages, Date.now(), seen);
   const late = o && !never(o.lastRun) && Date.now() - new Date(o.lastRun).getTime() > (o.staleAfterHours || 30) * 36e5;
-  const tested = o && !never(o.restoreTest?.lastTest) ? `Restore test passed ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : 'No restore test yet';
   return (
     <div class="tiles facts">
       <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">None</span>}
-        sub={<>{url ? reach : 'It has no web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
-      <Tile label="Uses now" value={a.state !== 'running' ? <span class="muted">Nothing</span> : usage ? <>{memory(usage.mem)}<small> of memory</small></> : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
-        sub={a.state !== 'running' ? 'It is not running' : <>{usage ? `${usage.cpu < 10 ? usage.cpu.toFixed(1) : Math.round(usage.cpu)}% of a processor` : usage === null ? 'The container runtime did not say' : 'Reading what it uses…'}{!!disk && <span>· {bytes(disk)} on disk</span>}</>} />
+        sub={<>{url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
+      <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
+        sub={a.state !== 'running' ? 'Not running' : ''} />
       <Tile label="This week" value={weekValue} tone={weekShare(days) < 0.99 ? 'warn' : ''} sub={<Week days={days} outages={p.outages} seen={seen} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''}
         value={!o ? <span class="muted">…</span> : never(o.lastRun) ? <span class="muted">Not yet</span> : <>{when(o.lastRun)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
-        sub={<>{o ? tested : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
+        sub={<>{o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
     </div>
   );
 }
@@ -561,13 +575,12 @@ function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devices | n
             <div class="dnsaddr">
               <span class="dnsip">{d.lan}</span>
               <CopyButton text={d.lan} copy={on.copy} />
-              <p class="muted">Set it as your router's DNS server.</p>
               {on.checkDNS && <button class="small" onClick={() => setSetup(true)}>Set up your devices…</button>}
             </div>
           ) : refused ? (
             <Rows>
-              <Row dot="bad" title={`${Machine} didn't let the relay answer on port 53`}
-                sub={<>If it asked about your local network, click <strong>Allow</strong>, then try again.<span class="dnswhy">{d.relayProblem}</span></>}
+              <Row dot="bad" title={<span title={d.relayProblem}>{`${Machine} didn't let the relay answer on port 53`}</span>}
+                sub="Use Tailscale below instead."
                 end={<button class="small" onClick={() => on.relay!(true)}>Try again</button>} />
             </Rows>
           ) : (
@@ -577,7 +590,7 @@ function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devices | n
                   {d.engine === 'OrbStack' && !d.relayOn && !relayRow && <> Or turn OrbStack on in System Settings › Privacy & Security › Local Network.</>}</>} />
             </Rows>
           )}
-          {reaches && switching !== 'on' && (
+          {reaches && switching !== 'on' && !on.checkDNS && (
             <details class="dnshow">
               <summary>How to set it on each device</summary>
               <ul>
@@ -598,8 +611,7 @@ function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devices | n
           )}
           <Rows>
             {d.tailnet ? (
-              <Row dot="ok" title={<>Devices with Tailscale: <span class="dnsinline">{d.tailnet}</span></>}
-                sub="Set it in Tailscale's admin console › DNS › Nameservers."
+              <Row dot="ok" title={<>Tailscale <span class="dnsinline">{d.tailnet}</span></>}
                 end={<CopyButton text={d.tailnet} copy={on.copy} />} />
             ) : (
               <Row title="Away from home too" sub="Block ads on mobile data too, with Tailscale."
@@ -659,10 +671,10 @@ function Settings({ p }: { p: AppPageProps }) {
       <CardHead title="Settings">{null}</CardHead>
       <Rows>
         {container && <Switch label="Nightly updates" disabled={busy || 'updates' in switching} on={updates} set={(v) => on.setting('updates', v)}
-          sub={!updates ? 'Held' : ownDays ? `On ${daysText} only` : 'Every night'} />}
+          sub={!updates ? 'Held' : ownDays ? `On ${daysText} only` : undefined} />}
         {container && updates && <Switch label={`Only on ${daysText}`} disabled={busy || 'sundays' in switching} on={ownDays} set={(v) => on.setting('sundays', v)} />}
         <Switch label="Tell me if it stops" disabled={busy || 'alerts' in switching} on={alerts} set={(v) => on.setting('alerts', v)}
-          sub={alerts ? `On your phone and ${p.machine}` : 'Shown on Home, without an alert'} />
+          sub={alerts ? undefined : 'Shown on Home only'} />
         {a.reach && <Switch label="Reach it away from home" disabled={busy || 'away' in switching} on={away} set={(v) => on.setting('away', v)}
           sub={away ? 'Opens anywhere through your Cloudflare tunnel; away from home, Cloudflare can see what passes' : 'Home only: it opens on your home Wi-Fi, and nobody outside can reach it'} />}
         <Row title="In the nightly backup" sub={kept} end={<ActionLink onClick={on.openBackups}>Backups ›</ActionLink>} />

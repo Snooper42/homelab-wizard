@@ -84,6 +84,11 @@ func TestProblem(t *testing.T) {
 			"Your Mac's network address changed from 192.168.1.10 to 192.168.1.23, so devices using AdGuard (192.168.1.10) lost DNS"},
 		{"another network: away from home, not drift", rec, Look{LAN: "10.0.0.5", Answers: true}, ""},
 		{"Tailscale's address moved", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", Answers: true}, "change the nameserver 100.64.0.7 to 100.64.0.9"},
+		// The Mac's own Tailscale (Dec 1): its address comes first, and devices still set up with the
+		// homelab's container's address have DNS, so that is no move.
+		{"the Mac's own Tailscale, devices on the container's", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", TailnetAlso: "100.64.0.7", Answers: true}, ""},
+		{"the Mac's own Tailscale, devices on it", Record{LAN: "192.168.1.10", Network: "192.168.1.0/24", Tailnet: "100.64.0.9"}, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", TailnetAlso: "100.64.0.7", Answers: true}, ""},
+		{"neither Tailscale address is the devices'", Record{LAN: "192.168.1.10", Network: "192.168.1.0/24", Tailnet: "100.64.0.3"}, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", TailnetAlso: "100.64.0.7", Answers: true}, "change the nameserver 100.64.0.3 to 100.64.0.9"},
 		{"answers on the Mac but not at its address", rec, Look{LAN: "192.168.1.10", Answers: false}, "not at 192.168.1.10"},
 		{"published on an address that left", rec, Look{LAN: "192.168.1.23", Bound: "192.168.1.10"}, "listens only on 192.168.1.10"},
 		{"published on loopback is no drift", Record{}, Look{LAN: "192.168.1.23", Bound: "127.0.0.1", Answers: true}, ""},

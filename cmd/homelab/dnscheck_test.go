@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 // No test asks real DNS: AdGuard Home and public DNS answer unless a test
@@ -17,6 +18,9 @@ func init() {
 	// Nor is this machine's own address read: a test that needs one says
 	// what it is (fakeLAN).
 	lanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }
+	// Nor this machine's own Tailscale (a Mac running the tests may have
+	// the app): none, unless a test says (fakeHostTailnet).
+	hostTailnet = func(context.Context) (tailnet.Host, error) { return tailnet.Host{}, errNoHostTailscale }
 }
 
 // fakeLAN makes ip this machine's home-network address until the test ends.

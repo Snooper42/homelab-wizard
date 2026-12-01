@@ -99,6 +99,29 @@ func TestFixRecreatesAppsWithChangedSettings(t *testing.T) {
 	}
 }
 
+// Restart applies settings that changed since an app started: a plain
+// restart kept the container as it was made, so "its settings changed"
+// outlived it (the owner's AdGuard Home, Dec 1). An app whose settings
+// didn't change is restarted as before.
+func TestRestartAppliesChangedSettings(t *testing.T) {
+	calls := fakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy", ConfigHash: "old"},
+		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden", ConfigHash: "same"},
+	})
+	t.Setenv("FAKE_CONFIG_HASHES", "ntfy new\\nvaultwarden same\\n")
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	out, code := homelabCmd(t, root, "", "restart", "ntfy")
+	log := readCalls(t, calls)
+	if code != 0 || !strings.Contains(log, "up --detach --no-deps ntfy") || strings.Contains(log, " restart ntfy") || !strings.Contains(out, "made again with them") {
+		t.Fatalf("changed (exit %d):\n%s\n%s", code, out, log)
+	}
+	out, code = homelabCmd(t, root, "", "restart", "vaultwarden")
+	log = readCalls(t, calls)
+	if code != 0 || !strings.Contains(log, "restart vaultwarden") || strings.Contains(log, "--no-deps vaultwarden") {
+		t.Fatalf("unchanged (exit %d):\n%s\n%s", code, out, log)
+	}
+}
+
 func TestStatusTiming(t *testing.T) {
 	fakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
