@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Icon } from '../Icon';
-import { attention } from './Tiles';
+import { attention, fixAction } from './Tiles';
 import { dismiss } from './dismissed';
 
 export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; stopped: string[];
@@ -12,7 +12,8 @@ export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; st
 /** How many letters two names may have together and still fit on a row beside the logos, on a phone too (the iPhone's StatusCategory.line). */
 const lineFits = 18;
 
-export function CategoryPanel({ rows, icons, open }: { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void }) {
+export function CategoryPanel({ rows, icons, open, fix }: { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void }) {
+  const act = fix;
   if (!rows.length) return null;
   return (
     <Card kind="ovpanel" id="statusPanelCard">
@@ -38,8 +39,10 @@ export function CategoryPanel({ rows, icons, open }: { rows: PanelRow[]; icons?:
                 <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
               </button>
               {fix.length > 0 && (
-                <span class="pill warn ovfix" title={fix.map((a) => a.name).join(', ')}>
-                  <span>⚠ {fix.length}<span class="pillword"> need{fix.length === 1 ? 's' : ''} attention</span></span>
+                <span class="pill warn ovfix" title={(({ verb, more }) => `${verb}${more}: `)(fixAction(fix)) + fix.map((a) => a.name).join(', ')}>
+                  {/* The yellow is the action (the owner, Dec 1): it restarts the apps it names, applying new settings. */}
+                  {act ? <button type="button" class="pillgo" onClick={() => act(fix)}>{fixAction(fix).verb} ({fix.length})</button>
+                    : <span>⚠ {fix.length}<span class="pillword"> need{fix.length === 1 ? 's' : ''} attention</span></span>}
                   <button type="button" class="pillx" aria-label={`Hide the warning on ${r.label}`} title="Hide this warning until something new goes wrong" onClick={() => dismiss(fix)}><Icon name="x" /></button>
                 </span>
               )}
@@ -52,4 +55,4 @@ export function CategoryPanel({ rows, icons, open }: { rows: PanelRow[]; icons?:
   );
 }
 
-export const mountCategoryPanel = (el: Element, p: { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void } | null) => render(p && <CategoryPanel {...p} />, el);
+export const mountCategoryPanel = (el: Element, p: { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void } | null) => render(p && <CategoryPanel {...p} />, el);

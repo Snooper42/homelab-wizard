@@ -4137,7 +4137,7 @@ const smokes = [
   { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
     await page.waitForSelector('#fixIt:not([hidden])', { timeout: 5000 });
     if ((await page.textContent('#fixIt')).trim() !== 'Fix 2 apps') throw new Error('the button says ' + (await page.textContent('#fixIt')));
-    await page.waitForSelector('#statusApps .antfix:has-text("2 apps · settings changed")', { timeout: 3000 });
+    await page.waitForSelector('#statusApps .antfix .pillgo:has-text("Apply new settings · 2 apps")', { timeout: 3000 });
     // The owner, Dec 1: the headline is the count alone; what needs a look is the line under it.
     if (await page.locator('#statusApps .antfig:has-text("need attention")').count()) throw new Error('"need attention" is still in the Apps headline');
     await page.waitForSelector('#statusPanelCard .ovli .ovfix', { timeout: 5000 });
@@ -4168,15 +4168,47 @@ const smokes = [
     await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 8000 })
       .catch(() => { throw new Error('a warning closed for another reason stayed hidden'); });
   } },
+  // The owner, Dec 1: "the yellow should be interactable and then serve as a call to action". A row's yellow says
+  // what it does and does it: Apply new settings restarts exactly the apps it names, and the Apps card's line too.
+  { name: 'Home: the yellow is the action, and restarts only the apps it names', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    const named = await page.evaluate(() => window.__MOCK.status.apps.filter((a) => a.settingsChanged).map((a) => a.id).sort());
+    const go = page.locator('#statusPanelCard .ovfix .pillgo').first();
+    await go.waitFor({ timeout: 5000 });
+    // Short on the row, so the category's name keeps its room; the rest on hover.
+    if (!/^Apply \(\d\)$/.test((await go.textContent()).trim())) throw new Error('its label: ' + (await go.textContent()));
+    if (!/^Apply new settings: /.test(await go.evaluate((b) => b.closest('.ovfix').title))) throw new Error('its hover: ' + (await go.evaluate((b) => b.closest('.ovfix').title)));
+    if (await page.locator('#statusPanelCard .ovfix:has-text("need attention")').count()) throw new Error('a pill still says "need attention" in place of what it does');
+    const rowApps = await go.evaluate((b) => b.closest('.ovfix').title.replace(/^[^:]*: /, '').split(', '));
+    await go.click();
+    await page.waitForFunction((n) => (window.__MOCK.acted || []).length >= n, rowApps.length, { timeout: 8000 });
+    const acted = await page.evaluate(() => window.__MOCK.acted);
+    if (acted.some(([, action]) => action !== 'restart')) throw new Error('not a restart: ' + JSON.stringify(acted));
+    const ids = acted.map(([id]) => id).sort();
+    if (!ids.every((id) => named.includes(id))) throw new Error('restarted an app it did not name: ' + JSON.stringify(acted) + ' named ' + named);
+  } },
+  { name: "Home: the Apps card's yellow line restarts the apps it counts", screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.click('#statusApps .antfix .pillgo', { timeout: 5000 });
+    await page.waitForFunction(() => (window.__MOCK.acted || []).length >= 2, null, { timeout: 8000 });
+    const acted = await page.evaluate(() => window.__MOCK.acted);
+    if (acted.length !== 2 || acted.some(([, action]) => action !== 'restart')) throw new Error('acted: ' + JSON.stringify(acted));
+  } },
   // An app's own page: the pill says New settings with Apply, which restarts it with them, and ×.
   { name: "An app's page: New settings, with Apply and ×", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } }, run: async (page) => {
     await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
-    await page.waitForSelector('.pagehead .pill.warn:has-text("New settings") .pillact:text-is("Apply")', { timeout: 5000 });
+    await page.waitForSelector('.pagehead .pill.warn .pillact:text-is("Apply new settings")', { timeout: 5000 });
     if (await page.locator('.pagehead :text("Fix applies them")').count()) throw new Error('the pill still names a Fix the page has no button for');
     if (await page.locator('.pagehead .pill.warn:has-text(" up ")').count()) throw new Error('the amber pill still says how long it has been up');
     await page.click('.pagehead .pill .pillx');
     await page.waitForSelector('.pagehead .pill.ok:has-text("Running")', { timeout: 3000 });
     if (await page.locator('.pagehead .pillact').count()) throw new Error('Apply stayed after ×');
+    // Reopened with the warning back, the yellow itself applies them: a restart of this app.
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.reload();
+    await page.click('.pagehead .pillact:text-is("Apply new settings")', { timeout: 8000 });
+    await page.waitForFunction(() => (window.__MOCK.acted || []).some(([id, action]) => id === 'vikunja' && action === 'restart'), null, { timeout: 5000 })
+      .catch(async () => { throw new Error('Apply did not restart it: ' + JSON.stringify(await page.evaluate(() => window.__MOCK.acted))); });
   } },
   // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
   // hatched outline saying so; a night that failed after it is still red.

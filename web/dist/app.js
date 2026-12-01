@@ -1970,6 +1970,13 @@
     return [...by].map(([k3, names5]) => `${names5.length > 3 ? `${names5.slice(0, 2).join(", ")} +${names5.length - 2}` : names5.join(", ")} ${k3}`).join(" · ");
   }
   var needsFix = (a4) => a4.state === "missing" || a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || !!a4.settingsChanged;
+  function fixAction(apps2) {
+    const whys = new Set(apps2.map(reason));
+    if (whys.size === 1 && whys.has("settings")) return { verb: "Apply", more: " new settings" };
+    if (whys.size === 1 && whys.has("missing")) return { verb: "Start", more: "" };
+    if ([...whys].every((w3) => w3 !== "missing" && w3 !== "settings")) return { verb: "Restart", more: "" };
+    return { verb: "Fix", more: "" };
+  }
   function fixLine(apps2) {
     const said2 = { missing: "missing", unhealthy: "unwell", restarting: "restarting", "not-answering": "not answering", settings: "settings changed" };
     const whys = new Set(apps2.map(reason));
@@ -1994,7 +2001,7 @@
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
   }
-  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, appsMemory, dns, dnsActions, pauseInCard }) {
+  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }) {
     if (!st.apps.length) {
       return /* @__PURE__ */ a3(Card, { kind: "emptystate", id: "statusEmpty", children: [
         /* @__PURE__ */ a3("h2", { children: "No apps yet" }),
@@ -2062,7 +2069,11 @@
             lower(words5 ? words5(one) : one.state)
           ] })
         ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "antwho", children: /* @__PURE__ */ a3("span", { class: "antname", children: troubleLine(trouble2) }) }) : fixing.length ? /* @__PURE__ */ a3("span", { class: "antwho antfix", children: [
-          /* @__PURE__ */ a3("span", { class: "antname warn", title: fixing.map((a4) => a4.name).join(", "), children: fixLine(fixing) }),
+          fix ? /* @__PURE__ */ a3("button", { type: "button", class: "pillgo warn", title: fixing.map((a4) => a4.name).join(", "), onClick: () => fix(fixing), children: [
+            (({ verb: verb2, more: more2 }) => `${verb2}${more2}`)(fixAction(fixing)),
+            " · ",
+            fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`
+          ] }) : /* @__PURE__ */ a3("span", { class: "antname warn", title: fixing.map((a4) => a4.name).join(", "), children: fixLine(fixing) }),
           /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fixing), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }) : null }),
         /* @__PURE__ */ a3("div", { class: "antfoot", children: one ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
@@ -8277,7 +8288,8 @@
 
   // web/src/status/CategoryPanel.tsx
   var lineFits = 18;
-  function CategoryPanel({ rows, icons: icons4, open: open5 }) {
+  function CategoryPanel({ rows, icons: icons4, open: open5, fix }) {
+    const act = fix;
     if (!rows.length) return null;
     return /* @__PURE__ */ a3(Card, { kind: "ovpanel", id: "statusPanelCard", children: /* @__PURE__ */ a3("ul", { class: "ovrows", children: rows.map((r3) => {
       const running5 = r3.apps.filter((a4) => a4.state === "running").length;
@@ -8286,7 +8298,7 @@
       const shown9 = lead2.length > 1 && lead2[0].length + lead2[1].length <= lineFits ? 2 : 1;
       const line = r3.stopped.length ? lead2.slice(0, shown9).join(" · ") + (lead2.length > shown9 ? ` +${lead2.length - shown9}` : "") : "";
       const warn = r3.stopped.length > 0;
-      const fix = r3.apps.filter(attention);
+      const fix2 = r3.apps.filter(attention);
       return /* @__PURE__ */ a3("li", { class: "ovli", children: [
         /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: [
           /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
@@ -8302,17 +8314,22 @@
             ] })
           ] })
         ] }),
-        fix.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: fix.map((a4) => a4.name).join(", "), children: [
-          /* @__PURE__ */ a3("span", { children: [
+        fix2.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: (({ verb: verb2, more: more2 }) => `${verb2}${more2}: `)(fixAction(fix2)) + fix2.map((a4) => a4.name).join(", "), children: [
+          act ? /* @__PURE__ */ a3("button", { type: "button", class: "pillgo", onClick: () => act(fix2), children: [
+            fixAction(fix2).verb,
+            " (",
+            fix2.length,
+            ")"
+          ] }) : /* @__PURE__ */ a3("span", { children: [
             "⚠ ",
-            fix.length,
+            fix2.length,
             /* @__PURE__ */ a3("span", { class: "pillword", children: [
               " need",
-              fix.length === 1 ? "s" : "",
+              fix2.length === 1 ? "s" : "",
               " attention"
             ] })
           ] }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": `Hide the warning on ${r3.label}`, title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fix), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
+          /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": `Hide the warning on ${r3.label}`, title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fix2), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }),
         /* @__PURE__ */ a3("button", { type: "button", class: "ovchev", tabIndex: -1, "aria-hidden": "true", onClick: () => open5(r3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
       ] }, r3.id);
@@ -9414,6 +9431,7 @@
         groupAct(apps2.filter((a4) => a4.state === "stopped"), "start", () => {
         });
       },
+      fix: fixGroup,
       seeAll: () => showEveryApp(),
       openBackups: () => navigate("backups"),
       mac: machineNow(),
@@ -9511,8 +9529,18 @@
     mountCategoryPanel($("statusPanel"), list || !statusParts.length ? null : {
       rows: statusParts.filter((p3) => p3.apps.length).map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => lastStatus && troubled(a4, lastStatus.stopped)).map((a4) => a4.name), summary: summaries[p3.id] })),
       icons: icons2,
-      open: (id2) => pickStatusPart(id2)
+      open: (id2) => pickStatusPart(id2),
+      fix: fixGroup
     });
+  }
+  function fixGroup(apps2) {
+    const gone = apps2.filter((a4) => a4.state === "missing"), rest = apps2.filter((a4) => a4.state !== "missing");
+    void (async () => {
+      if (rest.length) await groupAct(rest, "restart", () => {
+      });
+      if (gone.length) await groupAct(gone, "start", () => {
+      });
+    })();
   }
   onListView(drawPanel);
   var statusParts = [];
@@ -10803,17 +10831,16 @@
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("div", { class: "titlerow", children: [
             /* @__PURE__ */ a3("h1", { children: a4.name }),
-            /* @__PURE__ */ a3("span", { class: "pill " + tone, children: [
+            newSettings && !closed ? /* @__PURE__ */ a3("span", { class: "pill warn", children: [
+              /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy2, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply new settings" }),
+              /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => {
+                dismiss([a4]);
+                setClosed(true);
+              }, children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
+            ] }) : /* @__PURE__ */ a3("span", { class: "pill " + tone, children: [
               /* @__PURE__ */ a3("span", { class: "dot " + tone }),
               words5,
-              up && ` · ${up}`,
-              newSettings && !closed && /* @__PURE__ */ a3($2, { children: [
-                /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy2, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply" }),
-                /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => {
-                  dismiss([a4]);
-                  setClosed(true);
-                }, children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
-              ] })
+              up && ` · ${up}`
             ] })
           ] }),
           p3.next?.[0] && !pending2 && /* @__PURE__ */ a3("p", { class: "stopnext", role: "note", children: [

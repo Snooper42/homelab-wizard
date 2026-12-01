@@ -79,6 +79,16 @@ export function troubleLine(apps: api.AppStatus[]): string {
  * recreated with them). The Fix button, the Apps card, each category's amber pill and the app's own row all count
  * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
 export const needsFix = (a: api.AppStatus) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || !!a.settingsChanged;
+/** What the yellow does for these apps, as its label (the owner, Dec 1: "the yellow should be interactable and then
+ * serve as a call to action"): Apply new settings when that is all, Restart for apps unwell or not answering, Start
+ * for one missing, else Fix. `more` is the part a narrow window leaves out. */
+export function fixAction(apps: api.AppStatus[]): { verb: string; more: string } {
+  const whys = new Set(apps.map(reason));
+  if (whys.size === 1 && whys.has('settings')) return { verb: 'Apply', more: ' new settings' };
+  if (whys.size === 1 && whys.has('missing')) return { verb: 'Start', more: '' };
+  if ([...whys].every((w) => w !== 'missing' && w !== 'settings')) return { verb: 'Restart', more: '' };
+  return { verb: 'Fix', more: '' };
+}
 /** The apps Fix has something for, and what, in a few words that fit the card: "AdGuard Home · settings changed",
  * or "3 apps · settings changed" (names on hover: a list of three was cut before the words that say what's wrong). */
 export function fixLine(apps: api.AppStatus[]): string {
@@ -112,6 +122,8 @@ export interface TilesProps {
   nights?: backup.Night[];
   /** Starts each stopped app; and shows them all in the list. */
   startAll?: (apps: api.AppStatus[]) => void;
+  /** The yellow's action: restarts (or starts) the apps it names, which applies their new settings. */
+  fix?: (apps: api.AppStatus[]) => void;
   seeAll?: () => void;
   /** The watchdog's words when the household's devices can't reach AdGuard Home's DNS (this Mac's address moved, say):
    * what changed, then how to fix it for good. Across the top, as the worst news on the page. */
@@ -152,7 +164,7 @@ function gb(n: number): string {
   return g >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
 }
 
-export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns, dnsActions, pauseInCard }: TilesProps) {
+export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }: TilesProps) {
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
   if (!st.apps.length) {
     return (
@@ -213,7 +225,9 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
             : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname">{one.name} {lower(words ? words(one) : one.state)}</span></span>
             : trouble.length ? <span class="antwho"><span class="antname">{troubleLine(trouble)}</span></span>
             // Running, but Fix has something for them: named in amber, with × to close it (the owner, Dec 1).
-            : fixing.length ? <span class="antwho antfix"><span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>
+            : fixing.length ? <span class="antwho antfix">{fix
+              ? <button type="button" class="pillgo warn" title={fixing.map((a) => a.name).join(', ')} onClick={() => fix(fixing)}>{(({ verb, more }) => `${verb}${more}`)(fixAction(fixing))} · {fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`}</button>
+              : <span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>}
               <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
             : null}
         </div>

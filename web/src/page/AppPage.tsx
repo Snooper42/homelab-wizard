@@ -313,12 +313,13 @@ function Header({ p }: { p: AppPageProps }) {
         <div>
           <div class="titlerow">
             <h1>{a.name}</h1>
-            <span class={'pill ' + tone}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}
-              {newSettings && !closed && <>
-                <button type="button" class="pillact" disabled={busy} title="Restart it with its new settings" onClick={() => on.act('restart')}>Apply</button>
+            {/* New settings waiting: the yellow is the button (the owner, Dec 1: "a call to action"), × beside it. */}
+            {newSettings && !closed ? (
+              <span class="pill warn">
+                <button type="button" class="pillact" disabled={busy} title="Restart it with its new settings" onClick={() => on.act('restart')}>Apply new settings</button>
                 <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => { dismiss([a]); setClosed(true); }}><Icon name="x" /></button>
-              </>}
-            </span>
+              </span>
+            ) : <span class={'pill ' + tone}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
           </div>
           {p.next?.[0] && !pending && (
             <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}

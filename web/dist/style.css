@@ -3329,9 +3329,12 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .pillx:hover { opacity:1; background:color-mix(in srgb, currentColor 16%, transparent); }
 .pillx:focus-visible { opacity:1; outline:2px solid var(--accent); outline-offset:1px; }
 .pillx .icon { width:12px; height:12px; }
-/* Apply, inside an app's amber pill: a small, plain action. */
-.pillact { all:unset; box-sizing:border-box; margin-left:8px; padding:1px 8px; border-radius:999px; font-weight:600; color:inherit; background:color-mix(in srgb, currentColor 16%, transparent); cursor:default; }
-.pillact:hover { background:color-mix(in srgb, currentColor 26%, transparent); }
+/* The yellow as the action (the owner, Dec 1): the pill's words are a button, brighter when pointed at. */
+.pillact, .pillgo { all:unset; box-sizing:border-box; font-weight:600; color:inherit; cursor:default; border-radius:999px; }
+.pillact:hover, .pillgo:hover { text-decoration:underline; text-underline-offset:2px; }
+.pill.warn:has(> .pillact:hover), .pill.warn:has(> .pillgo:hover) { background:color-mix(in srgb, currentColor 22%, transparent); }
+.pillgo:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.antwho .pillgo { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; font-weight:500; }
 .pillact:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .pillact:disabled { opacity:.5; }
 .antwho.antfix { gap:2px; }

@@ -30,8 +30,8 @@ Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION
 
 ## Check The Fewer Words On Your Mac (2 Minutes, same update)
 
-1. **Home:** each category row is its name and a green count; a yellow pill has a small **×**. Click it: the pill goes, and so do the Apps card's yellow line and **Fix N apps** if nothing else needs a look.
-2. **AdGuard Home's page:** the pill says **New settings** with **Apply** (or *Running* once applied). **Apply**, or **Restart**, and it goes for good. No subtitle under the name; *Memory* is one number; This week's error shows on hover.
+1. **Home:** each category row is its name and a green count. A yellow pill says what it does (**Apply (3)**): click it and those apps restart with their new settings, one at a time, and the yellow goes. Its **×** hides it instead, until something new goes wrong.
+2. **AdGuard Home's page:** the yellow pill is **Apply new settings**; click it (or **Restart**) and it goes for good. No subtitle under the name; *Memory* is one number; This week's error shows on hover.
 
 ## Parked (one at a time, after the check above)
 

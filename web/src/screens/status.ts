@@ -113,6 +113,7 @@ function renderTiles(st: api.Status) {
     nights: backupsData.value?.nights,
     week: weekSquares(),
     startAll: (apps) => { groupAct(apps.filter((a) => a.state === 'stopped'), 'start', () => {}); },
+    fix: fixGroup,
     seeAll: () => showEveryApp(),
     openBackups: () => navigate('backups'),
     mac: machineNow(),
@@ -211,8 +212,18 @@ function drawPanel() {
   $('status').classList.toggle('listview', list);
   mountCategoryPanel($('statusPanel'), list || !statusParts.length ? null : {
     rows: statusParts.filter((p) => p.apps.length).map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
-    icons, open: (id) => pickStatusPart(id),
+    icons, open: (id) => pickStatusPart(id), fix: fixGroup,
   });
+}
+
+// The yellow's action (the owner, Dec 1): restart the apps it names, which applies new settings and is the fix for
+// one unwell or not answering; start one missing. One at a time, each row saying so (groupAct).
+function fixGroup(apps: api.AppStatus[]) {
+  const gone = apps.filter((a) => a.state === 'missing'), rest = apps.filter((a) => a.state !== 'missing');
+  void (async () => {
+    if (rest.length) await groupAct(rest, 'restart', () => {});
+    if (gone.length) await groupAct(gone, 'start', () => {});
+  })();
 }
 onListView(drawPanel);
 
