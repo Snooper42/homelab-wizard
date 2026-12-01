@@ -2,21 +2,46 @@
 
 The one file you need. The loops read it at the start of every session.
 
-## Your House's DNS (Nov 30; the switch, Dec 1)
+## Where You Are (Dec 1)
 
-**Once the update with *The DNS relay is a switch* reaches your Mac:** the app › Home › Network › AdGuard Home › *Your devices' DNS* › turn on **Answer the house from this Mac**. It says *Turning on…*, then shows `10.0.0.16` in large type once the house reaches it. Then set `10.0.0.16` as your router's DNS server (or each device's: *How to set it on each device*), and reserve `10.0.0.16` for the Mac in the router. If it says *This Mac didn't let the relay answer on port 53*, click **Allow** if macOS asked about the local network, then **Try again**; if it still won't, paste me the grey line under it. (`READY FOR MAC VERIFICATION`.)
+**Working now, set up by hand on Dec 1:** your phone blocks ads through your own AdGuard, and your pretty addresses (`passwords.snooper42.com` and the rest) open at home and on mobile data, through the Mac's own Tailscale app (`100.125.16.53`). The undo is one switch: Tailscale admin console › DNS › **Override DNS servers** off.
 
-**Then, with *Set up your devices* in the update's notes:** click **Set up your devices…** under the address, follow the four steps, and on **Check a device** open any website on your phone (its Wi-Fi DNS pointed at `10.0.0.16`). Within a few seconds it should say *10.0.0.x looked something up just now* with the phone's address (Settings › Wi-Fi › ⓘ shows it). If it keeps *Waiting for its lookup…*, the phone isn't using the Mac yet. (`READY FOR MAC VERIFICATION`.)
+- The Mac's own DNS stays off Tailscale (`set --accept-dns=false`, done).
+- The relay is off (`homelab adguard relay off`, done). It can't work on a Mac yet: macOS refused it port 53.
+- AdGuard's `*.snooper42.com` rewrite leads to `100.125.16.53` (done by hand). Until the update below, the watchdog would put it back to `10.0.0.16` if the router gives the Mac a new address: **reserve `10.0.0.16` for the Mac in the Xfinity router.**
+- Away from home, phones reach the Mac through Tailscale's relay (your carrier, and no UPnP on the router). Fine for DNS and browsing, weak for video.
 
-*What happened:* with your devices pointed at the Mac (`10.0.0.16`) for DNS, nothing in the house could look anything up. AdGuard Home answers on the Mac itself, but nothing on your home network reaches it at `10.0.0.16`, not even your PC, which can reach a plain program on the Mac. The cause, somewhere between your network and OrbStack's port, isn't known yet (ISSUE-0029). Your devices' DNS is on Automatic, so the house works; ads aren't blocked meanwhile.
+## Check Tailscale On Your Mac (2 Minutes, after the update with *Your apps' names over Tailscale*)
 
-**To get ad blocking back without the home network** (it reaches AdGuard Home through Tailscale instead, at home and away):
+In the homelab folder:
 
-1. In the homelab folder: `./homelab install tailnet-dns`, then `./homelab adguard check`. Its last lines give the Tailscale address (`100.x.y.z`).
-2. [Tailscale admin console](https://login.tailscale.com/admin/dns) › DNS › Nameservers › Add nameserver › Custom › that address › Save › turn on **Override DNS servers**.
-3. Each iPhone, iPad and Mac: Tailscale connected, Wi-Fi DNS on Automatic. Nothing to type on any device.
+```bash
+./homelab adguard names tailnet
+./homelab adguard check | tail -6
+./homelab doctor | grep -i -E 'tailscale|home dns'
+```
 
-**After the update with *Your devices' DNS* in its name** (`READY FOR MAC VERIFICATION`): the app's AdGuard Home page shows *Your devices' DNS*. Today it should say *Not reachable* for `10.0.0.16`, with the OrbStack switch; after the steps above, *Through Tailscale* with the `100.x.y.z` address to copy. Home's top says *nothing on your home network reaches it at 10.0.0.16* until either is fixed. `./homelab adguard check` ends with *What to give the phones and computers*.
+1. The first says `AdGuard Home: *.snooper42.com → 100.125.16.53 (unchanged)` and no warning about this machine's own DNS.
+2. `adguard check` gives `100.125.16.53` under *Devices with Tailscale on*.
+3. `doctor` has no *uses Tailscale's DNS for itself* warning.
+4. On the phone, on mobile data: `https://passwords.snooper42.com` opens, and a news site has no ads.
+
+Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`, ISSUE-0030.)
+
+## Check The Fewer Words On Your Mac (2 Minutes, same update)
+
+1. **Home:** each category row is its name and a green count. A yellow pill says what it does (**Apply (3)**): click it and those apps restart with their new settings, one at a time, and the yellow goes. Its **×** hides it instead, until something new goes wrong.
+2. **AdGuard Home's page:** the yellow pill is **Apply new settings**; click it (or **Restart**) and it goes for good. No subtitle under the name; *Memory* is one number; This week's error shows on hover.
+
+## Parked (one at a time, after the check above)
+
+| What | Waits on |
+|---|---|
+| Turn the Cloudflare tunnel off | Every device on Tailscale first |
+| UPnP on the Xfinity router, for direct connections on mobile data | Your call: it lets any device at home open ports |
+| Why the house can't reach AdGuard's port 53 at `10.0.0.16` (ISSUE-0029) | Not needed while Tailscale carries DNS |
+| TorBox streaming (Javi's handoff) | After Tailscale is settled |
+| Clean up the PC's Proton VPN and firewall settings | After the PC is on Tailscale |
 
 ## What's Ready To See On Your Mac
 

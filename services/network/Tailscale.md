@@ -67,6 +67,17 @@ Useful commands:
 | Control socket | `/var/run/tailscale/tailscaled.sock` (`TS_SOCKET`) |
 | Optional auth key, routes, tailnet name | `TAILSCALE_AUTHKEY`, `TAILSCALE_ROUTES`, `TAILSCALE_HOST` in `.env` |
 
+## Tailscale on the Mac itself (with a domain)
+
+The `tailscale` container sits behind the container engine's network and the router's, so phones and laptops often reach it only through one of Tailscale's relays, even on the same Wi-Fi (the owner's Mac, Dec 1, 2026: `tailscale ping` from the container showed `via DERP(mia)` at home, the Mac's own app `via 10.0.0.177:41641`, a direct connection). The Tailscale app installed on the Mac itself connects directly, so with a domain, point the apps' names and the tailnet's DNS at its address:
+
+1. Install the Tailscale app on the Mac and sign in with the household's account. Then keep the Mac's own DNS off the tailnet: `/Applications/Tailscale.app/Contents/MacOS/Tailscale set --accept-dns=false` (or Tailscale › Settings › **Use Tailscale DNS settings** off). Otherwise the Mac asks its own AdGuard Home, and can't look anything up while AdGuard Home is down; `./homelab doctor` warns.
+2. Keep AdGuard Home's DNS on every address: `./homelab adguard relay off` (the relay puts it on `127.0.0.1` only).
+3. `./homelab adguard names tailnet`: AdGuard Home's `*.<domain>` rewrite leads to the Mac's own Tailscale address (`NAMES_ON_TAILNET=true`). The Cloudflare home record stays on the home-network address, for devices without Tailscale at home. `home` moves the names back.
+4. Admin console › DNS › Nameservers: the Mac's own Tailscale address (`./homelab adguard check` prints it), with **Override DNS servers** on.
+
+Undo it with **Override DNS servers** off in the admin console, then `./homelab adguard names home`. The watchdog moves the rewrite if the Mac's Tailscale address ever changes, and leaves it as it is while Tailscale is off. The container keeps running: it serves Home mode's addresses and passes on lookups from devices still set up with its address.
+
 ## Everyday use
 
 - The Tailscale app on iPhone, iPad, Android, Mac, and Windows: turn it on away from home, and the home addresses work as if you were there.

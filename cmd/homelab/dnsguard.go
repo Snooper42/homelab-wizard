@@ -54,6 +54,22 @@ var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *det
 	return self.IP
 }
 
+// tailnetDNS is the Tailscale address to give the tailnet's DNS settings,
+// and the other one that reaches AdGuard Home too. This machine's own
+// Tailscale (the Mac app) comes first: it connects to the devices directly,
+// where the homelab's Tailscale container only reaches them through a
+// relay. It reaches AdGuard Home only while AdGuard Home's DNS listens on
+// every address (not with the relay on, or bound to one address).
+func (h *homelab) tailnetDNS(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) (ip, also string) {
+	container := tailnetSelfIP(ctx, client, report)
+	if dnsBound(env) == "" {
+		if own := hostTailnetIP(ctx); own != "" {
+			return own, container
+		}
+	}
+	return container, ""
+}
+
 // engineName is the container engine's name (docker.Info.Runtime), "" when
 // it can't be asked.
 func engineName(ctx context.Context, client *docker.Client) string {
@@ -98,7 +114,7 @@ func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *de
 	// is this machine asked too, to tell "AdGuard Home is down" from "the
 	// house can't reach it".
 	look.Here = look.Answers || probeDNS(ctx, adguardDNSAddr(env), dnsProbeTimeout) == nil
-	look.Tailnet = tailnetSelfIP(ctx, client, report)
+	look.Tailnet, look.TailnetAlso = h.tailnetDNS(ctx, client, report, env)
 	if look.Here && !look.Answers {
 		look.Engine = engineName(ctx, client)
 	}
@@ -207,10 +223,13 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		u.Warn("this machine's home-network address: %v", lerr)
 	}
 	if report != nil {
-		look.Tailnet = tailnetSelfIP(ctx, client, report)
+		look.Tailnet, look.TailnetAlso = h.tailnetDNS(ctx, client, report, env)
 	}
 	u.Printf("  This machine's home-network address  %s\n", cmp0(look.LAN, "none found"))
 	u.Printf("  Its Tailscale address                %s\n", cmp0(look.Tailnet, "none (Ad blocking on the tailnet not running)"))
+	if look.TailnetAlso != "" {
+		u.Printf("  (its own Tailscale; the homelab's    %s)\n", look.TailnetAlso)
+	}
 	if rec.LAN != "" || rec.Tailnet != "" {
 		u.Printf("  The devices were set up to ask       %s\n", strings.Join(nonEmpty(rec.LAN, rec.Tailnet), " and "))
 	} else {
@@ -297,6 +316,10 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		u.Println()
 		u.OK("nothing moved: the devices' address is this machine's")
 	}
+	if rec.Tailnet != "" && rec.Tailnet == look.TailnetAlso {
+		u.Info("Tailscale devices ask %s, the homelab's Tailscale container, which reaches them only through a relay; %s, this machine's own Tailscale, connects directly: change the nameserver to it in the Tailscale admin console, then homelab adguard accept", rec.Tailnet, look.Tailnet)
+	}
+	h.warnHostDNS(ctx)
 	devicesWords(u, look)
 	return nil
 }
@@ -348,7 +371,7 @@ func (h *homelab) adguardAccept(ctx context.Context) error {
 	look.LAN = ip
 	if client, cerr := h.docker(ctx); cerr == nil {
 		if containers, lerr := client.Containers(ctx); lerr == nil {
-			look.Tailnet = tailnetSelfIP(ctx, client, detect.Analyze(h.catalog, containers))
+			look.Tailnet, _ = h.tailnetDNS(ctx, client, detect.Analyze(h.catalog, containers), h.envMap())
 		}
 	}
 	path := dnsguard.Path(h.root)

@@ -816,7 +816,16 @@ const layoutScreens = [
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
-  ["AdGuard Home's page, the house reaches it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 }); await page.click('#appDNS .dnshow summary'); }, { mock: { homeDNS: dnsReached } }],
+  // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
+  ['Home › Overview, a yellow warning', 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 }); },
+    { mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 3 ? { ...a, settingsChanged: true } : a)) } } }],
+  ["An app's page, new settings", 'app:vikunja', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await page.waitForSelector('.pagehead .pillact', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } } }],
+  // The owner, Dec 1, "way less words": Set up your devices… is the way; the per-device list and the router line went.
+  ["AdGuard Home's page, the house reaches it", 'app:adguard-home', async (page) => {
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 });
+    if (await page.locator('#appDNS .dnshow, #appDNS :text("Set it as your router")').count()) throw new Error('the per-device steps are still on the card beside Set up your devices…');
+  }, { mock: { homeDNS: dnsReached } }],
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
@@ -850,7 +859,10 @@ const smokes = [
     await page.click('#appDNS input.switch[aria-label="Answer the house from this Mac"]', { timeout: 5000 });
     await page.waitForSelector('#appDNS li:has-text("didn\'t let the relay answer on port 53") button:text-is("Try again")', { timeout: 8000 });
     const text = await page.textContent('#appDNS');
-    if (!text.includes('permission denied') || !text.includes('Allow')) throw new Error('the reason: ' + text);
+    // The owner, Dec 1: macOS refused it, and Allow never helped; the way round it is said, the raw reason on hover.
+    if (!text.includes('Use Tailscale below instead') || text.includes('Allow')) throw new Error('the way round it: ' + text);
+    if (!(await page.locator('#appDNS [title*="permission denied"]').count())) throw new Error('the reason is not on hover: ' + text);
+    if (text.includes('permission denied')) throw new Error('the raw reason is on the card: ' + text);
     if ((await page.locator('#appDNS .dnsip, #appDNS .dnsaddr button:text-is("Copy")').count()) !== 0) throw new Error('an address offered that does not answer');
     if (/homelab /.test(text)) throw new Error('a command on the page: ' + text);
     await dnsShot(page, 'relay-refused');
@@ -883,11 +895,10 @@ const smokes = [
     if ((await page.textContent('#appDNS .dnsstate')).trim() !== 'Answering') throw new Error('its state: ' + (await page.textContent('#appDNS .dnsstate')));
     await page.click('#appDNS .dnsaddr button:text-is("Copy")');
     await page.waitForSelector('#appDNS .dnsaddr button:has-text("Copied")', { timeout: 3000 });
-    if (await page.isVisible('#appDNS .dnshow li')) throw new Error('the steps are open before they are asked for');
-    await page.click('#appDNS .dnshow summary');
-    const steps = await page.$$eval('#appDNS .dnshow li', (ls) => ls.map((l) => l.textContent));
-    for (const w of ['Your router', 'iPhone and iPad', 'A Mac', 'A Windows PC']) if (!steps.some((t) => t.startsWith(w) && t.includes('192.168.1.10'))) throw new Error(`no ${w} step with the address: ${steps.join(' | ')}`);
-    if (!steps[0].includes('DHCP reservation')) throw new Error('the router step keeps no address: ' + steps[0]);
+    // The owner, Dec 1, "way less words": Set up your devices… walks the router and each device (its own test
+    // below); the list beside it, and "Set it as your router's DNS server", went.
+    await page.waitForSelector('#appDNS button:text-is("Set up your devices…")', { timeout: 3000 });
+    if (await page.locator('#appDNS .dnshow, #appDNS :text("Set it as your router")').count()) throw new Error('the per-device list is still beside Set up your devices…');
     await dnsShot(page, 'answering');
     // No Tailscale route yet: the way to set it up, which opens its page to add.
     await page.click('#appDNS button:text-is("Set it up")');
@@ -947,7 +958,9 @@ const smokes = [
   } },
   // With ad blocking on the tailnet: the Tailscale address to copy, and no Set it up.
   { name: "AdGuard Home's page: the Tailscale address, with ad blocking on the tailnet", screen: 'app:adguard-home', mock: { homeDNS: { ...dnsUnreached, engine: undefined, problem: undefined, tailnet: '100.64.0.7' } }, run: async (page) => {
-    await page.waitForSelector('#appDNS li:has-text("Devices with Tailscale: 100.64.0.7") button:text-is("Copy")', { timeout: 5000 });
+    await page.waitForSelector('#appDNS li:has-text("Tailscale 100.64.0.7") button:text-is("Copy")', { timeout: 5000 });
+    // The owner, Dec 1, "way less words": the admin console's path is gone from the row.
+    if (await page.locator('#appDNS :text("Set it in Tailscale")').count()) throw new Error('the Tailscale row still says where to set it');
     if (await page.locator('#appDNS button:text-is("Set it up")').count()) throw new Error('Set it up, with it set up');
     if ((await page.textContent('#appDNS .dnsstate.ok')) !== 'Through Tailscale') throw new Error('the household has DNS through Tailscale, and the card says otherwise');
     if (await page.locator('#appDNS :text("Local Network")').count()) throw new Error("OrbStack's switch named on another engine");
@@ -3377,10 +3390,11 @@ const smokes = [
   // Usability task 2's re-run, item 17's words: an app's page says where it's reached without "tailnet", and Status'
   // Status names a setting as Settings does, never by its code name.
   { name: 'An app’s page and Status in plain words: no tailnet, no setting’s code name', screen: 'app:vikunja', run: async (page) => {
-    await page.waitForSelector('#app :text("not on the internet")', { timeout: 5000 });
+    await page.waitForSelector('#app .tile:has-text("Address") .value a', { timeout: 5000 });
     const facts = await page.$eval('#app', (e) => e.innerText);
     if (/tailnet/i.test(facts)) throw new Error('the page says tailnet');
-    if (!/own private network/.test(facts)) throw new Error('the page doesn’t say where it is reached');
+    // The owner, Dec 1, "way less words": home only, the usual case, says nothing of where it is reached.
+    if (/own private network/.test(facts)) throw new Error('the Address still says "own private network"');
     await page.click('button[data-screen="status"]');
     await page.waitForSelector('#statusRows tr', { timeout: 5000 });
     const shown = await page.$eval('main', (m) => m.innerText);
@@ -3515,8 +3529,10 @@ const smokes = [
     await page.waitForSelector('#statusPanel .ovrow[data-key="media-automation"]', { timeout: 5000 });
     const rows = await page.$$eval('#statusPanel .ovrow', (rs) => rs.map((r) => r.dataset.key).filter((k) => k !== 'own'));
     if (rows[rows.length - 1] !== 'media-automation') throw new Error('panel rows: ' + rows.join(', '));
-    const said = await page.textContent('#statusPanel .ovrow[data-key="media-automation"] .ovname .muted');
-    if (said !== 'Finds and downloads what you ask for in Seerr') throw new Error(`its line: ${said}`);
+    // The owner, Dec 1, "way less words": a category's row is its name; the line under it went (arr item 8's
+    // "Finds and downloads what you ask for in Seerr" with it). Its apps stay named on hover.
+    if (await page.locator('#statusPanel .ovrow[data-key="media-automation"] .ovname .muted').count()) throw new Error('a line still sits under Media automation');
+    if (!/Prowlarr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media-automation"]', 'title'))) throw new Error('its apps are not named on hover');
     // Its row names two and counts the rest; every one of them is in its tooltip.
     if (!/Seerr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media"]', 'title'))) throw new Error('Seerr is not in Media');
   } },
@@ -3927,14 +3943,21 @@ const smokes = [
   // Thursday": with two, how many times; with misses but no outage, that each passed the next time; from an older agent
   // with no outages, how many checks it didn't answer.
   ...[
+    // The owner, Dec 1, "way less words": when, on the tile; why (the raw error), on hover.
     ['its last outage, and why', { vikunja: [{ from: dayAt(5, 14, 0), to: dayAt(5, 14, 30), problem: 'nothing answers on its port' }, { from: dayAt(3, 3, 10), to: dayAt(3, 3, 55), problem: 'HTTP 502' }] },
-      (d) => `Last down ${d} at 3:10 AM for 45 minutes: HTTP 502 · 2 outages`],
-    ['misses that passed the next time', {}, () => 'Each check it missed passed the next time'],
-    ['from an older agent', undefined, (d, long) => `It didn't answer 3 of its checks on ${long}`],
-  ].map(([what, outages, want]) => ({ name: `An app's week says ${what}`, screen: 'app:vikunja', mock: { ...pageMock, watchdog: { ...watchdog, ...(outages ? { outages } : {}) } }, run: async (page) => {
+      (d) => `Down ${d} at 3:10 AM for 45 minutes · 2 outages`, 'HTTP 502'],
+    // Misses that each passed the next time: nothing to say under Up 99%.
+    ['misses that passed the next time', {}, () => '', ''],
+    ['from an older agent', undefined, (d, long) => `It didn't answer 3 of its checks on ${long}`, ''],
+  ].map(([what, outages, want, why]) => ({ name: `An app's week says ${what}`, screen: 'app:vikunja', mock: { ...pageMock, watchdog: { ...watchdog, ...(outages ? { outages } : {}) } }, run: async (page) => {
     const d = new Date(); d.setDate(d.getDate() - 3);
     const words = want(d.toLocaleDateString('en-US', { weekday: 'short' }), d.toLocaleDateString('en-US', { weekday: 'long' }));
-    await page.waitForSelector(`.tile:has-text("This week"):has-text("${words}")`, { timeout: 5000 });
+    const tile = '.tile:has-text("This week")';
+    await page.waitForSelector(`${tile} .value:has-text("Up")`, { timeout: 5000 });
+    if (words) await page.waitForSelector(`${tile}:has-text("${words}")`, { timeout: 5000 });
+    const text = await page.textContent(tile);
+    for (const w of ['Last down', 'Each check it missed passed the next time', 'HTTP 502', 'Every check passed']) if (text.includes(w)) throw new Error(`the tile still says "${w}": ${text}`);
+    if (why && !(await page.locator(`${tile} [title*="${why}"]`).count())) throw new Error(`"${why}" is not on hover`);
   } })),
   // A stopped app's week, with the watchdog running (Status's header says checks are on): not "once Setup turns it on",
   // but that the watchdog doesn't check it while it's stopped (Account 3's tester, task 2).
@@ -4122,13 +4145,78 @@ const smokes = [
   { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
     await page.waitForSelector('#fixIt:not([hidden])', { timeout: 5000 });
     if ((await page.textContent('#fixIt')).trim() !== 'Fix 2 apps') throw new Error('the button says ' + (await page.textContent('#fixIt')));
-    await page.waitForSelector('#statusApps .antfix:has-text("2 need attention")', { timeout: 3000 });
-    await page.waitForSelector('#statusPanelCard .ovrow .ovfix', { timeout: 5000 });
+    await page.waitForSelector('#statusApps .antfix .pillgo:has-text("Apply new settings · 2 apps")', { timeout: 3000 });
+    // The owner, Dec 1: the headline is the count alone; what needs a look is the line under it.
+    if (await page.locator('#statusApps .antfig:has-text("need attention")').count()) throw new Error('"need attention" is still in the Apps headline');
+    await page.waitForSelector('#statusPanelCard .ovli .ovfix', { timeout: 5000 });
     const pills = await page.$$eval('#statusPanelCard .ovfix', (ps) => ps.map((p) => p.textContent.replace(/\D+/g, ' ').trim()));
     const sum = pills.reduce((n, t) => n + Number(t.split(' ')[0]), 0);
     if (sum !== 2) throw new Error('the rows\' amber pills count ' + JSON.stringify(pills));
-    await page.click('#statusPanelCard .ovrow:has(.ovfix)');
+    await page.click('#statusPanelCard .ovli:has(.ovfix) .ovrow');
     await page.waitForSelector('#statusPart :text("Its settings changed: Fix applies them"), #statusRows :text("Its settings changed: Fix applies them")', { timeout: 5000 });
+  } },
+  // The owner, Dec 1: "a small x next to the yellow indicators to be able to remove them". × on a row's amber pill
+  // hides it, and the Apps card's line and Fix's count with it, until something new goes wrong with those apps.
+  { name: 'Home: × hides a yellow warning until something new goes wrong', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 });
+    const rows = await page.locator('#statusPanelCard .ovfix').count();
+    for (let i = 0; i < rows; i++) await page.click('#statusPanelCard .ovfix .pillx');
+    await page.waitForFunction(() => !document.querySelector('#statusPanelCard .ovfix'), null, { timeout: 3000 })
+      .catch(() => { throw new Error('the amber pill stayed after ×'); });
+    if (await page.locator('#statusApps .antfix').count()) throw new Error('the Apps card still says what needs a look');
+    if (!(await page.isHidden('#fixIt'))) throw new Error('Fix still counts the hidden warnings: ' + (await page.textContent('#fixIt')));
+    // Kept by app and reason: closed for another reason than the one it has now, it shows again.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('homelab.dismissed') || '{}');
+      for (const id of Object.keys(d)) d[id] = 'not-answering';
+      localStorage.setItem('homelab.dismissed', JSON.stringify(d));
+    });
+    await page.reload();
+    await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 8000 })
+      .catch(() => { throw new Error('a warning closed for another reason stayed hidden'); });
+  } },
+  // The owner, Dec 1: "the yellow should be interactable and then serve as a call to action". A row's yellow says
+  // what it does and does it: Apply new settings restarts exactly the apps it names, and the Apps card's line too.
+  { name: 'Home: the yellow is the action, and restarts only the apps it names', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    const named = await page.evaluate(() => window.__MOCK.status.apps.filter((a) => a.settingsChanged).map((a) => a.id).sort());
+    const go = page.locator('#statusPanelCard .ovfix .pillgo').first();
+    await go.waitFor({ timeout: 5000 });
+    // Short on the row, so the category's name keeps its room; the rest on hover.
+    if (!/^Apply \(\d\)$/.test((await go.textContent()).trim())) throw new Error('its label: ' + (await go.textContent()));
+    if (!/^Apply new settings: /.test(await go.evaluate((b) => b.closest('.ovfix').title))) throw new Error('its hover: ' + (await go.evaluate((b) => b.closest('.ovfix').title)));
+    if (await page.locator('#statusPanelCard .ovfix:has-text("need attention")').count()) throw new Error('a pill still says "need attention" in place of what it does');
+    const rowApps = await go.evaluate((b) => b.closest('.ovfix').title.replace(/^[^:]*: /, '').split(', '));
+    await go.click();
+    await page.waitForFunction((n) => (window.__MOCK.acted || []).length >= n, rowApps.length, { timeout: 8000 });
+    const acted = await page.evaluate(() => window.__MOCK.acted);
+    if (acted.some(([, action]) => action !== 'restart')) throw new Error('not a restart: ' + JSON.stringify(acted));
+    const ids = acted.map(([id]) => id).sort();
+    if (!ids.every((id) => named.includes(id))) throw new Error('restarted an app it did not name: ' + JSON.stringify(acted) + ' named ' + named);
+  } },
+  { name: "Home: the Apps card's yellow line restarts the apps it counts", screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.click('#statusApps .antfix .pillgo', { timeout: 5000 });
+    await page.waitForFunction(() => (window.__MOCK.acted || []).length >= 2, null, { timeout: 8000 });
+    const acted = await page.evaluate(() => window.__MOCK.acted);
+    if (acted.length !== 2 || acted.some(([, action]) => action !== 'restart')) throw new Error('acted: ' + JSON.stringify(acted));
+  } },
+  // An app's own page: the pill says New settings with Apply, which restarts it with them, and ×.
+  { name: "An app's page: New settings, with Apply and ×", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.waitForSelector('.pagehead .pill.warn .pillact:text-is("Apply new settings")', { timeout: 5000 });
+    if (await page.locator('.pagehead :text("Fix applies them")').count()) throw new Error('the pill still names a Fix the page has no button for');
+    if (await page.locator('.pagehead .pill.warn:has-text(" up ")').count()) throw new Error('the amber pill still says how long it has been up');
+    await page.click('.pagehead .pill .pillx');
+    await page.waitForSelector('.pagehead .pill.ok:has-text("Running")', { timeout: 3000 });
+    if (await page.locator('.pagehead .pillact').count()) throw new Error('Apply stayed after ×');
+    // Reopened with the warning back, the yellow itself applies them: a restart of this app.
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.reload();
+    await page.click('.pagehead .pillact:text-is("Apply new settings")', { timeout: 8000 });
+    await page.waitForFunction(() => (window.__MOCK.acted || []).some(([id, action]) => id === 'vikunja' && action === 'restart'), null, { timeout: 5000 })
+      .catch(async () => { throw new Error('Apply did not restart it: ' + JSON.stringify(await page.evaluate(() => window.__MOCK.acted))); });
   } },
   // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
   // hatched outline saying so; a night that failed after it is still red.
@@ -6089,14 +6177,16 @@ const smokes = [
     const text = await page.$eval('#app', (e) => e.innerText);
     const found = text.match(foreign);
     if (found) throw new Error(`says "${found[0]}" in an English sentence`);
-    if (!/Restore test passed \d{1,2} [A-Z][a-z]{2}\b/.test(text)) throw new Error(`the restore test's date is not day then month: ${(text.match(/Restore test passed [^\n]*/) || [''])[0]}`);
+    if (!/Tested \d{1,2} [A-Z][a-z]{2}\b/.test(text)) throw new Error(`the restore test's date is not day then month: ${(text.match(/Tested [^\n]*/) || [''])[0]}`);
     const letters = await page.$$eval('#app .weekbars .day', (d) => d.map((x) => x.textContent.trim()));
     if (letters.some((l) => !/^[SMTWF]$/.test(l))) throw new Error(`the week's days are ${letters.join(' ')}`);
   } })),
   { name: 'A computer in the US keeps its dates as they were', screen: 'app:vikunja', locale: 'en-US', mock: pageMock, run: async (page) => {
     await page.waitForSelector('#app .weekbars', { timeout: 5000 });
     const text = await page.$eval('#app', (e) => e.innerText);
-    if (!/Restore test passed [A-Z][a-z]{2} \d{1,2}\b/.test(text)) throw new Error(`the restore test's date is not month then day: ${(text.match(/Restore test passed [^\n]*/) || [''])[0]}`);
+    if (!/Tested [A-Z][a-z]{2} \d{1,2}\b/.test(text)) throw new Error(`the restore test's date is not month then day: ${(text.match(/Tested [^\n]*/) || [''])[0]}`);
+    // The owner, Dec 1, "way less words": gone from an app's page.
+    for (const w of ['Restore test passed', 'of memory', 'of a processor', 'Every check passed']) if (text.includes(w)) throw new Error(`still says "${w}"`);
     if (!/(Today|Yesterday), \d{1,2}:\d{2} (AM|PM)/.test(text)) throw new Error('the last backup is not on a 12-hour clock');
   } },
   // A big monitor: every screen sits in the middle of the space beside the sidebar, not against it.
@@ -7401,7 +7491,8 @@ const smokes = [
     if (!(await page.isVisible('nav button[data-screen="status"].active'))) throw new Error('Status is not the picked screen on an app page');
     await page.waitForSelector('#app .pill.ok:has-text("Running · up 8 hours")');
     await page.waitForSelector('#app .tile:has-text("Address") .value a', { timeout: 5000 });
-    await page.waitForSelector('#app .tile:has-text("Uses now") .value:has-text("182 MB")', { timeout: 5000 });
+    await page.waitForSelector('#app .tile:has-text("Memory") .value:text-is("182 MB")', { timeout: 5000 });
+    for (const w of ['of memory', 'of a processor', 'on disk']) if (await page.locator(`#app .facts :text("${w}")`).count()) throw new Error(`the Memory tile still says "${w}"`);
     await page.waitForSelector('#app .tile:has-text("This week") .value:has-text("Up 99")', { timeout: 5000 });
     if ((await page.$$('#app .weekbars .bar.warn')).length !== 1) throw new Error('the day with missed checks is not marked');
     await page.waitForSelector('#app .tile:has-text("Last backup") .value:has-text("Today"), #app .tile:has-text("Last backup") .value:has-text("Yesterday")', { timeout: 5000 });
@@ -7480,7 +7571,8 @@ const smokes = [
     await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 300 });
     await page.waitForSelector(`${sw('Nightly updates')}:not([disabled])`, { timeout: 5000 });
     await page.click(sw('Tell me if it stops'));
-    await page.waitForSelector('#appSettings:has-text("without an alert")', { timeout: 300 });
+    await page.waitForSelector('#appSettings:has-text("Shown on Home only")', { timeout: 300 });
+    if (await page.locator('#appSettings :text("without an alert")').count()) throw new Error('the old words are still under Tell me if it stops');
     await page.waitForSelector(`${sw('Tell me if it stops')}:not([disabled])`, { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false], ['vikunja', 'alerts', false]])) throw new Error('set ' + JSON.stringify(set));
@@ -7511,12 +7603,13 @@ const smokes = [
     const sw = `#appSettings input.switch[aria-label="Reach it away from home"]`;
     await page.waitForSelector(sw, { timeout: 5000 });
     const said = () => page.evaluate(() => document.querySelector('#app .facts')?.textContent || '');
-    if (!(await page.isChecked(sw)) || !(await said()).includes('on the internet through the Cloudflare Tunnel')) throw new Error('away: ' + (await said()));
+    if (!(await page.isChecked(sw)) || !(await said()).includes('Also on the internet')) throw new Error('away: ' + (await said()));
     await page.click(sw);
-    await page.waitForFunction(() => !/on the internet through/.test(document.querySelector('#app .facts')?.textContent || ''), null, { timeout: 5000 })
+    await page.waitForFunction(() => !/on the internet/.test(document.querySelector('#app .facts')?.textContent || ''), null, { timeout: 5000 })
       .catch(async () => { throw new Error('home only, yet the Address says ' + (await said())); });
     if (await page.isChecked(sw)) throw new Error('the switch is on');
-    if (!/not on the internet|On this machine only/.test(await said())) throw new Error('home only: ' + (await said()));
+    // The owner, Dec 1: home only is the usual case, and says nothing.
+    if (/private network|internet/.test(await said())) throw new Error('home only: ' + (await said()));
   } },
   // An update window per app: Only on Sundays under Nightly updates, said at once; one set to other days from the
   // CLI says those days, and a held app has no window to choose.
@@ -7524,7 +7617,7 @@ const smokes = [
     const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
     await page.waitForSelector(sw('Only on Sundays'), { timeout: 5000 });
     if (await page.isChecked(sw('Only on Sundays'))) throw new Error('an app with no window starts on Sundays only');
-    await page.waitForSelector('#appSettings:has-text("Every night")');
+    if (await page.locator('#appSettings :text("Every night")').count()) throw new Error('"Every night" is still said under Nightly updates');
     await page.click(sw('Only on Sundays'));
     if (!(await page.isChecked(sw('Only on Sundays')))) throw new Error('the switch did not move at once');
     await page.waitForSelector('#appSettings:has-text("On Sundays only")', { timeout: 300 });
@@ -7567,7 +7660,9 @@ const smokes = [
   { name: "A stopped app's page offers Start, and uses nothing", screen: 'app:mealie', run: async (page) => {
     await page.waitForSelector('#app h1:text-is("Mealie")', { timeout: 5000 });
     await page.waitForSelector('#app .pill.warn:has-text("Stopped")');
-    await page.waitForSelector('#app .tile:has-text("Uses now") .value:has-text("Nothing")');
+    await page.waitForSelector('#app .tile:has-text("Memory") .value:has-text("—")');
+    await page.waitForSelector('#app .tile:has-text("Memory"):has-text("Not running")');
+    if (await page.locator('#app .tile:has-text("Uses now")').count()) throw new Error('"Uses now" is still a tile');
     if (await page.isVisible('#app button:text-is("Restart")')) throw new Error('Restart on a stopped app');
     await page.click('#app button:text-is("Start")');
     await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 5000 });

@@ -21,6 +21,11 @@ type Home struct {
 	// AdGuard's rewrite, and the *.domain record in Cloudflare.
 	AdGuard    bool `json:"adguard,omitempty"`
 	Cloudflare bool `json:"cloudflare,omitempty"`
+	// Tailnet, when set, is this machine's own Tailscale address, which
+	// AdGuard's rewrite leads to instead of Address (NAMES_ON_TAILNET): the
+	// watchdog then moves the rewrite when that address changes, not when
+	// the home-network one does. Cloudflare's record stays on Address.
+	Tailnet string `json:"tailnet,omitempty"`
 }
 
 // HomePath is where Home is kept in the homelab folder.

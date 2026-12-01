@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -24,6 +25,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 const (
@@ -349,6 +351,10 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	}
 	switch o.dns {
 	case "adguard":
+		if namesOnTailnet(envMap) {
+			u.Info("AdGuard Home: *.%s → %s (%s's own Tailscale address)", dom, cmp.Or(hostTailnetIP(ctx), "left as it is while Tailscale is off"), h.host.Machine)
+			break
+		}
 		u.Info("AdGuard Home: *.%s → %s (%s)", dom, lanIP, h.host.Machine)
 	case "hosts":
 		u.Info("add %d hostname(s) to the hosts file on %s (%s) %s", len(routes), h.host.Machine, domain.HostsPath(), u.Dim("(asks for an administrator; other devices need AdGuard)"))
@@ -477,15 +483,27 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	}
 
 	// 5. LAN DNS.
+	tailnetNames := "" // this machine's own Tailscale address, when the rewrite leads there
 	switch o.dns {
 	case "adguard":
+		// With the names on this machine's own Tailscale address, the
+		// rewrite leads there; with Tailscale off now, it is left as it is
+		// rather than moved back home.
+		target := lanIP
+		if namesOnTailnet(envMap) {
+			if target = hostTailnetIP(ctx); target == "" {
+				u.Warn("AdGuard Home: *.%s left as it is: the names lead to this machine's own Tailscale address (%s), and Tailscale on this machine isn't connected now", dom, tailnet.NamesKey)
+				break
+			}
+			tailnetNames = target
+		}
 		ag := domain.NewAdGuard("http://127.0.0.1:"+envMap["ADGUARD_PORT"], envMap["ADGUARD_USER"], envMap["ADGUARD_PASSWORD"])
 		h.keepAdguardCopy(envMap)
-		action, err := ag.UpsertRewrite(ctx, "*."+dom, lanIP)
+		action, err := ag.UpsertRewrite(ctx, "*."+dom, target)
 		if err != nil {
 			return err
 		}
-		u.OK("AdGuard Home: *.%s → %s (%s)", dom, lanIP, action)
+		u.OK("AdGuard Home: *.%s → %s (%s)", dom, target, action)
 	case "hosts":
 		hostsFile := domain.HostsPath()
 		current, err := os.ReadFile(hostsFile)
@@ -503,7 +521,10 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 		}
 		u.OK("the hosts file points %d hostname(s) at %s", len(names), h.host.Machine)
 	}
-	saved := domain.Home{Address: lanIP, Network: domain.NetworkOf(lanIP), AdGuard: o.dns == "adguard"}
+	saved := domain.Home{Address: lanIP, Network: domain.NetworkOf(lanIP), AdGuard: o.dns == "adguard", Tailnet: tailnetNames}
+	if namesOnTailnet(envMap) && tailnetNames == "" {
+		saved.Tailnet = domain.LoadHome(domain.HomePath(h.root)).Tailnet
+	}
 	if home {
 		cf := domain.NewCloudflare(o.cfToken)
 		cf.BaseURL = cloudflareAPI

@@ -1297,12 +1297,28 @@ func (h *homelab) startApps(ctx context.Context, client *docker.Client, p docker
 	if cs, err := client.Containers(ctx); err == nil {
 		lost = lostNetwork(cs, p.Name)
 	}
-	var plain, remake []string
+	// Restart applies settings changed since an app started (an edit to
+	// .env, an upgrade): a plain restart keeps the container as it was made,
+	// so "its settings changed" outlived it (the owner's AdGuard Home, Dec 1).
+	changed := map[string]bool{}
+	if action == "restart" {
+		changed = h.changedIn(ctx, client, p, ids)
+	}
+	var plain, remake, apply []string
 	for _, id := range ids {
-		if lost[id] {
+		switch {
+		case lost[id]:
 			remake = append(remake, id)
-		} else {
+		case changed[id]:
+			apply = append(apply, id)
+		default:
 			plain = append(plain, id)
+		}
+	}
+	if len(apply) > 0 {
+		h.ui.Info("%s: its settings changed since it started, so it is made again with them", strings.Join(apply, ", "))
+		if err := client.Compose(ctx, p, profiles, append([]string{"up", "--detach", "--no-deps"}, apply...)...); err != nil {
+			return err
 		}
 	}
 	if len(remake) > 0 {
@@ -1315,6 +1331,33 @@ func (h *homelab) startApps(ctx context.Context, client *docker.Client, p docker
 		return client.Compose(ctx, p, profiles, append([]string{action}, plain...)...)
 	}
 	return nil
+}
+
+// changedIn is which of ids, in project p, run a container made from other
+// settings than p's compose file and .env give now: only p is asked, so a
+// restart doesn't read every project's settings (api.Changed does, for
+// Status).
+func (h *homelab) changedIn(ctx context.Context, client *docker.Client, p docker.Project, ids []string) map[string]bool {
+	changed := map[string]bool{}
+	cs, err := client.Containers(ctx)
+	if err != nil {
+		return changed
+	}
+	want, err := client.ConfigHashes(ctx, p)
+	if err != nil {
+		return changed
+	}
+	for _, c := range cs {
+		if c.Project() != p.Name {
+			continue
+		}
+		svc := c.Service()
+		made := c.Labels[docker.ConfigHashLabel]
+		if made != "" && want[svc] != "" && want[svc] != made && slices.Contains(ids, svc) {
+			changed[svc] = true
+		}
+	}
+	return changed
 }
 
 // lostNetwork is the services of project whose container joined another

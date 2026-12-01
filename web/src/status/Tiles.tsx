@@ -5,6 +5,7 @@ import { bytes } from '../format';
 import { Card } from '../parts/Card';
 import { useHoverCard } from '../parts/Hover';
 import { keptRestarting } from './stopFor';
+import { dismiss, isDismissed, reason } from './dismissed';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
 import { nightTone, nightWords } from '../backups/Backups';
@@ -78,6 +79,26 @@ export function troubleLine(apps: api.AppStatus[]): string {
  * recreated with them). The Fix button, the Apps card, each category's amber pill and the app's own row all count
  * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
 export const needsFix = (a: api.AppStatus) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || !!a.settingsChanged;
+/** What the yellow does for these apps, as its label (the owner, Dec 1: "the yellow should be interactable and then
+ * serve as a call to action"): Apply new settings when that is all, Restart for apps unwell or not answering, Start
+ * for one missing, else Fix. `more` is the part a narrow window leaves out. */
+export function fixAction(apps: api.AppStatus[]): { verb: string; more: string } {
+  const whys = new Set(apps.map(reason));
+  if (whys.size === 1 && whys.has('settings')) return { verb: 'Apply', more: ' new settings' };
+  if (whys.size === 1 && whys.has('missing')) return { verb: 'Start', more: '' };
+  if ([...whys].every((w) => w !== 'missing' && w !== 'settings')) return { verb: 'Restart', more: '' };
+  return { verb: 'Fix', more: '' };
+}
+/** The apps Fix has something for, and what, in a few words that fit the card: "AdGuard Home · settings changed",
+ * or "3 apps · settings changed" (names on hover: a list of three was cut before the words that say what's wrong). */
+export function fixLine(apps: api.AppStatus[]): string {
+  const said: Record<string, string> = { missing: 'missing', unhealthy: 'unwell', restarting: 'restarting', 'not-answering': 'not answering', settings: 'settings changed' };
+  const whys = new Set(apps.map(reason));
+  const who = apps.length === 1 ? apps[0].name : `${apps.length} apps`;
+  return `${who} · ${whys.size === 1 ? said[[...whys][0]] || 'need a look' : 'need a look'}`;
+}
+/** What Home shows in amber: what Fix repairs, less the warnings closed with × (status/dismissed.ts). */
+export const attention = (a: api.AppStatus) => needsFix(a) && !isDismissed(a);
 export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || keptRestarting(held[a.id])));
 
 export interface TilesProps {
@@ -101,6 +122,8 @@ export interface TilesProps {
   nights?: backup.Night[];
   /** Starts each stopped app; and shows them all in the list. */
   startAll?: (apps: api.AppStatus[]) => void;
+  /** The yellow's action: restarts (or starts) the apps it names, which applies their new settings. */
+  fix?: (apps: api.AppStatus[]) => void;
   seeAll?: () => void;
   /** The watchdog's words when the household's devices can't reach AdGuard Home's DNS (this Mac's address moved, say):
    * what changed, then how to fix it for good. Across the top, as the worst news on the page. */
@@ -141,7 +164,7 @@ function gb(n: number): string {
   return g >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
 }
 
-export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, appsMemory, dns, dnsActions, pauseInCard }: TilesProps) {
+export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }: TilesProps) {
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
   if (!st.apps.length) {
     return (
@@ -154,7 +177,7 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   const running = st.apps.filter((a) => a.state === 'running');
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
-  const fixing = st.apps.filter(needsFix).length;
+  const fixing = st.apps.filter(attention);
   const u = st.updates;
   const lower = (w: string) => w.charAt(0).toLowerCase() + w.slice(1);
   const one = trouble.length === 1 ? trouble[0] : null;
@@ -196,11 +219,16 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
       )}
       <Card kind="tile ovcard" id="statusApps">
         <div class="anthead"><h2>Apps</h2></div>
-        <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span>{fixing > 0 && <span class="warn antfix"> · {fixing} need{fixing === 1 ? 's' : ''} attention</span>}</>}</div>
+        <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
         <div class="antline muted">
           {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
             : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname">{one.name} {lower(words ? words(one) : one.state)}</span></span>
             : trouble.length ? <span class="antwho"><span class="antname">{troubleLine(trouble)}</span></span>
+            // Running, but Fix has something for them: named in amber, with × to close it (the owner, Dec 1).
+            : fixing.length ? <span class="antwho antfix">{fix
+              ? <button type="button" class="pillgo warn" title={fixing.map((a) => a.name).join(', ')} onClick={() => fix(fixing)}>{(({ verb, more }) => `${verb}${more}`)(fixAction(fixing))} · {fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`}</button>
+              : <span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>}
+              <button type="button" class="pillx warn" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
             : null}
         </div>
         <div class="antfoot">

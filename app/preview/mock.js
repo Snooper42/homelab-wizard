@@ -131,6 +131,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (M.actionDelay) await later(null, M.actionDelay);
       M.actionDone = true;
       if (M.actionError) throw new Error(M.actionError);
+      // Which app got which action, in order (the yellow pills' tests); a restart applies new settings, as
+      // homelab restart does since Dec 1.
+      (M.acted ||= []).push([id, action]);
+      if (action === 'restart') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, settingsChanged: false } : a)) };
       if (action === 'start') {
         const { [id]: _, ...stopped } = M.status.stopped || {};
         M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy' } : a)) };
