@@ -47,11 +47,25 @@ func TestHostCLI(t *testing.T) {
 	if got := HostCLI(); got != bin {
 		t.Fatalf("tailscale on the PATH: %q, want %q", got, bin)
 	}
-	// On a Mac, the app's own command line comes first.
-	if runtime.GOOS == "darwin" {
-		macCLI = bin
-		if got := HostCLI(); got != bin {
-			t.Fatalf("the Mac app's: %q", got)
-		}
+	// On a Mac, the app's own command line comes first, before one on the
+	// PATH; elsewhere the Mac app's path means nothing.
+	app := filepath.Join(dir, "Tailscale.app", "Tailscale")
+	if err := os.MkdirAll(filepath.Dir(app), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(app, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	macCLI = app
+	if got := hostCLI("darwin"); got != app {
+		t.Fatalf("a Mac with the app: %q, want %q", got, app)
+	}
+	if got := hostCLI("linux"); got != bin {
+		t.Fatalf("Linux, the Mac app's path set: %q, want %q", got, bin)
+	}
+	// A Mac without the app still finds tailscale on the PATH.
+	macCLI = filepath.Join(dir, "no-app", "Tailscale")
+	if got := hostCLI("darwin"); got != bin {
+		t.Fatalf("a Mac without the app: %q, want %q", got, bin)
 	}
 }

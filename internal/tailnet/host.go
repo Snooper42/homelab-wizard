@@ -29,8 +29,11 @@ var macCLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 
 // HostCLI is the command line of this machine's own Tailscale, "" when
 // none is installed: the Mac app's own, else tailscale on the PATH.
-func HostCLI() string {
-	if runtime.GOOS == "darwin" {
+func HostCLI() string { return hostCLI(runtime.GOOS) }
+
+// hostCLI is HostCLI on the system goos names (the tests take each).
+func hostCLI(goos string) string {
+	if goos == "darwin" {
 		if _, err := os.Stat(macCLI); err == nil {
 			return macCLI
 		}
