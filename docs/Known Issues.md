@@ -36,7 +36,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
 | ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
-| ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open |
+| ISSUE-0030 | Phones reached the homelab's Tailscale only through a relay, even at home | Medium | Fixed (the Mac's own Tailscale); READY FOR MAC VERIFICATION |
+| ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open, narrowed to port 53; the relay can't take port 53 on a Mac |
 | ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 
@@ -55,6 +56,18 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 **Open:** the cause on the owner's Mac. **The way round it (the owner's yes, Nov 30; `lanes.md` rule 6):** `homelab adguard relay on` has the homelab answer DNS on the Mac's own address, as a plain program on the Mac, which the house already reaches, and pass each lookup to AdGuard Home on `127.0.0.1` (`internal/dnsrelay`, [AdGuard Home](<../services/network/AdGuard Home.md#the-dns-relay>)). `READY FOR MAC VERIFICATION` once merged: whether macOS lets the homelab take port 53 without an administrator, and asks *Allow it to find devices on your local network?* for it, is for the Mac to show.
 
 **Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
+
+**Narrowed (Dec 1, 2026, the owner's iPhone on home Wi-Fi, Tailscale off):** the home network does reach OrbStack's published web port: `https://passwords.snooper42.com`, which leads to `10.0.0.16:443`, opened, as did Jellyfin at `10.0.0.16:8096` (a program on the Mac itself). Only port 53 is blocked from the house. **The relay can't help on a Mac yet:** macOS refused it port 53 at `10.0.0.16` (`listen udp 10.0.0.16:53: bind: permission denied`); a program that isn't an administrator may take a port below 1024 only on every address at once. The way round it now is Tailscale (ISSUE-0030).
+
+## ISSUE-0030: Phones reached the homelab's Tailscale only through a relay, even at home
+
+Found on the owner's machine (Dec 1, 2026): with the tailnet's DNS on the homelab's Tailscale container (`100.71.169.106`), `tailscale ping` from the container reached the iPhone only `via DERP(mia)`, a relay in Miami, at home on the same Wi-Fi and on mobile data, 90 to 340 ms a ping. The Tailscale app installed on the Mac itself reached the same iPhone on the same Wi-Fi directly (`via 10.0.0.177:41641`). `tailscale netcheck` on the Mac: UDP yes, `MappingVariesByDestIP: false`, no port mapping on the router. On mobile data both still go through the relay (the carrier's network, and nothing on the router opens a path).
+
+**What the code allowed:** the tailnet's DNS, and with a domain AdGuard Home's `*.domain` rewrite, could only lead to the container's address or the home one. With the rewrite on `10.0.0.16`, the apps' names didn't open on mobile data at all once the phone's DNS was AdGuard Home's.
+
+**Fixed (Dec 1, 2026; `MERGED` once merged, not `VERIFIED`):** the homelab reads the Mac's own Tailscale (`internal/tailnet` `HostCLI`, `cmd/homelab/hosttailnet.go`). AdGuard Home's page and `homelab adguard check` give its address for the tailnet's DNS when AdGuard Home listens on every address. `homelab adguard names tailnet` points the rewrite at it (`NAMES_ON_TAILNET`), domain setup and the watchdog keep it there, and `homelab doctor` warns when the Mac itself uses Tailscale's DNS. Set by hand on the owner's Mac the same evening, it worked at home and on mobile data.
+
+**Verify:** `.claude/prompts/owner.md`, *Check Tailscale On Your Mac*.
 
 ## ISSUE-0028: AdGuard Home's one upstream dropped lookups (`unexpected EOF`)
 

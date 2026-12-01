@@ -5093,6 +5093,7 @@
     TORRENT_DELAY_MINUTES: "Wait for Usenet before a torrent (minutes)",
     ADGUARD_DNS_BIND_IP: "AdGuard Home DNS listens on",
     ADGUARD_DNS_RELAY: "Answer the house’s DNS from this machine",
+    NAMES_ON_TAILNET: "Apps’ names lead to this machine’s Tailscale",
     HOST_GATEWAY: "Apps reach this machine's own apps at",
     SSO_HOST: "Pocket ID address for the apps",
     HOMEBOX_ALLOW_REGISTRATION: "Homebox sign-ups open",

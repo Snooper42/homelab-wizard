@@ -17,7 +17,7 @@ import (
 // generated login, and, with the tailnet-dns app, what to put in the
 // tailnet's DNS settings so every Tailscale device uses it.
 func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
-	const usage = "usage: homelab adguard setup | check | accept | restore [--apply] | relay [on | off]"
+	const usage = "usage: homelab adguard setup | check | accept | restore [--apply] | relay [on | off] | names [tailnet | home]"
 	if len(args) == 0 {
 		return fmt.Errorf(usage)
 	}
@@ -28,6 +28,8 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 		return h.adguardAccept(ctx)
 	case "relay":
 		return h.adguardRelay(ctx, args[1:])
+	case "names":
+		return h.adguardNames(ctx, args[1:])
 	case "restore":
 		fs := newFlags("adguard restore")
 		apply := applyFlag(fs)

@@ -74,6 +74,10 @@ func (r Record) Save(path string) error {
 type Look struct {
 	LAN     string // this machine's home-network address now ("" when it has none)
 	Tailnet string // its Tailscale address now ("" when Tailscale is not asked)
+	// TailnetAlso is its other Tailscale address that reaches AdGuard Home
+	// too: the homelab's Tailscale container's, when Tailnet is this
+	// machine's own (the Mac app's). Devices set up with either have DNS.
+	TailnetAlso string
 	// Bound is the one address AdGuard Home's DNS is published on
 	// (ADGUARD_DNS_BIND_IP, else LAN_BIND_IP), "" when it is every address.
 	Bound string
@@ -119,7 +123,7 @@ func Problem(r Record, now Look) string {
 			"Or point the devices (or the router's DNS setting) at %s%s, then run homelab adguard accept.",
 			yours, r.LAN, now.LAN, r.LAN, r.LAN, this, renewWhere(now.Renew), now.LAN, tailnetHint(r.Tailnet))
 	}
-	if r.Tailnet != "" && now.Tailnet != "" && now.Tailnet != r.Tailnet {
+	if r.Tailnet != "" && now.Tailnet != "" && now.Tailnet != r.Tailnet && now.TailnetAlso != r.Tailnet {
 		return fmt.Sprintf("Tailscale gave %s a new address, %s in place of %s, so Tailscale devices (Override DNS servers on) lost DNS. "+
 			"Fix it: in the Tailscale admin console's DNS page, change the nameserver %s to %s, then run homelab adguard accept.",
 			this, now.Tailnet, r.Tailnet, r.Tailnet, now.Tailnet)
