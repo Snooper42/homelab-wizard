@@ -818,7 +818,7 @@ const layoutScreens = [
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
   // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
   ['Home › Overview, a yellow warning', 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 }); },
-    { mock: { status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 3 ? { ...a, settingsChanged: true } : a)) } } }],
+    { mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 3 ? { ...a, settingsChanged: true } : a)) } } }],
   ["An app's page, new settings", 'app:vikunja', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await page.waitForSelector('.pagehead .pillact', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } } }],
   // The owner, Dec 1, "way less words": Set up your devices… is the way; the per-device list and the router line went.
@@ -859,7 +859,10 @@ const smokes = [
     await page.click('#appDNS input.switch[aria-label="Answer the house from this Mac"]', { timeout: 5000 });
     await page.waitForSelector('#appDNS li:has-text("didn\'t let the relay answer on port 53") button:text-is("Try again")', { timeout: 8000 });
     const text = await page.textContent('#appDNS');
-    if (!text.includes('permission denied') || !text.includes('Allow')) throw new Error('the reason: ' + text);
+    // The owner, Dec 1: macOS refused it, and Allow never helped; the way round it is said, the raw reason on hover.
+    if (!text.includes('Use Tailscale below instead') || text.includes('Allow')) throw new Error('the way round it: ' + text);
+    if (!(await page.locator('#appDNS [title*="permission denied"]').count())) throw new Error('the reason is not on hover: ' + text);
+    if (text.includes('permission denied')) throw new Error('the raw reason is on the card: ' + text);
     if ((await page.locator('#appDNS .dnsip, #appDNS .dnsaddr button:text-is("Copy")').count()) !== 0) throw new Error('an address offered that does not answer');
     if (/homelab /.test(text)) throw new Error('a command on the page: ' + text);
     await dnsShot(page, 'relay-refused');
@@ -892,11 +895,10 @@ const smokes = [
     if ((await page.textContent('#appDNS .dnsstate')).trim() !== 'Answering') throw new Error('its state: ' + (await page.textContent('#appDNS .dnsstate')));
     await page.click('#appDNS .dnsaddr button:text-is("Copy")');
     await page.waitForSelector('#appDNS .dnsaddr button:has-text("Copied")', { timeout: 3000 });
-    if (await page.isVisible('#appDNS .dnshow li')) throw new Error('the steps are open before they are asked for');
-    await page.click('#appDNS .dnshow summary');
-    const steps = await page.$$eval('#appDNS .dnshow li', (ls) => ls.map((l) => l.textContent));
-    for (const w of ['Your router', 'iPhone and iPad', 'A Mac', 'A Windows PC']) if (!steps.some((t) => t.startsWith(w) && t.includes('192.168.1.10'))) throw new Error(`no ${w} step with the address: ${steps.join(' | ')}`);
-    if (!steps[0].includes('DHCP reservation')) throw new Error('the router step keeps no address: ' + steps[0]);
+    // The owner, Dec 1, "way less words": Set up your devices… walks the router and each device (its own test
+    // below); the list beside it, and "Set it as your router's DNS server", went.
+    await page.waitForSelector('#appDNS button:text-is("Set up your devices…")', { timeout: 3000 });
+    if (await page.locator('#appDNS .dnshow, #appDNS :text("Set it as your router")').count()) throw new Error('the per-device list is still beside Set up your devices…');
     await dnsShot(page, 'answering');
     // No Tailscale route yet: the way to set it up, which opens its page to add.
     await page.click('#appDNS button:text-is("Set it up")');
