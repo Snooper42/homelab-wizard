@@ -268,11 +268,14 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 ### PR 39, second part: fewer words, and × on yellow warnings (the owner, Dec 1: "Apple-esque. Way less words"; "a small x next to the yellow indicators")
 
 - **Owner notice:** each yellow pill on Home has an **×** that hides it until something new goes wrong; an app's page says **New settings** with **Apply**, and **Restart** applies them too, so the warning no longer survives a restart (the owner's AdGuard Home screenshot).
+- **Then (the owner, Dec 1: "the yellow should be interactable and then serve as a call to action"):** the yellow is the button. **Apply (3)** on a row and the Apps card's **Apply new settings · 3 apps** restart exactly the apps they name (`fixGroup` in `web/src/screens/status.ts`, through `groupAct`); an app's page's yellow pill is **Apply new settings**. The blue **Fix N apps** stays: it also mends what never shows yellow (a missing homelab app, CrowdSec, a full disk). Restart compares only its own project's settings (`changedIn`). The × spacing evened out (the owner: "a bit off").
 - **Changed:** `web/src/status/dismissed.ts` (new: closed warnings kept by app and reason, in this window's storage), `web/src/status/{Tiles,CategoryPanel}.tsx`, `web/src/screens/status.ts`, `web/src/page/AppPage.tsx`, `web/src/icons.ts` (Feather's x), `web/dist/{app.js,style.css}`, `cmd/homelab/apps.go` (`startApps`: restart makes again an app whose settings changed).
 - **Tests:** `cmd/homelab/heal_test.go` (`TestRestartAppliesChangedSettings`); `app/preview/shoot.mjs`: the × test and the Apply test (new), two layout cases (new), and the checks that expected the removed words now say the new ones and that the old ones are gone.
 - **Next:** Part 3: the tunnel off, UPnP, the relay's future (`owner.md`, *Parked*).
 
 ## Open risks
+
+- **Two timing tests fail under `-race` in the agent's cloud container, on `main` too (Dec 1, PR 39):** `TestAChangeWaitsForAnotherProcesssTurn` (a preview within 5 s: 7.3 s) and `TestUpWaitsForTheDriveBeforeItsTurn` (up within 20 s of the drive: 21.5 s). Without `-race` both pass. Their limits are not loosened (rule 1). `cmd/homelab` under `-race` also takes over 30 minutes here as one run; it passed split by test name into parts of under 30 minutes each.
 
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
 - **Duplicati's own schedule:** a large job's `run-script-before-required` guard (PR 12) stops a run on an empty folder; it is proven against the real server on Linux, `READY FOR MAC VERIFICATION` with a real unplugged drive.
