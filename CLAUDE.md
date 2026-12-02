@@ -21,6 +21,10 @@ The owner, Nov 29. A pull request that changes a screen is done only when all fo
 3. **Adversarial picture review.** Light and dark pictures of every touched screen and state (default, empty, loading, error, narrow), looked at as a hostile reviewer would: a clipped border, a unit wrapped alone (`GB` on a line of its own), an empty orphan grid column, CLI or tool jargon, a label not in sentence case. Each found is fixed before the push.
 4. **Requirement Receipt.** The pull request's description maps each item asked, one to one, to the file changed and the test that proves it, so no sub-item is skipped silently.
 
+## Asking the owner
+
+The owner, Dec 2: "Always do the pop up questions." Every question for the owner goes through the pop-up question tool (`AskUserQuestion`), with options and the recommended one first, never as a list of questions in a message.
+
 ## Two-stage Done
 
 | Status | Means | Who sets it |

@@ -244,6 +244,8 @@ Architecture decisions and why they were made.
 
 **Status:** Accepted, November 2026 (the owner's call, Nov 9). The computer's side is built; the Setup step that makes the Access application and the iPhone's side follow.
 
+**Since (Dec 1 and 2, 2026):** the owner moved every device (iPhone, iPad, the Windows PC, two gaming PCs) to Tailscale, with the tailnet's DNS on AdGuard Home, and deleted the Cloudflare tunnel: no app is meant to be reachable from the internet. The context below (*doesn't use Tailscale*) no longer holds, and `/api/tunnel` has no tunnel to arrive through; phones reach the companion over the tailnet. The code stays while the iPhone app is on hold (`CLAUDE.md`, *Scope freeze*); what to do with it is decided when that app resumes.
+
 **Context:** The phone companion (`homelab serve`) answered only at home and on the tailnet, and refused anything with Cloudflare's headers, so on cellular the iPhone app showed nothing. The owner doesn't use Tailscale and won't add an app to every device; they use the Cloudflare tunnel, with Proton VPN's DNS. The companion holds Finances, so putting it on the internet as the other apps are (ADR-0005: their own sign-in, CrowdSec, Cloudflare's rules) is not enough.
 
 **Decision:** the companion gets one address through the tunnel, `/api/tunnel`, behind four locks, any one of which stops someone who got past the rest:
