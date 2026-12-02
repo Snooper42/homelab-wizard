@@ -20,6 +20,10 @@ import (
 // (selfclean.go); and what grew in the Sunday summary. Each has its switch
 // in Settings › Storage.
 
+// growthKey is the Sunday summary's switch for what grew; anything but
+// false is on.
+const growthKey = "DIGEST_GROWTH"
+
 // libraryNames are Library's libraries as people say them.
 var libraryNames = map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks"}
 

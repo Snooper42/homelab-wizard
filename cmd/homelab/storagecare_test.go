@@ -157,3 +157,26 @@ func TestGrowthMeasures(t *testing.T) {
 		t.Error("a library with no folder is not measured")
 	}
 }
+
+// The Sunday summary names what grew this week; DIGEST_GROWTH=false leaves it out.
+func TestSundaySummarySaysWhatGrew(t *testing.T) {
+	for _, on := range []bool{true, false} {
+		fakeDocker(t, nil)
+		env := []string{"UPDATES_PAUSED=true", "TUNNEL_TOKEN="}
+		if !on {
+			env = append(env, "DIGEST_GROWTH=false")
+		}
+		root, _ := repoCopy(t, env...)
+		g := diskspace.GrowthPath(root)
+		if err := diskspace.RecordGrowth(g, time.Now().AddDate(0, 0, -7), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 400 << 30}, {Name: "Music", Path: root, Bytes: 90 << 30}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := diskspace.RecordGrowth(g, time.Now(), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 412 << 30}, {Name: "Music", Path: root, Bytes: 93 << 30}}); err != nil {
+			t.Fatal(err)
+		}
+		out, _ := homelabCmd(t, root, "", "digest", "--no-money")
+		if said := strings.Contains(out, "Grew most this week: TV +12 GB, Music +3.0 GB"); said != on {
+			t.Errorf("DIGEST_GROWTH on=%v, said=%v:\n%s", on, said, out)
+		}
+	}
+}
