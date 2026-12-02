@@ -7,6 +7,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 )
 
 // FakeRunner is an in-memory Runner for tests. It serves `ps`/`inspect`
@@ -59,6 +60,8 @@ type FakeContainer struct {
 	ExitCode  int
 	OOMKilled bool
 	Error     string
+	// FinishedAt is when it last stopped; zero leaves Docker's zero time.
+	FinishedAt time.Time
 	// NetworkMode is HostConfig.NetworkMode ("container:id1" for one in
 	// the second container's network, its ids being id0, id1, …).
 	NetworkMode string
@@ -179,6 +182,9 @@ func (f *FakeRunner) inspect() ([]byte, error) {
 		state := map[string]any{"Status": status, "Running": c.Running, "ExitCode": c.ExitCode, "OOMKilled": c.OOMKilled, "Error": c.Error}
 		if c.Health != "" {
 			state["Health"] = map[string]any{"Status": c.Health}
+		}
+		if !c.FinishedAt.IsZero() {
+			state["FinishedAt"] = c.FinishedAt.UTC().Format(time.RFC3339Nano)
 		}
 		mounts := []map[string]any{}
 		for _, m := range c.Mounts {
