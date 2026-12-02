@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-
 // The owner's Mac on Dec 2: both disks at 10% free, and nothing said.
 func TestFillingAtFifteenPercent(t *testing.T) {
 	mac := Volume{Names: []string{"homelab folder"}, Free: 48 * gb, Total: 460 * gb}
