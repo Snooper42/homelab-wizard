@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+
+	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,5 +119,41 @@ func TestGettingFullSwitchedOff(t *testing.T) {
 	}
 	if out, _ := homelabCmd(t, root, "", "doctor"); strings.Contains(out, "getting full") {
 		t.Errorf("doctor, off:\n%s", out)
+	}
+}
+
+// The nightly reading: each app's folder as the backup measured it, and each
+// library, measured again when Library's own measure is a week old.
+func TestGrowthMeasures(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	media := filepath.Join(home, "Media")
+	for _, sub := range []string{"tv", "music"} {
+		if err := os.MkdirAll(filepath.Join(media, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(media, "music", "a.flac"), make([]byte, 4096), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	sizes := fmt.Sprintf(`{"tv":{"bytes":%d,"at":%q},"music":{"bytes":1,"at":%q}}`, int64(400)<<30, now.Add(-time.Hour).Format(time.RFC3339), now.Add(-10*24*time.Hour).Format(time.RFC3339))
+	if err := os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".homelab-media", "sizes.json"), []byte(sizes), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h := &homelab{root: t.TempDir(), catalog: catalogOf(t)}
+	got := h.growthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
+	by := map[string]int64{}
+	for _, m := range got {
+		by[m.Name] = m.Bytes
+	}
+	if by["Lidarr"] != 6<<30 || by["TV"] != 400<<30 || by["Music"] != 4096 {
+		t.Fatalf("measures: %+v", got)
+	}
+	if _, ok := by["Movies"]; ok {
+		t.Error("a library with no folder is not measured")
 	}
 }

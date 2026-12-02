@@ -1,0 +1,333 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/updates"
+)
+
+// The weekly clean (DISK_CLEANUP): the homelab's own leftovers, and only
+// those. On the owner's Mac (Dec 2) Docker held 13.8 GB in images no
+// container used (older versions, and the apps since removed) and 1.9 GB
+// of build cache, and Library kept 12,883 job logs, 11,184 of them collects
+// that found nothing. Never: anyone's files, a Trash or $RECYCLE.BIN, a
+// backup, a volume, an image a container uses (running or stopped), one the
+// newest backup ran (pinImages starts it again), one kept to undo an update
+// (updates.RollbackRef), or one of an app removed or updated this week.
+
+// cleanKey is the setting; anything but false is on.
+const cleanKey = "DISK_CLEANUP"
+
+// cleanEvery is how often it runs: weekly, from the nightly backup (a
+// little under seven days, so a backup an hour early doesn't skip a week).
+const cleanEvery = 7*24*time.Hour - 3*time.Hour
+
+// logQuietAge is how old a Library log of a run that changed nothing must
+// be to go; others stay their 30 days (media.LogKeep).
+const logQuietAge = 7 * 24 * time.Hour
+
+// cleanState is when the clean last ran.
+type cleanState struct {
+	Last time.Time `json:"last"`
+}
+
+func (h *homelab) cleanStatePath() string { return filepath.Join(h.logsDir(), "selfclean.json") }
+
+// cleaned is what one clean did.
+type cleaned struct {
+	Freed  int64    // bytes, as the engine and the files said
+	Images []string // the references removed
+	Logs   int      // Library's logs removed
+}
+
+// weeklyClean runs the clean when it is on and a week has passed, and says
+// in Recent activity what it freed.
+func (h *homelab) weeklyClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) {
+	env := h.envMap()
+	if strings.EqualFold(strings.TrimSpace(env[cleanKey]), "false") {
+		return
+	}
+	var st cleanState
+	if data, err := os.ReadFile(h.cleanStatePath()); err == nil {
+		_ = json.Unmarshal(data, &st)
+	}
+	if now.Sub(st.Last) < cleanEvery {
+		return
+	}
+	h.ui.Info("the weekly clean: the homelab's own leftovers")
+	c := h.selfClean(ctx, client, report, containers, now)
+	st.Last = now
+	h.noteSent(h.cleanStatePath(), "the weekly clean", st)
+	if c.Freed == 0 && c.Logs == 0 {
+		h.ui.OK("the weekly clean: nothing to clear")
+		return
+	}
+	text := cleanWords(c)
+	h.ui.OK("%s", text)
+	h.record("cleanup", "", "the weekly clean", text)
+}
+
+// cleanWords is the line in Recent activity: "Cleared the homelab's
+// leftovers: 13.8 GB freed (3 images of apps no longer installed, Docker's
+// build cache), and 11,184 of Library's logs of runs that changed nothing".
+func cleanWords(c cleaned) string {
+	var what []string
+	if n := len(c.Images); n > 0 {
+		what = append(what, plural(n, "image")+" of apps no longer installed")
+	}
+	what = append(what, "Docker's build cache and untagged images")
+	s := "Cleared the homelab's leftovers: " + diskspace.Size(uint64(max(c.Freed, 0))) + " freed (" + strings.Join(what, ", ") + ")" // #nosec G115 -- not negative
+	if c.Logs > 0 {
+		s += ", and " + commaInt(c.Logs) + " of Library's logs of runs that changed nothing"
+	}
+	return s
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return strconv.Itoa(n) + " " + word + "s"
+}
+
+// commaInt is 11184 as "11,184".
+func commaInt(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+// selfClean clears the leftovers now.
+func (h *homelab) selfClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) cleaned {
+	var c cleaned
+	// Docker's build cache, and images no tag points to (as Fix does when a
+	// disk is low): the engine never removes one a container uses.
+	for _, args := range [][]string{{"builder", "prune", "--force"}, {"image", "prune", "--force"}} {
+		out, err := client.Runner.Output(ctx, client.Bin, args...)
+		if err != nil {
+			h.ui.Warn("docker %s: %v", strings.Join(args, " "), err)
+			continue
+		}
+		c.Freed += reclaimed(string(out))
+	}
+	refs, freed := h.unusedAppImages(ctx, client, report, containers, now)
+	for _, ref := range refs {
+		// Not forced: the engine refuses one a container still uses.
+		if err := client.RemoveImage(ctx, ref); err != nil {
+			h.ui.Warn("leaving %s: %v", ref, err)
+			continue
+		}
+		c.Images = append(c.Images, ref)
+		c.Freed += freed[ref]
+	}
+	n, b := quietLibraryLogs(media.LogDir(h.root), now)
+	c.Logs, c.Freed = n, c.Freed+b
+	return c
+}
+
+var reclaimedRe = regexp.MustCompile(`(?m)^Total(?: reclaimed space)?:\s*(\S+)`)
+
+// reclaimed is the space a prune said it freed: "Total reclaimed space:
+// 1.2GB" (image prune), "Total:\t1.9GB" (builder prune).
+func reclaimed(out string) int64 {
+	m := reclaimedRe.FindStringSubmatch(out)
+	if m == nil {
+		return 0
+	}
+	return int64(parseSize(m[1]))
+}
+
+// unusedAppImages are the images of catalog apps no longer installed that
+// nothing needs, with the size each frees.
+func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) ([]string, map[string]int64) {
+	images, err := client.Images(ctx)
+	if err != nil {
+		h.ui.Warn("listing the images: %v", err)
+		return nil, nil
+	}
+	// Kept: any image a container was made from, whatever its state.
+	keep := map[string]bool{}
+	for _, ctr := range containers {
+		keep[ctr.ImageID] = true
+	}
+	// The newest backup's apps' images: a restore starts those (pinImages).
+	if p := newestIn(h.stagingDir("databases", backup.ImagesFolder)); p != "" {
+		if im, err := backup.LoadImages(p); err == nil {
+			for _, a := range im.Apps {
+				keep[a.ImageID] = true
+			}
+		}
+	}
+	// An update to undo: the image under its rollback name, by any name.
+	for _, im := range images {
+		if strings.HasPrefix(im.Repository, "homelab-rollback/") {
+			keep[im.ID] = true
+		}
+	}
+	// Apps removed, updated or rolled back this past week keep theirs.
+	recent := map[string]bool{}
+	if entries, err := history.List(h.root, history.Filter{Limit: 500}); err == nil {
+		for _, e := range entries {
+			if e.App != "" && now.Sub(e.At) < updates.Keep && (e.Kind == "remove" || e.Kind == "update" || e.Kind == "rollback") {
+				recent[e.App] = true
+			}
+		}
+	}
+	// The repositories of apps not installed, but only those no installed
+	// app also runs from (a database image shared between apps).
+	lookup := compose.MapLookup(h.envMap())
+	gone, inUse := map[string]bool{}, map[string]bool{}
+	for _, a := range h.catalog.Apps {
+		if a.Native() != nil || a.Image == "" {
+			continue
+		}
+		ref, err := compose.Interpolate(a.Image, lookup)
+		if err != nil || ref == "" {
+			continue
+		}
+		repo := imageRepo(ref)
+		if st, _ := report.State(a.ID); st == detect.Running || st == detect.Stopped || recent[a.ID] {
+			inUse[repo] = true
+			continue
+		}
+		gone[repo] = true
+	}
+	var refs []string
+	sizes := map[string]int64{}
+	for _, im := range images {
+		repo := imageRepo(im.Repository)
+		if im.Tag == "<none>" || im.Repository == "<none>" || !gone[repo] || inUse[repo] || keep[im.ID] {
+			continue
+		}
+		refs = append(refs, im.Ref())
+		sizes[im.Ref()] = int64(parseSize(im.Size))
+	}
+	return refs, sizes
+}
+
+// imageRepo is an image's repository as docker image ls lists it, without
+// its tag or digest, and Docker Hub's names short: "docker.io/library/
+// postgres:16" is "postgres", "lscr.io/linuxserver/mealie:latest" is
+// "lscr.io/linuxserver/mealie".
+func imageRepo(ref string) string {
+	ref, _, _ = strings.Cut(ref, "@")
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		ref = ref[:i]
+	}
+	ref = strings.TrimPrefix(ref, "docker.io/")
+	ref = strings.TrimPrefix(ref, "index.docker.io/")
+	return strings.TrimPrefix(ref, "library/")
+}
+
+// logName is a Library job log's name: <kind>-<action>-<YYYYMMDD-HHMMSS>.jsonl.
+var logName = regexp.MustCompile(`^([a-z]+)-([a-z-]+)-\d{8}-\d{6}\.jsonl$`)
+
+// quietWhenNothing are the runs that change files, but whose result says
+// when they changed none (media.Describe makes no line for them then).
+var quietWhenNothing = map[string]bool{
+	"movies collect": true, "tv collect": true, "movies dedupe": true, "tv dedupe": true,
+	"movies posters": true, "tv posters": true, "scrubber scan": true, "inbox scan": true, "trash restore": true,
+}
+
+// quietLibraryLogs removes Library's logs older than a week of runs that
+// changed nothing, and says how many and their bytes. A log is kept when it
+// is younger, when it warned or failed, when its run is not one Library
+// knows, or when its result is missing or says something changed.
+func quietLibraryLogs(dir string, now time.Time) (int, int64) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0, 0
+	}
+	n, freed := 0, int64(0)
+	for _, e := range entries {
+		m := logName.FindStringSubmatch(e.Name())
+		if m == nil || e.IsDir() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || now.Sub(info.ModTime()) < logQuietAge {
+			continue
+		}
+		path := filepath.Join(dir, e.Name())
+		if !changedNothing(path, m[1], m[2]) {
+			continue
+		}
+		if os.Remove(path) == nil {
+			n++
+			freed += info.Size()
+		}
+	}
+	return n, freed
+}
+
+// changedNothing reads one log: a run that only looks (no media lock: a
+// status, a preview), or one whose result says it changed nothing.
+func changedNothing(path, kind, action string) bool {
+	a, err := media.Lookup(kind, action)
+	if err != nil {
+		return false
+	}
+	f, err := os.Open(path) // #nosec G304 -- a log in Library's own folder
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	var result map[string]any
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64<<10), 4<<20)
+	for sc.Scan() {
+		ev, ok := media.ParseEvent(sc.Text())
+		if !ok {
+			continue
+		}
+		switch ev.Type {
+		case "fail", "warn":
+			return false
+		case "result":
+			result = ev.Raw
+		}
+	}
+	if sc.Err() != nil {
+		return false
+	}
+	if !a.Lock {
+		ok, said := result["ok"].(bool)
+		return !said || ok
+	}
+	if ok, said := result["ok"].(bool); said && !ok {
+		return false // the run gave up: its log says why
+	}
+	if result == nil || !quietWhenNothing[kind+" "+action] {
+		return false
+	}
+	text, _ := media.Describe(kind, media.Run{Action: action, OK: true, Result: result})
+	return text == ""
+}
+
+// saveCleanState is used by tests to say when the clean last ran.
+func saveCleanState(path string, at time.Time) error {
+	data, _ := json.Marshal(cleanState{Last: at})
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return lockedfile.Write(path, data, 0o600)
+}
+

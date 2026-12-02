@@ -367,6 +367,8 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 	}
 	// The same sizes, and Library's, kept a day at a time: what grew this week.
 	h.recordGrowth(rec, time.Now())
+	// Once a week, the homelab's own leftovers (DISK_CLEANUP).
+	h.weeklyClean(ctx, client, report, containers, time.Now())
 	// Ask GitHub once a day, so the app and the menu bar know of updates.
 	if c, err := upgrade.Inspect(ctx, h.root, true); err == nil && c.Behind > 0 {
 		u.Info("%d change(s) waiting on GitHub: homelab upgrade (or Setup › Update) gets them", c.Behind)
