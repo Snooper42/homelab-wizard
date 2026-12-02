@@ -144,11 +144,14 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 			}
 			if ctr, ok := runningContainer(report, "tailscale"); ok {
 				out, err := client.Exec(ctx, ctr.Name, "tailscale", "status", "--json")
-				switch ok, msg := tailscaleVerdict(out, h.envMap()["TAILSCALE_ROUTES"]); {
+				env := h.envMap()
+				switch v, msg := tailscaleVerdict(out, env["TAILSCALE_ROUTES"], namesOnTailnet(env)); {
 				case err != nil && len(out) == 0:
 					u.Info("could not read Tailscale's status: %v", err)
-				case ok:
+				case v == tsGood:
 					u.OK("%s", msg)
+				case v == tsNote:
+					u.Info("%s", msg)
 				default:
 					u.Warn("%s", msg)
 				}
@@ -623,33 +626,53 @@ func crowdsecBouncer(ctx context.Context, client *docker.Client, report *detect.
 	return true, ok, msg
 }
 
+// tsVerdict is how doctor shows Tailscale's state: fine, a note, or a
+// warning.
+type tsVerdict int
+
+const (
+	tsBad tsVerdict = iota
+	tsGood
+	tsNote
+)
+
 // tailscaleVerdict reads `tailscale status --json`: whether the node is
 // logged in, and whether the tailnet approved the home-network route it
 // advertises (approved routes show up as the node's primary routes).
-func tailscaleVerdict(status []byte, routes string) (bool, string) {
+// routes is TAILSCALE_ROUTES as .env (over .env.example) has it: empty
+// means the container offers no route (compose/network.yaml), which is
+// fine. With the apps' names on this machine's own Tailscale
+// (namesOnTailnet), an unapproved route is not needed, so it is a note
+// saying how to stop offering it, not a warning.
+func tailscaleVerdict(status []byte, routes string, namesOnTailnet bool) (tsVerdict, string) {
 	var st struct {
 		BackendState string
 		Self         struct{ PrimaryRoutes []string }
 	}
 	if err := json.Unmarshal(status, &st); err != nil {
-		return false, "Tailscale's status could not be read"
+		return tsBad, "Tailscale's status could not be read"
 	}
 	if st.BackendState != "Running" {
-		return false, fmt.Sprintf("Tailscale is %s, not connected: homelab tailnet login opens its sign-in page", strings.ToLower(st.BackendState))
+		return tsBad, fmt.Sprintf("Tailscale is %s, not connected: homelab tailnet login opens its sign-in page", strings.ToLower(st.BackendState))
 	}
-	if routes == "" {
-		routes = "192.168.1.0/24"
-	}
-	var missing []string
+	var want, missing []string
 	for _, r := range splitList(routes) {
-		if r = strings.TrimSpace(r); r != "" && !slices.Contains(st.Self.PrimaryRoutes, r) {
-			missing = append(missing, r)
+		if r = strings.TrimSpace(r); r != "" {
+			want = append(want, r)
+			if !slices.Contains(st.Self.PrimaryRoutes, r) {
+				missing = append(missing, r)
+			}
 		}
 	}
-	if len(missing) > 0 {
-		return false, fmt.Sprintf("Tailscale is connected, but the route %s is not approved yet: Tailscale admin console › Machines › homelab › Edit route settings", strings.Join(missing, ", "))
+	switch {
+	case len(want) == 0:
+		return tsGood, "Tailscale is connected, and offers no home-network route (TAILSCALE_ROUTES is empty)"
+	case len(missing) > 0 && namesOnTailnet:
+		return tsNote, fmt.Sprintf("Tailscale is connected. The route %s isn't approved, and isn't needed: the apps' names go through this machine's own Tailscale. To stop offering it, set TAILSCALE_ROUTES= (empty) in .env, then ./homelab restart tailscale", strings.Join(missing, ", "))
+	case len(missing) > 0:
+		return tsBad, fmt.Sprintf("Tailscale is connected, but the route %s is not approved yet: Tailscale admin console › Machines › homelab › Edit route settings", strings.Join(missing, ", "))
 	}
-	return true, "Tailscale is connected and the home-network route " + routes + " is approved"
+	return tsGood, "Tailscale is connected and the home-network route " + strings.Join(want, ", ") + " is approved"
 }
 
 // selinuxEnforcing reports whether SELinux is on and enforcing. Tests

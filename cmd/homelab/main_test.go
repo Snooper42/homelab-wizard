@@ -957,19 +957,34 @@ func TestCustomAddReadsSettingsFromItsInput(t *testing.T) {
 func TestTailscaleVerdict(t *testing.T) {
 	cases := []struct {
 		status, routes string
-		ok             bool
+		names          bool
+		v              tsVerdict
 		want           string
 	}{
-		{`{"BackendState":"NeedsLogin","Self":{}}`, "", false, "needslogin, not connected"},
-		{`{"BackendState":"Running","Self":{}}`, "", false, "route 192.168.1.0/24 is not approved"},
-		{`{"BackendState":"Running","Self":{"PrimaryRoutes":["10.10.0.0/24"]}}`, "10.10.0.0/24,192.168.1.0/24", false, "route 192.168.1.0/24 is not approved"},
-		{`{"BackendState":"Running","Self":{"PrimaryRoutes":["192.168.1.0/24"]}}`, "", true, "is approved"},
-		{`not json`, "", false, "could not be read"},
+		{`{"BackendState":"NeedsLogin","Self":{}}`, "192.168.1.0/24", false, tsBad, "needslogin, not connected"},
+		{`{"BackendState":"Running","Self":{}}`, "192.168.1.0/24", false, tsBad, "route 192.168.1.0/24 is not approved"},
+		{`{"BackendState":"Running","Self":{"PrimaryRoutes":["10.10.0.0/24"]}}`, "10.10.0.0/24,192.168.1.0/24", false, tsBad, "route 192.168.1.0/24 is not approved"},
+		{`{"BackendState":"Running","Self":{"PrimaryRoutes":["192.168.1.0/24"]}}`, "192.168.1.0/24", false, tsGood, "192.168.1.0/24 is approved"},
+		{`not json`, "", false, tsBad, "could not be read"},
+		// TAILSCALE_ROUTES empty in .env: the container offers no route
+		// (compose/network.yaml), so there is nothing to approve.
+		{`{"BackendState":"Running","Self":{}}`, "", false, tsGood, "offers no home-network route"},
+		{`{"BackendState":"Running","Self":{}}`, " , ", true, tsGood, "offers no home-network route"},
+		// Logged out is still a warning with no route.
+		{`{"BackendState":"Stopped","Self":{}}`, "", true, tsBad, "stopped, not connected"},
+		// The apps' names on this Mac's own Tailscale: the unapproved route
+		// isn't needed, so a note with the way to stop offering it.
+		{`{"BackendState":"Running","Self":{}}`, "192.168.1.0/24", true, tsNote, "isn't needed: the apps' names go through this machine's own Tailscale. To stop offering it, set TAILSCALE_ROUTES= (empty)"},
+		// An approved route with the names on the tailnet stays fine.
+		{`{"BackendState":"Running","Self":{"PrimaryRoutes":["192.168.1.0/24"]}}`, "192.168.1.0/24", true, tsGood, "is approved"},
 	}
 	for _, c := range cases {
-		ok, msg := tailscaleVerdict([]byte(c.status), c.routes)
-		if ok != c.ok || !strings.Contains(msg, c.want) {
-			t.Errorf("tailscaleVerdict(%s, %q) = %v, %q; want %v, …%s…", c.status, c.routes, ok, msg, c.ok, c.want)
+		v, msg := tailscaleVerdict([]byte(c.status), c.routes, c.names)
+		if v != c.v || !strings.Contains(msg, c.want) {
+			t.Errorf("tailscaleVerdict(%s, %q, %v) = %v, %q; want %v, …%s…", c.status, c.routes, c.names, v, msg, c.v, c.want)
+		}
+		if c.v == tsNote && strings.Contains(msg, "admin console") {
+			t.Errorf("a route that isn't needed should not send the owner to approve it: %q", msg)
 		}
 	}
 }

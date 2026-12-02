@@ -229,3 +229,35 @@ func TestInclude(t *testing.T) {
 		t.Errorf("a service defined twice: %v", err)
 	}
 }
+
+// TAILSCALE_ROUTES left empty in .env means the Tailscale container offers
+// no route (doctor then says so); a .env without the key takes the
+// template's network, as before.
+func TestTailscaleRoutesEmptyMeansNone(t *testing.T) {
+	b, err := os.ReadFile(repoFile(t, filepath.Join("compose", "network.yaml")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expr string
+	for _, line := range strings.Split(string(b), "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(line), ":"); ok && k == "TS_ROUTES" {
+			expr = strings.TrimSpace(v)
+		}
+	}
+	if expr == "" {
+		t.Fatal("no TS_ROUTES in compose/network.yaml")
+	}
+	for _, c := range []struct {
+		env  map[string]string
+		want string
+	}{
+		{map[string]string{"TAILSCALE_ROUTES": ""}, ""},
+		{map[string]string{}, "192.168.1.0/24"},
+		{map[string]string{"TAILSCALE_ROUTES": "10.10.0.0/24"}, "10.10.0.0/24"},
+	} {
+		got, err := Interpolate(expr, MapLookup(c.env))
+		if err != nil || got != c.want {
+			t.Errorf("TS_ROUTES %s with %v = %q, %v; want %q", expr, c.env, got, err, c.want)
+		}
+	}
+}
