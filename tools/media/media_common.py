@@ -445,10 +445,17 @@ def _windows_drive_kind(p):
         return 0
 
 
+def _beside_root(p):
+    """The top of the drive p is on, where Library keeps its own .tidy-trash: the drive letter or share on
+    Windows, the volume's mount point elsewhere (/Volumes/Media on a Mac, never / for a drive plugged in)."""
+    return _drive_root(p) if IS_WINDOWS else _volume_root(p)
+
+
 def _trash_beside(p):
-    """A drive with no Recycle Bin: Tidy Up's own hidden trash at the top of that drive, a dated
-    folder a day, so nothing is ever deleted outright. (Still a rename: nothing is copied.)"""
-    top = _drive_root(p) / ".tidy-trash"
+    """A drive whose Trash can't be used: Tidy Up's own hidden trash at the top of that drive, a dated
+    folder a day, so nothing is ever deleted outright. (Still a rename: nothing is copied.) On Windows, a
+    drive with no Recycle Bin; on a Mac, a drive whose .Trashes macOS refuses (the owner's, Dec 2)."""
+    top = _beside_root(p) / ".tidy-trash"
     day = top / datetime.now().strftime("%Y-%m-%d")
     day.mkdir(parents=True, exist_ok=True)
     if IS_WINDOWS:
@@ -490,7 +497,7 @@ def empty_old_tidy_trash(now=None):
     for r in media_roots():
         try:
             if r and Path(r).exists():
-                tops.add(_drive_root(r) / ".tidy-trash")
+                tops.add(_beside_root(r) / ".tidy-trash")
         except OSError:
             continue
     gone = []
@@ -550,12 +557,15 @@ def _trash(p):
             return _trash_beside(p)
         return _trash_windows(p)
     files, info = _trash_dir(p)
-    files.mkdir(parents=True, exist_ok=True)
     if IS_MAC and files.parent.name == ".Trashes":
         try:
-            os.chmod(str(files), 0o700)
-        except OSError:
-            pass
+            return _trash_mac_volume(p, files)
+        except PermissionError as e:
+            # macOS keeps a drive's .Trashes from a program without Full Disk Access ("Operation not
+            # permitted": the owner's TV dedupe, Dec 2): Library's own trash on the same drive instead.
+            ui.to_log("NOTE   %s refused (%s): kept in .tidy-trash on the same drive" % (files, e))
+            return _trash_beside(p)
+    files.mkdir(parents=True, exist_ok=True)
     dest = files / p.name
     n = 1
     while dest.exists() or (info and (info / (dest.name + ".trashinfo")).exists()):
@@ -572,6 +582,23 @@ def _trash(p):
     except OSError:
         # A Trash on another drive (a read-only volume root, say): the home Trash, by copy.
         shutil.move(str(p), str(dest))
+    return dest
+
+
+def _trash_mac_volume(p, files):
+    """A drive's own Trash on a Mac (.Trashes/<uid> at its top), by rename. PermissionError when macOS
+    refuses it, before anything is moved."""
+    files.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(str(files), 0o700)
+    except OSError:
+        pass
+    dest = files / p.name
+    n = 1
+    while dest.exists():
+        n += 1
+        dest = files / ("%s %d%s" % (p.stem if p.is_file() else p.name, n, p.suffix if p.is_file() else ""))
+    os.rename(str(p), str(dest))
     return dest
 
 

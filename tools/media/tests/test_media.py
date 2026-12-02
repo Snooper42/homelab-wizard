@@ -424,6 +424,49 @@ class Trash(Base):
         self.assertIn(".tidy-trash", mc.WORK_DIRS, "never scanned or swept itself")
         self.trash.start()
 
+    def test_a_mac_drive_whose_trash_macos_refuses_keeps_what_goes_on_that_drive(self):
+        # The owner's TV dedupe (Dec 2): "[Errno 1] Operation not permitted: '/Volumes/Hobbies/.Trashes/501'",
+        # and the run stopped. macOS keeps a drive's .Trashes from a program without Full Disk Access; what
+        # goes is kept in Library's own .tidy-trash at the top of that same drive, Undo's log says where.
+        self.trash.stop()
+        drive = self.tmp / "Hobbies"
+        f = self.touch(drive / "tv" / "Show" / "Season 01" / "Show - S01E01.mkv", size=7)
+        log = self.tmp / "media-trash.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_RUN": "r1", "HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
+        real_mkdir = Path.mkdir
+
+        def mkdir(self_, *a, **k):  # what macOS does: the drive's .Trashes, and only it, is refused
+            if ".Trashes" in self_.parts:
+                raise PermissionError(1, "Operation not permitted", str(self_))
+            return real_mkdir(self_, *a, **k)
+        with mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "IS_WINDOWS", False), \
+                mock.patch.object(mc, "_trash_dir", return_value=(drive / ".Trashes" / "501", None)), \
+                mock.patch.object(mc, "_volume_root", return_value=drive), mock.patch.object(Path, "mkdir", mkdir):
+            d = mc.trash(f)
+        self.assertFalse(f.exists())
+        self.assertEqual(d.parent.parent, drive / ".tidy-trash", "on the same drive, never the system disk")
+        self.assertEqual(d.read_bytes(), b"x" * 7, "kept, not deleted")
+        noted = json.loads(log.read_text().splitlines()[-1])
+        self.assertEqual((noted["from"], noted["to"]), (str(f), str(d)), "Undo can put it back")
+        self.trash.start()
+
+    def test_a_mac_drive_whose_trash_works_still_uses_it(self):
+        self.trash.stop()
+        drive = self.tmp / "Hobbies"
+        f = self.touch(drive / "movies" / "Heat (1995)" / "Heat (1995).en.srt")
+        with mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "IS_WINDOWS", False), \
+                mock.patch.object(mc, "_trash_dir", return_value=(drive / ".Trashes" / "501", None)):
+            d = mc.trash(f)
+        self.assertEqual(d.parent, drive / ".Trashes" / "501")
+        self.assertFalse((drive / ".tidy-trash").exists(), "no .tidy-trash when the drive's Trash takes it")
+        self.trash.start()
+
+    def test_beside_is_the_drive_top_on_a_mac_not_the_system_disk(self):
+        with mock.patch.object(mc, "IS_WINDOWS", False), mock.patch.object(mc, "_volume_root", return_value=Path("/Volumes/Hobbies")):
+            self.assertEqual(mc._beside_root("/Volumes/Hobbies/tv/x.mkv"), Path("/Volumes/Hobbies"))
+        with mock.patch.object(mc, "IS_WINDOWS", True), mock.patch.object(mc, "_drive_root", return_value=Path("M:/")):
+            self.assertEqual(mc._beside_root("M:/tv/x.mkv"), Path("M:/"))
+
     def test_windows_fixed_drives_use_the_recycle_bin(self):
         self.trash.stop()
         f = self.touch(self.tmp / "D" / "film.mkv")
@@ -551,7 +594,7 @@ class TidyTrashEmptied(Base):
         log = self.tmp / "media-trash.jsonl"
         log.write_text(json.dumps({"run": "r", "from": "/x/b.mkv", "to": str(undo / "b.mkv")}) + "\n")
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
-        mock.patch.object(mc, "_drive_root", return_value=drive).start()
+        mock.patch.object(mc, "_beside_root", return_value=drive).start()
         gone = mc.empty_old_tidy_trash(now=datetime(2026, 11, 13))
         self.assertEqual([Path(g).name for g in gone], ["2026-09-01"])
         self.assertFalse(old.exists())
