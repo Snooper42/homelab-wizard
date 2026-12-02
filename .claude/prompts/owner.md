@@ -66,7 +66,7 @@ Paste the two `doctor` lines under **Doesn't work or bugs me**. (`READY FOR MAC 
 
 ## Check The Library Fixes On Your Mac (5 Minutes, after the update with *Films and episodes Tdarr shrinks come back*)
 
-1. **Tdarr's Staged Files:** you ticked *Auto accept successful transcodes* (Dec 2), and most of the 191 said *Copy failed*: Library had cleared their finished copies. Leave those rows; Library hands those videos to Tdarr again by itself, and after this update no finished copy is cleared while Tdarr holds it. Check that new ones say *Accepted*.
+1. **Tdarr's Staged Files:** you ticked *Auto accept successful transcodes* (Dec 2), and most of the 191 said *Copy failed*: Library had cleared their finished copies. Leave those rows: after this update no finished copy is cleared while Tdarr holds it, so new ones say *Accepted*. The *Copy failed* rows themselves, and re-shrinking those videos, are Lane B's first task (`lane-b.md`): this update alone doesn't clear them.
 2. **Library collects them:** within a few minutes, `./homelab media tv status | head -c 300` shows `"queued"` going down and `freed` above 0.
 3. **No more Apply loop:** Home no longer shows qBittorrent, SABnzbd or Prowlarr with *settings changed* (or **Apply (3)**).
 4. **No false DNS banner:** Home has no *Tailscale gave this Mac a new address* across the top.

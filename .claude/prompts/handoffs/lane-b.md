@@ -10,7 +10,24 @@
 
 ## Queue
 
-### 1. Library's media tabs
+### 1. Tdarr's dead Staged rows, and the videos Library waits on forever
+
+**Owner notice to aim for:** *Tdarr's Staged list empties by itself, and every video whose shrinking was lost is shrunk again, with nothing to do on Tdarr's page.*
+
+**Known (Dec 2):**
+- About 180 rows in Tdarr's Staged list say *Copy failed*: their finished copies were deleted by Library's old leftover clearing (fixed in #1025), so accepting them found nothing. They stay in the list (`StagedJSONDB`) until something removes them.
+- `collect` (`tools/media/video_engine.py`) hands a video to Tdarr again only when Tdarr has **no** record of it (`verdict is None`, then `REHAND_AFTER`, `HAND_TRIES`). For these, Tdarr's record likely says the transcode succeeded (check the verdict on a real one: `Tdarr.status`, `FileJSONDB` `TranscodeDecisionMaker`), so `output_for` finds no copy and the video counts as *still with Tdarr* forever: a log every 5 minutes, and Library never says so.
+- `clear_tdarr_leftovers` (`tools/media/media_common.py`) now clears nothing while `StagedJSONDB` holds anything, so these dead rows would block it for good.
+- The owner told on Dec 2 that Library would re-hand these by itself: that was wrong, and this task makes it true.
+
+**Build:**
+1. **Find how Tdarr's page removes or requeues a staged row,** on a real Tdarr (its page's calls, or `/app/Tdarr_Server`), and prove it on a real staged row before building on it.
+2. **Collect re-hands a video whose transcode is done but whose copy never came** (after a wait, with the same tries and the same *said once* as a video Tdarr never took), and removes its dead Staged row.
+3. **The leftover rule counts only live Staged rows:** a row whose copy is gone, or that says *Copy failed*, doesn't block clearing.
+
+**Done means:** a test for each that fails on the old code (2: a *done* verdict with no copy is re-handed, not waited on; 3: a *Copy failed* row doesn't block clearing, a live one does); the removal proven on a real Tdarr; `docs/Tidy Up.md`; `CHANGELOG.md` below `<!-- Lane B: … -->`; the Mac check in this file (Tdarr's Staged list empty within a day, `./homelab media tv status` showing `queued` going down); merged green.
+
+### 2. Library's media tabs
 
 **The owner's ask (Dec 2):** "fix the individual media tabs": Music, Movies, TV, Books, Audiobooks. Library's log: `.claude/prompts/sections/library.md` (read its Vision and *Approved*).
 
