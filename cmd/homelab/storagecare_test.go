@@ -12,6 +12,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 )
 
 // alertTitles are the alerts the homelab kept in its record, by title.
@@ -69,7 +70,8 @@ func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
 	if err := diskspace.RecordGrowth(g, time.Now(), []diskspace.Measure{{Name: "TV", Path: filepath.Join(media, "tv"), Bytes: 412 << 30}}); err != nil {
 		t.Fatal(err)
 	}
-	want := "Homelab: this machine's disk is getting full" // a folder on no external drive: this computer's disk
+	// A folder on no external drive: this computer's disk, by the platform's name ("this Mac", "this machine").
+	want := "Homelab: " + host.Current().Machine + "'s disk is getting full"
 	out, _ := homelabCmd(t, root, "", "watchdog")
 	if strings.Contains(out, "✗ disk") {
 		t.Fatalf("a disk getting full is a heads-up, not a failing check:\n%s", out)
