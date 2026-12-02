@@ -20,7 +20,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/applist"
+	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
@@ -780,6 +782,80 @@ func TestWatchdogSaysWhenAnAppStoppedByItself(t *testing.T) {
 		if strings.Contains(out, unwanted) {
 			t.Errorf("%q:\n%s", unwanted, out)
 		}
+	}
+}
+
+// An app stopped cleanly by nothing the homelab did is a failing check
+// after strayGrace (the owner's Dec 2 drill: AdGuard Home stopped, every
+// device lost DNS, and the watchdog said nothing). One stopped with homelab
+// stop, paused by the battery saver, or stopped moments ago is left; none
+// is restarted.
+func TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab(t *testing.T) {
+	hourAgo, justNow := time.Now().Add(-time.Hour), time.Now().Add(-2*time.Minute)
+	fakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_network-adguard-home-1", Image: "adguard/adguardhome:latest", Project: "homelab_network", Service: "adguard-home", FinishedAt: hourAgo},
+		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Project: "homelab_security", Service: "vaultwarden", ExitCode: 143, FinishedAt: hourAgo},
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Project: "homelab_security", Service: "ntfy", ExitCode: 143, FinishedAt: justNow},
+		{Name: "homelab_household-mealie-1", Image: "mealie", Project: "homelab_household", Service: "mealie", FinishedAt: hourAgo},
+		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr:latest", Project: "homelab_media_automation", Service: "sonarr", FinishedAt: hourAgo},
+	})
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	// Vaultwarden by homelab stop, Sonarr resting for Library.
+	if err := (stopped.Record{"vaultwarden": {Since: hourAgo}, "sonarr": {Since: hourAgo, Why: whyTidy}}).Save(stopped.Path(root)); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "watchdog")
+	if code == 0 {
+		t.Fatalf("watchdog passed with AdGuard Home stopped:\n%s", out)
+	}
+	for _, want := range []string{
+		"adguard-home: stopped at " + hourAgo.Local().Format("3:04 PM") + ", not by the homelab: every device using it has no DNS (homelab start adguard-home starts it)",
+		"mealie: stopped at " + hourAgo.Local().Format("3:04 PM") + ", not by the homelab (homelab start mealie starts it",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+	for _, unwanted := range []string{"vaultwarden: stopped", "ntfy: stopped", "sonarr: stopped", "Started", "restarted"} {
+		if strings.Contains(out, unwanted) {
+			t.Errorf("%q:\n%s", unwanted, out)
+		}
+	}
+}
+
+// strayStops leaves an app the battery saver paused, any app after homelab
+// quit, one waiting for its drive, one that stopped by itself (that is its
+// own check), and one whose stop time Docker doesn't know.
+func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
+	root := t.TempDir()
+	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	long := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
+	app := func(id string) api.AppStatus { return api.AppStatus{ID: id, State: "stopped", StoppedAt: long} }
+	if !h.strayStops()(app("mealie")) {
+		t.Fatal("an app stopped an hour ago by nothing the homelab did should count")
+	}
+	if err := (battery.State{Paused: []string{"tdarr"}}).Save(battery.Path(root)); err != nil {
+		t.Fatal(err)
+	}
+	stray := h.strayStops()
+	drive, crashed, unknown := app("immich-server"), app("paperless"), app("mealie")
+	drive.WaitingFor, crashed.StoppedWhy, unknown.StoppedAt = "/Volumes/Photos", "it quit with an error", ""
+	for name, s := range map[string]api.AppStatus{"paused by the battery saver": app("tdarr"), "waiting for its drive": drive, "stopped by itself": crashed, "no stop time": unknown} {
+		if stray(s) {
+			t.Errorf("%s counted as stopped outside the homelab", name)
+		}
+	}
+	if err := os.MkdirAll(h.logsDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.saveStopped(stoppedApps{At: time.Now(), Containers: []string{"homelab_household-mealie-1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if !h.quitted() {
+		t.Fatal("homelab quit's record isn't read as a quit")
+	}
+	if h.strayStops()(app("mealie")) {
+		t.Error("after homelab quit, a stopped app counted as stopped outside the homelab")
 	}
 }
 
