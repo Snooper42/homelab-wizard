@@ -146,6 +146,7 @@ func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *d
 		}
 	}
 	look := h.lookNow(ctx, client, report, env)
+	recordedAnswers(ctx, rec, &look)
 	r := health.Result{Name: homeDNSCheck, Status: 200}
 	if problem := dnsguard.Problem(rec, look); problem != "" {
 		r.Err = fmt.Errorf("%s", problem)
@@ -315,6 +316,7 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	if perr := probeDNS(ctx, publicResolvers[0], dnsProbeTimeout); perr != nil {
 		u.Warn("public DNS (%s) doesn't answer either: this machine's internet looks down", publicResolvers[0])
 	}
+	asked := recordedAnswers(ctx, rec, &look)
 	if p := dnsguard.Problem(rec, look); p != "" {
 		u.Println()
 		u.Warn("%s", p)
@@ -322,7 +324,9 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		u.Println()
 		u.OK("nothing moved: the devices' address is this machine's")
 	}
-	if rec.Tailnet != "" && rec.Tailnet == look.TailnetAlso {
+	// The container's address, as the devices' (not when it was only found
+	// answering by asking it, as the Mac's own may be: recordedAnswers).
+	if rec.Tailnet != "" && rec.Tailnet == look.TailnetAlso && !asked {
 		u.Info("Tailscale devices ask %s, the homelab's Tailscale container, which reaches them only through a relay; %s, this machine's own Tailscale, connects directly: change the nameserver to it in the Tailscale admin console, then homelab adguard accept", rec.Tailnet, look.Tailnet)
 	}
 	h.warnHostDNS(ctx)
@@ -483,4 +487,29 @@ func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, re
 	if n, server := dnsguard.UpstreamFailures(adguardLogs(ctx, client, c.Name)); n >= dnsguard.FailuresToSay {
 		u.Warn("AdGuard Home couldn't get answers from %s %d times in the last hour (unexpected EOF or 502), so lookups failed: give it a second upstream asked in parallel (homelab adguard setup does, if you never chose your own)", server, n)
 	}
+}
+
+// recordedAnswers keeps the Tailscale address the devices were set up with
+// (rec.Tailnet) among the ones that reach AdGuard Home when it answers a
+// lookup there, though the look found another. The watchdog, run in the
+// background, may not get an answer from the Mac's Tailscale app that
+// Terminal gets; it then saw only the homelab container's address, said
+// Tailscale had given the Mac a new address, and told the owner to move the
+// tailnet's DNS to the container (the owner's Home, Dec 2). Whether the
+// devices have DNS is whether that address answers, asked directly.
+// Whether it was added so.
+func recordedAnswers(ctx context.Context, rec dnsguard.Record, look *dnsguard.Look) bool {
+	r := rec.Tailnet
+	if r == "" || r == look.Tailnet || r == look.TailnetAlso {
+		return false
+	}
+	if probeDNS(ctx, net.JoinHostPort(r, "53"), dnsProbeTimeout) != nil {
+		return false
+	}
+	if look.Tailnet == "" {
+		look.Tailnet = r
+	} else {
+		look.TailnetAlso = r
+	}
+	return true
 }
