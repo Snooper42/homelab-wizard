@@ -24,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -31,6 +32,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/npm"
 	"github.com/Snooper42/homelab-wizard/internal/npm/npmtest"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
@@ -382,9 +384,29 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	if err := applist.HomeOnly.Set(root, "vaultwarden", true); err != nil {
 		t.Fatal(err)
 	}
+	// Mealie was installed once: its address, as setup made it, is left
+	// over and answers 502 (the owner's Mac, Dec 2).
+	npmClient := npm.New(npmSrv.URL)
+	if err := npmClient.Login(context.Background(), "homelab@example.com", "npm-pw"); err != nil {
+		t.Fatal(err)
+	}
+	mealieApp, _ := catalogOf(t).Get("mealie")
+	for _, r := range domain.Routes([]*catalog.App{mealieApp}, "example.com", compose.MapLookup(nil)) {
+		if _, err := npmClient.CreateProxyHost(context.Background(), npm.ProxyHost{DomainNames: []string{r.Host}, ForwardHost: r.ForwardHost, ForwardPort: r.ForwardPort}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	out, code = homelabCmd(t, root, "", "domain", "setup", "example.com", "--ip", "192.168.1.10", "--apply")
 	if code != 0 || !strings.Contains(out, "home only, kept off the internet: Vaultwarden") {
 		t.Fatalf("domain setup exit %d:\n%s", code, out)
+	}
+	if !strings.Contains(out, "removed mealie.example.com: that app is no longer installed") {
+		t.Errorf("Mealie's leftover address not removed:\n%s", out)
+	}
+	for _, h := range npmSrv.Hosts {
+		if h.DomainNames[0] == "mealie.example.com" {
+			t.Errorf("Mealie's address is still there: %+v", h)
+		}
 	}
 	hosts := map[string]string{}
 	for _, h := range npmSrv.Hosts {
