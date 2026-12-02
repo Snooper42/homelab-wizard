@@ -116,9 +116,9 @@ The first argument is an app, a category (`network`, `media`, `media-automation`
 
 ```bash
 ./homelab domain setup --dry-run   # preview
-./homelab domain setup             # proxy hosts, AdGuard rewrite, tunnel hostnames
+./homelab domain setup             # proxy hosts, AdGuard rewrite, tunnel hostnames; removes the addresses it made for apps no longer installed
 ./homelab domain setup --ssl       # also the wildcard certificate (first time)
-./homelab domain status
+./homelab domain status            # also names addresses left from apps no longer installed
 ./homelab away on|off <app>        # a public app reached away from home through the tunnel, or (off) home only, nothing of it on the internet
 ./homelab domain resolver          # this machine finds every app by name, also with a VPN on (asks for the administrator's password once)
 ./homelab domain resolver --undo   # takes that back, and homelab's lines in the hosts file

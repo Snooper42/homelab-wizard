@@ -160,7 +160,10 @@ services:
       TS_USERSPACE: "true"
       # A subnet router: from any device on your tailnet, the home network
       # (the proxy, AdGuard, every app's address) works as if you were home.
-      TS_ROUTES: ${TAILSCALE_ROUTES:-192.168.1.0/24}
+      # TAILSCALE_ROUTES left empty in .env offers no route at all (with the
+      # apps' names on this machine's own Tailscale, none is needed); only a
+      # .env without the key at all takes the template's network.
+      TS_ROUTES: ${TAILSCALE_ROUTES-192.168.1.0/24}
       TS_ACCEPT_DNS: "false"
       # Extra flags for tailscale up: --login-server=<url> for a tailnet run
       # by your own Headscale server rather than Tailscale's.

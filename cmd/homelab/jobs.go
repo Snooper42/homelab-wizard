@@ -21,6 +21,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/core"
@@ -1171,6 +1172,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, env map[string]string, seen health.State) (out []health.Result, unwell, missing []string) {
 	st := api.StatusOf(ctx, h.catalog, containers, env, true)
 	held := stopped.Load(stopped.Path(h.root))
+	stray := h.strayStops()
 	local := &http.Client{Timeout: 10 * time.Second}
 	for _, s := range st.Apps {
 		a, ok := h.catalog.Get(s.ID)
@@ -1193,6 +1195,13 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 			// It stopped by itself (out of memory, an error, its port
 			// taken): an alert, not a restart, which may not help.
 			r.Err = fmt.Errorf("stopped: %s", s.StoppedWhy)
+		case s.State == "stopped" && stray(s):
+			// Stopped cleanly, but by nothing in the homelab: not homelab
+			// stop, Library's rest, the battery saver, a quit, or a job
+			// still running. A docker stop by hand, or something else on
+			// this Mac (the owner's AdGuard Home, Dec 2: every device lost
+			// DNS and the watchdog said nothing). An alert, not a restart.
+			r.Err = strayStopErr(s)
 		case s.State == "stopped":
 			continue // stopped by hand, or on purpose: every service restarts unless stopped
 		case a.Optional() || a.Internal():
@@ -1829,4 +1838,44 @@ func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
 		return err
 	}
 	return clearRestore(staging)
+}
+
+// strayGrace is how long an app stays stopped cleanly before the watchdog
+// says so: past an update's or a database copy's stop and start.
+const strayGrace = 10 * time.Minute
+
+// strayStops returns whether a stopped app stopped cleanly by nothing the
+// homelab did: not homelab stop or the app's Stop (data/stopped.json, which
+// also holds Library's rest and the watchdog's own stop of a crash loop),
+// not the battery saver, not homelab quit, not for a missing drive, and not
+// while a job is changing the apps. Only an app stopped for strayGrace,
+// whose stop time Docker knows, counts.
+func (h *homelab) strayStops() func(s api.AppStatus) bool {
+	held := stopped.Load(stopped.Path(h.root))
+	paused := battery.Load(battery.Path(h.root)).Paused
+	quit, busy := h.quitted(), h.jobRunning()
+	now := time.Now()
+	return func(s api.AppStatus) bool {
+		if quit || busy || s.StoppedWhy != "" || s.WaitingFor != "" || held.Has(s.ID) || slices.Contains(paused, s.ID) {
+			return false
+		}
+		at, err := time.Parse(time.RFC3339, s.StoppedAt)
+		return err == nil && now.Sub(at) >= strayGrace
+	}
+}
+
+// strayStopErr says when the app stopped, what it means for AdGuard Home,
+// and how to start it.
+func strayStopErr(s api.AppStatus) error {
+	when := ""
+	if at, err := time.Parse(time.RFC3339, s.StoppedAt); err == nil {
+		when = " at " + at.Local().Format("3:04 PM")
+		if time.Since(at) > 20*time.Hour {
+			when = " on " + at.Local().Format("Mon 2 Jan, 3:04 PM")
+		}
+	}
+	if s.ID == adguardID {
+		return fmt.Errorf("stopped%s, not by the homelab: every device using it has no DNS (homelab start %s starts it)", when, s.ID)
+	}
+	return fmt.Errorf("stopped%s, not by the homelab (homelab start %s starts it, homelab stop %s keeps it stopped quietly)", when, s.ID, s.ID)
 }

@@ -281,6 +281,51 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Changed:** the domain becomes `example.com` (`example.org` and `our-family-homelab.com` where a preview check types one); home and Tailscale addresses in prose and code comments become `192.168.1.x` and `100.64.0.x`; the provider becomes "the router"; the first name, car and subscriptions become generic; Javi is Javi. Test data keeps its generic private addresses; the demo's bank and brand names stay (they are the demo's, throughout its data and tests).
 - **Not changed:** git history keeps older versions; the owner chose a public repository knowing it (Dec 1).
 
+### PR 41: no home-network route when it isn't needed; the tunnel gone, written down (the owner, Dec 2: "fix doctor and then delete it")
+
+- **Owner notice:** with `TAILSCALE_ROUTES=` left empty in `.env`, the homelab's Tailscale container stops offering your home network, and `homelab doctor` no longer warns about a route that isn't needed when the apps' names go through the Mac's own Tailscale.
+- **Found (the owner's Mac, Dec 2):** the tunnel is gone: no `cloudflared` container, `TUNNEL_TOKEN` empty, the apps' public names (`dig @1.1.1.1`) give only the Mac's private home address, and doctor says *nothing is published to the internet*. Doctor still warned *the route …/24 is not approved yet*, though with `NAMES_ON_TAILNET=true` nothing needs it. And `TS_ROUTES: ${TAILSCALE_ROUTES:-…}` turned an empty value back into the template's network, so the route couldn't be taken away.
+- **Done by hand (Dec 1, recorded here; another account's session ran out before writing it):** every device on Tailscale (iPhone, iPad, Windows PC, Steam Deck, Steam Machine), the tailnet's Override DNS on, the Cloudflare tunnel deleted in Cloudflare, Terminus on every device. The owner: Tailscale only, no app on the internet.
+- **Changed:** `compose/network.yaml` (`${TAILSCALE_ROUTES-…}`: empty is no route), `cmd/homelab/doctor.go` (`tailscaleVerdict`: `tsGood`, `tsNote`, `tsBad`; empty routes are fine; an unapproved route with the names on the tailnet is a note with the way to stop offering it).
+- **Tests:** `cmd/homelab/main_test.go` `TestTailscaleVerdict` (five new cases; the two that passed `""` for the template's network now pass it by name, as `envMap` always does, since `.env.example` sits under `.env`), `internal/compose/compose_test.go` `TestTailscaleRoutesEmptyMeansNone` (fails on the old `:-`).
+- **Docs:** `services/network/Tailscale.md`, `docs/Environment.md`, `.env.example`, `CHANGELOG.md`, `docs/Decisions.md` (ADR-0023: the tunnel is gone), `CLAUDE.md` (*Asking the owner*: pop-up questions), `.claude/prompts/{owner,reset-progress}.md`.
+- **Next:** the owner's Mac check (`owner.md`, *Stop Offering The Home-Network Route*), then the owner's pick from *Parked* (the PC's Proton VPN cleanup is ready; *Reach it away from home* still offers the tunnel).
+
+### PR 42: the stress test's findings (the owner, Dec 2: all four picked)
+
+- **Owner notice:** the watchdog now alerts when AdGuard Home (or any app) was stopped outside the homelab, says *the homelab's Tailscale container is stopped* instead of *the Mac got a new address*, and `homelab domain setup` removes the 502 addresses of apps no longer installed.
+- **Found (the owner's Mac, Dec 2, a stress test from the phone):** load and DNS passed (900 of 900 requests, about 0.1 s; 2,000 lookups in 2 s). Drill B: AdGuard stopped by `docker stop`, every device's DNS gone, and the watchdog printed only `✓ tailnet-dns` (it skips every app stopped cleanly). Drill A: the homelab's Tailscale container stopped read as *Tailscale gave this Mac a new address* (the record, from Nov 29, holds the container's address). Six proxy hosts of uninstalled apps answered 502. Sonarr's 502 was Library's rest (`data/stopped.json`, `whyTidy`), as meant.
+- **Changed:** `cmd/homelab/jobs.go` (`strayStops`, `strayStopErr`: a clean stop for 10 minutes not in `data/stopped.json`, the battery saver's paused list, a quit, a missing drive, or during a job), `internal/dnsguard/dnsguard.go` (`Look.ContainerStopped` and its words), `cmd/homelab/dnsguard.go` (sets it), `internal/domain/domain.go` (`Leftover`, `Retire`), `cmd/homelab/domain.go` (setup retires, status names; `notInstalled` leaves the proxy and native apps), `internal/docker/fake.go` (`FinishedAt`).
+- **Tests:** `TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab` and `TestStrayStopsLeavesTheHomelabsOwnStops` (`cmd/homelab/main_test.go`), the two stopped-container cases and the negative check in `internal/dnsguard` `TestProblem`, `TestRetireRemovesTheAddressesOfAppsNoLongerInstalled`, and Mealie's leftover in `TestDomainSetupEndToEnd`; each new check fails without its fix.
+- **Docs:** `docs/Monitoring.md`, `docs/Commands.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **PR 41 (#1022) merged** (Dec 2) on the owner's call: every pull-request check green; two catalog shares in a Nightly started by hand failed on `ghcr.io` dropping image downloads (EOF), as `rebuild` had before its re-run passed.
+- **Next:** the owner's Mac check (`owner.md`, *Check The Stress-Test Fixes*); at home, the PC and iPad off the tailnet, and the admin console's nameserver.
+
+### Dec 2, afternoon: the PC and the iPad at home (notes only)
+
+- **PC:** fine; its Tailscale had been disconnected. `tailscale dns status` shows one resolver, the Mac's own Tailscale address, and split DNS only for `ts.net`.
+- **iPad:** ISSUE-0031 (`docs/Known Issues.md`), open; not the homelab's code. The owner's notes say what was ruled out and the one lead (managed Screen Time).
+- **SSH:** the Mac takes keys only; how a new device gets in is in `owner.md`. The owner's iPad connects with the iPhone's key.
+- **AdGuard:** the saved login works (`adguard setup`); `adguard accept` recorded the devices' addresses (the Mac's home and own Tailscale ones).
+- **Next:** ISSUE-0031's lead; the owner's next ask: stress-test Library's automations, then each media tab.
+
+### PR 43: Library's stress test (the owner, Dec 2: "stress test the library tab to fix all the logic in the automations")
+
+- **Owner notice:** films and episodes Tdarr shrinks come back to the library (191 were held in Tdarr's Staging, 618 waiting for weeks), qBittorrent, SABnzbd and Prowlarr stop asking to be restarted, TV's dedupe no longer stops at the drive's Trash, and Home no longer tells you to move the tailnet's DNS to the container.
+- **Found (the owner's Mac, Dec 2, a read-only sweep):** TV dedupe stopped on `Operation not permitted: '/Volumes/Media/.Trashes/501'`; Prowlarr, qBittorrent and SABnzbd restarted 4 times in a minute (Dec 1, 22:27) and again at 09:26; 12,883 job logs, 11,184 of them collects saying `618 still with Tdarr`; Tdarr's own page: 191 staged, *Auto accept successful transcodes* off. After `adguard accept`, Home said *Tailscale gave this Mac a new address* the wrong way round.
+- **Causes, proven:** macOS keeps a drive's `.Trashes` from a program without Full Disk Access, and Library's fallback `.tidy-trash` sat at `Path.anchor` (`/`) off Windows. Compose makes a service in another's network with `container:<id>` and hashes that, so `config --hash` from the files never matched (shown on a real Docker 29.9 and Compose 5.7 here). A new Tdarr stages each finished video (`autoAcceptTranscodes` false, read from a real Tdarr 3.11 here) and Library waits for a verdict a staged video never gets. The background watchdog can't always read the Mac's Tailscale app, fell back to the container's address, and called that a move.
+- **Changed:** `tools/media/media_common.py` (`_beside_root`, `_trash_mac_volume`, the fallback; `Tdarr.accept_transcodes`), `tools/media/tdarr_setup.py`, `tools/media/video_engine.py` (Shrink and collect), `internal/docker/docker.go` (`sharedNetworkHashes`), `cmd/homelab/dnsguard.go` (`recordedAnswers`), `docs/Tidy Up.md`, `CHANGELOG.md`.
+- **Tests (each fails on the old code):** `tools/media/tests/test_media.py` (a Mac drive whose Trash macOS refuses, faking the refused `mkdir`; the drive's top on a Mac; Tdarr's auto-accept, alone and through collect), `internal/docker/sharednet_test.go`, `test/realdocker/sharednetwork_test.go` (real Compose, nightly), `cmd/homelab/dnsguard_test.go` (`TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove`).
+- **Then (the owner ticked auto-accept, Dec 2):** most of the 191 said *Copy failed* on Accept. Their finished copies were gone from `tdarr-cache` (checked on the Mac), and Library's collect had been clearing work folders of about 250 MB each: `clear_tdarr_leftovers` treated a staged video's folder, untouched for 2 hours, as a leftover. Now it clears nothing unless Tdarr answers, works on nothing, and its `StagedJSONDB` is empty (`Tdarr.staged`; the collection read from a real Tdarr 3.11, where Library's own `tdarr_setup` also made both libraries and turned auto-accept on). `TdarrLeftovers`: `test_nothing_is_cleared_while_tdarr_holds_a_finished_video_to_accept` (new) and `test_a_tdarr_that_is_not_running_keeps_its_folders_until_it_can_say` (changed: it expected clearing with Tdarr not answering, the case that lost finished work; both fail on the old code).
+- **Owner's picks for Movies and TV (Dec 2):** Library accepts staged videos itself (one at a time, retrying a *Copy failed*), a plain-words shrinking progress card, and a gentle or fast speed choice in place of Tdarr's worker numbers.
+- **Next:** the owner's check (`owner.md`, *Check The Library Fixes*); then each media tab (Music, Movies, TV, Books, Audiobooks), the owner's next ask, with the three picks above in Movies and TV.
+
+### PR 44: two lanes, one task per session (notes only; the owner, Dec 2)
+
+- **Owner notice:** a second account works beside this one from tonight without the two colliding: each session takes one task from its lane's queue, finishes it to merged, and starts the next.
+- **Changed:** `.claude/prompts/handoffs/` (new: `how-to-work.md`, the rules every task inherits, from what worked and what cost time on Dec 2; `lane-a.md`, the system side, first the storage protections; `lane-b.md`, Library, first the media tabs and the three Tdarr picks), `CLAUDE.md` (*Read this first*, one session per lane, *How work is handed off*), `.claude/prompts/lanes.md` (points there), `CHANGELOG.md` and `docs/Contributing.md` (a marker per lane), `owner.md` (*Answered*).
+- **Next:** each lane's own file. This log is the record before Dec 2.
+
 ## Open risks
 
 - **Two timing tests fail under `-race` in the agent's cloud container, on `main` too (Dec 1, PR 39):** `TestAChangeWaitsForAnotherProcesssTurn` (a preview within 5 s: 7.3 s) and `TestUpWaitsForTheDriveBeforeItsTurn` (up within 20 s of the drive: 21.5 s). Without `-race` both pass. Their limits are not loosened (rule 1). `cmd/homelab` under `-race` also takes over 30 minutes here as one run; it passed split by test name into parts of under 30 minutes each.
@@ -288,16 +333,6 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
 - **Duplicati's own schedule:** a large job's `run-script-before-required` guard (PR 12) stops a run on an empty folder; it is proven against the real server on Linux, `READY FOR MAC VERIFICATION` with a real unplugged drive.
 - **M1 to M8** in the audit are recorded, not fixed.
-- **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up is a `run-script-before-required` guard on large jobs, which needs the real image (Phase 3, backups).
-- **M1 to M8:** M1, M2, M4 (the file jobs), M5, M7 and M8 are fixed after the audit (Nov 28); M3 and M6 stay as the audit records them (by design, and documented as N18).
-- **`make coverage` here** reads `internal/ports` at 82.7% (floor 83%). That package is unchanged, and this container runs as root, so its not-root branch goes unrun here. CI, which is not root, measures it. The floor is not lowered.
-- **PR 32 on real hardware:** Analytics' overflow showed only in Safari's engine, and Wails' file drop needs Finder; both are `READY FOR MAC VERIFICATION` (`owner.md`, *Check The Look Pass On Your Mac*).
-- `lanes.md` rule 6 still applies to phone-facing changes. PR 2 only removes powers, as the owner decided on Nov 27.
+- **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up ## Next concrete step
 
-## Next concrete step
-
-The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
-
-Nov 30: the owner's house lost DNS (ISSUE-0029). PR 34 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
-
-Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).
+Since Dec 2: each lane's queue, `.claude/prompts/handoffs/lane-a.md` and `lane-b.md`. The owner's Mac checks still owed from before are in `owner.md`.

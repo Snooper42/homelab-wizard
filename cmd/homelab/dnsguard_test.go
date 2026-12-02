@@ -13,9 +13,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 const adguardYAML = `users:
@@ -369,5 +371,54 @@ func TestAdguardSetupGivesItRedundantUpstreamsOnlyInPlaceOfTheDefault(t *testing
 		if fmt.Sprint(sent["upstream_dns"]) != "[tls://1dot1dot1dot1.cloudflare-dns.com tls://dns.quad9.net]" || sent["upstream_mode"] != "parallel" || fmt.Sprint(sent["bootstrap_dns"]) != "[1.1.1.1 9.9.9.9]" {
 			t.Errorf("%s: sent %v", c.name, sent)
 		}
+	}
+}
+
+// The owner's Home (Dec 2), after homelab adguard accept recorded the Mac's
+// own Tailscale address: the watchdog, in the background, got no answer from
+// the Mac's Tailscale app, saw only the homelab container's address, and said
+// "Tailscale gave this Mac a new address, 100.64.0.7 in place of 100.64.0.9…
+// change the nameserver 100.64.0.9 to 100.64.0.7": the relayed path the
+// devices had just been moved off. The recorded address answering a lookup is
+// the devices having DNS; one that doesn't answer is still said.
+func TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove(t *testing.T) {
+	fakeDocker(t, adguardRunning())
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	prevSelf := tailnetSelfIP
+	tailnetSelfIP = func(context.Context, *docker.Client, *detect.Report) string { return "100.64.0.7" }
+	t.Cleanup(func() { tailnetSelfIP = prevSelf })
+	// The Mac's own Tailscale can't be read from here: read as switched off.
+	host, herr := tailnet.Host{Self: tailnet.Self{State: "Stopped"}}, error(nil)
+	fakeHostTailnet(t, &host, &herr)
+	if err := (dnsguard.Record{LAN: lan, Network: "192.168.1.0/24", Tailnet: "100.64.0.9"}).Save(dnsguard.Path(root)); err != nil {
+		t.Fatal(err)
+	}
+
+	asked := fakeProbe(t)
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "✓ "+homeDNSCheck) || strings.Contains(out, "new address") {
+		t.Fatalf("the Mac's own address answers, and a move was said:\n%s", out)
+	}
+	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; p != "" {
+		t.Fatalf("Home has a problem: %q", p)
+	}
+	if !strings.Contains(strings.Join(*asked, " "), "100.64.0.9:53") {
+		t.Errorf("the recorded address wasn't asked: %v", *asked)
+	}
+	out, _ = homelabCmd(t, root, "", "adguard", "check")
+	if strings.Contains(out, "the homelab's Tailscale container, which reaches them only through a relay") || strings.Contains(out, "new address") {
+		t.Errorf("adguard check calls the Mac's own address the container's, or a move:\n%s", out)
+	}
+	if rec := dnsguard.Load(dnsguard.Path(root)); rec.Tailnet != "100.64.0.9" {
+		t.Errorf("the record moved by itself: %+v", rec)
+	}
+
+	// The recorded address doesn't answer: the devices have no DNS, said.
+	fakeProbe(t, "100.64.0.9:53")
+	homelabCmd(t, root, "", "watchdog")
+	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; p == "" {
+		t.Error("the devices' Tailscale address doesn't answer, and nothing is said")
 	}
 }

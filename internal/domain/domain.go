@@ -197,6 +197,47 @@ func Withdraw(ctx context.Context, c *npm.Client, apps []*catalog.App, domainNam
 	return removed, nil
 }
 
+// Leftover is the proxy hosts among hosts that an earlier setup made for
+// apps no longer installed (gone): exactly what setup makes for one, its
+// single name and its container and port. A host someone changed, or gave
+// a second name by hand, is not one.
+func Leftover(hosts []npm.ProxyHost, gone []*catalog.App, domainName string, lookup compose.Lookup) []npm.ProxyHost {
+	made := map[string]Route{}
+	for _, r := range Routes(gone, domainName, lookup) {
+		made[strings.ToLower(r.Host)] = r
+	}
+	var out []npm.ProxyHost
+	for _, h := range hosts {
+		if len(h.DomainNames) != 1 {
+			continue
+		}
+		if r, ok := made[strings.ToLower(h.DomainNames[0])]; ok && h.ForwardHost == r.ForwardHost && h.ForwardPort == r.ForwardPort {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// Retire removes the proxy hosts an earlier setup made for apps no longer
+// installed (Leftover), which only answer 502, and returns their names.
+func Retire(ctx context.Context, c *npm.Client, gone []*catalog.App, domainName string, lookup compose.Lookup) ([]string, error) {
+	if len(gone) == 0 {
+		return nil, nil
+	}
+	existing, err := c.ProxyHosts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var removed []string
+	for _, h := range Leftover(existing, gone, domainName, lookup) {
+		if err := c.DeleteProxyHost(ctx, h.ID); err != nil {
+			return removed, fmt.Errorf("%s: %w", h.DomainNames[0], err)
+		}
+		removed = append(removed, h.DomainNames[0])
+	}
+	return removed, nil
+}
+
 func mergeNames(a, b []string) []string {
 	out := append([]string(nil), a...)
 	for _, n := range b {

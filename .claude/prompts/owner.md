@@ -2,9 +2,22 @@
 
 The one file you need. The loops read it at the start of every session.
 
-## Where You Are (Dec 1)
+## Where You Are (Dec 2)
 
-**Working now, set up by hand on Dec 1:** your phone blocks ads through your own AdGuard, and your pretty addresses (`passwords.example.com` and the rest) open at home and on mobile data, through the Mac's own Tailscale app (`100.64.0.9`). The undo is one switch: Tailscale admin console › DNS › **Override DNS servers** off.
+**Tailscale only, the tunnel gone (Dec 1, by hand; checked Dec 2):** every device is on Tailscale: the iPhone, the iPad, the Windows PC, the Steam Deck and the Steam Machine, with the tailnet's **Override DNS servers** on (every device asks your AdGuard). The Cloudflare tunnel is deleted in Cloudflare's dashboard; on the Mac there is no tunnel container and `TUNNEL_TOKEN` is empty, and `doctor` says *nothing is published to the internet*. The apps' public names lead only to the Mac's home address (`192.168.1.10`), which nothing outside the house can reach. **No app is meant to be on the internet.** Terminus is on every device, for a terminal on the Mac from anywhere over Tailscale.
+
+**Stress test (Dec 2, from your phone through Terminus):** 900 requests to Vaultwarden, Immich and Jellyfin, 20 at a time, all answered (about 0.1 s each); 2,000 DNS lookups in 2 seconds, every ad blocked; the Apple TVs and the iPhone reach the Mac directly. Two drills found gaps, fixed in *An app stopped outside the homelab is said* (check below): AdGuard stopped with no alert while every device lost DNS, and a stopped Tailscale container read as *the Mac got a new address*. Sonarr's 502 was Library resting it, as meant.
+
+**Debugged at home (Dec 2, afternoon):**
+- **The PC works.** Its Tailscale had simply been disconnected. Back on, it reaches the Mac directly and gets every lookup from your AdGuard. The tailnet hands every device one nameserver, the Mac's own Tailscale address (`100.64.0.9`), and nothing else: no exit node, no subnet routes.
+- **The iPad loses all internet while Tailscale is on** (ISSUE-0031), on any Wi-Fi or hotspot, even with Tailscale's DNS off. Tailnet traffic still works: the homelab's addresses open, and Termius reaches the Mac. Ruled out: DNS, exit nodes and routes, a leftover profile or VPN (network settings reset, the app reinstalled, the old device removed), Private Relay, different versions. **Until it's fixed, keep Tailscale off on the iPad at home**; turn it on only to reach the homelab away.
+- **The one lead left:** the iPad is signed in to the house Apple ID, a member of your family whose Screen Time is managed from your account (greyed out on the iPad). Its web filter can block all traffic while a VPN runs. Test from your iPhone: Settings › Family › the house account › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content › **Unrestricted Access**, then Tailscale on the iPad. If that isn't it: Tailscale app › Report a bug, and send its ID to Tailscale support.
+- **SSH to the Mac takes keys only** (passwords were turned off after Dec 1's setup). A new device either gets a key the Mac already trusts (Termius › Keychain › export from the iPhone, import on the new device), or its own public key added to `~/.ssh/authorized_keys`, which must be one line of 80 characters or more. The iPad connects with the iPhone's key (Dec 2).
+- **AdGuard, checked (Dec 2):** `./homelab adguard setup` accepts the saved login (the `401` was a query typed by hand), and `./homelab adguard accept` recorded the home and Mac Tailscale addresses as the ones the devices ask.
+
+**Next on the Mac:** *Stop Offering The Home-Network Route* below, after the update with *No home-network route when it isn't needed*.
+
+**Set up by hand on Dec 1:** your phone blocks ads through your own AdGuard, and your pretty addresses (`passwords.example.com` and the rest) open at home and on mobile data, through the Mac's own Tailscale app (`100.64.0.9`). The undo is one switch: Tailscale admin console › DNS › **Override DNS servers** off.
 
 - The Mac's own DNS stays off Tailscale (`set --accept-dns=false`, done).
 - The relay is off (`homelab adguard relay off`, done). It can't work on a Mac yet: macOS refused it port 53.
@@ -28,6 +41,64 @@ In the homelab folder:
 
 Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`, ISSUE-0030.)
 
+## Stop Offering The Home-Network Route (1 Minute, after the update with *No home-network route when it isn't needed*)
+
+`doctor` warned *the route 192.168.1.0/24 is not approved yet*. Don't approve it: the apps' names go through the Mac's own Tailscale app, and the route would send home traffic through the homelab's Tailscale container, often by the slow relay. In the homelab folder:
+
+```bash
+./homelab doctor | grep -i tailscale
+```
+
+1. It says *The route … isn't approved, and isn't needed* (a note, not a warning). Then open `.env`, change the line to `TAILSCALE_ROUTES=` (nothing after the `=`), save, and:
+
+```bash
+./homelab restart tailscale
+```
+
+```bash
+./homelab doctor | grep -i tailscale
+```
+
+2. It now says *Tailscale is connected, and offers no home-network route*. In the Tailscale admin console › Machines, `homelab` no longer shows a subnet route.
+3. On the phone, on mobile data: `https://passwords.example.com` still opens. (If it doesn't, put the old line back in `.env`, `./homelab restart tailscale`, and paste what you saw under **Doesn't work or bugs me**.)
+
+Paste the two `doctor` lines under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`.)
+
+## Check The Library Fixes On Your Mac (5 Minutes, after the update with *Films and episodes Tdarr shrinks come back*)
+
+1. **Tdarr's Staged Files:** you ticked *Auto accept successful transcodes* (Dec 2), and most of the 191 said *Copy failed*: Library had cleared their finished copies. Leave those rows: after this update no finished copy is cleared while Tdarr holds it, so new ones say *Accepted*. The *Copy failed* rows themselves, and re-shrinking those videos, are Lane B's first task (`lane-b.md`): this update alone doesn't clear them.
+2. **Library collects them:** within a few minutes, `./homelab media tv status | head -c 300` shows `"queued"` going down and `freed` above 0.
+3. **No more Apply loop:** Home no longer shows qBittorrent, SABnzbd or Prowlarr with *settings changed* (or **Apply (3)**).
+4. **No false DNS banner:** Home has no *Tailscale gave this Mac a new address* across the top.
+5. **The Trash on the media drive:** TV's **Find duplicates** (or `./homelab media tv dedupe`) runs to the end; what it removes is in `/Volumes/Media/.tidy-trash/<today>`.
+
+Paste what you see under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`.)
+
+## Check The Stress-Test Fixes On Your Mac (3 Minutes, after the update with *An app stopped outside the homelab is said*)
+
+In the homelab folder. The last drill stops AdGuard for about 11 minutes: every device's DNS goes, so run it when nobody needs the internet (or skip it and trust the tests).
+
+```bash
+./homelab domain status | tail -3
+./homelab domain setup --apply
+```
+
+1. `domain status` names the addresses of apps no longer installed (File Browser, FreshRSS, Pocket ID, Mealie, Syncthing, Vikunja); after `domain setup`, each says *removed …: that app is no longer installed*, and `domain status` no longer names them.
+
+```bash
+docker stop "$(docker ps -qf name=tailscale | head -1)"; ./homelab watchdog | grep -i 'home dns'; ./homelab start tailscale
+```
+
+2. It says *The homelab's Tailscale container is stopped*, not *Tailscale gave this Mac a new address*. (Nothing printed means the admin console already uses the Mac's own address and `adguard accept` was run: fine.)
+
+```bash
+docker stop "$(docker ps -qf name=adguard | head -1)"; sleep 660; ./homelab watchdog | grep adguard; ./homelab start adguard-home
+```
+
+3. After 11 minutes: *adguard-home: stopped at …, not by the homelab: every device using it has no DNS*, and the phone gets the alert.
+
+Paste the lines under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`.)
+
 ## Check The Fewer Words On Your Mac (2 Minutes, same update)
 
 1. **Home:** each category row is its name and a green count. A yellow pill says what it does (**Apply (3)**): click it and those apps restart with their new settings, one at a time, and the yellow goes. Its **×** hides it instead, until something new goes wrong.
@@ -37,11 +108,12 @@ Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION
 
 | What | Waits on |
 |---|---|
-| Turn the Cloudflare tunnel off | Every device on Tailscale first |
 | UPnP on the router, for direct connections on mobile data | Your call: it lets any device at home open ports |
 | Why the house can't reach AdGuard's port 53 at `192.168.1.10` (ISSUE-0029) | Not needed while Tailscale carries DNS |
 | TorBox streaming (Javi's handoff) | After Tailscale is settled |
-| Clean up the PC's Proton VPN and firewall settings | After the PC is on Tailscale |
+| Proton VPN beside Tailscale on the PC (kill switch off, split tunneling excludes Tailscale, custom DNS 100.100.100.100), and its firewall rules listed | You keep Proton (Dec 2); after the PC is back on the tailnet |
+| *Resting* on Home for Library's rested media apps, so one doesn't look broken (Sonarr, Dec 2) | Your call |
+| *Reach it away from home* (Vaultwarden's page, `homelab away`) still offers the Cloudflare tunnel | The tunnel is gone and you chose Tailscale only (Dec 2): hide or reword it, your call |
 
 ## What's Ready To See On Your Mac
 
@@ -304,6 +376,10 @@ The loops add questions here: the question, the options, the one they recommend,
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
 
+- **Tdarr's leftover work folders wait (Dec 2):** your Nov 8 call was to clear them (81 GB then). They are still cleared, but now only while Tdarr answers and holds nothing in Staging; before, a Tdarr that didn't answer had them cleared too, and finished videos waiting to be accepted went with them. The space comes back a little later, never at the cost of finished work.
+
+- **An empty `TAILSCALE_ROUTES` means no route (Dec 2):** you said to fix doctor and delete the route. Nothing is changed on your Mac by the update: the route goes only when you empty the line in `.env` yourself. A `.env` without the line at all still gets the template's network, as before.
+
 - **Javi's outside stacks, carried (Nov 30):** you asked to push #1010 through "as long as it's safe", though Finances is the current section. Read for safety: it only reads (containers, mounts, status files, addresses), and the watchdog heals or stops only containers matched to the homelab's own apps by its own Compose projects, so an outside stack is never touched (Javi's test runs the watchdog three times against an unhealthy one). Added: a job's own words and an address are scrubbed of `.env`'s secrets and anything shaped like a password or token before an alert (the same as a log a phone reads), with a test that failed without it; the docs (`docs/Monitoring.md`), and a coverage floor.
 - **The docs' pictures and the old screen names wait for the beautify handoff (Nov 29):** the README's tour and `docs/` still show and say *Status* and *Tidy Up* in places, where the app now says Home and Library. The handoff's PR 3 (Subscriptions and Home) and PR 5 (the look pass across every screen) change those screens, so pictures taken now would be stale within days. After PR 5 merges, one pull request retakes the desktop pictures (`make screenshots`) and brings the words in line. The iPhone pictures stay as they are while that app is on hold.
 - **AdGuard Home's rate limit stays as AdGuard sets it (Nov 30):** on the night of the DNS trouble I told you to keep it at 0 and called the shared limit a bug. That overstated it: AdGuard's default (20 a second, shared by each /24) is the same in ordinary home setups, and turning it to 0 didn't change your problem. Yours is at 0 now; that's fine to keep, or put back to 20. The app changes nothing about it.
@@ -340,6 +416,13 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **Two lanes, one task per session (Dec 2):** *"only build the app in this manner"*, and a second account from 9 PM. Lane A (this account) takes the system side, starting with the storage protections you picked; Lane B (the second account) takes Library, starting with the media tabs and your three Tdarr picks, then Finances. Each session finishes one task to merged, writes the handoff, and starts the next in its lane; it stops when its queue is empty or waits on you. Whoever is green first merges first. Their queues, logs and your Mac checks for their work: `.claude/prompts/handoffs/lane-a.md` and `lane-b.md`.
+- **Storage (Dec 2):** all four protections (an earlier yellow at 15% free, weekly self-cleaning of the homelab's own leftovers, downloads stopping before the media drive fills, what grew this week), each with its own switch. Lane A's first task. The 40 GB `$RECYCLE.BIN` on the media drive is yours: the homelab never touches it.
+
+- **Questions as pop-ups (Dec 2):** "Always do the pop up questions please." Every session asks you through the pop-up question card, never as a list in its message (`CLAUDE.md`, *Asking the owner*).
+- **Tests stay on GitHub (Dec 2):** not on the Mac. The real-Docker tests uninstall a homelab with its data, which on the Mac's Docker would be yours, and a runner on a public repository can be made to run anyone's code. A stuck job is waited out or started again.
+- **Tailscale only (Dec 2):** every device is on Tailscale, the tunnel is deleted, and no app is reached from the internet without Tailscale. `docs/Decisions.md` ADR-0023 says what that leaves of the iPhone app's tunnel path.
 
 - **The footer on every pull request (Nov 30):** "I don't want to have to edit every pull request." This session's GitHub access adds `_Generated by [Claude Code](https://claude.ai/code)_` to every description it writes, and *Repo hygiene* (report-only, `continue-on-error: true`) fails on it. **Your call: a pull request may merge when that is the only thing *Repo hygiene* found.** Before merging, the session reads the check's log and merges only if the one line it names is that exact footer in the description; any other attribution line (a co-author, a session link, *🤖 Generated with Claude Code*, or one in a title or commit) still stops the merge. **Later the same day, your call: "remove the hygiene check to reduce friction."** The step that read each pull request's title, description and commits is gone from `.github/workflows/repo-hygiene.yml`; the repository's own check (links, the docs' versions, no attribution line in the files) and the weekly tidy stay. Commits stay clean through `.githooks/commit-msg`.
 

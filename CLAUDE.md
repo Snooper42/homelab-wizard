@@ -1,12 +1,12 @@
 # CLAUDE.md: how every agent session works in this repository
 
-**Read this first, every session.** Then `.claude/prompts/lanes.md`, then `.claude/prompts/owner.md`, then `.claude/prompts/reset-progress.md`. Nothing else in `.claude/prompts/` is read unless one of those four points at it.
+**Read this first, every session.** Then `.claude/prompts/handoffs/how-to-work.md`, then your lane's file (`.claude/prompts/handoffs/lane-a.md` or `lane-b.md`: your kickoff prompt names it). Nothing else in `.claude/prompts/` is read unless one of those points at it; `lanes.md`, `owner.md` and `reset-progress.md` hold what came before Dec 2, 2026, and the owner's own page (`owner.md`) is still where the owner looks.
 
 ## Section focus (the owner, Nov 28, 2026)
 
 The reliability reset's work is done; what's left of it is the owner's Mac run (`owner.md`). We now improve **one section of the app at a time**: bugs, UX, a cleaner look, and features that make it deeper. The order is **Home**, then a Mac test, then **Library**, then a Mac test, then **Finances**, then **Settings**. The current section is named at the top of `.claude/prompts/lanes.md`, and its log is `.claude/prompts/sections/<section>.md`.
 
-**One session at a time.** Exactly one agent session works on this repository. No session creates a scheduled task that starts new sessions. If another session is working, stop and tell the owner.
+**One session per lane, at most two at once** (the owner, Dec 2): **Lane A**, the system side (storage, Home, Settings, the watchdog, backups), and **Lane B**, Library and then Finances, each from its own account. Each lane edits only its own code and its own file; anything both need goes in a small pull request of its own (`how-to-work.md`, *Two lanes, no collisions*). No session creates a scheduled task that starts new sessions. If another session is working in your lane, stop and tell the owner.
 
 ## The Owner Notice Test (no pull request starts without it)
 
@@ -20,6 +20,14 @@ The owner, Nov 29. A pull request that changes a screen is done only when all fo
 2. **Negative assertions for moves and removals.** A button, banner or label that moves or goes gets a check that it is gone from its old place (`count === 0` there), not only that it shows in the new one.
 3. **Adversarial picture review.** Light and dark pictures of every touched screen and state (default, empty, loading, error, narrow), looked at as a hostile reviewer would: a clipped border, a unit wrapped alone (`GB` on a line of its own), an empty orphan grid column, CLI or tool jargon, a label not in sentence case. Each found is fixed before the push.
 4. **Requirement Receipt.** The pull request's description maps each item asked, one to one, to the file changed and the test that proves it, so no sub-item is skipped silently.
+
+## Asking the owner
+
+The owner, Dec 2: "Always do the pop up questions." Every question for the owner goes through the pop-up question tool (`AskUserQuestion`), with options and the recommended one first, never as a list of questions in a message.
+
+## How work is handed off
+
+The owner, Dec 2: *"only build the app in this manner."* A session takes the first task in its lane's queue, takes it to merged, writes what the next task needs into its lane's file, and starts the next session in its lane on the same account (`create_session`, the kickoff prompt at the top of the lane's file). It stops without starting one when its queue is empty, or when all that's left waits on the owner or is polish: then it says so in `owner.md` under *Waiting on you* (rule 2).
 
 ## Two-stage Done
 
