@@ -966,6 +966,20 @@ class Tdarr:
                 self._post("/api/v2/alter-worker-limit", {"nodeID": nid, "process": "increase", "workerType": kind})
         return idle
 
+    def accept_transcodes(self, apply=True):
+        """Tdarr keeps each finished video in its Staging section until someone accepts it on its page
+        (Auto accept successful transcodes, off in a new Tdarr: autoAcceptTranscodes, checked against
+        3.11). Tidy Up waits for Tdarr's verdict, which a staged video never gets: the owner's Mac had
+        191 staged and 618 waiting for weeks (Dec 2). Turned on; whether it was off."""
+        doc = self._post("/api/v2/cruddb", {"collection": "SettingsGlobalJSONDB", "mode": "getById",
+                                            "docID": "globalsettings"})
+        if not isinstance(doc, dict) or doc.get("autoAcceptTranscodes") is True:
+            return False
+        if apply:
+            self._post("/api/v2/cruddb", {"collection": "SettingsGlobalJSONDB", "mode": "update",
+                                          "docID": "globalsettings", "obj": {"autoAcceptTranscodes": True}})
+        return True
+
     def queue(self, library_id, paths):
         """Add files to a library's queue (Tdarr runs its plugin stack on each, in its own order). A list
         of files is handed as Tdarr's own folder watcher hands them: Tdarr 3 reads none of a list sent

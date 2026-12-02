@@ -2106,9 +2106,14 @@ class TdarrHanding(Base):
                 return {}
             if url.endswith("/api/v2/cruddb") and data.get("mode") == "getAll":
                 return self.libs
+            if url.endswith("/api/v2/cruddb") and data.get("collection") == "SettingsGlobalJSONDB":
+                if data.get("mode") == "update":
+                    self.globals.update(data["obj"])
+                return dict(self.globals)
             if url.endswith("/api/v2/cruddb") and data.get("mode") == "getById":
                 return self.known.get(data["docID"]) or {}
             return {}
+        self.globals = {"_id": "globalsettings", "autoAcceptTranscodes": True}
         self.http_mock.side_effect = http
         mock.patch.object(mc, "ffprobe", side_effect=lambda p: facts_info(codec="h264", size=9_000_000_000)).start()
 
@@ -2122,6 +2127,23 @@ class TdarrHanding(Base):
         files = mc.load_state("movies")["files"]
         self.assertEqual((files[str(old)]["status"], files[str(new)]["status"]), ("queued", "queued"))
         self.assertEqual(mc.ffprobe.call_count, 1, "a film read before isn't read again")
+
+    def test_collect_has_tdarr_accept_what_it_finishes(self):
+        # Weeks of "618 still with Tdarr" (the owner's Mac, Dec 2): every finished video was in Tdarr's
+        # Staging section, waiting to be accepted. Collect turns that on, once, and says what to do with
+        # the ones held already.
+        f = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
+        mc.save_state("tv", {"files": {str(f): {"status": "queued", "queued_at": time.time()}}, "pending": {}})
+        self.known["/media/tv/Show/Season 01/Show - S01E01.mkv"] = {"TranscodeDecisionMaker": "Queued"}
+        self.globals["autoAcceptTranscodes"] = False
+        tv_organizer.TV().collect()
+        self.assertIs(self.globals["autoAcceptTranscodes"], True)
+        self.assertIn("accepts them by itself now", self.out.getvalue())
+        self.assertIn("Staged Files", self.out.getvalue())
+        self.out.truncate(0)
+        self.out.seek(0)
+        tv_organizer.TV().collect()
+        self.assertNotIn("accepts them by itself", self.out.getvalue(), "said once, when it was off")
 
     def test_the_films_handed_are_the_ones_tdarr_has(self):
         # Nov 6, the owner: Shrink said "Tdarr has 4 videos in its queue", and Tdarr had none. Each film
@@ -2259,6 +2281,21 @@ class TdarrSignIn(unittest.TestCase):
         self.assertEqual(calls[1][3]["data"]["workerType"], "transcodegpu", "on the graphics card when there is one")
         td, calls = self.tdarr([nodes], user="", password="")
         self.assertEqual(td.give_workers(gpu=False, apply=False), ["homelab"])
+        self.assertEqual(len(calls), 1, "a preview changes nothing")
+
+    def test_finished_videos_are_accepted_by_tdarr_itself(self):
+        # The owner's Mac (Dec 2): Tdarr held 191 finished videos for someone to accept (Auto accept
+        # successful transcodes, off in a new Tdarr), so Tidy Up never got them back.
+        td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": False}, {}], user="", password="")
+        self.assertTrue(td.accept_transcodes())
+        self.assertEqual(calls[0][3]["data"], {"collection": "SettingsGlobalJSONDB", "mode": "getById", "docID": "globalsettings"})
+        self.assertEqual(calls[1][3]["data"], {"collection": "SettingsGlobalJSONDB", "mode": "update", "docID": "globalsettings",
+                                               "obj": {"autoAcceptTranscodes": True}})
+        td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": True}], user="", password="")
+        self.assertFalse(td.accept_transcodes())
+        self.assertEqual(len(calls), 1, "on already: left as it is")
+        td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": False}], user="", password="")
+        self.assertTrue(td.accept_transcodes(apply=False))
         self.assertEqual(len(calls), 1, "a preview changes nothing")
 
     def test_tdarr_not_running_is_said_plainly(self):

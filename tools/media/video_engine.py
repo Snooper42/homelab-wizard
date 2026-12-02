@@ -417,6 +417,8 @@ class VideoEngine:
         # A node with no worker would leave everything in Tdarr's queue: given one first.
         for name in td.give_workers(bool((mc.cfg("tdarr") or {}).get("gpu"))):
             ui.ok("Tdarr's node %s had no worker: it has one now (raise it on Tdarr's page)" % name)
+        if td.accept_transcodes():
+            ui.ok("Tdarr now accepts each finished video by itself, so Library collects it")
         # Films and episodes that came in since the last scan (Radarr and Sonarr file straight into the
         # library) are read first, so they are handed too; the ones read before aren't read again.
         files = self.videos()
@@ -491,6 +493,9 @@ class VideoEngine:
         if td and queued and not inner and not on_battery:
             for name in td.give_workers(bool((mc.cfg("tdarr") or {}).get("gpu"))):
                 ui.ok("Tdarr's node %s had no worker, so nothing was being shrunk: it has one now" % name)
+        if td and queued and not inner and td.accept_transcodes():
+            ui.ok("Tdarr was holding each finished video for someone to accept, so none came back: it accepts "
+                  "them by itself now. The ones it holds already: Tdarr's page › Staged Files › accept them once")
         replaced, failed, waiting, freed, handed, lost = 0, 0, 0, 0, 0, []
         servers = mc.Servers()
         lib_id = self.tdarr_library()
