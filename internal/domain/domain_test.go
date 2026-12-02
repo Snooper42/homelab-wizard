@@ -146,6 +146,59 @@ func TestWithdrawRemovesLocalApps(t *testing.T) {
 	}
 }
 
+// The owner's Mac (Dec 2): six addresses of apps no longer installed
+// answered 502. Retire removes exactly what setup made for an app that is
+// gone; a host changed by hand, one with a second name, and an installed
+// app's stay.
+func TestRetireRemovesTheAddressesOfAppsNoLongerInstalled(t *testing.T) {
+	srv := npmtest.NewFakeServer("homelab@example.com", "pw")
+	defer srv.Close()
+	c := npm.New(srv.URL)
+	ctx := context.Background()
+	if err := c.Login(ctx, "homelab@example.com", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	lookup := compose.MapLookup(nil)
+	made := Routes(apps(t, "mealie", "vikunja", "vaultwarden"), "example.com", lookup)
+	if len(made) != 3 {
+		t.Fatalf("routes: %+v", made)
+	}
+	mealie, vikunja, vaultwarden := made[0], made[1], made[2]
+	for _, h := range []npm.ProxyHost{
+		{DomainNames: []string{mealie.Host}, ForwardHost: mealie.ForwardHost, ForwardPort: mealie.ForwardPort},                // left by setup: goes
+		{DomainNames: []string{vikunja.Host}, ForwardHost: "192.168.1.50", ForwardPort: vikunja.ForwardPort},                  // pointed elsewhere by hand: stays
+		{DomainNames: []string{vaultwarden.Host}, ForwardHost: vaultwarden.ForwardHost, ForwardPort: vaultwarden.ForwardPort}, // installed: stays
+		{DomainNames: []string{mealie.Host, "recipes.lan"}, ForwardHost: mealie.ForwardHost, ForwardPort: mealie.ForwardPort}, // a second name by hand: stays
+	} {
+		if _, err := c.CreateProxyHost(ctx, h); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gone := apps(t, "mealie", "vikunja")
+	hosts, err := c.ProxyHosts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left := Leftover(hosts, gone, "example.com", lookup); len(left) != 1 || left[0].DomainNames[0] != mealie.Host {
+		t.Fatalf("leftover %+v", left)
+	}
+	removed, err := Retire(ctx, c, gone, "example.com", lookup)
+	if err != nil || len(removed) != 1 || removed[0] != mealie.Host {
+		t.Fatalf("removed %v, %v", removed, err)
+	}
+	if len(srv.Hosts) != 3 {
+		t.Errorf("hosts left: %+v", srv.Hosts)
+	}
+	for _, h := range srv.Hosts {
+		if len(h.DomainNames) == 1 && h.DomainNames[0] == mealie.Host {
+			t.Errorf("Mealie's address is still there: %+v", h)
+		}
+	}
+	if removed, err := Retire(ctx, c, nil, "example.com", lookup); err != nil || removed != nil {
+		t.Errorf("nothing gone: removed %v, %v", removed, err)
+	}
+}
+
 func TestHostsBlock(t *testing.T) {
 	base := "127.0.0.1 localhost\n"
 	once := HostsBlock(base, "127.0.0.1", []string{"sonarr.example.com", "radarr.example.com"})

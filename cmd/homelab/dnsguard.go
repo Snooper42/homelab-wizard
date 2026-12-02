@@ -115,6 +115,9 @@ func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *de
 	// house can't reach it".
 	look.Here = look.Answers || probeDNS(ctx, adguardDNSAddr(env), dnsProbeTimeout) == nil
 	look.Tailnet, look.TailnetAlso = h.tailnetDNS(ctx, client, report, env)
+	if st, _ := report.State(tailnet.App); st == detect.Stopped {
+		look.ContainerStopped = true
+	}
 	if look.Here && !look.Answers {
 		look.Engine = engineName(ctx, client)
 	}
@@ -224,6 +227,9 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	}
 	if report != nil {
 		look.Tailnet, look.TailnetAlso = h.tailnetDNS(ctx, client, report, env)
+		if st, _ := report.State(tailnet.App); st == detect.Stopped {
+			look.ContainerStopped = true
+		}
 	}
 	u.Printf("  This machine's home-network address  %s\n", cmp0(look.LAN, "none found"))
 	u.Printf("  Its Tailscale address                %s\n", cmp0(look.Tailnet, "none (Ad blocking on the tailnet not running)"))

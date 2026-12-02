@@ -78,6 +78,9 @@ type Look struct {
 	// too: the homelab's Tailscale container's, when Tailnet is this
 	// machine's own (the Mac app's). Devices set up with either have DNS.
 	TailnetAlso string
+	// ContainerStopped: the homelab's Tailscale container is installed and
+	// stopped, so its address (TailnetAlso when it runs) answers no one.
+	ContainerStopped bool
 	// Bound is the one address AdGuard Home's DNS is published on
 	// (ADGUARD_DNS_BIND_IP, else LAN_BIND_IP), "" when it is every address.
 	Bound string
@@ -122,6 +125,14 @@ func Problem(r Record, now Look) string {
 			"Fix it for good: in your router, reserve %s for %s (a DHCP reservation, sometimes called a static lease), then renew its address%s. Every device works again without being touched. "+
 			"Or point the devices (or the router's DNS setting) at %s%s, then run homelab adguard accept.",
 			yours, r.LAN, now.LAN, r.LAN, r.LAN, this, renewWhere(now.Renew), now.LAN, tailnetHint(r.Tailnet))
+	}
+	// The devices were set up with the container's address and it is
+	// stopped: this machine kept its own address (the owner's drill, Dec 2,
+	// where the words said Tailscale gave it a new one).
+	if r.Tailnet != "" && now.Tailnet != "" && now.Tailnet != r.Tailnet && now.TailnetAlso == "" && now.ContainerStopped {
+		return fmt.Sprintf("The homelab's Tailscale container is stopped, and the tailnet's DNS was set up with its address, %s: if the Tailscale admin console's DNS nameserver is still %s, Tailscale devices (Override DNS servers on) can't look anything up. "+
+			"Start it (homelab start tailscale). For good: change that nameserver to %s, %s own Tailscale, which reaches the devices directly, then run homelab adguard accept.",
+			r.Tailnet, r.Tailnet, now.Tailnet, strings.ToLower(yours[:1])+yours[1:])
 	}
 	if r.Tailnet != "" && now.Tailnet != "" && now.Tailnet != r.Tailnet && now.TailnetAlso != r.Tailnet {
 		return fmt.Sprintf("Tailscale gave %s a new address, %s in place of %s, so Tailscale devices (Override DNS servers on) lost DNS. "+

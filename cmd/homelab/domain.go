@@ -481,6 +481,17 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	for _, host := range removed {
 		u.OK("removed %s: that app is kept to this computer (docs/Security.md, L1)", host)
 	}
+	// The whole setup (not --apps): the addresses of apps no longer
+	// installed only answered 502 (the owner's Mac, Dec 2: six of them).
+	if o.apps == "" {
+		retired, err := domain.Retire(ctx, api, h.notInstalled(report), dom, lookup)
+		if err != nil {
+			return err
+		}
+		for _, host := range retired {
+			u.OK("removed %s: that app is no longer installed", host)
+		}
+	}
 
 	// 5. LAN DNS.
 	tailnetNames := "" // this machine's own Tailscale address, when the rewrite leads there
@@ -719,7 +730,30 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 	}
 	u.Printf("\n")
 	u.Table([]string{"HOST", "TARGET", "TLS"}, rows)
+	if left := domain.Leftover(hosts, h.notInstalled(report), dom, compose.MapLookup(env)); len(left) > 0 {
+		var names []string
+		for _, ph := range left {
+			names = append(names, ph.DomainNames[0])
+		}
+		u.Warn("%d address(es) of apps no longer installed answer 502: %s (homelab domain setup removes them)", len(left), strings.Join(names, ", "))
+	}
 	return nil
+}
+
+// notInstalled is the catalog's apps with no container on this machine,
+// leaving the proxy and apps run outside containers (Jellyfin on the Mac),
+// whose addresses stay.
+func (h *homelab) notInstalled(report *detect.Report) []*catalog.App {
+	var out []*catalog.App
+	for _, a := range h.catalog.Apps {
+		if a.ID == npmID || a.Native() != nil {
+			continue
+		}
+		if st, _ := report.State(a.ID); st == detect.NotInstalled {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // cloudflarePermissions is what CLOUDFLARE_API_TOKEN needs.

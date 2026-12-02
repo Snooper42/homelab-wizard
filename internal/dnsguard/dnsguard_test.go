@@ -88,6 +88,9 @@ func TestProblem(t *testing.T) {
 		// homelab's container's address have DNS, so that is no move.
 		{"the Mac's own Tailscale, devices on the container's", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", TailnetAlso: "100.64.0.7", Answers: true}, ""},
 		{"the Mac's own Tailscale, devices on it", Record{LAN: "192.168.1.10", Network: "192.168.1.0/24", Tailnet: "100.64.0.9"}, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", TailnetAlso: "100.64.0.7", Answers: true}, ""},
+		// The container stopped, not a move: the drill on the owner's Mac.
+		{"the container the devices use is stopped", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", ContainerStopped: true, Answers: true}, "The homelab's Tailscale container is stopped, and the tailnet's DNS was set up with its address, 100.64.0.7"},
+		{"the container the devices use is stopped: how to fix it", rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", ContainerStopped: true, Answers: true}, "change that nameserver to 100.64.0.9"},
 		{"neither Tailscale address is the devices'", Record{LAN: "192.168.1.10", Network: "192.168.1.0/24", Tailnet: "100.64.0.3"}, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", TailnetAlso: "100.64.0.7", Answers: true}, "change the nameserver 100.64.0.3 to 100.64.0.9"},
 		{"answers on the Mac but not at its address", rec, Look{LAN: "192.168.1.10", Answers: false}, "not at 192.168.1.10"},
 		{"published on an address that left", rec, Look{LAN: "192.168.1.23", Bound: "192.168.1.10"}, "listens only on 192.168.1.10"},
@@ -104,6 +107,10 @@ func TestProblem(t *testing.T) {
 		if c.want == "" && got != "" || c.want != "" && !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+	// A stopped container is not a move: the old words are gone.
+	if p := Problem(rec, Look{LAN: "192.168.1.10", Tailnet: "100.64.0.9", ContainerStopped: true, Answers: true, Machine: "this Mac"}); strings.Contains(p, "new address") || !strings.Contains(p, "Your Mac's own Tailscale") && !strings.Contains(p, "your Mac's own Tailscale") {
+		t.Errorf("a stopped container read as a move, or without the Mac's own Tailscale: %s", p)
 	}
 	// The fix for good is in the words, with where this system renews its address.
 	mac := Look{LAN: "192.168.1.23", Machine: "this Mac", Renew: "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"}
