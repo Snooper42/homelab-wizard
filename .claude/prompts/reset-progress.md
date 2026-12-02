@@ -291,6 +291,16 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Docs:** `services/network/Tailscale.md`, `docs/Environment.md`, `.env.example`, `CHANGELOG.md`, `docs/Decisions.md` (ADR-0023: the tunnel is gone), `CLAUDE.md` (*Asking the owner*: pop-up questions), `.claude/prompts/{owner,reset-progress}.md`.
 - **Next:** the owner's Mac check (`owner.md`, *Stop Offering The Home-Network Route*), then the owner's pick from *Parked* (the PC's Proton VPN cleanup is ready; *Reach it away from home* still offers the tunnel).
 
+### PR 42: the stress test's findings (the owner, Dec 2: all four picked)
+
+- **Owner notice:** the watchdog now alerts when AdGuard Home (or any app) was stopped outside the homelab, says *the homelab's Tailscale container is stopped* instead of *the Mac got a new address*, and `homelab domain setup` removes the 502 addresses of apps no longer installed.
+- **Found (the owner's Mac, Dec 2, a stress test from the phone):** load and DNS passed (900 of 900 requests, about 0.1 s; 2,000 lookups in 2 s). Drill B: AdGuard stopped by `docker stop`, every device's DNS gone, and the watchdog printed only `✓ tailnet-dns` (it skips every app stopped cleanly). Drill A: the homelab's Tailscale container stopped read as *Tailscale gave this Mac a new address* (the record, from Nov 29, holds the container's address). Six proxy hosts of uninstalled apps answered 502. Sonarr's 502 was Library's rest (`data/stopped.json`, `whyTidy`), as meant.
+- **Changed:** `cmd/homelab/jobs.go` (`strayStops`, `strayStopErr`: a clean stop for 10 minutes not in `data/stopped.json`, the battery saver's paused list, a quit, a missing drive, or during a job), `internal/dnsguard/dnsguard.go` (`Look.ContainerStopped` and its words), `cmd/homelab/dnsguard.go` (sets it), `internal/domain/domain.go` (`Leftover`, `Retire`), `cmd/homelab/domain.go` (setup retires, status names; `notInstalled` leaves the proxy and native apps), `internal/docker/fake.go` (`FinishedAt`).
+- **Tests:** `TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab` and `TestStrayStopsLeavesTheHomelabsOwnStops` (`cmd/homelab/main_test.go`), the two stopped-container cases and the negative check in `internal/dnsguard` `TestProblem`, `TestRetireRemovesTheAddressesOfAppsNoLongerInstalled`, and Mealie's leftover in `TestDomainSetupEndToEnd`; each new check fails without its fix.
+- **Docs:** `docs/Monitoring.md`, `docs/Commands.md`, `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`.
+- **PR 41 (#1022) merged** (Dec 2) on the owner's call: every pull-request check green; two catalog shares in a Nightly started by hand failed on `ghcr.io` dropping image downloads (EOF), as `rebuild` had before its re-run passed.
+- **Next:** the owner's Mac check (`owner.md`, *Check The Stress-Test Fixes*); at home, the PC and iPad off the tailnet, and the admin console's nameserver.
+
 ## Open risks
 
 - **Two timing tests fail under `-race` in the agent's cloud container, on `main` too (Dec 1, PR 39):** `TestAChangeWaitsForAnotherProcesssTurn` (a preview within 5 s: 7.3 s) and `TestUpWaitsForTheDriveBeforeItsTurn` (up within 20 s of the drive: 21.5 s). Without `-race` both pass. Their limits are not loosened (rule 1). `cmd/homelab` under `-race` also takes over 30 minutes here as one run; it passed split by test name into parts of under 30 minutes each.
