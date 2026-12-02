@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -932,13 +933,94 @@ func (c *Client) ConfigHashes(ctx context.Context, p Project) (map[string]string
 	if err != nil {
 		return nil, err
 	}
+	hashes := parseHashes(out)
+	c.sharedNetworkHashes(ctx, p, hashes)
+	return hashes, nil
+}
+
+func parseHashes(out []byte) map[string]string {
 	hashes := map[string]string{}
 	for _, line := range strings.Split(string(out), "\n") {
 		if svc, hash, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
 			hashes[svc] = hash
 		}
 	}
-	return hashes, nil
+	return hashes
+}
+
+// sharedNetworkHashes puts right the hash of each service in another's
+// network (network_mode: service:gluetun). Compose makes its container with
+// that service's container ID in place of its name, and keeps the hash of
+// that ("container:<id>"), so `config --hash` from the files never matched
+// it: qBittorrent, SABnzbd and Prowlarr read as settings changed forever,
+// and Apply restarted them again each time (the owner's Mac, Dec 1 and 2).
+// Asked again with the running container's ID in a passing overlay, the hash
+// is the one Compose made it with, until that container is made again (when
+// it should be). Anything that can't be asked leaves the hashes as they are.
+func (c *Client) sharedNetworkHashes(ctx context.Context, p Project, hashes map[string]string) {
+	out, err := c.Runner.Output(ctx, c.Bin, append(p.ComposeArgs([]string{"*"}), "config", "--format", "json")...)
+	if err != nil {
+		return
+	}
+	var cfg struct {
+		Services map[string]struct {
+			NetworkMode string `json:"network_mode"`
+		} `json:"services"`
+	}
+	if json.Unmarshal(out, &cfg) != nil {
+		return
+	}
+	shared := map[string]string{}
+	for svc, s := range cfg.Services {
+		if target, ok := strings.CutPrefix(s.NetworkMode, "service:"); ok && hashes[svc] != "" {
+			shared[svc] = target
+		}
+	}
+	if len(shared) == 0 {
+		return
+	}
+	cs, err := c.Containers(ctx)
+	if err != nil {
+		return
+	}
+	ids := map[string]string{}
+	for _, ct := range cs {
+		if ct.Project() == p.Name && ct.ID != "" {
+			ids[ct.Service()] = ct.ID
+		}
+	}
+	var asked []string
+	var b strings.Builder
+	b.WriteString("services:\n")
+	for _, svc := range slices.Sorted(maps.Keys(shared)) {
+		if id := ids[shared[svc]]; id != "" {
+			fmt.Fprintf(&b, "  %s:\n    network_mode: %q\n", svc, "container:"+id)
+			asked = append(asked, svc)
+		}
+	}
+	if len(asked) == 0 {
+		return
+	}
+	f, err := os.CreateTemp("", "homelab-network-*.yaml")
+	if err != nil {
+		return
+	}
+	defer os.Remove(f.Name())
+	_, werr := f.WriteString(b.String())
+	if cerr := f.Close(); werr != nil || cerr != nil {
+		return
+	}
+	q := p
+	q.Overlays = append(slices.Clone(p.Overlays), f.Name())
+	out, err = c.Runner.Output(ctx, c.Bin, append(q.ComposeArgs([]string{"*"}), "config", "--hash", strings.Join(asked, ","))...)
+	if err != nil {
+		return
+	}
+	for svc, hash := range parseHashes(out) {
+		if slices.Contains(asked, svc) {
+			hashes[svc] = hash
+		}
+	}
 }
 
 // ConfigHashLabel is the label Compose keeps a container's configuration

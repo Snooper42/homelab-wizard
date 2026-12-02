@@ -79,7 +79,14 @@ def setup(apply):
             ui.ok("Tdarr's node %s had no worker: it has one on the %s now (raise it on Tdarr's page)" % (name, where))
         else:
             ui.kv("Workers", "%s has none: it gets one on the %s" % (name, where))
-    ui.result(action="tdarr-setup", ok=True, applied=apply, libraries=ids, codec=codec, gpu=gpu, workers_given=idle)
+    # A finished video waits in Tdarr's Staging section until accepted: Tidy Up never collects it then.
+    staged = td.accept_transcodes(apply)
+    if staged and apply:
+        ui.ok("Tdarr now accepts each finished video by itself, so Library collects it")
+    elif staged:
+        ui.kv("Finished videos", "Tdarr holds each for someone to accept: it will accept them by itself")
+    ui.result(action="tdarr-setup", ok=True, applied=apply, libraries=ids, codec=codec, gpu=gpu, workers_given=idle,
+              auto_accept=staged)
 
 
 def main():

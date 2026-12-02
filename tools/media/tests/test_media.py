@@ -424,6 +424,49 @@ class Trash(Base):
         self.assertIn(".tidy-trash", mc.WORK_DIRS, "never scanned or swept itself")
         self.trash.start()
 
+    def test_a_mac_drive_whose_trash_macos_refuses_keeps_what_goes_on_that_drive(self):
+        # The owner's TV dedupe (Dec 2): "[Errno 1] Operation not permitted: '/Volumes/Hobbies/.Trashes/501'",
+        # and the run stopped. macOS keeps a drive's .Trashes from a program without Full Disk Access; what
+        # goes is kept in Library's own .tidy-trash at the top of that same drive, Undo's log says where.
+        self.trash.stop()
+        drive = self.tmp / "Hobbies"
+        f = self.touch(drive / "tv" / "Show" / "Season 01" / "Show - S01E01.mkv", size=7)
+        log = self.tmp / "media-trash.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_RUN": "r1", "HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
+        real_mkdir = Path.mkdir
+
+        def mkdir(self_, *a, **k):  # what macOS does: the drive's .Trashes, and only it, is refused
+            if ".Trashes" in self_.parts:
+                raise PermissionError(1, "Operation not permitted", str(self_))
+            return real_mkdir(self_, *a, **k)
+        with mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "IS_WINDOWS", False), \
+                mock.patch.object(mc, "_trash_dir", return_value=(drive / ".Trashes" / "501", None)), \
+                mock.patch.object(mc, "_volume_root", return_value=drive), mock.patch.object(Path, "mkdir", mkdir):
+            d = mc.trash(f)
+        self.assertFalse(f.exists())
+        self.assertEqual(d.parent.parent, drive / ".tidy-trash", "on the same drive, never the system disk")
+        self.assertEqual(d.read_bytes(), b"x" * 7, "kept, not deleted")
+        noted = json.loads(log.read_text().splitlines()[-1])
+        self.assertEqual((noted["from"], noted["to"]), (str(f), str(d)), "Undo can put it back")
+        self.trash.start()
+
+    def test_a_mac_drive_whose_trash_works_still_uses_it(self):
+        self.trash.stop()
+        drive = self.tmp / "Hobbies"
+        f = self.touch(drive / "movies" / "Heat (1995)" / "Heat (1995).en.srt")
+        with mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "IS_WINDOWS", False), \
+                mock.patch.object(mc, "_trash_dir", return_value=(drive / ".Trashes" / "501", None)):
+            d = mc.trash(f)
+        self.assertEqual(d.parent, drive / ".Trashes" / "501")
+        self.assertFalse((drive / ".tidy-trash").exists(), "no .tidy-trash when the drive's Trash takes it")
+        self.trash.start()
+
+    def test_beside_is_the_drive_top_on_a_mac_not_the_system_disk(self):
+        with mock.patch.object(mc, "IS_WINDOWS", False), mock.patch.object(mc, "_volume_root", return_value=Path("/Volumes/Hobbies")):
+            self.assertEqual(mc._beside_root("/Volumes/Hobbies/tv/x.mkv"), Path("/Volumes/Hobbies"))
+        with mock.patch.object(mc, "IS_WINDOWS", True), mock.patch.object(mc, "_drive_root", return_value=Path("M:/")):
+            self.assertEqual(mc._beside_root("M:/tv/x.mkv"), Path("M:/"))
+
     def test_windows_fixed_drives_use_the_recycle_bin(self):
         self.trash.stop()
         f = self.touch(self.tmp / "D" / "film.mkv")
@@ -551,7 +594,7 @@ class TidyTrashEmptied(Base):
         log = self.tmp / "media-trash.jsonl"
         log.write_text(json.dumps({"run": "r", "from": "/x/b.mkv", "to": str(undo / "b.mkv")}) + "\n")
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
-        mock.patch.object(mc, "_drive_root", return_value=drive).start()
+        mock.patch.object(mc, "_beside_root", return_value=drive).start()
         gone = mc.empty_old_tidy_trash(now=datetime(2026, 11, 13))
         self.assertEqual([Path(g).name for g in gone], ["2026-09-01"])
         self.assertFalse(old.exists())
@@ -2063,9 +2106,14 @@ class TdarrHanding(Base):
                 return {}
             if url.endswith("/api/v2/cruddb") and data.get("mode") == "getAll":
                 return self.libs
+            if url.endswith("/api/v2/cruddb") and data.get("collection") == "SettingsGlobalJSONDB":
+                if data.get("mode") == "update":
+                    self.globals.update(data["obj"])
+                return dict(self.globals)
             if url.endswith("/api/v2/cruddb") and data.get("mode") == "getById":
                 return self.known.get(data["docID"]) or {}
             return {}
+        self.globals = {"_id": "globalsettings", "autoAcceptTranscodes": True}
         self.http_mock.side_effect = http
         mock.patch.object(mc, "ffprobe", side_effect=lambda p: facts_info(codec="h264", size=9_000_000_000)).start()
 
@@ -2079,6 +2127,23 @@ class TdarrHanding(Base):
         files = mc.load_state("movies")["files"]
         self.assertEqual((files[str(old)]["status"], files[str(new)]["status"]), ("queued", "queued"))
         self.assertEqual(mc.ffprobe.call_count, 1, "a film read before isn't read again")
+
+    def test_collect_has_tdarr_accept_what_it_finishes(self):
+        # Weeks of "618 still with Tdarr" (the owner's Mac, Dec 2): every finished video was in Tdarr's
+        # Staging section, waiting to be accepted. Collect turns that on, once, and says what to do with
+        # the ones held already.
+        f = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
+        mc.save_state("tv", {"files": {str(f): {"status": "queued", "queued_at": time.time()}}, "pending": {}})
+        self.known["/media/tv/Show/Season 01/Show - S01E01.mkv"] = {"TranscodeDecisionMaker": "Queued"}
+        self.globals["autoAcceptTranscodes"] = False
+        tv_organizer.TV().collect()
+        self.assertIs(self.globals["autoAcceptTranscodes"], True)
+        self.assertIn("accepts them by itself now", self.out.getvalue())
+        self.assertIn("Staged Files", self.out.getvalue())
+        self.out.truncate(0)
+        self.out.seek(0)
+        tv_organizer.TV().collect()
+        self.assertNotIn("accepts them by itself", self.out.getvalue(), "said once, when it was off")
 
     def test_the_films_handed_are_the_ones_tdarr_has(self):
         # Nov 6, the owner: Shrink said "Tdarr has 4 videos in its queue", and Tdarr had none. Each film
@@ -2218,6 +2283,21 @@ class TdarrSignIn(unittest.TestCase):
         self.assertEqual(td.give_workers(gpu=False, apply=False), ["homelab"])
         self.assertEqual(len(calls), 1, "a preview changes nothing")
 
+    def test_finished_videos_are_accepted_by_tdarr_itself(self):
+        # The owner's Mac (Dec 2): Tdarr held 191 finished videos for someone to accept (Auto accept
+        # successful transcodes, off in a new Tdarr), so Tidy Up never got them back.
+        td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": False}, {}], user="", password="")
+        self.assertTrue(td.accept_transcodes())
+        self.assertEqual(calls[0][3]["data"], {"collection": "SettingsGlobalJSONDB", "mode": "getById", "docID": "globalsettings"})
+        self.assertEqual(calls[1][3]["data"], {"collection": "SettingsGlobalJSONDB", "mode": "update", "docID": "globalsettings",
+                                               "obj": {"autoAcceptTranscodes": True}})
+        td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": True}], user="", password="")
+        self.assertFalse(td.accept_transcodes())
+        self.assertEqual(len(calls), 1, "on already: left as it is")
+        td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": False}], user="", password="")
+        self.assertTrue(td.accept_transcodes(apply=False))
+        self.assertEqual(len(calls), 1, "a preview changes nothing")
+
     def test_tdarr_not_running_is_said_plainly(self):
         td, _ = self.tdarr([RuntimeError("can't reach http://localhost:8265/api/v2/cruddb ([Errno 61] Connection refused)")], user="", password="")
         with self.assertRaises(mc.Expected) as e:
@@ -2249,6 +2329,7 @@ class TdarrLeftovers(Base):
         self.cfg_path.write_text(json.dumps(self.settings))
         mc.load_settings(str(self.cfg_path))
         self.workers = {}  # what Tdarr's node is doing now, by worker
+        self.staged = []  # what Tdarr holds in its Staging section
         self.answers = True
 
         def http(method, url, body=None, headers=None, timeout=None):
@@ -2256,6 +2337,8 @@ class TdarrLeftovers(Base):
                 raise RuntimeError("can't reach %s" % url)
             if url.endswith("/api/v2/get-nodes"):
                 return {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 1}, "workers": self.workers}}
+            if url.endswith("/api/v2/cruddb") and ((body or {}).get("data") or {}).get("collection") == "StagedJSONDB":
+                return self.staged
             if url.endswith("/api/v2/cruddb") and ((body or {}).get("data") or {}).get("mode") == "getAll":
                 return [{"_id": "LIBM"}, {"_id": "LIBT"}]
             return {}
@@ -2304,12 +2387,28 @@ class TdarrLeftovers(Base):
         self.assertEqual(self.left(), before)
         self.assertNotIn("Cleared", self.out.getvalue())
 
-    def test_a_tdarr_that_is_not_running_still_has_its_old_leftovers_cleared(self):
+    def test_a_tdarr_that_is_not_running_keeps_its_folders_until_it_can_say(self):
+        # Changed Dec 2: these went too, and with them finished videos waiting in Tdarr's Staging, which
+        # a Tdarr that doesn't answer can't name. They go once it answers with nothing staged.
         self.answers = False
+        self.assertEqual(mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265")), (0, 0))
+        self.assertTrue(all(p.exists() for p in self.old))
+        self.answers = True
         n, freed = mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265"))
         self.assertEqual((n, freed), (2, 10000))
-        self.assertFalse(any(p.parent.exists() for p in self.old))
         self.kept_safe()
+
+    def test_nothing_is_cleared_while_tdarr_holds_a_finished_video_to_accept(self):
+        # The owner's Mac (Dec 2): Library cleared the work folders of videos waiting in Tdarr's Staging,
+        # and each, accepted, said "Copy failed": shrunk for nothing.
+        self.staged = [{"_id": "/media/tv/Show/S01E01.mkv"}]
+        before = self.left()
+        movies_organizer.Movies().collect()
+        self.assertEqual(self.left(), before)
+        self.assertNotIn("Cleared", self.out.getvalue())
+        self.staged = []
+        movies_organizer.Movies().collect()
+        self.assertIn("Cleared 2 of Tdarr's unfinished work folders", self.out.getvalue())
 
     def test_nothing_without_a_cache_or_with_a_missing_one(self):
         self.assertEqual(mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265"), cache=""), (0, 0))
