@@ -10,7 +10,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
-<!-- Everything else (the other lanes): add a line just below this one. -->
+<!-- Lane A (the system side): add a line just below this one. -->
 - **No home-network route when it isn't needed:** with your apps' names on the Mac's own Tailscale, `homelab doctor` no longer warns that the Tailscale container's route isn't approved; it says the route isn't needed, and how to stop offering it. `TAILSCALE_ROUTES=` (empty) in `.env` now means the container offers no route at all, where it used to fall back to `192.168.1.0/24`.
 - **An app stopped outside the homelab is said:** the watchdog alerts when an app has been stopped for 10 minutes by something other than the homelab (a `docker stop`, another program), with when and how to start it. AdGuard Home's alert says every device using it has no DNS. Apps you stopped, Library's resting media apps, the battery saver and updates are left alone.
 - **Fewer words, and the yellow is the button:** Home's category rows are their names alone (the apps named only when one stopped). A yellow warning now does what it says: **Apply (3)** on a row, or the Apps card's **Apply new settings · 3 apps**, restarts exactly those apps with their new settings (**Restart** for ones not answering), and its **×** hides it until something new goes wrong. An app's page shows **Apply new settings** as its yellow pill (and **Restart** now applies them too, so the warning no longer outlives a restart); its subtitle, the address's note, the processor and disk figures, the raw error under This week (now on hover), and the extra lines in Settings and Your devices' DNS are gone.
@@ -26,12 +26,13 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **One command checks the real thing:** `homelab doctor --live` (or `scripts/verify-mac-live.sh`) runs the Docker engine, a container's whole life, a backup and a blind restore (a volume, a PostgreSQL database, and Duplicati), the scheduled agent, and each connected app for real, in a throwaway workspace that leaves the household's apps and data alone, and prints a PASS/FAIL table to paste back.
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
+<!-- Lane B (Library, Finances): add a line just below this one. -->
 
 ### Improved
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
-<!-- Everything else (the other lanes): add a line just below this one. -->
+<!-- Lane A (the system side): add a line just below this one. -->
 - **No more dead addresses:** `homelab domain setup` removes the addresses it made for apps no longer installed, which only answered 502, and `domain status` names any left. Addresses you changed by hand stay.
 - **The README says what is proven:** macOS is supported; Windows, Linux and SteamOS are experimental until they are run on real machines; and the iPhone and iPad app is on hold, with the phone's page in the browser for phones meanwhile.
 - **Subscriptions adds up:** the year saved leads the page in large type, with its month a twelfth of it (it said *$1,544 a year · $163 a month*, which didn't agree). Your own media's cards say *Not in total*, and **Count your own media** puts them in; *Where it comes from* always adds up to the headline, and a share of its bar or legend shows just those apps below. *Replaced now* has **All**, **Direct**, **Equivalent** and **Your own media** filters and smaller cards, each with what it saves as a green pill. *Could save* frames every app alike, names long services plainly (*Nest Aware / Google Home*, *Page change alerts*), and ends with **See all N apps →**.
@@ -60,12 +61,13 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **The live check can prove the Proton Drive folder too:** `homelab doctor --live --cloud` writes a small Duplicati backup into `BACKUP_DESTINATION`, in a folder of its own, restores it from its files alone, and removes that folder; the household's own backups there are not touched.
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
+<!-- Lane B (Library, Finances): add a line just below this one. -->
 
 ### Fixed
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
-<!-- Everything else (the other lanes): add a line just below this one. -->
+<!-- Lane A (the system side): add a line just below this one. -->
 - **Library's clean-ups on a Mac drive no longer stop at the Trash:** when macOS refuses the drive's own Trash (*Operation not permitted: …/.Trashes/501*), what Library throws away goes to its own `.tidy-trash` on that drive, undoable and kept 30 days.
 - **Films and episodes Tdarr shrinks come back:** Tdarr held each finished video for someone to accept, so Library said *still with Tdarr* for weeks. Library now has Tdarr accept them by itself, and no longer clears Tdarr's work folders while it holds finished videos to accept (accepting those said *Copy failed*).
 - **qBittorrent, SABnzbd and Prowlarr no longer say *settings changed* forever:** apps in the VPN's network read as changed however often they were restarted, so the yellow **Apply** restarted them again each time.
@@ -95,6 +97,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **`homelab doctor` says what happens after a restart:** on a Mac, *After a restart* says in plain words whether FileVault stops it at the unlock screen, whether it logs in by itself, whether it turns on again after a power cut, and how you hear that it's waiting for you.
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
+<!-- Lane B (Library, Finances): add a line just below this one. -->
 
 ## [0.46.0] - 2026-11-27
 

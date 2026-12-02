@@ -320,6 +320,12 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Owner's picks for Movies and TV (Dec 2):** Library accepts staged videos itself (one at a time, retrying a *Copy failed*), a plain-words shrinking progress card, and a gentle or fast speed choice in place of Tdarr's worker numbers.
 - **Next:** the owner's check (`owner.md`, *Check The Library Fixes*); then each media tab (Music, Movies, TV, Books, Audiobooks), the owner's next ask, with the three picks above in Movies and TV.
 
+### PR 44: two lanes, one task per session (notes only; the owner, Dec 2)
+
+- **Owner notice:** a second account works beside this one from tonight without the two colliding: each session takes one task from its lane's queue, finishes it to merged, and starts the next.
+- **Changed:** `.claude/prompts/handoffs/` (new: `how-to-work.md`, the rules every task inherits, from what worked and what cost time on Dec 2; `lane-a.md`, the system side, first the storage protections; `lane-b.md`, Library, first the media tabs and the three Tdarr picks), `CLAUDE.md` (*Read this first*, one session per lane, *How work is handed off*), `.claude/prompts/lanes.md` (points there), `CHANGELOG.md` and `docs/Contributing.md` (a marker per lane), `owner.md` (*Answered*).
+- **Next:** each lane's own file. This log is the record before Dec 2.
+
 ## Open risks
 
 - **Two timing tests fail under `-race` in the agent's cloud container, on `main` too (Dec 1, PR 39):** `TestAChangeWaitsForAnotherProcesssTurn` (a preview within 5 s: 7.3 s) and `TestUpWaitsForTheDriveBeforeItsTurn` (up within 20 s of the drive: 21.5 s). Without `-race` both pass. Their limits are not loosened (rule 1). `cmd/homelab` under `-race` also takes over 30 minutes here as one run; it passed split by test name into parts of under 30 minutes each.
@@ -327,16 +333,6 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Each Phase 2 fix is `MERGED` at most:** it is proven against a fake `docker` and fake `psql`. A real Immich or Paperless rollback across a schema change (H1) and a real unplugged drive (H5) are for the Mac run in Phase 4.
 - **Duplicati's own schedule:** a large job's `run-script-before-required` guard (PR 12) stops a run on an empty folder; it is proven against the real server on Linux, `READY FOR MAC VERIFICATION` with a real unplugged drive.
 - **M1 to M8** in the audit are recorded, not fixed.
-- **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up is a `run-script-before-required` guard on large jobs, which needs the real image (Phase 3, backups).
-- **M1 to M8:** M1, M2, M4 (the file jobs), M5, M7 and M8 are fixed after the audit (Nov 28); M3 and M6 stay as the audit records them (by design, and documented as N18).
-- **`make coverage` here** reads `internal/ports` at 82.7% (floor 83%). That package is unchanged, and this container runs as root, so its not-root branch goes unrun here. CI, which is not root, measures it. The floor is not lowered.
-- **PR 32 on real hardware:** Analytics' overflow showed only in Safari's engine, and Wails' file drop needs Finder; both are `READY FOR MAC VERIFICATION` (`owner.md`, *Check The Look Pass On Your Mac*).
-- `lanes.md` rule 6 still applies to phone-facing changes. PR 2 only removes powers, as the owner decided on Nov 27.
+- **Duplicati still runs its own schedule:** the preflight alerts, but cannot stop the 1 AM Photos job from backing up an empty folder. The follow-up ## Next concrete step
 
-## Next concrete step
-
-The owner's beautify handoff (`.claude/prompts/beautify-progress.md`) is complete: five pull requests, #1000, #1002, #1003, #1004 and PR 5. Work stops until the owner has run *What's Ready To See On Your Mac* (`owner.md`) or names the next thing.
-
-Nov 30: the owner's house lost DNS (ISSUE-0029). PR 34 makes it said and the address easy to find; the DNS relay on the Mac waits for the owner's yes.
-
-Earlier: Library is audited. Next section, by `CLAUDE.md`'s order: **Finances** (its scope freeze lifts as it becomes current). The owner's Mac checks for Home and Library are owed in `owner.md`, not blocking (Nov 29).
+Since Dec 2: each lane's queue, `.claude/prompts/handoffs/lane-a.md` and `lane-b.md`. The owner's Mac checks still owed from before are in `owner.md`.

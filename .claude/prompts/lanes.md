@@ -1,5 +1,7 @@
 # Lanes: who does what, and how every loop works
 
+**Since Dec 2, 2026: two lanes,** each with its own queue in `.claude/prompts/handoffs/` (`lane-a.md`: the system side; `lane-b.md`: Library, then Finances). This file is the record before then.
+
 **Current section: Finances** (since Nov 29, the owner's beautify handoff; Home and Library done, their Mac checks still owed in `owner.md`). Read `CLAUDE.md` first (*Section focus*). This section overrides everything below it and every loop file's backlog.
 
 ## One lane: Section focus
