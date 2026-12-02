@@ -347,10 +347,17 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 
 	u.Title("Disk space")
 	diskHist := diskspace.LoadHistory(diskspace.HistoryPath(h.root))
-	for _, v := range diskspace.Check(diskspace.Locations(h.root, home, m)) {
-		if v.Low() {
+	warnAt := diskspace.WarnPercent(m)
+	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.root)))
+	for _, v := range checkDisks(diskspace.Locations(h.root, home, m)) {
+		switch {
+		case v.Low():
 			u.Warn("%s: %s, under %s; %s", v.Label(), v.Describe(), diskspace.Size(diskspace.Threshold(v.Total)), diskspace.Advice)
-		} else {
+		case v.Filling(warnAt):
+			// Getting full (DISK_WARN_PERCENT): yellow, before Low's red.
+			title, body := fillingWords(v, h.host.Machine, grew)
+			u.Warn("%s: %s is getting full: %s", v.Label(), strings.TrimSuffix(title, " is getting full"), body)
+		default:
 			u.OK("%s: %s", v.Label(), v.Describe())
 		}
 		// The trend the watchdog keeps a day at a time: weeks ahead of Low.

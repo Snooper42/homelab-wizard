@@ -795,7 +795,14 @@ async function dnsShot(page, name) {
   const theme = await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   await page.locator('#appDNS').screenshot({ path: join(process.env.SMOKE_SHOTS, `dns-${name}-${theme}.png`) });
 }
+// Storage protections (the owner, Dec 2): the Mac and the media drive both at 10% free, said in yellow on Home.
+const fillingDisks = [
+  { ...host.disks[0], space: '48 GB free of 460 GB (10%)', free: 48 * 2 ** 30, total: 460 * 2 ** 30, filling: true, grew: 'Lidarr +2.1 GB' },
+  { ...host.disks[1], space: '97 GB free of 931 GB (10%)', free: 97 * 2 ** 30, total: 931 * 2 ** 30, filling: true, grew: 'TV +12 GB, Music +3.0 GB' },
+];
 const layoutScreens = [
+  ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDiskFull-Hobbies', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
+  ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
   ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtile', { timeout: 5000 }); }],
   // The owner's picture, Nov 29: The last minute's charts ran past their card, and the page scrolled sideways.
@@ -841,6 +848,52 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
 const layoutAllow = {};
 
 const smokes = [
+  // A disk down to 15% free: yellow across the top of Home, which disk, and what grew most this week; the red stays
+  // for under 5% (the owner, Dec 2: the Mac and the media drive both at 10%, and nothing said).
+  { name: 'Home says a disk is getting full in yellow, with what grew', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
+    await toStatusPart(page, 'overview');
+    const drive = '#statusDiskFull-Hobbies.warnbanner';
+    await page.waitForSelector(`${drive} strong:text-is("The Hobbies drive is getting full")`, { timeout: 5000 });
+    const words = await page.textContent(drive);
+    if (!words.includes('97 GB free of 931 GB (10%). Grew most this week: TV +12 GB, Music +3.0 GB.')) throw new Error('the drive\'s banner: ' + words);
+    await page.waitForSelector('#statusDiskFull.warnbanner strong:text-is("This Mac\'s disk is getting full")', { timeout: 5000 });
+    // This Mac's card: its free space in yellow, not red.
+    await page.waitForSelector('#statusMac .antfig.warn', { timeout: 5000 });
+    if (await page.locator('#statusMac .antfig.bad').count()) throw new Error('10% free is yellow, not red');
+    if (await page.locator('#tiles .warnbanner button').count()) throw new Error('a button on a heads-up that has nothing to press');
+  } },
+  // Room on every disk, or the heads-up switched off (Settings › Storage, 0): no yellow, and none of its words.
+  { name: 'Home says nothing of a disk with room', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector('#statusMac', { timeout: 5000 });
+    if (await page.locator('#tiles .warnbanner, [id^="statusDiskFull"]').count()) throw new Error('a getting-full banner with room on the disks');
+    if (await page.locator('#statusMac .antfig.warn, #statusMac .antfig.bad').count()) throw new Error('the free space coloured with room');
+    if ((await page.textContent('#tiles')).includes('getting full')) throw new Error('getting full said with room');
+  } },
+  // Under 5%: the red as before, and no yellow banner beside it.
+  { name: 'Home keeps the red for a disk under 5%, without the yellow', screen: 'status', mock: { host: { ...host, disks: [{ ...fillingDisks[0], space: '6.0 GB free of 460 GB (1%)', free: 6 * 2 ** 30, filling: false, low: true }, host.disks[1]] } }, run: async (page) => {
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector('#statusMac .antfig.bad', { timeout: 5000 });
+    if (await page.locator('[id^="statusDiskFull"]').count()) throw new Error('the yellow beside the red');
+  } },
+  // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
+  { name: 'Settings › Storage has a switch for each storage protection', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
+    for (const key of ['DISK_CLEANUP', 'DIGEST_GROWTH']) {
+      await page.waitForSelector(`#setting-${key} input.switch:checked`, { state: 'visible', timeout: 5000 });
+    }
+    for (const [key, value] of [['DISK_WARN_PERCENT', '15'], ['IMPORT_MIN_FREE_GB', '50']]) {
+      const v = await page.inputValue(`#setting-${key} input`, { timeout: 5000 });
+      if (v !== value) throw new Error(`${key}: ${v}, want ${value}`);
+    }
+    const text = await page.textContent('#settingsForm');
+    for (const w of ['Say a disk is getting full at', 'Clear the homelab’s own leftovers every week', 'Stop downloads at (GB free)', 'Say what grew in the Sunday summary']) {
+      if (!text.includes(w)) throw new Error('missing: ' + w);
+    }
+    await page.uncheck('#setting-DISK_CLEANUP input.switch');
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved?.DISK_CLEANUP === 'false', null, { timeout: 5000 });
+  } },
   // The relay as a switch (the owner, Dec 1, from the mockups): Answer the house from this Mac turns it on, says
   // Turning on…, and the card shows the address once the house reaches it; no Terminal.
   { name: "AdGuard Home's page: Answer the house turns the relay on, and the address answers", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached }, run: async (page) => {

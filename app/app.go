@@ -253,14 +253,24 @@ type Disk struct {
 	Name  string `json:"name,omitempty"`
 	Free  uint64 `json:"free"`
 	Total uint64 `json:"total"`
+	// Filling: down to DISK_WARN_PERCENT free (15%), not yet Low: Home's
+	// yellow. Grew: the folders on it that grew most this week ("TV +12 GB").
+	Filling bool   `json:"filling,omitempty"`
+	Grew    string `json:"grew,omitempty"`
 }
 
 // disks reads the disks under the homelab folder and its folder settings.
 func disks(root string) []Disk {
 	home, _ := os.UserHomeDir()
 	var out []Disk
-	for _, v := range diskspace.Check(diskspace.Locations(root, home, core.Env(root))) {
-		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total}
+	env := core.Env(root)
+	warnAt := diskspace.WarnPercent(env)
+	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(root)))
+	for _, v := range diskspace.Check(diskspace.Locations(root, home, env)) {
+		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt)}
+		if d.Filling {
+			d.Grew = diskspace.GrowthWords(diskspace.OnDisk(grew, v), 3)
+		}
 		if drive := diskspace.ExternalDrive(v.Path); drive != "" {
 			d.Name = filepath.Base(drive)
 			if len(drive) == 3 && drive[1] == ':' {

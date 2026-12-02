@@ -238,6 +238,18 @@ func (w *Wirer) steps() []step {
 			}})
 		}
 	}
+	// Downloads stop before the drive fills: each refuses an import that
+	// would leave less than the minimum free (0 leaves the apps' own).
+	if gb := ImportMinimumGB(w.Env); gb > 0 {
+		for _, c := range clients {
+			id := c.id
+			if w.has(id) {
+				out = append(out, step{fmt.Sprintf("%s stops importing with under %d GB free on the drive", w.name(id), gb), func(ctx context.Context) (string, string, error) {
+					return w.importMinimum(ctx, id)
+				}})
+			}
+		}
+	}
 	for _, l := range libraries[:2] { // Sonarr and Radarr: before Seerr, which asks for the profile
 		l := l
 		if w.has(l.id) {

@@ -3301,6 +3301,9 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 #tiles .ovbanner { grid-column:1 / -1; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px; border-radius:16px; border:1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); background:color-mix(in srgb, var(--bad) 7%, var(--panel)); }
 .ovbannertext { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .ovbannertext strong { color:var(--bad); }
+/* Getting full (DISK_WARN_PERCENT): the same banner in yellow, a heads-up before the red. */
+#tiles .ovbanner.warnbanner { border-color:color-mix(in srgb, var(--warn) 45%, var(--line)); background:color-mix(in srgb, var(--warn) 7%, var(--panel)); }
+.warnbanner .ovbannertext strong { color:var(--warn); }
 .ovdays i { flex:1; border-radius:6px; background:var(--ok); opacity:.85; }
 .ovdays i.warn { background:var(--warn); } .ovdays i.bad { background:var(--bad); } .ovdays i.none, .ovdays i:not(.ok):not(.warn):not(.bad):not(.slot):not(.pre) { background:var(--line-strong); }
 .ovdays.fourteen { gap:3px; } .ovdays.fourteen i { border-radius:4px; }

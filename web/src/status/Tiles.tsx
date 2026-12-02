@@ -195,8 +195,17 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   const dnsCut = dns ? dns.indexOf('. ') : -1;
   const [dnsWhat, dnsFix] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
   const machineWord = thisMachine.replace(/^This/, 'this');
+  // A disk down to DISK_WARN_PERCENT free (15%): said in yellow across the top, with what grew most this week, well
+  // before the red at 5% (the owner, Dec 2: the Mac and the media drive both at 10%, and nothing said).
+  const filling = (mac?.i.disks || []).filter((d) => d.filling && !d.low);
   return (
     <>
+      {filling.map((d) => (
+        <Card kind="notice ovbanner warnbanner" id={`statusDiskFull${d.name ? '-' + d.name.replace(/\W+/g, '') : ''}`} key={d.label}>
+          <span class="ovbannertext"><strong>{diskName(d)} is getting full</strong>
+            <span class="muted">{d.space}.{d.grew ? ` Grew most this week: ${d.grew}.` : ''}</span></span>
+        </Card>
+      ))}
       {dns && (
         <Card kind="notice ovbanner" id="statusDNS">
           <span class="ovbannertext"><strong>{dnsWhat}</strong>
@@ -271,6 +280,11 @@ function MachineCard({ m, appsMemory, updates: u, onPause, pause }: { m: Machine
   return <Machine pause={pause} id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
 }
 
+/** A disk as people know it: an external drive by its own name, else this computer's. */
+export function diskName(d: { name?: string }): string {
+  return d.name ? `The ${d.name} drive` : `${thisMachine}'s disk`;
+}
+
 function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
   const all = facts(mac);
   const stopped = mac.h.agent === 'stopped' || mac.h.agent === 'quit';
@@ -278,13 +292,13 @@ function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: Heal
   const d = (mac.i.disks || [])[0];
   const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
   return (
-    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} low={!!d?.low} u={u} onPause={onPause}
+    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} low={!!d?.low} filling={!!d?.filling} u={u} onPause={onPause}
       line={<>{wrong.map((f, i) => <Fragment key={f.key}>{i ? ' · ' : ''}<span class={f.tone}>{f.short}</span></Fragment>)}</>}
       memory={m?.memory} appsMemory={appsMemory} />
   );
 }
 
-function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
+function Machine({ id, name, free, total, low, filling, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
   /** Pause updates in the card: the phone's This machine, which has no More… beside Update apps. */
   pause?: boolean }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
@@ -293,7 +307,7 @@ function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, 
   return (
     <Card kind="tile ovcard" id={id}>
       <div class="anthead"><h2>{name}</h2>{u?.paused ? <span class="warn">Updates paused</span> : null}</div>
-      <div class={'antfig' + (low ? ' bad' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
+      <div class={'antfig' + (low ? ' bad' : filling ? ' warn' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted">{line}{extra}</div>
       <div class="antfoot ovmachine">
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own

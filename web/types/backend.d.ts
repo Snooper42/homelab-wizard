@@ -164,6 +164,8 @@ declare namespace app {
     name?: string;
     free: number;
     total: number;
+    filling?: boolean;
+    grew?: string;
   }
   interface Download {
     done: number;

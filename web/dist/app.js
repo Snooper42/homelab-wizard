@@ -2024,7 +2024,19 @@
     const dnsCut = dns ? dns.indexOf(". ") : -1;
     const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
     const machineWord = thisMachine.replace(/^This/, "this");
+    const filling = (mac?.i.disks || []).filter((d3) => d3.filling && !d3.low);
     return /* @__PURE__ */ a3($2, { children: [
+      filling.map((d3) => /* @__PURE__ */ a3(Card, { kind: "notice ovbanner warnbanner", id: `statusDiskFull${d3.name ? "-" + d3.name.replace(/\W+/g, "") : ""}`, children: /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
+        /* @__PURE__ */ a3("strong", { children: [
+          diskName(d3),
+          " is getting full"
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: [
+          d3.space,
+          ".",
+          d3.grew ? ` Grew most this week: ${d3.grew}.` : ""
+        ] })
+      ] }) }, d3.label)),
       dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
           /* @__PURE__ */ a3("strong", { children: dnsWhat }),
@@ -2140,6 +2152,9 @@
     const power = m3.power === "battery" ? { words: "On battery", tone: "warn" } : m3.power === "plugged" && !m3.keptAwake ? { words: "May sleep", tone: "warn" } : null;
     return /* @__PURE__ */ a3(Machine, { pause, id: "statusMachine", name: "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
   }
+  function diskName(d3) {
+    return d3.name ? `The ${d3.name} drive` : `${thisMachine}'s disk`;
+  }
   function MacCard({ mac, facts: m3, appsMemory, updates: u3, onPause }) {
     const all = facts(mac);
     const stopped2 = mac.h.agent === "stopped" || mac.h.agent === "quit";
@@ -2154,6 +2169,7 @@
         free: d3?.free || 0,
         total: d3?.total || 0,
         low: !!d3?.low,
+        filling: !!d3?.filling,
         u: u3,
         onPause,
         line: /* @__PURE__ */ a3($2, { children: wrong.map((f4, i3) => /* @__PURE__ */ a3($2, { children: [
@@ -2165,7 +2181,7 @@
       }
     );
   }
-  function Machine({ id: id2, name, free, total, low, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
+  function Machine({ id: id2, name, free, total, low, filling, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory3 && appsMemory ? Math.min(1, appsMemory / memory3) : 0;
     const pct2 = Math.round(share4 * 100);
@@ -2174,7 +2190,7 @@
         /* @__PURE__ */ a3("h2", { children: name }),
         u3?.paused ? /* @__PURE__ */ a3("span", { class: "warn", children: "Updates paused" }) : null
       ] }),
-      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : ""), children: total ? /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : filling ? " warn" : ""), children: total ? /* @__PURE__ */ a3($2, { children: [
         bytes(free).replace(/ \S+$/, ""),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           " ",
@@ -5074,6 +5090,10 @@
     "BACKUP_DESTINATION",
     "JELLYFIN_DATA_DIR",
     "SYNC_ROOT",
+    "DISK_WARN_PERCENT",
+    "DISK_CLEANUP",
+    "IMPORT_MIN_FREE_GB",
+    "DIGEST_GROWTH",
     "KEEP_AWAKE",
     "BATTERY_SAVER",
     "PHONE_COMPANION",
@@ -5134,6 +5154,11 @@
     JELLYFIN_DATA_DIR: "Jellyfin data folder",
     FRIGATE_RECORDINGS: "Frigate recordings folder",
     SYNC_ROOT: "Syncthing folder",
+    // Storage protections (the owner, Dec 2): each with its own switch.
+    DISK_WARN_PERCENT: "Say a disk is getting full at (% free)",
+    DISK_CLEANUP: "Clear the homelab’s own leftovers every week",
+    IMPORT_MIN_FREE_GB: "Stop downloads at (GB free)",
+    DIGEST_GROWTH: "Say what grew in the Sunday summary",
     HOMELAB_DOMAIN: "Domain (empty: addresses on your tailnet)",
     HOMELAB_BASELINE: "Apps that always start (small or full)",
     AUTO_DOMAIN: "Give new apps their addresses",
