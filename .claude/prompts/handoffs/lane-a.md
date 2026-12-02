@@ -39,6 +39,18 @@ Both at 10%, and `doctor` says ✓: a disk is *low* only under 5% (`internal/dis
 - `docs/Environment.md`, the screen's docs, `CHANGELOG.md` (below `<!-- Lane A: … -->`), and the Mac check in this file with one-line commands.
 - Merged green.
 
+### 2. Check now: one button that brings Home up to date
+
+**Owner notice to aim for:** *Home has a* Check now *button that runs every check at once and refreshes the page, so a warning that's already fixed goes away in seconds, not 15 minutes.*
+
+**The owner's ask (Dec 2, after updating to 0.50.4 and still seeing a warning the update fixed):** *"why isn't there like a global refresh button to help sync the app."*
+
+**Known:** Home reloads the apps' states every minute (`web/src/screens/status.ts`, `refreshStatus`), but its warnings across the top (the watchdog's failing checks, such as *home dns*) come from the watchdog's last run, every 15 minutes in the background (`cmd/homelab/jobs.go`, saved in the watchdog's state). Nothing runs it on demand from the app.
+
+**Build:** a **Check now** on Home (beside its other buttons, or under *More…*, by the UI Definition of Done's one-main-button rule) that runs the watchdog's checks now, without its alerts to the phone for what is unchanged, then refreshes Home; and **Check again** on each warning across the top. It says it's checking while it runs, and never runs twice at once (the job lock). The watchdog's own schedule and alerts stay as they are.
+
+**Done means:** a test that a warning fixed since the last run is gone after Check now; a test that no alert repeats; the UI Definition of Done on Home; the Mac check in this file; merged green.
+
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
