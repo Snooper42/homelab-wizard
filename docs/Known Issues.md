@@ -37,6 +37,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
 | ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0030 | Phones reached the homelab's Tailscale only through a relay, even at home | Medium | Fixed (the Mac's own Tailscale); READY FOR MAC VERIFICATION |
+| ISSUE-0031 | The iPad loses all internet while Tailscale is connected; tailnet traffic still works | Medium | Open (not the homelab's code); one lead: the house account's managed Screen Time web filter |
 | ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open, narrowed to port 53; the relay can't take port 53 on a Mac |
 | ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
@@ -58,6 +59,16 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 **Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
 
 **Narrowed (Dec 1, 2026, the owner's iPhone on home Wi-Fi, Tailscale off):** the home network does reach OrbStack's published web port: `https://passwords.example.com`, which leads to `192.168.1.10:443`, opened, as did Jellyfin at `192.168.1.10:8096` (a program on the Mac itself). Only port 53 is blocked from the house. **The relay can't help on a Mac yet:** macOS refused it port 53 at `192.168.1.10` (`listen udp 192.168.1.10:53: bind: permission denied`); a program that isn't an administrator may take a port below 1024 only on every address at once. The way round it now is Tailscale (ISSUE-0030).
+
+## ISSUE-0031: The iPad loses all internet while Tailscale is connected
+
+Found at the owner's home (Dec 2, 2026): with Tailscale connected, the iPad opens the homelab's addresses and reaches the Mac over SSH, but nothing on the internet: Safari, other apps, on home Wi-Fi and on a phone's hotspot, with Tailscale's DNS on or off. With Tailscale off it works. The iPhone and the Windows PC, with the same tailnet settings, work.
+
+**Ruled out:** the tailnet's DNS (one nameserver, the Mac's own Tailscale address `100.64.0.9`, which answers the PC; no split DNS beyond `ts.net`); exit nodes and subnet routes (none offered, none approved: `tailscale debug prefs`, `status --json` on the Mac); a leftover profile or VPN (the iPad's network settings reset, Tailscale reinstalled, the old device removed from the admin console; only Tailscale listed); iCloud Private Relay (off); versions (the same iPadOS and Tailscale versions as the working iPhone).
+
+**Lead:** the iPad is signed in to a second Apple ID in the owner's family, whose Screen Time (greyed out on the iPad) is managed from the organizer's device; its web content filter can stop traffic while a VPN is active. Next: Web Content › Unrestricted Access from the organizer's iPhone; failing that, the Tailscale app's bug report to Tailscale support.
+
+**Meanwhile:** Tailscale off on the iPad at home (the homelab's addresses still open there); on away from home only to reach the homelab.
 
 ## ISSUE-0030: Phones reached the homelab's Tailscale only through a relay, even at home
 
