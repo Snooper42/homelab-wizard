@@ -1,6 +1,7 @@
 package diskspace
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -136,5 +137,66 @@ func TestGrowthOnDisk(t *testing.T) {
 	g := []Measure{{"TV", a, 12 * gb}, {"Lidarr", filepath.Join(b, "gone"), 2 * gb}}
 	if got := OnDisk(g, Volume{Path: a}); len(got) != 1 || got[0].Name != "TV" {
 		t.Errorf("on a's disk: %+v", got)
+	}
+}
+
+// A disk is named as people know it: a drive by its own name, else this
+// computer's own.
+func TestNamed(t *testing.T) {
+	if got := (Volume{Path: "/Volumes/Media/tv"}).Named("this Mac"); got != "the Media drive" {
+		t.Errorf("a drive: %q", got)
+	}
+	if got := (Volume{Path: t.TempDir()}).Named("this Mac"); got != "this Mac's disk" {
+		t.Errorf("this computer's: %q", got)
+	}
+	if got := (Volume{Path: t.TempDir()}).Named("This machine"); got != "this machine's disk" {
+		t.Errorf("lowercased in a sentence: %q", got)
+	}
+}
+
+// What grew compares with the reading nearest a week before, never one too
+// recent; a folder that shrank or is new is not named, and at most n are.
+func TestGrownPicksTheWeekBefore(t *testing.T) {
+	r := func(day string, tv, music int64, extra ...Measure) Reading {
+		return Reading{Day: day, Measures: append([]Measure{{Name: "TV", Bytes: tv}, {Name: "Music", Bytes: music}}, extra...)}
+	}
+	rs := []Reading{
+		r("2026-11-20", 300*gb, 100*gb), // twelve days before: further from a week
+		r("2026-11-25", 390*gb, 100*gb), // the week before
+		r("bad-day", 0, 0),              // damaged: skipped
+		r("2026-11-29", 405*gb, 100*gb), // three days: too recent
+		r("2026-12-02", 410*gb, 90*gb, Measure{Name: "Komga", Bytes: 50 * gb}),
+	}
+	g := Grown(rs)
+	if len(g) != 1 || g[0].Name != "TV" || g[0].Bytes != 20*gb {
+		t.Fatalf("against Nov 25: %+v, want TV +20 GB only (Music shrank, Komga is new)", g)
+	}
+	if Grown(rs[:1]) != nil || Grown([]Reading{{Day: "nope"}, {Day: "bad"}}) != nil {
+		t.Error("one reading, or none readable, is no week")
+	}
+	many := []Measure{{Name: "A", Bytes: 4 * gb}, {Name: "B", Bytes: 3 * gb}, {Name: "C", Bytes: 2 * gb}, {Name: "D", Bytes: gb}}
+	if w := GrowthWords(many, 2); w != "A +4.0 GB, B +3.0 GB" {
+		t.Errorf("two of four: %q", w)
+	}
+}
+
+// The records live in the homelab's data folder, and a folder that can't be
+// made is said, not taken for saved.
+func TestGrowthRecordsWhereAndWhenItCant(t *testing.T) {
+	if p := GrowthPath("/h"); p != filepath.Join("/h", "data", "growth.json") {
+		t.Errorf("growth: %s", p)
+	}
+	if p := FillingPath("/h"); p != filepath.Join("/h", "data", "disk-filling.json") {
+		t.Errorf("filling: %s", p)
+	}
+	file := filepath.Join(t.TempDir(), "a-file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordGrowth(filepath.Join(file, "data", "growth.json"), time.Now(), nil); err == nil {
+		t.Error("saving under a file says nothing")
+	}
+	if _, err := StepFilling(filepath.Join(file, "data", "disk-filling.json"), nil, 15); err == nil {
+		t.Error("noting under a file says nothing")
 	}
 }
