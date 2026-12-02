@@ -34,6 +34,7 @@ Library keeps the household's own media tidy without anyone having to think abou
 ## Approved
 
 - **Every look suggestion in this log (the owner, Nov 28, for Home: "yeah just do them. make the call"; carried to Library).**
+- **Tdarr without its page (the owner, Dec 2: "i actually just don't understand how to use tdarr"):** on Movies and TV, Library accepts what Tdarr has staged by itself (one at a time, a *Copy failed* retried later, never all at once: 191 at once failed on the owner's drive), a shrinking card in plain words (how many left, the one it's on, roughly when done), and a gentle or fast choice in place of Tdarr's worker numbers.
 
 ## Rejected
 

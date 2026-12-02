@@ -2329,6 +2329,7 @@ class TdarrLeftovers(Base):
         self.cfg_path.write_text(json.dumps(self.settings))
         mc.load_settings(str(self.cfg_path))
         self.workers = {}  # what Tdarr's node is doing now, by worker
+        self.staged = []  # what Tdarr holds in its Staging section
         self.answers = True
 
         def http(method, url, body=None, headers=None, timeout=None):
@@ -2336,6 +2337,8 @@ class TdarrLeftovers(Base):
                 raise RuntimeError("can't reach %s" % url)
             if url.endswith("/api/v2/get-nodes"):
                 return {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 1}, "workers": self.workers}}
+            if url.endswith("/api/v2/cruddb") and ((body or {}).get("data") or {}).get("collection") == "StagedJSONDB":
+                return self.staged
             if url.endswith("/api/v2/cruddb") and ((body or {}).get("data") or {}).get("mode") == "getAll":
                 return [{"_id": "LIBM"}, {"_id": "LIBT"}]
             return {}
@@ -2384,12 +2387,28 @@ class TdarrLeftovers(Base):
         self.assertEqual(self.left(), before)
         self.assertNotIn("Cleared", self.out.getvalue())
 
-    def test_a_tdarr_that_is_not_running_still_has_its_old_leftovers_cleared(self):
+    def test_a_tdarr_that_is_not_running_keeps_its_folders_until_it_can_say(self):
+        # Changed Dec 2: these went too, and with them finished videos waiting in Tdarr's Staging, which
+        # a Tdarr that doesn't answer can't name. They go once it answers with nothing staged.
         self.answers = False
+        self.assertEqual(mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265")), (0, 0))
+        self.assertTrue(all(p.exists() for p in self.old))
+        self.answers = True
         n, freed = mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265"))
         self.assertEqual((n, freed), (2, 10000))
-        self.assertFalse(any(p.parent.exists() for p in self.old))
         self.kept_safe()
+
+    def test_nothing_is_cleared_while_tdarr_holds_a_finished_video_to_accept(self):
+        # The owner's Mac (Dec 2): Library cleared the work folders of videos waiting in Tdarr's Staging,
+        # and each, accepted, said "Copy failed": shrunk for nothing.
+        self.staged = [{"_id": "/media/tv/Show/S01E01.mkv"}]
+        before = self.left()
+        movies_organizer.Movies().collect()
+        self.assertEqual(self.left(), before)
+        self.assertNotIn("Cleared", self.out.getvalue())
+        self.staged = []
+        movies_organizer.Movies().collect()
+        self.assertIn("Cleared 2 of Tdarr's unfinished work folders", self.out.getvalue())
 
     def test_nothing_without_a_cache_or_with_a_missing_one(self):
         self.assertEqual(mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265"), cache=""), (0, 0))

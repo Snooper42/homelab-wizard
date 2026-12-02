@@ -66,7 +66,7 @@ Paste the two `doctor` lines under **Doesn't work or bugs me**. (`READY FOR MAC 
 
 ## Check The Library Fixes On Your Mac (5 Minutes, after the update with *Films and episodes Tdarr shrinks come back*)
 
-1. **Tdarr's Staged Files, once:** open Tdarr's page › **Staged Files** and accept the ones it holds (191 on Dec 2). From now on it accepts each by itself; Tdarr's page › Staging Section › *Auto accept successful transcodes* is ticked after the next collect.
+1. **Tdarr's Staged Files:** you ticked *Auto accept successful transcodes* (Dec 2), and most of the 191 said *Copy failed*: Library had cleared their finished copies. Leave those rows; Library hands those videos to Tdarr again by itself, and after this update no finished copy is cleared while Tdarr holds it. Check that new ones say *Accepted*.
 2. **Library collects them:** within a few minutes, `./homelab media tv status | head -c 300` shows `"queued"` going down and `freed` above 0.
 3. **No more Apply loop:** Home no longer shows qBittorrent, SABnzbd or Prowlarr with *settings changed* (or **Apply (3)**).
 4. **No false DNS banner:** Home has no *Tailscale gave this Mac a new address* across the top.
@@ -375,6 +375,8 @@ The loops add questions here: the question, the options, the one they recommend,
 ## Assumptions the agents made
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
+
+- **Tdarr's leftover work folders wait (Dec 2):** your Nov 8 call was to clear them (81 GB then). They are still cleared, but now only while Tdarr answers and holds nothing in Staging; before, a Tdarr that didn't answer had them cleared too, and finished videos waiting to be accepted went with them. The space comes back a little later, never at the cost of finished work.
 
 - **An empty `TAILSCALE_ROUTES` means no route (Dec 2):** you said to fix doctor and delete the route. Nothing is changed on your Mac by the update: the route goes only when you empty the line in `.env` yourself. A `.env` without the line at all still gets the template's network, as before.
 

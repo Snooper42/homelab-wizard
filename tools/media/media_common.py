@@ -966,6 +966,15 @@ class Tdarr:
                 self._post("/api/v2/alter-worker-limit", {"nodeID": nid, "process": "increase", "workerType": kind})
         return idle
 
+    def staged(self):
+        """What Tdarr holds in its Staging section (StagedJSONDB, read from a real Tdarr 3.11): the list,
+        or None when it can't be read (it doesn't answer, or an older Tdarr without it)."""
+        try:
+            got = self._post("/api/v2/cruddb", {"collection": "StagedJSONDB", "mode": "getAll"}, timeout=15)
+        except (Expected, RuntimeError):
+            return None
+        return got if isinstance(got, list) else None
+
     def accept_transcodes(self, apply=True):
         """Tdarr keeps each finished video in its Staging section until someone accepts it on its page
         (Auto accept successful transcodes, off in a new Tdarr: autoAcceptTranscodes, checked against
@@ -1034,13 +1043,17 @@ def _size(folder):
 def clear_tdarr_leftovers(td, cache=None, now=None):
     """Removes Tdarr's work folders (tdarr-workDir*) in its cache that nothing has written to for
     LEFTOVER_AFTER, unless one of Tdarr's nodes is working on a file now. Only those folders: nothing
-    else in the cache, nothing through a link. A Tdarr that doesn't answer can't be working, so its old
-    folders go too. How many were removed, and the bytes they held."""
+    else in the cache, nothing through a link. How many were removed, and the bytes they held.
+
+    A finished video waiting in Tdarr's Staging section to be accepted lies in a work folder nothing
+    writes to either: removed, it left "Copy failed" when accepted (the owner's Mac, Dec 2: Oldboy,
+    The Furious, and episodes, each shrunk for nothing). So none is removed while Tdarr has anything
+    staged, nor when it can't say (it doesn't answer): they go once its Staging is empty."""
     cache = cfg("tdarr", "cache") if cache is None else cache
     root = Path(cache) if cache else None
     if not root or not root.is_dir():
         return 0, 0
-    if td is not None and td.busy():
+    if td is None or td.busy() is not False or td.staged() != []:
         return 0, 0
     now = time.time() if now is None else now
     count, freed = 0, 0
