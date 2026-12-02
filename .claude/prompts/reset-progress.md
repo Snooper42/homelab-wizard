@@ -273,13 +273,20 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **Tests:** `cmd/homelab/heal_test.go` (`TestRestartAppliesChangedSettings`); `app/preview/shoot.mjs`: the × test and the Apply test (new), two layout cases (new), and the checks that expected the removed words now say the new ones and that the old ones are gone.
 - **Next:** Part 3: the tunnel off, UPnP, the relay's future (`owner.md`, *Parked*).
 
-
 ### PR 40: the owner's details out of the public repository (the owner, Dec 1: "remove the secrets from the repo … fine to have the code be public")
 
 - **Owner notice:** the repository on GitHub no longer shows your domain, your Mac's home and Tailscale addresses, your internet provider or your first name in its current files.
 - **Found:** no secret in any of the 1,013 commits (a scan for GitHub, Tailscale, AWS, Slack and API tokens, private keys and tunnel tokens matched only the tests' made-up values). Personal details were in the notes and docs: the domain, `10.0.0.x` home addresses and `100.x` Tailscale ones, the provider, the owner's first name, a car and two subscriptions; and a contributor's full name.
 - **Changed:** the domain becomes `example.com` (`example.org` and `our-family-homelab.com` where a preview check types one); home and Tailscale addresses in prose and code comments become `192.168.1.x` and `100.64.0.x`; the provider becomes "the router"; the first name, car and subscriptions become generic; Javi is Javi. Test data keeps its generic private addresses; the demo's bank and brand names stay (they are the demo's, throughout its data and tests).
 - **Not changed:** git history keeps older versions; the owner chose a public repository knowing it (Dec 1).
+
+### The web page on a server that isn't in a home, `COMPANION_TAILNET_AWAY` (Javi, Dec 1)
+
+- **Owner notice:** on a server in a datacenter, `COMPANION_TAILNET_AWAY=yes` makes the companion's web page open on a phone or computer on the tailnet, where every device got *this device is away from the home network*.
+- **Found:** `tailnet.AtHome` calls a device at home when Tailscale reaches it straight at a private address. A datacenter machine reaches every device over the internet or a relay, so none is ever at home and the web page answers nobody over the tailnet.
+- **Changed:** `cmd/homelab/serve_home.go` (`tailnetAway`, read from `.env` on each request, before Tailscale is asked), `cmd/homelab/serve.go` (`phoneConnects`), `.env.example`, `docs/Environment.md`, `services/system/Phone companion.md` (*Troubleshooting*), `CHANGELOG.md`, `.claude/prompts/{owner,reset-progress}.md`. Empty by default: no machine changes until someone sets it.
+- **Tests:** `cmd/homelab/tailnetaway_test.go` (new: the values taken; the companion as `homelab serve` builds it, empty, yes, no, without a restart; a public address still refused; a call still needs a pairing), `cmd/homelab/serve_test.go` (a phone's SaveSettings refuses it).
+- **Next:** a Settings label for the key (needs `web/dist` rebuilt).
 
 ## Open risks
 
