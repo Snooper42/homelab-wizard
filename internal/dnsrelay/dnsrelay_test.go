@@ -23,16 +23,33 @@ type upstream struct {
 	asked int
 }
 
+// udpAndTCP listens on one port number for both UDP and TCP, as DNS does. A
+// free UDP port's number may be taken or reserved for TCP (Windows sets
+// aside ranges of TCP ports for Hyper-V: "bind: An attempt was made to
+// access a socket in a way forbidden by its access permissions"), so it
+// tries other ports until one is free for both.
+func udpAndTCP(t *testing.T) (net.PacketConn, net.Listener) {
+	t.Helper()
+	var last error
+	for range 50 {
+		pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ln, err := net.Listen("tcp", pc.LocalAddr().String())
+		if err == nil {
+			return pc, ln
+		}
+		pc.Close()
+		last = err
+	}
+	t.Fatalf("no port free for both UDP and TCP: %v", last)
+	return nil, nil
+}
+
 func newUpstream(t *testing.T) *upstream {
 	t.Helper()
-	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	ln, err := net.Listen("tcp", pc.LocalAddr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
+	pc, ln := udpAndTCP(t)
 	u := &upstream{addr: pc.LocalAddr().String()}
 	t.Cleanup(func() { pc.Close(); ln.Close() })
 	go func() {
