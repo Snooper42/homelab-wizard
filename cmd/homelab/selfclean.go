@@ -17,7 +17,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
-	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
@@ -321,13 +320,3 @@ func changedNothing(path, kind, action string) bool {
 	text, _ := media.Describe(kind, media.Run{Action: action, OK: true, Result: result})
 	return text == ""
 }
-
-// saveCleanState is used by tests to say when the clean last ran.
-func saveCleanState(path string, at time.Time) error {
-	data, _ := json.Marshal(cleanState{Last: at})
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	return lockedfile.Write(path, data, 0o600)
-}
-
