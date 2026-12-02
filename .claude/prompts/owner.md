@@ -64,6 +64,16 @@ Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION
 
 Paste the two `doctor` lines under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`.)
 
+## Check The Library Fixes On Your Mac (5 Minutes, after the update with *Films and episodes Tdarr shrinks come back*)
+
+1. **Tdarr's Staged Files, once:** open Tdarr's page › **Staged Files** and accept the ones it holds (191 on Dec 2). From now on it accepts each by itself; Tdarr's page › Staging Section › *Auto accept successful transcodes* is ticked after the next collect.
+2. **Library collects them:** within a few minutes, `./homelab media tv status | head -c 300` shows `"queued"` going down and `freed` above 0.
+3. **No more Apply loop:** Home no longer shows qBittorrent, SABnzbd or Prowlarr with *settings changed* (or **Apply (3)**).
+4. **No false DNS banner:** Home has no *Tailscale gave this Mac a new address* across the top.
+5. **The Trash on the media drive:** TV's **Find duplicates** (or `./homelab media tv dedupe`) runs to the end; what it removes is in `/Volumes/Media/.tidy-trash/<today>`.
+
+Paste what you see under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`.)
+
 ## Check The Stress-Test Fixes On Your Mac (3 Minutes, after the update with *An app stopped outside the homelab is said*)
 
 In the homelab folder. The last drill stops AdGuard for about 11 minutes: every device's DNS goes, so run it when nobody needs the internet (or skip it and trust the tests).
