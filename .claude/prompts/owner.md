@@ -417,6 +417,9 @@ Not asked again until the redesign lane is unpaused.
 
 ## Answered
 
+- **Two lanes, one task per session (Dec 2):** *"only build the app in this manner"*, and a second account from 9 PM. Lane A (this account) takes the system side, starting with the storage protections you picked; Lane B (the second account) takes Library, starting with the media tabs and your three Tdarr picks, then Finances. Each session finishes one task to merged, writes the handoff, and starts the next in its lane; it stops when its queue is empty or waits on you. Whoever is green first merges first. Their queues, logs and your Mac checks for their work: `.claude/prompts/handoffs/lane-a.md` and `lane-b.md`.
+- **Storage (Dec 2):** all four protections (an earlier yellow at 15% free, weekly self-cleaning of the homelab's own leftovers, downloads stopping before the media drive fills, what grew this week), each with its own switch. Lane A's first task. The 40 GB `$RECYCLE.BIN` on the media drive is yours: the homelab never touches it.
+
 - **Questions as pop-ups (Dec 2):** "Always do the pop up questions please." Every session asks you through the pop-up question card, never as a list in its message (`CLAUDE.md`, *Asking the owner*).
 - **Tests stay on GitHub (Dec 2):** not on the Mac. The real-Docker tests uninstall a homelab with its data, which on the Mac's Docker would be yours, and a runner on a public repository can be made to run anyone's code. A stuck job is waited out or started again.
 - **Tailscale only (Dec 2):** every device is on Tailscale, the tunnel is deleted, and no app is reached from the internet without Tailscale. `docs/Decisions.md` ADR-0023 says what that leaves of the iPhone app's tunnel path.
