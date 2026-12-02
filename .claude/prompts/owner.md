@@ -2,9 +2,13 @@
 
 The one file you need. The loops read it at the start of every session.
 
-## Where You Are (Dec 1)
+## Where You Are (Dec 2)
 
-**Working now, set up by hand on Dec 1:** your phone blocks ads through your own AdGuard, and your pretty addresses (`passwords.example.com` and the rest) open at home and on mobile data, through the Mac's own Tailscale app (`100.64.0.9`). The undo is one switch: Tailscale admin console › DNS › **Override DNS servers** off.
+**Tailscale only, the tunnel gone (Dec 1, by hand; checked Dec 2):** every device is on Tailscale: the iPhone, the iPad, the Windows PC, the Steam Deck and the Steam Machine, with the tailnet's **Override DNS servers** on (every device asks your AdGuard). The Cloudflare tunnel is deleted in Cloudflare's dashboard; on the Mac there is no tunnel container and `TUNNEL_TOKEN` is empty, and `doctor` says *nothing is published to the internet*. The apps' public names lead only to the Mac's home address (`192.168.1.10`), which nothing outside the house can reach. **No app is meant to be on the internet.** Terminus is on every device, for a terminal on the Mac from anywhere over Tailscale.
+
+**Next on the Mac:** *Stop Offering The Home-Network Route* below, after the update with *No home-network route when it isn't needed*.
+
+**Set up by hand on Dec 1:** your phone blocks ads through your own AdGuard, and your pretty addresses (`passwords.example.com` and the rest) open at home and on mobile data, through the Mac's own Tailscale app (`100.64.0.9`). The undo is one switch: Tailscale admin console › DNS › **Override DNS servers** off.
 
 - The Mac's own DNS stays off Tailscale (`set --accept-dns=false`, done).
 - The relay is off (`homelab adguard relay off`, done). It can't work on a Mac yet: macOS refused it port 53.
@@ -28,6 +32,29 @@ In the homelab folder:
 
 Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`, ISSUE-0030.)
 
+## Stop Offering The Home-Network Route (1 Minute, after the update with *No home-network route when it isn't needed*)
+
+`doctor` warned *the route 192.168.1.0/24 is not approved yet*. Don't approve it: the apps' names go through the Mac's own Tailscale app, and the route would send home traffic through the homelab's Tailscale container, often by the slow relay. In the homelab folder:
+
+```bash
+./homelab doctor | grep -i tailscale
+```
+
+1. It says *The route … isn't approved, and isn't needed* (a note, not a warning). Then open `.env`, change the line to `TAILSCALE_ROUTES=` (nothing after the `=`), save, and:
+
+```bash
+./homelab restart tailscale
+```
+
+```bash
+./homelab doctor | grep -i tailscale
+```
+
+2. It now says *Tailscale is connected, and offers no home-network route*. In the Tailscale admin console › Machines, `homelab` no longer shows a subnet route.
+3. On the phone, on mobile data: `https://passwords.example.com` still opens. (If it doesn't, put the old line back in `.env`, `./homelab restart tailscale`, and paste what you saw under **Doesn't work or bugs me**.)
+
+Paste the two `doctor` lines under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION`.)
+
 ## Check The Fewer Words On Your Mac (2 Minutes, same update)
 
 1. **Home:** each category row is its name and a green count. A yellow pill says what it does (**Apply (3)**): click it and those apps restart with their new settings, one at a time, and the yellow goes. Its **×** hides it instead, until something new goes wrong.
@@ -37,11 +64,11 @@ Paste the output under **Doesn't work or bugs me**. (`READY FOR MAC VERIFICATION
 
 | What | Waits on |
 |---|---|
-| Turn the Cloudflare tunnel off | Every device on Tailscale first |
 | UPnP on the router, for direct connections on mobile data | Your call: it lets any device at home open ports |
 | Why the house can't reach AdGuard's port 53 at `192.168.1.10` (ISSUE-0029) | Not needed while Tailscale carries DNS |
 | TorBox streaming (Javi's handoff) | After Tailscale is settled |
-| Clean up the PC's Proton VPN and firewall settings | After the PC is on Tailscale |
+| Clean up the PC's Proton VPN and firewall settings | Ready: the PC is on Tailscale (Dec 1) |
+| *Reach it away from home* (Vaultwarden's page, `homelab away`) still offers the Cloudflare tunnel | The tunnel is gone and you chose Tailscale only (Dec 2): hide or reword it, your call |
 
 ## What's Ready To See On Your Mac
 
@@ -304,6 +331,8 @@ The loops add questions here: the question, the options, the one they recommend,
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
 
+- **An empty `TAILSCALE_ROUTES` means no route (Dec 2):** you said to fix doctor and delete the route. Nothing is changed on your Mac by the update: the route goes only when you empty the line in `.env` yourself. A `.env` without the line at all still gets the template's network, as before.
+
 - **Javi's outside stacks, carried (Nov 30):** you asked to push #1010 through "as long as it's safe", though Finances is the current section. Read for safety: it only reads (containers, mounts, status files, addresses), and the watchdog heals or stops only containers matched to the homelab's own apps by its own Compose projects, so an outside stack is never touched (Javi's test runs the watchdog three times against an unhealthy one). Added: a job's own words and an address are scrubbed of `.env`'s secrets and anything shaped like a password or token before an alert (the same as a log a phone reads), with a test that failed without it; the docs (`docs/Monitoring.md`), and a coverage floor.
 - **The docs' pictures and the old screen names wait for the beautify handoff (Nov 29):** the README's tour and `docs/` still show and say *Status* and *Tidy Up* in places, where the app now says Home and Library. The handoff's PR 3 (Subscriptions and Home) and PR 5 (the look pass across every screen) change those screens, so pictures taken now would be stale within days. After PR 5 merges, one pull request retakes the desktop pictures (`make screenshots`) and brings the words in line. The iPhone pictures stay as they are while that app is on hold.
 - **AdGuard Home's rate limit stays as AdGuard sets it (Nov 30):** on the night of the DNS trouble I told you to keep it at 0 and called the shared limit a bug. That overstated it: AdGuard's default (20 a second, shared by each /24) is the same in ordinary home setups, and turning it to 0 didn't change your problem. Yours is at 0 now; that's fine to keep, or put back to 20. The app changes nothing about it.
@@ -340,6 +369,9 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **Questions as pop-ups (Dec 2):** "Always do the pop up questions please." Every session asks you through the pop-up question card, never as a list in its message (`CLAUDE.md`, *Asking the owner*).
+- **Tailscale only (Dec 2):** every device is on Tailscale, the tunnel is deleted, and no app is reached from the internet without Tailscale. `docs/Decisions.md` ADR-0023 says what that leaves of the iPhone app's tunnel path.
 
 - **The footer on every pull request (Nov 30):** "I don't want to have to edit every pull request." This session's GitHub access adds `_Generated by [Claude Code](https://claude.ai/code)_` to every description it writes, and *Repo hygiene* (report-only, `continue-on-error: true`) fails on it. **Your call: a pull request may merge when that is the only thing *Repo hygiene* found.** Before merging, the session reads the check's log and merges only if the one line it names is that exact footer in the description; any other attribution line (a co-author, a session link, *🤖 Generated with Claude Code*, or one in a title or commit) still stops the merge. **Later the same day, your call: "remove the hygiene check to reduce friction."** The step that read each pull request's title, description and commits is gone from `.github/workflows/repo-hygiene.yml`; the repository's own check (links, the docs' versions, no attribution line in the files) and the weekly tidy stay. Commits stay clean through `.githooks/commit-msg`.
 

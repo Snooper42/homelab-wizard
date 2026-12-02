@@ -53,7 +53,7 @@ Useful commands:
 
 - `tailscaled` (Go) runs in userspace networking mode (`TS_USERSPACE`): WireGuard runs inside the process, so it needs no kernel module or extra privileges.
 - It signs in to Tailscale's coordination server once, through the sign-in page `homelab tailnet login` opens (or with `TAILSCALE_AUTHKEY`), then keeps its identity in its state folder. Devices connect to it directly when they can, and through Tailscale's relays (DERP) when they cannot; traffic is end-to-end encrypted either way.
-- As a subnet router it advertises `TAILSCALE_ROUTES` (`192.168.1.0/24`): your devices send traffic for that range to this container, which forwards it onto the home network.
+- As a subnet router it advertises `TAILSCALE_ROUTES` (`192.168.1.0/24`): your devices send traffic for that range to this container, which forwards it onto the home network. Left empty in `.env` (`TAILSCALE_ROUTES=`), it offers no route at all; only a `.env` without the key takes the template's network.
 - `TS_ACCEPT_DNS=false` keeps the container on Docker's DNS, so service names still resolve for it.
 - In home mode, its HTTPS listeners come from `serve.json` (see above).
 
@@ -76,7 +76,9 @@ The `tailscale` container sits behind the container engine's network and the rou
 3. `./homelab adguard names tailnet`: AdGuard Home's `*.<domain>` rewrite leads to the Mac's own Tailscale address (`NAMES_ON_TAILNET=true`). The Cloudflare home record stays on the home-network address, for devices without Tailscale at home. `home` moves the names back.
 4. Admin console › DNS › Nameservers: the Mac's own Tailscale address (`./homelab adguard check` prints it), with **Override DNS servers** on.
 
-Undo it with **Override DNS servers** off in the admin console, then `./homelab adguard names home`. The watchdog moves the rewrite if the Mac's Tailscale address ever changes, and leaves it as it is while Tailscale is off. The container keeps running: it serves Home mode's addresses and passes on lookups from devices still set up with its address.
+5. The container's home-network route is then not needed (the names lead to the Mac's own address, not to `192.168.1.x`), and approving it would send home traffic through the container, often by the relay. `./homelab doctor` says so as a note, not a warning. To stop offering it: `TAILSCALE_ROUTES=` (empty) in `.env`, then `./homelab restart tailscale`; the route leaves the admin console's Machines › homelab by itself.
+
+Undo it with **Override DNS servers** off in the admin console, then `./homelab adguard names home` (and the network back in `TAILSCALE_ROUTES`, if you emptied it). The watchdog moves the rewrite if the Mac's Tailscale address ever changes, and leaves it as it is while Tailscale is off. The container keeps running: it serves Home mode's addresses and passes on lookups from devices still set up with its address.
 
 ## Everyday use
 
@@ -84,7 +86,7 @@ Undo it with **Override DNS servers** off in the admin console, then `./homelab 
 - Settings › Phones › **Devices on your tailnet** in the app: every device on the tailnet, whether it is online or when it was last seen (one unseen for a month is marked, in case it is lost), and **Remove…**, which opens that device in the admin console: a device cannot be removed from another device, so removing is done there.
 - Admin console (login.tailscale.com) › Machines: which devices are online, the `homelab` machine's routes, and renaming or removing devices.
 - Admin console › Users: invite family members to the tailnet.
-- `./homelab doctor` checks that it is logged in and its route is approved.
+- `./homelab doctor` checks that it is logged in and its route is approved (or that it offers none, with `TAILSCALE_ROUTES` empty).
 
 ## Connects to
 
@@ -128,5 +130,5 @@ These add to the home-mode commands above. `tailscale ping` shows whether a devi
 
 ## Troubleshooting
 
-- **Routes do nothing:** the route was not approved in the admin, or `TAILSCALE_ROUTES` does not match the network; `./homelab doctor` says which, and whether Tailscale is still logged in.
+- **Routes do nothing:** the route was not approved in the admin, or `TAILSCALE_ROUTES` does not match the network; `./homelab doctor` says which, and whether Tailscale is still logged in. With the apps' names on the Mac's own Tailscale (`NAMES_ON_TAILNET=true`), the route isn't needed: doctor's note says how to stop offering it.
 - **Names do not resolve away from home:** the split-DNS nameserver is missing; addresses like `192.168.1.10` still work.
