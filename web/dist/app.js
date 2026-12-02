@@ -10538,6 +10538,13 @@
     else statusData.stale();
   }
   setInterval(refreshStatus, 6e4);
+  var disksAt = Date.now();
+  setInterval(() => {
+    if (onPhone() || !$("status").classList.contains("active") || Date.now() - disksAt < 5 * 6e4) return;
+    disksAt = Date.now();
+    loadHost().catch(() => {
+    });
+  }, 6e4);
   $("phoneReport").onclick = async (e3) => {
     const btn = e3.target;
     btn.disabled = true;

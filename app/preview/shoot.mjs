@@ -862,6 +862,17 @@ const smokes = [
     if (await page.locator('#statusMac .antfig.bad').count()) throw new Error('10% free is yellow, not red');
     if (await page.locator('#tiles .warnbanner button').count()) throw new Error('a button on a heads-up that has nothing to press');
   } },
+  // Space freed: Home reads the disks again within 5 minutes, and the yellow goes by itself (no × to press).
+  { name: 'Home drops the yellow once the disk has room again', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
+    await page.clock.install();
+    await page.reload();
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector('#statusDiskFull-Hobbies', { timeout: 5000 });
+    await page.evaluate((disks) => { window.__MOCK.host = { ...window.__MOCK.host, disks }; }, [fillingDisks[0], { ...fillingDisks[1], space: '300 GB free of 931 GB (32%)', free: 300 * 2 ** 30, filling: false, grew: '' }]);
+    await page.clock.runFor(6 * 60000);
+    await page.waitForSelector('#statusDiskFull-Hobbies', { state: 'detached', timeout: 5000 });
+    if (!(await page.locator('#statusDiskFull').count())) throw new Error("this Mac's disk, still at 10%, lost its banner");
+  } },
   // Room on every disk, or the heads-up switched off (Settings › Storage, 0): no yellow, and none of its words.
   { name: 'Home says nothing of a disk with room', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'overview');
