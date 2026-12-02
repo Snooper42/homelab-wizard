@@ -127,12 +127,14 @@ func Grown(rs []Reading) []Measure {
 	return out
 }
 
-// OnDisk is the growth on v's disk.
+// OnDisk is the growth on v's disk. A folder no longer there (an app
+// removed, a library moved) is on none: on Windows its drive letter alone
+// would still name a disk.
 func OnDisk(grew []Measure, v Volume) []Measure {
 	id := volumeID(v.Path)
 	var out []Measure
 	for _, g := range grew {
-		if volumeID(g.Path) == id {
+		if _, err := os.Stat(g.Path); err == nil && volumeID(g.Path) == id {
 			out = append(out, g)
 		}
 	}

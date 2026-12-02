@@ -129,6 +129,7 @@ func TestGettingFullSwitchedOff(t *testing.T) {
 func TestGrowthMeasures(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home folder
 	media := filepath.Join(home, "Media")
 	for _, sub := range []string{"tv", "music"} {
 		if err := os.MkdirAll(filepath.Join(media, sub), 0o755); err != nil {
