@@ -306,7 +306,8 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **PC:** fine; its Tailscale had been disconnected. `tailscale dns status` shows one resolver, the Mac's own Tailscale address, and split DNS only for `ts.net`.
 - **iPad:** ISSUE-0031 (`docs/Known Issues.md`), open; not the homelab's code. The owner's notes say what was ruled out and the one lead (managed Screen Time).
 - **SSH:** the Mac takes keys only; how a new device gets in is in `owner.md`. The owner's iPad connects with the iPhone's key.
-- **Next:** the owner's `./homelab adguard setup` (is the saved login good? a query by hand got 401) and `./homelab adguard accept`; ISSUE-0031's lead.
+- **AdGuard:** the saved login works (`adguard setup`); `adguard accept` recorded the devices' addresses (the Mac's home and own Tailscale ones).
+- **Next:** ISSUE-0031's lead; the owner's next ask: stress-test Library's automations, then each media tab.
 
 ## Open risks
 
