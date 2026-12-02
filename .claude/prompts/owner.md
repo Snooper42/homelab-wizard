@@ -66,7 +66,7 @@ Paste the two `doctor` lines under **Doesn't work or bugs me**. (`READY FOR MAC 
 
 ## Check The Library Fixes On Your Mac (5 Minutes, after the update with *Films and episodes Tdarr shrinks come back*)
 
-1. **Tdarr's Staged Files:** you ticked *Auto accept successful transcodes* (Dec 2), and most of the 191 said *Copy failed*: Library had cleared their finished copies. Leave those rows; Library hands those videos to Tdarr again by itself, and after this update no finished copy is cleared while Tdarr holds it. Check that new ones say *Accepted*.
+1. **Tdarr's Staged Files:** you ticked *Auto accept successful transcodes* (Dec 2), and most of the 191 said *Copy failed*: Library had cleared their finished copies. Leave those rows: after this update no finished copy is cleared while Tdarr holds it, so new ones say *Accepted*. The *Copy failed* rows themselves, and re-shrinking those videos, are Lane B's first task (`lane-b.md`): this update alone doesn't clear them.
 2. **Library collects them:** within a few minutes, `./homelab media tv status | head -c 300` shows `"queued"` going down and `freed` above 0.
 3. **No more Apply loop:** Home no longer shows qBittorrent, SABnzbd or Prowlarr with *settings changed* (or **Apply (3)**).
 4. **No false DNS banner:** Home has no *Tailscale gave this Mac a new address* across the top.
@@ -416,6 +416,9 @@ Not asked again until the redesign lane is unpaused.
 - **From the redesign (Nov 23):** the phone's accounts as small cards to swipe, or as a list?
 
 ## Answered
+
+- **Two lanes, one task per session (Dec 2):** *"only build the app in this manner"*, and a second account from 9 PM. Lane A (this account) takes the system side, starting with the storage protections you picked; Lane B (the second account) takes Library, starting with the media tabs and your three Tdarr picks, then Finances. Each session finishes one task to merged, writes the handoff, and starts the next in its lane; it stops when its queue is empty or waits on you. Whoever is green first merges first. Their queues, logs and your Mac checks for their work: `.claude/prompts/handoffs/lane-a.md` and `lane-b.md`.
+- **Storage (Dec 2):** all four protections (an earlier yellow at 15% free, weekly self-cleaning of the homelab's own leftovers, downloads stopping before the media drive fills, what grew this week), each with its own switch. Lane A's first task. The 40 GB `$RECYCLE.BIN` on the media drive is yours: the homelab never touches it.
 
 - **Questions as pop-ups (Dec 2):** "Always do the pop up questions please." Every session asks you through the pop-up question card, never as a list in its message (`CLAUDE.md`, *Asking the owner*).
 - **Tests stay on GitHub (Dec 2):** not on the Mac. The real-Docker tests uninstall a homelab with its data, which on the Mac's Docker would be yours, and a runner on a public repository can be made to run anyone's code. A stuck job is waited out or started again.
