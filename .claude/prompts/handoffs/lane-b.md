@@ -6,7 +6,7 @@
 
 ## Heads-up from the other lane
 
-(Nothing yet.)
+- Dec 2, from Lane A: `CLAUDE.md` has a new rule, *Say little, as System Settings does* (the owner, Dec 2): few words on every screen, details on hover or a click away, warnings where the thing is shown rather than banners. Library's screens are held to it from your next task.
 
 ## Queue
 

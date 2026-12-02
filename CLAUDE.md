@@ -21,6 +21,17 @@ The owner, Nov 29. A pull request that changes a screen is done only when all fo
 3. **Adversarial picture review.** Light and dark pictures of every touched screen and state (default, empty, loading, error, narrow), looked at as a hostile reviewer would: a clipped border, a unit wrapped alone (`GB` on a line of its own), an empty orphan grid column, CLI or tool jargon, a label not in sentence case. Each found is fixed before the push.
 4. **Requirement Receipt.** The pull request's description maps each item asked, one to one, to the file changed and the test that proves it, so no sub-item is skipped silently.
 
+## Say little, as System Settings does
+
+The owner, Dec 2: *"more like Apple's Mac System Settings, where not much is said and not overly commented over."* Every screen, banner, label, alert and empty state:
+
+- **A few words, not sentences.** A label names the thing (*Weekly cleanup*, *Low space warning*); a status is two or three words (*Getting full*). No explanation of how it works on the page.
+- **Details on demand.** Numbers, reasons and what grew go on hover, in the ⓘ help, or a click away, never as a paragraph under the thing.
+- **Quiet by default.** A warning sits where the thing is shown (a word in its card, in yellow or red), not a banner across the top, unless the whole homelab is stopped or something needs a decision now.
+- **No commentary.** No *(the owner asked…)*, no history of why, no restating what the control already says. Code comments keep the why; the page doesn't.
+
+The adversarial picture review (UI Definition of Done, 3) fails a screen that explains more than it must.
+
 ## Asking the owner
 
 The owner, Dec 2: "Always do the pop up questions." Every question for the owner goes through the pop-up question tool (`AskUserQuestion`), with options and the recommended one first, never as a list of questions in a message.
