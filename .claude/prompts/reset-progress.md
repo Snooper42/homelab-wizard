@@ -301,6 +301,13 @@ The one backlog during the stop-the-line reliability reset (`CLAUDE.md`, `lanes.
 - **PR 41 (#1022) merged** (Dec 2) on the owner's call: every pull-request check green; two catalog shares in a Nightly started by hand failed on `ghcr.io` dropping image downloads (EOF), as `rebuild` had before its re-run passed.
 - **Next:** the owner's Mac check (`owner.md`, *Check The Stress-Test Fixes*); at home, the PC and iPad off the tailnet, and the admin console's nameserver.
 
+### Dec 2, afternoon: the PC and the iPad at home (notes only)
+
+- **PC:** fine; its Tailscale had been disconnected. `tailscale dns status` shows one resolver, the Mac's own Tailscale address, and split DNS only for `ts.net`.
+- **iPad:** ISSUE-0031 (`docs/Known Issues.md`), open; not the homelab's code. The owner's notes say what was ruled out and the one lead (managed Screen Time).
+- **SSH:** the Mac takes keys only; how a new device gets in is in `owner.md`. The owner's iPad connects with the iPhone's key.
+- **Next:** the owner's `./homelab adguard setup` (is the saved login good? a query by hand got 401) and `./homelab adguard accept`; ISSUE-0031's lead.
+
 ## Open risks
 
 - **Two timing tests fail under `-race` in the agent's cloud container, on `main` too (Dec 1, PR 39):** `TestAChangeWaitsForAnotherProcesssTurn` (a preview within 5 s: 7.3 s) and `TestUpWaitsForTheDriveBeforeItsTurn` (up within 20 s of the drive: 21.5 s). Without `-race` both pass. Their limits are not loosened (rule 1). `cmd/homelab` under `-race` also takes over 30 minutes here as one run; it passed split by test name into parts of under 30 minutes each.

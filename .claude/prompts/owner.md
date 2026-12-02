@@ -8,9 +8,12 @@ The one file you need. The loops read it at the start of every session.
 
 **Stress test (Dec 2, from your phone through Terminus):** 900 requests to Vaultwarden, Immich and Jellyfin, 20 at a time, all answered (about 0.1 s each); 2,000 DNS lookups in 2 seconds, every ad blocked; the Apple TVs and the iPhone reach the Mac directly. Two drills found gaps, fixed in *An app stopped outside the homelab is said* (check below): AdGuard stopped with no alert while every device lost DNS, and a stopped Tailscale container read as *the Mac got a new address*. Sonarr's 502 was Library resting it, as meant.
 
-**Open, for when you're home:**
-- The PC and the iPad were offline on the tailnet (the Mac saw them so), so their pages didn't load while Tailscale's DNS was on. Debug at the machines.
-- Which nameserver the Tailscale admin console's DNS page lists: the Mac's own Tailscale address, or the homelab container's. If the container's, move it to the Mac's, then `./homelab adguard accept`.
+**Debugged at home (Dec 2, afternoon):**
+- **The PC works.** Its Tailscale had simply been disconnected. Back on, it reaches the Mac directly and gets every lookup from your AdGuard. The tailnet hands every device one nameserver, the Mac's own Tailscale address (`100.64.0.9`), and nothing else: no exit node, no subnet routes.
+- **The iPad loses all internet while Tailscale is on** (ISSUE-0031), on any Wi-Fi or hotspot, even with Tailscale's DNS off. Tailnet traffic still works: the homelab's addresses open, and Termius reaches the Mac. Ruled out: DNS, exit nodes and routes, a leftover profile or VPN (network settings reset, the app reinstalled, the old device removed), Private Relay, different versions. **Until it's fixed, keep Tailscale off on the iPad at home**; turn it on only to reach the homelab away.
+- **The one lead left:** the iPad is signed in to the house Apple ID, a member of your family whose Screen Time is managed from your account (greyed out on the iPad). Its web filter can block all traffic while a VPN runs. Test from your iPhone: Settings › Family › the house account › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content › **Unrestricted Access**, then Tailscale on the iPad. If that isn't it: Tailscale app › Report a bug, and send its ID to Tailscale support.
+- **SSH to the Mac takes keys only** (passwords were turned off after Dec 1's setup). A new device either gets a key the Mac already trusts (Termius › Keychain › export from the iPhone, import on the new device), or its own public key added to `~/.ssh/authorized_keys`, which must be one line of 80 characters or more. The iPad connects with the iPhone's key (Dec 2).
+- **Still to run on the Mac:** `./homelab adguard setup` (does the saved AdGuard login still work? a query by hand got `401`), then `./homelab adguard accept` (the watchdog's record still names the container's address).
 
 **Next on the Mac:** *Stop Offering The Home-Network Route* below, after the update with *No home-network route when it isn't needed*.
 
