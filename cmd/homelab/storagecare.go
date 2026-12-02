@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -95,7 +94,7 @@ func (h *homelab) alertFilling(ctx context.Context, vols []diskspace.Volume, env
 		h.ui.Warn("%s: %s", title, body)
 		h.alert(ctx, "tunnel-watchdog", notify.Message{
 			Title: "Homelab: " + title,
-			Body:  body + fmt.Sprintf(" Said once, at %d%% free; Settings › Storage changes when.", pct),
+			Body:  body,
 			Tags:  []string{"floppy_disk"},
 		})
 	}

@@ -2024,19 +2024,7 @@
     const dnsCut = dns ? dns.indexOf(". ") : -1;
     const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
     const machineWord = thisMachine.replace(/^This/, "this");
-    const filling = (mac?.i.disks || []).filter((d3) => d3.filling && !d3.low);
     return /* @__PURE__ */ a3($2, { children: [
-      filling.map((d3) => /* @__PURE__ */ a3(Card, { kind: "notice ovbanner warnbanner", id: `statusDiskFull${d3.name ? "-" + d3.name.replace(/\W+/g, "") : ""}`, children: /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
-        /* @__PURE__ */ a3("strong", { children: [
-          diskName(d3),
-          " is getting full"
-        ] }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: [
-          d3.space,
-          ".",
-          d3.grew ? ` Grew most this week: ${d3.grew}.` : ""
-        ] })
-      ] }) }, d3.label)),
       dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
           /* @__PURE__ */ a3("strong", { children: dnsWhat }),
@@ -2152,15 +2140,14 @@
     const power = m3.power === "battery" ? { words: "On battery", tone: "warn" } : m3.power === "plugged" && !m3.keptAwake ? { words: "May sleep", tone: "warn" } : null;
     return /* @__PURE__ */ a3(Machine, { pause, id: "statusMachine", name: "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
   }
-  function diskName(d3) {
-    return d3.name ? `The ${d3.name} drive` : `${thisMachine}'s disk`;
-  }
   function MacCard({ mac, facts: m3, appsMemory, updates: u3, onPause }) {
     const all = facts(mac);
     const stopped2 = mac.h.agent === "stopped" || mac.h.agent === "quit";
     const wrong = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
     const d3 = (mac.i.disks || [])[0];
     const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
+    const filling = (mac.i.disks || []).filter((x2) => x2.filling && !x2.low);
+    const hover = (x2) => [x2.space, x2.grew && `Grew this week: ${x2.grew}`].filter(Boolean).join(". ");
     return /* @__PURE__ */ a3(
       Machine,
       {
@@ -2172,10 +2159,13 @@
         filling: !!d3?.filling,
         u: u3,
         onPause,
-        line: /* @__PURE__ */ a3($2, { children: wrong.map((f4, i3) => /* @__PURE__ */ a3($2, { children: [
+        line: /* @__PURE__ */ a3($2, { children: [
+          ...filling.map((x2) => /* @__PURE__ */ a3("span", { class: "warn diskfull", title: hover(x2), children: x2 === d3 ? "Getting full" : `${x2.name || "Drive"} getting full` }, x2.label)),
+          ...wrong.map((f4) => /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short }, f4.key))
+        ].map((el3, i3) => /* @__PURE__ */ a3($2, { children: [
           i3 ? " · " : "",
-          /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short })
-        ] }, f4.key)) }),
+          el3
+        ] }, i3)) }),
         memory: m3?.memory,
         appsMemory
       }
@@ -5155,10 +5145,10 @@
     FRIGATE_RECORDINGS: "Frigate recordings folder",
     SYNC_ROOT: "Syncthing folder",
     // Storage protections (the owner, Dec 2): each with its own switch.
-    DISK_WARN_PERCENT: "Say a disk is getting full at (% free)",
-    DISK_CLEANUP: "Clear the homelab’s own leftovers every week",
-    IMPORT_MIN_FREE_GB: "Stop downloads at (GB free)",
-    DIGEST_GROWTH: "Say what grew in the Sunday summary",
+    DISK_WARN_PERCENT: "Low space warning (% free)",
+    DISK_CLEANUP: "Weekly cleanup",
+    IMPORT_MIN_FREE_GB: "Keep free for downloads (GB)",
+    DIGEST_GROWTH: "Growth in the weekly summary",
     HOMELAB_DOMAIN: "Domain (empty: addresses on your tailnet)",
     HOMELAB_BASELINE: "Apps that always start (small or full)",
     AUTO_DOMAIN: "Give new apps their addresses",

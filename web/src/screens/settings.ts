@@ -391,8 +391,8 @@ const settingLabels = {
   IMMICH_UPLOAD_LOCATION: 'Photos folder', BACKUP_DESTINATION: 'Backups go to', JELLYFIN_DATA_DIR: 'Jellyfin data folder', FRIGATE_RECORDINGS: 'Frigate recordings folder',
   SYNC_ROOT: 'Syncthing folder',
   // Storage protections (the owner, Dec 2): each with its own switch.
-  DISK_WARN_PERCENT: 'Say a disk is getting full at (% free)', DISK_CLEANUP: 'Clear the homelab’s own leftovers every week',
-  IMPORT_MIN_FREE_GB: 'Stop downloads at (GB free)', DIGEST_GROWTH: 'Say what grew in the Sunday summary', HOMELAB_DOMAIN: 'Domain (empty: addresses on your tailnet)', HOMELAB_BASELINE: 'Apps that always start (small or full)', AUTO_DOMAIN: 'Give new apps their addresses',
+  DISK_WARN_PERCENT: 'Low space warning (% free)', DISK_CLEANUP: 'Weekly cleanup',
+  IMPORT_MIN_FREE_GB: 'Keep free for downloads (GB)', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain (empty: addresses on your tailnet)', HOMELAB_BASELINE: 'Apps that always start (small or full)', AUTO_DOMAIN: 'Give new apps their addresses',
   CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Alerts on this screen', QUIET_HOURS: 'Quiet hours (no sound at night)',
   HELPER_EMAIL: "Your helper's email", HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
   VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key (optional)', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',

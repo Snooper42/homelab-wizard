@@ -20,7 +20,7 @@
 
 **Build:** a **Check now** on Home (beside its other buttons, or under *More…*, by the UI Definition of Done's one-main-button rule) that runs the watchdog's checks now, without its alerts to the phone for what is unchanged, then refreshes Home; and **Check again** on each warning across the top. It says it's checking while it runs, and never runs twice at once (the job lock). The watchdog's own schedule and alerts stay as they are.
 
-**From the storage task (Dec 2):** Home's yellow *… is getting full* banners (`web/src/status/Tiles.tsx`, `#statusDiskFull…`) come from the app's disk read (`app/app.go` `disks`, through Setup's `machineNow()`), not the watchdog's state, so Check now refreshes that read too. The watchdog's getting-full alert (`cmd/homelab/storagecare.go` `alertFilling`) is said once per disk by `data/disk-filling.json`, so running the watchdog on demand repeats nothing.
+**From the storage task (Dec 2):** Home's yellow *Getting full* words in This Mac's card (`web/src/status/Tiles.tsx`, `.diskfull`) come from the app's disk read (`app/app.go` `disks`, through Setup's `machineNow()`), not the watchdog's state, so Check now refreshes that read too. The watchdog's getting-full alert (`cmd/homelab/storagecare.go` `alertFilling`) is said once per disk by `data/disk-filling.json`, so running the watchdog on demand repeats nothing.
 
 **Done means:** a test that a warning fixed since the last run is gone after Check now; a test that no alert repeats; the UI Definition of Done on Home; the Mac check in this file; merged green.
 
@@ -33,7 +33,7 @@
 After updating, in the homelab folder. Read-only unless said.
 
 1. `echo "== getting full"; ./homelab doctor 2>&1 | grep -i "getting full"`
-   Should show two lines, one for this Mac's disk and one for the media drive, each *is getting full: … free of … (10%)* (yellow `!`). Home shows the same two yellow banners across the top, and This Mac's free space in yellow. Within 15 minutes the phone gets one alert per disk, and no more after that.
+   Should show two lines, one for this Mac's disk and one for the media drive, each *is getting full: … free of … (10%)* (yellow `!`). On Home, This Mac's card says *Getting full · Media getting full* in yellow (hover for the numbers), and its free space is yellow. Within 15 minutes the phone gets one alert per disk, and no more after that.
 2. `echo "== downloads stop"; ./homelab wire --apply 2>&1 | grep -i "stops importing"`
    **Changes** Sonarr's, Radarr's and Lidarr's *Minimum Free Space* to 51200 MB. Should show three lines, *… stops importing with under 50 GB free on the drive*, each `done` (`already` a second time). *Did not answer* means Library has them resting; run it again after a download wakes them.
 3. The morning after the next nightly backup: `echo "== weekly clean"; grep -i "weekly clean\|leftovers" scripts/logs/backup.log | tail -3`

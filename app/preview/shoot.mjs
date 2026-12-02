@@ -801,7 +801,7 @@ const fillingDisks = [
   { ...host.disks[1], space: '97 GB free of 931 GB (10%)', free: 97 * 2 ** 30, total: 931 * 2 ** 30, filling: true, grew: 'TV +12 GB, Music +3.0 GB' },
 ];
 const layoutScreens = [
-  ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDiskFull-Hobbies', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
+  ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
   ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtile', { timeout: 5000 }); }],
@@ -848,36 +848,36 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
 const layoutAllow = {};
 
 const smokes = [
-  // A disk down to 15% free: yellow across the top of Home, which disk, and what grew most this week; the red stays
-  // for under 5% (the owner, Dec 2: the Mac and the media drive both at 10%, and nothing said).
-  { name: 'Home says a disk is getting full in yellow, with what grew', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
+  // A disk down to 15% free: a few words in yellow in This Mac's card, the details on hover; no banner across the
+  // top (the owner, Dec 2: "more subtle", as System Settings says it). The red stays for under 5%.
+  { name: 'Home says a disk is getting full in yellow, in a few words', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
     await toStatusPart(page, 'overview');
-    const drive = '#statusDiskFull-Hobbies.warnbanner';
-    await page.waitForSelector(`${drive} strong:text-is("The Hobbies drive is getting full")`, { timeout: 5000 });
-    const words = await page.textContent(drive);
-    if (!words.includes('97 GB free of 931 GB (10%). Grew most this week: TV +12 GB, Music +3.0 GB.')) throw new Error('the drive\'s banner: ' + words);
-    await page.waitForSelector('#statusDiskFull.warnbanner strong:text-is("This Mac\'s disk is getting full")', { timeout: 5000 });
-    // This Mac's card: its free space in yellow, not red.
     await page.waitForSelector('#statusMac .antfig.warn', { timeout: 5000 });
+    const own = page.locator('#statusMac .diskfull.warn:text-is("Getting full")'), drive = page.locator('#statusMac .diskfull.warn:text-is("Hobbies getting full")');
+    await drive.waitFor({ timeout: 5000 });
+    if ((await own.count()) !== 1) throw new Error("this Mac's own disk isn't said");
+    if ((await drive.getAttribute('title')) !== '97 GB free of 931 GB (10%). Grew this week: TV +12 GB, Music +3.0 GB') throw new Error('on hover: ' + (await drive.getAttribute('title')));
+    // Gone from where it was: no banner across the top, no button.
+    if (await page.locator('[id^="statusDiskFull"], #tiles .warnbanner').count()) throw new Error('a getting-full banner across the top');
     if (await page.locator('#statusMac .antfig.bad').count()) throw new Error('10% free is yellow, not red');
-    if (await page.locator('#tiles .warnbanner button').count()) throw new Error('a button on a heads-up that has nothing to press');
+    if ((await page.textContent('#tiles')).includes('Grew')) throw new Error('what grew is said on the page, not on hover');
   } },
   // Space freed: Home reads the disks again within 5 minutes, and the yellow goes by itself (no × to press).
   { name: 'Home drops the yellow once the disk has room again', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
     await page.clock.install();
     await page.reload();
     await toStatusPart(page, 'overview');
-    await page.waitForSelector('#statusDiskFull-Hobbies', { timeout: 5000 });
+    await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies getting full")', { timeout: 5000 });
     await page.evaluate((disks) => { window.__MOCK.host = { ...window.__MOCK.host, disks }; }, [fillingDisks[0], { ...fillingDisks[1], space: '300 GB free of 931 GB (32%)', free: 300 * 2 ** 30, filling: false, grew: '' }]);
     await page.clock.runFor(6 * 60000);
-    await page.waitForSelector('#statusDiskFull-Hobbies', { state: 'detached', timeout: 5000 });
-    if (!(await page.locator('#statusDiskFull').count())) throw new Error("this Mac's disk, still at 10%, lost its banner");
+    await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies getting full")', { state: 'detached', timeout: 5000 });
+    if (!(await page.locator('#statusMac .diskfull:text-is("Getting full")').count())) throw new Error("this Mac's disk, still at 10%, lost its words");
   } },
   // Room on every disk, or the heads-up switched off (Settings › Storage, 0): no yellow, and none of its words.
   { name: 'Home says nothing of a disk with room', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'overview');
     await page.waitForSelector('#statusMac', { timeout: 5000 });
-    if (await page.locator('#tiles .warnbanner, [id^="statusDiskFull"]').count()) throw new Error('a getting-full banner with room on the disks');
+    if (await page.locator('#statusMac .diskfull, [id^="statusDiskFull"]').count()) throw new Error('getting full said with room on the disks');
     if (await page.locator('#statusMac .antfig.warn, #statusMac .antfig.bad').count()) throw new Error('the free space coloured with room');
     if ((await page.textContent('#tiles')).includes('getting full')) throw new Error('getting full said with room');
   } },
@@ -885,7 +885,7 @@ const smokes = [
   { name: 'Home keeps the red for a disk under 5%, without the yellow', screen: 'status', mock: { host: { ...host, disks: [{ ...fillingDisks[0], space: '6.0 GB free of 460 GB (1%)', free: 6 * 2 ** 30, filling: false, low: true }, host.disks[1]] } }, run: async (page) => {
     await toStatusPart(page, 'overview');
     await page.waitForSelector('#statusMac .antfig.bad', { timeout: 5000 });
-    if (await page.locator('[id^="statusDiskFull"]').count()) throw new Error('the yellow beside the red');
+    if (await page.locator('#statusMac .diskfull').count()) throw new Error('the yellow beside the red');
   } },
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
   { name: 'Settings › Storage has a switch for each storage protection', screen: 'settings', run: async (page) => {
@@ -898,7 +898,7 @@ const smokes = [
       if (v !== value) throw new Error(`${key}: ${v}, want ${value}`);
     }
     const text = await page.textContent('#settingsForm');
-    for (const w of ['Say a disk is getting full at', 'Clear the homelab’s own leftovers every week', 'Stop downloads at (GB free)', 'Say what grew in the Sunday summary']) {
+    for (const w of ['Low space warning (% free)', 'Weekly cleanup', 'Keep free for downloads (GB)', 'Growth in the weekly summary']) {
       if (!text.includes(w)) throw new Error('missing: ' + w);
     }
     await page.uncheck('#setting-DISK_CLEANUP input.switch');
