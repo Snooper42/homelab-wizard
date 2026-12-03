@@ -9669,11 +9669,9 @@
     $("backupPanel").hidden = true;
   };
   if (mirrored()) {
-    const p3 = document.createElement("span");
-    p3.id = "moveHostOnly";
-    p3.className = "muted";
-    p3.textContent = hostOnlyWords;
-    $("moveOut").parentElement.replaceChildren(p3);
+    const actions2 = $("moveOut").parentElement;
+    actions2.replaceChildren();
+    Q(k("span", { id: "moveHostOnly", class: "muted" }, hostOnlyWords), actions2);
   } else $("moveOut").onclick = (e3) => moveTask("out", e3.target);
   if (!mirrored()) $("moveIn").onclick = (e3) => moveTask("in", e3.target);
   $("backupNow").onclick = () => backupTask("backup", "Backing up…", "Backup done", "The backup failed: the log says which step");

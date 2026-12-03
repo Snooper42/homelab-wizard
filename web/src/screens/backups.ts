@@ -124,7 +124,7 @@ async function moveTask(direction, button) {
 }
 $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
 // A mirror on another computer: moving the homelab needs someone at the Mac (rule 6), so the card says so.
-if (mirrored()) { const p = document.createElement('span'); p.id = 'moveHostOnly'; p.className = 'muted'; p.textContent = hostOnlyWords; $('moveOut').parentElement.replaceChildren(p); }
+if (mirrored()) { const actions = $('moveOut').parentElement; actions.replaceChildren(); render(h('span', { id: 'moveHostOnly', class: 'muted' }, hostOnlyWords), actions); }
 else $('moveOut').onclick = (e) => moveTask('out', e.target);
 if (!mirrored()) $('moveIn').onclick = (e) => moveTask('in', e.target);
 $('backupNow').onclick = () => backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed: the log says which step');
