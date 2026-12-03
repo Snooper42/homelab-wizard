@@ -79,7 +79,7 @@ export interface FinancesProps {
 const tabs: [string, string][] = [['overview', 'Dashboard'], ['calendar', 'Calendar'], ['transactions', 'Transactions'], ['budgets', 'Budgets'], ['reports', 'Reports'], ['recurring', 'Recurring'], ['pay', 'Paychecks'], ['accounts', 'Accounts'], ['worth', 'Net worth'], ['collection', 'Collection']];
 
 const groups: [string, string, string[]][] = [['overview', 'Dashboard', ['overview']], ['spending', 'Spending', ['transactions', 'reports']],
-  ['plan', 'Plan', ['calendar', 'recurring', 'pay']], ['worth', 'Net worth', ['accounts', 'worth', 'collection']]];
+  ['plan', 'Plan', ['calendar', 'recurring', 'pay']], ['worth', 'Net worth', ['worth', 'accounts', 'collection']]];
 // An account's own page ("account:<id>") is under Accounts, a card's ("card:<id>") under its Collection.
 const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.startsWith('card:') ? 'collection' : tab);
 const groupOf = (tab: string) => groups.find(([, , pages]) => pages.includes(pageFor(tab))) || groups[0];

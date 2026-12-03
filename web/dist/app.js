@@ -20993,7 +20993,7 @@ ${pays}
     ["overview", "Dashboard", ["overview"]],
     ["spending", "Spending", ["transactions", "reports"]],
     ["plan", "Plan", ["calendar", "recurring", "pay"]],
-    ["worth", "Net worth", ["accounts", "worth", "collection"]]
+    ["worth", "Net worth", ["worth", "accounts", "collection"]]
   ];
   var pageFor = (tab3) => tab3.startsWith("account:") ? "accounts" : tab3.startsWith("card:") ? "collection" : tab3;
   var groupOf = (tab3) => groups3.find(([, , pages2]) => pages2.includes(pageFor(tab3))) || groups3[0];
