@@ -10,7 +10,24 @@
 
 ## Queue
 
-### 1. The web page on a phone or iPad, rough around the edges
+### 1. Settings looks like System Settings
+
+**Owner notice to aim for:** *Settings looks like a Mac's System Settings: each page a few grouped boxes of rows, the name on the left and its control on the right, the page's name at its top.*
+
+**The owner's ask (Dec 3, by pop-up, next in the queue):** after *Settings says little* (#1034, the words), *"I also wanted the settings to be revamped a bit too … much more like Mac system settings."* The words are done; this is the look.
+
+**First:** mockups of two or three directions (the `artifact-design` skill; light and dark), and the owner picks one by pop-up before anything is built. Nothing is built before the pick.
+
+**Known (Dec 3, from pictures of every page):**
+- The `.env` form (`web/src/settings/Form.tsx`, `.setting` in `web/dist/style.css`) is one white card per page, a 240px name column and a field stretched across the rest; switches sit at the far right. System Settings has the control right-aligned beside its name, fields short, and rows grouped into rounded inset boxes with a small heading over each.
+- The page has no name of its own: the window says *Settings* over every page. System Settings names the page at its top.
+- General (`settings/General.tsx`) is cards of rows and four tiles; This Mac (`setup/Host.tsx`, `#thisMacCard` in `index.html`) is a list of facts, Updates, the report and *Take the homelab off* in one card, the `.env` form in another below it.
+- The list on the left (`settings/Nav.tsx`) has line icons; System Settings has small coloured squares. The app pages fold by category under Advanced.
+- Every page is in `layoutScreens` (`app/preview/shoot.mjs`, `settingsPage(page, name)`), and the smoke *Settings says little* holds the words; both stay green.
+
+**Done means:** the picked direction on every Settings page; the UI Definition of Done (light, dark, both sizes, pictures looked at); a negative check for anything that moves; merged green.
+
+### 2. The web page on a phone or iPad, rough around the edges
 
 **The owner's ask (Dec 3):** they paired their iPad's browser (Settings › Phones › Pair a phone, or `./homelab phone pair` in the homelab folder) and said: *"The web component is a bit rough around the edges. But we can get to that later."*
 
@@ -20,7 +37,7 @@
 
 **From Check now (Dec 3):** Check now is hidden on the phone page (`html.companion #checkNow`, `web/dist/style.css`): the companion has no `CheckNow` method (`cmd/homelab/serve.go` `phoneMethods`). If the owner wants it on the iPad, it is a phone method that runs `homelab watchdog --now` (a change, so `Change: true`), and the button shown again.
 
-### 2. Mirror: the Mac app on another computer
+### 3. Mirror: the Mac app on another computer
 
 **Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
 
@@ -42,7 +59,7 @@
 
 **Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
 
-### 3. Make your own stack
+### 4. Make your own stack
 
 **Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
 
