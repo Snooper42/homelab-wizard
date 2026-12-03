@@ -10,7 +10,7 @@ Each library: the films (or series) folder as Tdarr's container sees it, no scan
 (Tidy Up hands it files one by one), its results written under <library>/.tdarr-output, and the
 plugins: streams in order, audio and subtitles in other languages removed (commentary too), lossless
 audio to AAC, video to HEVC (or AV1) on the graphics card when there is one, else the processor.
-Tdarr's queue, and each node's worker limits, pace the transcodes.
+Tdarr's queue paces the transcodes, at Library's pace: gentle, one video at a time, or fast, two (TIDY_TDARR_PACE).
 
 For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 error.
 """
@@ -71,14 +71,17 @@ def setup(apply):
                                         "obj": doc})
             ui.ok("%s made" % NAMES[kind])
         ids[kind] = doc["_id"]
-    # Without a worker, Tdarr's node takes nothing from its queue.
-    idle = td.give_workers(gpu, apply)
+    # Without a worker, Tdarr's node takes nothing from its queue: each is set to Library's pace.
+    pace = mc.tdarr_pace()
+    want = mc.PACES[pace]
+    changed = mc.pace_tdarr(td, apply)
     where = "graphics card" if gpu else "processor"
-    for name in idle:
+    for name, had in changed:
         if apply:
-            ui.ok("Tdarr's node %s had no worker: it has one on the %s now (raise it on Tdarr's page)" % (name, where))
+            ui.ok("Tdarr's node %s shrinks %s on the %s now (%s)" % (name, mc.pace_words(want), where, pace))
         else:
-            ui.kv("Workers", "%s has none: it gets one on the %s" % (name, where))
+            ui.kv("Workers", "%s has %s: it gets %s on the %s (%s)" % (name, mc.fmt_n(had), mc.fmt_n(want), where, pace))
+    idle = [name for name, had in changed if not had]
     # A finished video waits in Tdarr's Staging section until accepted: Tidy Up never collects it then.
     staged = td.accept_transcodes(apply)
     if staged and apply:
@@ -86,7 +89,7 @@ def setup(apply):
     elif staged:
         ui.kv("Finished videos", "Tdarr holds each for someone to accept: it will accept them by itself")
     ui.result(action="tdarr-setup", ok=True, applied=apply, libraries=ids, codec=codec, gpu=gpu, workers_given=idle,
-              auto_accept=staged)
+              pace=pace, auto_accept=staged)
 
 
 def main():

@@ -469,6 +469,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.tidy = { ...M.tidy, inbox: { ...M.tidy.inbox, folders, when } };
       return later(M.tidy);
     },
+    // The Shrinking card's Gentle or Fast: what it keeps (M.tidyPace, each call).
+    TidySetPace: (pace) => {
+      (M.tidyPace ??= []).push(pace);
+      M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_TDARR_PACE: pace } };
+      return later(M.tidy);
+    },
     TidyPickFolder: () => later(M.pickFolder ?? ''),
     // Where should your libraries live?: M.tidyDrives, M.tidyPlaces[root] (else each library new there), what was kept
     // (M.mediaRoots, each call), and the folder picker's answer (M.pickMediaFolder).

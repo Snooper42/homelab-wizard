@@ -22966,7 +22966,8 @@ ${pays}
     if (secs < 48 * 3600) return `about ${count2(Math.round(secs / 3600), "hour")}`;
     return `about ${count2(Math.round(secs / 86400), "day")}`;
   }
-  function ShrinkWidget({ l: l3, job: job2, act }) {
+  var PACES = [["gentle", "Gentle"], ["fast", "Fast"]];
+  function ShrinkWidget({ l: l3, job: job2, act, pace }) {
     const c4 = l3.counts || {}, sh = l3.shrinking;
     const left = sh ? sh.left : n2(c4.queued) + n2(l3.waiting);
     if (!left) return null;
@@ -22975,7 +22976,10 @@ ${pays}
       "All done in ",
       about(sh.doneAt - now2)
     ] }) : void 0;
-    return /* @__PURE__ */ a3(Widget, { title: "Shrinking", span: "all", kind: "fx-renewing tidyshrink", actions: /* @__PURE__ */ a3(Go, { label: "Apply smaller files", job: job2, title: "Puts the smaller ones Tdarr has finished in place now", onClick: () => act.run(l3.kind, "collect") }), children: [
+    return /* @__PURE__ */ a3(Widget, { title: "Shrinking", span: "all", kind: "fx-renewing tidyshrink", actions: /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("span", { class: "tidypace", title: "Gentle: one at a time. Fast: two at a time, with more memory and heat.", children: /* @__PURE__ */ a3(Segmented, { label: "How fast Tdarr shrinks", value: pace === "gentle" ? "gentle" : "fast", pick: act.pace, options: PACES }) }),
+      /* @__PURE__ */ a3(Go, { label: "Apply smaller files", job: job2, title: "Puts the smaller ones Tdarr has finished in place now", onClick: () => act.run(l3.kind, "collect") })
+    ] }), children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: [
         left.toLocaleString(),
         /* @__PURE__ */ a3("small", { children: " left" })
@@ -23520,7 +23524,7 @@ ${pays}
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
         (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
-        (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act }),
+        (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }),
         kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
           /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
             "Couldn't read the last review: ",
@@ -23890,6 +23894,12 @@ ${pays}
         },
         inbox: (folders, when3) => {
           Promise.resolve(go().TidySetInbox(folders, when3)).then((d4) => {
+            tidyData.set(d4);
+            draw5();
+          }).catch(showError);
+        },
+        pace: (pace) => {
+          Promise.resolve(go().TidySetPace(pace)).then((d4) => {
             tidyData.set(d4);
             draw5();
           }).catch(showError);
