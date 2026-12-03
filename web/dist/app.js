@@ -5105,6 +5105,7 @@
     tabChanged();
   }
   keepsTabs("settings", () => settingsPage, (page) => {
+    if (!page) return;
     settingsPage = page;
     $("settingsSearch").value = "";
     filterSettings();

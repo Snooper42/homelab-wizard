@@ -3491,7 +3491,8 @@ html:not(.companion) nav #settingsNav .pagebtn { padding-top:3px; padding-bottom
 #settingsSide > #settingsSearch { display:block; width:100%; margin:0 0 10px; }
 /* The search and Save above the page: only Save is left there on the computer, and only once something changed. */
 #settings > .savebar:not(:has(#settingsSearch, #saveSettings:not([hidden]))) { display:none; }
-#settings > .savebar { justify-content:flex-end; }
+#settings > .savebar > #settingsTools { flex:0 1 auto; min-width:0; margin-left:auto; }
+#settings > .savebar #settingsSearch { min-width:0; max-width:100%; }
 #settingsCrumbs:empty { display:none; }
 /* The column of boxes, as wide as System Settings' pane. */
 html #settings .settingsmain { width:100%; max-width:700px; justify-self:center; }
@@ -3523,7 +3524,7 @@ html #settings .setbox > .setting .test { flex-basis:100%; text-align:right; gri
 #settings .setbox > .boxrow.open:first-child { border-radius:10px 10px 0 0; } #settings .setbox > .boxrow.open:last-child { border-radius:0 0 10px 10px; }
 #settings .setbox > .boxrow.open:only-child { border-radius:10px; }
 #settings .boxrow.open:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-#settings .boxname { flex:1; min-width:0; overflow-wrap:anywhere; }
+#settings .boxname { flex:1; min-width:6em; overflow-wrap:break-word; }
 #settings .boxsub { display:block; font-size:12px; color:var(--muted); }
 #settings .boxend { display:flex; align-items:center; gap:8px; flex:none; max-width:60%; margin-left:auto; color:var(--muted); text-align:right; }
 #settings .boxchev { width:14px; height:14px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }

@@ -365,7 +365,8 @@ function pickSettingsPage(name) {
   document.querySelector('main').scrollTo({ top: 0 });
   tabChanged();
 }
-keepsTabs('settings', () => settingsPage, (page) => { settingsPage = page; $('settingsSearch').value = ''; filterSettings(); });
+// No page to go back to (Settings left before it was read once) keeps the one it has: an empty one showed nothing.
+keepsTabs('settings', () => settingsPage, (page) => { if (!page) return; settingsPage = page; $('settingsSearch').value = ''; filterSettings(); });
 // A page in a folded category has no button until its fold opens: picked
 // directly, its fold opens with it.
 export function showSettingsPage(name) {

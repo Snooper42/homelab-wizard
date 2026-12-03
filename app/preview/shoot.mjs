@@ -3604,8 +3604,9 @@ const smokes = [
       const out = [];
       if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Home is covered');
       if (!at(r.left + r.width / 2, r.bottom - 3)) out.push('the line’s lower edge is covered');
-      const head = document.querySelector('#settings h1').getBoundingClientRect();
-      if (head.top < r.bottom - 1) out.push('the heading sits over the line');
+      // The page under the line (its title is in the bar now: the owner's pick, Dec 3).
+      const head = document.querySelector('#settings .settingscols').getBoundingClientRect();
+      if (head.top < r.bottom - 1) out.push('the page sits over the line');
       return out;
     });
     if (covered.length) throw new Error(covered.join('; '));
@@ -4382,6 +4383,8 @@ const smokes = [
     await page.click('nav button[data-screen="settings"]');
     await page.waitForSelector('#settings.active', { timeout: 5000 });
     await page.waitForSelector('#oneLine:has-text("Mealie: Stopped")', { timeout: 5000 });
+    // A page shows under the line: Settings opened before it was read once kept no page, and came back empty.
+    await page.waitForSelector('#settings .setgroup:visible', { timeout: 5000 });
   } },
   // The owner, Nov 29: "Fix 3 apps" up top, over an Apps card of 36 running and category rows all green ticks. Every
   // app running, two with changed settings: the button, the Apps card and each row's amber pill count them alike.
@@ -5140,7 +5143,9 @@ const smokes = [
   // "This Mac" in a sentence keeps its capital: "Take the homelab off this Mac", not "this mac"; "this PC" on Windows.
   ...[['MacIntel', 'this Mac'], ['Win32', 'this PC']].map(([platform, words]) => ({ name: `Settings says ${words} in a sentence`, screen: 'settings', mock: { platform }, run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector(`h3.subhead:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
+    await page.waitForSelector(`#uninstallCard .boxname:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
+    await page.click('#uninstallOpen');
+    await page.waitForSelector(`#uninstallTitle:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
     await page.waitForSelector(`label:has-text("Delete the backups on ${words}")`);
   } })),
   // The phone's Backups: a copy's when, size, and how many are kept on one line under its name, not three lines with
