@@ -865,6 +865,26 @@ def tdarr(url):
     return Tdarr(url, secret("TDARR_API_KEY"), secret("TDARR_USER"), secret("TDARR_PASSWORD"))
 
 
+# How many videos Tdarr shrinks at once, by Library's pace (TIDY_TDARR_PACE): gentle, one, which leaves the
+# computer for everything else; fast, two (a 16GB Mac's memory, the owner, Nov 9).
+PACES = {"gentle": 1, "fast": 2}
+
+
+def tdarr_pace():
+    """Library's pace for Tdarr (settings: tdarr.pace): gentle, unless fast."""
+    return "fast" if str(cfg("tdarr", "pace") or "").strip().lower() == "fast" else "gentle"
+
+
+def pace_tdarr(td, apply=True):
+    """Tdarr's nodes set to Library's pace; [(node name, how many it had)] for the nodes changed."""
+    tconf = cfg("tdarr") or {}
+    return td.pace_workers(bool(tconf.get("gpu")), PACES[tdarr_pace()], apply)
+
+
+def pace_words(n):
+    return {1: "one video at a time", 2: "two videos at a time"}.get(n, "%s videos at a time" % fmt_n(n))
+
+
 class Tdarr:
     """Tdarr's server API. The engines hand it files and read back its verdicts; Tdarr's own queue
     and its nodes' worker limits decide how many transcode at once."""
@@ -946,12 +966,16 @@ class Tdarr:
                 return True
         return False
 
-    def give_workers(self, gpu, apply=True):
-        """A node with no transcode worker does nothing, and a new Tdarr's node starts with none: each
-        such node gets one (on the graphics card when there is one, else the processor), which
-        Tdarr's own page can raise. The names of the nodes that had none."""
+    def pace_workers(self, gpu, want, apply=True):
+        """Each node's transcode workers set to want, Library's pace (gentle or fast, pace_workers below)
+        in place of Tdarr's own numbers: a new Tdarr's node starts with none, and does nothing then.
+        Raised on the graphics card when there is one, else the processor; lowered from the other kind
+        first. Tdarr moves a limit one at a time (alter-worker-limit), and a video it is on when its limit
+        is lowered is finished, not stopped (two on, lowered to one, on a real Tdarr 3.11, Dec 3).
+        [(node name, how many it had)] for the nodes changed."""
         kind = "transcodegpu" if gpu else "transcodecpu"
-        idle = []
+        other = "transcodecpu" if gpu else "transcodegpu"
+        changed = []
         nodes = self.nodes()
         for nid, node in (nodes.items() if isinstance(nodes, dict) else ()):
             if not isinstance(node, dict):
@@ -959,12 +983,20 @@ class Tdarr:
             limits = node.get("workerLimits") or {}
             if not isinstance(limits, dict):
                 continue
-            if int(limits.get("transcodecpu") or 0) + int(limits.get("transcodegpu") or 0) > 0:
+            have = {k: max(int(limits.get(k) or 0), 0) for k in (kind, other)}
+            had = have[kind] + have[other]
+            if had == want:
                 continue
-            idle.append(node.get("nodeName") or nid)
-            if apply:
+            changed.append((node.get("nodeName") or nid, had))
+            if not apply:
+                continue
+            for _ in range(want - had):
                 self._post("/api/v2/alter-worker-limit", {"nodeID": nid, "process": "increase", "workerType": kind})
-        return idle
+            for _ in range(had - want):
+                lower = other if have[other] else kind
+                self._post("/api/v2/alter-worker-limit", {"nodeID": nid, "process": "decrease", "workerType": lower})
+                have[lower] -= 1
+        return changed
 
     def staged(self):
         """What Tdarr holds in its Staging section (StagedJSONDB, read from a real Tdarr 3.11): the list,

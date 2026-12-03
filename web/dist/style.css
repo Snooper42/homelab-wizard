@@ -1833,8 +1833,8 @@ html.os-mac .fx-balance { padding:4px 8px; }
 .tidygenres.spanall .fx-donutrow { max-width:600px; }
 .fx-widget:has(.fx-donutrow) { container:donutcard / inline-size; }
 @container donutcard (max-width: 420px) { .fx-donutrow { flex-direction:column; align-items:stretch; } .fx-donutrow .fx-donut { align-self:center; } }
-.fx-checking .fx-actions .seg, .tidygenres .fx-actions .seg { font-size:12px; }
-#tidyRoot .tidygenres .fx-actions .seg { margin:-4px 0; }
+.fx-checking .fx-actions .seg, .tidygenres .fx-actions .seg, .tidyshrink .fx-actions .seg { font-size:12px; }
+#tidyRoot :is(.tidygenres, .tidyshrink) .fx-actions .seg { margin:-4px 0; }
 .tidygenres .fx-actions .seg button { padding:3px 10px; }
 .alertlist.fx-rows li { align-items:center; gap:12px; padding:9px 0; }
 .alertlist.fx-rows li.opens { padding:0; }

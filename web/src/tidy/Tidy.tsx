@@ -65,6 +65,8 @@ export interface TidyActions {
   install: (after?: { kind: string; action: string }) => void;
   /** Keeps the folders Tidy Up watches and when it files what's in them (arrive, daily, manual). */
   inbox: (folders: string[], when: string) => void;
+  /** Keeps how fast Tdarr shrinks films and episodes: gentle (one at a time) or fast (two). */
+  pace: (pace: string) => void;
   /** The system's folder picker, for a folder to watch: '' when cancelled. */
   pickFolder: () => Promise<string>;
   /** Opens a page in the browser (Calibre's download). */
@@ -783,10 +785,13 @@ export function about(secs: number): string {
   return `about ${count(Math.round(secs / 86400), 'day')}`;
 }
 
+/** How fast Tdarr shrinks (TIDY_TDARR_PACE): gentle, one video at a time, or fast, two; Library sets Tdarr's nodes to it. */
+const PACES: [string, string][] = [['gentle', 'Gentle'], ['fast', 'Fast']];
+
 /** A film or TV library's videos with Tdarr (the owner, Dec 2: "i actually just don't understand how to use tdarr"): how
  * many are left, the one it is on and how far, and roughly when all are done, as Collect last read Tdarr's workers. The
  * pace behind the estimate is on hover. */
-function ShrinkWidget({ l, job, act }: { l: app.TidyLibrary; job: TidyJob | null; act: TidyActions }) {
+function ShrinkWidget({ l, job, act, pace }: { l: app.TidyLibrary; job: TidyJob | null; act: TidyActions; pace?: string }) {
   const c = l.counts || {}, sh = l.shrinking;
   const left = sh ? sh.left : n(c.queued) + n(l.waiting);
   if (!left) return null;
@@ -794,7 +799,12 @@ function ShrinkWidget({ l, job, act }: { l: app.TidyLibrary; job: TidyJob | null
   const caption = away ? <span class="warn" title="It's paused on battery until this computer is plugged in, or stopped: start it from Home">Tdarr isn't answering</span>
     : sh?.doneAt ? <span title={sh.each ? `About ${about(sh.each).replace(/^about /, '')} each` : undefined}>All done in {about(sh.doneAt - now)}</span> : undefined;
   return (
-    <Widget title="Shrinking" span="all" kind="fx-renewing tidyshrink" actions={<Go label="Apply smaller files" job={job} title="Puts the smaller ones Tdarr has finished in place now" onClick={() => act.run(l.kind, 'collect')} />}>
+    <Widget title="Shrinking" span="all" kind="fx-renewing tidyshrink" actions={<>
+      <span class="tidypace" title="Gentle: one at a time. Fast: two at a time, with more memory and heat.">
+        <Segmented label="How fast Tdarr shrinks" value={pace === 'fast' ? 'fast' : 'gentle'} pick={act.pace} options={PACES} />
+      </span>
+      <Go label="Apply smaller files" job={job} title="Puts the smaller ones Tdarr has finished in place now" onClick={() => act.run(l.kind, 'collect')} />
+    </>}>
       <Stat value={<span class="fx-amount">{left.toLocaleString()}<small> left</small></span>} caption={caption} />
       {!away && !!sh?.on.length && (
         <Rows kind="fx-rows tidyon">
@@ -1321,7 +1331,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
         {(l.found || !!rows.length) && !(allClear && !rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
         </Widget>}
-        {(kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget l={l} job={job} act={act} />}
+        {(kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget l={l} job={job} act={act} pace={d.settings.TIDY_TDARR_PACE} />}
         {kind === 'books' && !l.noCalibre && !review && reviewError && (
           <Widget title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">
             <p class="warn" role="alert">Couldn't read the last review: {reviewError}</p>

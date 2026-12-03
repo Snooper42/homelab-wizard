@@ -2540,17 +2540,44 @@ class TdarrSignIn(unittest.TestCase):
 
     def test_an_idle_node_gets_a_worker(self):
         nodes = {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 0, "transcodegpu": 0, "healthcheckcpu": 1}},
-                 "n2": {"nodeName": "busy", "workerLimits": {"transcodecpu": 2}}}
+                 "n2": {"nodeName": "busy", "workerLimits": {"transcodecpu": 1}}}
         td, calls = self.tdarr([nodes, None], user="", password="")
-        self.assertEqual(td.give_workers(gpu=False), ["homelab"])
+        self.assertEqual(td.pace_workers(gpu=False, want=1), [("homelab", 0)])
         self.assertEqual(calls[1][1], "/api/v2/alter-worker-limit")
         self.assertEqual(calls[1][3], {"data": {"nodeID": "n1", "process": "increase", "workerType": "transcodecpu"}})
+        self.assertEqual(len(calls), 2, "a node already at the pace is left as it is")
         td, calls = self.tdarr([nodes, None], user="", password="")
-        td.give_workers(gpu=True)
+        td.pace_workers(gpu=True, want=1)
         self.assertEqual(calls[1][3]["data"]["workerType"], "transcodegpu", "on the graphics card when there is one")
         td, calls = self.tdarr([nodes], user="", password="")
-        self.assertEqual(td.give_workers(gpu=False, apply=False), ["homelab"])
+        self.assertEqual(td.pace_workers(gpu=False, want=1, apply=False), [("homelab", 0)])
         self.assertEqual(len(calls), 1, "a preview changes nothing")
+
+    def test_fast_raises_each_node_to_two(self):
+        # Gentle or fast in place of Tdarr's worker numbers (the owner, Dec 2: "i actually just don't
+        # understand how to use tdarr"): fast is two videos at a time, on every node.
+        nodes = {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 1, "transcodegpu": 0}},
+                 "n2": {"nodeName": "spare", "workerLimits": {"transcodecpu": 0}}}
+        td, calls = self.tdarr([nodes, None, None, None], user="", password="")
+        self.assertEqual(td.pace_workers(gpu=False, want=2), [("homelab", 1), ("spare", 0)])
+        self.assertEqual([(c[3]["data"]["nodeID"], c[3]["data"]["process"]) for c in calls[1:]],
+                         [("n1", "increase"), ("n2", "increase"), ("n2", "increase")])
+
+    def test_gentle_lowers_a_node_to_one_from_the_other_kind_first(self):
+        # Back to gentle: lowered one at a time (Tdarr finishes a video it is on: tried on a real Tdarr
+        # 3.11, two on, lowered to one, both finished); a graphics worker set on Tdarr's page on a
+        # machine without one goes first.
+        nodes = {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 2, "transcodegpu": 1}}}
+        td, calls = self.tdarr([nodes, None, None], user="", password="")
+        self.assertEqual(td.pace_workers(gpu=False, want=1), [("homelab", 3)])
+        self.assertEqual([(c[3]["data"]["process"], c[3]["data"]["workerType"]) for c in calls[1:]],
+                         [("decrease", "transcodegpu"), ("decrease", "transcodecpu")])
+
+    def test_the_pace_is_gentle_unless_fast(self):
+        for pace, want in (("fast", "fast"), ("FAST ", "fast"), ("gentle", "gentle"), ("", "gentle"), ("quick", "gentle")):
+            with mock.patch.dict(mc.mo.CFG, {"tdarr": {"pace": pace}}):
+                self.assertEqual(mc.tdarr_pace(), want, pace)
+        self.assertEqual(mc.PACES, {"gentle": 1, "fast": 2})
 
     def test_finished_videos_are_accepted_by_tdarr_itself(self):
         # The owner's Mac (Dec 2): Tdarr held 191 finished videos for someone to accept (Auto accept
@@ -2714,10 +2741,11 @@ class TdarrOnBattery(Base):
     def setUp(self):
         super().setUp()
         self.raised = []
+        self.limit = 0
 
         def http(method, url, body=None, headers=None, timeout=None):
             if url.endswith("/api/v2/get-nodes"):
-                return {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 0}, "workers": {}}}
+                return {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": self.limit}, "workers": {}}}
             if url.endswith("/api/v2/alter-worker-limit"):
                 self.raised.append(body["data"])
             return {}
@@ -2734,6 +2762,32 @@ class TdarrOnBattery(Base):
         with mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), mock.patch.object(mc, "on_battery", return_value=False):
             movies_organizer.Movies().collect()
         self.assertEqual([r["process"] for r in self.raised], ["increase"])
+
+    def collect_at(self, pace, limit):
+        self.limit = limit
+        with mock.patch.dict(mc.mo.CFG["tdarr"], {"pace": pace}), mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), \
+                mock.patch.object(mc, "on_battery", return_value=False):
+            movies_organizer.Movies().collect()
+        return [r["process"] for r in self.raised]
+
+    def test_fast_shrinks_two_at_a_time(self):
+        self.assertEqual(self.collect_at("fast", 1), ["increase"])
+        self.assertIn("shrinks two videos at a time now (fast)", self.out.getvalue())
+
+    def test_gentle_goes_back_to_one(self):
+        self.assertEqual(self.collect_at("gentle", 2), ["decrease"])
+        self.assertIn("shrinks one video at a time now (gentle)", self.out.getvalue())
+
+    def test_a_node_at_the_pace_is_left_alone(self):
+        self.assertEqual(self.collect_at("fast", 2), [])
+        self.assertEqual(self.collect_at("gentle", 1), [])
+
+    def test_the_pace_waits_on_battery(self):
+        self.limit = 1
+        with mock.patch.dict(mc.mo.CFG["tdarr"], {"pace": "fast"}), mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), \
+                mock.patch.object(mc, "on_battery", return_value=True):
+            movies_organizer.Movies().collect()
+        self.assertEqual(self.raised, [])
 
 
 class BooksIntoCalibre(Base):

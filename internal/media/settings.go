@@ -70,6 +70,18 @@ func InboxFolders(env map[string]string, home string) []string {
 	return out
 }
 
+// TdarrPaces are TIDY_TDARR_PACE's choices, gentle first: how many videos
+// Tdarr shrinks at once, as Library sets its nodes (one, or two).
+var TdarrPaces = []string{"gentle", "fast"}
+
+// TdarrPace is TIDY_TDARR_PACE as the engines take it: gentle, unless fast.
+func TdarrPace(v string) string {
+	if strings.EqualFold(strings.TrimSpace(v), "fast") {
+		return "fast"
+	}
+	return "gentle"
+}
+
 // Settings is homelab_media.json, as the engines read it.
 func Settings(in Inputs) map[string]any {
 	env := in.Env
@@ -110,9 +122,12 @@ func Settings(in Inputs) map[string]any {
 	}
 	if installed("tdarr") {
 		s["tdarr"] = map[string]any{
-			"url":       "http://localhost:" + port("TDARR_PORT", "8265"),
-			"codec":     strings.ToLower(or(env["TIDY_VIDEO_CODEC"], "hevc")),
-			"gpu":       in.GPU,
+			"url":   "http://localhost:" + port("TDARR_PORT", "8265"),
+			"codec": strings.ToLower(or(env["TIDY_VIDEO_CODEC"], "hevc")),
+			"gpu":   in.GPU,
+			// Library's pace (TIDY_TDARR_PACE): gentle shrinks one video at a
+			// time, fast two; the engines set Tdarr's nodes to it.
+			"pace":      TdarrPace(env["TIDY_TDARR_PACE"]),
 			"libraries": in.Record.TdarrLibraries,
 			// What Tdarr's container mounts (compose/media-automation.yaml), and
 			// nothing else: a films or TV library set elsewhere (TIDY_MOVIES_LIBRARY)

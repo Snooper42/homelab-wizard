@@ -77,6 +77,7 @@ function draw() {
       },
       open: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
       inbox: (folders, when) => { Promise.resolve(go().TidySetInbox(folders, when)).then((d) => { tidyData.set(d); draw(); }).catch(showError); },
+      pace: (pace) => { Promise.resolve(go().TidySetPace(pace)).then((d) => { tidyData.set(d); draw(); }).catch(showError); },
       pickFolder: () => Promise.resolve(go().TidyPickFolder()).catch((e) => { showError(e); return ''; }),
       places: (open) => { placing = open; if (open) { tab = 'overview'; } draw(); if (open) document.querySelector('#tidy .tidyplaces')?.scrollIntoView({ block: 'start' }); },
       drives: () => Promise.resolve(go().TidyDrives()),
