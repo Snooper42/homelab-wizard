@@ -407,6 +407,7 @@ class VideoEngine:
         self.load()
         mc.stop_if_on_battery()
         ui.title("%s library" % self.kind.title(), "shrinking through Tdarr")
+        mc.make_room(self.lib)  # before shrinking: Library's trash never fills the drive (the owner, Dec 3)
         td = self.tdarr()
         lib_id = self.tdarr_library()
         if not td or not lib_id:
@@ -497,6 +498,7 @@ class VideoEngine:
         if not inner:
             self.load()
             ui.title("%s library" % self.kind.title(), "collecting Tdarr's work")
+        mc.make_room(self.lib)  # and while it goes on: each original replaced lands in the trash too
         td = self.tdarr()
         if not inner:
             self.clear_leftovers(td)

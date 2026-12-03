@@ -41,6 +41,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open, narrowed to port 53; the relay can't take port 53 on a Mac |
 | ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0032: The Mac's app mirrored on another computer not yet run between two real computers
+
+Merged Dec 3, 2026: Homelab Wizard on another computer pairs with the Mac (its Settings › Phones code) and shows the Mac's app, every call going to `homelab serve` and its changes streamed back (`app/mirror.go`). Proven in CI against the companion's real handler (`TestTheMirrorCallsTheMac`, `TestFinancesAreRefusedOverTheWiFi`, `TestTheServerRefusesWhatIsOnlyOnTheHost`) and in the preview (the *mirror* smokes). Not yet seen: Bonjour between two real computers (the Mac registers with its own `dns-sd`; the mirror browses with `hashicorp/mdns`), the tailnet search from a computer's own Tailscale, and the Wails window opening on the mirror's page after pairing.
+
+Pairing over plain http on the Wi-Fi gives a mirror that only looks, as a phone: the mirror uses the https address the Mac's Bonjour names (`secure=`, the domain or the tailnet) when it answers from there.
+
+**Verify:** on the second computer, open Homelab Wizard: *Open a homelab* lists the Mac (Same Wi-Fi, and Tailscale when it's on the tailnet). On the Mac, Settings › Phones, tick *Can make changes*, *Pair a phone*; type its code on the other computer: it opens on Home, the foot says *Mac mini · connected*, and Start or Stop on an app there changes it on the Mac.
 
 ---
 

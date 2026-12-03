@@ -15,7 +15,8 @@ import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { statusById } from './status';
 import { navigate, show } from '../app';
-import { $, $1, errorText, go, onPhone, showError, thisMachine } from '../core';
+import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
+import { mirrorHost, mirrored } from '../mirror';
 import { h, render } from 'preact';
 import { Crumbs } from '../parts/Crumbs';
 
@@ -33,7 +34,8 @@ function renderGeneral() {
   el.classList.toggle('offpage', !showing);
   const values = Object.fromEntries((settingsData.value || []).map((x) => [x.key, x.value]));
   mountGeneral(el, showing ? {
-    people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change'),
+    people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(),
+    mirror: mirrored() ? { host: mirrorHost(), forget: () => { go().MirrorForget().catch(showError); } } : null, readOnly: onPhone() && !document.documentElement.classList.contains('can-change'),
     open: (page) => {
       // Advanced: each app's own settings, the first of them in the list on the left.
       const apps = navGroups.find((g) => g.head === 'Advanced')?.items || [];
@@ -158,7 +160,7 @@ const uninstallActions: UninstallActions = {
 };
 // On the computer only: a phone or the web page never takes the homelab off, nor deletes its data or backups
 // (the owner, Nov 27, 2026), and the web page has no such method to call.
-if (!onPhone()) mountUninstall($('uninstallCard'), { machine: thisMachine, on: uninstallActions });
+if (!onPhone()) mountUninstall($('uninstallCard'), { machine: thisMachine, on: uninstallActions, hostOnly: mirrored() });
 
 // Settings as last read (store.ts), with Phones and People beside them.
 // The settings marked (focus) are a Setup step's, asked for from there.
@@ -216,7 +218,7 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   if (!settingsPage) settingsPage = 'General';
   if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage)) settingsPage = pages[0]?.name || '';
   form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: settingBox, view: settingsView(), on: formActions,
-    phone: onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
+    phone: remote(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
   renderSettingsNav(pages);
   filterSettings();
   if (scroll && focus.length) document.getElementById('setting-' + focus[0])?.scrollIntoView({ block: 'center' });

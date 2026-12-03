@@ -24,12 +24,21 @@ const phoneMethods = (() => {
   const names = [...body.slice(0, body.indexOf('\n}\n')).matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]);
   if (!names.includes('StatusBoard') || !names.includes('Host')) throw new Error('could not read the phone\'s methods from serve.go: ' + names);
   // The web page's, beside them (serve_web.go, the owner's parity, Nov 26).
-  const web = ['serve_web.go', 'serve_web_install.go', 'serve_web_settings.go', 'serve_web_finances.go'].map((f) => readFileSync(join(root, 'cmd', 'homelab', f), 'utf8')).join('\n');
+  const web = ['serve_web.go', 'serve_web_install.go', 'serve_web_settings.go', 'serve_web_finances.go', 'serve_mirror.go'].map((f) => readFileSync(join(root, 'cmd', 'homelab', f), 'utf8')).join('\n');
   const more = [...web.matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]);
   if (!more.includes('Kept')) throw new Error('could not read the web page\'s methods from serve_web.go: ' + more);
   return [...names, ...more];
 })();
 const phoneMock = (phone) => (phone?.includes('companion') ? { phone, phoneMethods } : {});
+// The mirror's lists (internal/companion/mirror.go): what a mirror does on its own computer, and what only someone at
+// the host may do. Every shot's mock has them (MirrorState); a mirror shot (mock.mirror) goes by them.
+const mirrorLists = (() => {
+  const src = readFileSync(join(root, 'internal', 'companion', 'mirror.go'), 'utf8');
+  const list = (name) => [...src.slice(src.indexOf(`var ${name} = []string{`)).split('\n}\n')[0].matchAll(/"([A-Z][A-Za-z]+)"/g)].map((m) => m[1]);
+  const onTheMirror = list('OnTheMirror'), hostOnly = list('OnlyOnHost');
+  if (!onTheMirror.includes('Appearance') || !hostOnly.includes('Uninstall')) throw new Error('could not read the mirror\'s lists from mirror.go');
+  return { onTheMirror, hostOnly };
+})();
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -414,6 +423,14 @@ const tidy = {
   drive: { name: 'Hobbies', free: 1.2e12, total: 4e12 },
 };
 // Tdarr away (paused on battery, or stopped): the films' last Collect could not reach it.
+// Library's last look at Audiobookshelf's podcasts (app/tidy.go's TidyUp.podcasts): nine, all keeping up; one whose
+// feed stopped answering; and Audiobookshelf itself stopped. With the audiobooks' folder there, so the tab shows its cards.
+const podTidy = (result, ok = true) => ({ ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true } : l)),
+  podcasts: { ...tidyRun('tend', 0.2, result, ok), ...(ok ? {} : { why: "Audiobookshelf isn't answering at http://localhost:13378" }) },
+  activity: [...tidy.activity, { at: tidyAt(0.5), kind: 'podcasts', text: 'Podcast episodes caught up', sub: '3 episodes · The Daily' }] });
+const podsUp = podTidy({ podcasts: 9, fetched: [], put_back: [], behind: [] });
+const podsBehind = podTidy({ podcasts: 9, fetched: [], put_back: ['Hardcore History'], behind: [{ title: 'Hardcore History', why: 'Feed not answering' }, { title: 'The Daily', why: "1 episode won't download" }] });
+const podsDown = podTidy({}, false);
 const tidyAway = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) };
 const tidyReview = [
   { id: 12, title: 'dune', changes: [{ field: 'title', old: 'dune', new: 'Dune', reason: 'case' }, { field: 'series', old: '', new: 'Dune', reason: 'online' }], cover: false, held: false },
@@ -438,7 +455,7 @@ const alertLog = [
 ];
 // Each app's note as AppGuide reads it (internal/docs ReadGuide), for its page before it's installed.
 const guides = JSON.parse(readFileSync(join(root, 'app', 'preview', 'guides.json'), 'utf8'));
-const mock = { savingsRows, guides, platform: 'MacIntel', tidy, tidyReview, cliSteps, upgrade: { ...upgrade, behind: 0, changes: [], appChanged: false, appCommit: '7d9be080888433f921c9fa860a38b329ac368c88', appBehind: 0 }, catalog, status, setup, settings, host, logs, actionLog, urls, envFor, tests, backups, cliLog, cliPreview, alerts, watchdog, protection, savingsHistory, duplicatiJobs, phones, finances, ledger, history, alertLog, screen: 'status' };
+const mock = { ...mirrorLists, savingsRows, guides, platform: 'MacIntel', tidy, tidyReview, cliSteps, upgrade: { ...upgrade, behind: 0, changes: [], appChanged: false, appCommit: '7d9be080888433f921c9fa860a38b329ac368c88', appBehind: 0 }, catalog, status, setup, settings, host, logs, actionLog, urls, envFor, tests, backups, cliLog, cliPreview, alerts, watchdog, protection, savingsHistory, duplicatiJobs, phones, finances, ledger, history, alertLog, screen: 'status' };
 // Finances' tabs are four: Spending holds Transactions and Reports, Plan holds Calendar, Recurring and Paychecks (Pay),
 // each in a second row under it. A page by its name, its tab first.
 /** The Finances page open, as the sidebar's menu marks it on the computer ("Recurring", "Net worth"). */
@@ -836,9 +853,22 @@ async function settingsPage(page, name) {
   await btn.first().click({ timeout: 5000 });
   await page.waitForTimeout(150);
 }
+const mirrorFound = [{ name: 'Mac mini', url: 'https://homelab.example.com', via: 'wifi', version: '0.52.0' }, { name: 'Mac mini', url: 'https://homelab.tail0000.ts.net:8099', via: 'tailscale', version: '0.52.0' }];
+const noHomelab = { host: { ...host, rootOK: false, kit: true, root: '', newRoot: '/Users/you/Homelab' }, mirrorFound };
+const mirrorMock = { mirror: { host: 'Mac mini', os: 'darwin' } };
 const layoutScreens = [
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ["The proxy's page, everything CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.click('#stoppedMore', { timeout: 5000 }); await page.waitForSelector('#stoppedSheet:not([hidden])', { timeout: 3000 }); }],
+  ['Open a homelab', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); }, { mock: noHomelab }],
+  ['Open a homelab, none found', 'setup', async (page) => { await page.click('#openMirror', { timeout: 5000 }); await page.waitForSelector('#mirrorNone button', { timeout: 5000 }); await page.click('#mirrorAddress'); }, { mock: { ...noHomelab, mirrorFound: [] } }],
+  ['Open a homelab, the code', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); }, { mock: noHomelab }],
+  ['Open a homelab, a code refused', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); await page.click('#mirrorConnect'); await page.waitForSelector('#mirrorError', { timeout: 3000 }); },
+    { mock: { ...noHomelab, pairError: 'that code is not one the computer made, or it ran out' } }],
+  ['The mirror › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); await page.waitForSelector('#footMirror .dot.ok', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Settings › General', 'settings', async (page) => { await settingsPage(page, 'General'); await page.waitForSelector('#genMirror', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#mirrorTidy', { state: 'visible', timeout: 5000 }); }, { mock: mirrorMock }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
@@ -870,6 +900,8 @@ const layoutScreens = [
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...[['all keeping up', podsUp], ['two behind', podsBehind], ['Audiobookshelf stopped', podsDown]].map(([state, t]) => [`Library › Audiobooks, podcasts ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
@@ -925,7 +957,101 @@ const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) =>
     if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 
+// The mirror (app/mirror.go, the owner, Dec 3: "a 1:1 mirror of the Mac app running"): a computer without a homelab
+// first offers the ones found, then the Mac's code; a mirror's every call goes to the Mac, and what only someone at the
+// Mac may do says Only on the Mac where its button would be, never a call that fails.
+const mirrorSmokes = [
+  { name: 'Open a homelab: a computer without one offers the Macs found, then This computer', screen: 'setup', mock: noHomelab, run: async (page) => {
+    await page.waitForSelector('#mirrorSheet:not([hidden]) #mirrorFound .mirrorrow[data-via]', { timeout: 5000 });
+    const rows = await page.$$eval('#mirrorFound .mirrorrow', (rs) => rs.map((r) => r.querySelector('.mirrorname')?.textContent));
+    if (JSON.stringify(rows) !== JSON.stringify(['Mac miniSame Wi-Fi', 'Mac miniTailscale', 'This computerMake a new homelab here'])) throw new Error('Open a homelab lists ' + JSON.stringify(rows));
+    if ((await page.locator('#mirrorSheet button.primary').count()) !== 1) throw new Error('Open a homelab has more than one main button');
+    await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button');
+    await page.waitForSelector('#mirrorSheet [data-step="code"]', { timeout: 3000 });
+    if ((await page.textContent('#mirrorTitle')) !== 'Connect to Mac mini') throw new Error('the code step says ' + await page.textContent('#mirrorTitle'));
+    if (!(await page.isDisabled('#mirrorConnect'))) throw new Error('Connect works before the code is typed');
+    await page.fill('#mirrorCode', 'abcd2345');
+    await page.click('#mirrorConnect');
+    await page.waitForFunction(() => window.__MOCK.paired, null, { timeout: 3000 });
+    const paired = await page.evaluate(() => window.__MOCK.paired);
+    if (paired.url !== 'https://homelab.example.com' || paired.code !== 'ABCD2345' || paired.via !== 'wifi') throw new Error('paired with ' + JSON.stringify(paired));
+  } },
+  { name: 'Open a homelab: a code the Mac refuses says why; This computer sets up here', screen: 'setup', mock: { ...noHomelab, pairError: 'that code is not one the computer made, or it ran out' }, run: async (page) => {
+    await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 });
+    await page.click('#mirrorFound .mirrorrow[data-via="tailscale"] button');
+    await page.fill('#mirrorCode', 'ZZZZ2222');
+    await page.click('#mirrorConnect');
+    await page.waitForSelector('#mirrorError', { timeout: 3000 });
+    if (!/ran out/.test(await page.textContent('#mirrorError'))) throw new Error('the refusal says ' + await page.textContent('#mirrorError'));
+    await page.click('#mirrorSheet button:text-is("Cancel")');
+    await page.click('#mirrorHere button');
+    if (await page.isVisible('#mirrorSheet')) throw new Error('This computer left the sheet open');
+    await page.waitForSelector('#createHomelab', { timeout: 3000 });
+  } },
+  { name: 'Open a homelab: none found, it waits behind On another computer…', screen: 'setup', mock: { ...noHomelab, mirrorFound: [] }, run: async (page) => {
+    // Nothing found: Start your homelab as before, no sheet over it.
+    await page.waitForSelector('#createHomelab', { timeout: 5000 });
+    await page.waitForTimeout(600);
+    if (await page.isVisible('#mirrorSheet')) throw new Error('Open a homelab opened over Start your homelab with nothing found');
+    await page.click('#openMirror');
+    await page.waitForSelector('#mirrorNone button:text-is("Look again")', { timeout: 5000 });
+    await page.click('#mirrorAddress');
+    await page.fill('#mirrorAddressField', 'homelab.example.com');
+    await page.click('#mirrorSheet button:text-is("Next")');
+    if ((await page.textContent('#mirrorTitle')) !== 'Connect to homelab.example.com') throw new Error('the code step says ' + await page.textContent('#mirrorTitle'));
+  } },
+  { name: 'A computer with its own homelab never offers Open a homelab, and shows no mirror', screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    await page.waitForTimeout(400);
+    if (await page.isVisible('#mirrorSheet')) throw new Error('Open a homelab on a computer that has one');
+    if (await page.locator('#footMirror, #genMirror, #uninstallHostOnly, #moveHostOnly').count()) throw new Error('mirror parts on the Mac itself');
+    if (await page.evaluate(() => document.documentElement.classList.contains('mirror'))) throw new Error('marked a mirror');
+  } },
+  { name: 'The mirror: Home is the Mac\'s, every call goes there, the foot says Mac mini · connected', screen: 'status', mock: mirrorMock, run: async (page) => {
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelector('#footMirror')?.textContent === 'Mac mini · connected', null, { timeout: 3000 });
+    await page.waitForSelector('#statusMachine', { timeout: 5000 });
+    if (!(await page.locator('#statusMachine :text-is("This Mac")').count())) throw new Error('the Mac\'s card on the mirror is not This Mac: ' + (await page.textContent('#statusMachine')).slice(0, 40));
+    const M = await page.evaluate(() => ({ calls: window.__MOCK.mirrorCalls || [], local: window.__MOCK.mirrorLocal || [], all: window.__MOCK.calls }));
+    if (!M.calls.includes('StatusBoard') && !M.calls.includes('Status')) throw new Error('Home did not ask the Mac: ' + M.calls.join(', '));
+    const hostOnly = await page.evaluate(() => window.__MOCK.hostOnly);
+    const leaked = M.calls.filter((c) => hostOnly.includes(c));
+    if (leaked.length) throw new Error('asked the Mac for what only someone at it may do: ' + leaked.join(', '));
+    if (!M.local.includes('Appearance')) throw new Error('the look is this computer\'s own, but was not read here: ' + M.local.join(', '));
+    if (M.calls.includes('Appearance')) throw new Error('asked the Mac for this computer\'s look');
+    if (await page.isVisible('#error')) throw new Error('a failure on the mirror\'s Home: ' + await page.textContent('#error'));
+  } },
+  { name: 'The mirror: Take off, Move and the report say Only on the Mac where their buttons were', screen: 'settings', mock: mirrorMock, run: async (page) => {
+    await settingsPage(page, 'This Mac');
+    if ((await page.textContent('#uninstallHostOnly')) !== 'Only on the Mac') throw new Error('Take off on the mirror: ' + await page.textContent('#uninstallCard'));
+    if (await page.locator('#uninstallOpen').count()) throw new Error('Take off… is still on the mirror');
+    await page.click('#report');
+    await page.waitForSelector('#reportHostOnly', { timeout: 5000 });
+    if (await page.locator('#reportActions button').count()) throw new Error('Show in Finder or Email on the mirror');
+    await page.click('nav button[data-screen="status"]');
+    await toStatusPart(page, 'backups');
+    await page.click('#moveCard summary', { timeout: 5000 });
+    await page.waitForSelector('#moveHostOnly', { timeout: 5000 });
+    if (await page.locator('#moveOut, #moveIn').count()) throw new Error('Move out or Move in still on the mirror');
+    if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
+  } },
+  { name: 'The mirror: Library says Only on the Mac; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
+    await page.waitForSelector('#mirrorTidy', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#tidyRoot')) throw new Error('Library\'s own screen on the mirror');
+    await page.click('nav button[data-screen="settings"]');
+    await settingsPage(page, 'General');
+    await page.click('#mirrorForget');
+    await page.waitForFunction(() => window.__MOCK.forgot, null, { timeout: 3000 });
+    if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
+  } },
+  { name: 'The mirror: the foot says not connected when the Mac stops answering', screen: 'status', mock: { mirror: { ...mirrorMock.mirror, reachable: false } }, run: async (page) => {
+    await page.waitForFunction(() => document.querySelector('#footMirror')?.textContent === 'Mac mini · not connected', null, { timeout: 3000 });
+    if (!(await page.locator('#footMirror .dot.bad').count())) throw new Error('not connected without its red dot');
+  } },
+];
+
 const smokes = [
+  ...mirrorSmokes,
   // A disk down to 15% free: a few words in yellow in This Mac's card, the details on hover; no banner across the
   // top (the owner, Dec 2: "more subtle", as System Settings says it). The red stays for under 5%.
   { name: 'Home says a disk is getting full in yellow, in a few words', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
@@ -7741,6 +7867,38 @@ const smokes = [
     if (cards.length) throw new Error('empty cards below the notice: ' + cards.join(', '));
     await choose.click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
+  } },
+  // Podcasts (the owner, Dec 3: "every time i configure these podcasts they always start to drift and will eventually
+  // stall"): where podcasts show, a few words while all keep up; each that can't, with why, in amber; the how behind ⓘ.
+  { name: 'Podcasts: all keeping up in a few words', screen: 'tidy', mock: { tidy: podsUp }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const card = page.locator('#tidy .tidypodcasts');
+    await card.locator('.empty:text-is("All keeping up")').waitFor({ timeout: 5000 });
+    if ((await card.locator('.fx-actions .muted').first().textContent()) !== '9 podcasts') throw new Error('the count: ' + (await card.locator('.fx-actions .muted').first().textContent()));
+    if (await card.locator('li').count()) throw new Error('rows while all keep up');
+    await card.locator('.tidyhint').hover();
+    await card.locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
+    if (!/asks Audiobookshelf for any new episode it missed/.test(await card.locator('[role=tooltip]').textContent())) throw new Error('ⓘ: ' + (await card.locator('[role=tooltip]').textContent()));
+    // What Library caught up is in the tab's Recently done.
+    await page.waitForSelector('#tidy .tidydone li:has-text("Podcast episodes caught up"):has-text("3 episodes · The Daily")', { timeout: 3000 });
+  } },
+  { name: "Podcasts: each that can't keep up says why, where podcasts show", screen: 'tidy', mock: { tidy: podsBehind }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const rows = await page.$$eval('#tidy .tidypodcasts li', (ls) => ls.map((l) => [l.querySelector('strong').textContent, l.querySelector('.warn')?.textContent]));
+    if (JSON.stringify(rows) !== JSON.stringify([['Hardcore History', 'Feed not answering'], ['The Daily', "1 episode won't download"]])) throw new Error(JSON.stringify(rows));
+    if (await page.locator('#tidy .tidypodcasts .empty').count()) throw new Error('"All keeping up" beside the ones behind');
+    // Not a banner across the top, nor in Needs your OK: where the podcasts are.
+    await tidyTab(page, 'Inbox');
+    if (await page.locator('#tidy :text("Feed not answering")').count()) throw new Error('said on Overview');
+  } },
+  { name: "Podcasts: Audiobookshelf not answering is said on the card", screen: 'tidy', mock: { tidy: podsDown }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidypodcasts li:has(strong:text-is("Audiobookshelf isn\'t answering")) .warn', { timeout: 5000 });
+  } },
+  { name: 'Podcasts: no card before Library has looked', screen: 'tidy', mock: { tidy: { ...podsUp, podcasts: undefined } }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidyhero, #tidy .fx-board .fx-widget', { timeout: 5000 });
+    if (await page.locator('#tidy .tidypodcasts').count()) throw new Error('a Podcasts card with nothing looked at');
   } },
   // Library audit L15: an empty What I did today, below Needs your OK, touched it (no gap between the two boards).
   { name: 'Library: What I did today keeps the gap below Needs your OK', screen: 'tidy', run: async (page) => {

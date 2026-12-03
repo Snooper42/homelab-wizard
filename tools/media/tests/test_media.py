@@ -578,27 +578,31 @@ class Which(Base):
 
 
 class TidyTrashEmptied(Base):
-    """The owner chose (Nov 12): on a drive with no Recycle Bin (a USB drive, an SD card, a share), what Tidy
-    Up threw into its own .tidy-trash goes for good after 30 days, past Undo's reach; a day Undo still points
-    into stays. The scrubber's nightly run does it."""
+    """On a drive with no Recycle Bin (a USB drive, an SD card, a share, a Mac drive whose .Trashes macOS
+    refuses), what Library threw into its own .tidy-trash goes for good after a week (the owner, Dec 3; it was
+    30 days, Nov 12), past Undo's reach; a day Undo still points into stays. The scrubber's nightly run does it."""
 
     def test_old_days_go_and_what_undo_reaches_stays(self):
         drive = self.tmp / "usb"
         top = drive / ".tidy-trash"
         old = self.touch(top / "2026-09-01" / "a.mkv").parent
         undo = self.touch(top / "2026-09-02" / "b.mkv").parent
-        recent = self.touch(top / "2026-11-01" / "c.mkv").parent
+        recent = self.touch(top / "2026-11-08" / "c.mkv").parent
+        last_week = self.touch(top / "2026-11-05" / "f.mkv").parent
         odd = self.touch(top / "keep me" / "d.mkv").parent
         outside = self.touch(self.tmp / "elsewhere" / "e.mkv").parent
         (top / "2026-08-01").symlink_to(outside)
         log = self.tmp / "media-trash.jsonl"
-        log.write_text(json.dumps({"run": "r", "from": "/x/b.mkv", "to": str(undo / "b.mkv")}) + "\n")
+        shrunk = self.touch(top / "2026-09-03" / "g.mkv").parent
+        log.write_text(json.dumps({"run": "scrubber-scan-1", "from": "/x/b.mkv", "to": str(undo / "b.mkv")}) + "\n"
+                       # A shrunk film's original: Undo never offers it, so it holds nothing back.
+                       + json.dumps({"run": "movies-collect-2", "from": "/x/g.mkv", "to": str(shrunk / "g.mkv")}) + "\n")
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
         mock.patch.object(mc, "_beside_root", return_value=drive).start()
         gone = mc.empty_old_tidy_trash(now=datetime(2026, 11, 13))
-        self.assertEqual([Path(g).name for g in gone], ["2026-09-01"])
-        self.assertFalse(old.exists())
-        self.assertTrue(undo.exists() and recent.exists() and odd.exists(), "Undo's, this month's and an odd name stay")
+        self.assertEqual([Path(g).name for g in gone], ["2026-09-01", "2026-09-03", "2026-11-05"])
+        self.assertFalse(old.exists() or shrunk.exists() or last_week.exists(), "over a week, and a shrunk film's original")
+        self.assertTrue(undo.exists() and recent.exists() and odd.exists(), "Undo's, this week's and an odd name stay")
         self.assertTrue((outside / "e.mkv").exists(), "never through a link")
 
     def test_the_nightly_scrub_empties_them(self):
@@ -608,6 +612,110 @@ class TidyTrashEmptied(Base):
         called.reset_mock()
         scrubber.scrub([("Movies", self.lib["movies"])], False)
         called.assert_not_called()
+
+
+class TrashMakesRoom(Base):
+    """Library's trash must never fill a drive (the owner, Dec 3: shrinking put 72 GB of originals in .tidy-trash in
+    two days, Dec 2 and 3, with 71 GB free left). While the drive is getting full (the watchdog's percent) or
+    filling fast (its runway), Library empties its own trash there, oldest day first, until there's room."""
+
+    def setUp(self):
+        super().setUp()
+        self.drive = self.tmp / "Hobbies"
+        self.top = self.drive / ".tidy-trash"
+        mock.patch.object(mc, "_beside_root", return_value=self.drive).start()
+        mc.mo.CFG["trash"] = {"keep_days": 7, "room_percent": 15, "filling": False}
+        self.days = {}
+        for day, gb in (("2026-12-01", 10), ("2026-12-02", 36), ("2026-12-03", 36)):
+            self.days[day] = self.touch(self.top / day / ("film %s.mkv" % day)).parent
+            self.days[day + "gb"] = gb
+        # A 931 GB drive with 71 GB free (7.6%): each day emptied gives its gigabytes back.
+        self.total, self.free = 931.0, 71.0
+
+        def free_percent(p):
+            gone = sum(self.days[d + "gb"] for d in ("2026-12-01", "2026-12-02", "2026-12-03") if not self.days[d].exists())
+            return 100.0 * (self.free + gone) / self.total
+        mock.patch.object(mc, "free_percent", side_effect=free_percent).start()
+
+    def left(self):
+        return sorted(d for d in ("2026-12-01", "2026-12-02", "2026-12-03") if self.days[d].exists())
+
+    def test_getting_full_empties_oldest_first_until_there_is_room(self):
+        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 3, 12))
+        # 71 GB free (7.6%): +10 → 8.7%, +36 → 12.6%, +36 → 16.5%; room is 20% (15 + 5): all three go.
+        self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02", "2026-12-03"])
+        self.free = 150.0  # 16.1% free: below the margin, so the oldest goes, and 17.2% is still under 20%
+        for d in ("2026-12-01", "2026-12-02", "2026-12-03"):
+            self.days[d] = self.touch(self.top / d / "x.mkv").parent
+        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 3, 12))
+        self.assertEqual(gone, [], "16.1% free isn't getting full: nothing goes")
+
+    def test_stops_once_there_is_room(self):
+        self.days["2026-12-01gb"] = 60
+        self.free = 100.0  # 10.7% free: getting full; +60 → 17.2%, +36 → 21.1% ≥ 20%: today's stays
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
+        self.assertEqual(self.left(), ["2026-12-03"])
+        self.assertEqual(gone[0][1], 10, "what each day held, in bytes, is said")
+        self.assertIn("Hobbies was getting full: emptied 2 days of Library's trash (2026-12-01, 2026-12-02) to make room", self.out.getvalue())
+
+    def test_undo_s_days_go_last(self):
+        log = self.tmp / "media-trash.jsonl"
+        log.write_text(json.dumps({"run": "movies-dedupe-1", "to": str(self.days["2026-12-01"] / "film 2026-12-01.mkv")}) + "\n"
+                       + json.dumps({"run": "movies-collect-2", "to": str(self.days["2026-12-02"] / "film 2026-12-02.mkv")}) + "\n")
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
+        self.free = 150.0  # 16.1%... getting full at 17
+        mc.mo.CFG["trash"]["room_percent"] = 17
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        # The shrunk originals (Dec 2) first, then today's: +36 → 20.0, +36 → 23.9 ≥ 22: Undo's Dec 1 stays.
+        self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-02", "2026-12-03"])
+        self.assertEqual(self.left(), ["2026-12-01"])
+
+    def test_filling_fast_with_room_leaves_today(self):
+        self.free = 300.0  # 32% free, but the runway says full within two weeks
+        mc.mo.CFG["trash"]["filling"] = True
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
+        self.assertEqual(self.left(), ["2026-12-03"])
+
+    def test_plenty_of_room_empties_nothing(self):
+        self.free = 300.0
+        self.assertEqual(mc.make_room(self.drive), [])
+        self.assertEqual(len(self.left()), 3)
+
+    def test_each_thing_put_in_the_trash_makes_room(self):
+        self.trash.stop()  # the real trash, into .tidy-trash, as on the owner's drive
+        mock.patch.object(mc, "IS_WINDOWS", False).start()
+        film = self.touch(self.drive / "movies" / "Heat (1995)" / "Heat (1995).mkv")
+        made = mock.patch.object(mc, "make_room", wraps=mc.make_room).start()
+
+        class Dec4(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 4, 9)
+        mock.patch.object(mc, "datetime", Dec4).start()
+        self.days["2026-12-01gb"] = self.days["2026-12-02gb"] = 60
+        dest = mc._trash_beside(film)
+        made.assert_called_once()
+        self.assertEqual(dest, self.top / "2026-12-04" / "Heat (1995).mkv")
+        self.assertTrue(dest.exists(), "today's, the newest, waits until last")
+        # 71 GB free on 931 (7.6%): +60 → 14.0%, +60 → 20.4%: the two oldest days went, then there was room.
+        self.assertEqual(self.left(), ["2026-12-03"])
+
+    def test_shrinking_and_collecting_make_room_first(self):
+        made = mock.patch.object(mc, "make_room", return_value=[]).start()
+        eng = movies_organizer.Movies()
+        mock.patch.object(eng, "tdarr", return_value=None).start()
+        mock.patch.object(eng, "clear_leftovers").start()
+        with self.assertRaises(SystemExit):
+            eng.run()  # Tdarr isn't set up here: it stops, after making room
+        made.assert_called_with(self.lib["movies"])
+        made.reset_mock()
+        try:
+            eng.collect()
+        except (SystemExit, AttributeError, TypeError):
+            pass
+        made.assert_called_with(self.lib["movies"])
 
 
 class Scrubber(Base):
@@ -3679,3 +3787,172 @@ class InboxKeepOrDiscard(Base):
                 act(str(mine))
         self.assertTrue(mine.exists())
         self.assertEqual(self.trashed, [])
+
+
+class FakeShelf:
+    """Audiobookshelf 2.38's podcast API as read from a running copy (Dec 3, 2026), and its own check's rules,
+    proven there: it looks only for episodes dated after the newest it holds, takes at most 3 a check, and turns
+    auto-download off after 24 failed checks in a row. Episodes come newest first, as the feed lists them."""
+
+    def __init__(self):
+        self.feed, self.held, self.queue, self.down, self.broken = [], [], [], False, set()
+        self.auto, self.keep, self.added = True, 0, (time.time() - 30 * 86400) * 1000
+        self.asked, self.patched = [], []
+
+    def ep(self, n, at=None):
+        e = {"title": "Episode %d" % n, "guid": "g%d" % n, "enclosure": {"url": "http://feed/%d.mp3" % n}, "publishedAt": at and at * 1000}
+        self.feed.insert(0, e)
+        return e
+
+    def check(self):
+        """Audiobookshelf's own hourly check."""
+        if self.down:
+            return
+        newest = max([e["publishedAt"] or 0 for e in self.held] or [0])
+        have = {k for e in self.held for k in (e["guid"], e["enclosure"]["url"])}
+        new = [e for e in self.feed if (e["publishedAt"] or 0) > newest and e["guid"] not in have][:3]
+        self.got(new)
+
+    def got(self, eps):
+        for e in eps:
+            if e["guid"] not in self.broken and e not in self.held:
+                self.held.append(e)
+
+    def __call__(self, method, url, body=None, headers=None, **kw):
+        assert headers == {"Authorization": "Bearer abs-key"}, headers
+        path = url.split("http://abs:13378", 1)[1]
+        if path == "/api/libraries":
+            return {"libraries": [{"id": "L", "mediaType": "podcast"}, {"id": "B", "mediaType": "book"}]}
+        if path.startswith("/api/libraries/L/items"):
+            return {"results": [{"id": "P"}]}
+        if path == "/api/items/P?expanded=1":
+            return {"id": "P", "addedAt": self.added, "media": {"metadata": {"title": "Daily", "feedUrl": "http://feed/rss"},
+                    "autoDownloadEpisodes": self.auto, "maxEpisodesToKeep": self.keep, "episodes": list(self.held)}}
+        if path == "/api/podcasts/feed":
+            if self.down:
+                raise RuntimeError("HTTP 500")
+            return {"podcast": {"episodes": list(self.feed)}}
+        if path == "/api/podcasts/P/downloads":
+            return {"downloads": [{"url": e["enclosure"]["url"], "guid": e["guid"]} for e in self.queue]}
+        if path == "/api/podcasts/P/download-episodes":
+            self.asked.append([e["title"] for e in body])
+            self.got(body)
+            return "OK"
+        if path == "/api/items/P/media":
+            self.patched.append(body)
+            self.auto = body.get("autoDownloadEpisodes", self.auto)
+            return {}
+        raise AssertionError("not Audiobookshelf's: %s %s" % (method, path))
+
+
+class Podcasts(Base):
+    """Podcasts keep getting their new episodes untouched (the owner, Dec 3: "they always start to drift and will
+    eventually stall")."""
+
+    def setUp(self):
+        super().setUp()
+        import podcasts
+        self.p = podcasts
+        os.environ["AUDIOBOOKSHELF_API_KEY"] = "abs-key"
+        mc.mo.CFG.setdefault("servers", {})["audiobookshelf"] = {"url": "http://abs:13378", "kinds": ["audiobooks"]}
+        self.abs = FakeShelf()
+        self.http_mock.side_effect = self.abs
+        self.now = time.time()
+
+    def tend(self, later=0):
+        with mock.patch.object(self.p.time, "time", return_value=self.now + later):
+            self.p.tend(apply=True)
+        return self.results()[-1]
+
+    def titles(self):
+        return sorted(e["title"] for e in self.abs.held)
+
+    def test_a_burst_of_more_than_three_all_comes(self):
+        self.abs.ep(1, self.now - 7200); self.abs.check(); self.tend()
+        for n in range(2, 7):
+            self.abs.ep(n, self.now - 3600 + n)
+        self.abs.check()  # Audiobookshelf takes the newest three, and never the other two
+        self.abs.check()
+        self.assertEqual(self.titles(), ["Episode 1", "Episode 4", "Episode 5", "Episode 6"])
+        r = self.tend(60)
+        self.assertEqual(r["fetched"], [{"title": "Daily", "episodes": ["Episode 3", "Episode 2"]}])
+        self.assertEqual(len(self.titles()), 6)
+
+    def test_back_dated_undated_and_failed_episodes_come(self):
+        self.abs.ep(1, self.now - 7200); self.abs.check(); self.tend()
+        self.abs.broken = {"g2"}
+        self.abs.ep(2, self.now - 3000); self.abs.ep(3, self.now - 2000); self.abs.check()  # 2 fails, 3 lands
+        self.abs.ep(4, self.now - 6 * 3600)  # dated before the newest held
+        self.abs.ep(5)                        # no date
+        self.abs.broken = set(); self.abs.check()
+        self.assertEqual(self.titles(), ["Episode 1", "Episode 3"], "Audiobookshelf alone never gets 2, 4 or 5")
+        self.tend(60)
+        self.assertEqual(self.titles(), ["Episode %d" % n for n in range(1, 6)])
+
+    def test_a_failed_download_is_asked_again_later_then_said(self):
+        self.abs.ep(1, self.now - 7200); self.abs.check(); self.tend()
+        self.abs.broken = {"g2"}; self.abs.ep(2, self.now - 60)
+        self.tend(60)
+        self.tend(120)  # asked a minute ago: not again yet
+        self.assertEqual(self.abs.asked, [["Episode 2"]])
+        self.tend(3700); self.tend(7400)
+        self.assertEqual(len(self.abs.asked), 3)
+        r = self.tend(11100)  # three tries: said, and asked again once a day
+        self.assertEqual(r["behind"], [{"title": "Daily", "why": "1 episode won't download"}])
+        self.assertEqual(len(self.abs.asked), 3)
+        self.abs.broken = set()
+        self.tend(11100 + 86400)
+        self.assertEqual(self.titles(), ["Episode 1", "Episode 2"])
+        self.assertEqual(self.tend(11100 + 86500)["behind"], [])
+
+    def test_what_was_removed_or_came_before_isnt_brought_back(self):
+        self.abs.ep(1, self.now - 40 * 86400)  # before the podcast was added
+        self.abs.ep(2, self.now - 20 * 86400)  # before Library's first look, past its two weeks
+        self.abs.ep(3, self.now - 3 * 86400)   # a gap in the two weeks before: filled
+        self.abs.ep(4, self.now - 3600); self.abs.got([self.abs.feed[0]])
+        self.tend()
+        self.assertEqual(self.titles(), ["Episode 3", "Episode 4"])
+        self.abs.held = [e for e in self.abs.held if e["guid"] != "g4"]  # someone removed it in Audiobookshelf
+        self.assertEqual(self.tend(3600)["fetched"], [])
+        self.assertEqual(self.titles(), ["Episode 3"])
+
+    def test_the_newest_kept_only_where_the_podcast_keeps_a_few(self):
+        self.abs.keep = 2
+        for n in range(1, 5):
+            self.abs.ep(n, self.now - 86400 + n)
+        self.tend()
+        self.assertEqual(self.titles(), ["Episode 3", "Episode 4"])
+
+    def test_queued_isnt_asked_twice(self):
+        self.tend()
+        e = self.abs.ep(1, self.now - 60); self.abs.queue = [e]
+        self.assertEqual(self.tend(60)["fetched"], [])
+
+    def test_auto_download_turned_off_by_a_failing_feed_goes_back_on(self):
+        self.tend()
+        self.abs.down = True
+        self.assertEqual(self.tend(1800)["behind"], [])  # not said for a short while
+        self.abs.auto = False  # Audiobookshelf, after 24 failed checks
+        r = self.tend(7 * 3600)
+        self.assertEqual(self.abs.patched, [{"autoDownloadEpisodes": True}])
+        self.assertEqual(r["put_back"], ["Daily"])
+        self.assertEqual(r["behind"], [{"title": "Daily", "why": "Feed not answering"}])
+        self.abs.down = False
+        self.assertEqual(self.tend(8 * 3600)["behind"], [])
+
+    def test_turned_off_with_the_feed_answering_is_left_off(self):
+        self.tend()
+        self.abs.auto = False  # the person did
+        self.tend(1800); self.tend(3600)
+        self.assertEqual(self.abs.patched, [])
+
+    def test_status_changes_nothing(self):
+        self.abs.ep(1, self.now - 60)
+        self.p.tend(apply=False)
+        self.assertEqual((self.abs.asked, self.abs.patched), ([], []))
+        self.assertFalse(mc.state_file("podcasts").exists())
+
+    def test_without_audiobookshelf_it_says_so(self):
+        del mc.mo.CFG["servers"]["audiobookshelf"]
+        self.p.tend(apply=True)
+        self.assertTrue(self.results()[-1]["skipped"])
