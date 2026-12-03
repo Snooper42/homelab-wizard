@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { ago, never } from '../format';
 import { Card, CardHead } from '../parts/Card';
+import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 
 export interface GeneralProps {
@@ -37,6 +38,9 @@ function Switch({ label, on, set }: { label: string; on: boolean; set: (on: bool
   return <input type="checkbox" class="switch" role="switch" aria-label={label} checked={on} onChange={(e) => set(e.currentTarget.checked)} />;
 }
 
+/** A row's name with its ⓘ: how it works on hover or a tap, not under it (the owner, Dec 2). */
+const Named = ({ name, tip }: { name: string; tip: string }) => <>{name}<Hover label="i" cls="helptip" tip={tip} /></>;
+
 const Letter = ({ name }: { name: string }) => <span class="genletter" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>;
 
 export function General(p: GeneralProps) {
@@ -51,7 +55,7 @@ export function General(p: GeneralProps) {
         {people.length ? <Rows kind="genrows">{people.slice(0, 4).map((x) => (
           <Row key={x.username} lead={<Letter name={x.name} />} title={x.name} sub={x.apps?.length ? `${x.apps.length} ${x.apps.length === 1 ? 'app' : 'apps'}` : 'Signs in with Pocket ID'}
             onOpen={() => p.open('People')} openLabel="open" />
-        ))}</Rows> : <p class="gensub">Nobody added yet: each person gets a sign-in and a page of their apps.</p>}
+        ))}</Rows> : <p class="gensub">Nobody yet</p>}
       </Card>
       <Card kind="gencard" id="genPhones">
         <CardHead title="Phones"><button type="button" class="small" onClick={() => p.open('Phones')}>Pair a phone</button></CardHead>
@@ -59,39 +63,39 @@ export function General(p: GeneralProps) {
           <Row key={x.id} lead={<Letter name={x.name} />} title={x.name}
             sub={[x.canChange ? 'Can make changes' : 'Looks only', x.personName ? `${x.personName}'s` : '', never(x.lastSeen) ? 'not seen yet' : `seen ${ago(x.lastSeen)}`].filter(Boolean).join(' · ')}
             onOpen={() => p.open('Phones')} openLabel="open" />
-        ))}</Rows> : <p class="gensub">No phone paired yet.</p>}
+        ))}</Rows> : <p class="gensub">None paired</p>}
       </Card>
       <Card kind="gencard" id="genCare">
         <CardHead title="Automatic care" />
         <Rows kind="genrows">
-          <Row title="Update apps every night" sub="At 4:00 AM, each app backed up first" end={<Switch label="Update apps every night" on={!/^true$/i.test(v.UPDATES_PAUSED || '')} set={(on) => p.pauseUpdates(!on)} />} />
-          <Row title="Restart an app that stops answering" sub="Checked every 15 minutes" end={<Switch label="Restart an app that stops answering" on={onUnlessFalse(v.AUTO_HEAL)} set={(on) => p.set('AUTO_HEAL', on ? 'true' : 'false')} />} />
-          <Row title="Undo an update that breaks an app" sub="Puts the version before back by itself" end={<Switch label="Undo an update that breaks an app" on={onUnlessFalse(v.AUTO_ROLLBACK)} set={(on) => p.set('AUTO_ROLLBACK', on ? 'true' : 'false')} />} />
+          <Row title={<Named name="Update apps every night" tip="At 4:00 AM, each app backed up first" />} end={<Switch label="Update apps every night" on={!/^true$/i.test(v.UPDATES_PAUSED || '')} set={(on) => p.pauseUpdates(!on)} />} />
+          <Row title={<Named name="Restart an app that stops answering" tip="Checked every 15 minutes" />} end={<Switch label="Restart an app that stops answering" on={onUnlessFalse(v.AUTO_HEAL)} set={(on) => p.set('AUTO_HEAL', on ? 'true' : 'false')} />} />
+          <Row title={<Named name="Undo an update that breaks an app" tip="Puts the version before back by itself" />} end={<Switch label="Undo an update that breaks an app" on={onUnlessFalse(v.AUTO_ROLLBACK)} set={(on) => p.set('AUTO_ROLLBACK', on ? 'true' : 'false')} />} />
         </Rows>
       </Card>
       <Card kind="gencard" id="genAlerts">
         <CardHead title="Alerts" />
         <Rows kind="genrows">
-          <Row title={`On ${p.machine}'s screen`} sub="A notification in the corner, as well as on your phones" end={<Switch label={`Alerts on ${p.machine}'s screen`} on={onUnlessFalse(v.DESKTOP_ALERTS)} set={(on) => p.set('DESKTOP_ALERTS', on ? 'true' : 'false')} />} />
-          <Row title="Quiet hours" sub="Alerts arrive without a sound" end={<span class="muted">{quietWords(v.QUIET_HOURS)}</span>} onOpen={() => p.open('Alerts')} openLabel="open" />
+          <Row title={<Named name={`On ${p.machine}'s screen`} tip="A notification in the corner, as well as on your phones" />} end={<Switch label={`Alerts on ${p.machine}'s screen`} on={onUnlessFalse(v.DESKTOP_ALERTS)} set={(on) => p.set('DESKTOP_ALERTS', on ? 'true' : 'false')} />} />
+          <Row title="Quiet hours" end={<span class="muted">{quietWords(v.QUIET_HOURS)}</span>} onOpen={() => p.open('Alerts')} openLabel="open" />
         </Rows>
       </Card>
       <Card kind="gencard" id="genReach">
         <CardHead title="Reaching the apps" />
         <Rows kind="genrows">
           {domain
-            ? <Row title="Your own domain" sub={`Addresses like photos.${domain}`} onOpen={() => p.open('Reaching the apps')} openLabel="open" />
-            : <Row title="Home only" sub="Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." />}
-          {!domain && <Row title="Use your own domain" sub="Addresses like photos.yourname.com" end={<button type="button" class="small" onClick={() => p.open('Reaching the apps')}>Set it up…</button>} />}
+            ? <Row title="Your own domain" sub={domain} onOpen={() => p.open('Reaching the apps')} openLabel="open" />
+            : <Row title={<Named name="Home only" tip="Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." />} />}
+          {!domain && <Row title={<Named name="Use your own domain" tip="Addresses like photos.yourname.com" />} end={<button type="button" class="small" onClick={() => p.open('Reaching the apps')}>Set it up…</button>} />}
         </Rows>
       </Card>
       <Card kind="gencard genmac" id="genMac">
         <CardHead title={p.machine} />
         <div class="gentiles">
-          <button type="button" class="gentile" onClick={() => p.open(p.machine)}><strong>Storage</strong><span>{p.storage || 'Its disks and drives'}</span></button>
-          <button type="button" class="gentile" onClick={() => p.open(p.machine)}><strong>Power</strong><span>{p.power || 'Keep awake, battery saver'}</span></button>
-          <button type="button" class="gentile" onClick={() => p.open('Appearance')}><strong>Appearance</strong><span>Light, dark, or as {p.machine}</span></button>
-          <button type="button" class="gentile" onClick={() => p.open(p.machine)}><strong>Advanced</strong><span>Each app's own settings, keys and tokens</span></button>
+          <button type="button" class="gentile" onClick={() => p.open(p.machine)}><strong>Storage</strong>{p.storage && <span>{p.storage}</span>}</button>
+          <button type="button" class="gentile" onClick={() => p.open(p.machine)}><strong>Power</strong>{p.power && <span>{p.power}</span>}</button>
+          <button type="button" class="gentile" onClick={() => p.open('Appearance')}><strong>Appearance</strong></button>
+          <button type="button" class="gentile" onClick={() => p.open(p.machine)}><strong>Advanced</strong></button>
         </div>
       </Card>
     </div>
