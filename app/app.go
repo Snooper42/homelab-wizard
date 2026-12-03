@@ -2249,6 +2249,12 @@ func (a *App) SaveStack(s stacks.Stack, was string) (api.Catalog, error) {
 	return api.SaveStack(a.root, s, was)
 }
 
+// ReadCompose reads a pasted compose file as your own apps (New stack's
+// Or paste a compose file), adding nothing yet: AddCustom adds each.
+func (a *App) ReadCompose(text, category string) (api.Pasted, error) {
+	return api.ReadCompose(a.root, text, category)
+}
+
 // RemoveStack takes a stack you made away. Its apps, and their data, stay.
 func (a *App) RemoveStack(id string) (api.Catalog, error) {
 	return api.RemoveStack(a.root, id)

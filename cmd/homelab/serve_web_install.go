@@ -244,6 +244,15 @@ func (h *homelab) webInstallMethods() map[string]companion.Method {
 			c, err := api.SaveStack(root, s, was)
 			return c, nil, err
 		}},
+		// A pasted compose file read as your own apps, nothing added: its settings may be passwords, so https only.
+		"ReadCompose": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var text, category string
+			if len(args) < 2 || json.Unmarshal(args[0], &text) != nil || json.Unmarshal(args[1], &category) != nil {
+				return nil, nil, errors.New("ReadCompose takes the compose file and a category")
+			}
+			p, err := api.ReadCompose(root, text, category)
+			return p, nil, err
+		}},
 		"RemoveStack": {Change: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
 			var id string
 			if len(args) < 1 || json.Unmarshal(args[0], &id) != nil {

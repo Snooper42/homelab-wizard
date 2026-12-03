@@ -4,12 +4,14 @@
 package api
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
@@ -394,4 +396,32 @@ func RemoveStack(root, id string) (Catalog, error) {
 		return Catalog{}, err
 	}
 	return CatalogOf(c), nil
+}
+
+// Pasted is a pasted compose file read as your own apps (custom.Read): the
+// apps to add, and what each asked that was left out, one line each.
+type Pasted struct {
+	Apps []custom.Spec `json:"apps"`
+	Left []string      `json:"left"`
+}
+
+// ReadCompose reads a pasted compose file as your own apps in category,
+// adding nothing: a service named as an app already is gets the next name.
+func ReadCompose(root, text, category string) (Pasted, error) {
+	c, err := catalog.Load(root)
+	if err != nil {
+		return Pasted{}, err
+	}
+	if c.CategoryLabel(category) == category {
+		return Pasted{}, fmt.Errorf("unknown category %q", category)
+	}
+	specs, left, err := custom.Read(text, category, func(id string) bool {
+		_, app := c.Get(id)
+		_, set := c.Bundle(id)
+		return app || set
+	})
+	if err != nil {
+		return Pasted{}, err
+	}
+	return Pasted{Apps: specs, Left: append([]string{}, left...)}, nil
 }

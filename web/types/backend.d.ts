@@ -67,6 +67,10 @@ declare namespace api {
     secret: boolean;
     value?: string;
   }
+  interface Pasted {
+    apps: custom.Spec[];
+    left: string[];
+  }
   interface Plan {
     ready: boolean;
     requested: string[];
@@ -1596,6 +1600,7 @@ interface Backend {
     PrivateFinances(): Promise<Record<string, string>>;
     Protection(): Promise<crowdsec.Protection>;
     QR(arg1: string): Promise<string>;
+    ReadCompose(arg1: string, arg2: string): Promise<api.Pasted>;
     RecoveryKit(): Promise<void>;
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;

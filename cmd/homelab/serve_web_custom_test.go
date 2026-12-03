@@ -20,9 +20,11 @@ func TestWebAddCustomIsHTTPSOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := h.webInstallMethods()["AddCustom"]
-	if !m.Change || !m.Private {
-		t.Errorf("AddCustom: Change %v, Private %v; want both", m.Change, m.Private)
+	for _, name := range []string{"AddCustom", "ReadCompose"} {
+		m := h.webInstallMethods()[name]
+		if !m.Change || !m.Private {
+			t.Errorf("%s: Change %v, Private %v; want both", name, m.Change, m.Private)
+		}
 	}
 }
 
