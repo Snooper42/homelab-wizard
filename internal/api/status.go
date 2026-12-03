@@ -152,7 +152,9 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 			case detect.External:
 				s.State, s.Container = "elsewhere", m.Container.Name
 			default:
-				if a.Optional() {
+				// Not installed and not expected: optional, or not set up (a setting it needs is empty, so `up`
+				// holds it back), as Cloudflare Tunnel without its token. One to add, never counted as broken.
+				if a.Optional() || NotSetUp(a, env) {
 					continue
 				}
 				s.State = "missing"
@@ -238,4 +240,15 @@ func StoppedWhy(c docker.Container) string {
 		return ""
 	}
 	return "it quit with an error"
+}
+
+// NotSetUp reports whether an app can't run yet because a setting it requires (x-homelab requires) is empty, as
+// install.Selection holds it back: "set … in .env first".
+func NotSetUp(a *catalog.App, env map[string]string) bool {
+	for _, v := range a.Meta.Requires {
+		if strings.TrimSpace(env[v]) == "" {
+			return true
+		}
+	}
+	return false
 }
