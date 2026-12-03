@@ -96,6 +96,8 @@ type App struct {
 	update pending   // a newer build found in the background
 	looks  lookState // the last look for updates
 
+	checking sync.Mutex // Home's Check now: one run at a time
+
 	shownMu sync.Mutex // the apps Status last showed, for Answers
 	shown   []api.AppStatus
 
@@ -840,6 +842,50 @@ func (a *App) Alerts() ([]notify.Event, error) {
 // installed): how many checks ran, and those failing with what they said.
 func (a *App) Watchdog() health.Summary {
 	return core.WatchdogSummary(a.root)
+}
+
+// CheckNow is Home's Check now: the watchdog's checks run at once, outside
+// its 15-minute schedule (homelab watchdog --now), and their summary comes
+// back for Home. It only brings what Home shows up to date: a warning fixed
+// since the last run goes, but nothing new is alerted about and nothing is
+// restarted. A second press waits for the first; the watchdog's own lock
+// waits for a scheduled run.
+func (a *App) CheckNow() (health.Summary, error) {
+	a.checking.Lock()
+	defer a.checking.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), checkNowLimit)
+	defer cancel()
+	start := time.Now().Add(-time.Second) // the state keeps times to the second's fraction
+	out, err := core.CLIContext(ctx, a.root, "watchdog", "--now", "--quiet").CombinedOutput()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		return health.Summary{}, err
+	}
+	// A check that fails exits 1 too, and the summary says which; a run that
+	// never got as far as saving says why.
+	if s := health.LoadState(health.StatePath(a.root)); s.Checked.Before(start) && s.LastRun.Before(start) {
+		if ctx.Err() != nil {
+			return health.Summary{}, errors.New("the checks took too long: try again")
+		}
+		return health.Summary{}, errors.New(checkSaid(string(out), "the checks did not run"))
+	}
+	return a.Watchdog(), nil
+}
+
+// checkNowLimit is how long Check now waits: a scheduled run before it, and
+// its own checks, which time out drive by drive and app by app.
+var checkNowLimit = 5 * time.Minute
+
+// checkSaid is out's last line that says something, without its mark, or
+// otherwise.
+func checkSaid(out, otherwise string) string {
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if l := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(lines[i]), "!✗×")); l != "" {
+			return l
+		}
+	}
+	return otherwise
 }
 
 // SnoozeCheck stops the watchdog alerting about one failing check for

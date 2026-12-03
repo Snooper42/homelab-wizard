@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
-import { drawFoot, hostData, loadHost } from './setup';
+import { drawFoot, healthData, hostData, loadHost } from './setup';
 import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
@@ -122,7 +122,7 @@ function renderTiles(st: api.Status) {
     appsMemory: lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
-    dnsActions: onPhone() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
+    dnsActions: onPhone() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home'), recheck: checkNow, checking: checkingNow },
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
@@ -976,6 +976,32 @@ export async function cliFlow(title, action, target, confirmLabel, plain = false
 $('cleanup').onclick = () => cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them');
 $('fixIt').onclick = () => cliFlow('Fix it', 'fix', '', 'Fix these');
 $('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 'Update them', true);
+// Check now: every check of the watchdog's at once (homelab watchdog --now), then Home read again, the apps, this
+// computer's disks and the agent with them, so a warning fixed since the last run goes in seconds, not 15 minutes.
+// One at a time; the button and each warning's Check again say so while it runs.
+let checkingNow = false;
+export async function checkNow() {
+  if (checkingNow || onPhone()) return;
+  checkingNow = true;
+  drawChecking();
+  try {
+    showWatchdog(await go().CheckNow());
+    disksAt = Date.now();
+    await Promise.all([loadStatus(), hostData.load(), healthData.load()]);
+  } catch (err) {
+    showError(err);
+  } finally {
+    checkingNow = false;
+    drawChecking();
+  }
+}
+function drawChecking() {
+  const b = $('checkNow') as HTMLButtonElement;
+  b.disabled = checkingNow;
+  b.textContent = checkingNow ? 'Checking…' : 'Check now';
+  if (lastStatus) renderTiles(lastStatus);
+}
+$('checkNow').onclick = () => checkNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.
 $('pauseUpdates').onclick = async () => {
   closeMenu();
