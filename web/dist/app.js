@@ -10463,16 +10463,18 @@
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
   var checkingNow = false;
+  var checkFailed = "";
   async function checkNow() {
     if (checkingNow || onPhone()) return;
     checkingNow = true;
     drawChecking();
     try {
       showWatchdog(await go().CheckNow());
+      checkFailed = "";
       disksAt = Date.now();
       await Promise.all([loadStatus(), hostData.load(), healthData.load()]);
     } catch (err) {
-      showError(err);
+      checkFailed = errorText(err) || "The checks couldn’t run";
     } finally {
       checkingNow = false;
       drawChecking();
@@ -10482,7 +10484,8 @@
     const b = $("checkNow");
     b.disabled = checkingNow;
     b.classList.toggle("checking", checkingNow);
-    b.title = checkingNow ? "Checking…" : "Check now";
+    b.classList.toggle("failed", !checkingNow && !!checkFailed);
+    b.title = checkingNow ? "Checking…" : checkFailed ? `Couldn’t check: ${checkFailed}` : "Check now";
     b.setAttribute("aria-label", b.title);
   }
   $("checkNow").onclick = () => checkNow();

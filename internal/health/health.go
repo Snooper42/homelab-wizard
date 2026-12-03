@@ -91,6 +91,10 @@ type State struct {
 	// Checked is the last Check now (Recheck): when the checks last ran
 	// outside the schedule. LastRun stays the schedule's.
 	Checked time.Time `json:"checked,omitzero"`
+	// Found are checks a Check now saw failing that the schedule hasn't
+	// confirmed: shown on Home at once (the owner, Dec 3), alerted about
+	// only once the schedule confirms them. Since when it was seen.
+	Found map[string]time.Time `json:"found,omitempty"`
 	// Days counts each check's passing and total runs per day (local date),
 	// for the last KeepDays days: how each app did this week, and the
 	// Overview's fourteen squares.
@@ -238,6 +242,7 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 		switch {
 		case r.OK():
 			delete(s.Pending, r.Name)
+			delete(s.Found, r.Name)
 			if was {
 				delete(s.Failing, r.Name)
 				recovered = append(recovered, r.Name)
@@ -252,6 +257,7 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 			}
 		case s.Pending[r.Name] > 0:
 			delete(s.Pending, r.Name)
+			delete(s.Found, r.Name)
 			s.Failing[r.Name] = now
 			failed = append(failed, r)
 			// It was down from the run before, the first that failed.
@@ -306,16 +312,22 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 			delete(s.Pending, name)
 		}
 	}
+	for name := range s.Found {
+		if !seen[name] || s.Failing[name] != (time.Time{}) {
+			delete(s.Found, name)
+		}
+	}
 	sort.Strings(recovered)
 	return failed, recovered
 }
 
 // Recheck records a run outside the schedule (Check now): a check that
-// passes now recovers at once, and what a failing one says is brought up to
-// date. It never confirms a new failure, counts toward one, or adds to the
-// days' runs: those stay the schedule's, two runs apart, so a blip still
-// never alerts and the week's share is not weighted by how often someone
-// looked. recovered is as Update's.
+// passes now recovers at once, what a failing one says is brought up to
+// date, and a new failure is Found: shown at once, but never confirmed,
+// counted toward confirming, or alerted about. Those stay the schedule's,
+// two runs apart, so a blip still never alerts; nor does it add to the days'
+// runs, so the week's share is not weighted by how often someone looked.
+// recovered is as Update's.
 func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
 	s.Checked = now
 	if s.Problems == nil {
@@ -327,11 +339,20 @@ func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
 		case r.OK():
 			delete(s.Pending, r.Name)
 			delete(s.Problems, r.Name)
+			delete(s.Found, r.Name)
 			if was {
 				delete(s.Failing, r.Name)
 				recovered = append(recovered, r.Name)
 				s.endOutage(r.Name, now)
 			}
+		case !was:
+			if s.Found == nil {
+				s.Found = map[string]time.Time{}
+			}
+			if _, ok := s.Found[r.Name]; !ok {
+				s.Found[r.Name] = now
+			}
+			s.Problems[r.Name] = r.Problem()
 		case was:
 			s.Problems[r.Name] = r.Problem()
 			if o := s.Outages[r.Name]; len(o) > 0 && o[len(o)-1].To.IsZero() {
@@ -355,6 +376,9 @@ type Failure struct {
 	Name    string    `json:"name"`
 	Problem string    `json:"problem"`
 	Since   time.Time `json:"since"`
+	// Found: seen by Check now, not yet confirmed by the schedule (no alert
+	// has gone to the phone about it).
+	Found bool `json:"found,omitempty"`
 }
 
 // Summary is the last run as the desktop app shows it.
@@ -409,6 +433,11 @@ func (s State) SummaryAt(now time.Time) Summary {
 	}
 	for name, since := range s.Failing {
 		sum.Failing = append(sum.Failing, Failure{Name: name, Problem: s.Problems[name], Since: since})
+	}
+	for name, since := range s.Found {
+		if _, ok := s.Failing[name]; !ok {
+			sum.Failing = append(sum.Failing, Failure{Name: name, Problem: s.Problems[name], Since: since, Found: true})
+		}
 	}
 	sort.Slice(sum.Failing, func(i, j int) bool {
 		a, b := sum.Failing[i], sum.Failing[j]

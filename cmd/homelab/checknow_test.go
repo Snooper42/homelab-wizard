@@ -72,7 +72,8 @@ func TestCheckNowClearsAWarningFixedSinceTheLastRun(t *testing.T) {
 
 // Check now sends nothing for what is unchanged, and never confirms a new
 // failure or restarts an app: those stay the schedule's, two runs apart, so
-// one blip still never alerts.
+// one blip still never alerts. A new failure is shown on Home at once (the
+// owner, Dec 3), marked found.
 func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 	quietDesktop(t)
 	fakeDocker(t, vaultwarden("unhealthy"))
@@ -102,8 +103,12 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 	for range 2 {
 		homelabCmd(t, fresh, "", "watchdog", "--now", "--quiet")
 	}
-	if got := failingNow(fresh); slices.Contains(got, "vaultwarden") {
-		t.Fatalf("Check now confirmed a new failure: %v", got)
+	if health.LoadState(health.StatePath(fresh)).Confirmed("vaultwarden") {
+		t.Fatal("Check now confirmed a new failure")
+	}
+	w := core.WatchdogSummary(fresh)
+	if i := slices.IndexFunc(w.Failing, func(f health.Failure) bool { return f.Name == "vaultwarden" }); i < 0 || !w.Failing[i].Found {
+		t.Fatalf("the new failure isn't shown on Home: %+v", w.Failing)
 	}
 	if got, _ := history.AlertsIn(fresh, 0); len(got) != 0 {
 		t.Fatalf("Check now alerted: %+v", got)

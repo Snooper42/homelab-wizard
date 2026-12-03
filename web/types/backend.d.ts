@@ -1089,6 +1089,7 @@ declare namespace health {
     name: string;
     problem: string;
     since: string;
+    found?: boolean;
   }
   interface Memory {
     used: number;
