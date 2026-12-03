@@ -194,6 +194,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ```bash
 ./homelab backup                   # preview; --apply to run
 ./homelab watchdog                 # the checks the watchdog job runs every 15 minutes
+./homelab watchdog --now           # the same checks now (Home's Check now): clears what passes again; no new alert, no restart
 ./homelab outside                  # the stacks run outside the homelab, checked now (data/outside.json; docs/Monitoring.md)
 ./homelab agent                    # the background agent itself, which runs the parts below (schedule install sets it up)
 ./homelab awake                    # hold off sleep while plugged in (the awake job runs it)

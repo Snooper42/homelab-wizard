@@ -553,6 +553,15 @@ html.companion:is(:not(.can-change), .kiosk) #settings :is(#uninstallCard, #peop
 html.companion:not(.can-change) #saveSettings { display:none !important; }
 html.companion:not(.can-change) .menuwrap, html.companion.kiosk .menuwrap, html.companion #moveCard, html.companion:not(.can-change) .rowActions button.small:not(.rowmain) { display:none; }
 html.companion:not(.can-change) #updateAll { display:none; }
+/* Check now runs the watchdog on the computer: not from a phone. */
+html.companion #checkNow { display:none; }
+/* Check now is an icon beside Find an app; it turns while the checks run. */
+#checkNow { align-self:center; }
+#checkNow:disabled { opacity:1; color:var(--link); }
+#checkNow.checking svg { animation:checknow 1s linear infinite; }
+#checkNow.failed { color:var(--warn); }
+@keyframes checknow { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #checkNow.checking svg { animation:none; } }
 @media (max-width: 700px) { html.companion .openphone { display:none; } }
 html.companion .fx-export .menuwrap { display:inline-block; }
 html.companion.can-change:not(.kiosk) #statusRows tr { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
