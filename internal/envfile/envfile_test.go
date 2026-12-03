@@ -1,12 +1,14 @@
 package envfile
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func write(t *testing.T, dir, name, body string) string {
@@ -462,5 +464,56 @@ func TestDeleteTakesTheKeyAndItsNote(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(p); strings.Contains(string(data), "NEW_ONE") {
 		t.Errorf("a key set and deleted was saved:\n%s", data)
+	}
+}
+
+// On Windows a reader holding .env (the DNS relay, every few seconds) makes the rename fail with "Access is denied":
+// it is tried again until the reader lets go, and said only if it never does. Elsewhere a refusal is said at once.
+func TestSaveWaitsForAReaderOnWindows(t *testing.T) {
+	prevRename, prevSleep, prevRetry := rename, sleep, retryRenames
+	t.Cleanup(func() { rename, sleep, retryRenames = prevRename, prevSleep, prevRetry })
+	sleep = func(time.Duration) {}
+	denied := &os.LinkError{Op: "rename", Err: os.ErrPermission}
+	tries := 0
+	held := 3 // the reader lets go after three tries
+	rename = func(a, b string) error {
+		tries++
+		if tries <= held {
+			return denied
+		}
+		return os.Rename(a, b)
+	}
+	retryRenames = true
+	path := filepath.Join(t.TempDir(), ".env")
+	if err := os.WriteFile(path, []byte("TZ=UTC\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Set("TZ", "Europe/Lisbon")
+	if err := f.Save(); err != nil {
+		t.Fatalf("a reader that lets go: %v", err)
+	}
+	if got, _ := os.ReadFile(path); !strings.Contains(string(got), "TZ=Europe/Lisbon") {
+		t.Errorf("saved %q", got)
+	}
+	if tries != held+1 {
+		t.Errorf("%d tries, want %d", tries, held+1)
+	}
+
+	tries, held = 0, 1000 // a reader that never lets go: the error, in the end
+	f.Set("TZ", "UTC")
+	if err := f.Save(); err == nil || !errors.Is(err, os.ErrPermission) {
+		t.Errorf("a reader that never lets go: %v", err)
+	}
+	if tries < 10 || tries > 100 {
+		t.Errorf("%d tries", tries)
+	}
+
+	tries, held, retryRenames = 0, 1, false // not Windows: said at once
+	if err := f.Save(); err == nil || tries != 1 {
+		t.Errorf("elsewhere: %v after %d tries", err, tries)
 	}
 }
