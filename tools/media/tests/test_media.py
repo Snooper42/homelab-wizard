@@ -2091,6 +2091,13 @@ class TdarrHanding(Base):
         self.known = {}  # Tdarr's own record of each file, by its path there
         self.handed = []
         self.tdarr_takes = True
+        self.staged = []  # Tdarr's Staging section
+        self.verdicts = []  # what was done to a staged video, as Tdarr's page does it
+        self.cache = self.tmp / "Hobbies" / "tdarr-cache"
+        self.cache.mkdir(parents=True)
+        self.settings["tdarr"]["cache"] = str(self.cache)
+        self.cfg_path.write_text(json.dumps(self.settings))
+        mc.load_settings(str(self.cfg_path))
         mock.patch.object(ve, "TAKE_WAIT", 0).start()
 
         def http(method, url, body=None, headers=None, timeout=None):
@@ -2104,6 +2111,13 @@ class TdarrHanding(Base):
                     for p in cfg["arrayOrPath"]:
                         self.known.setdefault(p, {"TranscodeDecisionMaker": "Queued"})
                 return {}
+            if url.endswith("/api/v2/cruddb") and data.get("collection") == "StagedJSONDB":
+                return self.staged
+            if url.endswith("/api/v2/transcode-user-verdict"):
+                self.verdicts.append((data["obj"]["_id"], data["verdict"]))
+                if data["verdict"] == "reset":  # Requeue: out of Staging, back in Tdarr's queue
+                    self.staged = [r for r in self.staged if r["_id"] != data["obj"]["_id"]]
+                return "OK"
             if url.endswith("/api/v2/cruddb") and data.get("mode") == "getAll":
                 return self.libs
             if url.endswith("/api/v2/cruddb") and data.get("collection") == "SettingsGlobalJSONDB":
@@ -2212,6 +2226,92 @@ class TdarrHanding(Base):
             mc.save_state("movies", st)
             movies_organizer.Movies().collect()
         self.assertTrue(dest.exists(), "it doesn't stay hidden in the staging folder")
+        self.assertEqual(mc.load_state("movies")["pending"], {})
+
+    def copy_failed(self, path, job="N7E38r5", copy_there=False):
+        """A row of Tdarr's Staging as a real Tdarr 3.11 gives it, for a video whose finished copy couldn't
+        be put in place ("Copy failed" on its page): its copy was in a work folder in Tdarr's cache."""
+        cached = "/temp/tdarr-workDir2-%s/%s-TdarrCacheFile-rxKE6nO.mkv" % (job, Path(path).stem)
+        if copy_there:
+            self.touch(self.cache / ("tdarr-workDir2-" + job) / Path(cached).name)
+        row = {"_id": path, "status": "copyFailed", "workDir": "/temp/tdarr-workDir2-" + job,
+               "lastCompletedCacheFile": {"_id": cached, "file": cached, "container": "mkv"},
+               "originalLibraryFile": {"_id": path, "file": path, "container": "mp4"}}
+        self.staged.append(row)
+        # While a video is in Tdarr's Staging, its record says Queued, Copy failed or not (read Dec 3).
+        self.known[path] = {"TranscodeDecisionMaker": "Queued"}
+        return row
+
+    def test_a_video_whose_shrunk_copy_was_lost_is_shrunk_again(self):
+        # The owner's Mac (Dec 2): about 180 rows of Tdarr's Staging said "Copy failed", their copies
+        # cleared by Library's old leftover clearing. Tdarr's record of each says Queued, so Library
+        # counted them "still with Tdarr" forever. Each goes back to Tdarr's queue as its page's
+        # Requeue does, which takes its dead row out of Staging.
+        ep = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
+        long_ago = time.time() - 3600
+        mc.save_state("tv", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": long_ago}}, "pending": {}})
+        self.copy_failed("/media/tv/Show/Season 01/Show - S01E01.mkv")
+        tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [("/media/tv/Show/Season 01/Show - S01E01.mkv", "reset")])
+        self.assertEqual(self.staged, [], "its dead row is gone from Tdarr's Staging")
+        rec = mc.load_state("tv")["files"][str(ep)]
+        self.assertEqual((rec["status"], rec["tries"]), ("queued", 2))
+        self.assertGreater(rec["queued_at"], long_ago)
+        self.assertEqual(self.results()[-1]["shrunk_again"], 1)
+        self.assertIn("Shrinking 1 again", self.out.getvalue())
+        # Lost again at once: it waits as long as a video handed for the first time.
+        self.copy_failed("/media/tv/Show/Season 01/Show - S01E01.mkv")
+        tv_organizer.TV().collect()
+        self.assertEqual(len(self.verdicts), 1)
+        # After a few tries it is left for Shrink, and said once.
+        st = mc.load_state("tv")
+        st["files"][str(ep)].update(queued_at=long_ago, tries=3)
+        mc.save_state("tv", st)
+        tv_organizer.TV().collect()
+        self.assertEqual(mc.load_state("tv")["files"][str(ep)]["status"], "bloated")
+        self.assertEqual(self.results()[-1]["copy_lost"], 1)
+        self.assertIn("Tdarr lost its shrunk copy of 1 each time (Show - S01E01.mkv)", self.out.getvalue())
+        self.out.truncate(0)
+        self.out.seek(0)
+        tv_organizer.TV().collect()
+        self.assertNotIn("lost its shrunk copy", self.out.getvalue(), "said once")
+
+    def test_a_lost_copy_whose_original_is_gone_is_let_go(self):
+        ep = self.lib["tv"] / "Show" / "Season 01" / "Show - S01E02.mkv"
+        mc.save_state("tv", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": 0}}, "pending": {}})
+        self.copy_failed("/media/tv/Show/Season 01/Show - S01E02.mkv")
+        tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [("/media/tv/Show/Season 01/Show - S01E02.mkv", "reset")])
+        self.assertEqual(mc.load_state("tv")["files"], {})
+
+    def test_a_copy_failed_whose_copy_is_still_there_is_not_shrunk_again(self):
+        # Its copy can still be put in place (Tdarr's Retry copy): shrinking it again would waste hours.
+        ep = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E03.mkv")
+        mc.save_state("tv", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": 0}}, "pending": {}})
+        self.copy_failed("/media/tv/Show/Season 01/Show - S01E03.mkv", copy_there=True)
+        tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [])
+        self.assertEqual(self.results()[-1]["waiting"], 1)
+
+    def test_a_download_whose_shrunk_copy_was_lost_is_shrunk_again(self):
+        stage = self.touch(self.lib["movies"] / ".tidy-staging" / "Heat (1995)" / "Heat (1995).mkv")
+        dest = self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv"
+        mc.save_state("movies", {"files": {}, "pending": {str(stage): {"dest": str(dest), "replaces": [], "since": time.time() - 3600}}})
+        self.copy_failed("/media/movies/.tidy-staging/Heat (1995)/Heat (1995).mkv")
+        movies_organizer.Movies().collect()
+        self.assertEqual(self.verdicts, [("/media/movies/.tidy-staging/Heat (1995)/Heat (1995).mkv", "reset")])
+        rec = mc.load_state("movies")["pending"][str(stage)]
+        self.assertEqual(rec["tries"], 2)
+        self.assertFalse(dest.exists(), "it waits for its new copy")
+        # Lost each time: after a few tries it is filed as it is, not hidden in the staging folder.
+        self.copy_failed("/media/movies/.tidy-staging/Heat (1995)/Heat (1995).mkv")
+        st = mc.load_state("movies")
+        st["pending"][str(stage)].update(since=time.time() - 3600, tries=3)
+        mc.save_state("movies", st)
+        with mock.patch.object(mc, "which", return_value=None):
+            movies_organizer.Movies().collect()
+        self.assertEqual(len(self.verdicts), 1)
+        self.assertTrue(dest.exists())
         self.assertEqual(mc.load_state("movies")["pending"], {})
 
     def test_a_library_tdarr_cannot_open_is_said_not_handed(self):
@@ -2409,6 +2509,28 @@ class TdarrLeftovers(Base):
         self.staged = []
         movies_organizer.Movies().collect()
         self.assertIn("Cleared 2 of Tdarr's unfinished work folders", self.out.getvalue())
+
+    def test_a_copy_failed_row_does_not_hold_clearing_for_good(self):
+        # About 180 "Copy failed" rows on the owner's Mac (Dec 2): their copies are gone, so accepting
+        # them brings nothing back. They don't keep the leftovers from going; a live row does.
+        gone = "/temp/tdarr-workDir2-N7E38r5/S01E02-TdarrCacheFile-rxKE6nO.mkv"
+        self.staged = [{"_id": "/media/tv/Show/S01E02.mkv", "status": "copyFailed", "lastCompletedCacheFile": {"file": gone}},
+                       {"_id": "/media/tv/Show/S01E03.mkv", "status": "copyFailed", "lastCompletedCacheFile": {}},
+                       {"_id": "/media/tv/Show/S01E05.mkv", "status": "transcodeSuccess",
+                        "lastCompletedCacheFile": {"file": "/temp/tdarr-workDir2-gone000/S01E05-TdarrCacheFile.mkv"}}]
+        movies_organizer.Movies().collect()
+        self.assertIn("Cleared 2 of Tdarr's unfinished work folders", self.out.getvalue())
+        self.kept_safe()
+
+    def test_a_staged_copy_still_on_the_drive_holds_clearing(self):
+        for status in ("transcodeSuccess", "copyFailed"):
+            # Its copy can still be accepted (or its copy retried), so its work folder isn't cleared.
+            live = "/temp/%s/S01E01-TdarrCacheFile.mkv" % self.old[0].parent.name
+            self.staged = [{"_id": "/media/tv/Show/S01E01.mkv", "status": status, "lastCompletedCacheFile": {"file": live}}]
+            before = self.left()
+            movies_organizer.Movies().collect()
+            self.assertEqual(self.left(), before, status)
+            self.assertNotIn("Cleared", self.out.getvalue())
 
     def test_nothing_without_a_cache_or_with_a_missing_one(self):
         self.assertEqual(mc.clear_tdarr_leftovers(mc.Tdarr("http://tdarr:8265"), cache=""), (0, 0))

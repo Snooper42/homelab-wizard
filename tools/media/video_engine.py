@@ -496,12 +496,31 @@ class VideoEngine:
         if td and queued and not inner and td.accept_transcodes():
             ui.ok("Tdarr was holding each finished video for someone to accept, so none came back: it accepts "
                   "them by itself now. The ones it holds already: Tdarr's page › Staged Files › accept them once")
-        replaced, failed, waiting, freed, handed, lost = 0, 0, 0, 0, 0, []
+        replaced, failed, waiting, freed, handed, lost, again, gave_up = 0, 0, 0, 0, 0, [], 0, []
         servers = mc.Servers()
         lib_id = self.tdarr_library()
+        lost_copies = self.lost_copies(td) if queued or self.state.get("pending") else {}
         for k in queued:
             verdict = td.status(self.tdarr_path(k)) if td else None
             rec = files[k]
+            row = lost_copies.get(self.tdarr_path(k))
+            if row is not None and time.time() - float(rec.get("queued_at") or 0) >= REHAND_AFTER:
+                # Tdarr shrank it, then couldn't put its copy in place (the copy was gone: Copy failed), and
+                # says Queued for as long as it holds it. Sent back to its queue, as its page's Requeue does,
+                # which takes the dead row out of its Staging; after a few tries, left for Shrink and said.
+                if int(rec.get("tries") or 1) >= HAND_TRIES:
+                    rec["status"] = "bloated"
+                    gave_up.append(k)
+                else:
+                    td.requeue_staged(row)
+                    if not Path(k).exists():
+                        del files[k]
+                    else:
+                        rec.update(queued_at=time.time(), tries=int(rec.get("tries") or 1) + 1)
+                        again += 1
+                        waiting += 1
+                self.save()
+                continue
             if verdict is None and td and lib_id and Path(k).exists() and not self.output_for(k) and \
                     time.time() - float(rec.get("queued_at") or 0) >= REHAND_AFTER:
                 # Tdarr has no record of it: it never took it. Handed again, or, after a few tries, left
@@ -542,7 +561,8 @@ class VideoEngine:
                 replaced += 1
                 files.pop(k, None)
             self.save()
-        staged_done = self.collect_staged(td, servers)
+        staged_done, staged_again = self.collect_staged(td, servers, lost_copies)
+        again += staged_again
         self.state["freed"] = self.state.get("freed", 0) + freed
         self.save()
         for d in (self.lib / OUTPUT_DIR, self.lib / STAGING_DIR):
@@ -551,14 +571,28 @@ class VideoEngine:
             ui.ok("Replaced %s videos with their smaller copies, %s freed" % (mc.fmt_n(replaced), human(freed)))
         if handed:
             ui.say("Tdarr had no record of %s it was given: handed to it again" % mc.fmt_n(handed))
+        if again:
+            ui.say("Shrinking %s again: Tdarr lost its copy" % mc.fmt_n(again))
         if lost:
             ui.warn("Tdarr never took %s after %d tries (%s): they stay as they are, and Shrink hands them "
                     "again. Check Tdarr's page for its Tidy Up library and that its node is running"
                     % (mc.fmt_n(len(lost)), HAND_TRIES, ", ".join(Path(k).name for k in lost[:3]) + (", …" if len(lost) > 3 else "")))
+        if gave_up:
+            ui.warn("Tdarr lost its shrunk copy of %s each time (%s): they stay as they are, and Shrink hands them again"
+                    % (mc.fmt_n(len(gave_up)), ", ".join(Path(k).name for k in gave_up[:3]) + (", …" if len(gave_up) > 3 else "")))
         if waiting:
             ui.say("%s still with Tdarr; they're collected on the next run (the homelab checks every few minutes)" % mc.fmt_n(waiting))
         ui.result(action="collect", ok=True, media=self.kind, replaced=replaced, failed=failed, waiting=waiting,
-                  freed=freed, filed=staged_done, told=servers.sent, handed_again=handed, not_taken=len(lost))
+                  freed=freed, filed=staged_done, told=servers.sent, handed_again=handed, not_taken=len(lost),
+                  shrunk_again=again, copy_lost=len(gave_up))
+
+    def lost_copies(self, td):
+        """Tdarr's staged videos whose copy is lost (mc.staged_lost), by their path in Tdarr: none when it
+        doesn't answer or can't say."""
+        if not td:
+            return {}
+        cache = mc.cfg("tdarr", "cache")
+        return {r.get("_id"): r for r in td.staged() or [] if mc.staged_lost(r, cache) and r.get("_id")}
 
     def replace(self, original, out, servers):
         """Check Tdarr's copy, then swap it in and trash the original. Returns the bytes freed, or None."""
@@ -701,12 +735,22 @@ class VideoEngine:
                     lang = re.sub(r"^\d+_", "", s.stem)
                     mc.move_file(s, mc.unique_path(final.with_name("%s.%s%s" % (final.stem, safe_lang(lang), s.suffix))))
 
-    def collect_staged(self, td, servers):
-        filed = []
+    def collect_staged(self, td, servers, lost_copies=None):
+        """Files the new downloads Tdarr has finished. What was filed, and how many it shrinks again."""
+        filed, again = [], 0
         for stage, rec in list(self.state.get("pending", {}).items()):
             sp = Path(stage)
             if not sp.exists():
                 self.state["pending"].pop(stage)
+                continue
+            row = (lost_copies or {}).get(self.tdarr_path(sp))
+            if row is not None and int(rec.get("tries") or 1) < HAND_TRIES and \
+                    time.time() - float(rec.get("since") or 0) >= REHAND_AFTER:
+                # Its shrunk copy was lost (Copy failed): back to Tdarr's queue, as a film it never took is.
+                td.requeue_staged(row)
+                rec.update(since=time.time(), tries=int(rec.get("tries") or 1) + 1)
+                self.save()
+                again += 1
                 continue
             verdict = td.status(self.tdarr_path(sp)) if td else None
             rel = sp.relative_to(self.lib)
@@ -724,6 +768,9 @@ class VideoEngine:
                     self.save()
                     continue
                 ui.warn("Tdarr never took %s: filed as it is" % sp.name)
+                outs = [sp]
+            if not outs and row is not None and time.time() - float(rec.get("since") or 0) >= REHAND_AFTER:
+                ui.warn("Tdarr lost its shrunk copy of %s again: filed as it is" % sp.name)
                 outs = [sp]
             if not outs:
                 continue
@@ -750,7 +797,7 @@ class VideoEngine:
             self.note("filed", path=str(final), shrunk=out != sp)
             filed.append(str(final))
             ui.ok("Filed %s" % mc.pretty_path(final))
-        return filed
+        return filed, again
 
     # ------------------------------------------------------------------ status
     def status(self, as_json):
