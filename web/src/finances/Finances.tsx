@@ -138,6 +138,21 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
   const pickTab = (t: string) => { setFrom(''); setTab(t); };
   // A page picked anywhere else (Finances' menu in the sidebar, Back and Forward) forgets where Transactions came from.
   useEffect(() => { if (tab !== 'transactions') setFrom(''); }, [tab]);
+  // N adds a transaction from anywhere in Finances (not while typing, nor with a sheet open, nor on a phone allowed only
+  // to look): the quickest way in.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || !v || v.readOnly) return;
+      const at = document.activeElement as HTMLElement | null;
+      if (at && (at.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))) return;
+      if (document.querySelector('.sheet:not([hidden]), dialog[open]')) return;
+      if (!document.getElementById('finRoot')?.checkVisibility?.()) return;
+      e.preventDefault();
+      edit('transaction');
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [v]);
   if (groupOf(tab)[2].includes(tab)) leftOn[groupOf(tab)[0]] = tab;
   const back = from && from !== 'transactions' ? { label: tabs.find(([k]) => k === from)?.[1] || from, go: () => pickTab(from) } : undefined;
   const ro = !!v?.readOnly;
@@ -147,7 +162,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
   const lead = (age < 0 ? (phone ? 'Typed in by you, kept on your homelab' : 'Typed in by you, kept on this machine')
     : age === 0 ? 'Balances from today' : `Balances from ${dayShort(v.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? '' : ', bring them up to date with Update balances'}` : ''))
     + (ro ? ' · view only' : '');
-  const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
+  const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
   const updateBtn = !!v?.plan.accounts?.length && <button class="btn" onClick={() => edit('balances')}>Update balances</button>;
   const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!phone} />;
   return (

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
 import { AcctMark, allBrands, brandName, brandOf, brandsFor, kindForBrand, Mark, ownKey, payeeBrand, subTypeName, subTypes, suggestType, Who } from './Mark';
-import { allPayments, currencyCode, currencySign, dayLong as dayLongOf, money, moneyIn, monthName, owed, parseAmount, parseDay, perMonth, signed as signedOf, signOf, todayISO } from './money';
+import { allPayments, currencyCode, currencySign, dayLong as dayLongOf, dayShort, money, moneyIn, monthName, owed, parseAmount, parseDay, perMonth, signed as signedOf, signOf, todayISO } from './money';
 import { papers } from './payoffPlan';
 import { cleanPayee, withoutTown } from './payees';
 import { siteFor } from './sites';
@@ -831,6 +831,10 @@ function TransactionForm(props: EditProps) {
   const [amount, setAmount] = useState(t ? cents(Math.abs(t.amount)) : '');
   const [date, setDate] = useState(() => t?.date || takeDay() || todayISO());
   const [account, setAccount] = useState(t?.account || checking || accounts[0]?.id || '');
+  // Quick add (the owner, Dec 3: "less cumbersome adding new transactions"): a new one asks only who and how much, with what
+  // it guessed on one line and the rest a click away (More details). Editing one shows it all.
+  const [more, setMore] = useState(!!t);
+  const acctPicked = useRef(!!t);
   const [to, setTo] = useState(t?.to || '');
   const [category, setCategory] = useState(t?.category || '');
   const [payment, setPayment] = useState(t?.payment || '');
@@ -865,7 +869,14 @@ function TransactionForm(props: EditProps) {
   const openedKey = useRef(ownKey(t?.institution && t.institution !== 'none' ? t.institution : payeeBrand(undefined, t?.payee), t?.payee || ''));
   const hadImg = plan.logos?.[openedKey.current];
   const [img, setImg] = useState(hadImg);
-  const typePayee = (who: string) => { setPayee(who); if (!catTyped.current) setCategory(lastFor(who) || ''); if (!logoPicked.current) setLogo(logoFor(who) || ''); };
+  // The account its payee was paid from last time, until one is picked: Costco on the card, the rent from checking.
+  const acctFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => !q.to && q.payee && q.payee.toLowerCase() === who.trim().toLowerCase() && accounts.some((a) => a.id === q.account))?.account;
+  const typePayee = (who: string) => {
+    setPayee(who);
+    if (!catTyped.current) setCategory(lastFor(who) || '');
+    if (!logoPicked.current) setLogo(logoFor(who) || '');
+    if (!acctPicked.current) setAccount(acctFor(who) || checking || accounts[0]?.id || '');
+  };
   // A payee renamed (Sunset Palms Eas Sunset Pal to HOA): every other transaction by the old name takes the new one too, unless unticked,
   // and an import of the same bank wording later comes in by it (importData's renameMemory).
   const oldPayee = (t?.payee || '').trim();
@@ -950,10 +961,16 @@ function TransactionForm(props: EditProps) {
       <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
       <div class="kindswap"><Segmented label="What it was" value={way} pick={setWay} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Between my accounts']]} /></div>
       <div class="formgrid">
-        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
+        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} autoFocus={!t} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
         <MoneyField label="Amount" value={amount} set={setAmount} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
+        {!more && <p class="wide fx-quickline">
+          <span>{[way !== 'move' && (category.trim() || 'No category'), accounts.find((a) => a.id === account)?.name, date === todayISO() ? 'Today' : dayShort(date)].filter(Boolean).join(' · ')}</span>
+          {guessed && <span class="muted"> · pays {guessed.name}</span>}
+          <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
+        </p>}
+        {more && <>
         <Field label="Day"><input type="date" value={date} onInput={input(setDate)} required /></Field>
-        <AccountSelect label={way === 'in' ? 'Into' : way === 'move' ? 'Out of' : 'Out of, or charged to'} value={account} set={setAccount} accounts={accounts} />
+        <AccountSelect label={way === 'in' ? 'Into' : way === 'move' ? 'Out of' : 'Out of, or charged to'} value={account} set={(a) => { acctPicked.current = true; setAccount(a); }} accounts={accounts} />
         {way === 'move' && <AccountSelect label="Into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== account)} none="Pick one" />}
         {way !== 'move' && !parts.length && <Field label="Category"><input value={category} onInput={input((c) => { catTyped.current = true; setCategory(c); })} list="finCategories" placeholder="Groceries" /></Field>}
         <Field label="Pays a planned payment"><select value={linked} onChange={input(choose)}>
@@ -962,6 +979,7 @@ function TransactionForm(props: EditProps) {
         </select>{guessed && <small class="muted fx-looks">Looks like {guessed.name}, planned {money(guessed.amount)}</small>}</Field>
         <Field label="Note" wide><input value={note} onInput={input(setNote)} /></Field>
         <Field label="Tags (a comma between)" wide><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax-deductible" /></Field>
+        </>}
       </div>
       {canAlways && <label class="fcheckbox always"><input type="checkbox" checked={always} onClick={tick(setAlways)} /> Always do this for “{oldPayee}”, and for every import from now on</label>}
       {canAlways && always && <div class="ruleopts wide">
@@ -971,13 +989,13 @@ function TransactionForm(props: EditProps) {
         {inCount > 0 && <label class="fcheckbox"><input type="checkbox" checked={applyIn} onClick={tick(setApplyIn)} /> Also change the {inCount === 1 ? 'one' : inCount} already in</label>}
       </div>}
       {renamesToo > 0 && !(always && canAlways) && <label class="fcheckbox renameall"><input type="checkbox" checked={renameAll} onClick={tick(setRenameAll)} /> Rename {renamesToo === 1 ? 'the other transaction' : `the ${renamesToo} other transactions`} from “{oldPayee}” too, and ones imported later</label>}
-      {way !== 'move' && <div class="txlogo">
+      {more && way !== 'move' && <div class="txlogo">
         <button type="button" class="small" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? 'Done with the logo' : 'Change logo'}</button>
         {!picking && logoPicked.current && payee.trim() && <span class="muted">Every transaction to {payee.trim()} shows it.</span>}
         {picking && <BrandPick kind="" value={logo === 'none' ? '' : logo} set={(k) => { logoPicked.current = true; setLogo(k || 'none'); }} payment />}
         {picking && payee.trim() && <OwnLogo value={img} set={setImg} what={payee.trim()} fetchLogo={props.fetchLogo} guess={siteFor(logo && logo !== 'none' ? logo : payeeBrand(undefined, payee.trim()), payee.trim())} />}
       </div>}
-      {way !== 'move' && <>
+      {more && way !== 'move' && <>
         <h3 class="formsub">Split across categories <span class="muted">{parts.length ? (Math.abs(placed - num(amount)) < 0.005 ? 'all of it placed' : `${money(num(amount) - placed)} left to place`) : ''}</span></h3>
         {parts.map((sp, i) => (
           <div class="dedrow" key={i}>
@@ -989,7 +1007,7 @@ function TransactionForm(props: EditProps) {
         ))}
         <p><button type="button" class="small addded" onClick={split}>{parts.length ? 'Add a part' : 'Split it'}</button></p>
       </>}
-      {props.receipts && <>
+      {more && props.receipts && <>
         <h3 class="formsub">Receipt</h3>
         <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />
       </>}
