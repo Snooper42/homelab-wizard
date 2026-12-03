@@ -871,8 +871,9 @@ PACES = {"gentle": 1, "fast": 2}
 
 
 def tdarr_pace():
-    """Library's pace for Tdarr (settings: tdarr.pace): gentle, unless fast."""
-    return "fast" if str(cfg("tdarr", "pace") or "").strip().lower() == "fast" else "gentle"
+    """Library's pace for Tdarr (settings: tdarr.pace): fast, unless gentle (the owner, Dec 3: "make it faster,
+    give tdarr more workers": two)."""
+    return "gentle" if str(cfg("tdarr", "pace") or "").strip().lower() == "gentle" else "fast"
 
 
 def pace_tdarr(td, apply=True):

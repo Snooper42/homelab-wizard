@@ -22895,7 +22895,7 @@ ${pays}
       about(sh.doneAt - now2)
     ] }) : void 0;
     return /* @__PURE__ */ a3(Widget, { title: "Shrinking", span: "all", kind: "fx-renewing tidyshrink", actions: /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("span", { class: "tidypace", title: "Gentle: one at a time. Fast: two at a time, with more memory and heat.", children: /* @__PURE__ */ a3(Segmented, { label: "How fast Tdarr shrinks", value: pace === "fast" ? "fast" : "gentle", pick: act.pace, options: PACES }) }),
+      /* @__PURE__ */ a3("span", { class: "tidypace", title: "Gentle: one at a time. Fast: two at a time, with more memory and heat.", children: /* @__PURE__ */ a3(Segmented, { label: "How fast Tdarr shrinks", value: pace === "gentle" ? "gentle" : "fast", pick: act.pace, options: PACES }) }),
       /* @__PURE__ */ a3(Go, { label: "Apply smaller files", job: job2, title: "Puts the smaller ones Tdarr has finished in place now", onClick: () => act.run(l3.kind, "collect") })
     ] }), children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: [

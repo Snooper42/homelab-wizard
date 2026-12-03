@@ -2098,21 +2098,22 @@ const smokes = [
     if (await page.locator(card).count()) throw new Error('a Shrinking card with nothing with Tdarr');
   } },
   // Lane B, task 1, item 3 (library.md, Approved, Tdarr without its page): Gentle or Fast on the Shrinking card in place of
-  // Tdarr's worker numbers. Gentle until chosen; Fast is kept (TidySetPace) and shown at once; what each means on hover.
+  // Tdarr's worker numbers. Fast until chosen (the owner, Dec 3: two workers); Gentle is kept (TidySetPace) and shown at
+  // once; what each means on hover.
   { name: 'Tidy Up: the Shrinking card chooses gentle or fast', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Movies');
     const seg = '#tidy .tidyshrink .tidypace [role="radiogroup"][aria-label="How fast Tdarr shrinks"]';
-    await page.waitForSelector(`${seg} button[aria-checked="true"]:text-is("Gentle")`, { timeout: 5000 });
-    if ((await page.getAttribute('#tidy .tidyshrink .tidypace', 'title')) !== 'Gentle: one at a time. Fast: two at a time, with more memory and heat.') throw new Error('hover: ' + await page.getAttribute('#tidy .tidyshrink .tidypace', 'title'));
-    await page.click(`${seg} button:text-is("Fast")`);
     await page.waitForSelector(`${seg} button[aria-checked="true"]:text-is("Fast")`, { timeout: 5000 });
-    const kept = await page.evaluate(() => window.__MOCK.tidyPace);
-    if (JSON.stringify(kept) !== '["fast"]') throw new Error('kept: ' + JSON.stringify(kept));
-    if (await page.locator(`${seg} button[aria-checked="true"]`).count() !== 1) throw new Error('more than one pace chosen');
-    await shrinkShot(page, 'fast');
-    // And back to gentle.
+    if ((await page.getAttribute('#tidy .tidyshrink .tidypace', 'title')) !== 'Gentle: one at a time. Fast: two at a time, with more memory and heat.') throw new Error('hover: ' + await page.getAttribute('#tidy .tidyshrink .tidypace', 'title'));
     await page.click(`${seg} button:text-is("Gentle")`);
-    await page.waitForFunction(() => JSON.stringify(window.__MOCK.tidyPace) === '["fast","gentle"]', null, { timeout: 5000 });
+    await page.waitForSelector(`${seg} button[aria-checked="true"]:text-is("Gentle")`, { timeout: 5000 });
+    const kept = await page.evaluate(() => window.__MOCK.tidyPace);
+    if (JSON.stringify(kept) !== '["gentle"]') throw new Error('kept: ' + JSON.stringify(kept));
+    if (await page.locator(`${seg} button[aria-checked="true"]`).count() !== 1) throw new Error('more than one pace chosen');
+    await shrinkShot(page, 'gentle');
+    // And back to fast.
+    await page.click(`${seg} button:text-is("Fast")`);
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.tidyPace) === '["gentle","fast"]', null, { timeout: 5000 });
   } },
   // Between two videos, or before Tdarr's pace is known: how many left, and nothing made up.
   { name: 'Tidy Up: the Shrinking card between videos says how many are left alone', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, shrinking: { ...shrinking, on: [], each: undefined, doneAt: undefined } } : l)) } }, run: async (page) => {

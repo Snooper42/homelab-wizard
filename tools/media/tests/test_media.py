@@ -2573,8 +2573,8 @@ class TdarrSignIn(unittest.TestCase):
         self.assertEqual([(c[3]["data"]["process"], c[3]["data"]["workerType"]) for c in calls[1:]],
                          [("decrease", "transcodegpu"), ("decrease", "transcodecpu")])
 
-    def test_the_pace_is_gentle_unless_fast(self):
-        for pace, want in (("fast", "fast"), ("FAST ", "fast"), ("gentle", "gentle"), ("", "gentle"), ("quick", "gentle")):
+    def test_the_pace_is_fast_unless_gentle(self):
+        for pace, want in (("fast", "fast"), ("gentle", "gentle"), ("GENTLE ", "gentle"), ("", "fast"), ("slow", "fast")):
             with mock.patch.dict(mc.mo.CFG, {"tdarr": {"pace": pace}}):
                 self.assertEqual(mc.tdarr_pace(), want, pace)
         self.assertEqual(mc.PACES, {"gentle": 1, "fast": 2})
@@ -2761,7 +2761,7 @@ class TdarrOnBattery(Base):
     def test_a_worker_given_on_power(self):
         with mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), mock.patch.object(mc, "on_battery", return_value=False):
             movies_organizer.Movies().collect()
-        self.assertEqual([r["process"] for r in self.raised], ["increase"])
+        self.assertEqual([r["process"] for r in self.raised], ["increase", "increase"], "fast unless gentle: two")
 
     def collect_at(self, pace, limit):
         self.limit = limit

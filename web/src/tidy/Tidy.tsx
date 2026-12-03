@@ -801,7 +801,7 @@ function ShrinkWidget({ l, job, act, pace }: { l: app.TidyLibrary; job: TidyJob 
   return (
     <Widget title="Shrinking" span="all" kind="fx-renewing tidyshrink" actions={<>
       <span class="tidypace" title="Gentle: one at a time. Fast: two at a time, with more memory and heat.">
-        <Segmented label="How fast Tdarr shrinks" value={pace === 'fast' ? 'fast' : 'gentle'} pick={act.pace} options={PACES} />
+        <Segmented label="How fast Tdarr shrinks" value={pace === 'gentle' ? 'gentle' : 'fast'} pick={act.pace} options={PACES} />
       </span>
       <Go label="Apply smaller files" job={job} title="Puts the smaller ones Tdarr has finished in place now" onClick={() => act.run(l.kind, 'collect')} />
     </>}>

@@ -70,16 +70,17 @@ func InboxFolders(env map[string]string, home string) []string {
 	return out
 }
 
-// TdarrPaces are TIDY_TDARR_PACE's choices, gentle first: how many videos
-// Tdarr shrinks at once, as Library sets its nodes (one, or two).
+// TdarrPaces are TIDY_TDARR_PACE's choices: how many videos Tdarr shrinks
+// at once, as Library sets its nodes (gentle one, fast two).
 var TdarrPaces = []string{"gentle", "fast"}
 
-// TdarrPace is TIDY_TDARR_PACE as the engines take it: gentle, unless fast.
+// TdarrPace is TIDY_TDARR_PACE as the engines take it: fast, unless gentle
+// (the owner, Dec 3: "make it faster, give tdarr more workers"; two).
 func TdarrPace(v string) string {
-	if strings.EqualFold(strings.TrimSpace(v), "fast") {
-		return "fast"
+	if strings.EqualFold(strings.TrimSpace(v), "gentle") {
+		return "gentle"
 	}
-	return "gentle"
+	return "fast"
 }
 
 // Settings is homelab_media.json, as the engines read it.
