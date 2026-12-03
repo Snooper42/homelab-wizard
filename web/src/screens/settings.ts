@@ -16,6 +16,8 @@ import { keepsTabs, tabChanged } from '../tabs';
 import { statusById } from './status';
 import { navigate, show } from '../app';
 import { $, $1, errorText, go, onPhone, showError, thisMachine } from '../core';
+import { h, render } from 'preact';
+import { Crumbs } from '../parts/Crumbs';
 
 export const changed: Record<string, string> = {};
 let testable: Set<string> | null = null;
@@ -213,7 +215,7 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;
   if (!settingsPage && !onPhone()) settingsPage = 'General';
   if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage)) settingsPage = pages[0]?.name || '';
-  form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, view: settingsView(), on: formActions,
+  form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: settingBox, view: settingsView(), on: formActions,
     phone: onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
   renderSettingsNav(pages);
   filterSettings();
@@ -363,7 +365,8 @@ function pickSettingsPage(name) {
   document.querySelector('main').scrollTo({ top: 0 });
   tabChanged();
 }
-keepsTabs('settings', () => settingsPage, (page) => { settingsPage = page; $('settingsSearch').value = ''; filterSettings(); });
+// No page to go back to (Settings left before it was read once) keeps the one it has: an empty one showed nothing.
+keepsTabs('settings', () => settingsPage, (page) => { if (!page) return; settingsPage = page; $('settingsSearch').value = ''; filterSettings(); });
 // A page in a folded category has no button until its fold opens: picked
 // directly, its fold opens with it.
 export function showSettingsPage(name) {
@@ -407,6 +410,26 @@ const settingLabels = {
   JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port',
   NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
+// The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
+// pick, Dec 3); a setting not named here sits in a box with no heading, where its first such setting is on its page.
+const settingBoxes: Record<string, string[]> = {
+  Folders: ['MEDIA_ROOT', 'DOWNLOADS_ROOT', 'IMMICH_UPLOAD_LOCATION', 'BACKUP_DESTINATION', 'KOPIA_REPOSITORY', 'JELLYFIN_DATA_DIR', 'SYNC_ROOT', 'APPDATA_ROOT'],
+  Space: ['DISK_WARN_PERCENT', 'IMPORT_MIN_FREE_GB', 'DISK_CLEANUP', 'DIGEST_GROWTH'],
+  Power: ['KEEP_AWAKE', 'BATTERY_SAVER'],
+  Phones: ['PHONE_COMPANION', 'COMPANION_BIND_IP'],
+  Network: ['BIND_IP', 'LAN_BIND_IP', 'ADGUARD_DNS_BIND_IP', 'ADGUARD_DNS_RELAY', 'NAMES_ON_TAILNET', 'HOST_GATEWAY'],
+  'Container runtime': ['DOCKER_SOCKET', 'DOCKER_API'],
+  Domain: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
+  Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
+  'Away from home': ['COMPANION_AWAY_HOST', 'COMPANION_PROXY_KEY', 'COMPANION_ACCESS_TEAM', 'COMPANION_ACCESS_AUD', 'COMPANION_ACCESS_CLIENT_ID', 'COMPANION_ACCESS_CLIENT_SECRET'],
+  'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],
+  'On your phones': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN'],
+  'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
+  Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],
+  'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],
+};
+const boxOf: Record<string, string> = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys]) => keys.map((k) => [k, head])));
+export const settingBox = (key: string) => boxOf[key] || '';
 // What a number is counted in, after its field; the label stays a name (the owner, Dec 2: a few words).
 const settingUnits: Record<string, string> = { DISK_WARN_PERCENT: '% free', IMPORT_MIN_FREE_GB: 'GB', STALL_RESCUE_HOURS: 'hours', TORRENT_DELAY_MINUTES: 'minutes' };
 export const settingUnit = (key: string) => settingUnits[key] || '';
@@ -461,6 +484,9 @@ function filterSettings() {
   const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
   mountNav($('settingsNav'), nav);
   if (!onPhone()) mountPagePicker($('settingsPick'), nav);
+  // The page's name in the bar beside ‹ ›, as System Settings has it (the owner's pick, Dec 3); Settings while searching.
+  render(h(Crumbs, { trail: [], here: searching || !settingsPage ? 'Settings' : settingsPage }), $('settingsCrumbs'));
+  placeSearch();
   renderGeneral();
   $('settingsForm').classList.toggle('searching', searching);
   $('settingsNone').hidden = sh.keys.size > 0 || !searching;
@@ -468,6 +494,17 @@ function filterSettings() {
   $('settingsAll').textContent = settingsShowAll ? 'Show the everyday settings only' : `Show all settings (${sh.pageMore} more)`;
 }
 $('settingsSearch').oninput = filterSettings;
+// The search sits at the top of the list on the left, as System Settings' does; over the page where the list is
+// folded away (a narrow window, the phone's page), so it is always there.
+function placeSearch() {
+  const search = $('settingsSearch'), side = $('settingsSide');
+  if (!$('settings').classList.contains('active')) return;
+  const inList = !onPhone() && getComputedStyle(side).display !== 'none';
+  if (inList && search.parentElement !== side) side.insertBefore(search, side.firstChild);
+  else if (!inList && search.parentElement === side) $('settingsTools').insertBefore(search, $('saveSettings'));
+}
+new ResizeObserver(() => placeSearch()).observe(document.body);
+new MutationObserver(() => placeSearch()).observe($('settings'), { attributes: true, attributeFilter: ['class'] });
 /** Settings' list in the sidebar again: Setup shown or left, or its steps changed. */
 export function settingsNavChanged() { if (form) filterSettings(); }
 

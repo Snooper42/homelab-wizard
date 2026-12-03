@@ -27,11 +27,27 @@ type upstream struct {
 // free UDP port's number may be taken or reserved for TCP (Windows sets
 // aside ranges of TCP ports for Hyper-V: "bind: An attempt was made to
 // access a socket in a way forbidden by its access permissions"), so it
-// tries other ports until one is free for both.
+// tries other ports until one is free for both. Half the tries start from a
+// free TCP port, which the system never picks from a range it reserved, and
+// ask UDP for that number: on GitHub's Windows runners 50 tries the other way
+// round all landed in reserved TCP ranges (Dec 3, on main too).
 func udpAndTCP(t *testing.T) (net.PacketConn, net.Listener) {
 	t.Helper()
 	var last error
-	for range 50 {
+	for i := range 50 {
+		if i%2 == 0 {
+			ln, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			pc, err := net.ListenPacket("udp", ln.Addr().String())
+			if err == nil {
+				return pc, ln
+			}
+			ln.Close()
+			last = err
+			continue
+		}
 		pc, err := net.ListenPacket("udp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)

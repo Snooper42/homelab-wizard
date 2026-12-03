@@ -45,6 +45,8 @@ export interface FormProps {
   /** What is shown: the search, else the page (with the rarely changed settings when showAll). */
   view: View;
   on: FormActions;
+  /** The box a setting sits in on its page, by its heading ('' for a box with none): rows grouped as System Settings has. */
+  box?: (key: string) => string;
   /** The phone's page: no folder picker (the folders are the computer's). */
   phone?: boolean;
   /** A phone that only looks: every field shown, none to type in. */
@@ -153,6 +155,17 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
   );
 }
 
+/** A page's settings in their boxes, each box where its first setting is, the settings in their order within it. */
+export function boxes(items: settings.Setting[], box?: (key: string) => string): [string, settings.Setting[]][] {
+  const out = new Map<string, settings.Setting[]>();
+  for (const s of items) {
+    const head = box?.(s.key) || '';
+    if (!out.has(head)) out.set(head, []);
+    out.get(head)!.push(s);
+  }
+  return [...out];
+}
+
 export function Form(p: FormProps) {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const edit = (key: string, value: string | undefined) => {
@@ -171,7 +184,14 @@ export function Form(p: FormProps) {
       {p.pages.map((pg) => (
         <div class="group" data-page={pg.name} data-kind={pg.kind} key={pg.name} hidden={!show.counts[pg.name]}>
           <h2 hidden={!searching}>{pg.name}</h2>
-          {pg.items.map((s) => <Row key={s.key} s={s} p={p} value={edits[s.key]} hidden={!show.keys.has(s.key)} edit={edit} />)}
+          {boxes(pg.items, p.box).map(([head, items]) => (
+            <div class="setgroup" key={'box:' + head} data-box={head} hidden={!items.some((s) => show.keys.has(s.key))}>
+              {head && <h3 class="boxhead">{head}</h3>}
+              <div class="setbox">
+                {items.map((s) => <Row key={s.key} s={s} p={p} value={edits[s.key]} hidden={!show.keys.has(s.key)} edit={edit} />)}
+              </div>
+            </div>
+          ))}
         </div>
       ))}
     </>
