@@ -11055,7 +11055,6 @@
     }
     return [country, a4.network].filter(Boolean).join(" · ");
   }
-  var attackDetail = (a4) => `${a4.scenario}${a4.ip ? " from " + a4.ip : ""}`;
 
   // web/src/page/AppPage.tsx
   var doing3 = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
@@ -11404,32 +11403,51 @@
       ] })
     ] });
   }
-  function Stopped({ stopped: stopped2 }) {
+  var stoppedShown = 5;
+  function StoppedRow({ g: g3 }) {
+    const from2 = attackFrom(g3);
+    const sub = [from2, g3.count > 1 ? `${g3.count} today` : ""].filter(Boolean).join(" · ");
+    const tip = `${g3.scenario} from ${g3.ips.join(", ")}${g3.count > g3.ips.length ? "…" : ""}`;
+    return /* @__PURE__ */ a3(
+      Row,
+      {
+        dot: g3.banned ? "bad" : "",
+        title: /* @__PURE__ */ a3("span", { title: tip, children: attackWords(g3.scenario) }),
+        sub: sub || void 0,
+        end: g3.banned && /* @__PURE__ */ a3("span", { class: "badge", title: "A ban on one of them is still in force", children: "Banned" }),
+        when: clockText(new Date(g3.last)),
+        whenTitle: ago(g3.last)
+      }
+    );
+  }
+  function Stopped({ stopped: stopped2, clear }) {
     const reading3 = stopped2 === "reading", s3 = reading3 ? null : stopped2;
-    const today = s3?.today || [];
-    const more2 = (s3?.todayCount || 0) - today.length;
-    const head = s3 && (s3.todayCount === 1 ? "1 today" : `${s3.todayCount} today`) + (s3.bannedNow ? ` · ${s3.bannedNow} banned now` : "");
-    const quiet2 = !s3 ? "" : s3.week ? `Nothing yet today; ${s3.week === 1 ? "1" : s3.week} this week${s3.recent?.[0] ? `, the last ${ago(s3.recent[0].when)}` : ""}.` : "Nothing this week.";
+    const groups4 = s3?.todayGroups || (s3?.today || []).map((a4) => ({ scenario: a4.scenario, country: a4.country, network: a4.network, ips: a4.ip ? [a4.ip] : [], count: 1, last: a4.when, banned: a4.banned }));
+    const count3 = groups4.reduce((t3, g3) => t3 + g3.count, 0);
+    const more2 = groups4.length - stoppedShown;
+    const head = s3 && count3 ? `${count3} today` + (s3.bannedNow ? ` · ${s3.bannedNow} banned now` : "") : "";
+    const quiet2 = !s3 ? "" : s3.cleared ? `Nothing new since ${clockText(new Date(s3.cleared))}.` : s3.week ? `Nothing yet today; ${s3.week === 1 ? "1" : s3.week} this week${s3.recent?.[0] ? `, the last ${ago(s3.recent[0].when)}` : ""}.` : "Nothing this week.";
+    const sheet2 = () => {
+      const el3 = document.getElementById("stoppedSheet");
+      if (el3) el3.hidden = !el3.hidden;
+    };
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appStopped", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "What CrowdSec stopped today", children: head && /* @__PURE__ */ a3("span", { class: "muted", children: head }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "What CrowdSec stopped today", children: [
+        head && /* @__PURE__ */ a3("span", { class: "muted", children: head }),
+        clear && groups4.length > 0 && /* @__PURE__ */ a3("button", { id: "stoppedClear", class: "small change", onClick: clear, children: "Clear" })
+      ] }),
       reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking CrowdSec…" }),
       !s3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "CrowdSec can't be read: it and the proxy need to be running." }),
       s3 && !s3.enforced && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Home › Protection › Fix reconnects them.` }) }),
-      s3 && (today.length ? /* @__PURE__ */ a3(Rows, { children: [
-        today.map((a4, i3) => /* @__PURE__ */ a3(
-          Row,
-          {
-            dot: a4.banned ? "bad" : "",
-            title: /* @__PURE__ */ a3("span", { title: attackDetail(a4), children: attackWords(a4.scenario) }),
-            sub: attackFrom(a4),
-            end: a4.banned && /* @__PURE__ */ a3("span", { class: "badge", title: "A ban on it is still in force", children: "Banned" }),
-            when: clockText(new Date(a4.when)),
-            whenTitle: ago(a4.when)
-          },
-          i3
-        )),
-        more2 > 0 && /* @__PURE__ */ a3(Row, { sub: more2 === 1 ? "and 1 more today" : `and ${more2} more today` })
-      ] }) : /* @__PURE__ */ a3(Empty, { children: quiet2 }))
+      s3 && (groups4.length ? /* @__PURE__ */ a3(Rows, { children: groups4.slice(0, stoppedShown).map((g3, i3) => /* @__PURE__ */ a3(StoppedRow, { g: g3 }, i3)) }) : /* @__PURE__ */ a3(Empty, { children: quiet2 })),
+      more2 > 0 && /* @__PURE__ */ a3(ActionLink, { id: "stoppedMore", cls: "stoppedmore", onClick: sheet2, children: `${more2} more` }),
+      more2 > 0 && /* @__PURE__ */ a3(Sheet, { id: "stoppedSheet", titleId: "stoppedTitle", children: [
+        /* @__PURE__ */ a3("div", { class: "row sheethead", children: [
+          /* @__PURE__ */ a3("h2", { id: "stoppedTitle", children: "What CrowdSec stopped today" }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: sheet2, children: "Close" })
+        ] }),
+        /* @__PURE__ */ a3(Rows, { children: groups4.map((g3, i3) => /* @__PURE__ */ a3(StoppedRow, { g: g3 }, i3)) })
+      ] })
     ] });
   }
   function Private({ privacy: privacy2, connect, busy: busy2 }) {
@@ -11723,7 +11741,7 @@
         /* @__PURE__ */ a3("div", { class: "pagecol", children: [
           p3.dns !== void 0 && /* @__PURE__ */ a3(DevicesDNS, { dns: p3.dns, machine: p3.machine, on: p3.on, switching: p3.relaySwitching || "" }),
           p3.entry?.kind !== "native" && p3.a.state !== "missing" && p3.a.state !== "elsewhere" && /* @__PURE__ */ a3(Log, { explainer: p3.explainer, machine: p3.machine, dozzle: p3.dozzle, on: p3.on }),
-          p3.stopped !== void 0 && /* @__PURE__ */ a3(Stopped, { stopped: p3.stopped }),
+          p3.stopped !== void 0 && /* @__PURE__ */ a3(Stopped, { stopped: p3.stopped, clear: p3.on.clearStopped }),
           p3.privacy !== void 0 && /* @__PURE__ */ a3(Private, { privacy: p3.privacy, connect: p3.on.connect, busy: p3.busy }),
           /* @__PURE__ */ a3(Updates, { p: p3 }),
           /* @__PURE__ */ a3(Done, { on: p3.on })
@@ -11926,6 +11944,16 @@
       relaySwitching,
       on: {
         back: () => navigate("status"),
+        // Clear on the proxy's and CrowdSec's pages: the homelab keeps when, so every screen starts again from it. Not on a
+        // device that only looks.
+        clearStopped: companion2 && !document.documentElement.classList.contains("can-change") ? void 0 : async () => {
+          try {
+            stopped = await go().ClearStopped();
+          } catch (e3) {
+            showError(e3);
+          }
+          draw4();
+        },
         from: statusCrumb(),
         overview: () => {
           navigate("status");

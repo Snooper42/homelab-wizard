@@ -174,6 +174,12 @@ function draw() {
     relaySwitching,
     on: {
       back: () => navigate('status'),
+      // Clear on the proxy's and CrowdSec's pages: the homelab keeps when, so every screen starts again from it. Not on a
+      // device that only looks.
+      clearStopped: companion && !document.documentElement.classList.contains('can-change') ? undefined : async () => {
+        try { stopped = await go().ClearStopped(); } catch (e) { showError(e); }
+        draw();
+      },
       from: statusCrumb(),
       overview: () => { navigate('status'); pickStatusPart('overview'); },
       addApp: (appId: string) => { navigate('status'); pickStatusPart('add:' + appId); },

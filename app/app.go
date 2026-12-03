@@ -929,6 +929,13 @@ func (a *App) Protection() (crowdsec.Protection, error) {
 	return core.Protection(ctx, a.root)
 }
 
+// ClearStopped clears the list of what CrowdSec stopped today, on every screen (core.ClearStopped).
+func (a *App) ClearStopped() (crowdsec.Protection, error) {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.ClearStopped(ctx, a.root)
+}
+
 // HomeDNS is AdGuard Home's page's "Your devices' DNS": the address to give
 // the phones and computers (or the router), whether AdGuard Home answers
 // there now, the Tailscale one, and what is wrong in words. It fails with

@@ -557,6 +557,15 @@ declare namespace crowdsec {
     when: string;
     banned: boolean;
   }
+  interface Group {
+    scenario: string;
+    country?: string;
+    network?: string;
+    ips: string[];
+    count: number;
+    last: string;
+    banned: boolean;
+  }
   interface Protection {
     enforced: boolean;
     bouncer: string;
@@ -565,6 +574,8 @@ declare namespace crowdsec {
     recent: crowdsec.Attack[];
     today: crowdsec.Attack[];
     todayCount: number;
+    todayGroups: crowdsec.Group[];
+    cleared?: string;
   }
 }
 
@@ -1507,6 +1518,7 @@ interface Backend {
     CheckNow(): Promise<health.Summary>;
     ChooseFolder(arg1: string): Promise<string>;
     ChooseRoot(): Promise<app.HostInfo>;
+    ClearStopped(): Promise<crowdsec.Protection>;
     ClearUpdated(): Promise<void>;
     CopyAppKey(arg1: string): Promise<void>;
     CopySetting(arg1: string): Promise<void>;
