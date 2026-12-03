@@ -9,11 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/proc"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 func quietDesktop(t *testing.T) {
@@ -166,4 +168,38 @@ func TestWatchdogRunsOneAtATime(t *testing.T) {
 		t.Fatalf("a dead run's lock held this one up: %v", err)
 	}
 	r()
+}
+
+// Check now from the iPad's web page (the owner, Dec 3, by pop-up: "Yes, on the iPad too"): the same checks, run on
+// the computer by a device that may make changes, and Home's summary back, the fixed warning gone. A device that
+// only looks can't: it is a change, as Pause updates is.
+func TestCheckNowFromAPhone(t *testing.T) {
+	quietDesktop(t)
+	fakeDocker(t, vaultwarden("unhealthy"))
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	for range 2 {
+		homelabCmd(t, root, "", "watchdog")
+	}
+	if !slices.Contains(failingNow(root), "vaultwarden") {
+		t.Fatalf("vaultwarden failing after two runs: %v", failingNow(root))
+	}
+	fakeDocker(t, vaultwarden("healthy"))
+	t.Setenv(asCLI, "1")
+	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, ok := h.phoneMethods()["CheckNow"]
+	if !ok || m.Call == nil || !m.Change || m.Member {
+		t.Fatalf("CheckNow is a change, the owner's devices' only: %+v %v", m, ok)
+	}
+	phone := companion.WithCaller(context.Background(), companion.Device{ID: "a1", Name: "Sam's iPad", CanChange: true})
+	v, _, err := m.Call(phone, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := v.(health.Summary)
+	if !ok || s.Checked.IsZero() || slices.ContainsFunc(s.Failing, func(f health.Failure) bool { return f.Name == "vaultwarden" }) {
+		t.Fatalf("Home's summary after the checks, vaultwarden well again: %T %+v", v, v)
+	}
 }

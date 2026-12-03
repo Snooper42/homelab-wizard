@@ -1149,7 +1149,7 @@
       ] })
     ] });
   }
-  function Host({ i: i3, atLogin, menu: menu2, upgrade, on: on2 }) {
+  function Host({ i: i3, atLogin, menu: menu2, upgrade, on: on2, remote }) {
     const disks = i3.disks || [];
     const tray = trayNote(systemOfHost(i3.os || ""), i3.desktop || "");
     return /* @__PURE__ */ a3($2, { children: [
@@ -1161,7 +1161,7 @@
         /* @__PURE__ */ a3("span", { class: "dot ok" }),
         i3.runtimeFound
       ] }) : /* @__PURE__ */ a3("span", { class: "bad", children: `${i3.runtime} is not ready: ${i3.runtimeHint}` }) }),
-      /* @__PURE__ */ a3(Fact, { k: "Runs in the background", children: /* @__PURE__ */ a3(Background, { on: on2 }) }),
+      !remote && /* @__PURE__ */ a3(Fact, { k: "Runs in the background", children: /* @__PURE__ */ a3(Background, { on: on2 }) }),
       atLogin !== null && /* @__PURE__ */ a3(Fact, { k: i3.os.startsWith("macOS") ? "Menu bar item" : "Tray icon", children: [
         /* @__PURE__ */ a3(Flip, { id: "trayAtLogin", on: atLogin, yes: `✓ starts at ${signIn(i3.os)}`, no: "only while the app is open", turnOn: `Start at ${signIn(i3.os)}`, turnOff: "Turn off", set: on2.setTrayAtLogin }),
         !!tray && /* @__PURE__ */ a3("div", { id: "trayNote", class: "muted", children: tray })
@@ -1170,7 +1170,7 @@
       /* @__PURE__ */ a3(Fact, { k: "Homelab folder", children: [
         i3.rootOK ? i3.root : /* @__PURE__ */ a3("span", { class: "bad", children: i3.kit ? "not set up yet" : "not found" }),
         " ",
-        /* @__PURE__ */ a3(ActionLink, { cls: "small", title: "Choose the folder with compose.yaml", onClick: on2.chooseRoot, children: i3.rootOK ? "Change…" : "Choose…" })
+        !remote && /* @__PURE__ */ a3(ActionLink, { cls: "small", title: "Choose the folder with compose.yaml", onClick: on2.chooseRoot, children: i3.rootOK ? "Change…" : "Choose…" })
       ] }),
       !!disks.length && /* @__PURE__ */ a3("div", { class: "diskrow", children: [
         /* @__PURE__ */ a3("dt", { children: "Storage" }),
@@ -1263,7 +1263,7 @@
     if (!p3.left) return null;
     const next = steps.filter((s3) => s3.state !== "done" && !waits(s3)).slice(0, 3);
     return /* @__PURE__ */ a3(Card, { kind: "setuponstatus", id: "setupOnStatusCard", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Finish setting up", children: /* @__PURE__ */ a3("button", { type: "button", class: "small primary", onClick: open5, children: "Continue" }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Finish setting up", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open5, children: "Continue" }) }),
       /* @__PURE__ */ a3("p", { class: "muted", children: [
         p3.left,
         " left"
@@ -1760,7 +1760,7 @@
               dot: c4.state === "stale" ? "bad" : "warn",
               title: c4.name,
               sub: c4.state === "paused" ? `Waiting for ${driveName(c4.waitingFor || "")}` : staleWhy(c4, apps2) || `Last copied ${ago(c4.newest)}`,
-              end: c4.state === "stale" && a4 && a4.state !== "running" && start ? /* @__PURE__ */ a3("button", { type: "button", class: "small primary", onClick: () => start(a4), children: "Start" }) : void 0
+              end: c4.state === "stale" && a4 && a4.state !== "running" && start ? /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => start(a4), children: "Start" }) : void 0
             },
             c4.id
           );
@@ -2602,8 +2602,8 @@
     const h3 = (n3) => (n3 % 12 || 12) + (n3 < 12 ? " AM" : " PM");
     return `${h3(+m3[1])} – ${h3(+m3[2])}`;
   }
-  function Switch({ label, on: on2, set: set2 }) {
-    return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, onChange: (e3) => set2(e3.currentTarget.checked) });
+  function Switch({ label, on: on2, set: set2, locked }) {
+    return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, disabled: locked, onChange: (e3) => set2(e3.currentTarget.checked) });
   }
   var Named = ({ name, tip }) => /* @__PURE__ */ a3($2, { children: [
     name,
@@ -2616,7 +2616,7 @@
     const phones = p3.phones || [];
     const domain = (v3.HOMELAB_DOMAIN || "").trim();
     return /* @__PURE__ */ a3("div", { class: "genboard", children: [
-      /* @__PURE__ */ a3(Box, { head: "People", id: "genPeople", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("People"), children: "Add a person" }), children: people.length ? people.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
+      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "People", id: "genPeople", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("People"), children: "Add a person" }), children: people.length ? people.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
         BoxRow,
         {
           lead: /* @__PURE__ */ a3(Letter, { name: x2.name }),
@@ -2626,7 +2626,7 @@
         },
         x2.username
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "Nobody yet" }) }) }),
-      /* @__PURE__ */ a3(Box, { head: "Phones", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Phones"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
+      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "Phones", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Phones"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
         BoxRow,
         {
           lead: /* @__PURE__ */ a3(Letter, { name: x2.name }),
@@ -2637,22 +2637,22 @@
         x2.id
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "None paired" }) }) }),
       /* @__PURE__ */ a3(Box, { head: "Automatic care", id: "genCare", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch, { label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch, { label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch, { label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
       ] }),
       /* @__PURE__ */ a3(Box, { head: "Alerts", id: "genAlerts", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch, { label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
         /* @__PURE__ */ a3(BoxRow, { name: "Quiet hours", end: /* @__PURE__ */ a3("span", { class: "muted", children: quietWords(v3.QUIET_HOURS) }), onOpen: () => p3.open("Alerts") })
       ] }),
       /* @__PURE__ */ a3(Box, { head: "Reaching the apps", id: "genReach", children: [
         domain ? /* @__PURE__ */ a3(BoxRow, { name: "Your own domain", end: /* @__PURE__ */ a3("span", { class: "muted", children: domain }), onOpen: () => p3.open("Reaching the apps") }) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Home only", tip: "Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." }) }),
-        !domain && /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Use your own domain", tip: "Addresses like photos.yourname.com" }), end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Reaching the apps"), children: "Set it up…" }) })
+        !domain && !p3.readOnly && /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Use your own domain", tip: "Addresses like photos.yourname.com" }), end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Reaching the apps"), children: "Set it up…" }) })
       ] }),
       /* @__PURE__ */ a3(Box, { head: p3.machine, id: "genMac", children: [
         /* @__PURE__ */ a3(BoxRow, { name: "Storage", end: p3.storage && /* @__PURE__ */ a3("span", { class: "muted", children: p3.storage }), onOpen: () => p3.open(p3.machine) }),
         /* @__PURE__ */ a3(BoxRow, { name: "Power", end: p3.power && /* @__PURE__ */ a3("span", { class: "muted", children: p3.power }), onOpen: () => p3.open(p3.machine) }),
-        /* @__PURE__ */ a3(BoxRow, { name: "Appearance", onOpen: () => p3.open("Appearance") }),
+        p3.appearance !== false && /* @__PURE__ */ a3(BoxRow, { name: "Appearance", onOpen: () => p3.open("Appearance") }),
         /* @__PURE__ */ a3(BoxRow, { name: "Advanced", onOpen: () => p3.open(p3.machine) })
       ] })
     ] });
@@ -4667,7 +4667,7 @@
     const el3 = document.getElementById("generalCard");
     if (!el3) return;
     const searching = !!$("settingsSearch").value.trim();
-    const showing2 = !onPhone() && !searching && settingsPage === "General";
+    const showing2 = !searching && settingsPage === "General";
     el3.classList.toggle("offpage", !showing2);
     const values = Object.fromEntries((settingsData.value || []).map((x2) => [x2.key, x2.value]));
     mountGeneral(el3, showing2 ? {
@@ -4675,6 +4675,8 @@
       phones: lastPhones,
       values,
       machine: thisMachine,
+      appearance: !onPhone(),
+      readOnly: onPhone() && !document.documentElement.classList.contains("can-change"),
       open: (page) => {
         const apps2 = navGroups.find((g3) => g3.head === "Advanced")?.items || [];
         const first2 = (x2) => !x2 ? thisMachine : typeof x2 === "string" ? x2 : x2.pages[0] || thisMachine;
@@ -4940,7 +4942,7 @@
     everydayCount = list.filter((s3) => wanted.has(s3.key)).length;
     moreCount = list.length - everydayCount;
     if (focus.length) settingsPage = pages2.find((pg) => pg.items.some((s3) => s3.key === focus[0]))?.name || settingsPage;
-    if (!settingsPage && !onPhone()) settingsPage = "General";
+    if (!settingsPage) settingsPage = "General";
     if (!pages2.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage)) settingsPage = pages2[0]?.name || "";
     form = {
       pages: pages2,
@@ -5081,7 +5083,7 @@
   var navGroups = [];
   function renderSettingsNav(pages2) {
     const installed2 = (name) => Object.values(statusById || {}).some((a4) => a4.name === name && a4.state !== "missing");
-    const general = [...pages2.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["People", "Phones"] : [setupPage, ...extraPages]];
+    const general = [...pages2.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["General", "People", "Phones"] : [setupPage, ...extraPages]];
     const apps2 = pages2.filter((p3) => p3.kind === "app");
     const known3 = Object.keys(statusById || {}).length > 0;
     const mine = known3 ? apps2.filter((p3) => installed2(p3.name) || p3.name === "Other apps") : apps2;
@@ -5311,10 +5313,10 @@
     const sh = shown2(form.pages, form.view, form.wanted, form.label, form.checks);
     for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Phones"], ["tailnetCard", "Phones"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
-    if (!onPhone() && $("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
+    if ($("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
     const nav2 = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
     mountNav($("settingsNav"), nav2);
-    if (!onPhone()) mountPagePicker($("settingsPick"), nav2);
+    mountPagePicker($("settingsPick"), nav2);
     Q(k(Crumbs, { trail: [], here: searching || !settingsPage ? "Settings" : settingsPage }), $("settingsCrumbs"));
     placeSearch();
     renderGeneral();
@@ -5327,7 +5329,7 @@
   function placeSearch() {
     const search = $("settingsSearch"), side = $("settingsSide");
     if (!$("settings").classList.contains("active")) return;
-    const inList = !onPhone() && getComputedStyle(side).display !== "none";
+    const inList = getComputedStyle(side).display !== "none";
     if (inList && search.parentElement !== side) side.insertBefore(search, side.firstChild);
     else if (!inList && search.parentElement === side) $("settingsTools").insertBefore(search, $("saveSettings"));
   }
@@ -5786,7 +5788,7 @@
   };
   var host = null;
   var renderHost = () => {
-    if (host) mountHost($("hostInfo"), host);
+    if (host) mountHost($("hostInfo"), { ...host, remote: onPhone() });
   };
   var hostActions = {
     background: async () => {
@@ -10554,14 +10556,14 @@
   var checkingNow = false;
   var checkFailed = "";
   async function checkNow() {
-    if (checkingNow || onPhone()) return;
+    if (checkingNow) return;
     checkingNow = true;
     drawChecking();
     try {
       showWatchdog(await go().CheckNow());
       checkFailed = "";
       disksAt = Date.now();
-      await Promise.all([loadStatus(), hostData.load(), healthData.load()]);
+      await Promise.all([loadStatus(), ...onPhone() ? [] : [hostData.load(), healthData.load()]]);
     } catch (err) {
       checkFailed = errorText(err) || "The checks couldn’t run";
     } finally {
@@ -22292,6 +22294,8 @@ ${pays}
     "tv collect": "Collecting Tdarr's work",
     "audiobooks scan": "Scanning your audiobooks",
     "audiobooks run": "Merging your audiobooks",
+    "podcasts tend": "Catching up the podcasts",
+    "podcasts status": "Looking at the podcasts",
     "inbox scan": "Checking Downloads",
     "scrubber scan": "Sweeping up leftovers",
     "music delete-backup": "Removing the old backup",
@@ -22714,6 +22718,7 @@ ${pays}
     machine: { hue: "muted", icon: "M2 4h20v12H2zM8 20h8M12 16v4" },
     drive: { hue: 3, icon: "M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01" },
     folder: { hue: 5, icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
+    podcasts: { hue: 6, icon: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3" },
     lyrics: { hue: 5, icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }
   };
   var LIBRARIES = ["music", "movies", "tv", "books", "audiobooks"];
@@ -22845,6 +22850,20 @@ ${pays}
       else if (n2(scan.whole)) out.push({ kind: k3, title: `All ${things(k3, n2(scan.whole))} are one file each`, sub: "Nothing to merge" });
     }
     return out;
+  }
+  var ours = (tab3, kind) => kind === tab3 || tab3 === "music" && kind === "lyrics" || tab3 === "audiobooks" && kind === "podcasts";
+  function PodcastsWidget({ d: d3 }) {
+    const p3 = d3.podcasts;
+    if (!p3) return null;
+    const r3 = p3.result || {};
+    const many = n2(r3.podcasts);
+    if (p3.ok && !many) return null;
+    const behind = r3.behind || [];
+    const how = "Every half hour Library asks Audiobookshelf for any new episode it missed, and turns auto-download back on where a failing feed turned it off.";
+    return /* @__PURE__ */ a3(Widget, { title: "Podcasts", span: "all", kind: "fx-renewing tidypodcasts", actions: /* @__PURE__ */ a3("span", { class: "muted", title: `Looked ${ago(p3.at)}`, children: [
+      many ? count2(many, "podcast") : "",
+      /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: how })
+    ] }), children: !p3.ok ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), title: "Audiobookshelf isn't answering", sub: `Looked ${ago(p3.at)}`, subTone: "warn" }) }) : behind.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: behind.map((b) => /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), title: b.title, sub: b.why, subTone: "warn" }, b.title)) }) : /* @__PURE__ */ a3(Empty, { children: many === 1 ? "Keeping up" : "All keeping up" }) });
   }
   function TodoRows({ todos, job: job2 }) {
     const first2 = todos.findIndex((t3) => t3.go && !t3.go.quiet && !t3.go.risky);
@@ -23021,7 +23040,7 @@ ${pays}
     ] });
   }
   function DoneWidget({ d: d3, job: job2, act, kind, span = "all" }) {
-    const items = d3.activity.map((a4, i3) => ({ a: a4, i: i3 })).filter(({ a: a4 }) => !kind || a4.kind === kind || kind === "music" && a4.kind === "lyrics").reverse().slice(0, 6);
+    const items = d3.activity.map((a4, i3) => ({ a: a4, i: i3 })).filter(({ a: a4 }) => !kind || ours(kind, a4.kind)).reverse().slice(0, 6);
     const music = lib(d3, "music"), books = lib(d3, "books");
     const was = (kind2, action, words5) => d3.activity.map((a4) => a4.kind === kind2 && (a4.action ? a4.action === action : a4.text.startsWith(words5))).lastIndexOf(true);
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
@@ -23522,13 +23541,14 @@ ${pays}
       lead: `Calibre-Web is paused while Calibre's database is written, and started again after. ${skip2.size ? count2(skip2.size, "book") + " you left alone stay as they are. " : ""}Undo puts back what this changes.`,
       go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
     });
-    const recent = d3.activity.some((a4) => a4.kind === kind || kind === "music" && a4.kind === "lyrics");
+    const recent = d3.activity.some((a4) => ours(kind, a4.kind));
     const allClear = l3.found && !rows.length && !recent && kind !== "books" && !todos.some((t3) => t3.shrink);
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Gone, { l: l3, d: d3, act }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
         (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
+        kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }),
         (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }),
         kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
           /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [

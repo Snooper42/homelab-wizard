@@ -554,12 +554,14 @@ html.companion:not(.can-change) .snoozepick { display:none; }
 
 html.companion #choose, html.companion:not(.finances) #finances, html.companion:not(.finances) nav button[data-screen="finances"], html.companion nav button[data-screen="choose"], html.companion nav button[data-screen="setup"], html.companion.kiosk nav button[data-screen="settings"], html.companion.kiosk #settings, html.companion nav button[data-screen="tidy"], html.companion #tidy { display:none; }
 html.companion #settings :is(.reportrow, #reportLog, #reportActions, #appearanceCard) { display:none !important; }
+/* This Mac's Updates (the app updating itself) and its Help box (the diagnostics report) are the computer window's own. */
+html.companion #thisMacCard .setgroup:is(:has(#updatesSettings), :has(.reportrow)) { display:none; }
 html.companion:is(:not(.can-change), .kiosk) #settings :is(#uninstallCard, #peopleCard, #phonesCard) { display:none !important; }
 html.companion:not(.can-change) #saveSettings { display:none !important; }
 html.companion:not(.can-change) .menuwrap, html.companion.kiosk .menuwrap, html.companion #moveCard, html.companion:not(.can-change) .rowActions button.small:not(.rowmain) { display:none; }
 html.companion:not(.can-change) #updateAll { display:none; }
 /* Check now runs the watchdog on the computer: not from a phone. */
-html.companion #checkNow { display:none; }
+html.companion:is(:not(.can-change), .kiosk) #checkNow { display:none; }
 /* Check now is an icon beside Find an app; it turns while the checks run. */
 #checkNow { align-self:center; }
 #checkNow:disabled { opacity:1; color:var(--link); }
@@ -867,7 +869,8 @@ html:is(.os-mac, .os-windows, .os-linux) .card.howto.fold { padding:12px 16px; }
   html.companion table.grouped tbody tr:not(.grouphead) { padding:8px 0; }
 }
 @media (max-width: 700px) { html.companion table.grouped tr.grouphead th { border-top:0 !important; } }
-@media (max-width: 700px) {
+/* Sized for a finger: on a phone, and on an iPad at any width (pointer: coarse); a browser with a mouse keeps the computer's. */
+@media (max-width: 700px), (pointer: coarse) {
   html.companion main :is(.btn, button.small) { min-height:36px; padding-left:14px; padding-right:14px; }
   html.companion main .iconbtn { width:40px; height:40px; }
   html.companion table.grouped tr.grouphead .foldbtn { display:inline-flex; align-items:center; min-height:40px; }
@@ -1119,6 +1122,21 @@ html.companion #tiles > .emptystate button { display:none; }
   html:not(.companion) #status table.grouped tbody td:nth-child(3) { overflow-wrap:anywhere; }
   html:not(.companion) #status table.grouped tbody td:nth-child(3):has(> .muted:only-child) { display:none; }
   html:not(.companion) #status table.grouped tbody td.rowActions { grid-column:2; grid-row:1 / span 3; width:auto; }
+}
+/* The web page on an iPad upright (701px and up, the page narrower than the computer's window ever is): each app's row
+ * stacked as the computer's narrowest window has it. Below 701px the phone's own rows (above) hold. */
+@media (min-width: 701px) {
+  @container (max-width: 760px) {
+    html.companion #status table.grouped thead { display:none; }
+    html.companion #status table.grouped, html.companion #status table.grouped tbody, html.companion #status table.grouped tr, html.companion #status table.grouped th { display:block; }
+    html.companion #status table.grouped tbody tr:not(.grouphead) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
+    html.companion #status table.grouped tbody tr:not(.grouphead):hover { background:var(--sunken); }
+    html.companion #status table.grouped tbody td { display:block; grid-column:1; border-top:0; padding:0 14px; background:none; }
+    html.companion #status table.grouped tbody td.state, html.companion #status table.grouped tbody td:nth-child(3) { font-size:13px; }
+    html.companion #status table.grouped tbody td:nth-child(3) { overflow-wrap:anywhere; }
+    html.companion #status table.grouped tbody td:nth-child(3):has(> .muted:only-child) { display:none; }
+    html.companion #status table.grouped tbody td.rowActions { grid-column:2; grid-row:1 / span 3; width:auto; }
+  }
 }
 #settings .setting .inputrow { flex-wrap:wrap; }
 #settings .setting .inputrow input { min-width:min(12em, 100%); }
@@ -2587,11 +2605,14 @@ html nav .bgjob button.bgdismiss:hover { background:var(--shade-06); }
 }
 .bgjob .bgnext { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-top:1px solid var(--line); padding-top:5px; }
 
-html.companion #copiesCard table.copies tr.copy { display:flex; flex-wrap:wrap; align-items:baseline; }
-html.companion #copiesCard table.copies tr.copy td.name { flex:1 1 100%; }
-html.companion #copiesCard table.copies tr.copy :is(td.when, td.size, td.kept) { display:block; flex:none; width:auto; padding:0 0 2px; text-align:left; white-space:nowrap; }
-html.companion #copiesCard table.copies tr.copy td.when { padding-left:36px; }
-html.companion #copiesCard table.copies tr.copy :is(td.size, td.kept)::before { content:"·"; margin:0 6px; }
+/* The phone's rows of Each app: the name, then its when · size · kept under it. An iPad's or a browser's are the computer's table. */
+@media (max-width: 700px) {
+  html.companion #copiesCard table.copies tr.copy { display:flex; flex-wrap:wrap; align-items:baseline; }
+  html.companion #copiesCard table.copies tr.copy td.name { flex:1 1 100%; }
+  html.companion #copiesCard table.copies tr.copy :is(td.when, td.size, td.kept) { display:block; flex:none; width:auto; padding:0 0 2px; text-align:left; white-space:nowrap; }
+  html.companion #copiesCard table.copies tr.copy td.when { padding-left:36px; }
+  html.companion #copiesCard table.copies tr.copy :is(td.size, td.kept)::before { content:"·"; margin:0 6px; }
+}
 .fx-invest { container:invest / inline-size; }
 .fx-invest .fx-investsaid { margin:0 0 10px; font-size:13px; }
 .fx-invest .fx-investintro { margin:0 0 12px; max-width:62ch; }
@@ -2712,9 +2733,13 @@ html.companion .shellnav { margin-inline:-14px; padding-inline:14px; }
 .crumbs button.crumb:hover { text-decoration:underline; }
 .crumbs .crumb.here { color:var(--text); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-accthead > .crumbs { margin:0; }
-html.companion .crumbs ol { display:none; }
-html.companion .crumbs .back { width:auto; height:auto; min-height:40px; padding:0 12px 0 4px; gap:2px; border:0; background:none; color:var(--link); font-size:15px; }
-html.companion .crumbs .backlabel { display:inline; }
+/* The phone's bar as iOS has it, ‹ and where Back goes; an iPad's or a browser's is the computer's, ‹ › and the page's name. */
+@media (max-width: 700px) {
+  html.companion .crumbs .fwd, html.companion .crumbs .back:disabled { display:none; }
+  html.companion .crumbs ol { display:none; }
+  html.companion .crumbs .back { width:auto; height:auto; min-height:40px; padding:0 12px 0 4px; gap:2px; border:0; background:none; color:var(--link); font-size:15px; }
+  html.companion .crumbs .backlabel { display:inline; }
+}
 .fx-accttitle { display:flex; flex-wrap:wrap; align-items:center; gap:12px 14px; }
 .fx-accttitle .grow { flex:1 1 160px; min-width:0; }
 .fx-account .fx-accttitle h2 { margin:0; font-size:24px; font-weight:700; line-height:1.2; }
@@ -2986,19 +3011,24 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="choose"], [data-screen="backups"], [data-screen="setup"]) { display:none; }
-  /* The phone's page keeps its strip of icons as it was (lane W): only the sections a phone may open, no empty columns. */
-  html.companion nav { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:2px; }
-  html.companion nav:has(> button[data-screen="setup"]:not([hidden])) { grid-template-columns:repeat(5, minmax(0, 1fr)); }
-  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) { grid-column:auto; grid-row:2; justify-content:center; padding:8px 0; margin-bottom:10px; }
-  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) > span:not(.count) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]) .count { position:absolute; top:0; right:2px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
-  html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]).active::before { display:none; }
+  /* The web page on an iPad or a browser: the computer's box of sections, a name under each icon, as many columns as
+   * sections the device may open (Home, and Finances where it may), so none is left empty (the owner, Dec 3). */
+  html.companion nav { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:0; }
+  html.companion.finances nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion nav::before { content:""; grid-row:2; grid-column:1 / -1; margin-bottom:12px; border-radius:12px; background:color-mix(in srgb, var(--nav-text) 9%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nav-text) 10%, transparent); }
+  html.os-mac.companion nav::before { background:var(--shade-05); box-shadow:inset 0 0 0 1px var(--shade-06); }
+  html.companion nav[aria-label="Screens"] > button[data-screen="status"] { grid-column:1; }
+  html.companion nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:2; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:none; }
   html nav > .navbody { align-self:start; }
 }
 @media (forced-colors: active) {
   @container window (min-width: 701px) {
     html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
-    html.companion nav > button:is([data-screen="choose"], [data-screen="status"], [data-screen="backups"], [data-screen="tidy"], [data-screen="finances"], [data-screen="setup"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+    html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
   }
 }
 html.companion nav .navbody { display:contents; }
@@ -3007,28 +3037,28 @@ nav:not(:has(> button[data-screen="status"].active)) #statusSide, nav:not(:has(>
 nav:not(:has(> button[data-screen="choose"].active)) #chooseSide, nav:not(:has(> button[data-screen="setup"].active)) #setupSide { display:none !important; }
 html:not(.companion) nav, html:not(.companion) nav * { transition:none !important; animation:none !important; }
 nav:not(:has(> button[data-screen="settings"].active)) #settingsSide { display:none !important; }
-html:not(.companion) nav #settingsNav { position:static; max-height:none; overflow:visible; padding-bottom:0; gap:2px; margin-bottom:14px; }
-html:not(.companion) nav #settingsNav .pagepick { display:none; }
-html:not(.companion) nav #settingsNav :is(.pagebtn, .navfold) { width:100%; justify-content:space-between; }
-html:not(.companion) nav #settingsNav .navfold .icon { width:11px; height:11px; padding:0; color:var(--muted); }
-html:not(.companion) nav #settingsNav .navhead { margin:12px 10px 4px; }
-html:not(.companion) nav #settingsNav .pagebtn.infold { padding-left:28px; }
-html.os-mac:not(.companion) nav #settingsNav .pagebtn.active { background:var(--panel); border-color:var(--line); box-shadow:0 1px 2px var(--shade-06); color:var(--text); font-weight:500; }
-html:not(.companion) #settings .settingscols { grid-template-columns:minmax(0,1fr); }
+html nav #settingsNav { position:static; max-height:none; overflow:visible; padding-bottom:0; gap:2px; margin-bottom:14px; }
+html nav #settingsNav .pagepick { display:none; }
+html nav #settingsNav :is(.pagebtn, .navfold) { width:100%; justify-content:space-between; }
+html nav #settingsNav .navfold .icon { width:11px; height:11px; padding:0; color:var(--muted); }
+html nav #settingsNav .navhead { margin:12px 10px 4px; }
+html nav #settingsNav .pagebtn.infold { padding-left:28px; }
+html.os-mac nav #settingsNav .pagebtn.active { background:var(--panel); border-color:var(--line); box-shadow:0 1px 2px var(--shade-06); color:var(--text); font-weight:500; }
+html #settings .settingscols { grid-template-columns:minmax(0,1fr); }
 .settingspick { display:none; }
 @container window (max-width: 700px) {
-  html:not(.companion) #settingsSide { display:none !important; }
-  html:not(.companion) #settingsPick { display:block; margin:0 0 12px; }
+  html #settingsSide { display:none !important; }
+  html #settingsPick { display:block; margin:0 0 12px; }
   #settingsPick .pagepick { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--muted); }
   #settingsPick .pagepick select { flex:1; min-width:0; font:inherit; font-size:14px; font-weight:400; color:var(--text); padding:6px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); }
 }
 @media (prefers-color-scheme: dark) {
-  html.os-mac:not(.companion) nav #settingsNav .pagebtn.active { background:var(--glow-1); box-shadow:none; }
+  html.os-mac nav #settingsNav .pagebtn.active { background:var(--glow-1); box-shadow:none; }
 }
 .settingsnav .pagebtn .pagename { display:inline-flex; align-items:center; gap:10px; min-width:0; }
 .settingsnav .pagebtn .pagename > .icon { display:none; }
-html:not(.companion) nav #settingsNav .pagebtn .pagename > .icon { display:block; width:18px; height:18px; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; flex:none; }
-html.os-mac:not(.companion) nav #settingsNav .pagebtn.active .icon { color:var(--fin-accent); }
+html nav #settingsNav .pagebtn .pagename > .icon { display:block; width:18px; height:18px; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; flex:none; }
+html.os-mac nav #settingsNav .pagebtn.active .icon { color:var(--fin-accent); }
 
 .tiles > .tile:not(.headline), .tiles > .card.tile:not(.headline) { background:none; border:0; box-shadow:none; border-radius:0; padding:2px 0 2px 16px; border-left:1px solid var(--line); min-width:0; }
 .tiles > #statusHeadline.slim + .tile, .tiles > .tile:first-child:not(.headline) { border-left:0; padding-left:0; }
@@ -3173,8 +3203,6 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .antwho .antfigs { flex:none; }
 .antwho .appmark.mini { margin-right:4px; }
 @container window (min-width: 701px) {
-  html.companion nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  html.companion.finances nav { grid-template-columns:repeat(3, minmax(0, 1fr)); }
   html.companion nav > .navbody { display:block; }
   html.companion nav > button[data-screen="settings"] { margin-top:auto; }
 }
@@ -3218,6 +3246,15 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .cattile .ownmark { display:inline-flex; align-items:center; justify-content:center; background:var(--sunken); color:var(--muted); border:1px dashed var(--line-strong); }
 .cattile .ownmark .icon { width:28px; height:28px; }
 #customBody .customForm { padding:0; }
+/* The web page's Send a report after More… (the computer has none), so Check now's icon sits by Find an app; on an
+ * iPad upright, Home's tools under its title with Find an app across, as a phone's, so More… is never alone on a line. */
+html.companion #phoneReport { order:1; }
+@media (min-width: 701px) { @container (max-width: 760px) {
+  html.companion #status > .row.header { flex-wrap:wrap; }
+  html.companion #status > .row.header .toolbar { flex:1 1 100%; min-width:0; flex-wrap:wrap; }
+  html.companion .statusfind { width:auto; flex:1 1 100%; min-width:0; order:-1; }
+  html.companion .statusfind input { width:100%; }
+} }
 @media (max-width: 700px) { #status > .row.header { flex-wrap:wrap; } #status > .row.header .toolbar { flex:1 1 100%; min-width:0; flex-wrap:wrap; } .statusfind { width:auto; flex:1 1 100%; min-width:0; order:-1; } .statusfind input { width:100%; } }
 #installSheet .sheethead h2, #customSheet .sheethead h2 { font-size:22px; font-weight:700; }
 #statusStore { display:grid; grid-template-columns:minmax(0, 3fr) minmax(300px, 2fr); grid-template-areas:"head head" "facts facts" "notes plan"; gap:0 18px; align-items:start; }
@@ -3307,6 +3344,9 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .ovdays.fourteen { gap:3px; } .ovdays.fourteen i { border-radius:4px; }
 .ovdays i.pre { opacity:1; background:repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px); box-shadow:inset 0 0 0 1px var(--line); }
 .ovmachine { gap:8px; flex-direction:column; align-items:stretch; }
+/* The phone's Pause updates under the bars: the foot grows to hold it (it spilled out of the card on an iPhone), the button its label's width. */
+.ovmachine:has(> button) { height:auto; }
+.ovmachine > button { align-self:flex-start; }
 .ovmachine .ovbar { flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 8px; }
 .ovmachine .ovbar .barlabel { flex:none; width:56px; }
 .ovmachine .ovbar .antbar { flex:1; min-width:40px; }
@@ -3453,6 +3493,8 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 .subappname .appmark.mini { width:26px; height:26px; border-radius:7px; }
 .subby:hover .subappname { color:var(--link); }
 @container (max-width: 980px) { .subtiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+/* An iPad upright: two cards across cut the app's name and crowd its price (Paperless- / ngx). */
+@container (max-width: 640px) { .subtiles { grid-template-columns:1fr; } }
 @media (max-width: 700px) { .subtiles { grid-template-columns:1fr; } }
 @media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { .subtile { background:var(--glow-04); border-color:var(--glow-1); } .subfoot { border-color:var(--glow-1); } }
 @media (min-width: 701px) {
@@ -3488,15 +3530,19 @@ html.companion main > .screen { max-width:100%; overflow-x:clip; }
 .settingsnav .sq.grey { --sq:var(--mac-grey); } .settingsnav .sq.green { --sq:var(--tint-green); } .settingsnav .sq.blue { --sq:var(--tint-blue); }
 .settingsnav .sq.orange { --sq:var(--tint-orange); } .settingsnav .sq.red { --sq:var(--tint-red); } .settingsnav .sq.indigo { --sq:#5856d6; }
 .settingsnav .sq.purple { --sq:#af52de; } .settingsnav .sq.dark { --sq:#48484a; }
-html:not(.companion) nav #settingsNav .pagebtn .sq > .icon, html:not(.companion) nav #settingsNav .pagebtn.active .sq > .icon { display:block; width:14px; height:14px; padding:0; color:var(--white); stroke:var(--white); stroke-width:2.2; background:none; box-shadow:none; }
-html.companion .settingsnav .sq { display:none; }
-html:not(.companion) nav #settingsNav .pagebtn .pagename { gap:8px; }
-html:not(.companion) nav #settingsNav .pagebtn { padding-top:3px; padding-bottom:3px; }
+html nav #settingsNav .pagebtn .sq > .icon, html nav #settingsNav .pagebtn.active .sq > .icon { display:block; width:14px; height:14px; padding:0; color:var(--white); stroke:var(--white); stroke-width:2.2; background:none; box-shadow:none; }
+html nav #settingsNav .pagebtn .pagename { gap:8px; }
+html nav #settingsNav .pagebtn { padding-top:3px; padding-bottom:3px; }
 #settingsSide > #settingsSearch { display:block; width:100%; margin:0 0 10px; }
 /* The search and Save above the page: only Save is left there on the computer, and only once something changed. */
 #settings > .savebar:not(:has(#settingsSearch, #saveSettings:not([hidden]))) { display:none; }
 #settings > .savebar > #settingsTools { flex:0 1 auto; min-width:0; margin-left:auto; }
 #settings > .savebar #settingsSearch { min-width:0; max-width:100%; }
+/* Over the page (an iPhone, a narrow window): the search across it, as Home's Find an app. */
+@container window (max-width: 700px) {
+  #settings > .savebar > #settingsTools { flex:1 1 100%; margin-left:0; display:flex; gap:8px; }
+  #settings > .savebar #settingsSearch { flex:1; width:auto; }
+}
 #settingsCrumbs:empty { display:none; }
 /* The column of boxes, as wide as System Settings' pane. */
 html #settings .settingsmain { width:100%; max-width:700px; justify-self:center; }
@@ -3552,12 +3598,18 @@ body:has(#settings.active) #oneLine { max-width:700px; margin-left:auto; margin-
 /* Show all settings: under the boxes, at their right. */
 #settings #settingsAll:not([hidden]) { display:block; width:fit-content; margin:-12px 12px 22px auto; }
 /* The list: a fold's name on one line; a page among the folds (Other apps) lined up with their names. */
-html:not(.companion) nav #settingsNav .navfold > span:first-child { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-html:not(.companion) nav #settingsNav .navfold > span:first-child > .icon { display:inline-block; margin-right:6px; vertical-align:-1px; }
-html:not(.companion) nav #settingsNav .pagebtn:not(.infold):not(:has(.sq)) { padding-left:27px; }
+html nav #settingsNav .navfold > span:first-child { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html nav #settingsNav .navfold > span:first-child > .icon { display:inline-block; margin-right:6px; vertical-align:-1px; }
+html nav #settingsNav .pagebtn:not(.infold):not(:has(.sq)) { padding-left:27px; }
 /* A phone: its name and what it may do on the first line, its four controls on their own line under it, at the right. */
 html #settings #phonesCard .alertlist > li { flex-wrap:wrap; align-items:center; row-gap:6px; }
 html #settings #phonesCard .alertlist > li > .grow { flex:1 1 calc(100% - 24px); }
 html #settings #phonesCard .alertlist > li > :is(select, button) { flex:none; }
 html #settings #phonesCard .alertlist > li > .grow + * { margin-left:auto; }
 html #settings #updatesSettings > .alertlist strong { font-weight:400; }
+
+/* An iPad's sidebar and bar, sized for a finger as iPadOS's are (the owner, Dec 3: taps were fiddly). */
+@media (min-width: 701px) and (pointer: coarse) {
+  html.companion nav > button[data-screen="settings"], html.companion nav .sidemenu button, html.companion nav #settingsNav :is(.pagebtn, .navfold) { min-height:40px; }
+  html.companion .shellnav .crumbs :is(.back, .fwd) { width:40px; height:40px; }
+}

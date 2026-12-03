@@ -12,17 +12,7 @@
 
 ## Queue
 
-### 1. The web page on a phone or iPad, rough around the edges
-
-**The owner's ask (Dec 3):** they paired their iPad's browser (Settings › Phones › Pair a phone, or `./homelab phone pair` in the homelab folder) and said: *"The web component is a bit rough around the edges. But we can get to that later."*
-
-**First:** ask the owner by pop-up what looked off (which screens, what they tapped), with the likely candidates as options, before changing anything. The preview runs the phone page with `phone: ['companion']` on a smoke (`app/preview/shoot.mjs`).
-
-**From Settings says little (Dec 3):** the ⓘ beside a setting now opens on a tap (`parts/Hover`), so the iPad has the help the hover gave; worth asking whether the iPad's Settings reads right too.
-
-**From Check now (Dec 3):** Check now is hidden on the phone page (`html.companion #checkNow`, `web/dist/style.css`): the companion has no `CheckNow` method (`cmd/homelab/serve.go` `phoneMethods`). If the owner wants it on the iPad, it is a phone method that runs `homelab watchdog --now` (a change, so `Change: true`), and the button shown again.
-
-### 2. Mirror: the Mac app on another computer
+### 1. Mirror: the Mac app on another computer
 
 **Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
 
@@ -40,11 +30,13 @@
 3. Connect mode: first launch offers the Mac (Bonjour on Wi-Fi, tailnet name) or *This computer*; pair by code; calls and events go to the Mac; no Docker locally; the foot reads *Mac mini · connected*. Where the device token lives: ask the owner (default: a file only that account reads).
 4. Host-only actions show *Only on the Mac*, never a failing call.
 
+- From *The web page, rough around the edges* (Dec 3): the web page now draws Settings as the app does (its list in the sidebar, General first, the page's name in the bar); what stays the Mac window's own is hidden by `onPhone()` or `html.companion` (This Mac's Updates and Help boxes, `Host`'s `remote`). The web page's layout is checked at 390, 768, 820 and 1180 (`webLayoutScreens` in `app/preview/shoot.mjs`): add the mirror's new screens there. An iPad upright gives a page narrower (555–607px) than the app's window ever does (860px minimum, `app/window.go`): rules scoped `html:not(.companion)` inside `@container (max-width: 760px)` have a companion copy for 701px and up.
+
 **Rules:** rule 6 holds (no wipe or backup deletion remotely). Finances only over https. **Needs Q's review: yes.**
 
 **Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
 
-### 3. Make your own stack
+### 2. Make your own stack
 
 **Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
 
@@ -69,6 +61,15 @@
 (Each merged task adds its check here: one-line commands, and what they should show.)
 
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
+
+### The web page on an iPad, an iPhone and a browser (merged Dec 3): READY FOR MAC VERIFICATION
+
+After updating, on the iPad paired to make changes (and on an iPhone, and a computer's browser, if at hand). Nothing to run; nothing changes unless you press Check now.
+
+1. iPad, upright and on its side: Settings opens on *General*; the list on the left has the coloured squares and *Search settings* at its top; the bar says *General* (then the page you pick). *This Mac* has no *Updates* box, no *Change…* by the homelab folder, no *Runs in the background*.
+2. iPad upright: on Home, each app in *Your apps* is its name, then its state, then its address, each on one line; Backups › *Each app* is one line per app; Subscriptions' *Replaced now* is one card across. At the top of the sidebar, *Home* has its name under the icon in a rounded box.
+3. iPad: the reload icon beside *Find an app* is Check now; tap it, it turns, then Home is read again.
+4. iPhone: Settings has *Page* with *General* picked and the search across the page; the bar on Home is empty, elsewhere ‹ and where it goes. On Home, *Pause updates* sits inside *This machine*.
 
 ### A swipe goes back every time (merged Dec 3): READY FOR MAC VERIFICATION
 
@@ -96,28 +97,32 @@ After updating, in the app. Nothing to run and nothing changes.
 3. Settings › This Mac: *Take the homelab off this Mac* is its heading and five ticks, no paragraph; hover a tick for what it takes.
 4. On the iPad's page (Settings): tap an ⓘ; the card opens.
 
-### Storage protections (merged Dec 2): READY FOR MAC VERIFICATION
+### Storage protections (merged Dec 2): parts 1 and 3 VERIFIED Dec 3; 2 and 4 READY FOR MAC VERIFICATION
+
+The owner's output, Dec 3 (0.51.4): part 1 showed both lines (this Mac's disk 11%, the media drive 7%); part 3 showed *Cleared the homelab's leftovers: 2.0 GB freed (8 images of apps no longer installed, Docker's build cache and untagged images), and 5,642 of Library's logs of runs that changed nothing*, and the recycle bin still there; part 4 showed nothing yet (the first week). Part 2 not run (it changes the *arr apps).
 
 After updating, in the homelab folder. Read-only unless said.
 
-1. `echo "== getting full"; ./homelab doctor 2>&1 | grep -i "getting full"`
+1. `echo "== getting full"; cd ~/Homelab && ./homelab doctor 2>&1 | grep -i "getting full"`
    Should show two lines, one for this Mac's disk and one for the media drive, each *is getting full: … free of … (10%)* (yellow `!`). On Home, This Mac's card says *Getting full · Media getting full* in yellow (hover for the numbers), and its free space is yellow. Within 15 minutes the phone gets one alert per disk, and no more after that.
-2. `echo "== downloads stop"; ./homelab wire --apply 2>&1 | grep -i "stops importing"`
+2. `echo "== downloads stop"; cd ~/Homelab && ./homelab wire --apply 2>&1 | grep -i "stops importing"`
    **Changes** Sonarr's, Radarr's and Lidarr's *Minimum Free Space* to 51200 MB. Should show three lines, *… stops importing with under 50 GB free on the drive*, each `done` (`already` a second time). *Did not answer* means Library has them resting; run it again after a download wakes them.
-3. The morning after the next nightly backup: `echo "== weekly clean"; grep -i "weekly clean\|leftovers" scripts/logs/backup.log | tail -3`
-   Should show *Cleared the homelab's leftovers: … GB freed (… images of apps no longer installed, …)*, the same line as in Recent activity. Then `echo "== recycle bin still there"; ls -d '/Volumes/Media/$RECYCLE.BIN'` should still list it.
-4. A week after updating: `echo "== what grew"; ./homelab digest --no-money | grep -i grew`
+3. The morning after the next nightly backup: `echo "== weekly clean"; cd ~/Homelab && grep -i "weekly clean\|leftovers" scripts/logs/backup.log | tail -3`
+   Should show *Cleared the homelab's leftovers: … GB freed (… images of apps no longer installed, …)*, the same line as in Recent activity. Then `echo "== recycle bin still there"; cd ~/Homelab && ls -d '/Volumes/Media/$RECYCLE.BIN'` should still list it.
+4. A week after updating: `echo "== what grew"; cd ~/Homelab && ./homelab digest --no-money | grep -i grew`
    Should show *Grew most this week: TV +… GB, …*. In the first week it shows nothing (there is no reading a week old yet).
 
-### Check now (merged Dec 3): READY FOR MAC VERIFICATION
+### Check now (merged Dec 3): parts 1 and 3 VERIFIED Dec 3; 2 READY FOR MAC VERIFICATION
+
+The owner's output, Dec 3 (0.51.4): part 1 printed the one check failing then (*disk runway (photos)*, a real one) and `exit 1`; part 3 showed that run's time.
 
 After updating, in the homelab folder. Read-only: the checks run, nothing is restarted and nothing new is alerted.
 
-1. `echo "== check now"; ./homelab watchdog --now --quiet; echo "exit $?"`
+1. `echo "== check now"; cd ~/Homelab && ./homelab watchdog --now --quiet; echo "exit $?"`
    Should print only the checks that fail now (none: `exit 0`), within a minute. Run it right after the 15-minute run and the phone gets nothing.
 2. On Home, the small reload icon beside *Find an app* is Check now (hover says so). Click it: it turns for a few seconds, then Home is read again. A warning that's already fixed (the DNS warning across the top) goes; one still failing stays. Nothing pops up either way.
-3. `echo "== last check"; grep -o '"checked": "[^"]*"' scripts/logs/watchdog-state.json`
-   Should show the time of the click (in UTC).
+3. `echo "== last check"; cd ~/Homelab && grep -o '"checked": "[^"]*"' scripts/logs/watchdog-state.json`
+   Should show the time of the click (the Mac's local time, with its offset).
 
 ## Log
 
@@ -126,4 +131,6 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 3: **Settings says little** merged (#1034). Found first, in pictures of every page (light, dark, 1280 and 1024): the `.env.example` help was already hidden under each row (shown only while searching) and its ⓘ was a `title` tooltip, which a tap on the iPad never opens; the words were elsewhere: brackets in names that wrapped them to two lines (*Domain (empty: addresses on your tailnet)*, *Usenet server port (SSL; empty: 563)*), Setup's sentence in orange under a row (*Backups leave this machine: Install a cloud drive's app…*), a grey line under every row of General and of This Mac's Updates, the paragraph and five notes of *Take the homelab off*, and the lines atop Phones, People, Alerts sent and the tailnet devices. Also found: a rarely changed setting (class `more`) took `.more { margin-top:16px }`, a folded section's style, so those rows sat 16px apart (proven by measuring the rows: 76px tall, 92px apart). Built: the ⓘ is `parts/Hover` (hover, focus or a tap); the help line is gone from the form (search still finds by it); a Setup step still to do is *To do* in yellow on the row, its why on hover; names lost their brackets, with a unit after a number's field (`settingUnits`) and pop-ups for a few known values (`settingChoices`: Film quality, Search through the VPN, the update channel); General, Updates, Uninstall and Phones keep their words behind ⓘ or on hover. Every Settings page is in `layoutScreens` now (`settingsPage(page, name)` opens one, an app's in its fold). The smoke *Settings says little* names, page by page, the sentences gone and those kept behind ⓘ, and fails on main. Assumptions (the conservative choice): `HOMELAB_BASELINE` stays a field (its empty and `full` mean the same, which a pop-up would show twice); the diagnostics button keeps its name, since the docs use it; the pairing panel keeps its steps (scan, Pair, Add to Home Screen) and the Wi-Fi link behind its click, which the owner's usability tasks asked for.
 - Dec 3: **Check now** merged. Proven first: Home's warnings across the top come from the watchdog's state (`internal/health` `State.Failing`), written only by the scheduled run; nothing ran it on demand. Built: `homelab watchdog --now` runs the same checks and `State.Recheck` only clears (a check passing again recovers, with the phone's *recovered* and its alert marked cleared; a failing one's words are brought up to date); it never confirms or counts a new failure, adds to the days' runs, or does the schedule's changes (restarts, rollbacks, battery saver, restart-loop stops, names following a move, getting-full alert, heartbeat, snooze wake-ups). The app's `CheckNow` runs it (one at a time) and Home reads again (apps, disks, agent). On Home it is a small reload icon beside Find an app (the owner, Dec 3, by pop-up: *"can't it be a bit more subtle?"*, then *Small icon, no words*), with no Check again on the warnings. The owner then chose, by pop-up: nothing pops up; a new failure Check now finds shows on Home at once (`State.Found`, never alerted until the schedule confirms it); checks that couldn't run turn the icon yellow with why on hover; all well says nothing. Two runs never overlap: `data/watchdog.lock` (a dead run's, or one older than 10 minutes, is taken over). Also: the Apps card's *Start* is plain while a warning across the top has its own blue button (the layout check's one-main-button rule caught it on main). Assumptions (the conservative choice): Check now is on the computer only, not the phone page; the schedule's runs, not Check now's, count toward the week's *% up* and confirm a failure. In the cloud container `go test -race ./cmd/homelab` runs past 60 minutes, and `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` (turn_test.go) fail there identically on `main`: environmental, not a regression; CI (no -race) is the gate. The repo's Playwright wants browser build 1255; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of links to `/opt/pw-browsers` with `-1255` names linking the `-1243` builds.
 - Dec 3: **Settings looks like System Settings** merged (#1036). Mockups of three directions first (https://claude.ai/artifact/D3uV2S56vVMv3PjYjf3mRD); the owner picked **A** by pop-up, and the uninstall ticks in a sheet. Built: coloured squares in the list (`Nav.tsx` `pageTints`), the search at the list's top (`placeSearch`, back over the page when the list folds away), the page's name in the shell's bar, the `.env` form in boxes with small headings (`Form.tsx` `boxes`, `settings.ts` `settingBoxes`), General and This Mac as boxes of rows (`settings/Box.tsx`), the other pages' titles over their box (`CardBody`), *Take off…* opening a sheet (`Uninstall.tsx`). Then the owner asked, by pop-up, to fix every quirk found in the pictures: the stopped-app line lined up with the boxes, titles over the boxes, *Show all settings* at the boxes' right, a fold's name on one line and *Other apps* lined up, a phone's pop-ups alike; the smoke *Settings looks like System Settings* checks each (it failed on the commit before). Found on the way, on main too: coming back to Settings before it was ever read put back an empty page (`keepsTabs` now ignores an empty one; *Health in one line* asserts a page shows); and `test (windows-latest)` failed on main in `internal/dnsrelay` (the tests' port helper hit Hyper-V's reserved TCP ranges; it now starts half its tries from a free TCP port). Assumptions (the conservative choice): the diagnostics button keeps its name (the docs use it) in a row named *Help*; Library's settings (Lane B's engines) get a box but no headings.
+- Dec 3: **The media drive filling (the owner's Mac).** Check now's *disk runway* said the media drive would be full around Dec 11 (8.5 GB a day). Measured with the owner: nothing new had arrived; Library's `.tidy-trash` held 72 GB of originals it replaced while shrinking (Dec 2 and 3; kept 30 days), and the drive's old Windows `$RECYCLE.BIN` 40 GB (Oct 19). The owner emptied both by hand (71 → 184 GB free) and gave Lane B, by pop-up: a week's keep, Library emptying its trash oldest first when a drive is getting full, and the runway not counting Library's trash. If that last part lands in `internal/diskspace`, it's ours: Lane B will say so under *Heads-up*.
+- Dec 3: **The web page, rough around the edges** merged. Asked first, by pop-up: the owner picked all four (Settings, lists, sidebar and bar, taps), and said *"i meant ipad, web browser, iphone. it's all pretty rough all around"*; and yes to Check now on the iPad. Found, in pictures at 390, 768, 820, 1180 and 1280 and with the layout check: the web page kept Settings' older look on purpose (`!onPhone()` in `screens/settings.ts`, every list rule scoped `html:not(.companion)`), opened on This Mac with an empty Updates box and the Mac window's own Change… and background jobs, and its bar was the phone's ‹ Home at every width; the sidebar strip had two columns for Home alone and no names; an iPad upright leaves the page 555–607px, narrower than the app's window ever is (860), where the app's stacked rows were scoped out of the web page and Backups' phone rows applied at every width (cells wrapped, the table's lines left in pieces); Subscriptions' two cards cut names (*Paperless- / ngx*); Pause updates spilled out of This machine on an iPhone (the card's foot was 52px tall); two main buttons on Home and Backups (Continue, Skipped's Start, now plain); taps were finger-sized only under 700px. Built: Settings as the app's (list in the sidebar above 700px, the pop-up in `#settingsPick` below, General first, Appearance left out), the bar the computer's above 700px, the strip boxed and named with one column per section, the stacked rows and one card across for 701px+ pages under 760px, `pointer: coarse` sizes for an iPad, and `CheckNow` a phone method (Change). Every new check fails on main (48 failures); the layout check now runs over 12 of the web page's screens at four sizes (`webLayoutScreens`). Assumptions (the conservative choice): the Mac is still *This Mac* on the web page (the iPad's Safari reports itself as a Mac, so a name from the browser would be wrong anyway; naming it after the host is the mirror task's); Library stays off the web page (its calls aren't served; the mirror task).
 - Dec 3: **A swipe goes back every time** merged. Reproduced in the preview with wheel events shaped as a Mac trackpad sends them (growing deltas every 16ms, then momentum decaying for about a second after the fingers lift), checked under Node in `app/preview/swipe.mjs`, which fails on main's logic in five cases. Proven causes: (1) a second swipe while the first's momentum still came did nothing: the 300ms pause that ends a swipe never came, so it stayed *swiped*; a swipe's deltas growing again after falling to a few pixels now start a new one; (2) an uneven swipe at about 35° was dropped, each event steeper than 45° thrown away: the direction is now decided from a swipe's first 8 pixels, and a scroll up or down never goes back; (3) with natural scrolling off, WebKit flips the deltas, so fingers to the right went Forward (usually nothing there): `webkitDirectionInvertedFromDevice` now says which way the fingers went (the owner didn't know their setting, by pop-up; it's right either way now). Ruled out: Wails' WKWebView doesn't take the gesture (v2.17.1 never sets `allowsBackForwardNavigationGestures`, off by default); no element scrolls sideways on Home, Library or Settings at 1280 or 1024 (a scroller that takes a swipe's start now keeps the rest of it, as Safari does). The logic moved to `web/src/swipe.ts`; the smoke *Two swipes back in a row go back twice, to the page each left* fails on main and checks the bar, ⌘] and the mouse's back button agree, and that Settings comes back on Storage. The owner chose, by pop-up, to keep the ‹ arrow rather than a slide that follows the fingers. Assumption (the conservative choice): the distance stays 150 pixels, momentum counting toward it; nothing measured on the Mac says otherwise. Left: the Mac check above, since no real trackpad's events can be replayed here.

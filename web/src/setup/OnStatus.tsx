@@ -8,7 +8,7 @@ export function SetupOnStatus({ steps, open }: { steps: setup.Step[]; open: () =
   const next = steps.filter((s) => s.state !== 'done' && !waits(s)).slice(0, 3);
   return (
     <Card kind="setuponstatus" id="setupOnStatusCard">
-      <CardHead title="Finish setting up"><button type="button" class="small primary" onClick={open}>Continue</button></CardHead>
+      <CardHead title="Finish setting up">{/* Plain: Home's one main button is the Apps card's, for an app that is down. */}<button type="button" class="small" onClick={open}>Continue</button></CardHead>
       <p class="muted">{p.left} left</p>
       <ul class="setupnext">{next.map((s) => <li key={s.id}>{s.title}</li>)}</ul>
     </Card>
