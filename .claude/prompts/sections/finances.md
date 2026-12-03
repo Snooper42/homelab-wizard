@@ -45,4 +45,4 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 
 - F1 to F5 (the beautify handoff's PR 2).
 - F9, quick add (#1054).
-- F10, Accounts (#ACCOUNTS_PR).
+- F10, Accounts (#1058).
