@@ -13,31 +13,21 @@
 
 ## Queue
 
-### 1. Mirror: the Mac app on another computer
+### 0. Finish the owner's five web page items (Dec 3), before the rest
 
-**Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
+The owner, Dec 3: the web page (homelab over the domain, in a browser) still isn't polished; parity with the Mac app. Five items; **merge each pull request as soon as CI is green on its head** (the owner: *"merge it once CI is green"*, *"wait can you merge for me?"*). Merged: the mirror (#1048), the bar fixed and solid (#1049), Cloudflare Tunnel not set up is not broken (#1050), CrowdSec's list grouped with Clear (#1051), the web page anywhere on the tailnet (#1052), `.env` saves on Windows wait for a reader (#1055). Open, owner's yes given:
+- **#1053**, the web page shows an app's notes before it's installed (`choose.ts` asked `AppGuide` only off the phone's page). Branch `lane-a/web-parity`.
+- **#1056**, Settings › Phones is Devices (page, card, General's box, every *Settings › …* pointer; *Pair a phone* / *Pair a wall screen* kept). Branch `lane-a/devices`.
+- This notes pull request.
 
-**Ask (Dec 3):** *"I want it to be a 1:1 mirror of the Mac app running."* Mockups: https://claude.ai/artifact/Ko78rgGCbjiWvzGx3FGur5
+On each: if `mergeable_state` is dirty, merge main into the branch (never rebase), keep both sides of `app/preview/shoot.mjs` / `CHANGELOG.md`, **`node --check app/preview/shoot.mjs` before pushing** (a keep-both once dropped a block's closing `} })),`), rebuild `web/dist` from source if `web/src` changed, run the touched smokes. A macOS job cancelled with no log (`BlobNotFound`) gets one re-run.
 
-**Known:**
-- `homelab serve` (`internal/companion`) serves the frontend and methods to paired devices, home network or tailnet only; pairing, devices, flags (`Change`, `Private`, `Member`, `Finances`, `Stream`) exist.
-- Served: `phoneMethods` (`cmd/homelab/serve.go`) + `serve_web*.go`, about 40 of about 148 `App` methods.
-- `web/dist/companion.js` swaps `window.go.main.App` for a network `Proxy`. `EventsOn` (`web/src/app.ts`) has no network side.
-- Windows and Linux builds exist (`app/build`).
+**Still open from item 4 (parity): Stop failed from the browser at home on Tailscale**, *"The homelab can't be reached from here"* with Status *as it was at 2:27 PM*: every call's fetch failed, the page came from the service worker. #1052 removed the home-only gate, which refused a device at home reached through a Tailscale relay (ISSUE-0030), but that answers 403, not a failed fetch, so the cause isn't proven. Asked of the owner (run on the MacBook Pro that runs the homelab; containers are named `homelab_<stack>-<service>-1`):
+`echo "== the browser's calls"; cd ~/Homelab && docker exec homelab_network-nginx-proxy-manager-1 sh -c 'grep -h "api/call" /data/logs/proxy-host-*_access.log | tail -n 8'` and
+`echo "== what crowdsec stopped"; cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8`.
+If the owner hasn't pasted them, ask once by pop-up (after they try Stop again on 0.51.x with #1052). CrowdSec's 287 *Suspicious requests* that day were AppSec's body-size stops (task 2 below), a lead to rule out.
 
-**Build:**
-1. Serve every `App` method, or list it as host-only. A test fails on any exported method that is neither.
-2. Stream the desktop's events to the mirror (`Stream`).
-3. Connect mode: first launch offers the Mac (Bonjour on Wi-Fi, tailnet name) or *This computer*; pair by code; calls and events go to the Mac; no Docker locally; the foot reads *Mac mini · connected*. Where the device token lives: ask the owner (default: a file only that account reads).
-4. Host-only actions show *Only on the Mac*, never a failing call.
-
-- From *The web page, rough around the edges* (Dec 3): the web page now draws Settings as the app does (its list in the sidebar, General first, the page's name in the bar); what stays the Mac window's own is hidden by `onPhone()` or `html.companion` (This Mac's Updates and Help boxes, `Host`'s `remote`). The web page's layout is checked at 390, 768, 820 and 1180 (`webLayoutScreens` in `app/preview/shoot.mjs`): add the mirror's new screens there. An iPad upright gives a page narrower (555–607px) than the app's window ever does (860px minimum, `app/window.go`): rules scoped `html:not(.companion)` inside `@container (max-width: 760px)` have a companion copy for 701px and up.
-
-**Rules:** rule 6 holds (no wipe or backup deletion remotely). Finances only over https. **Needs Q's review: yes.**
-
-**Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
-
-### 2. Make your own stack
+### 1. Make your own stack
 
 **Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
 
@@ -57,11 +47,41 @@
 
 **Done means:** a test that an own stack shows and installs like a built-in one; that a pasted `privileged`, Docker socket or host network is left out and said; that a typed password lands in `.env`, not the compose file; removing a stack keeps its apps; UI Definition of Done on All apps, the sheet and the stack's page; merged green.
 
+### 2. Big Immich uploads blocked by CrowdSec AppSec
+
+**Owner notice to aim for:** *A video over 10 MB uploads from the Immich phone app; no more* CrowdSec Ban *in its upload list.*
+
+**Ask (Dec 3, passed on by the owner's "Immich error" session):** keep AppSec on; for a body over the limit, inspect the first part and let it through, rather than drop it (the owner's pick, by pop-up).
+
+**Known (the owner's output, Dec 3):** Immich's upload list showed 88 errors, each CrowdSec's ban page. `cscli decisions list`: no local bans. `cscli alerts list`: about 50 `kind: waf` alerts from `192.168.107.1` (Docker's gateway: a LAN source), *request body exceeded maximum allowed size*. AppSec (`config/crowdsec/appsec.yaml`, `crowdsecurity/virtual-patching`) refuses a body over its maximum (10 MB by default) and the bouncer serves the ban page.
+
+**Build:** a custom AppSec config with an `on_load` hook, `SetBodySizeExceededAction("partial")` (perhaps `SetMaxBodySize(…)`), mounted into `/etc/crowdsec/appsec-configs/` and listed beside `crowdsecurity/virtual-patching` under `appsec_configs:`. Not proven: the hook names against the running image (docs.crowdsec.net is blocked here: read them from the image). Reproduce with real Docker: a body over 10 MB to `:7422` with the `X-Crowdsec-Appsec-*` headers, blocked before and allowed after; other apps' small requests still get the virtual-patching rules.
+
+**Mac check:** upload a video over 10 MB from the Immich phone app, then `cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
+
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
 
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
+
+**The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### The owner's five web page items (merged Dec 3, #1048 to #1056): READY FOR MAC VERIFICATION
+
+After updating (0.51.8 and later). Nothing changes unless you press something.
+
+1. The web page in the browser, on any page: scroll down. The bar with ‹ › and the page's name stays at the very top, solid, nothing showing above or through it (light and dark).
+2. Home: Cloudflare Tunnel is nowhere in red; Home › Network shows it as one to add, with Install.
+3. Nginx Proxy Manager's page: *What CrowdSec stopped today* is at most five rows, each with *N today*; *N more* opens them all; Clear empties it here and in the app alike.
+4. In the browser away from home with Tailscale on: the web page answers. Stop and Start an app there.
+5. Home › Network › an app not installed: its page says *What it does*.
+6. Settings: the page is *Devices*; its buttons still say *Pair a phone* and *Pair a wall screen*.
+7. `echo "== hello"; cd ~/Homelab && curl -s http://localhost:8099/api/hello` shows `{"app":"homelab-wizard","name":…}` (the mirror finds the Mac by it).
+
+### The Mac's app on another computer (merged Dec 3, #1048): READY FOR MAC VERIFICATION (ISSUE-0032)
+
+On a second computer with Homelab Wizard: *Open a homelab* lists the Mac when one is found (else *On another computer…* beside *Choose it*); on the Mac, Settings › Devices, tick *Can make changes*, *Pair a phone*; type the code there. It opens on Home with *… · connected* at the foot; Stop and Start an app there change it on the Mac; *Take the homelab off* and Library say *Only on the Mac*; Settings › General › *Disconnect* opens the computer's own again.
 
 ### The web page on an iPad, an iPhone and a browser (merged Dec 3): READY FOR MAC VERIFICATION
 
@@ -135,3 +155,5 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 3: **The media drive filling (the owner's Mac).** Check now's *disk runway* said the media drive would be full around Dec 11 (8.5 GB a day). Measured with the owner: nothing new had arrived; Library's `.tidy-trash` held 72 GB of originals it replaced while shrinking (Dec 2 and 3; kept 30 days), and the drive's old Windows `$RECYCLE.BIN` 40 GB (Oct 19). The owner emptied both by hand (71 → 184 GB free) and gave Lane B, by pop-up: a week's keep, Library emptying its trash oldest first when a drive is getting full, and the runway not counting Library's trash. If that last part lands in `internal/diskspace`, it's ours: Lane B will say so under *Heads-up*.
 - Dec 3: **The web page, rough around the edges** merged. Asked first, by pop-up: the owner picked all four (Settings, lists, sidebar and bar, taps), and said *"i meant ipad, web browser, iphone. it's all pretty rough all around"*; and yes to Check now on the iPad. Found, in pictures at 390, 768, 820, 1180 and 1280 and with the layout check: the web page kept Settings' older look on purpose (`!onPhone()` in `screens/settings.ts`, every list rule scoped `html:not(.companion)`), opened on This Mac with an empty Updates box and the Mac window's own Change… and background jobs, and its bar was the phone's ‹ Home at every width; the sidebar strip had two columns for Home alone and no names; an iPad upright leaves the page 555–607px, narrower than the app's window ever is (860), where the app's stacked rows were scoped out of the web page and Backups' phone rows applied at every width (cells wrapped, the table's lines left in pieces); Subscriptions' two cards cut names (*Paperless- / ngx*); Pause updates spilled out of This machine on an iPhone (the card's foot was 52px tall); two main buttons on Home and Backups (Continue, Skipped's Start, now plain); taps were finger-sized only under 700px. Built: Settings as the app's (list in the sidebar above 700px, the pop-up in `#settingsPick` below, General first, Appearance left out), the bar the computer's above 700px, the strip boxed and named with one column per section, the stacked rows and one card across for 701px+ pages under 760px, `pointer: coarse` sizes for an iPad, and `CheckNow` a phone method (Change). Every new check fails on main (48 failures); the layout check now runs over 12 of the web page's screens at four sizes (`webLayoutScreens`). Assumptions (the conservative choice): the Mac is still *This Mac* on the web page (the iPad's Safari reports itself as a Mac, so a name from the browser would be wrong anyway; naming it after the host is the mirror task's); Library stays off the web page (its calls aren't served; the mirror task).
 - Dec 3: **A swipe goes back every time** merged. Reproduced in the preview with wheel events shaped as a Mac trackpad sends them (growing deltas every 16ms, then momentum decaying for about a second after the fingers lift), checked under Node in `app/preview/swipe.mjs`, which fails on main's logic in five cases. Proven causes: (1) a second swipe while the first's momentum still came did nothing: the 300ms pause that ends a swipe never came, so it stayed *swiped*; a swipe's deltas growing again after falling to a few pixels now start a new one; (2) an uneven swipe at about 35° was dropped, each event steeper than 45° thrown away: the direction is now decided from a swipe's first 8 pixels, and a scroll up or down never goes back; (3) with natural scrolling off, WebKit flips the deltas, so fingers to the right went Forward (usually nothing there): `webkitDirectionInvertedFromDevice` now says which way the fingers went (the owner didn't know their setting, by pop-up; it's right either way now). Ruled out: Wails' WKWebView doesn't take the gesture (v2.17.1 never sets `allowsBackForwardNavigationGestures`, off by default); no element scrolls sideways on Home, Library or Settings at 1280 or 1024 (a scroller that takes a swipe's start now keeps the rest of it, as Safari does). The logic moved to `web/src/swipe.ts`; the smoke *Two swipes back in a row go back twice, to the page each left* fails on main and checks the bar, ⌘] and the mouse's back button agree, and that Settings comes back on Storage. The owner chose, by pop-up, to keep the ‹ arrow rather than a slide that follows the fingers. Assumption (the conservative choice): the distance stays 150 pixels, momentum counting toward it; nothing measured on the Mac says otherwise. Left: the Mac check above, since no real trackpad's events can be replayed here.
+- Dec 3: **The Mac's app on another computer** merged (#1048). Asked by pop-up: the mirror's key in a private file; Library left to Lane B (*Only on the Mac* until served). Proven first: 5 desktop methods in no list, and the server answered Uninstall and the rest with 404. Built: every desktop method served, on the mirror (`companion.OnTheMirror`) or only on the host (`companion.OnlyOnHost`, refused as *Only on the Mac*), `TestEveryAppMethodIsServedOrHostOnly` keeping it so; `/api/hello`; the Mac's `dns-sd` registering `_homelab-wizard._tcp`; `app/mirror.go` (pairing, `MirrorCall`, `/api/events`); *Open a homelab* (opens by itself only when one is found), the code step, the foot, *Disconnect*. CI caught: the sheet over a first homelab's *Set it up for me*; Windows keeps no mode bits.
+- Dec 3: **The owner's five web page items** (asked ahead of the queue). The bar (#1049): above 700px the web page used the phone's 16px offset and margins while keeping the app's 26/30px padding, so it floated 18px low and 16px short each side; and it was 88% opaque. The tunnel (#1050): a baseline app whose `requires` setting is empty is held back by `up` but was counted missing; `api.NotSetUp`, the watchdog too. CrowdSec (#1051): groups over all of today, five rows, a sheet, Clear in `data/crowdsec-cleared.json` (Clear everywhere and same kind and place: the owner's picks). Tailscale (#1052): the owner picked *everything, away too* after being shown the trade-off; the gate also refused devices at home through a relay. Windows `.env` (#1055): found on #1052's Windows run, a save refused while the relay reads `.env`. Notes for apps not installed (#1053) and Phones → Devices (#1056): open at handoff. Left: the Stop failure (task 0), the owner's Mac checks.
