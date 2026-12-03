@@ -22550,6 +22550,8 @@ ${pays}
     "tv collect": "Collecting Tdarr's work",
     "audiobooks scan": "Scanning your audiobooks",
     "audiobooks run": "Merging your audiobooks",
+    "podcasts tend": "Catching up the podcasts",
+    "podcasts status": "Looking at the podcasts",
     "inbox scan": "Checking Downloads",
     "scrubber scan": "Sweeping up leftovers",
     "music delete-backup": "Removing the old backup",
@@ -22972,6 +22974,7 @@ ${pays}
     machine: { hue: "muted", icon: "M2 4h20v12H2zM8 20h8M12 16v4" },
     drive: { hue: 3, icon: "M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01" },
     folder: { hue: 5, icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
+    podcasts: { hue: 6, icon: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3" },
     lyrics: { hue: 5, icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }
   };
   var LIBRARIES = ["music", "movies", "tv", "books", "audiobooks"];
@@ -23103,6 +23106,20 @@ ${pays}
       else if (n2(scan.whole)) out.push({ kind: k3, title: `All ${things(k3, n2(scan.whole))} are one file each`, sub: "Nothing to merge" });
     }
     return out;
+  }
+  var ours = (tab3, kind) => kind === tab3 || tab3 === "music" && kind === "lyrics" || tab3 === "audiobooks" && kind === "podcasts";
+  function PodcastsWidget({ d: d3 }) {
+    const p3 = d3.podcasts;
+    if (!p3) return null;
+    const r3 = p3.result || {};
+    const many = n2(r3.podcasts);
+    if (p3.ok && !many) return null;
+    const behind = r3.behind || [];
+    const how = "Every half hour Library asks Audiobookshelf for any new episode it missed, and turns auto-download back on where a failing feed turned it off.";
+    return /* @__PURE__ */ a3(Widget, { title: "Podcasts", span: "all", kind: "fx-renewing tidypodcasts", actions: /* @__PURE__ */ a3("span", { class: "muted", title: `Looked ${ago(p3.at)}`, children: [
+      many ? count2(many, "podcast") : "",
+      /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: how })
+    ] }), children: !p3.ok ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), title: "Audiobookshelf isn't answering", sub: `Looked ${ago(p3.at)}`, subTone: "warn" }) }) : behind.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: behind.map((b) => /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), title: b.title, sub: b.why, subTone: "warn" }, b.title)) }) : /* @__PURE__ */ a3(Empty, { children: many === 1 ? "Keeping up" : "All keeping up" }) });
   }
   function TodoRows({ todos, job: job2 }) {
     const first2 = todos.findIndex((t3) => t3.go && !t3.go.quiet && !t3.go.risky);
@@ -23279,7 +23296,7 @@ ${pays}
     ] });
   }
   function DoneWidget({ d: d3, job: job2, act, kind, span = "all" }) {
-    const items = d3.activity.map((a4, i3) => ({ a: a4, i: i3 })).filter(({ a: a4 }) => !kind || a4.kind === kind || kind === "music" && a4.kind === "lyrics").reverse().slice(0, 6);
+    const items = d3.activity.map((a4, i3) => ({ a: a4, i: i3 })).filter(({ a: a4 }) => !kind || ours(kind, a4.kind)).reverse().slice(0, 6);
     const music = lib(d3, "music"), books = lib(d3, "books");
     const was = (kind2, action, words5) => d3.activity.map((a4) => a4.kind === kind2 && (a4.action ? a4.action === action : a4.text.startsWith(words5))).lastIndexOf(true);
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
@@ -23780,13 +23797,14 @@ ${pays}
       lead: `Calibre-Web is paused while Calibre's database is written, and started again after. ${skip2.size ? count2(skip2.size, "book") + " you left alone stay as they are. " : ""}Undo puts back what this changes.`,
       go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
     });
-    const recent = d3.activity.some((a4) => a4.kind === kind || kind === "music" && a4.kind === "lyrics");
+    const recent = d3.activity.some((a4) => ours(kind, a4.kind));
     const allClear = l3.found && !rows.length && !recent && kind !== "books" && !todos.some((t3) => t3.shrink);
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Gone, { l: l3, d: d3, act }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
         (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
+        kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }),
         (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }),
         kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
           /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [

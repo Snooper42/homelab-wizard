@@ -122,9 +122,9 @@ def scrub(roots, apply):
         ui.kv(name, "%s leftovers (%s), %s empty folders" % (mc.fmt_n(len(found)), human(size), mc.fmt_n(len(dirs))))
     if apply:
         ui.ok(mc.trash_words("Swept: %s leftovers and %s empty folders went to %TRASH%") % (mc.fmt_n(total_files), mc.fmt_n(total_dirs)))
-        # A drive with no Recycle Bin: what Tidy Up put in its own .tidy-trash over a month ago goes for good.
+        # A drive with no Recycle Bin: what Tidy Up put in its own .tidy-trash over a week ago goes for good.
         for day in mc.empty_old_tidy_trash():
-            ui.to_log("       emptied %s (over %d days in Library's trash)" % (day, mc.TIDY_TRASH_DAYS))
+            ui.to_log("       emptied %s (over %d days in Library's trash)" % (day, mc.trash_keep_days()))
     ui.result(action="scrub", ok=True, applied=apply, files=total_files, bytes=total_bytes, folders=total_dirs,
               sample=listing[:100])
 

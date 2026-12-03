@@ -4,7 +4,7 @@ version: 0.17.0
 
 # Tidy Up
 
-Tidy Up keeps the libraries on the media drive (`MEDIA_ROOT`) sorted, tagged, and lean: music, books, films, TV, and audiobooks. It has its own screen in the app, and `homelab media` does the same from a terminal. Everything it throws away goes to the Trash (the Recycle Bin on Windows), never straight away. On Windows, a USB drive, SD card or network share has no Recycle Bin, so what Tidy Up throws away there goes to a hidden `.tidy-trash` folder at the top of that drive, a folder a day. On a Mac, a drive whose Trash (`.Trashes`) macOS refuses to a program without Full Disk Access does the same: `.tidy-trash` at the top of that drive, not the Mac's own disk. The nightly sweep empties a day's folder once it is over 30 days old (as long as Undo reaches), unless Undo still offers something in it; empty it yourself sooner to free the space, or before the drive goes to someone else.
+Tidy Up keeps the libraries on the media drive (`MEDIA_ROOT`) sorted, tagged, and lean: music, books, films, TV, and audiobooks. It has its own screen in the app, and `homelab media` does the same from a terminal. Everything it throws away goes to the Trash (the Recycle Bin on Windows), never straight away. On Windows, a USB drive, SD card or network share has no Recycle Bin, so what Tidy Up throws away there goes to a hidden `.tidy-trash` folder at the top of that drive, a folder a day. On a Mac, a drive whose Trash (`.Trashes`) macOS refuses to a program without Full Disk Access does the same: `.tidy-trash` at the top of that drive, not the Mac's own disk. The nightly sweep empties a day's folder once it is over a week old, unless Undo still offers something in it (a shrunk film's original never holds one back: Undo never offers it). Library's trash never fills a drive: while the drive is getting full (under the watchdog's percent, `DISK_WARN_PERCENT`) or its disk runway has it full within two weeks, Library empties its `.tidy-trash` there oldest day first, those Undo can't reach first, until the drive is five points above getting full; it looks each time it adds to the trash, and when shrinking starts and collects. Empty it yourself sooner to free the space, or before the drive goes to someone else.
 
 ## The screen
 
@@ -72,6 +72,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 | `movies_organizer.py`, `tv_organizer.py`, `video_engine.py` | Find the videos that waste space, hand them to Tdarr, and swap each checked result in; file new films as `Title (Year)/Title (Year).mkv` and episodes as `Show/Season 01/Show - S01E01.mkv` (`S01E01-E02` for two in one file, `Show - 112` for anime numbered from its first episode) |
 | `audiobook_organizer.py` | Merge a book in many files into one `.m4b` with a chapter a file and one cover (m4b-tool, else ffmpeg); its scan also counts the books that are one file already, so a library with nothing to merge says so |
 | `inbox.py` | Watch Downloads and hand each finished download to its engine |
+| `podcasts.py` | Ask Audiobookshelf for each podcast episode it missed, and put back the auto-download a failing feed turned off (*Podcasts*) |
 | `scrubber.py` | The nightly sweep of leftovers |
 | `tdarr_setup.py` | Tidy Up's two libraries in Tdarr, with the space-saving plugins |
 
@@ -117,6 +118,12 @@ A film or episode already in the library twice (the same title and year, or the 
 TV's scan also says which episodes are missing: a gap in a season's numbering (*S02E01, E02, E05*: E03 and E04), read from the files alone, specials (season 0) left out. One missing after a season's last episode is past what the files can tell.
 
 With Jellyfin set up here (its address and `JELLYFIN_API_KEY`), the films' and TV's scan also asks it which films or shows in that library it shows with no poster. **Fetch posters** (`homelab media movies posters`, `tv posters`) asks Jellyfin to look for those alone again; images are only added, never replaced.
+
+## Podcasts
+
+Audiobookshelf downloads its podcasts' new episodes on each podcast's schedule (hourly unless set). On its own, read from its code and proven on a running Audiobookshelf 2.38 (Dec 3, 2026), some never come: it looks only for episodes dated after the newest one it holds and takes at most three a check (*Max new episodes to download*), so the rest of a burst, an episode dated before the newest held (back-dated, or added to the feed late), one with no date, and one whose download failed once a newer one landed are skipped for good; and after 24 failed checks in a row (the feed not answering for a day) it turns the podcast's auto-download off, which nothing turns back on.
+
+Every half hour, where Audiobookshelf has an API key (`AUDIOBOOKSHELF_API_KEY`), Library reads each podcast's feed through Audiobookshelf (its own reader, from where it fetches) and asks it to download each episode the podcast should have and hasn't (`homelab media podcasts tend`; `status` says what it would do and changes nothing). *Should have*: out since the podcast was added and since Library first looked at it, or in the two weeks before that look; never one it once held (removed since, by someone or by *Keep the newest*), never older than the newest the podcast keeps. An episode asked for and still missing is asked again an hour later; after three tries, once a day. Auto-download goes back on where Audiobookshelf turned it off while the feed was failing; turned off with the feed answering, it's left off. Library › **Audiobooks** has a **Podcasts** card: *All keeping up*, or each that can't, in a few words (*Feed not answering* after six hours, *1 episode won't download*, *Audiobookshelf isn't answering*); what was caught up is in the tab's **Recently done**.
 
 ## The download apps
 

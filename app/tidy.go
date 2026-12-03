@@ -57,6 +57,10 @@ type TidyUp struct {
 	// Drive is the disk most of the libraries are on, and its space; none
 	// when no library's folder is there.
 	Drive *TidyDrive `json:"drive,omitempty"`
+	// Podcasts is Library's last look at Audiobookshelf's podcasts (homelab
+	// media podcasts tend, every half hour): how many, what it asked for, and
+	// those that can't keep up, with why. None before the first look.
+	Podcasts *media.Run `json:"podcasts,omitempty"`
 }
 
 // TidyDrive is the media drive: its name ("Hobbies", "M:"; "" for the
@@ -232,6 +236,9 @@ func (a *App) TidyUp() (TidyUp, error) {
 		Trash: media.TrashName(goruntime.GOOS), Tdarr: rec.TdarrLibraries}
 	if out.Activity == nil {
 		out.Activity = []media.Activity{}
+	}
+	if r, ok := rec.Last["podcasts"]["tend"]; ok {
+		out.Podcasts = &r
 	}
 	for k, v := range env {
 		if strings.HasPrefix(k, "TIDY_") {
