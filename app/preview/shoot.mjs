@@ -1055,6 +1055,32 @@ const mirrorSmokes = [
 ];
 
 const smokes = [
+  // The bar (‹ › and where you are) stays at the very top while a page scrolls, solid, on the web page and in the app
+  // (the owner, Dec 3: on the web page it floated a strip below the top, see-through, the page scrolling above it).
+  ...[[1180, 820, ['companion', 'can-change']], [768, 1024, ['companion', 'can-change']], [390, 844, ['companion', 'can-change']], [1280, 800], [1024, 720]].map(([w, h, phone]) => ({
+    name: `The bar stays at the top, solid, ${phone ? "on the web page" : 'in the app'} at ${w}`, screen: 'status', phone, run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#statusApps', { timeout: 8000 });
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector('#shellNav'), main = document.querySelector('main');
+        main.scrollTop = 500;
+        const b = bar.getBoundingClientRect(), m = main.getBoundingClientRect();
+        // The first row of pixels of main, across the bar: the bar's own, nothing scrolled above it.
+        const xs = [b.left + 8, b.left + b.width / 2, b.right - 8];
+        const strip = xs.map((x) => document.elementFromPoint(x, m.top + 1)).filter((e) => !e || !bar.contains(e)).map((e) => e?.id || e?.className || e?.tagName);
+        const bg = getComputedStyle(bar).backgroundColor;
+        // Edge to edge across main (its scrollbar aside), so its solid colour never shows a box inside the page.
+        const gap = [Math.round(b.left - m.left), Math.round(m.left + main.clientWidth - b.right)];
+        return { scrolled: main.scrollTop, top: Math.round(b.top - m.top), strip, bg, gap };
+      });
+      if (r.scrolled < 100) throw new Error('the page did not scroll: ' + JSON.stringify(r));
+      if (r.top > 0) throw new Error(`the bar sits ${r.top}px below the top, the page scrolling above it: ${r.strip.join(', ')}`);
+      if (r.strip.length) throw new Error('above the bar, the page shows through: ' + r.strip.join(', '));
+      if (r.gap.some((g) => Math.abs(g) > 1)) throw new Error(`the bar stops short of main's edges: ${r.gap.join('px left, ')}px right`);
+      const alpha = /\/\s*([\d.]+)\)$/.exec(r.bg) || /rgba\([^)]*,\s*([\d.]+)\)$/.exec(r.bg);
+      if (alpha && Number(alpha[1]) < 1) throw new Error('the bar is see-through: ' + r.bg);
+    } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
   // add with Install, never red, and nothing across the top names it; on the web page too.
