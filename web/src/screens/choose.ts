@@ -45,8 +45,9 @@ let offersAsked = false;
 let lastStore: [string, Crumb[]] | null = null;
 function redrawStore(key: string) { if (lastStore && lastStore[0] === key && shown === key) showStore(...lastStore); }
 function askGuide(key: string) {
-  // The web page asks only what the computer serves it: no guide there, the page as it was.
-  if (!guideAsked.has(key) && !onPhone()) {
+  // The web page and a mirror too (homelab serve answers AppGuide); a computer from before it answers 404, and the page
+  // shows without the notes.
+  if (!guideAsked.has(key)) {
     guideAsked.add(key);
     Promise.resolve((go() as any).AppGuide?.(key)).then((g: docs.Guide | null) => { guides[key] = g || {}; redrawStore(key); }, () => { guides[key] = {}; });
   }
