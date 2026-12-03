@@ -2898,6 +2898,8 @@ html.companion .bkboard > :is(#restoreTile, #offsiteTile) .value { font-size:19p
 .tidytools .primary.small { width:auto; margin:0; padding:7px 14px; }
 .tidyfoldersbtn.on { background:var(--sunken); }
 .fx-board.tidynow { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); }
+/* What I did today, empty, waits below Needs your OK (L8): the boards' gap between them, not touching (Library audit L15). */
+.fx-board.tidytop + .fx-board.tidynow { margin-top:var(--fin-gap); }
 @container (max-width: 1040px) { .fx-board.tidynow { grid-template-columns:minmax(0, 1fr); } .fx-board.tidynow > .fx-widget { grid-column:auto; } }
 .tidyneedslook .fx-rows > li { flex-wrap:wrap; }
 .tidyneedslook .fx-rows > li > .grow { flex:1 1 calc(100% - 60px); min-width:0; }
