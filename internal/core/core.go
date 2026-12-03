@@ -465,7 +465,15 @@ func Protection(ctx context.Context, root string) (crowdsec.Protection, error) {
 	run := func(ctx context.Context, args ...string) ([]byte, error) {
 		return client.Exec(ctx, cs.Container.Name, args...)
 	}
-	return crowdsec.Read(ctx, run, time.Now())
+	return crowdsec.ReadSince(ctx, run, time.Now(), crowdsec.LoadCleared(crowdsec.ClearedPath(root)))
+}
+
+// ClearStopped clears the proxy's page's list of what CrowdSec stopped today, everywhere: a stop after now shows again.
+func ClearStopped(ctx context.Context, root string) (crowdsec.Protection, error) {
+	if err := crowdsec.SaveCleared(crowdsec.ClearedPath(root), time.Now()); err != nil {
+		return crowdsec.Protection{}, err
+	}
+	return Protection(ctx, root)
 }
 
 // ErrNoTailscale means Tailscale is not running here, so there is no
