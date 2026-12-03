@@ -34,6 +34,10 @@ type Protection struct {
 	// MaxToday; TodayCount is all of them, for "and 12 more".
 	Today      []Attack `json:"today"`
 	TodayCount int      `json:"todayCount"`
+	// TodayGroups is today's stops since the last Clear (Cleared), each kind from each place once, newest first:
+	// every one of them counted, not only the first MaxToday.
+	TodayGroups []Group   `json:"todayGroups"`
+	Cleared     time.Time `json:"cleared,omitzero"`
 }
 
 // MaxRecent is how many attacks Protection lists.
@@ -90,7 +94,12 @@ func ParseAlerts(out []byte) ([]Attack, error) {
 // Read asks CrowdSec for the bouncer and the week's alerts. exec runs a
 // command inside the CrowdSec container.
 func Read(ctx context.Context, exec func(ctx context.Context, args ...string) ([]byte, error), now time.Time) (Protection, error) {
-	p := Protection{Recent: []Attack{}, Today: []Attack{}}
+	return ReadSince(ctx, exec, now, time.Time{})
+}
+
+// ReadSince is Read, with today's groups only from cleared on (the household's last Clear).
+func ReadSince(ctx context.Context, exec func(ctx context.Context, args ...string) ([]byte, error), now, cleared time.Time) (Protection, error) {
+	p := Protection{Recent: []Attack{}, Today: []Attack{}, TodayGroups: []Group{}}
 	out, err := exec(ctx, ListCommand...)
 	if err != nil && len(out) == 0 {
 		return p, err
@@ -113,6 +122,15 @@ func Read(ctx context.Context, exec func(ctx context.Context, args ...string) ([
 	p.Week, p.BannedNow = len(attacks), len(banned)
 	p.Recent = attacks[:min(len(attacks), MaxRecent)]
 	p.Today, p.TodayCount = Since(attacks, midnight(now))
+	from := midnight(now)
+	if cleared.After(from) {
+		from, p.Cleared = cleared, cleared
+	}
+	n := 0
+	for n < len(attacks) && (attacks[n].When.After(from) || (p.Cleared.IsZero() && attacks[n].When.Equal(from))) {
+		n++
+	}
+	p.TodayGroups = Groups(attacks[:n])
 	return p, nil
 }
 
