@@ -1,6 +1,7 @@
 package media
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -30,6 +31,17 @@ type Inputs struct {
 	LocalEngine bool
 	// CalibreDir: where Calibre's tools are, when not on PATH (CalibreDir).
 	CalibreDir string
+	// Room is when Library makes room on the media drive by emptying its own
+	// .tidy-trash, oldest day first: the watchdog's getting-full percent, and
+	// whether its runway says the drive is full within two weeks.
+	Room Room
+}
+
+// Room is the watchdog's levels for the media drive, as Library's engines
+// read them (trash.room_percent, trash.filling).
+type Room struct {
+	Percent int  // free under this percent: getting full (DISK_WARN_PERCENT)
+	Filling bool // its runway: full within diskspace.RunwayWarnDays
 }
 
 // Library is the folder for kind: TIDY_<KIND>_LIBRARY, else its folder on
@@ -119,6 +131,7 @@ func Settings(in Inputs) map[string]any {
 		"lyrics": map[string]any{"where": or(env["TIDY_LYRICS"], "embed"), "prefer_synced": true,
 			"skip_instrumentals": true, "on_new_music": !off(env["TIDY_LYRICS_NEW_MUSIC"])},
 		"scrubber": map[string]any{"roots": []string{}},
+		"trash":    map[string]any{"keep_days": TrashKeepDays, "room_percent": cmp.Or(in.Room.Percent, 15), "filling": in.Room.Filling},
 		"tools":    map[string]any{},
 	}
 	if installed("tdarr") {

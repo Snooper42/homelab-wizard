@@ -377,6 +377,8 @@ The loops add questions here: the question, the options, the one they recommend,
 
 Small engineering choices made without asking (`CLAUDE.md`, rule 8): the safest option, written here so you can overrule it.
 
+- **Which missing podcast episodes Library fetches (Dec 3, Lane B):** only ones out since you added the podcast, and since Library first looked or in the two weeks before; never one Audiobookshelf once held (you or *Keep the newest* removed it), and never the old back catalogue. So an episode you deleted more than two weeks before the update stays deleted. Say if you want older gaps filled too.
+- **Auto-download put back (Dec 3, Lane B):** only where it went off while the podcast's feed was failing (Audiobookshelf's doing). Turned off with the feed answering is taken as yours, and left off.
 - **Tdarr's leftover work folders wait (Dec 2):** your Nov 8 call was to clear them (81 GB then). They are still cleared, but now only while Tdarr answers and holds nothing in Staging; before, a Tdarr that didn't answer had them cleared too, and finished videos waiting to be accepted went with them. The space comes back a little later, never at the cost of finished work.
 
 - **An empty `TAILSCALE_ROUTES` means no route (Dec 2):** you said to fix doctor and delete the route. Nothing is changed on your Mac by the update: the route goes only when you empty the line in `.env` yourself. A `.env` without the line at all still gets the template's network, as before.

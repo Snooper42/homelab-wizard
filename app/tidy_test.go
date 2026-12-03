@@ -779,3 +779,23 @@ func TestEngineShrinking(t *testing.T) {
 		t.Errorf("music: %+v", got)
 	}
 }
+
+// Library's last look at the podcasts reaches the page (the Podcasts card on
+// Audiobooks); none before the first.
+func TestTidyUpCarriesThePodcastsLook(t *testing.T) {
+	a, _ := testApp(t)
+	got, err := a.TidyUp()
+	if err != nil || got.Podcasts != nil {
+		t.Fatalf("before any look: %+v %v", got.Podcasts, err)
+	}
+	rec := media.Record{}
+	rec.Note("podcasts", media.Run{Action: "tend", OK: true, At: time.Now().UTC(), Result: map[string]any{"podcasts": 9.0,
+		"behind": []any{map[string]any{"title": "Daily", "why": "Feed not answering"}}}})
+	if err := rec.Save(a.root); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = a.TidyUp()
+	if got.Podcasts == nil || got.Podcasts.Result["podcasts"] != 9.0 || len(got.Podcasts.Result["behind"].([]any)) != 1 {
+		t.Errorf("podcasts: %+v", got.Podcasts)
+	}
+}

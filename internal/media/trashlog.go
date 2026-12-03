@@ -47,9 +47,15 @@ func undoable(kind, action string) bool {
 	return !(action == "collect" || action == "run" && (kind == "movies" || kind == "tv") || kind == "music" && action == "free-space")
 }
 
-// TrashKeep is how long the trash log keeps a line whose run no screen
-// offers Undo for any more.
-const TrashKeep = 30 * 24 * time.Hour
+// TrashKeepDays is how long Library keeps what it replaced or threw away in
+// its own .tidy-trash, and the trash log a line whose run no screen offers
+// Undo for any more: a week (the owner, Dec 3: shrinking put 72 GB of
+// originals there in two days, with 71 GB free left). The engines read it
+// from the settings (trash.keep_days).
+const TrashKeepDays = 7
+
+// TrashKeep is TrashKeepDays as a duration.
+const TrashKeep = TrashKeepDays * 24 * time.Hour
 
 // TrimTrashLog drops the trash log's lines that Undo can no longer reach:
 // their run is not one rec offers Undo for (Recent activity, or an

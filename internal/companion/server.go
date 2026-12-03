@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -57,7 +58,10 @@ type Server struct {
 	Methods map[string]Method
 	// Version is this computer's Homelab Wizard version, as /api/me says it.
 	Version string
-	Files   fs.FS // the desktop app's frontend (web.Files)
+	// Name is this computer's own name (a Mac's Computer Name), as /api/hello
+	// says it to a mirror looking for it; "" leaves it to the mirror.
+	Name  string
+	Files fs.FS // the desktop app's frontend (web.Files)
 	// Changes are the engine's changes, streamed to paired phones at
 	// /api/events so Status updates as on the computer; nil leaves it out.
 	Changes *engine.Hub
@@ -106,6 +110,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/pair", s.pair)
 	mux.HandleFunc("/api/me", s.me)
+	mux.HandleFunc("GET /api/hello", s.hello)
 	mux.HandleFunc("/api/call/", s.call)
 	mux.HandleFunc("GET /api/events", s.events)
 	mux.HandleFunc("/manifest.webmanifest", manifest)
@@ -324,6 +329,10 @@ type Computer struct {
 	// from home, once Setup has set it up); "away" (SetAppSetting takes
 	// "away": a public app reached away from home, or home only).
 	Features []string `json:"features"`
+	// HostOnly are the desktop app's methods that need someone at this
+	// computer (OnlyOnHost): the mirror says "Only on the Mac" for them
+	// before anything is pressed. Absent from a computer older than the mirror.
+	HostOnly []string `json:"hostOnly,omitempty"`
 }
 
 // Features are what this companion serves beyond its methods.
@@ -341,7 +350,7 @@ func (s *Server) MeFor(d Device) Me {
 		methods = append(methods, name)
 	}
 	slices.Sort(methods)
-	m.Computer = &Computer{Version: s.Version, Methods: methods, Features: slices.Clone(Features)}
+	m.Computer = &Computer{Version: s.Version, Methods: methods, Features: slices.Clone(Features), HostOnly: slices.Clone(OnlyOnHost)}
 	return m
 }
 
@@ -357,6 +366,21 @@ func WithCaller(ctx context.Context, d Device) context.Context {
 func Caller(ctx context.Context) (Device, bool) {
 	d, ok := ctx.Value(deviceKey{}).(Device)
 	return d, ok
+}
+
+// Hello is what /api/hello says to a mirror (Homelab Wizard on another
+// computer) looking for its homelab: this computer's name and version,
+// nothing of the household's. Only on the home network and the tailnet (guard).
+type Hello struct {
+	App     string `json:"app"` // always "homelab-wizard": an answer from something else is not a homelab
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	// OS is its system (darwin, linux, windows), so the mirror names it as it is ("This Mac").
+	OS string `json:"os"`
+}
+
+func (s *Server) hello(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, Hello{App: "homelab-wizard", Name: s.Name, Version: s.Version, OS: runtime.GOOS})
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
@@ -477,6 +501,12 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimPrefix(r.URL.Path, "/api/call/")
+	if IsHostOnly(name) {
+		// Someone at this computer does it (rule 6 for taking the homelab off or moving it):
+		// the mirror says so, never a failing call.
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": HostOnly, "hostOnly": true})
+		return
+	}
 	m, ok := s.Methods[name]
 	if !ok {
 		fail(w, http.StatusNotFound, "not on the phone: use Homelab Wizard on the computer")

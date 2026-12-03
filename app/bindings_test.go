@@ -56,6 +56,8 @@ var events = []struct {
 	{"tidy:staged", []TidyStaged{}},
 	// On the phone's page only: companion.js passes a page the computer sent it (Send to my phone).
 	{"phone:open", engine.Open{}},
+	// A mirror (mirror.go): its host answering, or not, as the foot says it.
+	{"mirror:state", MirrorInfo{}},
 	// A page a phone asked this window to show (Open on the computer).
 	{"open:link", companion.Asked{}},
 }

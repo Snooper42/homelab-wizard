@@ -143,7 +143,7 @@ const titles: Record<string, string> = {
   'music genres': 'Checking genres', 'music genre-counts': 'Counting your genres', 'movies genre-counts': "Counting your films' genres", 'tv genre-counts': "Counting your shows' genres", 'books genre-counts': "Counting your books' genres", 'books review': 'Reviewing your books', 'books apply': 'Tidying your books', 'books undo': 'Undoing the last apply', 'books build': 'Making your Calibre library', 'inbox undo': 'Putting it back', 'inbox name': 'Filing it as you named it', 'inbox leave': 'Leaving it be',
   'movies scan': 'Scanning your films', 'movies run': 'Handing films to Tdarr', 'movies collect': "Collecting Tdarr's work",
   'tv scan': 'Scanning your TV', 'movies dedupe': 'Removing the extra copies', 'trash restore': 'Putting it back', 'movies posters': 'Asking Jellyfin for posters', 'tv posters': 'Asking Jellyfin for posters', 'tv dedupe': 'Removing the extra copies', 'tv run': 'Handing episodes to Tdarr', 'tv collect': "Collecting Tdarr's work",
-  'audiobooks scan': 'Scanning your audiobooks', 'audiobooks run': 'Merging your audiobooks',
+  'audiobooks scan': 'Scanning your audiobooks', 'audiobooks run': 'Merging your audiobooks', 'podcasts tend': 'Catching up the podcasts', 'podcasts status': 'Looking at the podcasts',
   'inbox scan': 'Checking Downloads', 'scrubber scan': 'Sweeping up leftovers', 'music delete-backup': 'Removing the old backup', 'install ffmpeg': 'Getting ffmpeg', 'tdarr setup': 'Setting up Tdarr', 'arr apply': 'Handing the downloads over',
 };
 /** A job's name in words, never its command ("free-space"): for its panel, the lock's card, and one that stopped part-way. */
@@ -528,6 +528,7 @@ const looks: Record<string, { hue: Hue; icon: string }> = {
   machine: { hue: 'muted', icon: 'M2 4h20v12H2zM8 20h8M12 16v4' },
   drive: { hue: 3, icon: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01' },
   folder: { hue: 5, icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
+  podcasts: { hue: 6, icon: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3' },
   lyrics: { hue: 5, icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
 };
 const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks'] as const;
@@ -671,6 +672,32 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
     else if (n(scan.whole)) out.push({ kind: k, title: `All ${things(k, n(scan.whole))} are one file each`, sub: 'Nothing to merge' });
   }
   return out;
+}
+
+/** Whose lines a tab's Recently done shows: its own, music's lyrics, and Audiobooks' the podcasts'. */
+const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && kind === 'lyrics') || (tab === 'audiobooks' && kind === 'podcasts');
+
+/** Audiobookshelf's podcasts, as Library's last look (every half hour) left them: a few words while all keep up, and
+ * each that can't, with why (CLAUDE.md, Say little: the warning where the thing is shown). None before the first look,
+ * or with no podcasts. */
+function PodcastsWidget({ d }: { d: app.TidyUp }) {
+  const p = d.podcasts;
+  if (!p) return null;
+  const r = p.result || {};
+  const many = n(r.podcasts);
+  if (p.ok && !many) return null;
+  const behind = ((r.behind || []) as { title: string; why: string }[]);
+  const how = 'Every half hour Library asks Audiobookshelf for any new episode it missed, and turns auto-download back on where a failing feed turned it off.';
+  return (
+    <Widget title="Podcasts" span="all" kind="fx-renewing tidypodcasts" actions={<span class="muted" title={`Looked ${ago(p.at)}`}>{many ? count(many, 'podcast') : ''}<Hover label="" cls="helptip tidyhint" lazy tip={how} /></span>}>
+      {!p.ok ? <Rows kind="fx-rows"><Row lead={<LibIcon kind="podcasts" />} title="Audiobookshelf isn't answering" sub={`Looked ${ago(p.at)}`} subTone="warn" /></Rows>
+        : behind.length ? (
+          <Rows kind="fx-rows">
+            {behind.map((b) => <Row key={b.title} lead={<LibIcon kind="podcasts" />} title={b.title} sub={b.why} subTone="warn" />)}
+          </Rows>
+        ) : <Empty>{many === 1 ? 'Keeping up' : 'All keeping up'}</Empty>}
+    </Widget>
+  );
 }
 
 /** The list: each thing's mark, words, what it wins back, and its button (off while a job runs). */
@@ -841,7 +868,7 @@ function SpaceWidget({ l, d }: { l: app.TidyLibrary; d: app.TidyUp }) {
 
 /** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply). */
 function DoneWidget({ d, job, act, kind, span = 'all' }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all' }) {
-  const items = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || a.kind === kind || (kind === 'music' && a.kind === 'lyrics')).reverse().slice(0, 6);
+  const items = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse().slice(0, 6);
   const music = lib(d, 'music'), books = lib(d, 'books');
   // Each line by what it was (its action); a line kept before lines said so, by its words.
   const was = (kind: string, action: string, words: string) => d.activity.map((a) => a.kind === kind && (a.action ? a.action === action : a.text.startsWith(words))).lastIndexOf(true);
@@ -1327,7 +1354,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
     lead: `Calibre-Web is paused while Calibre's database is written, and started again after. ${skip.size ? count(skip.size, 'book') + ' you left alone stay as they are. ' : ''}Undo puts back what this changes.`,
     go: () => act.run('books', 'apply', skip.size ? ['--skip', [...skip].join(',')] : [], true),
   });
-  const recent = d.activity.some((a) => a.kind === kind || (kind === 'music' && a.kind === 'lyrics'));
+  const recent = d.activity.some((a) => ours(kind, a.kind));
   // Tidy, with nothing done lately: one card that says so, not "Can be tidier" and "Recently done" both empty.
   const allClear = l.found && !rows.length && !recent && kind !== 'books' && !todos.some((t) => t.shrink);
   return (
@@ -1339,6 +1366,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
         {(l.found || !!rows.length) && !(allClear && !rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
         </Widget>}
+        {kind === 'audiobooks' && <PodcastsWidget d={d} />}
         {(kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget l={l} job={job} act={act} pace={d.settings.TIDY_TDARR_PACE} />}
         {kind === 'books' && !l.noCalibre && !review && reviewError && (
           <Widget title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">

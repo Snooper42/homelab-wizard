@@ -11,6 +11,7 @@ import { formatMem } from './memory';
 import { keptRestarting, stopChoices, stoppedByItself, stoppedWords } from './stopFor';
 import { RowMenu, type RowMenuActions } from './RowMenu';
 import { changedSince, type Seen } from './changed';
+import { hostOnlyWords, mirrored } from '../mirror';
 
 export interface Group {
   label: string;
@@ -249,6 +250,8 @@ export function Actions({ a, entry, busy, os, on, marks }: { a: api.AppStatus; e
   if (entry?.kind === 'native') {
     const title = os === 'mac' ? `Open ${a.name}; it then keeps running in the menu bar`
       : os === 'windows' ? `Start ${a.name} (Windows asks for approval)` : `Start ${a.name}'s service (asks for your password)`;
+    // A mirror can't open an app on the Mac's own screen (companion.OnlyOnHost).
+    if (entry.macApp && a.state !== 'running' && mirrored()) return <span class="muted hostonly">{hostOnlyWords}</span>;
     if (entry.macApp && a.state !== 'running') return <NativeButton a={a} title={title} label={os === 'mac' ? 'Open' : 'Start'} open={() => on.openNative(a)} />;
     // A tile has one button always: Open, in the browser, while it runs.
     const page = a.address ? 'https://' + a.address : a.url;
