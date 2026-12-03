@@ -58,6 +58,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
+	"github.com/Snooper42/homelab-wizard/internal/stacks"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/sysmem"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -2239,6 +2240,18 @@ func (a *App) AddCustom(spec custom.Spec) (api.Catalog, error) {
 		return api.Catalog{}, err
 	}
 	return a.Catalog()
+}
+
+// SaveStack keeps a stack you made (All apps › New stack, or its page's
+// Edit): was is its ID before, empty for a new one. It returns the catalog
+// with it.
+func (a *App) SaveStack(s stacks.Stack, was string) (api.Catalog, error) {
+	return api.SaveStack(a.root, s, was)
+}
+
+// RemoveStack takes a stack you made away. Its apps, and their data, stay.
+func (a *App) RemoveStack(id string) (api.Catalog, error) {
+	return api.RemoveStack(a.root, id)
 }
 
 // Wire connects the running apps to each other, sending a "link" event

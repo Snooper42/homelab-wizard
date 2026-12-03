@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/stacks"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -88,6 +89,9 @@ type Preset struct {
 	Apps        []string `json:"apps"`
 	// Starter presets are the first picks, shown as cards above the full list.
 	Starter bool `json:"starter,omitempty"`
+	// Own is a stack you made (All apps › New stack), which you can edit
+	// and remove; the catalog's own sets are fixed.
+	Own bool `json:"own,omitempty"`
 }
 
 // CatalogOf describes c, helpers included.
@@ -110,7 +114,7 @@ func CatalogOf(c *catalog.Catalog) Catalog {
 		}
 	}
 	for _, b := range c.Bundles {
-		out.Presets = append(out.Presets, Preset{ID: b.ID, Name: b.Name, Description: b.Description, Token: "@" + b.ID, Apps: b.Apps, Starter: b.Starter})
+		out.Presets = append(out.Presets, Preset{ID: b.ID, Name: b.Name, Description: b.Description, Token: "@" + b.ID, Apps: b.Apps, Starter: b.Starter, Own: b.Own})
 	}
 	// One preset per stack folder; the category files are not stacks.
 	for _, f := range c.Files[1:] {
@@ -348,4 +352,46 @@ func nonNil(s []string) []string {
 		return []string{}
 	}
 	return s
+}
+
+// StackNames is what a stack you make is checked against in c: an ID taken
+// by an app or a set, and the apps there are.
+func StackNames(c *catalog.Catalog) stacks.Names {
+	return stacks.Names{
+		Taken: func(id string) bool {
+			_, app := c.Get(id)
+			b, set := c.Bundle(id)
+			return app || set && !b.Own
+		},
+		App: func(id string) bool { a, ok := c.Get(id); return ok && !a.Internal() },
+	}
+}
+
+// SaveStack keeps a stack you made (was: its ID before, empty for a new one)
+// and returns the catalog with it.
+func SaveStack(root string, s stacks.Stack, was string) (Catalog, error) {
+	c, err := catalog.Load(root)
+	if err != nil {
+		return Catalog{}, err
+	}
+	if _, err := stacks.Save(root, s, was, StackNames(c)); err != nil {
+		return Catalog{}, err
+	}
+	if c, err = catalog.Load(root); err != nil {
+		return Catalog{}, err
+	}
+	return CatalogOf(c), nil
+}
+
+// RemoveStack takes a stack you made away, never its apps, and returns the
+// catalog without it.
+func RemoveStack(root, id string) (Catalog, error) {
+	if err := stacks.Remove(root, id); err != nil {
+		return Catalog{}, err
+	}
+	c, err := catalog.Load(root)
+	if err != nil {
+		return Catalog{}, err
+	}
+	return CatalogOf(c), nil
 }

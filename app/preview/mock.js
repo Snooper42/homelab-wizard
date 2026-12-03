@@ -542,6 +542,21 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return later(null);
     },
     AddCustom: () => later(M.catalog),
+    // A stack you made: kept in the catalog's presets as yours (its ID from its name, as internal/stacks Slug makes it).
+    SaveStack(s, was) {
+      const id = s.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (!s.name.trim()) return Promise.reject(new Error('give the stack a name'));
+      if (!s.apps?.length) return Promise.reject(new Error('tick an app or two'));
+      if (M.catalog.apps.some((a) => a.id === id) || M.catalog.presets.some((p) => p.id === id && (!p.own || p.id !== was))) return Promise.reject(new Error(`${s.name.trim()} is already an app or a set: pick another name`));
+      const p = { id, name: s.name.trim(), description: s.description || undefined, token: '@' + id, apps: s.apps, own: true };
+      const at = M.catalog.presets.findIndex((x) => x.own && x.id === was);
+      M.catalog = { ...M.catalog, presets: at >= 0 ? M.catalog.presets.map((x, i) => (i === at ? p : x)) : [...M.catalog.presets, p] };
+      return later(M.catalog);
+    },
+    RemoveStack(id) {
+      M.catalog = { ...M.catalog, presets: M.catalog.presets.filter((p) => !(p.own && p.id === id)) };
+      return later(M.catalog);
+    },
   } } };
   // Every call the page makes, by method (M.calls), for the checks that
   // count what a click asks the backend.
