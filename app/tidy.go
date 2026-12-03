@@ -87,7 +87,34 @@ type TidyLibrary struct {
 	// metadata.db), Loose of them, for Make a Calibre library to offer.
 	NoCalibre bool `json:"noCalibre,omitempty"`
 	Loose     int  `json:"loose,omitempty"`
+	// Shrinking is what Tdarr is shrinking of a film or TV library, as
+	// the last Collect saw it (every few minutes); none when nothing is
+	// with Tdarr, or when that look is too old to say.
+	Shrinking *TidyShrinking `json:"shrinking,omitempty"`
 }
+
+// TidyShrinking is a film or TV library's videos with Tdarr: how many
+// are left, the ones it is on, and roughly when all are done (Unix
+// seconds; none until a video's pace is known).
+type TidyShrinking struct {
+	At     float64       `json:"at"`
+	Left   int           `json:"left"`
+	On     []TidyVideoOn `json:"on"`
+	Each   *float64      `json:"each,omitempty"`
+	DoneAt *float64      `json:"doneAt,omitempty"`
+}
+
+// TidyVideoOn is a video Tdarr is shrinking now: its name, how far it is
+// (0 to 100), and when it'll be done (none while Tdarr can't say).
+type TidyVideoOn struct {
+	Name    string   `json:"name"`
+	Percent int      `json:"percent"`
+	DoneAt  *float64 `json:"doneAt,omitempty"`
+}
+
+// shrinkingFresh is how old Collect's look at Tdarr may be and still be
+// shown: it looks every five minutes while anything is with Tdarr.
+const shrinkingFresh = 30 * time.Minute
 
 // TidyInbox is the Downloads watcher: the folders it watches (Gone: those
 // not there now, a drive unplugged), and When it files what's in them
@@ -212,6 +239,7 @@ func (a *App) TidyUp() (TidyUp, error) {
 		lib.Found = err == nil
 		lib.Stage = stage(kind, rec.Last[kind])
 		lib.Counts, lib.Waiting = engineCounts(home, kind)
+		lib.Shrinking = engineShrinking(home, kind, time.Now())
 		lib.Size = sizes[kind].Bytes
 		if lib.Found && kind == "books" && !media.IsCalibreLibrary(lib.Folder) {
 			lib.NoCalibre, lib.Loose = true, media.LooseBooks(lib.Folder)
@@ -371,6 +399,46 @@ func engineCounts(home, kind string) (map[string]int, int) {
 		counts["failed"] += len(st.Failed)
 	}
 	return counts, len(st.Pending)
+}
+
+// engineShrinking reads what the film or TV engine last saw Tdarr
+// shrinking (its "shrinking", written by Collect); none when there is
+// none, or when it is older than shrinkingFresh (Collect stopped looking:
+// Tdarr away, the homelab stopped), so a stale video isn't shown as on.
+func engineShrinking(home, kind string, now time.Time) *TidyShrinking {
+	if kind != "movies" && kind != "tv" {
+		return nil
+	}
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", kind+".json"))
+	if err != nil {
+		return nil
+	}
+	var st struct {
+		Shrinking *struct {
+			At     float64  `json:"at"`
+			Left   int      `json:"left"`
+			Each   *float64 `json:"each"`
+			DoneAt *float64 `json:"done_at"`
+			On     []struct {
+				Name    string   `json:"name"`
+				Percent int      `json:"percent"`
+				DoneAt  *float64 `json:"done_at"`
+			} `json:"on"`
+		} `json:"shrinking"`
+	}
+	if json.Unmarshal(data, &st) != nil || st.Shrinking == nil || st.Shrinking.Left <= 0 {
+		return nil
+	}
+	sh := st.Shrinking
+	at := time.Unix(0, int64(sh.At*1e9))
+	if at.After(now.Add(time.Minute)) || now.Sub(at) > shrinkingFresh {
+		return nil
+	}
+	out := &TidyShrinking{At: sh.At, Left: sh.Left, Each: sh.Each, DoneAt: sh.DoneAt, On: []TidyVideoOn{}}
+	for _, v := range sh.On {
+		out.On = append(out.On, TidyVideoOn{Name: v.Name, Percent: max(0, min(100, v.Percent)), DoneAt: v.DoneAt})
+	}
+	return out
 }
 
 // tidyJob is the one Tidy Up job the window runs, for Stop.

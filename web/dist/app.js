@@ -2353,9 +2353,9 @@
 
   // web/src/parts/Foot.tsx
   function Foot({ system, version, machine, update, openSetup }) {
-    const about = [system, version].filter(Boolean).join(" · ");
+    const about2 = [system, version].filter(Boolean).join(" · ");
     return /* @__PURE__ */ a3($2, { children: [
-      machine?.words ? /* @__PURE__ */ a3("span", { class: "machine", title: about || void 0, children: [
+      machine?.words ? /* @__PURE__ */ a3("span", { class: "machine", title: about2 || void 0, children: [
         /* @__PURE__ */ a3("span", { class: "dot " + machine.tone, "aria-hidden": "true" }),
         /* @__PURE__ */ a3("span", { class: "part", children: machine.words })
       ] }) : (system || version) && /* @__PURE__ */ a3($2, { children: [
@@ -4236,8 +4236,8 @@
     const form2 = document.querySelector("#customCard .customForm");
     if (form2) $("customBody").appendChild(form2);
   }
-  function openInstall(ids, about) {
-    const key7 = about?.set ? "set:" + about.set : about?.app || ids[0];
+  function openInstall(ids, about2) {
+    const key7 = about2?.set ? "set:" + about2.set : about2?.app || ids[0];
     if (!key7) return;
     navigate("status");
     pickStatusPart("add:" + key7);
@@ -22722,13 +22722,13 @@ ${pays}
           go: { label: "Fetch posters", quiet: true, run: () => act.run(k3, "posters") }
         });
       }
-      const looked = last(l3, "collect");
-      const away2 = !!looked && !looked.ok && /answering|reach/i.test(looked.why || "");
+      const away2 = tdarrAway(l3), sh = l3.shrinking;
       if (withTdarr) out.push({
         kind: k3,
         title: `Making ${things(k3, withTdarr)} smaller`,
         warn: away2,
-        sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)" : "",
+        shrink: true,
+        sub: away2 ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)" : [sh?.on[0]?.name, sh?.doneAt ? `all done in ${about(sh.doneAt - Date.now() / 1e3)}` : ""].filter(Boolean).join(" · "),
         go: { label: "Apply smaller files", run: () => act.run(k3, "collect"), quiet: true }
       });
     } else if (k3 === "books") {
@@ -22865,6 +22865,41 @@ ${pays}
         /* @__PURE__ */ a3(Legend, { items: slices.map((p3) => ({ label: p3.label, color: p3.color, value: size(p3.value) })) })
       ] }),
       measuring && /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Measuring the rest: it takes a few minutes on a big drive." })
+    ] });
+  }
+  function tdarrAway(l3) {
+    const looked = last(l3, "collect");
+    return !!looked && !looked.ok && /answering|reach/i.test(looked.why || "");
+  }
+  function about(secs) {
+    if (secs < 90) return "a minute or so";
+    if (secs < 3600) return `about ${Math.round(secs / 60)} min`;
+    if (secs < 48 * 3600) return `about ${count2(Math.round(secs / 3600), "hour")}`;
+    return `about ${count2(Math.round(secs / 86400), "day")}`;
+  }
+  function ShrinkWidget({ l: l3, job: job2, act }) {
+    const c4 = l3.counts || {}, sh = l3.shrinking;
+    const left = sh ? sh.left : n2(c4.queued) + n2(l3.waiting);
+    if (!left) return null;
+    const away2 = tdarrAway(l3), now2 = Date.now() / 1e3;
+    const caption = away2 ? /* @__PURE__ */ a3("span", { class: "warn", title: "It's paused on battery until this computer is plugged in, or stopped: start it from Home", children: "Tdarr isn't answering" }) : sh?.doneAt ? /* @__PURE__ */ a3("span", { title: sh.each ? `About ${about(sh.each).replace(/^about /, "")} each` : void 0, children: [
+      "All done in ",
+      about(sh.doneAt - now2)
+    ] }) : void 0;
+    return /* @__PURE__ */ a3(Widget, { title: "Shrinking", span: "all", kind: "fx-renewing tidyshrink", actions: /* @__PURE__ */ a3(Go, { label: "Apply smaller files", job: job2, title: "Puts the smaller ones Tdarr has finished in place now", onClick: () => act.run(l3.kind, "collect") }), children: [
+      /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: [
+        left.toLocaleString(),
+        /* @__PURE__ */ a3("small", { children: " left" })
+      ] }), caption }),
+      !away2 && !!sh?.on.length && /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidyon", children: sh.on.map((v3) => /* @__PURE__ */ a3(
+        Row,
+        {
+          lead: /* @__PURE__ */ a3(LibIcon, { kind: l3.kind }),
+          title: v3.name,
+          sub: `${v3.percent}%${v3.doneAt ? ` · ${about(v3.doneAt - now2).replace(/^about /, "")} left` : ""}`
+        },
+        v3.name
+      )) })
     ] });
   }
   function SpaceWidget({ l: l3, d: d3 }) {
@@ -23381,7 +23416,7 @@ ${pays}
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
     const reviewOpen = kind === "books" && !l3.noCalibre && !!review2;
-    const rows = [...tools, ...todos.map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
+    const rows = [...tools, ...todos.filter((t3) => !t3.shrink).map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
     const changing = (review2 || []).filter((b) => !b.held && !skip2.has(b.id));
     const apply = () => act.ask({
       title: `Apply the changes to ${count2(changing.length, "book")}?`,
@@ -23390,12 +23425,13 @@ ${pays}
       go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
     });
     const recent = d3.activity.some((a4) => a4.kind === kind || kind === "music" && a4.kind === "lyrics");
-    const allClear = l3.found && !rows.length && !recent && kind !== "books";
+    const allClear = l3.found && !rows.length && !recent && kind !== "books" && !todos.some((t3) => t3.shrink);
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Gone, { l: l3, d: d3, act }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
         (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
+        (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act }),
         kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
           /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
             "Couldn't read the last review: ",

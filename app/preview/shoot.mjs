@@ -358,6 +358,12 @@ const tidyAt = (h) => new Date(Date.now() - h * 3600e3).toISOString();
 /** Yesterday at 3:04 AM, this machine's time: a job that started before last midnight. */
 const tidyYesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(3, 4, 0, 0); return d.toISOString(); };
 const tidyRun = (action, h, result, ok = true) => ({ action, ok, exit: ok ? 0 : 1, at: tidyAt(h), result });
+// What Tdarr is shrinking of the films, as Collect last read its worker a minute ago (app/tidy.go's TidyShrinking): one
+// film 40% in with half an hour to go, three after it at 50 minutes each. Its times are read when a check sends the mock
+// (getters), not when this file loads: the whole run takes long enough to move "30 min left".
+const tidyNow = () => Date.now() / 1000;
+const shrinking = { get at() { return tidyNow() - 60; }, left: 4, each: 3000, get doneAt() { return tidyNow() + 1800 + 3 * 3000; },
+  on: [{ name: 'Heat (1995)', percent: 40, get doneAt() { return tidyNow() + 1800; } }] };
 const tidy = {
   libraries: [
     { kind: 'music', folder: '/Volumes/Hobbies/music', found: true, stage: 'verified', freed: 0, last: {
@@ -367,7 +373,7 @@ const tidy = {
       'genre-counts': tidyRun('genre-counts', 2, { songs: 13932, unplaced: 0, genres: { Rock: 3120, 'Hip-Hop': 2480, Pop: 2010, Electronic: 1650, Jazz: 1390, 'Soul & R&B': 1120, Classical: 640, Folk: 520, Metal: 410, Country: 300, Reggae: 160, Blues: 80, Latin: 40, World: 12 } }) },
       size: 520e9 },
     { kind: 'books', folder: '/Volumes/Hobbies/Books', found: true, stage: 'reviewed', freed: 0, size: 12e9, last: { review: tidyRun('review', 1, { books: 412, changes: 3, held: [77] }) } },
-    { kind: 'movies', folder: '/Volumes/Hobbies/movies', found: true, stage: 'scanned', freed: 412e9, counts: { lean: 310, bloated: 42, queued: 3 }, waiting: 1, size: 1.4e12,
+    { kind: 'movies', folder: '/Volumes/Hobbies/movies', found: true, stage: 'scanned', freed: 412e9, counts: { lean: 310, bloated: 42, queued: 3 }, waiting: 1, size: 1.4e12, shrinking,
       last: { scan: tidyRun('scan', 3, { files: 355, bloated: 45, saving: 380e9, reasons: { 'video is H264': 41, 'uncompressed or lossless audio': 12, '2 extra audio tracks': 9 } }),
         'genre-counts': tidyRun('genre-counts', 3, { items: 352, unplaced: 0, source: 'Jellyfin', genres: { Drama: 88, Action: 71, Comedy: 60, Thriller: 52, 'Science Fiction': 38, Animation: 24, Horror: 12, Documentary: 7 } }) } },
     { kind: 'tv', folder: '/Volumes/Hobbies/tv', found: true, stage: 'new', freed: 0, size: 820e9 },
@@ -396,6 +402,8 @@ const tidy = {
   reports: '/Users/you/Homelab/reports/media', trash: 'the Trash', tdarr: { movies: 'tidyup-movies', tv: 'tidyup-tv' },
   drive: { name: 'Hobbies', free: 1.2e12, total: 4e12 },
 };
+// Tdarr away (paused on battery, or stopped): the films' last Collect could not reach it.
+const tidyAway = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) };
 const tidyReview = [
   { id: 12, title: 'dune', changes: [{ field: 'title', old: 'dune', new: 'Dune', reason: 'case' }, { field: 'series', old: '', new: 'Dune', reason: 'online' }], cover: false, held: false },
   { id: 40, title: 'Project Hail Mary (Unabridged)', changes: [{ field: 'title', old: 'Project Hail Mary (Unabridged)', new: 'Project Hail Mary', reason: 'junk' }], cover: false, held: false },
@@ -788,6 +796,14 @@ async function assertCleanLayout(page, opts = {}) {
 // owner's house that night, where it answered on the Mac and nothing on the home network reached it (OrbStack).
 const dnsReached = { lan: '192.168.1.10', lanAnswers: true, here: true };
 const dnsUnreached = { lan: '10.0.0.16', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.16' };
+/** A picture of Movies with its Shrinking card in this state and theme, for the pull request (SMOKE_SHOTS=folder). */
+async function shrinkShot(page, state) {
+  if (!process.env.SMOKE_SHOTS) return;
+  mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+  const theme = await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `shrinking-${state}-${theme}.png`) });
+}
 /** A picture of AdGuard Home's DNS card in this theme, for the pull request (SMOKE_SHOTS=folder). */
 async function dnsShot(page, name) {
   if (!process.env.SMOKE_SHOTS) return;
@@ -826,6 +842,7 @@ const layoutScreens = [
     if (out.length) throw new Error('The last minute runs past its card: ' + out.join(', '));
   }, { mock: { usageSeries } }],
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
+  ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
@@ -1626,7 +1643,7 @@ const smokes = [
     : { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, plain: 2210, none: 2402, to_clean: 0 }) } })) } }, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 900 });
     const wraps = [];
-    for (const [tab, rows] of [['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['smaller', 'Auto-file new movie downloads']], ['TV', ['Auto-file new TV downloads']]]) {
+    for (const [tab, rows] of [['Inbox', ['smaller']], ['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['Auto-file new movie downloads']], ['TV', ['Auto-file new TV downloads']]]) {
       await tidyTab(page, tab);
       for (const r of rows) {
         const li = page.locator(`#tidy .tidyneeds li:has(strong:text-is("${r}")), #tidy .tidyneeds li:has(strong:has-text("${r}"))`).first();
@@ -1790,12 +1807,13 @@ const smokes = [
     if (await page.isDisabled('#tidy .tidyneeds button:text-is("Scan again")')) throw new Error('Movies cannot scan');
   } },
   // The words: good news never reads as a warning, one download as one, a language by its name, and H.264 written one way.
-  { name: 'Tidy Up: good news is not a warning, one download, languages by name', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, counts: { ...l.counts, queued: 0 } } : l)) } }, run: async (page) => {
+  { name: 'Tidy Up: good news is not a warning, one download, languages by name', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, counts: { ...l.counts, queued: 0 }, shrinking: undefined } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidydone li:has-text("Nothing went missing")', { timeout: 3000 });
     if (await page.$('#tidy .tidydone li:has-text("Nothing went missing") .warn')) throw new Error('Nothing went missing reads as a warning');
-    await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyneeds li:has-text("Making 1 film smaller")', { timeout: 3000 });
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidyshrink .fx-figure:has-text("1 left")', { timeout: 3000 });
     if (!(await page.textContent('#tidy .tidyspace')).includes('Tdarr: HEVC, English only')) throw new Error('the language is not named: ' + (await page.textContent('#tidy .tidyspace')));
     if (!(await page.textContent('#tidy .tidyneeds')).includes('H.264')) throw new Error('the reason is not given');
     if (await page.$('#tidy li:has-text("H264")')) throw new Error('H264 is written without its dot');
@@ -1869,7 +1887,7 @@ const smokes = [
   // the keyboard's place stays in the panel the whole time, and its log isn't called Docker's.
   { name: 'Tidy Up: a job that didn’t finish says so, with Try again, and the keyboard stays with it', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.focus('#tidy .tidyneeds button:text-is("Apply smaller files")');
+    await page.focus('#tidy .tidyshrink button:text-is("Apply smaller files")');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#tidyJob h2:text-is("Collecting Tdarr\'s work: didn\'t finish")', { timeout: 5000 });
     await page.waitForSelector('#tidyJob .jobcause:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
@@ -1945,7 +1963,7 @@ const smokes = [
     const widths = await page.$eval('#tidy .tidygenres', (g) => [g.getBoundingClientRect().width, g.parentElement.getBoundingClientRect().width]);
     if (widths[0] < widths[1] - 2) throw new Error(`Genres leaves part of its row empty: ${widths}`);
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyneeds strong:text-is("Making 4 films smaller")', { timeout: 5000 });
+    await page.waitForSelector('#tidy .tidyshrink', { timeout: 5000 });
     // The Space card's notes sit at the card's own gap.
     const gaps = await page.$$eval('#tidy .tidyspace > p.fx-sub', (ps) => ps.map((p) => parseFloat(getComputedStyle(p).marginTop) + parseFloat(getComputedStyle(p).marginBottom)));
     if (gaps.some((g) => g > 0)) throw new Error(`margins on the Space card's notes: ${gaps}`);
@@ -1974,11 +1992,48 @@ const smokes = [
     await page.waitForSelector('#tidy .tidyneeds strong:text-is("All 177 audiobooks are one file each")', { timeout: 5000 });
     if (await page.$('#tidy .tidyneeds button:text-is("Merge")')) throw new Error('Merge offered with nothing to merge');
   } },
-  // Tdarr paused on battery: the shrinking row says it isn't answering, in amber, and Recent has no "collect stopped" lines.
-  { name: 'Tidy Up: Tdarr not answering is said on its row', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) } }, run: async (page) => {
-    await tidyTab(page, 'Movies');
+  // Tdarr paused on battery: the shrinking row (Overview) and the Shrinking card (Movies) say it isn't answering, in
+  // amber, and the card names no film as on, which would be a stale look.
+  { name: 'Tidy Up: Tdarr not answering is said on its row and its card', screen: 'tidy', mock: { tidy: tidyAway }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
     const row = '#tidy .tidyneeds li:has(strong:text-is("Making 4 films smaller"))';
     await page.waitForSelector(`${row}:has-text("Tdarr isn't answering, so nothing is shrinking")`, { timeout: 5000 });
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidyshrink .warn:text-is("Tdarr isn\'t answering")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyshrink .tidyon').count()) throw new Error('a film is shown as on while Tdarr is away');
+    if (await page.locator('#tidy .tidyshrink :text("All done in")').count()) throw new Error('a time is given while Tdarr is away');
+    await shrinkShot(page, 'away');
+  } },
+  // Lane B, task 1, item 2 (library.md, Approved, Tdarr without its page): Movies has a card of what Tdarr is shrinking,
+  // in plain words (how many left, the film it is on and how far, roughly when all are done), the pace on hover; the
+  // row that said it on the tab is gone from Can be tidier (Overview keeps it, with the film and when).
+  { name: 'Tidy Up: the Shrinking card says how many are left, the film on, and when all are done', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.waitForSelector('#tidy .tidyneeds li:has(strong:text-is("Making 4 films smaller")):has-text("Heat (1995) · all done in about 3 hours")', { timeout: 5000 });
+    await shrinkShot(page, 'overview');
+    await tidyTab(page, 'Movies');
+    const card = '#tidy .tidyshrink';
+    await page.waitForSelector(`${card} h2:text-is("Shrinking")`, { timeout: 5000 });
+    if ((await page.textContent(`${card} .fx-figure`)).trim() !== '4 left') throw new Error('left: ' + await page.textContent(`${card} .fx-figure`));
+    await page.waitForSelector(`${card} .fx-caption span[title="About 50 min each"]:text-is("All done in about 3 hours")`, { timeout: 2000 });
+    await page.waitForSelector(`${card} .tidyon li:has(strong:text-is("Heat (1995)")):has-text("40% · 30 min left")`, { timeout: 2000 });
+    if (await page.locator('#tidy .tidyneeds li:has-text("Making 4 films smaller")').count() !== 0) throw new Error('the tab still has the Making… row beside its card');
+    await shrinkShot(page, 'on');
+    await page.click(`${card} button:text-is("Apply smaller files")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['movies', 'collect', [], false])) throw new Error(JSON.stringify(runs));
+    // TV has nothing with Tdarr: no card.
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
+    if (await page.locator(card).count()) throw new Error('a Shrinking card with nothing with Tdarr');
+  } },
+  // Between two videos, or before Tdarr's pace is known: how many left, and nothing made up.
+  { name: 'Tidy Up: the Shrinking card between videos says how many are left alone', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, shrinking: { ...shrinking, on: [], each: undefined, doneAt: undefined } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidyshrink .fx-figure:has-text("4 left")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyshrink .tidyon, #tidy .tidyshrink .fx-caption').count()) throw new Error('a film or a time made up between videos');
+    await shrinkShot(page, 'between');
   } },
   // Nov 8, the owner: "drop a bunch of files … and this app will be able to pick that up … once a day maybe, or maybe even
   // manually". Drop anything here, behind Folders and when… in the header since the redesign (redesign-loop R9): the folders
@@ -2331,7 +2386,7 @@ const smokes = [
   // VoiceOver: a running job is read when its step changes and when it ends, not on every file; a line's dot has words.
   { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick, and what each line’s dot means', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.click('#tidy .tidyneeds button:text-is("Apply smaller files")');
+    await page.click('#tidy .tidyshrink button:text-is("Apply smaller files")');
     await page.waitForSelector('#tidyJob h2:has-text("didn\'t finish")', { timeout: 5000 });
     const live = await page.$$eval('#tidyJob [role=status], #tidyJob [aria-live], #tidyJob[role]', (e) => e.map((x) => `${x.className}: ${x.textContent}`));
     if (live.length !== 1 || !/^sr: Collecting Tdarr's work: didn't finish/.test(live[0])) throw new Error(`what is read out: ${JSON.stringify(live)}`);

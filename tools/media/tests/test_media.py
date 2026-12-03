@@ -2093,6 +2093,7 @@ class TdarrHanding(Base):
         self.tdarr_takes = True
         self.staged = []  # Tdarr's Staging section
         self.verdicts = []  # what was done to a staged video, as Tdarr's page does it
+        self.workers = {}  # what Tdarr's node is working on now, by worker
         self.cache = self.tmp / "Hobbies" / "tdarr-cache"
         self.cache.mkdir(parents=True)
         self.settings["tdarr"]["cache"] = str(self.cache)
@@ -2102,6 +2103,8 @@ class TdarrHanding(Base):
 
         def http(method, url, body=None, headers=None, timeout=None):
             data = (body or {}).get("data") or {}
+            if url.endswith("/api/v2/get-nodes"):
+                return {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 1}, "workers": self.workers}}
             if url.endswith("/api/v2/scan-files"):
                 cfg = data["scanConfig"]
                 self.handed += cfg["arrayOrPath"]
@@ -2387,6 +2390,71 @@ class TdarrHanding(Base):
         self.assertEqual(self.verdicts, [])
         movies_organizer.Movies().collect()
         self.assertEqual(self.verdicts, [("/media/movies/Heat (1995)/Heat (1995).mkv", "accept")])
+
+    def worker(self, path, percent, eta, started):
+        """A worker of Tdarr's node as get-nodes gives it, read from a real Tdarr 3.11 mid-transcode (Dec 3):
+        its file by its path there, how far it is, and its ETA ("Calc..." until it can say)."""
+        return {"_id": "w-" + Path(path).stem, "workerType": "transcodecpu", "idle": False, "file": path,
+                "percentage": percent, "fps": 9, "ETA": eta, "status": "Processing", "startTime": int(started * 1000)}
+
+    def test_collect_says_what_tdarr_is_shrinking_and_roughly_when_all_are_done(self):
+        # The owner's Tdarr (Dec 2): 431 queued, one worker, "next finishes in 3h 54m" on its page alone.
+        eps = [self.touch(self.lib["tv"] / "Show" / "Season 01" / ("Show - S01E0%d.mkv" % i)) for i in (1, 2, 3)]
+        mc.save_state("tv", {"files": {str(e): {"status": "queued", "size": 10, "queued_at": 1e9} for e in eps}, "pending": {}})
+        now = 2e9
+        self.workers = {"a": self.worker("/media/tv/Show/Season 01/Show - S01E01.mkv", 40.0, "0:30:00", now - 1200),
+                        "b": self.worker("/media/movies/Heat (1995)/Heat (1995).mkv", 10.0, "2:00:00", now - 600)}
+        with mock.patch.object(ve.time, "time", return_value=now):
+            tv_organizer.TV().collect()
+        got = mc.load_state("tv")["shrinking"]
+        self.assertEqual(got["on"], [{"name": "Show - S01E01", "percent": 40, "done_at": now + 1800}], "the other library's is not its")
+        self.assertEqual(got["left"], 3)
+        self.assertEqual(got["each"], 3000, "the one it is on: 20 minutes so far and 30 to go")
+        self.assertEqual(got["done_at"], now + 1800 + 2 * 3000, "the two after it, one at a time")
+        self.assertEqual(got["at"], now)
+
+    def test_how_long_each_takes_is_kept_between_videos(self):
+        ep = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
+        other = self.touch(self.lib["movies"] / "Dune (2021)" / "Dune (2021).mkv")
+        mc.save_state("movies", {"files": {str(p): {"status": "queued", "size": 10, "queued_at": 1e9} for p in (ep, other)},
+                                 "pending": {}})
+        now = 2e9
+        self.workers = {"a": self.worker("/media/movies/Heat (1995)/Heat (1995).mkv", 50.0, "1:00:00", now - 3600)}
+        with mock.patch.object(ve.time, "time", return_value=now):
+            movies_organizer.Movies().collect()
+        # Between two videos: none on, and the rest at the pace measured.
+        self.workers = {}
+        with mock.patch.object(ve.time, "time", return_value=now + 600):
+            movies_organizer.Movies().collect()
+        got = mc.load_state("movies")["shrinking"]
+        self.assertEqual(got["on"], [])
+        self.assertEqual(got["each"], 7200)
+        self.assertEqual(got["done_at"], now + 600 + 2 * 7200)
+
+    def test_a_video_just_started_says_nothing_of_when(self):
+        # Tdarr's ETA reads "Calc..." at first, and a video a few seconds in says little of its pace.
+        ep = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
+        mc.save_state("movies", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": 1e9}}, "pending": {}})
+        now = 2e9
+        self.workers = {"a": self.worker("/media/movies/Heat (1995)/Heat (1995).mkv", 0.0, "Calc...", now - 5)}
+        with mock.patch.object(ve.time, "time", return_value=now):
+            movies_organizer.Movies().collect()
+        got = mc.load_state("movies")["shrinking"]
+        self.assertEqual(got["on"], [{"name": "Heat (1995)", "percent": 0, "done_at": None}])
+        self.assertIsNone(got["each"])
+        self.assertIsNone(got["done_at"])
+
+    def test_nothing_with_tdarr_says_nothing_is_shrinking(self):
+        mc.save_state("movies", {"files": {}, "pending": {}, "shrinking": {"at": 1, "on": [], "left": 4}})
+        movies_organizer.Movies().collect()
+        self.assertNotIn("shrinking", mc.load_state("movies"))
+
+    def test_tdarrs_eta_is_read_in_hours_minutes_and_seconds(self):
+        self.assertEqual(ve.eta_seconds("3:54:12"), 3 * 3600 + 54 * 60 + 12)
+        self.assertEqual(ve.eta_seconds("0:01:48"), 108)
+        self.assertEqual(ve.eta_seconds("1:02"), 62)
+        for odd in ("Calc...", "", None, "soon", "-1:00:00"):
+            self.assertIsNone(ve.eta_seconds(odd), odd)
 
     def test_staged_rows_wait_while_tdarr_does_not_answer(self):
         self.finished("/media/tv/Show/Season 01/Show - S01E01.mkv", job="JOB1")

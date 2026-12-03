@@ -46,3 +46,5 @@ Library keeps the household's own media tidy without anyone having to think abou
 | L4: alerts, the command line, the media tools | #996 |
 | L7, L8 | #996 |
 | L10 | Library's last audit PR |
+| Tdarr without its page: accepting what Tdarr staged | #1032 |
+| Tdarr without its page: the Shrinking card | this pull request |
