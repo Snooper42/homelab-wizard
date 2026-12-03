@@ -539,6 +539,8 @@ interface Todo {
   kind: string;
   title: string;
   sub: string;
+  /** What Tdarr is shrinking: on a film or TV tab, its own card says it (ShrinkWidget), so the row is Overview's alone. */
+  shrink?: boolean;
   /** Bytes it wins back, when known. */
   gain?: number;
   /** risky: it throws things away (to the Trash), so it is never the screen's one main button. */
@@ -629,11 +631,10 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
         go: { label: 'Fetch posters', quiet: true, run: () => act.run(k, 'posters') } });
     }
     // The last look at Tdarr's work couldn't reach it (paused on battery, or stopped): said, rather than a row that seems stuck.
-    const looked = last(l, 'collect');
-    const away = !!looked && !looked.ok && /answering|reach/i.test(looked.why || '');
-    if (withTdarr) out.push({ kind: k, title: `Making ${things(k, withTdarr)} smaller`, warn: away,
+    const away = tdarrAway(l), sh = l.shrinking;
+    if (withTdarr) out.push({ kind: k, title: `Making ${things(k, withTdarr)} smaller`, warn: away, shrink: true,
       sub: away ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)"
-        : '',
+        : [sh?.on[0]?.name, sh?.doneAt ? `all done in ${about(sh.doneAt - Date.now() / 1000)}` : ''].filter(Boolean).join(' · '),
       go: { label: 'Apply smaller files', run: () => act.run(k, 'collect'), quiet: true } });
   } else if (k === 'books') {
     const rv = last(l, 'review');
@@ -764,6 +765,43 @@ function DriveWidget({ d }: { d: app.TidyUp }) {
         <Legend items={slices.map((p) => ({ label: p.label, color: p.color, value: size(p.value) }))} />
       </div>
       {measuring && <p class="fx-sub">Measuring the rest: it takes a few minutes on a big drive.</p>}
+    </Widget>
+  );
+}
+
+/** Whether the last look at Tdarr's work couldn't reach it (paused on battery, or stopped). */
+function tdarrAway(l: app.TidyLibrary): boolean {
+  const looked = last(l, 'collect');
+  return !!looked && !looked.ok && /answering|reach/i.test(looked.why || '');
+}
+
+/** Roughly how long, as a person says it: "about 4 min", "about 3 hours", "about 70 days"; "a minute or so" at the end. */
+export function about(secs: number): string {
+  if (secs < 90) return 'a minute or so';
+  if (secs < 3600) return `about ${Math.round(secs / 60)} min`;
+  if (secs < 48 * 3600) return `about ${count(Math.round(secs / 3600), 'hour')}`;
+  return `about ${count(Math.round(secs / 86400), 'day')}`;
+}
+
+/** A film or TV library's videos with Tdarr (the owner, Dec 2: "i actually just don't understand how to use tdarr"): how
+ * many are left, the one it is on and how far, and roughly when all are done, as Collect last read Tdarr's workers. The
+ * pace behind the estimate is on hover. */
+function ShrinkWidget({ l, job, act }: { l: app.TidyLibrary; job: TidyJob | null; act: TidyActions }) {
+  const c = l.counts || {}, sh = l.shrinking;
+  const left = sh ? sh.left : n(c.queued) + n(l.waiting);
+  if (!left) return null;
+  const away = tdarrAway(l), now = Date.now() / 1000;
+  const caption = away ? <span class="warn" title="It's paused on battery until this computer is plugged in, or stopped: start it from Home">Tdarr isn't answering</span>
+    : sh?.doneAt ? <span title={sh.each ? `About ${about(sh.each).replace(/^about /, '')} each` : undefined}>All done in {about(sh.doneAt - now)}</span> : undefined;
+  return (
+    <Widget title="Shrinking" span="all" kind="fx-renewing tidyshrink" actions={<Go label="Apply smaller files" job={job} title="Puts the smaller ones Tdarr has finished in place now" onClick={() => act.run(l.kind, 'collect')} />}>
+      <Stat value={<span class="fx-amount">{left.toLocaleString()}<small> left</small></span>} caption={caption} />
+      {!away && !!sh?.on.length && (
+        <Rows kind="fx-rows tidyon">
+          {sh.on.map((v) => <Row key={v.name} lead={<LibIcon kind={l.kind} />} title={v.name}
+            sub={`${v.percent}%${v.doneAt ? ` · ${about(v.doneAt - now).replace(/^about /, '')} left` : ''}`} />)}
+        </Rows>
+      )}
     </Widget>
   );
 }
@@ -1264,7 +1302,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   // With the review open below, its Apply is the one main button: Look… (which opens that review) is the quiet one here
   // (Library audit L10: two main buttons, one opening what was already open).
   const reviewOpen = kind === 'books' && !l.noCalibre && !!review;
-  const rows = [...tools, ...todos.map((t) => (reviewOpen && t.go && t.go.label === 'Look…' ? { ...t, go: { ...t.go, quiet: true } } : t)), ...extra];
+  const rows = [...tools, ...todos.filter((t) => !t.shrink).map((t) => (reviewOpen && t.go && t.go.label === 'Look…' ? { ...t, go: { ...t.go, quiet: true } } : t)), ...extra];
   const changing = (review || []).filter((b) => !b.held && !skip.has(b.id));
   const apply = () => act.ask({
     title: `Apply the changes to ${count(changing.length, 'book')}?`, action: 'Apply',
@@ -1273,7 +1311,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   });
   const recent = d.activity.some((a) => a.kind === kind || (kind === 'music' && a.kind === 'lyrics'));
   // Tidy, with nothing done lately: one card that says so, not "Can be tidier" and "Recently done" both empty.
-  const allClear = l.found && !rows.length && !recent && kind !== 'books';
+  const allClear = l.found && !rows.length && !recent && kind !== 'books' && !todos.some((t) => t.shrink);
   return (
     <FolderGone.Provider value={!l.found}>
       <Gone l={l} d={d} act={act} />
@@ -1283,6 +1321,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
         {(l.found || !!rows.length) && !(allClear && !rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
         </Widget>}
+        {(kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget l={l} job={job} act={act} />}
         {kind === 'books' && !l.noCalibre && !review && reviewError && (
           <Widget title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">
             <p class="warn" role="alert">Couldn't read the last review: {reviewError}</p>

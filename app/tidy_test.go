@@ -708,3 +708,48 @@ func TestTidyStopElsewhereSignalsOnlyTheJobShown(t *testing.T) {
 		t.Errorf("an ended job: %v", err)
 	}
 }
+
+// Movies and TV show what Tdarr is shrinking, as Collect last saw it (the
+// engine's "shrinking", read from a real Tdarr's workers, Dec 3); never a
+// look too old to be true, nor one for a library with nothing left.
+func TestEngineShrinking(t *testing.T) {
+	home := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
+	now := time.Unix(2_000_000_000, 0)
+	write := func(kind, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(home, ".homelab-media", kind+".json"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("tv", `{"files":{},"shrinking":{"at":1999999700,"left":431,"each":14040,"done_at":2006000000,
+		"on":[{"name":"Show - S01E01","percent":40,"done_at":2000014040},{"name":"Odd","percent":140,"done_at":null}]}}`)
+	got := engineShrinking(home, "tv", now)
+	if got == nil || got.Left != 431 || got.DoneAt == nil || *got.DoneAt != 2006000000 || got.Each == nil || *got.Each != 14040 {
+		t.Fatalf("tv: %+v", got)
+	}
+	if len(got.On) != 2 || got.On[0].Name != "Show - S01E01" || got.On[0].Percent != 40 || got.On[0].DoneAt == nil || *got.On[0].DoneAt != 2000014040 {
+		t.Errorf("on: %+v", got.On)
+	}
+	if got.On[1].Percent != 100 || got.On[1].DoneAt != nil {
+		t.Errorf("a percent past 100 is 100, and no ETA says none: %+v", got.On[1])
+	}
+	if got := engineShrinking(home, "tv", now.Add(shrinkingFresh+time.Minute)); got != nil {
+		t.Errorf("a look over half an hour old is not shown: %+v", got)
+	}
+	write("movies", `{"files":{},"shrinking":{"at":1999999700,"left":0,"on":[]}}`)
+	if got := engineShrinking(home, "movies", now); got != nil {
+		t.Errorf("nothing left: %+v", got)
+	}
+	write("movies", `{"files":{}}`)
+	if got := engineShrinking(home, "movies", now); got != nil {
+		t.Errorf("never looked: %+v", got)
+	}
+	write("movies", `{"files":{},"shrinking":{"at":1999999700,"left":2,"each":null,"done_at":null,"on":[]}}`)
+	if got := engineShrinking(home, "movies", now); got == nil || got.DoneAt != nil || got.Each != nil || got.On == nil || len(got.On) != 0 {
+		t.Errorf("between videos, pace unknown: %+v", got)
+	}
+	if got := engineShrinking(home, "music", now); got != nil {
+		t.Errorf("music: %+v", got)
+	}
+}

@@ -303,6 +303,7 @@ declare namespace app {
     size?: number;
     noCalibre?: boolean;
     loose?: number;
+    shrinking?: app.TidyShrinking | null;
   }
   interface TidyPlace {
     root: string;
@@ -319,6 +320,13 @@ declare namespace app {
   interface TidyRunning {
     lock?: media.Lock | null;
     now: media.Following;
+  }
+  interface TidyShrinking {
+    at: number;
+    left: number;
+    on: app.TidyVideoOn[];
+    each?: number | null;
+    doneAt?: number | null;
   }
   interface TidyStaged {
     id: string;
@@ -343,6 +351,11 @@ declare namespace app {
     trash: string;
     tdarr?: Record<string, string>;
     drive?: app.TidyDrive | null;
+  }
+  interface TidyVideoOn {
+    name: string;
+    percent: number;
+    doneAt?: number | null;
   }
   interface UninstallOptions {
     data: boolean;
