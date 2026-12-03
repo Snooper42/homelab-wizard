@@ -6,7 +6,7 @@
 
 ## Heads-up from the other lane
 
-(Nothing yet.)
+- Dec 3, from Lane B: `.github/workflows/release.yml` now also builds a release when only `tools/media/**` (Library's engines) changes (the owner, Dec 3): `upgrade` and the app's Update move only to a release, so an engine-only fix used to wait for the next app change.
 
 ## Queue
 
@@ -19,6 +19,48 @@
 **From Settings says little (Dec 3):** the ⓘ beside a setting now opens on a tap (`parts/Hover`), so the iPad has the help the hover gave; worth asking whether the iPad's Settings reads right too.
 
 **From Check now (Dec 3):** Check now is hidden on the phone page (`html.companion #checkNow`, `web/dist/style.css`): the companion has no `CheckNow` method (`cmd/homelab/serve.go` `phoneMethods`). If the owner wants it on the iPad, it is a phone method that runs `homelab watchdog --now` (a change, so `Change: true`), and the button shown again.
+
+### 3. Mirror: the Mac app on another computer
+
+**Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
+
+**Ask (Dec 3):** *"I want it to be a 1:1 mirror of the Mac app running."* Mockups: https://claude.ai/artifact/Ko78rgGCbjiWvzGx3FGur5
+
+**Known:**
+- `homelab serve` (`internal/companion`) serves the frontend and methods to paired devices, home network or tailnet only; pairing, devices, flags (`Change`, `Private`, `Member`, `Finances`, `Stream`) exist.
+- Served: `phoneMethods` (`cmd/homelab/serve.go`) + `serve_web*.go`, about 40 of about 148 `App` methods.
+- `web/dist/companion.js` swaps `window.go.main.App` for a network `Proxy`. `EventsOn` (`web/src/app.ts`) has no network side.
+- Windows and Linux builds exist (`app/build`).
+
+**Build:**
+1. Serve every `App` method, or list it as host-only. A test fails on any exported method that is neither.
+2. Stream the desktop's events to the mirror (`Stream`).
+3. Connect mode: first launch offers the Mac (Bonjour on Wi-Fi, tailnet name) or *This computer*; pair by code; calls and events go to the Mac; no Docker locally; the foot reads *Mac mini · connected*. Where the device token lives: ask the owner (default: a file only that account reads).
+4. Host-only actions show *Only on the Mac*, never a failing call.
+
+**Rules:** rule 6 holds (no wipe or backup deletion remotely). Finances only over https. **Needs Q's review: yes.**
+
+**Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
+
+### 4. Make your own stack
+
+**Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
+
+**Ask (Dec 3):** a way to add stacks again, *"like a media stack or a cloud stack. Certain apps that jell together."* Mockups (screens 1 to 3 of Idea 1): https://claude.ai/artifact/Ko78rgGCbjiWvzGx3FGur5
+
+**Known:**
+- Stacks exist as **Sets** on All apps: `x-homelab-bundles` in `compose.yaml` → `api.Catalog.Presets` (`internal/api/api.go`). `web/src/screens/choose.ts` hides presets whose id starts `stack:` (one per stack folder). *Choose stacks* was renamed *Choose apps* (CHANGELOG).
+- Your own apps: `internal/custom`, `homelab custom add`, `App.AddCustom`, one image per app, written to `stacks/custom/compose.yaml` (git-ignored). Paste a compose file was designed (Nov 21, `arr-loop.md` round 25: `custom.Read`, secrets to `.env`, `privileged`/`cap_add`/devices/host network/Docker socket left out, N30) but never built; its branch is gone.
+- The scope freeze covers new **catalog** apps. A stack the owner makes is theirs, like `stacks/custom`: git-ignored, never in the catalog.
+
+**Build:**
+1. Own stacks kept in a git-ignored file (e.g. `stacks/custom/stacks.yaml`, locked writes as `custom` does), read into `Presets` beside the built-in ones; *Sets* says **Stacks**; a **New stack** card first.
+2. New stack sheet: name, tick apps from the catalog and your own apps. Edit and Remove on the stack's page (removing a stack never removes its apps or data).
+3. *Or paste a compose file*: finish the Nov 21 design (`custom.Read`), several services in one paste, each turned into a `Spec`, never copied as written.
+
+**Rules:** nothing pasted gets more than `homelab custom add` allows (N30). Secrets to `.env` only. Never written into `compose.yaml`.
+
+**Done means:** a test that an own stack shows and installs like a built-in one; that a pasted `privileged`, Docker socket or host network is left out and said; that a typed password lands in `.env`, not the compose file; removing a stack keeps its apps; UI Definition of Done on All apps, the sheet and the stack's page; merged green.
 
 ## Mac checks
 
