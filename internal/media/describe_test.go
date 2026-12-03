@@ -231,3 +231,26 @@ func TestActivityKeepsWhatItFreed(t *testing.T) {
 		t.Errorf("an old line: %q", old.Said())
 	}
 }
+
+// Podcasts tended: a line when episodes were asked for or auto-download put
+// back; none for a look that found nothing, and none for one that couldn't
+// reach Audiobookshelf (it runs every half hour; the Podcasts card says it).
+func TestDescribePodcasts(t *testing.T) {
+	fetched := []any{map[string]any{"title": "Daily", "episodes": []any{"A", "B"}}, map[string]any{"title": "Weekly", "episodes": []any{"C"}},
+		map[string]any{"title": "Monthly", "episodes": []any{"D"}}}
+	if text, sub := Describe("podcasts", Run{Action: "tend", OK: true, Result: map[string]any{"fetched": fetched}}); text != "Podcast episodes caught up" || sub != "4 episodes · Daily, Weekly and 1 more" {
+		t.Errorf("caught up: %q, %q", text, sub)
+	}
+	if text, sub := Describe("podcasts", Run{Action: "tend", OK: true, Result: map[string]any{"fetched": []any{}, "put_back": []any{"Daily"}}}); text != "Podcasts' auto-download back on" || sub != "1 podcast" {
+		t.Errorf("put back: %q, %q", text, sub)
+	}
+	for _, r := range []Run{{Action: "tend", OK: true, Result: map[string]any{"fetched": []any{}}}, {Action: "tend", Exit: 1, Why: "Audiobookshelf isn't answering"},
+		{Action: "status", OK: true, Result: map[string]any{"fetched": fetched}}} {
+		if text, _ := Describe("podcasts", r); text != "" {
+			t.Errorf("%+v: %q", r, text)
+		}
+	}
+	if a, err := Lookup("podcasts", "tend"); err != nil || a.Lock || a.Script != "podcasts.py" {
+		t.Errorf("tend: %+v %v", a, err)
+	}
+}

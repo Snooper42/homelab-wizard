@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
@@ -185,6 +186,10 @@ func Describe(kind string, run Run) (text, sub string) {
 			// paused on battery, or stopped) makes no line each time; the
 			// tab says Tdarr isn't answering.
 			return "", ""
+		case kind == "podcasts":
+			// The agent tends them every half hour: one that can't (Audiobookshelf
+			// stopped) makes no line each time; the Podcasts card says it.
+			return "", ""
 		case kind == "inbox" && run.Action == "name":
 			// It stays in Needs a look, which says why.
 			return "Couldn't file it as you named it", run.Why
@@ -257,6 +262,28 @@ func Describe(kind string, run Run) (text, sub string) {
 		return "Put back from the Trash", plural(num(res["restored"]), "thing") + " where they were"
 	case "audiobooks run":
 		return "Audiobooks merged", plural(num(res["merged"]), "book") + " into one .m4b each"
+	case "podcasts tend":
+		var eps int64
+		var names []string
+		for _, f := range anyList(res["fetched"]) {
+			m, _ := f.(map[string]any)
+			eps += int64(len(anyList(m["episodes"])))
+			if t, _ := m["title"].(string); t != "" {
+				names = append(names, t)
+			}
+		}
+		back := anyList(res["put_back"])
+		switch {
+		case eps > 0:
+			sub := plural(eps, "episode") + " · " + strings.Join(names[:min(len(names), 2)], ", ")
+			if len(names) > 2 {
+				sub += " and " + plural(int64(len(names)-2), "more")
+			}
+			return "Podcast episodes caught up", sub
+		case len(back) > 0:
+			return "Podcasts' auto-download back on", plural(int64(len(back)), "podcast")
+		}
+		return "", ""
 	case "scrubber scan":
 		if b, _ := res["applied"].(bool); !b || num(res["files"])+num(res["folders"]) == 0 {
 			return "", ""
@@ -279,7 +306,7 @@ func Describe(kind string, run Run) (text, sub string) {
 
 func title(kind string) string {
 	return map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks",
-		"inbox": "Inbox", "scrubber": "Scrubber"}[kind]
+		"inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
 }
 
 func num(v any) int64 {
