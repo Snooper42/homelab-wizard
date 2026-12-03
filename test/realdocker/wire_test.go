@@ -108,6 +108,33 @@ func TestTheMediaAppsConnect(t *testing.T) {
 		t.Errorf("Prowlarr has no FlareSolverr proxy at flaresolverr:8191: %+v", proxies)
 	}
 
+	// Downloads stop before the drive fills: each app's own minimum free
+	// space when importing (Media Management, in MB) reads back as 50 GB.
+	for _, a := range []struct{ id, name, v string }{{"sonarr", "Sonarr", "v3"}, {"radarr", "Radarr", "v3"}, {"lidarr", "Lidarr", "v1"}} {
+		text := a.name + " stops importing with under 50 GB free on the drive"
+		if s := links[text]; s != "done" {
+			t.Errorf("%s: %q, want done (%v)", text, s, links)
+		}
+		x, err := os.ReadFile(filepath.Join(l.root, "data", "appdata", a.id, "config.xml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		k := regexp.MustCompile(`<ApiKey>([^<]+)</ApiKey>`).FindSubmatch(x)
+		if k == nil {
+			t.Fatalf("no API key in %s's config.xml", a.name)
+		}
+		var mm struct {
+			Minimum int `json:"minimumFreeSpaceWhenImporting"`
+		}
+		if err := request(http.MethodGet, l.url(a.id)+"/api/"+a.v+"/config/mediamanagement", nil, &mm, "X-Api-Key", string(k[1])); err != nil {
+			t.Fatal(err)
+		}
+		if mm.Minimum != 50*1024 {
+			t.Errorf("%s's minimum free space when importing: %d MB, want %d", a.name, mm.Minimum, 50*1024)
+		}
+		want = append(want, text) // and found already made on the second run
+	}
+
 	// Run again: nothing new to make.
 	again := wireLinks(t, l.run("--json", "wire", "--apply"))
 	for _, w := range want {

@@ -31,6 +31,9 @@ type Input struct {
 	Protection *crowdsec.Protection
 	// The disks the homelab writes to; nil when not read.
 	Disks []diskspace.Volume
+	// Grew are the folders that grew most this week (diskspace.Grown),
+	// largest first; none when DIGEST_GROWTH is off or nothing grew.
+	Grew []diskspace.Measure
 	// Each drive's health report; nil when smartctl is not installed.
 	Drives   []diskhealth.Disk
 	Now      time.Time
@@ -205,6 +208,10 @@ func Summary(in Input) (title, body string, problems int) {
 		default:
 			add(false, "Disk space: at least %s free on each of %d disks", diskspace.Size(least.Free), len(in.Disks))
 		}
+	}
+	// Where the space went: the two or three folders that grew most.
+	if len(in.Grew) > 0 {
+		add(false, "Grew most this week: %s", diskspace.GrowthWords(in.Grew, 3))
 	}
 
 	if len(in.Drives) > 0 {

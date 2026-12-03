@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
@@ -108,6 +109,10 @@ func (h *homelab) weeklyWith(ctx context.Context, money bool) (title, body strin
 	in := digest.Input{Now: time.Now(), Currency: savings.Dollars, Disks: checkDisks(diskspace.Locations(h.root, home, env))}
 	if money {
 		in.Finances = h.financeLines(time.Now())
+	}
+	// What grew this week (DIGEST_GROWTH), from the nightly readings.
+	if !strings.EqualFold(strings.TrimSpace(env[growthKey]), "false") {
+		in.Grew = diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.root)))
 	}
 	if drives, err := checkDrives(ctx); err == nil {
 		in.Drives = drives

@@ -42,6 +42,8 @@ version: 0.17.0
 |---|---|---|
 | `data/backup-nights.json` | the nightly backup | Each of the last fourteen nights, each app's result: copied, failed, stopped, outside the homelab, or no database yet; Backups shows them |
 | `data/storage.json` | the nightly backup | Photos per person (Immich, read from its database) and the size of each app folder in `data/appdata` and `appdata`, largest first; Status shows them |
+| `data/growth.json` | the nightly backup | Each app folder's and each library's size, one reading a day for two weeks, for what grew this week (Home's *getting full*, the Sunday summary). Safe to delete: it starts again |
+| `data/disk-filling.json` | the watchdog | The disks already said to be getting full, so each is said once. Safe to delete: each is said once more |
 | `data/updates.json` | the watchdog, `homelab rollback` | The image each app ran before its update, kept a week (`homelab-rollback/<app>:previous`); its data from just before is in `recovery-staging/before-update` |
 | `data/people.json`, `data/people/<name>.html` | `homelab person` | The household, and each person's welcome page |
 | `data/sso/<app>.env` | `homelab sso setup` | An app's Pocket ID sign-in settings |
@@ -75,6 +77,15 @@ version: 0.17.0
 The nightly backup copies the `.json` files here, `data/people`, and `data/sso` into `recovery-staging/secrets/data`, which the Homelab Secrets job takes off-site with `.env`; the rest of `data/` is in `data/appdata` (the AppData job) or rebuilt by itself.
 
 Keep the repository at `~/Homelab`. Inside `~/Desktop`, `~/Documents`, `~/Downloads`, or a cloud-synced folder, macOS privacy controls and file syncing interfere with containers (`./homelab doctor` warns).
+
+## Keeping the disks from filling
+
+Each part has its own setting in Settings › Storage, on unless switched off ([Environment](<Environment.md#storage>)):
+
+- **Getting full** (`DISK_WARN_PERCENT`, 15): Home's yellow, and one alert, when a disk is down to that percent free ([Monitoring](<Monitoring.md>)).
+- **The weekly clean** (`DISK_CLEANUP`): with the nightly backup, once a week, Docker's build cache, images no tag points to, images of apps no longer installed (only when no container uses them, the newest backup didn't run them, no `homelab-rollback/` name keeps them for an undo, and the app wasn't removed, updated or rolled back this past week), and Library's logs (`scripts/logs/media`) older than a week of runs that changed nothing (a status or preview, or a collect, scan or dedupe that found nothing; one that warned or failed stays its 30 days). Recent activity says what it freed. It never touches anyone's files, a Trash or `$RECYCLE.BIN`, a backup, or a volume.
+- **Downloads stop before the drive fills** (`IMPORT_MIN_FREE_GB`, 50): Connect apps sets Sonarr's, Radarr's and Lidarr's *Minimum Free Space* when importing (Settings › Media Management in each).
+- **What grew** (`DIGEST_GROWTH`): the Sunday summary names the folders that grew most.
 
 ## recovery-staging
 

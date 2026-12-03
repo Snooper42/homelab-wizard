@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
-import { drawFoot, hostData } from './setup';
+import { drawFoot, hostData, loadHost } from './setup';
 import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
@@ -1030,6 +1030,14 @@ export function refreshStatus(c?: engine.Change) {
   if ($('status').classList.contains('active') && !behind) loadStatus(); else statusData.stale();
 }
 setInterval(refreshStatus, 60000);
+// The disks again every 5 minutes while Home shows (on the computer): a disk with room again loses its yellow
+// "getting full" without a restart or a visit to Settings (it read them only then, before).
+let disksAt = Date.now();
+setInterval(() => {
+  if (onPhone() || !$('status').classList.contains('active') || Date.now() - disksAt < 5 * 60000) return;
+  disksAt = Date.now();
+  loadHost().catch(() => {}); // a failed read keeps the last one
+}, 60000);
 
 // On the phone: a diagnostics report to share (Mail, Messages) with a helper.
 $('phoneReport').onclick = async (e) => {

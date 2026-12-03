@@ -24,6 +24,8 @@ func fakeArr(t *testing.T, key string, schemas map[string][]resource) (url strin
 func fakeArrRefusing(t *testing.T, key string, schemas map[string][]resource, refuse map[string]int) (url string, saved map[string][]resource) {
 	t.Helper()
 	saved = map[string][]resource{}
+	// Media Management, as the apps keep it: one object, id 1 (freespace_test.go).
+	mm := resource{"id": float64(1), "minimumFreeSpaceWhenImporting": float64(100)}
 	var mu sync.Mutex
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Api-Key") != key {
@@ -37,6 +39,11 @@ func fakeArrRefusing(t *testing.T, key string, schemas map[string][]resource, re
 		switch {
 		case kind == "system":
 			w.Write([]byte(`{}`))
+		case kind == "config" && len(parts) > 4 && parts[4] == "mediamanagement":
+			if r.Method == http.MethodPut {
+				json.NewDecoder(r.Body).Decode(&mm)
+			}
+			json.NewEncoder(w).Encode(mm)
 		case kind == "qualityprofile" && len(parts) > 4 && parts[4] == "schema":
 			json.NewEncoder(w).Encode(fakeProfileSchema())
 		case len(parts) > 4 && parts[4] == "schema":
@@ -137,8 +144,9 @@ func TestWiring(t *testing.T) {
 		Wait: time.Second,
 	}
 	// The seventh: Sonarr's quality (TestQualityProfile); the eighth: with no
-	// DOWNLOADS_ROOT, Sonarr keeps filing (TestConnectHandsOver).
-	if got := len(w.Plan()); got != 8 {
+	// DOWNLOADS_ROOT, Sonarr keeps filing (TestConnectHandsOver); the ninth:
+	// its minimum free space when importing (TestImportMinimumFreeSpace).
+	if got := len(w.Plan()); got != 9 {
 		t.Fatalf("plan has %d links: %+v", got, w.Plan())
 	}
 	links := w.Apply(context.Background(), nil)
