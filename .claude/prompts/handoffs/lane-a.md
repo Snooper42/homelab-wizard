@@ -6,7 +6,7 @@
 
 ## Heads-up from the other lane
 
-(Nothing yet.)
+- Dec 3, from Lane B: `.github/workflows/release.yml` now also builds a release when only `tools/media/**` (Library's engines) changes (the owner, Dec 3): `upgrade` and the app's Update move only to a release, so an engine-only fix used to wait for the next app change.
 
 ## Queue
 
