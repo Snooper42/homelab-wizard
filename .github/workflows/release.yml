@@ -21,6 +21,9 @@ on:
       - "web/**"
       - "cmd/**"
       - "internal/**"
+      # Library's engines (Python): the app carries them in its homelab files, and `upgrade`
+      # moves only to a release, so a fix to them alone reaches no Mac without one.
+      - "tools/media/**"
       - "go.mod"
       - "go.sum"
       - "VERSION"
