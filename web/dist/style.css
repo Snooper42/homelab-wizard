@@ -1537,6 +1537,9 @@ label.field.cushion input { width:7em; margin:0; }
 .finform .formhead h2 { margin:0; font-size:18px; text-transform:none; letter-spacing:-.01em; color:var(--text); }
 .finform .formgrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 14px; }
 .finform .formgrid .wide { grid-column:1 / -1; }
+/* Quick add: what it guessed, on one line under who and how much, and More details at its end. */
+.finform .fx-quickline { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:2px 0 4px; font-size:13px; }
+.finform .fx-quickline button { margin-left:auto; }
 .finform label.field select, .finform label.field input { width:100%; margin-top:4px; padding:7px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-weight:400; }
 .finform .moneyfield { display:flex; align-items:center; gap:4px; margin-top:4px; padding:0 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); }
 .finform .moneyfield input, .dedrow .moneyfield input { border:0 !important; margin:0 !important; padding:7px 0 !important; background:none !important; width:100%; color:var(--text); font:inherit; }

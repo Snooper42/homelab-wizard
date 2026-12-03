@@ -11,7 +11,7 @@
 
 ## Queue
 
-### 0. Library's trash never fills a drive (the owner, Dec 3, ahead of the rest)
+### 0. Library's trash never fills a drive (the owner, Dec 3): merged, #1046
 
 **The owner's ask:** (1) keep what Library replaces in `.tidy-trash` a week, not 30 days; (2) while a drive is getting full (the watchdog's getting-full or runway level), empty Library's trash there oldest day first until there's room, before and during shrinking; (3) the runway shouldn't count Library's trash as filling (Lane A's: `internal/diskspace`). Why: shrinking put 72 GB of originals in `.tidy-trash` in two days (Dec 2, 3) with 71 GB free left; they emptied it by hand.
 
@@ -32,7 +32,22 @@
 
 **Built:** `tools/media/podcasts.py` (`homelab media podcasts status|tend`), tended every half hour from the agent's minute where `AUDIOBOOKSHELF_API_KEY` is set; the **Podcasts** card on Library › Audiobooks.
 
-### 2. Drop-and-fix, piloted on Audiobooks (the owner, Dec 3)
+### 2. Finances: effortless to add to, deeper, polished (the owner, Dec 3: now, ahead of the Audiobooks pilot)
+
+**The owner's words:** "I want it to feel less cumbersome adding new transactions. and i want the app to feel more and more deep with true and native feeling finance app features. Like from Monarch Money and MoneyMatter." Then: "Pretend you're a software developer tasked with building a sticky feeling finance app ... plug in features that are useful and clean up and polish the UI ... finance first. Build out each section. A proper accounts page." Those apps are the bar, not something to copy (no names, look or wording of theirs). Finances is already the current section (`lanes.md`), so its freeze is lifted. After Finances, the same pass over the rest of the app.
+
+**Audited (Dec 3, every screen, light):** `sections/finances.md` F9 to F14. Finances already has depth (paycheck-by-paycheck planning, set-asides for yearly bills, money flow, goals, loans, investments through Ghostfolio, reminders by ntfy, a calendar feed, rules, receipts, imports); what it lacks is lightness and a few cornerstones.
+
+**Order, decided by pop-up (Dec 3), one PR each:**
+1. **Quick add** (F9): done in its PR.
+2. **Accounts** (F10): an Accounts screen grouped as the sidebar (balance, updated when, said when too long ago, a trend line), opened from the sidebar; each account's page with a register and running balance, what's coming up from it, a card's due date and statement balance, Update balance; its crumb Accounts.
+3. **Review** (F11): new and imported transactions wait as *To review* (Dashboard, Transactions); one click takes or fixes the category; *Always for this payee* makes a Rule (`RulesForm` exists).
+4. **Tidy the structure** (F12): Investments and Goals their own screens; Net worth about net worth; each chart in one place; *Say little*.
+5. **Budgets** (F13): rollover, *Everything else* for what no budget covers, a budget made from what was spent.
+6. **Bank sync, researched only:** the owner said yes to looking into it (Dec 3), knowing it means an outside service reading the bank (SimpleFIN, Plaid and the like). Compare them (cost, which banks, what they see, self-hostable or not), write it up, and ask by pop-up before anything connects. Nothing leaves the house until the owner says so.
+Along the way: F14's breakages.
+
+### 3. Drop-and-fix, piloted on Audiobooks (the owner, Dec 3; after Finances)
 
 **The owner's vision:** Library is the one place to run a large, messy library (15,000 items from many sources: inconsistent names, ugly tags, codec and release-group clutter). Drop files on a tab (an audiobook in *Part 1*, *Part 2*, *Part 3*; a book) and Library works out what they are, organizes, tags and fixes them, and says so in a plain sentence (*Tidying up* Dune *by Frank Herbert in Books*): the work in the background, never a black box. Pilot one tab, then roll the pattern across Library.
 
@@ -42,7 +57,15 @@
 
 **First step, before any build:** a messy test collection (real-world naming: release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, parts in different folders) and a measured audit of Audiobooks against it: what `audiobook_organizer.py` and the inbox group, name and tag right today, and what not. Then the plan-and-confirm drop, the per-item events, and the sentence. Open: whether loose parts dropped from different folders are grouped today (not yet checked).
 
-### 3. Library's media tabs (done)
+### 4. Stress-test the automations, then the Library Mac test (the owner, Dec 3: later, after Finances and the pilot)
+
+**The owner's words:** "queue the library tests for later as i'd like to also work to stress test if the automations across the suite actually work well." The Library Mac checks (*Mac checks* below) wait for this, and are run with it.
+
+**What to prove (Library's, this lane):** the inbox filing downloads as they land; Tdarr's shrink, accept and collect; the podcasts tended; the trash kept a week and making room; the nightly scrubber. Run for real in the cloud container (a real Tdarr and Audiobookshelf, a messy downloads folder at volume, a drive near full, apps stopped and back), with the schedules run fast, over hours, counting what failed, stalled or was left behind. Each failure proved, fixed with a test, then a one-line `~/Homelab` run for the owner's Mac with what it should show.
+
+**The suite's other automations** (the watchdog, backups, the nightly update, the disk warnings) are Lane A's: ask it, in its file, to stress them the same way.
+
+### 5. Library's media tabs (done)
 
 **The owner's ask (Dec 2):** "fix the individual media tabs": Music, Movies, TV, Books, Audiobooks. Library's log: `.claude/prompts/sections/library.md` (read its Vision and *Approved*).
 
