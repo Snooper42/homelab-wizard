@@ -234,6 +234,20 @@ declare namespace app {
     available: boolean;
     added: boolean;
   }
+  interface MirrorFound {
+    name: string;
+    url: string;
+    via: string;
+    version?: string;
+  }
+  interface MirrorInfo {
+    connected: boolean;
+    host?: string;
+    via?: string;
+    reachable: boolean;
+    onTheMirror: string[];
+    hostOnly: string[];
+  }
   interface PendingUpdate {
     commit: string;
     version?: string;
@@ -1540,6 +1554,11 @@ interface Backend {
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;
     MenuEntry(): Promise<app.MenuEntry>;
+    MirrorCall(arg1: string, arg2: unknown[]): Promise<unknown>;
+    MirrorFind(): Promise<app.MirrorFound[]>;
+    MirrorForget(): Promise<void>;
+    MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
+    MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;
@@ -1652,5 +1671,6 @@ interface BackendEvents {
     "media:event": Record<string, unknown>;
     "tidy:staged": app.TidyStaged[];
     "phone:open": engine.Open;
+    "mirror:state": app.MirrorInfo;
     "open:link": companion.Asked;
 }
