@@ -32,6 +32,10 @@ HAND_TRIES = 3
 TAKE_WAIT = 30
 # A staged video whose copy Tdarr couldn't put in place is tried again this long after the last try.
 RETRY_COPY_AFTER = 20 * 60
+# How long a video takes Tdarr: measured on the one it's on once this far in (its ETA steadies), and the
+# last few kept, for roughly when all are done.
+TOOK_FROM = 5
+TOOK_KEPT = 20
 
 
 class VideoEngine:
@@ -566,6 +570,11 @@ class VideoEngine:
         staged_done, staged_again = self.collect_staged(td, servers, lost_copies)
         again += staged_again
         accepted = self.accept_staged(td)
+        shrinking = self.shrinking(td) if not inner else None
+        if shrinking:
+            self.state["shrinking"] = shrinking
+        else:
+            self.state.pop("shrinking", None)
         self.state["freed"] = self.state.get("freed", 0) + freed
         self.save()
         for d in (self.lib / OUTPUT_DIR, self.lib / STAGING_DIR):
@@ -637,6 +646,44 @@ class VideoEngine:
             rec["said"] = True
         self.save()
         return 1
+
+    def shrinking(self, td):
+        """What Tdarr is shrinking of this library now, for Library's card (Movies and TV): how many are
+        left, the video it is on (from its node's workers, read from a real Tdarr 3.11: file,
+        percentage, ETA), and roughly when all are done, at the pace each takes (the last few measured,
+        TOOK_KEPT, by how long the one on took so far and its ETA). None when none is with Tdarr."""
+        files = self.state["files"]
+        left = sum(1 for r in files.values() if r.get("status") == "queued") + len(self.state.get("pending") or {})
+        if not td or not left:
+            self.state.pop("took", None)
+            return None
+        now = time.time()
+        root = self.tdarr_path(self.lib).rstrip("/") + "/"
+        took = self.state.setdefault("took", {})
+        on = []
+        for node in (td.nodes() or {}).values():
+            workers = node.get("workers") if isinstance(node, dict) else None
+            for w in (workers.values() if isinstance(workers, dict) else ()):
+                path = w.get("file") if isinstance(w, dict) else None
+                if not isinstance(path, str) or not path.startswith(root) or "transcode" not in str(w.get("workerType")):
+                    continue
+                pct, eta = float(w.get("percentage") or 0), eta_seconds(w.get("ETA"))
+                started = float(w.get("startTime") or 0) / 1000
+                if eta is not None and pct >= TOOK_FROM and 0 < started <= now:
+                    took.pop(path, None)
+                    took[path] = round(now - started + eta)
+                on.append({"name": Path(path).stem, "percent": int(round(pct)), "done_at": now + eta if eta is not None else None})
+        while len(took) > TOOK_KEPT:
+            del took[next(iter(took))]
+        each = round(sum(took.values()) / len(took)) if took else None
+        busy = max(len(on), 1)
+        rest = max(left - len(on), 0)
+        ends = [v["done_at"] for v in on]
+        if None in ends or (rest and each is None):
+            done_at = None
+        else:
+            done_at = max(ends + [now]) + rest * (each or 0) / busy
+        return {"at": now, "left": left, "on": on, "each": each, "done_at": done_at}
 
     def lost_copies(self, td):
         """Tdarr's staged videos whose copy is lost (mc.staged_lost), by their path in Tdarr: none when it
@@ -890,6 +937,17 @@ def estimate_saving(facts, size, target):
     if len(facts["audio_codecs"]) > 1:
         share += 0.03
     return int(size * min(share, 0.75))
+
+
+def eta_seconds(eta):
+    """Tdarr's ETA for a worker ("3:54:12", read from a real Tdarr 3.11) in seconds; None while it reads
+    "Calc..." or anything else it can't say."""
+    if not isinstance(eta, str) or not re.fullmatch(r"\d+(:\d{1,2}){1,2}", eta.strip()):
+        return None
+    total = 0
+    for part in eta.strip().split(":"):
+        total = total * 60 + int(part)
+    return total
 
 
 def minutes(seconds):
