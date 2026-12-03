@@ -10,26 +10,7 @@
 
 ## Queue
 
-### 1. Settings looks like System Settings
-
-**Owner notice to aim for:** *Settings looks like a Mac's System Settings: each page a few grouped boxes of rows, the name on the left and its control on the right, the page's name at its top.*
-
-**The owner's ask (Dec 3, by pop-up, next in the queue):** after *Settings says little* (#1034, the words), *"I also wanted the settings to be revamped a bit too … much more like Mac system settings."* The words are done; this is the look.
-
-**First:** mockups of two or three directions (the `artifact-design` skill; light and dark), and the owner picks one by pop-up before anything is built. Nothing is built before the pick.
-
-**Picked (Dec 3, by pop-up):** direction **A, Close to System Settings** (mockups: https://claude.ai/artifact/D3uV2S56vVMv3PjYjf3mRD): coloured squares in the list with the search at its top; the page's name in the bar beside ‹ ›; grouped boxes, a small heading over each, the control at the right of its row. And *Take the homelab off this Mac*'s ticks move into a sheet behind a *Take off…* button. Branch `lane-a/settings-system-look`.
-
-**Known (Dec 3, from pictures of every page):**
-- The `.env` form (`web/src/settings/Form.tsx`, `.setting` in `web/dist/style.css`) is one white card per page, a 240px name column and a field stretched across the rest; switches sit at the far right. System Settings has the control right-aligned beside its name, fields short, and rows grouped into rounded inset boxes with a small heading over each.
-- The page has no name of its own: the window says *Settings* over every page. System Settings names the page at its top.
-- General (`settings/General.tsx`) is cards of rows and four tiles; This Mac (`setup/Host.tsx`, `#thisMacCard` in `index.html`) is a list of facts, Updates, the report and *Take the homelab off* in one card, the `.env` form in another below it.
-- The list on the left (`settings/Nav.tsx`) has line icons; System Settings has small coloured squares. The app pages fold by category under Advanced.
-- Every page is in `layoutScreens` (`app/preview/shoot.mjs`, `settingsPage(page, name)`), and the smoke *Settings says little* holds the words; both stay green.
-
-**Done means:** the picked direction on every Settings page; the UI Definition of Done (light, dark, both sizes, pictures looked at); a negative check for anything that moves; merged green.
-
-### 2. Back and forward that feel like a Mac's
+### 1. Back and forward that feel like a Mac's
 
 **Owner notice to aim for:** *A two-finger swipe right on the trackpad goes back every time, as in Safari, and left goes forward.*
 
@@ -39,9 +20,11 @@
 
 **Not proven, to look at first** (reproduce each in the preview with `page.mouse.wheel`, and ask the owner for nothing they'd have to set up): a swipe a little diagonal is dropped whole (`|deltaX| <= |deltaY|` on each event); any element that can scroll sideways anywhere under the pointer swallows it; the Mac's momentum events after the fingers lift, and whether the window (Wails' WKWebView) takes the gesture before the page sees it. A test that fails on today's code for each proven cause, then the fix. Asked of the swipe: going back as you swipe (a slide that follows the fingers) is a look change, so offer it by pop-up rather than build it unasked.
 
+**From Settings looks like System Settings (Dec 3):** Settings names its page in the shell's bar (`Crumbs` from `screens/settings.ts`), so ‹ › there reads *Back to Storage*. A screen's remembered tab is put back on arrival (`app.ts`, `trail.last`): Settings now ignores an empty one (it showed a blank page). Check a swipe back lands on the page it left, not an empty one.
+
 **Done means:** each proven cause with its failing-then-passing test; the swipe, ⌘[, the bar and the mouse buttons still agree; a Mac check the owner does with the trackpad; merged green.
 
-### 3. The web page on a phone or iPad, rough around the edges
+### 2. The web page on a phone or iPad, rough around the edges
 
 **The owner's ask (Dec 3):** they paired their iPad's browser (Settings › Phones › Pair a phone, or `./homelab phone pair` in the homelab folder) and said: *"The web component is a bit rough around the edges. But we can get to that later."*
 
@@ -51,7 +34,7 @@
 
 **From Check now (Dec 3):** Check now is hidden on the phone page (`html.companion #checkNow`, `web/dist/style.css`): the companion has no `CheckNow` method (`cmd/homelab/serve.go` `phoneMethods`). If the owner wants it on the iPad, it is a phone method that runs `homelab watchdog --now` (a change, so `Change: true`), and the button shown again.
 
-### 4. Mirror: the Mac app on another computer
+### 3. Mirror: the Mac app on another computer
 
 **Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
 
@@ -73,7 +56,7 @@
 
 **Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
 
-### 5. Make your own stack
+### 4. Make your own stack
 
 **Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
 
@@ -98,6 +81,15 @@
 (Each merged task adds its check here: one-line commands, and what they should show.)
 
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
+
+### Settings looks like System Settings (merged Dec 3, #1036): READY FOR MAC VERIFICATION
+
+After updating, in the app. Nothing to run and nothing changes.
+
+1. Settings: the list on the left has a small coloured square for each page (General grey, Alerts red, Appearance indigo) and *Search settings* at its top. The bar beside ‹ › says the page's name (*Storage*); no big *Settings* title over the page.
+2. Settings › Storage: two rounded boxes, *Folders* and *Space* in small grey over them; each row is a name on the left and its field, switch or button at the right. With an app stopped, the yellow line lines up with the boxes.
+3. Settings › This Mac: *Take the homelab off this Mac* is one row; **Take off…** opens a sheet with the five ticks, and **Close** puts it away. Nothing is taken off unless you go on to type the word, as before.
+4. Go to Home, then back to Settings: the page you left shows, never an empty page.
 
 ### Settings says little (merged Dec 3): READY FOR MAC VERIFICATION
 
@@ -137,3 +129,4 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 2: **Storage protections** merged (four parts, each switched in Settings › Storage, on by default: `DISK_WARN_PERCENT`, `DISK_CLEANUP`, `IMPORT_MIN_FREE_GB`, `DIGEST_GROWTH`). Proven first: Sonarr, Radarr and Lidarr (real containers, Dec 2) keep the minimum as `minimumFreeSpaceWhenImporting` in MB (100 out of the box) under `config/mediamanagement`, saved whole with `PUT …/1`; the new wiring step ran against them, read back 51200 each, and found them `already` the second time. The weekly clean ran against the real engine: an image under a `homelab-rollback/` name and one a stopped container used stayed, the leftover went. What grew comes from a new daily reading (`data/growth.json`) of sizes already measured (`data/storage.json`, Library's `sizes.json`; a library measured again at night when Library's own is over six days old). The getting-full alert is not a watchdog check (it doesn't fail the heartbeat or the run); `data/disk-filling.json` keeps it to once per disk until there's room again. Assumptions (the conservative choice each time): the clean runs from the nightly backup, so its first run is the first night after updating; an image removal is never forced (the engine refuses one a container uses); a Library log of a run the clean doesn't know is kept. Left: the owner's Mac check above; the real-Docker wire test (`test/realdocker/wire_test.go`, nightly, by hand) now reads the minimum back, and couldn't run here (lscr.io is blocked in the cloud container).
 - Dec 3: **Settings says little** merged (#1034). Found first, in pictures of every page (light, dark, 1280 and 1024): the `.env.example` help was already hidden under each row (shown only while searching) and its ⓘ was a `title` tooltip, which a tap on the iPad never opens; the words were elsewhere: brackets in names that wrapped them to two lines (*Domain (empty: addresses on your tailnet)*, *Usenet server port (SSL; empty: 563)*), Setup's sentence in orange under a row (*Backups leave this machine: Install a cloud drive's app…*), a grey line under every row of General and of This Mac's Updates, the paragraph and five notes of *Take the homelab off*, and the lines atop Phones, People, Alerts sent and the tailnet devices. Also found: a rarely changed setting (class `more`) took `.more { margin-top:16px }`, a folded section's style, so those rows sat 16px apart (proven by measuring the rows: 76px tall, 92px apart). Built: the ⓘ is `parts/Hover` (hover, focus or a tap); the help line is gone from the form (search still finds by it); a Setup step still to do is *To do* in yellow on the row, its why on hover; names lost their brackets, with a unit after a number's field (`settingUnits`) and pop-ups for a few known values (`settingChoices`: Film quality, Search through the VPN, the update channel); General, Updates, Uninstall and Phones keep their words behind ⓘ or on hover. Every Settings page is in `layoutScreens` now (`settingsPage(page, name)` opens one, an app's in its fold). The smoke *Settings says little* names, page by page, the sentences gone and those kept behind ⓘ, and fails on main. Assumptions (the conservative choice): `HOMELAB_BASELINE` stays a field (its empty and `full` mean the same, which a pop-up would show twice); the diagnostics button keeps its name, since the docs use it; the pairing panel keeps its steps (scan, Pair, Add to Home Screen) and the Wi-Fi link behind its click, which the owner's usability tasks asked for.
 - Dec 3: **Check now** merged. Proven first: Home's warnings across the top come from the watchdog's state (`internal/health` `State.Failing`), written only by the scheduled run; nothing ran it on demand. Built: `homelab watchdog --now` runs the same checks and `State.Recheck` only clears (a check passing again recovers, with the phone's *recovered* and its alert marked cleared; a failing one's words are brought up to date); it never confirms or counts a new failure, adds to the days' runs, or does the schedule's changes (restarts, rollbacks, battery saver, restart-loop stops, names following a move, getting-full alert, heartbeat, snooze wake-ups). The app's `CheckNow` runs it (one at a time) and Home reads again (apps, disks, agent). On Home it is a small reload icon beside Find an app (the owner, Dec 3, by pop-up: *"can't it be a bit more subtle?"*, then *Small icon, no words*), with no Check again on the warnings. The owner then chose, by pop-up: nothing pops up; a new failure Check now finds shows on Home at once (`State.Found`, never alerted until the schedule confirms it); checks that couldn't run turn the icon yellow with why on hover; all well says nothing. Two runs never overlap: `data/watchdog.lock` (a dead run's, or one older than 10 minutes, is taken over). Also: the Apps card's *Start* is plain while a warning across the top has its own blue button (the layout check's one-main-button rule caught it on main). Assumptions (the conservative choice): Check now is on the computer only, not the phone page; the schedule's runs, not Check now's, count toward the week's *% up* and confirm a failure. In the cloud container `go test -race ./cmd/homelab` runs past 60 minutes, and `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` (turn_test.go) fail there identically on `main`: environmental, not a regression; CI (no -race) is the gate. The repo's Playwright wants browser build 1255; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of links to `/opt/pw-browsers` with `-1255` names linking the `-1243` builds.
+- Dec 3: **Settings looks like System Settings** merged (#1036). Mockups of three directions first (https://claude.ai/artifact/D3uV2S56vVMv3PjYjf3mRD); the owner picked **A** by pop-up, and the uninstall ticks in a sheet. Built: coloured squares in the list (`Nav.tsx` `pageTints`), the search at the list's top (`placeSearch`, back over the page when the list folds away), the page's name in the shell's bar, the `.env` form in boxes with small headings (`Form.tsx` `boxes`, `settings.ts` `settingBoxes`), General and This Mac as boxes of rows (`settings/Box.tsx`), the other pages' titles over their box (`CardBody`), *Take off…* opening a sheet (`Uninstall.tsx`). Then the owner asked, by pop-up, to fix every quirk found in the pictures: the stopped-app line lined up with the boxes, titles over the boxes, *Show all settings* at the boxes' right, a fold's name on one line and *Other apps* lined up, a phone's pop-ups alike; the smoke *Settings looks like System Settings* checks each (it failed on the commit before). Found on the way, on main too: coming back to Settings before it was ever read put back an empty page (`keepsTabs` now ignores an empty one; *Health in one line* asserts a page shows); and `test (windows-latest)` failed on main in `internal/dnsrelay` (the tests' port helper hit Hyper-V's reserved TCP ranges; it now starts half its tries from a free TCP port). Assumptions (the conservative choice): the diagnostics button keeps its name (the docs use it) in a row named *Help*; Library's settings (Lane B's engines) get a box but no headings.
