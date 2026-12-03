@@ -27,7 +27,19 @@
 
 **Done means:** the picked direction on every Settings page; the UI Definition of Done (light, dark, both sizes, pictures looked at); a negative check for anything that moves; merged green.
 
-### 2. The web page on a phone or iPad, rough around the edges
+### 2. Back and forward that feel like a Mac's
+
+**Owner notice to aim for:** *A two-finger swipe right on the trackpad goes back every time, as in Safari, and left goes forward.*
+
+**The owner's ask (Dec 3):** *"The back and forth is still not fully native feeling. It breaks quite a bit. Especially when trying to swipe to the right on the trackpad."* By pop-up: what goes wrong most is **nothing happens** (the swipe doesn't go back, or only sometimes); this task goes after the Settings look.
+
+**Known:** the swipe is a `wheel` listener in `web/src/app.ts` (`swipeSum`, after `scrollsSideways`): horizontal deltas add up and past 150 it calls `goBack()` or `goForward()`, once per gesture (a 300ms pause starts a new one). ⌘[ and ⌘], the ‹ › bar and the mouse's buttons go through the same `goBack`/`goForward`.
+
+**Not proven, to look at first** (reproduce each in the preview with `page.mouse.wheel`, and ask the owner for nothing they'd have to set up): a swipe a little diagonal is dropped whole (`|deltaX| <= |deltaY|` on each event); any element that can scroll sideways anywhere under the pointer swallows it; the Mac's momentum events after the fingers lift, and whether the window (Wails' WKWebView) takes the gesture before the page sees it. A test that fails on today's code for each proven cause, then the fix. Asked of the swipe: going back as you swipe (a slide that follows the fingers) is a look change, so offer it by pop-up rather than build it unasked.
+
+**Done means:** each proven cause with its failing-then-passing test; the swipe, ⌘[, the bar and the mouse buttons still agree; a Mac check the owner does with the trackpad; merged green.
+
+### 3. The web page on a phone or iPad, rough around the edges
 
 **The owner's ask (Dec 3):** they paired their iPad's browser (Settings › Phones › Pair a phone, or `./homelab phone pair` in the homelab folder) and said: *"The web component is a bit rough around the edges. But we can get to that later."*
 
@@ -37,7 +49,7 @@
 
 **From Check now (Dec 3):** Check now is hidden on the phone page (`html.companion #checkNow`, `web/dist/style.css`): the companion has no `CheckNow` method (`cmd/homelab/serve.go` `phoneMethods`). If the owner wants it on the iPad, it is a phone method that runs `homelab watchdog --now` (a change, so `Change: true`), and the button shown again.
 
-### 3. Mirror: the Mac app on another computer
+### 4. Mirror: the Mac app on another computer
 
 **Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
 
@@ -59,7 +71,7 @@
 
 **Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
 
-### 4. Make your own stack
+### 5. Make your own stack
 
 **Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
 
