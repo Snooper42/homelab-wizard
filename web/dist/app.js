@@ -14353,6 +14353,8 @@
     const [amount, setAmount] = d2(t3 ? cents(Math.abs(t3.amount)) : "");
     const [date, setDate] = d2(() => t3?.date || takeDay() || todayISO());
     const [account, setAccount] = d2(t3?.account || checking || accounts[0]?.id || "");
+    const [more2, setMore] = d2(!!t3);
+    const acctPicked = T2(!!t3);
     const [to, setTo] = d2(t3?.to || "");
     const [category, setCategory] = d2(t3?.category || "");
     const [payment, setPayment] = d2(t3?.payment || "");
@@ -14380,10 +14382,12 @@
     const openedKey = T2(ownKey(t3?.institution && t3.institution !== "none" ? t3.institution : payeeBrand(void 0, t3?.payee), t3?.payee || ""));
     const hadImg = plan.logos?.[openedKey.current];
     const [img, setImg] = d2(hadImg);
+    const acctFor = (who) => [...ledger?.transactions || []].reverse().find((q2) => !q2.to && q2.payee && q2.payee.toLowerCase() === who.trim().toLowerCase() && accounts.some((a4) => a4.id === q2.account))?.account;
     const typePayee = (who) => {
       setPayee(who);
       if (!catTyped.current) setCategory(lastFor(who) || "");
       if (!logoPicked.current) setLogo(logoFor(who) || "");
+      if (!acctPicked.current) setAccount(acctFor(who) || checking || accounts[0]?.id || "");
     };
     const oldPayee = (t3?.payee || "").trim();
     const byOld = (q2) => !q2.to && q2.id !== t3?.id && !!q2.payee && q2.payee.trim().toLowerCase() === oldPayee.toLowerCase();
@@ -14475,32 +14479,45 @@
       ] }),
       /* @__PURE__ */ a3("div", { class: "kindswap", children: /* @__PURE__ */ a3(Segmented, { label: "What it was", value: way, pick: setWay, options: [["out", "Money out"], ["in", "Money in"], ["move", "Between my accounts"]] }) }),
       /* @__PURE__ */ a3("div", { class: "formgrid", children: [
-        /* @__PURE__ */ a3(Field, { label: way === "in" ? "From" : way === "move" ? "What for (optional)" : "Paid to", children: /* @__PURE__ */ a3("input", { value: payee, onInput: input(typePayee), list: "finPayees", placeholder: way === "in" ? "Alex's paycheck" : way === "move" ? "Emergency fund" : "Costco" }) }),
+        /* @__PURE__ */ a3(Field, { label: way === "in" ? "From" : way === "move" ? "What for (optional)" : "Paid to", children: /* @__PURE__ */ a3("input", { value: payee, onInput: input(typePayee), autoFocus: !t3, list: "finPayees", placeholder: way === "in" ? "Alex's paycheck" : way === "move" ? "Emergency fund" : "Costco" }) }),
         /* @__PURE__ */ a3(MoneyField, { label: "Amount", value: amount, set: setAmount, sign: (() => {
           const c4 = accounts.find((q2) => q2.id === account)?.currency;
           return c4 ? signOf(c4) : void 0;
         })() }),
-        /* @__PURE__ */ a3(Field, { label: "Day", children: /* @__PURE__ */ a3("input", { type: "date", value: date, onInput: input(setDate), required: true }) }),
-        /* @__PURE__ */ a3(AccountSelect, { label: way === "in" ? "Into" : way === "move" ? "Out of" : "Out of, or charged to", value: account, set: setAccount, accounts }),
-        way === "move" && /* @__PURE__ */ a3(AccountSelect, { label: "Into", value: to, set: setTo, accounts: accounts.filter((a4) => a4.id !== account), none: "Pick one" }),
-        way !== "move" && !parts3.length && /* @__PURE__ */ a3(Field, { label: "Category", children: /* @__PURE__ */ a3("input", { value: category, onInput: input((c4) => {
-          catTyped.current = true;
-          setCategory(c4);
-        }), list: "finCategories", placeholder: "Groceries" }) }),
-        /* @__PURE__ */ a3(Field, { label: "Pays a planned payment", children: [
-          /* @__PURE__ */ a3("select", { value: linked, onChange: input(choose), children: [
-            /* @__PURE__ */ a3("option", { value: "", children: "None" }),
-            payments.map((x2) => /* @__PURE__ */ a3("option", { value: x2.id, children: x2.name }, x2.id))
+        !more2 && /* @__PURE__ */ a3("p", { class: "wide fx-quickline", children: [
+          /* @__PURE__ */ a3("span", { children: [way !== "move" && (category.trim() || "No category"), accounts.find((a4) => a4.id === account)?.name, date === todayISO() ? "Today" : dayShort(date)].filter(Boolean).join(" · ") }),
+          guessed && /* @__PURE__ */ a3("span", { class: "muted", children: [
+            " · pays ",
+            guessed.name
           ] }),
-          guessed && /* @__PURE__ */ a3("small", { class: "muted fx-looks", children: [
-            "Looks like ",
-            guessed.name,
-            ", planned ",
-            money2(guessed.amount)
-          ] })
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-expanded": "false", onClick: () => setMore(true), children: "More details" })
         ] }),
-        /* @__PURE__ */ a3(Field, { label: "Note", wide: true, children: /* @__PURE__ */ a3("input", { value: note, onInput: input(setNote) }) }),
-        /* @__PURE__ */ a3(Field, { label: "Tags (a comma between)", wide: true, children: /* @__PURE__ */ a3("input", { value: tagText, onInput: input(setTagText), placeholder: "vacation, tax-deductible" }) })
+        more2 && /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3(Field, { label: "Day", children: /* @__PURE__ */ a3("input", { type: "date", value: date, onInput: input(setDate), required: true }) }),
+          /* @__PURE__ */ a3(AccountSelect, { label: way === "in" ? "Into" : way === "move" ? "Out of" : "Out of, or charged to", value: account, set: (a4) => {
+            acctPicked.current = true;
+            setAccount(a4);
+          }, accounts }),
+          way === "move" && /* @__PURE__ */ a3(AccountSelect, { label: "Into", value: to, set: setTo, accounts: accounts.filter((a4) => a4.id !== account), none: "Pick one" }),
+          way !== "move" && !parts3.length && /* @__PURE__ */ a3(Field, { label: "Category", children: /* @__PURE__ */ a3("input", { value: category, onInput: input((c4) => {
+            catTyped.current = true;
+            setCategory(c4);
+          }), list: "finCategories", placeholder: "Groceries" }) }),
+          /* @__PURE__ */ a3(Field, { label: "Pays a planned payment", children: [
+            /* @__PURE__ */ a3("select", { value: linked, onChange: input(choose), children: [
+              /* @__PURE__ */ a3("option", { value: "", children: "None" }),
+              payments.map((x2) => /* @__PURE__ */ a3("option", { value: x2.id, children: x2.name }, x2.id))
+            ] }),
+            guessed && /* @__PURE__ */ a3("small", { class: "muted fx-looks", children: [
+              "Looks like ",
+              guessed.name,
+              ", planned ",
+              money2(guessed.amount)
+            ] })
+          ] }),
+          /* @__PURE__ */ a3(Field, { label: "Note", wide: true, children: /* @__PURE__ */ a3("input", { value: note, onInput: input(setNote) }) }),
+          /* @__PURE__ */ a3(Field, { label: "Tags (a comma between)", wide: true, children: /* @__PURE__ */ a3("input", { value: tagText, onInput: input(setTagText), placeholder: "vacation, tax-deductible" }) })
+        ] })
       ] }),
       canAlways && /* @__PURE__ */ a3("label", { class: "fcheckbox always", children: [
         /* @__PURE__ */ a3("input", { type: "checkbox", checked: always, onClick: tick2(setAlways) }),
@@ -14538,7 +14555,7 @@
         oldPayee,
         "” too, and ones imported later"
       ] }),
-      way !== "move" && /* @__PURE__ */ a3("div", { class: "txlogo", children: [
+      more2 && way !== "move" && /* @__PURE__ */ a3("div", { class: "txlogo", children: [
         /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-expanded": picking, onClick: () => setPicking(!picking), children: picking ? "Done with the logo" : "Change logo" }),
         !picking && logoPicked.current && payee.trim() && /* @__PURE__ */ a3("span", { class: "muted", children: [
           "Every transaction to ",
@@ -14551,7 +14568,7 @@
         }, payment: true }),
         picking && payee.trim() && /* @__PURE__ */ a3(OwnLogo, { value: img, set: setImg, what: payee.trim(), fetchLogo: props.fetchLogo, guess: siteFor(logo && logo !== "none" ? logo : payeeBrand(void 0, payee.trim()), payee.trim()) })
       ] }),
-      way !== "move" && /* @__PURE__ */ a3($2, { children: [
+      more2 && way !== "move" && /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("h3", { class: "formsub", children: [
           "Split across categories ",
           /* @__PURE__ */ a3("span", { class: "muted", children: parts3.length ? Math.abs(placed3 - num(amount)) < 5e-3 ? "all of it placed" : `${money2(num(amount) - placed3)} left to place` : "" })
@@ -14567,7 +14584,7 @@
         ] }, i3)),
         /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: split2, children: parts3.length ? "Add a part" : "Split it" }) })
       ] }),
-      props.receipts && /* @__PURE__ */ a3($2, { children: [
+      more2 && props.receipts && /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("h3", { class: "formsub", children: "Receipt" }),
         /* @__PURE__ */ a3(Receipt, { name: receipt, set: setReceipt, receipts: props.receipts })
       ] }),
@@ -20911,12 +20928,25 @@ ${pays}
     A2(() => {
       if (tab3 !== "transactions") setFrom("");
     }, [tab3]);
+    A2(() => {
+      const key7 = (e3) => {
+        if (e3.key.toLowerCase() !== "n" || e3.metaKey || e3.ctrlKey || e3.altKey || e3.repeat || !v3 || v3.readOnly) return;
+        const at2 = document.activeElement;
+        if (at2 && (at2.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(at2.tagName))) return;
+        if (document.querySelector(".sheet:not([hidden]), dialog[open]")) return;
+        if (!document.getElementById("finRoot")?.checkVisibility?.()) return;
+        e3.preventDefault();
+        edit("transaction");
+      };
+      addEventListener("keydown", key7);
+      return () => removeEventListener("keydown", key7);
+    }, [v3]);
     if (groupOf(tab3)[2].includes(tab3)) leftOn[groupOf(tab3)[0]] = tab3;
     const back2 = from2 && from2 !== "transactions" ? { label: tabs.find(([k3]) => k3 === from2)?.[1] || from2, go: () => pickTab2(from2) } : void 0;
     const ro = !!v3?.readOnly;
     const age = v3?.typed ? daysBetween(v3.typed, v3.today) : -1;
     const lead2 = (age < 0 ? phone2 ? "Typed in by you, kept on your homelab" : "Typed in by you, kept on this machine" : age === 0 ? "Balances from today" : `Balances from ${dayShort(v3.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? "" : ", bring them up to date with Update balances"}` : "")) + (ro ? " · view only" : "");
-    const addBtn = /* @__PURE__ */ a3("button", { class: "btn fx-primary", onClick: () => edit(what2), disabled: !v3, children: [
+    const addBtn = /* @__PURE__ */ a3("button", { class: "btn fx-primary", onClick: () => edit(what2), disabled: !v3, title: what2 === "transaction" ? "Add a transaction (N)" : void 0, children: [
       /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M12 5v14M5 12h14" }) }),
       label
     ] });

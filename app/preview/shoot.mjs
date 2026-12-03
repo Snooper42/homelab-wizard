@@ -521,6 +521,10 @@ async function thisMachinePage(page) {
   await page.click('#settingsNav .pagebtn[data-page^="This "]', { timeout: 5000 });
 }
 /** Finances' main action, or one of the rest in the ▾ beside it (the computer's top bar); the phone's header has them as buttons. */
+/** A new transaction's form asks who and how much (quick add, the owner, Dec 3): More details opens the rest. */
+async function finMore(page) {
+  await page.click('#finSheet button:text-is("More details")', { timeout: 5000 });
+}
 async function finAdd(page, name, opts = {}) {
   await page.waitForSelector('#finRoot .toolbar', { timeout: opts.timeout || 30000 });
   const direct = page.locator(`#finRoot .toolbar > button:text-is("${name}")`);
@@ -1062,6 +1066,32 @@ const smokes = [
     await page.locator('.storeabout h2:text-is("What it does")').waitFor({ timeout: 5000 });
     if (!(await page.evaluate(() => window.__MOCK.calls.AppGuide))) throw new Error('the page did not ask for the notes');
   } })),
+  // The bar (‹ › and where you are) stays at the very top while a page scrolls, solid, on the web page and in the app
+  // (the owner, Dec 3: on the web page it floated a strip below the top, see-through, the page scrolling above it).
+  ...[[1180, 820, ['companion', 'can-change']], [768, 1024, ['companion', 'can-change']], [390, 844, ['companion', 'can-change']], [1280, 800], [1024, 720]].map(([w, h, phone]) => ({
+    name: `The bar stays at the top, solid, ${phone ? "on the web page" : 'in the app'} at ${w}`, screen: 'status', phone, run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#statusApps', { timeout: 8000 });
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector('#shellNav'), main = document.querySelector('main');
+        main.scrollTop = 500;
+        const b = bar.getBoundingClientRect(), m = main.getBoundingClientRect();
+        // The first row of pixels of main, across the bar: the bar's own, nothing scrolled above it.
+        const xs = [b.left + 8, b.left + b.width / 2, b.right - 8];
+        const strip = xs.map((x) => document.elementFromPoint(x, m.top + 1)).filter((e) => !e || !bar.contains(e)).map((e) => e?.id || e?.className || e?.tagName);
+        const bg = getComputedStyle(bar).backgroundColor;
+        // Edge to edge across main (its scrollbar aside), so its solid colour never shows a box inside the page.
+        const gap = [Math.round(b.left - m.left), Math.round(m.left + main.clientWidth - b.right)];
+        return { scrolled: main.scrollTop, top: Math.round(b.top - m.top), strip, bg, gap };
+      });
+      if (r.scrolled < 100) throw new Error('the page did not scroll: ' + JSON.stringify(r));
+      if (r.top > 0) throw new Error(`the bar sits ${r.top}px below the top, the page scrolling above it: ${r.strip.join(', ')}`);
+      if (r.strip.length) throw new Error('above the bar, the page shows through: ' + r.strip.join(', '));
+      if (r.gap.some((g) => Math.abs(g) > 1)) throw new Error(`the bar stops short of main's edges: ${r.gap.join('px left, ')}px right`);
+      const alpha = /\/\s*([\d.]+)\)$/.exec(r.bg) || /rgba\([^)]*,\s*([\d.]+)\)$/.exec(r.bg);
+      if (alpha && Number(alpha[1]) < 1) throw new Error('the bar is see-through: ' + r.bg);
+    } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
   // add with Install, never red, and nothing across the top names it; on the web page too.
@@ -7929,6 +7959,54 @@ const smokes = [
     await page.waitForSelector('#tidy .tidyhero, #tidy .fx-board .fx-widget', { timeout: 5000 });
     if (await page.locator('#tidy .tidypodcasts').count()) throw new Error('a Podcasts card with nothing looked at');
   } },
+  // Quick add (the owner, Dec 3: "I want it to feel less cumbersome adding new transactions"): N from anywhere in
+  // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
+  { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
+    const costco = await page.evaluate(() => [...window.__MOCK.ledger.transactions].reverse().find((t) => t.payee === 'Costco'));
+    await page.keyboard.press('n');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    if (!(await page.evaluate(() => document.activeElement?.closest('label')?.textContent?.startsWith('Paid to')))) throw new Error('Paid to has not the cursor');
+    // The rest waits behind More details: none of it shows yet.
+    for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'button:text-is("Change logo")', 'label:has-text("Day") input', 'label:has-text("Category") input']) {
+      if (await page.locator(`#finSheet ${sel}`).count()) throw new Error(`${sel} shows before More details`);
+    }
+    await page.keyboard.type('Costco');
+    const line = page.locator('#finSheet .fx-quickline > span').first();
+    const acct = await page.evaluate((id) => window.__MOCK.finances.plan.accounts.find((a) => a.id === id).name, costco.account);
+    if ((await line.textContent()) !== `${costco.category} · ${acct} · Today`) throw new Error('the line says ' + (await line.textContent()));
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('12.50');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1));
+    const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    const want = { payee: 'Costco', amount: -12.5, category: costco.category, account: costco.account, date: today };
+    for (const [k, v] of Object.entries(want)) if (t[k] !== v) throw new Error(`${k}: ${t[k]}, not ${v}`);
+  } },
+  { name: 'Finances: More details opens the rest, and a transaction opened to edit shows it all', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await page.click('#finSheet button:text-is("More details")');
+    for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'label:has-text("Day") input']) {
+      await page.locator(`#finSheet ${sel}`).first().waitFor({ timeout: 3000 });
+    }
+    if (await page.locator('#finSheet button:text-is("More details")').count()) throw new Error('More details stays once open');
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.click('#finSheet button:text-is("Cancel")').catch(() => {});
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.click('.fx-txday li:has(.grow > strong:text-is("Costco")) button, .fx-txday li:has(.grow > strong:text-is("Costco"))');
+    await page.waitForSelector('#finSheet:not([hidden]) label:has-text("Note") input', { timeout: 5000 });
+    if (await page.locator('#finSheet button:text-is("More details")').count()) throw new Error('editing hides fields behind More details');
+  } },
+  { name: 'Finances: N types an n while in a box, and adds nothing', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot input[placeholder^="Search"]');
+    await page.keyboard.press('n');
+    await page.waitForTimeout(300);
+    if (await page.locator('#finSheet:not([hidden])').count()) throw new Error('N opened Add a transaction while typing');
+    if ((await page.inputValue('#finRoot input[placeholder^="Search"]')) !== 'n') throw new Error('the n was not typed');
+  } },
   // Library audit L15: an empty What I did today, below Needs your OK, touched it (no gap between the two boards).
   { name: 'Library: What I did today keeps the gap below Needs your OK', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidytop .tidyneeds', { timeout: 5000 });
@@ -11126,6 +11204,7 @@ const smokes = [
     await page.click('.fx-month button[data-day="2026-10-28"]');
     await page.click('.fx-dayone button:text-is("Add a transaction")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     if ((await page.inputValue('#finSheet label:has-text("Day") input')) !== '2026-10-28') throw new Error(`on ${await page.inputValue('#finSheet label:has-text("Day") input')}`);
   } },
   // Proper breadcrumbs and back buttons (the owner, Nov 23): a page under another leads with where it sits, each step a
@@ -12147,6 +12226,7 @@ const smokes = [
   { name: 'Finances: a PDF receipt, and one refused', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     await page.setInputFiles('#finSheet .receipt input[type=file]', { name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc((2 << 20) + 1, 'x') });
     await page.waitForSelector('#finSheet .receipt .formerr:has-text("That PDF is over 2 MB")', { timeout: 5000 });
     await page.setInputFiles('#finSheet .receipt input[type=file]', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
@@ -12177,6 +12257,7 @@ const smokes = [
     if ((await icon('Corner Market')) !== 'spending') throw new Error(`Corner Market shows ${await icon('Corner Market')}`);
     if ((await icon("Jordan's paycheck")) !== 'savings') throw new Error(`the paycheck shows ${await icon("Jordan's paycheck")}`);
     await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     await page.fill('#finSheet label:has-text("Paid to") input', 'Corner Market');
     if ((await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Groceries') throw new Error('the payee did not bring its category');
     await page.waitForSelector('#finSheet .formhead .fmark.icon[data-icon="spending"]', { timeout: 5000 });
@@ -12876,6 +12957,7 @@ const smokes = [
   { name: 'Finances: a typed transaction links itself to the planned payment it pays', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Paid to") input', 'Netflix');
     await page.fill('#finSheet label:has-text("Amount") input', '15.49');
@@ -12888,6 +12970,7 @@ const smokes = [
     if (t.payment !== 'netflix' || t.notPlanned) throw new Error(`saved ${JSON.stringify(t)}`);
     // Peloton, with None picked: it pays nothing planned, and says so.
     await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     await page.fill('#finSheet label:has-text("Paid to") input', 'Peloton');
     await page.fill('#finSheet label:has-text("Amount") input', '44');
     await page.fill('#finSheet label:has-text("Day") input', '2026-11-04');
@@ -13029,6 +13112,7 @@ const smokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     await finAdd(page, 'Add a transaction');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     // A planned payment fills in what is still empty.
     await page.selectOption('#finSheet label:has-text("Pays a planned payment") select', 'netflix');
     if ((await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Netflix' || (await page.inputValue('#finSheet label:has-text("Amount") input')) !== '15.49' || (await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Subscriptions') throw new Error('the planned payment did not fill the form');
@@ -13060,6 +13144,7 @@ const smokes = [
     if (saved.some((t) => t.payee === 'Shell') || saved.length !== 7) throw new Error(`after delete: ${saved.map((t) => t.payee)}`);
     // Between my accounts needs the account it went into.
     await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
     await page.click('#finSheet .kindswap [role=radio]:text-is("Between my accounts")');
     await page.fill('#finSheet label:has-text("Amount") input', '100');
     await page.click('#finSheet button:text-is("Save")');
