@@ -24,7 +24,9 @@ func TidyTrashBytes(drive string) uint64 {
 		}
 		if d.Type().IsRegular() {
 			if info, err := d.Info(); err == nil {
-				n += uint64(info.Size())
+				if size := info.Size(); size > 0 {
+					n += uint64(size)
+				}
 			}
 		}
 		return nil
