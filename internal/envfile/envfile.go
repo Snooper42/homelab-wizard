@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
@@ -228,7 +229,7 @@ func (f *File) Save() error {
 		_ = os.WriteFile(path+".bak", old, 0o600)
 		_ = os.Chmod(path+".bak", 0o600)
 	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
+	if err := replace(tmp.Name(), path); err != nil {
 		return err
 	}
 	f.lines, f.loaded = lines, append([]string(nil), lines...)
@@ -601,3 +602,23 @@ var WindowsZone = func() string {
 // IANAZone is the IANA name ("Europe/Berlin") for a Windows time zone ID,
 // by CLDR's table; "" for one it does not list.
 func IANAZone(windows string) string { return windowsZones[strings.TrimSpace(windows)] }
+
+// rename and sleep are the system's (tests stand in for them); retryRenames is whether a refused rename may be a
+// reader holding the file, which only Windows refuses for (a file open there can't be replaced: "Access is denied").
+var (
+	rename       = os.Rename
+	sleep        = time.Sleep
+	retryRenames = runtime.GOOS == "windows"
+)
+
+// replace puts the new .env in place. On Windows, a process reading .env at that moment (the DNS relay looks every
+// few seconds, the agent, the app) makes the rename fail with "Access is denied", and a setting saved then was lost
+// (CI's Windows run, Dec 3); it is tried again for up to about two seconds before the error is said.
+func replace(tmp, path string) error {
+	err := rename(tmp, path)
+	for i := 0; err != nil && retryRenames && errors.Is(err, os.ErrPermission) && i < 40; i++ {
+		sleep(50 * time.Millisecond)
+		err = rename(tmp, path)
+	}
+	return err
+}
