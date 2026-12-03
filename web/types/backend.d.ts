@@ -351,6 +351,7 @@ declare namespace app {
     trash: string;
     tdarr?: Record<string, string>;
     drive?: app.TidyDrive | null;
+    podcasts?: media.Run | null;
   }
   interface TidyVideoOn {
     name: string;

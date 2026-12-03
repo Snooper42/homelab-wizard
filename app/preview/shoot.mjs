@@ -403,6 +403,14 @@ const tidy = {
   drive: { name: 'Hobbies', free: 1.2e12, total: 4e12 },
 };
 // Tdarr away (paused on battery, or stopped): the films' last Collect could not reach it.
+// Library's last look at Audiobookshelf's podcasts (app/tidy.go's TidyUp.podcasts): nine, all keeping up; one whose
+// feed stopped answering; and Audiobookshelf itself stopped. With the audiobooks' folder there, so the tab shows its cards.
+const podTidy = (result, ok = true) => ({ ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true } : l)),
+  podcasts: { ...tidyRun('tend', 0.2, result, ok), ...(ok ? {} : { why: "Audiobookshelf isn't answering at http://localhost:13378" }) },
+  activity: [...tidy.activity, { at: tidyAt(0.5), kind: 'podcasts', text: 'Podcast episodes caught up', sub: '3 episodes · The Daily' }] });
+const podsUp = podTidy({ podcasts: 9, fetched: [], put_back: [], behind: [] });
+const podsBehind = podTidy({ podcasts: 9, fetched: [], put_back: ['Hardcore History'], behind: [{ title: 'Hardcore History', why: 'Feed not answering' }, { title: 'The Daily', why: "1 episode won't download" }] });
+const podsDown = podTidy({}, false);
 const tidyAway = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) };
 const tidyReview = [
   { id: 12, title: 'dune', changes: [{ field: 'title', old: 'dune', new: 'Dune', reason: 'case' }, { field: 'series', old: '', new: 'Dune', reason: 'online' }], cover: false, held: false },
@@ -857,6 +865,8 @@ const layoutScreens = [
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...[['all keeping up', podsUp], ['two behind', podsBehind], ['Audiobookshelf stopped', podsDown]].map(([state, t]) => [`Library › Audiobooks, podcasts ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
@@ -7706,6 +7716,38 @@ const smokes = [
     if (cards.length) throw new Error('empty cards below the notice: ' + cards.join(', '));
     await choose.click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
+  } },
+  // Podcasts (the owner, Dec 3: "every time i configure these podcasts they always start to drift and will eventually
+  // stall"): where podcasts show, a few words while all keep up; each that can't, with why, in amber; the how behind ⓘ.
+  { name: 'Podcasts: all keeping up in a few words', screen: 'tidy', mock: { tidy: podsUp }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const card = page.locator('#tidy .tidypodcasts');
+    await card.locator('.empty:text-is("All keeping up")').waitFor({ timeout: 5000 });
+    if ((await card.locator('.fx-actions .muted').first().textContent()) !== '9 podcasts') throw new Error('the count: ' + (await card.locator('.fx-actions .muted').first().textContent()));
+    if (await card.locator('li').count()) throw new Error('rows while all keep up');
+    await card.locator('.tidyhint').hover();
+    await card.locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
+    if (!/asks Audiobookshelf for any new episode it missed/.test(await card.locator('[role=tooltip]').textContent())) throw new Error('ⓘ: ' + (await card.locator('[role=tooltip]').textContent()));
+    // What Library caught up is in the tab's Recently done.
+    await page.waitForSelector('#tidy .tidydone li:has-text("Podcast episodes caught up"):has-text("3 episodes · The Daily")', { timeout: 3000 });
+  } },
+  { name: "Podcasts: each that can't keep up says why, where podcasts show", screen: 'tidy', mock: { tidy: podsBehind }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const rows = await page.$$eval('#tidy .tidypodcasts li', (ls) => ls.map((l) => [l.querySelector('strong').textContent, l.querySelector('.warn')?.textContent]));
+    if (JSON.stringify(rows) !== JSON.stringify([['Hardcore History', 'Feed not answering'], ['The Daily', "1 episode won't download"]])) throw new Error(JSON.stringify(rows));
+    if (await page.locator('#tidy .tidypodcasts .empty').count()) throw new Error('"All keeping up" beside the ones behind');
+    // Not a banner across the top, nor in Needs your OK: where the podcasts are.
+    await tidyTab(page, 'Inbox');
+    if (await page.locator('#tidy :text("Feed not answering")').count()) throw new Error('said on Overview');
+  } },
+  { name: "Podcasts: Audiobookshelf not answering is said on the card", screen: 'tidy', mock: { tidy: podsDown }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidypodcasts li:has(strong:text-is("Audiobookshelf isn\'t answering")) .warn', { timeout: 5000 });
+  } },
+  { name: 'Podcasts: no card before Library has looked', screen: 'tidy', mock: { tidy: { ...podsUp, podcasts: undefined } }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidyhero, #tidy .fx-board .fx-widget', { timeout: 5000 });
+    if (await page.locator('#tidy .tidypodcasts').count()) throw new Error('a Podcasts card with nothing looked at');
   } },
   // Library audit L15: an empty What I did today, below Needs your OK, touched it (no gap between the two boards).
   { name: 'Library: What I did today keeps the gap below Needs your OK', screen: 'tidy', run: async (page) => {
