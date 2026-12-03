@@ -804,10 +804,10 @@ const layoutScreens = [
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
-  // Check now beside Update apps, and Check again on the warning across the top; then while it runs.
-  ["Home › Overview, the DNS warning with Check again", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#dnsRecheck', { timeout: 8000 }); },
+  // Check now's icon beside Find an app, with the warning across the top; then while it runs.
+  ["Home › Overview, the DNS warning", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
-  ['Home › Overview, checking now', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#dnsRecheck', { timeout: 8000 }); await page.click('#checkNow'); await page.waitForSelector('#checkNow:disabled', { timeout: 2000 }); },
+  ['Home › Overview, checking now', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); await page.click('#checkNow'); await page.waitForSelector('#checkNow.checking', { timeout: 2000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] }, checkNowMs: 60000 } }],
   ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtile', { timeout: 5000 }); }],
   // The owner's picture, Nov 29: The last minute's charts ran past their card, and the page scrolled sideways.
@@ -954,31 +954,34 @@ const smokes = [
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-on')) throw new Error('relay on never ran');
   } },
   // Check now (the owner, Dec 2: "why isn't there like a global refresh button to help sync the app"): every check at
-  // once, and Home read again, so a warning fixed since the last run goes in seconds, not 15 minutes.
+  // once, and Home read again, so a warning fixed since the last run goes in seconds, not 15 minutes. A small icon
+  // beside Find an app (the owner, Dec 3: "can't it be a bit more subtle?"), no words, and no Check again on the warning.
   { name: 'Check now clears a warning fixed since the last run', screen: 'status', mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] }, checkNow: { ...watchdog, failing: [] }, checkNowMs: 1200 }, run: async (page) => {
     await page.waitForSelector('#statusDNS', { timeout: 8000 });
+    if ((await page.textContent('#checkNow')).trim()) throw new Error('Check now has words: ' + (await page.textContent('#checkNow')));
+    if ((await page.getAttribute('#checkNow', 'aria-label')) !== 'Check now') throw new Error('Check now has no name');
+    if (await page.locator('#statusDNS button:text-is("Check again"), #dnsRecheck').count()) throw new Error('Check again is still on the warning');
     await page.click('#checkNow');
-    await page.waitForSelector('#checkNow:disabled:text-is("Checking…")', { timeout: 2000 });
-    await page.waitForSelector('#dnsRecheck:disabled:text-is("Checking…")', { timeout: 2000 });
+    await page.waitForSelector('#checkNow.checking:disabled[aria-label="Checking…"]', { timeout: 2000 });
     await page.click('#checkNow', { force: true }); // a second press while it runs: nothing more
-    await page.waitForSelector('#checkNow:enabled:text-is("Check now")', { timeout: 8000 });
+    await page.waitForSelector('#checkNow:enabled:not(.checking)[aria-label="Check now"]', { timeout: 8000 });
     await page.waitForSelector('#statusDNS', { state: 'detached', timeout: 5000 });
-    if ((await page.locator('#statusDNS, #dnsRecheck').count()) !== 0) throw new Error('the fixed warning is still across the top');
+    if ((await page.locator('#statusDNS').count()) !== 0) throw new Error('the fixed warning is still across the top');
     const ran = await page.evaluate(() => window.__MOCK.checkNowRan);
     if (ran !== 1) throw new Error(`Check now ran ${ran} times`);
   } },
-  { name: "Check again on Home's DNS banner runs Check now; a warning still failing stays", screen: 'status', mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } }, run: async (page) => {
-    await page.waitForSelector('#statusDNS button:text-is("Check again")', { timeout: 8000 });
-    await page.click('#dnsRecheck');
-    await page.waitForSelector('#checkNow:enabled:text-is("Check now")', { timeout: 8000 });
-    await page.waitForSelector('#statusDNS #dnsRecheck:enabled:text-is("Check again")', { timeout: 5000 });
-    if ((await page.evaluate(() => window.__MOCK.checkNowRan)) !== 1) throw new Error('Check again did not run the checks');
+  { name: 'Check now leaves a warning still failing', screen: 'status', mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } }, run: async (page) => {
+    await page.waitForSelector('#statusDNS', { timeout: 8000 });
+    await page.click('#checkNow');
+    await page.waitForSelector('#checkNow:enabled:not(.checking)', { timeout: 8000 });
+    await page.waitForSelector('#statusDNS', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.checkNowRan)) !== 1) throw new Error('the checks did not run');
   } },
   { name: 'Check now says why when the checks could not run', screen: 'status', mock: { checkNowError: 'the checks took too long: try again', checkNowMs: 100 }, run: async (page) => {
     await page.waitForSelector('#checkNow:visible', { timeout: 8000 });
     await page.click('#checkNow');
     await page.waitForSelector('text=the checks took too long: try again', { timeout: 5000 });
-    await page.waitForSelector('#checkNow:enabled:text-is("Check now")', { timeout: 5000 });
+    await page.waitForSelector('#checkNow:enabled:not(.checking)', { timeout: 5000 });
   } },
   { name: 'Check now is not on the phone', screen: 'status', phone: ['companion'], run: async (page) => {
     await page.waitForSelector('#statusApps', { timeout: 8000 });

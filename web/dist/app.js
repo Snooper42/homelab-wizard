@@ -2037,8 +2037,7 @@
             "Answer the house from ",
             machineWord
           ] }),
-          /* @__PURE__ */ a3("button", { class: "small", onClick: dnsActions.open, children: "Open AdGuard Home" }),
-          dnsActions.recheck && /* @__PURE__ */ a3("button", { class: "small", id: "dnsRecheck", disabled: dnsActions.checking, onClick: dnsActions.recheck, children: dnsActions.checking ? "Checking…" : "Check again" })
+          /* @__PURE__ */ a3("button", { class: "small", onClick: dnsActions.open, children: "Open AdGuard Home" })
         ] })
       ] }),
       agentDown && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusAgentDown", children: [
@@ -9458,7 +9457,7 @@
       appsMemory: lastStats.reduce((n4, x2) => n4 + parseMem(x2.mem), 0),
       dns: dnsTrouble,
       // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
-      dnsActions: onPhone() ? void 0 : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open("adguard-home"), recheck: checkNow, checking: checkingNow }
+      dnsActions: onPhone() ? void 0 : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open("adguard-home") }
     });
     if (!backupsData.value && Date.now() - backupsAsked > 6e4) {
       backupsAsked = Date.now();
@@ -10482,8 +10481,9 @@
   function drawChecking() {
     const b = $("checkNow");
     b.disabled = checkingNow;
-    b.textContent = checkingNow ? "Checking…" : "Check now";
-    if (lastStatus) renderTiles(lastStatus);
+    b.classList.toggle("checking", checkingNow);
+    b.title = checkingNow ? "Checking…" : "Check now";
+    b.setAttribute("aria-label", b.title);
   }
   $("checkNow").onclick = () => checkNow();
   $("pauseUpdates").onclick = async () => {
