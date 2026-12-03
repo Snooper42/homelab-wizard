@@ -24618,6 +24618,68 @@ ${pays}
     });
   }
 
+  // web/src/swipe.ts
+  var swipeDistance = 150;
+  var swipePause = 300;
+  var decideAfter = 8;
+  var restingDelta = 4;
+  var Swipe = class {
+    at = -Infinity;
+    sideways = 0;
+    // sum of |dx| while undecided
+    upDown = 0;
+    axis;
+    sum = 0;
+    // fingers' travel to the right (positive) or left
+    done = false;
+    last = 0;
+    // the last event's size
+    start() {
+      this.sideways = 0;
+      this.upDown = 0;
+      this.axis = void 0;
+      this.sum = 0;
+      this.done = false;
+    }
+    /**
+     * One wheel event: its deltas, its time (ms), and WebKit's webkitDirectionInvertedFromDevice (undefined elsewhere).
+     * Returns where to go when this event completes a swipe.
+     */
+    feed(dx, dy, now2, inverted) {
+      const size2 = Math.abs(dx) + Math.abs(dy);
+      if (now2 - this.at > swipePause || (this.done || this.axis === "y") && this.last <= restingDelta && size2 > this.last + 1) this.start();
+      this.at = now2;
+      this.last = size2;
+      if (!this.axis) {
+        this.sideways += Math.abs(dx);
+        this.upDown += Math.abs(dy);
+        if (this.sideways + this.upDown < decideAfter) {
+          this.sum += this.fingers(dx, inverted);
+          return;
+        }
+        this.axis = this.sideways > this.upDown ? "x" : "y";
+        if (this.axis === "y") return;
+      } else if (this.axis === "y") return;
+      if (this.done) return;
+      this.sum += this.fingers(dx, inverted);
+      if (Math.abs(this.sum) <= swipeDistance) return;
+      this.done = true;
+      return this.sum > 0 ? "back" : "forward";
+    }
+    /** The fingers' move to the right, from a delta: with natural scrolling (the Mac's default, and every browser but
+     * WebKit, which says), the content follows the fingers, so a negative deltaX is fingers to the right. */
+    fingers(dx, inverted) {
+      return inverted === false ? dx : -dx;
+    }
+    /** The swipe is over for the page (a scroller under the pointer took this event): nothing more of it counts. */
+    taken(dx, dy, now2) {
+      if (now2 - this.at > swipePause) this.start();
+      this.at = now2;
+      this.last = Math.abs(dx) + Math.abs(dy);
+      this.done = true;
+    }
+  };
+
   // web/src/app.ts
   var placed2 = false;
   function show2(name) {
@@ -24836,9 +24898,7 @@ ${pays}
     Q(k("div", { key: Date.now(), class: "swipehint " + way }, way === "back" ? "‹" : "›"), box);
     hintGone = window.setTimeout(() => Q(null, box), 500);
   }
-  var swipeSum = 0;
-  var swipeAt = 0;
-  var swiped = false;
+  var swipe = new Swipe();
   function scrollsSideways(t3, dx) {
     for (let el3 = t3 instanceof Element ? t3 : null; el3 && el3 !== document.body; el3 = el3.parentElement) {
       if (!/(auto|scroll)/.test(getComputedStyle(el3).overflowX) || el3.scrollWidth <= el3.clientWidth + 1) continue;
@@ -24847,20 +24907,15 @@ ${pays}
     return false;
   }
   addEventListener("wheel", (e3) => {
-    if (onPhone() || e3.ctrlKey || Math.abs(e3.deltaX) <= Math.abs(e3.deltaY)) return;
+    if (onPhone() || e3.ctrlKey) return;
     const now2 = performance.now();
-    if (now2 - swipeAt > 300) {
-      swipeSum = 0;
-      swiped = false;
+    if (e3.deltaX && Math.abs(e3.deltaX) > Math.abs(e3.deltaY) && scrollsSideways(e3.target, e3.deltaX)) {
+      swipe.taken(e3.deltaX, e3.deltaY, now2);
+      return;
     }
-    swipeAt = now2;
-    if (swiped || scrollsSideways(e3.target, e3.deltaX)) return;
-    swipeSum += e3.deltaX;
-    if (Math.abs(swipeSum) > 150) {
-      swiped = true;
-      if (swipeSum < 0) goBack();
-      else goForward();
-    }
+    const way = swipe.feed(e3.deltaX, e3.deltaY, now2, e3.webkitDirectionInvertedFromDevice);
+    if (way === "back") goBack();
+    else if (way === "forward") goForward();
   }, { passive: true });
   addEventListener("mouseup", (e3) => {
     if (e3.button === 3 && goBack()) e3.preventDefault();

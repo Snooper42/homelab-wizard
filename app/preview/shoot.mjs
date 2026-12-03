@@ -4846,6 +4846,45 @@ const smokes = [
     if (await acct.locator('button:text-is("Edit"), button:text-is("Update balance")').count()) throw new Error('a view-only phone can change it');
     if (!(await acct.locator('.fx-acctlatest li').count())) throw new Error('no latest transactions');
   } },
+  // The owner, Dec 3: "The back and forth is still not fully native feeling. It breaks quite a bit. Especially when
+  // trying to swipe to the right on the trackpad." A swipe as a Mac sends it (growing deltas, then momentum after the
+  // fingers lift): two in a row go back twice, the second while the first's momentum still comes; Settings comes back
+  // on the page it left; and the swipe, the bar's ‹ ›, ⌘] and the mouse's buttons walk the same list.
+  { name: 'Two swipes back in a row go back twice, to the page each left', screen: 'status', run: async (page) => {
+    const on = () => page.evaluate(() => document.querySelector('.screen.active')?.id);
+    const swipe = (dir, gap) => page.evaluate(([dir, gap]) => new Promise((done) => {
+      const frames = [2, 6, 12, 20, 26, 28, 26, 22, 16, 10].map((v, i) => [dir * v, i ? 16 : gap]);
+      for (let v = 10; v >= 0.5; v *= 0.93) frames.push([dir * v, 16]);
+      if (gap) frames.splice(30); // fingers set down again: the momentum before stops
+      let i = 0;
+      const step = () => { if (i >= frames.length) return done(); const [dx, wait] = frames[i++]; setTimeout(() => { document.elementFromPoint(640, 400).dispatchEvent(new WheelEvent('wheel', { deltaX: dx, bubbles: true })); step(); }, wait); };
+      step();
+    }), [dir, gap]);
+    await page.click('nav button[data-screen="settings"]');
+    await settingsPage(page, 'Storage');
+    await page.click('nav button[data-screen="tidy"]');
+    await page.click('nav button[data-screen="status"]');
+    // The second swipe starts 40ms after the first's momentum is cut short, as a quick second swipe does.
+    await page.evaluate(() => { window.__went = []; new MutationObserver(() => { const s = document.querySelector('.screen.active')?.id; if (window.__went.at(-1) !== s) window.__went.push(s); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+    await Promise.all([swipe(-1, 0), page.waitForTimeout(500).then(() => swipe(-1, 40))]);
+    await page.waitForTimeout(300);
+    const went = await page.evaluate(() => window.__went);
+    if ((await on()) !== 'settings') throw new Error(`two swipes back went to ${went.join(', ')}, not Library then Settings`);
+    await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 3000 });
+    if (!(await page.locator('#settingsNav .pagebtn.active[data-page="Storage"]').count())) throw new Error('Settings came back on another page than Storage');
+    // Forward again with each of the others: the bar's ›, ⌘], and the mouse's forward button, then back with its back.
+    await page.waitForTimeout(400);
+    await page.click('#shellNav .fwd');
+    if ((await on()) !== 'tidy') throw new Error(`the bar's › went to ${await on()}`);
+    await page.keyboard.press('Meta+BracketRight');
+    if ((await on()) !== 'status') throw new Error(`⌘] went to ${await on()}`);
+    await page.evaluate(() => document.elementFromPoint(640, 400).dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true })));
+    if ((await on()) !== 'tidy') throw new Error(`the mouse's back button went to ${await on()}`);
+    // A swipe left (the fingers) is Forward.
+    await swipe(1, 0);
+    await page.waitForTimeout(100);
+    if ((await on()) !== 'status') throw new Error(`a swipe left went to ${await on()}`);
+  } },
   // Back and Forward between screens, as a browser has them (the owner, Nov 11): ⌘[ and ⌘], an app's page coming back
   // with its app, and a two-finger swipe on a trackpad (sideways wheel), right for Back, left for Forward.
   { name: 'Back and Forward between screens: ⌘[ and ⌘], and a two-finger swipe', screen: 'status', run: async (page) => {
