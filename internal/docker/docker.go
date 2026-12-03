@@ -785,6 +785,35 @@ func (c *Client) RemoveImage(ctx context.Context, ref string) error {
 	return err
 }
 
+// Image is one image reference on this machine, as docker image ls lists
+// it: an image with two tags is listed twice, under the same ID.
+type Image struct {
+	Repository string `json:"Repository"` // lscr.io/linuxserver/mealie, postgres; "<none>" for one no tag points to
+	Tag        string `json:"Tag"`
+	ID         string `json:"ID"`   // sha256:…, as a container's ImageID
+	Size       string `json:"Size"` // "435MB"
+}
+
+// Ref is how docker image rm names it: repository:tag.
+func (i Image) Ref() string { return i.Repository + ":" + i.Tag }
+
+// Images lists the images on this machine (docker image ls).
+func (c *Client) Images(ctx context.Context) ([]Image, error) {
+	out, err := c.Runner.Output(ctx, c.Bin, "image", "ls", "--no-trunc", "--format", "{{json .}}")
+	if err != nil {
+		return nil, err
+	}
+	var list []Image
+	for _, line := range strings.Split(string(out), "\n") {
+		var im Image
+		if line = strings.TrimSpace(line); line == "" || json.Unmarshal([]byte(line), &im) != nil {
+			continue
+		}
+		list = append(list, im)
+	}
+	return list, nil
+}
+
 // PruneDangling removes images no reference points at any more.
 func (c *Client) PruneDangling(ctx context.Context) error {
 	_, err := c.Runner.Output(ctx, c.Bin, "image", "prune", "--force")

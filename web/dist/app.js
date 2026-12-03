@@ -2146,6 +2146,8 @@
     const wrong = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
     const d3 = (mac.i.disks || [])[0];
     const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
+    const filling = (mac.i.disks || []).filter((x2) => x2.filling && !x2.low);
+    const hover = (x2) => [x2.space, x2.grew && `Grew this week: ${x2.grew}`].filter(Boolean).join(". ");
     return /* @__PURE__ */ a3(
       Machine,
       {
@@ -2154,18 +2156,22 @@
         free: d3?.free || 0,
         total: d3?.total || 0,
         low: !!d3?.low,
+        filling: !!d3?.filling,
         u: u3,
         onPause,
-        line: /* @__PURE__ */ a3($2, { children: wrong.map((f4, i3) => /* @__PURE__ */ a3($2, { children: [
+        line: /* @__PURE__ */ a3($2, { children: [
+          ...filling.map((x2) => /* @__PURE__ */ a3("span", { class: "warn diskfull", title: hover(x2), children: x2 === d3 ? "Getting full" : `${x2.name || "Drive"} getting full` }, x2.label)),
+          ...wrong.map((f4) => /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short }, f4.key))
+        ].map((el3, i3) => /* @__PURE__ */ a3($2, { children: [
           i3 ? " · " : "",
-          /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short })
-        ] }, f4.key)) }),
+          el3
+        ] }, i3)) }),
         memory: m3?.memory,
         appsMemory
       }
     );
   }
-  function Machine({ id: id2, name, free, total, low, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
+  function Machine({ id: id2, name, free, total, low, filling, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory3 && appsMemory ? Math.min(1, appsMemory / memory3) : 0;
     const pct2 = Math.round(share4 * 100);
@@ -2174,7 +2180,7 @@
         /* @__PURE__ */ a3("h2", { children: name }),
         u3?.paused ? /* @__PURE__ */ a3("span", { class: "warn", children: "Updates paused" }) : null
       ] }),
-      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : ""), children: total ? /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : filling ? " warn" : ""), children: total ? /* @__PURE__ */ a3($2, { children: [
         bytes(free).replace(/ \S+$/, ""),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           " ",
@@ -5074,6 +5080,10 @@
     "BACKUP_DESTINATION",
     "JELLYFIN_DATA_DIR",
     "SYNC_ROOT",
+    "DISK_WARN_PERCENT",
+    "DISK_CLEANUP",
+    "IMPORT_MIN_FREE_GB",
+    "DIGEST_GROWTH",
     "KEEP_AWAKE",
     "BATTERY_SAVER",
     "PHONE_COMPANION",
@@ -5134,6 +5144,11 @@
     JELLYFIN_DATA_DIR: "Jellyfin data folder",
     FRIGATE_RECORDINGS: "Frigate recordings folder",
     SYNC_ROOT: "Syncthing folder",
+    // Storage protections (the owner, Dec 2): each with its own switch.
+    DISK_WARN_PERCENT: "Low space warning (% free)",
+    DISK_CLEANUP: "Weekly cleanup",
+    IMPORT_MIN_FREE_GB: "Keep free for downloads (GB)",
+    DIGEST_GROWTH: "Growth in the weekly summary",
     HOMELAB_DOMAIN: "Domain (empty: addresses on your tailnet)",
     HOMELAB_BASELINE: "Apps that always start (small or full)",
     AUTO_DOMAIN: "Give new apps their addresses",
@@ -10513,6 +10528,13 @@
     else statusData.stale();
   }
   setInterval(refreshStatus, 6e4);
+  var disksAt = Date.now();
+  setInterval(() => {
+    if (onPhone() || !$("status").classList.contains("active") || Date.now() - disksAt < 5 * 6e4) return;
+    disksAt = Date.now();
+    loadHost().catch(() => {
+    });
+  }, 6e4);
   $("phoneReport").onclick = async (e3) => {
     const btn = e3.target;
     btn.disabled = true;

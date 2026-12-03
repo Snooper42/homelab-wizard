@@ -10,36 +10,7 @@
 
 ## Queue
 
-### 1. Storage protections, each with its own switch
-
-**Owner notice to aim for:** *Home warns in yellow when the Mac or the media drive gets to 15% free, the homelab clears its own leftovers every week, downloads stop before the media drive fills, and the Sunday summary says what grew; each can be switched off in Settings.*
-
-**The owner's ask (Dec 2):** keep the Mac's own disk and the media drive from creeping up. They picked all four below, and: *"make all this stuff toggleable as well."*
-
-**Why (measured on the owner's Mac, Dec 2):**
-
-| Disk | Free | Biggest |
-|---|---|---|
-| The Mac, 460 GB | 48 GB (10%) | Docker images 52 GB (13.8 GB used by no container: older versions, and images of apps since removed: Mealie, File Browser, FreshRSS, Pocket ID, Syncthing, Vikunja); the homelab's `data` 10 GB (Lidarr 6.2 GB, Navidrome 3.4 GB); build cache 1.9 GB; `scripts/logs` 61 MB |
-| The media drive, 931 GB | 97 GB (10%) | TV 484 GB, audiobooks 108 GB, music 99 GB, comics 49 GB, movies 45 GB, a Windows `$RECYCLE.BIN` 40 GB |
-
-Both at 10%, and `doctor` says ✓: a disk is *low* only under 5% (`internal/diskspace/diskspace.go` `Threshold`: 5%, at least 10 GB, at most 50 GB), and the runway (`runway.go`, samples in `data/disk-history.json`, 60 days) warns only when the trend says weeks.
-
-**Build each behind a setting in `.env.example`, shown in Settings, on by default.** Name the settings as the other keys are named (look at `.env.example` and `docs/Environment.md`); a phone can't change them (`cmd/homelab/serve.go` `phoneConnects`).
-
-1. **Earlier heads-up.** A yellow *getting full* at 15% free (a setting: the percent), on Home and as one alert to the phone, saying which disk and what grew most; the red at 5% unchanged. Where: `internal/diskspace`, the watchdog's disk checks (`cmd/homelab/jobs.go`), `doctor`, Home (`web/src/screens/status.ts`). Said once until it changes, not every 15 minutes.
-2. **Weekly self-cleaning, the homelab's own leftovers only.** Docker's build cache and images no tag points to (as **Fix** does when low: `cmd/homelab/fix.go`, *Freeing space*); the images of apps no longer installed, only when no container, no backup pin (`cmd/homelab/images.go` `pinImages`) and no rollback tag (`:before`, `cmd/homelab/rollback.go`) refers to them; Library's job logs older than a week when they changed nothing (`internal/media/run.go` `LogKeep`, 30 days today: 12,883 files on the owner's Mac, 11,184 of them collects that found nothing). Tdarr's leftovers are already handled (`clear_tdarr_leftovers`). Said in Recent activity with what it freed. **Never:** the owner's files, `$RECYCLE.BIN` or any Trash, a backup, a volume, a running app's image, an image within the rollback week.
-3. **Downloads stop before the drive fills.** Connect apps (`homelab wire`, `internal/wiring`) sets Sonarr's, Radarr's and Lidarr's *minimum free space when importing* (Media Management), 50 GB by default (a setting in GB; 0 leaves the apps' own). Read the field from the real apps first (`test/realdocker/wire_test.go` starts them); extend that test to read it back.
-4. **What grew this week** in the Sunday summary (`cmd/homelab/digest.go`): the two or three folders that grew most, e.g. *TV +12 GB*, from sizes the homelab already measures (the nightly backup measures each app's folder; Library knows each library's size). Nothing new is sampled every minute.
-
-**Done means:**
-- For each of the four: a test that fails without it, and a test that it stays off when switched off.
-- For 2: a test that a pinned, a rollback-tagged and a running app's image survive, and that `$RECYCLE.BIN` is never named.
-- The Settings switches pass the UI Definition of Done (`CLAUDE.md`): `assertCleanLayout` light and dark at both sizes, pictures looked at.
-- `docs/Environment.md`, the screen's docs, `CHANGELOG.md` (below `<!-- Lane A: … -->`), and the Mac check in this file with one-line commands.
-- Merged green.
-
-### 2. Check now: one button that brings Home up to date
+### 1. Check now: one button that brings Home up to date
 
 **Owner notice to aim for:** *Home has a* Check now *button that runs every check at once and refreshes the page, so a warning that's already fixed goes away in seconds, not 15 minutes.*
 
@@ -49,12 +20,38 @@ Both at 10%, and `doctor` says ✓: a disk is *low* only under 5% (`internal/dis
 
 **Build:** a **Check now** on Home (beside its other buttons, or under *More…*, by the UI Definition of Done's one-main-button rule) that runs the watchdog's checks now, without its alerts to the phone for what is unchanged, then refreshes Home; and **Check again** on each warning across the top. It says it's checking while it runs, and never runs twice at once (the job lock). The watchdog's own schedule and alerts stay as they are.
 
+**From the storage task (Dec 2):** Home's yellow *Getting full* words in This Mac's card (`web/src/status/Tiles.tsx`, `.diskfull`) come from the app's disk read (`app/app.go` `disks`, through Setup's `machineNow()`), not the watchdog's state, so Check now refreshes that read too. The watchdog's getting-full alert (`cmd/homelab/storagecare.go` `alertFilling`) is said once per disk by `data/disk-filling.json`, so running the watchdog on demand repeats nothing.
+
 **Done means:** a test that a warning fixed since the last run is gone after Check now; a test that no alert repeats; the UI Definition of Done on Home; the Mac check in this file; merged green.
+
+### 2. Settings says little, as System Settings does
+
+**Owner notice to aim for:** *Settings reads like a Mac's System Settings: each row a short name and its control, with the explanations behind ⓘ, not paragraphs under every setting.*
+
+**The owner's ask (Dec 2):** *"we need to be more like apple mac system settings where not much is said and not overly commented over. there's just always this word vomit of explanations all throughout."* Now a rule in `CLAUDE.md` (*Say little, as System Settings does*); the owner chose this task right after Check now.
+
+**Build:** a pass over every Settings page (General, Automatic care, Alerts, Reaching the apps, This Mac, Storage, Appearance, People, Phones, each app's page): labels a few words in sentence case (`web/src/screens/settings.ts` `settingLabels`), the `.env.example` comments that show under a row moved into its ⓘ help, lines that restate the control removed, warnings as a word on the row. Nothing a person needs to decide goes missing: it moves behind ⓘ or a click.
+
+**Done means:** for each page, a negative check that the old sentences are gone from the page (and, where kept, are in its ⓘ); the UI Definition of Done on every Settings page (light, dark, both sizes, pictures looked at); merged green.
 
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
 
+### Storage protections (merged Dec 2): READY FOR MAC VERIFICATION
+
+After updating, in the homelab folder. Read-only unless said.
+
+1. `echo "== getting full"; ./homelab doctor 2>&1 | grep -i "getting full"`
+   Should show two lines, one for this Mac's disk and one for the media drive, each *is getting full: … free of … (10%)* (yellow `!`). On Home, This Mac's card says *Getting full · Media getting full* in yellow (hover for the numbers), and its free space is yellow. Within 15 minutes the phone gets one alert per disk, and no more after that.
+2. `echo "== downloads stop"; ./homelab wire --apply 2>&1 | grep -i "stops importing"`
+   **Changes** Sonarr's, Radarr's and Lidarr's *Minimum Free Space* to 51200 MB. Should show three lines, *… stops importing with under 50 GB free on the drive*, each `done` (`already` a second time). *Did not answer* means Library has them resting; run it again after a download wakes them.
+3. The morning after the next nightly backup: `echo "== weekly clean"; grep -i "weekly clean\|leftovers" scripts/logs/backup.log | tail -3`
+   Should show *Cleared the homelab's leftovers: … GB freed (… images of apps no longer installed, …)*, the same line as in Recent activity. Then `echo "== recycle bin still there"; ls -d '/Volumes/Media/$RECYCLE.BIN'` should still list it.
+4. A week after updating: `echo "== what grew"; ./homelab digest --no-money | grep -i grew`
+   Should show *Grew most this week: TV +… GB, …*. In the first week it shows nothing (there is no reading a week old yet).
+
 ## Log
 
 - Dec 2: the lane opened (the owner: two accounts, two lanes).
+- Dec 2: **Storage protections** merged (four parts, each switched in Settings › Storage, on by default: `DISK_WARN_PERCENT`, `DISK_CLEANUP`, `IMPORT_MIN_FREE_GB`, `DIGEST_GROWTH`). Proven first: Sonarr, Radarr and Lidarr (real containers, Dec 2) keep the minimum as `minimumFreeSpaceWhenImporting` in MB (100 out of the box) under `config/mediamanagement`, saved whole with `PUT …/1`; the new wiring step ran against them, read back 51200 each, and found them `already` the second time. The weekly clean ran against the real engine: an image under a `homelab-rollback/` name and one a stopped container used stayed, the leftover went. What grew comes from a new daily reading (`data/growth.json`) of sizes already measured (`data/storage.json`, Library's `sizes.json`; a library measured again at night when Library's own is over six days old). The getting-full alert is not a watchdog check (it doesn't fail the heartbeat or the run); `data/disk-filling.json` keeps it to once per disk until there's room again. Assumptions (the conservative choice each time): the clean runs from the nightly backup, so its first run is the first night after updating; an image removal is never forced (the engine refuses one a container uses); a Library log of a run the clean doesn't know is kept. Left: the owner's Mac check above; the real-Docker wire test (`test/realdocker/wire_test.go`, nightly, by hand) now reads the minimum back, and couldn't run here (lscr.io is blocked in the cloud container).

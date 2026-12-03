@@ -92,6 +92,15 @@ func TestSummary(t *testing.T) {
 	if _, body, _ := Summary(disks); !strings.Contains(body, "✓ Disk space: at least 412 GB free on each of 2 disks") {
 		t.Errorf("two disks:\n%s", body)
 	}
+	// What grew this week (the owner, Dec 2): the three that grew most, named; none, no line.
+	grew := disks
+	grew.Grew = []diskspace.Measure{{Name: "TV", Bytes: 12 * gb}, {Name: "Music", Bytes: 3 * gb}, {Name: "Lidarr", Bytes: 2 * gb}, {Name: "Navidrome", Bytes: gb}}
+	if _, body, n := Summary(grew); !strings.Contains(body, "✓ Grew most this week: TV +12 GB, Music +3.0 GB, Lidarr +2.0 GB\n") || n != 0 {
+		t.Errorf("what grew (%d):\n%s", n, body)
+	}
+	if _, body, _ := Summary(disks); strings.Contains(body, "Grew") {
+		t.Errorf("nothing grew, yet:\n%s", body)
+	}
 	low := roomy
 	low.Free = 6 * gb
 	disks.Disks = []diskspace.Volume{media, low}

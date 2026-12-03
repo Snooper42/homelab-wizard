@@ -277,14 +277,19 @@ function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: Heal
   const wrong = all.filter((f) => f.tone !== 'ok' && f.key !== 'disk' && !(stopped && f.key === 'agent')); // a stopped agent is the banner's
   const d = (mac.i.disks || [])[0];
   const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
+  // A disk down to DISK_WARN_PERCENT free: a few words in yellow, the details on hover (the owner, Dec 2: say little,
+  // as System Settings does). Its own disk is the yellow figure above; a drive is named.
+  const filling = (mac.i.disks || []).filter((x) => x.filling && !x.low);
+  const hover = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
   return (
-    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} low={!!d?.low} u={u} onPause={onPause}
-      line={<>{wrong.map((f, i) => <Fragment key={f.key}>{i ? ' · ' : ''}<span class={f.tone}>{f.short}</span></Fragment>)}</>}
+    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} low={!!d?.low} filling={!!d?.filling} u={u} onPause={onPause}
+      line={<>{[...filling.map((x) => <span key={x.label} class="warn diskfull" title={hover(x)}>{x === d ? 'Getting full' : `${x.name || 'Drive'} getting full`}</span>),
+        ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
       memory={m?.memory} appsMemory={appsMemory} />
   );
 }
 
-function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
+function Machine({ id, name, free, total, low, filling, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
   /** Pause updates in the card: the phone's This machine, which has no More… beside Update apps. */
   pause?: boolean }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
@@ -293,7 +298,7 @@ function Machine({ id, name, free, total, low, line, u, onPause, extra, memory, 
   return (
     <Card kind="tile ovcard" id={id}>
       <div class="anthead"><h2>{name}</h2>{u?.paused ? <span class="warn">Updates paused</span> : null}</div>
-      <div class={'antfig' + (low ? ' bad' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
+      <div class={'antfig' + (low ? ' bad' : filling ? ' warn' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted">{line}{extra}</div>
       <div class="antfoot ovmachine">
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
