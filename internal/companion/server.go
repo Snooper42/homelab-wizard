@@ -569,11 +569,11 @@ func allowed(d Device, m Method, encrypted bool) (int, string) {
 	if !FinancesAllow(d.Finances, m.Finances) {
 		switch d.Finances {
 		case "":
-			return http.StatusForbidden, "this phone cannot see Finances: on the computer, Settings › Phones, or homelab phone finances " + d.ID + " view"
+			return http.StatusForbidden, "this phone cannot see Finances: on the computer, Settings › Devices, or homelab phone finances " + d.ID + " view"
 		case FinancesCard:
-			return http.StatusForbidden, "this screen sees only the money card: on the computer, Settings › Phones, or homelab phone finances " + d.ID + " view"
+			return http.StatusForbidden, "this screen sees only the money card: on the computer, Settings › Devices, or homelab phone finances " + d.ID + " view"
 		default:
-			return http.StatusForbidden, "this phone can see Finances but not change them: on the computer, Settings › Phones, or homelab phone finances " + d.ID + " edit"
+			return http.StatusForbidden, "this phone can see Finances but not change them: on the computer, Settings › Devices, or homelab phone finances " + d.ID + " edit"
 		}
 	}
 	return 0, ""

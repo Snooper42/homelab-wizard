@@ -276,7 +276,7 @@ const formActions: FormActions = {
 
 // The page Settings shows; People and Phones are pages of their own.
 let settingsPage = '';
-const extraPages = ['General', 'Appearance', 'People', 'Phones'];
+const extraPages = ['General', 'Appearance', 'People', 'Devices'];
 
 const keyPage: Record<string, string> = Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
   .map((k) => [k, 'Automatic care']));
@@ -328,14 +328,14 @@ function settingsPages(list) {
 }
 
 const pageGroups: [string, string[]][] = [
-  ['', ['Setup', 'General', 'People', 'Phones', 'Automatic care', 'Alerts', 'Reaching the apps']],
+  ['', ['Setup', 'General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Reaching the apps']],
   [thisMachine, [thisMachine, 'Storage', 'Appearance', 'Library']],
 ];
 let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Phones'] : [setupPage, ...extraPages])];
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices'] : [setupPage, ...extraPages])];
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;
@@ -368,7 +368,8 @@ function pickSettingsPage(name) {
   tabChanged();
 }
 // No page to go back to (Settings left before it was read once) keeps the one it has: an empty one showed nothing.
-keepsTabs('settings', () => settingsPage, (page) => { if (!page) return; settingsPage = page; $('settingsSearch').value = ''; filterSettings(); });
+// Phones was renamed Devices (the owner, Dec 3): a page kept under the old name opens the new one.
+keepsTabs('settings', () => settingsPage, (page) => { if (!page) return; settingsPage = page === 'Phones' ? 'Devices' : page; $('settingsSearch').value = ''; filterSettings(); });
 // A page in a folded category has no button until its fold opens: picked
 // directly, its fold opens with it.
 export function showSettingsPage(name) {
@@ -418,7 +419,7 @@ const settingBoxes: Record<string, string[]> = {
   Folders: ['MEDIA_ROOT', 'DOWNLOADS_ROOT', 'IMMICH_UPLOAD_LOCATION', 'BACKUP_DESTINATION', 'KOPIA_REPOSITORY', 'JELLYFIN_DATA_DIR', 'SYNC_ROOT', 'APPDATA_ROOT'],
   Space: ['DISK_WARN_PERCENT', 'IMPORT_MIN_FREE_GB', 'DISK_CLEANUP', 'DIGEST_GROWTH'],
   Power: ['KEEP_AWAKE', 'BATTERY_SAVER'],
-  Phones: ['PHONE_COMPANION', 'COMPANION_BIND_IP'],
+  Devices: ['PHONE_COMPANION', 'COMPANION_BIND_IP'],
   Network: ['BIND_IP', 'LAN_BIND_IP', 'ADGUARD_DNS_BIND_IP', 'ADGUARD_DNS_RELAY', 'NAMES_ON_TAILNET', 'HOST_GATEWAY'],
   'Container runtime': ['DOCKER_SOCKET', 'DOCKER_API'],
   Domain: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
@@ -480,7 +481,7 @@ function filterSettings() {
   mountForm($('settingsForm'), form, formVersion);
   const searching = !!form.view.query.trim();
   const sh = shownSettings(form.pages, form.view, form.wanted, form.label, form.checks);
-  for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Phones'], ['tailnetCard', 'Phones'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
+  for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
   if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
   const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };

@@ -10,7 +10,7 @@ import { Sheet } from '../parts/Sheet';
 export interface OpenActions {
   /** The homelabs found now (a few seconds). */
   find: () => Promise<app.MirrorFound[]>;
-  /** Pairs with one by the code its Settings › Phones shows; the window then opens on it. */
+  /** Pairs with one by the code its Settings › Devices shows; the window then opens on it. */
   pair: (f: app.MirrorFound, code: string) => Promise<void>;
   /** This computer: make a homelab here (Setup's Start your homelab). */
   here: () => void;
@@ -58,7 +58,7 @@ export function OpenHomelab({ on, found, looking, look }: { on: OpenActions; fou
         <label class="mirrorsay" for="mirrorCode">Enter the code shown on the Mac</label>
         <input id="mirrorCode" class="mirrorcode" maxLength={8} autocomplete="one-time-code" autocapitalize="characters" spellcheck={false} value={code}
           onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter' && ready) connect(); }} />
-        <p class="mirrorwhere">On the Mac: Settings › Phones › Pair a phone<Hover label="i" cls="helptip" tip="Tick Can make changes there first, to make changes from here." /></p>
+        <p class="mirrorwhere">On the Mac: Settings › Devices › Pair a phone<Hover label="i" cls="helptip" tip="Tick Can make changes there first, to make changes from here." /></p>
         {error && <p class="bad" id="mirrorError" role="alert">{error}</p>}
         <div class="actions mirroractions">
           <button type="button" class="btn" disabled={busy} onClick={() => { setPicked(null); setError(''); }}>Cancel</button>

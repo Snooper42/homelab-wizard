@@ -358,7 +358,7 @@ func lowerPhone(store *companion.Store, self, id, what string) error {
 	case strings.HasPrefix(what, "finances:"):
 		level := strings.TrimPrefix(what, "finances:")
 		if r := financesRank(level); r < 0 || r >= financesRank(target.Finances) {
-			return errors.New("a phone can only be given less Finances here: more is on the computer's Settings › Phones")
+			return errors.New("a phone can only be given less Finances here: more is on the computer's Settings › Devices")
 		}
 		_, err := store.SetFinances(target.ID, level)
 		return err

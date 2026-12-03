@@ -2675,13 +2675,13 @@
         },
         x2.username
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "Nobody yet" }) }) }),
-      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "Phones", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Phones"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
+      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "Devices", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Devices"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
         BoxRow,
         {
           lead: /* @__PURE__ */ a3(Letter, { name: x2.name }),
           name: x2.name,
           sub: [x2.canChange ? "Can make changes" : "Looks only", x2.personName ? `${x2.personName}'s` : "", never(x2.lastSeen) ? "not seen yet" : `seen ${ago(x2.lastSeen)}`].filter(Boolean).join(" · "),
-          onOpen: () => p3.open("Phones")
+          onOpen: () => p3.open("Devices")
         },
         x2.id
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "None paired" }) }) }),
@@ -2945,8 +2945,8 @@
     };
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: /* @__PURE__ */ a3($2, { children: [
-        "Phones",
-        /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Never on the internet. A phone can only look unless you allow changes." })
+        "Devices",
+        /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Never on the internet. A device can only look unless you allow changes." })
       ] }), children: /* @__PURE__ */ a3("span", { class: "muted", children: phones.length ? `${phones.length} paired` : "none paired yet" }) }),
       /* @__PURE__ */ a3(CardBody, { children: [
         !!phones.length && /* @__PURE__ */ a3(Rows, { children: phones.map((p3) => /* @__PURE__ */ a3(
@@ -3312,7 +3312,7 @@
   var pageIcons = {
     General: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
     People: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
-    Phones: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01",
+    Devices: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01",
     "Automatic care": "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15",
     Alerts: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
     "Reaching the apps": "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
@@ -3327,7 +3327,7 @@
     Setup: "green",
     General: "grey",
     People: "blue",
-    Phones: "green",
+    Devices: "green",
     "Automatic care": "orange",
     Alerts: "red",
     "Reaching the apps": "blue",
@@ -5075,7 +5075,7 @@
     }
   };
   var settingsPage = "";
-  var extraPages = ["General", "Appearance", "People", "Phones"];
+  var extraPages = ["General", "Appearance", "People", "Devices"];
   var keyPage = Object.fromEntries(["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "AUTO_ROLLBACK", "AUTO_HEAL", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"].map((k3) => [k3, "Automatic care"]));
   var renamedSections = { Notifications: "Alerts", Domain: "Reaching the apps", "Tidy Up": "Library" };
   function settingsPages(list) {
@@ -5129,13 +5129,13 @@
     return [...general, ...appPages];
   }
   var pageGroups = [
-    ["", ["Setup", "General", "People", "Phones", "Automatic care", "Alerts", "Reaching the apps"]],
+    ["", ["Setup", "General", "People", "Devices", "Automatic care", "Alerts", "Reaching the apps"]],
     [thisMachine, [thisMachine, "Storage", "Appearance", "Library"]]
   ];
   var navGroups = [];
   function renderSettingsNav(pages2) {
     const installed2 = (name) => Object.values(statusById || {}).some((a4) => a4.name === name && a4.state !== "missing");
-    const general = [...pages2.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["General", "People", "Phones"] : [setupPage, ...extraPages]];
+    const general = [...pages2.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["General", "People", "Devices"] : [setupPage, ...extraPages]];
     const apps2 = pages2.filter((p3) => p3.kind === "app");
     const known3 = Object.keys(statusById || {}).length > 0;
     const mine = known3 ? apps2.filter((p3) => installed2(p3.name) || p3.name === "Other apps") : apps2;
@@ -5169,7 +5169,7 @@
   }
   keepsTabs("settings", () => settingsPage, (page) => {
     if (!page) return;
-    settingsPage = page;
+    settingsPage = page === "Phones" ? "Devices" : page;
     $("settingsSearch").value = "";
     filterSettings();
   });
@@ -5303,7 +5303,7 @@
     Folders: ["MEDIA_ROOT", "DOWNLOADS_ROOT", "IMMICH_UPLOAD_LOCATION", "BACKUP_DESTINATION", "KOPIA_REPOSITORY", "JELLYFIN_DATA_DIR", "SYNC_ROOT", "APPDATA_ROOT"],
     Space: ["DISK_WARN_PERCENT", "IMPORT_MIN_FREE_GB", "DISK_CLEANUP", "DIGEST_GROWTH"],
     Power: ["KEEP_AWAKE", "BATTERY_SAVER"],
-    Phones: ["PHONE_COMPANION", "COMPANION_BIND_IP"],
+    Devices: ["PHONE_COMPANION", "COMPANION_BIND_IP"],
     Network: ["BIND_IP", "LAN_BIND_IP", "ADGUARD_DNS_BIND_IP", "ADGUARD_DNS_RELAY", "NAMES_ON_TAILNET", "HOST_GATEWAY"],
     "Container runtime": ["DOCKER_SOCKET", "DOCKER_API"],
     Domain: ["HOMELAB_DOMAIN", "AUTO_DOMAIN"],
@@ -5363,7 +5363,7 @@
     mountForm($("settingsForm"), form, formVersion);
     const searching = !!form.view.query.trim();
     const sh = shown2(form.pages, form.view, form.wanted, form.label, form.checks);
-    for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Phones"], ["tailnetCard", "Phones"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
+    for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Devices"], ["tailnetCard", "Devices"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
     if ($("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
     const nav2 = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
@@ -5727,7 +5727,7 @@
           }
         ),
         /* @__PURE__ */ a3("p", { class: "mirrorwhere", children: [
-          "On the Mac: Settings › Phones › Pair a phone",
+          "On the Mac: Settings › Devices › Pair a phone",
           /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Tick Can make changes there first, to make changes from here." })
         ] }),
         error && /* @__PURE__ */ a3("p", { class: "bad", id: "mirrorError", role: "alert", children: error }),

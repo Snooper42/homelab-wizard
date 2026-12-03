@@ -43,7 +43,7 @@ cd ~/Homelab
 **Update now** as usual; nothing else is required. What to expect:
 
 - **Finances** joins the sidebar, empty until you type in an account, a paycheck, and a payment. Its file (`data/finance.json`) goes off-site with the nightly backup inside the encrypted Secrets job, as the household and the phones do.
-- Finances show on no phone until you pick **Sees Finances** or **Changes Finances** beside it in Settings › Phones (or `./homelab phone finances <id> view`). A phone paired with the `http:` link never gets them: pair it again with the https link first.
+- Finances show on no phone until you pick **Sees Finances** or **Changes Finances** beside it in Settings › Devices (or `./homelab phone finances <id> view`). A phone paired with the `http:` link never gets them: pair it again with the https link first.
 - On Windows, if updating went round in a loop (the app closed, opened again, and was still the old version), the fix is in the new build's own updater, which the old one cannot run: download `Homelab-Wizard-Windows-Setup.exe` from Releases › Latest and run it once (SmartScreen: **More info** › **Run anyway**). Later updates go in by themselves, asking for an administrator's approval only when the app is in Program Files.
 - `./homelab rebuild <backup folder>` is new: nothing to do now, but it is the first thing to reach for if the machine is ever lost ([Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>)).
 
@@ -91,7 +91,7 @@ What is new:
 - An app that runs but whose page does not answer shows *Not answering* (with why); one still running settings you have since changed shows *settings changed*. **Fix it** handles both.
 - **Update** on an app shows its release notes first (`./homelab updates notes <app>`). An update that leaves an app not answering is rolled back by itself, as one that leaves it unhealthy was.
 - **Explain this log** in an app's Logs panel, with Ollama and a model on this machine (`ollama pull llama3.2`); `./homelab logs <app> --explain` does the same.
-- Kiosk mode: pair a TV or a wall tablet like a phone, with `&kiosk` at the end of the pairing link (Settings › Phones shows it).
+- Kiosk mode: pair a TV or a wall tablet like a phone, with `&kiosk` at the end of the pairing link (Settings › Devices shows it).
 - The power card shows each busy app's last five minutes.
 - Typed values in Settings survive a search or a change of page, and live updates keep the keyboard's place.
 - For scripts: `--json` output includes `step` lines for longer jobs (`{"type":"step","data":{"n":2,"total":5,"text":"…"}}`).

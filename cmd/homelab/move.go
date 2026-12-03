@@ -181,7 +181,7 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 		if r, err := moving.Brings(bundle); err == nil && r.Any() {
 			u.Info("it brings, and keeps working here:")
 			if len(r.Phones) > 0 {
-				u.Info("  the paired phones: %s (Settings › Phones removes one)", strings.Join(r.Phones, ", "))
+				u.Info("  the paired phones: %s (Settings › Devices removes one)", strings.Join(r.Phones, ", "))
 			}
 			if r.Tunnel {
 				u.Info("  its Cloudflare tunnel, which puts the apps on the internet through its account")
