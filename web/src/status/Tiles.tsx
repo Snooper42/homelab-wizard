@@ -1,6 +1,7 @@
 import { Fragment, render, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { thisMachine } from '../core';
+import { mirrored } from '../mirror';
 import { bytes } from '../format';
 import { Card } from '../parts/Card';
 import { useHoverCard } from '../parts/Hover';
@@ -272,7 +273,8 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
 
 function MachineCard({ m, appsMemory, updates: u, onPause, pause }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; pause: boolean }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
-  return <Machine pause={pause} id="statusMachine" name="This machine" free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
+  // A mirror names the Mac as the Mac's own window does (This Mac); the phone's page, the computer.
+  return <Machine pause={pause} id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
 }
 
 function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {

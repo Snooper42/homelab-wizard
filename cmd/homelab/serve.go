@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -91,6 +92,16 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 			return err
 		}
 		listeners = append(listeners, l)
+	}
+	// A mirror (Homelab Wizard on another computer) finds this one by its name: on the home
+	// Wi-Fi through Bonjour, on the tailnet at /api/hello.
+	s.Name = computerName(ctx)
+	if onTheWiFi(binds) {
+		txt := []string{"v=" + version}
+		if base := companion.SecureBase(env); base != "" {
+			txt = append(txt, "secure="+base)
+		}
+		go advertise(ctx, bonjourCommand(runtime.GOOS, s.Name, *port, txt, exec.LookPath))
 	}
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { // #nosec G118 -- shuts down after ctx is done, so it needs a fresh context
