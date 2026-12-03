@@ -46,6 +46,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
                                            file files you chose into music, movies, tv, books,
                                            audiobooks (or auto) now, with Undo, as a download is
   homelab media scrub [--apply]            sweep leftovers whose film, song or book is gone
+  homelab media podcasts status|tend       Audiobookshelf's podcasts: what each is missing, asked for (tend)
   homelab media tdarr setup [--apply]      Tdarr's space-saving libraries for films and TV
   homelab media restore <run> [--yes]      put back what one run put in %[1]s (Undo on Tidy Up)
   homelab media arr [--apply]              Sonarr, Radarr and Lidarr stop renaming and importing:
@@ -96,6 +97,13 @@ func (h *homelab) media(ctx context.Context, args []string) error {
 		return h.mediaEngine(ctx, "trash", "restore", args[1:])
 	case "tick":
 		return h.mediaTick(ctx)
+	case "podcasts":
+		// Audiobookshelf's podcasts: status says what tend would ask for and
+		// put back; tend does it (the agent, every half hour).
+		if len(args) < 2 || args[1] != "status" && args[1] != "tend" {
+			return errors.New("homelab media podcasts status|tend")
+		}
+		return h.mediaEngine(ctx, "podcasts", args[1], args[2:])
 	}
 	if !slices.Contains(media.Kinds, args[0]) {
 		fmt.Fprintf(h.ui.Out, mediaUsage, media.TrashName(runtime.GOOS))
@@ -613,6 +621,10 @@ func (h *homelab) resumeDuplicati(ctx context.Context) {
 const (
 	scrubHour    = 3 // the nightly scrubber, daily at 03:00
 	collectEvery = 5 * time.Minute
+	// Audiobookshelf's podcasts are looked at every half hour: a missing
+	// episode is asked for soon after it comes out, and a podcast whose
+	// auto-download Audiobookshelf turned off is put back the same day.
+	podcastsEvery = 30 * time.Minute
 )
 
 // mediaTick is the agent's minute for Tidy Up: the inbox when Downloads
@@ -652,6 +664,11 @@ func (h *homelab) mediaTick(ctx context.Context) error {
 			}
 		}
 	}
+	if podcastsDue(env, now, rec.Last["podcasts"]["tend"].At) {
+		if err := h.mediaEngine(ctx, "podcasts", "tend", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+			errs = append(errs, err)
+		}
+	}
 	h.restTdarr(ctx, env, home, now)
 	h.rescueStalled(ctx, env, now) // before the rest: a rescued download is no longer pending
 	h.mediaHealth(ctx, env, now)   // while they are up: a resting app says nothing
@@ -663,6 +680,12 @@ func (h *homelab) mediaTick(ctx context.Context) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// podcastsDue: Audiobookshelf has an API key here (without one Library
+// can't read its podcasts), and the last look was half an hour ago.
+func podcastsDue(env map[string]string, now, last time.Time) bool {
+	return strings.TrimSpace(env["AUDIOBOOKSHELF_API_KEY"]) != "" && now.Sub(last) >= podcastsEvery
 }
 
 // inboxDue is whether the agent sweeps the watched folders now, by
