@@ -1256,8 +1256,8 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 			continue // stopped by hand, or on purpose: every service restarts unless stopped
 		case a.Optional() || a.Internal():
 			continue // stopped or not installed: the user's choice
-		case a.ID == tunnelID && env["TUNNEL_TOKEN"] == "":
-			continue
+		case api.NotSetUp(a, env):
+			continue // a setting it needs is empty (the tunnel's token): `up` holds it back, so not broken
 		default:
 			r.Err = fmt.Errorf("not running")
 			if s.State == "missing" {

@@ -87,3 +87,35 @@ func TestStatusReach(t *testing.T) {
 		t.Errorf("without the tunnel, no switch: %q", r)
 	}
 }
+
+// An app that can't run until a setting is in .env (Cloudflare Tunnel's TUNNEL_TOKEN) is not set up, not broken:
+// `up` holds it back ("set TUNNEL_TOKEN in .env first"), so Home lists it as one to add, never as missing (the
+// owner, Dec 3: "an app I don't run shouldn't count as broken anywhere"). With its setting there and no container,
+// it is missing again.
+func TestStatusLeavesOutAnAppNotSetUp(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	c, err := catalog.Load(filepath.Join(filepath.Dir(file), "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	find := func(st Status, id string) *AppStatus {
+		for i := range st.Apps {
+			if st.Apps[i].ID == id {
+				return &st.Apps[i]
+			}
+		}
+		return nil
+	}
+	st := StatusOf(context.Background(), c, nil, map[string]string{}, false)
+	if a := find(st, "cloudflared"); a != nil {
+		t.Errorf("Cloudflare Tunnel without its token is listed as %q", a.State)
+	}
+	missing := st.Missing
+	st = StatusOf(context.Background(), c, nil, map[string]string{"TUNNEL_TOKEN": "x"}, false)
+	if a := find(st, "cloudflared"); a == nil || a.State != "missing" {
+		t.Errorf("Cloudflare Tunnel with its token and no container: %+v", a)
+	}
+	if st.Missing != missing+1 {
+		t.Errorf("missing %d with the token, %d without: the tunnel should count only once it can run", st.Missing, missing)
+	}
+}
