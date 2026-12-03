@@ -38,7 +38,7 @@ import { focusScreen, navigate } from '../app';
 import { setHealthApps, setHealthChecks } from '../status/healthLine';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
-import { $, errorText, go, notOnPhone, onPhone, osName, showError, thisMachine } from '../core';
+import { $, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
 
 // Status
 export let statusById: Record<string, api.AppStatus> = {}; // the latest status, best effort: empty while the runtime is down
@@ -117,12 +117,12 @@ function renderTiles(st: api.Status) {
     seeAll: () => showEveryApp(),
     openBackups: () => navigate('backups'),
     mac: machineNow(),
-    machine: onPhone() || phoneMachine?.memory ? phoneMachine : null,
+    machine: remote() || phoneMachine?.memory ? phoneMachine : null,
     pauseInCard: onPhone(),
     appsMemory: lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
-    dnsActions: onPhone() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
+    dnsActions: remote() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
@@ -271,9 +271,9 @@ function drawStatusPart() {
   if (statusHere === 'analytics') {
     section.dataset.part = 'analytics';
     mountCategoryPage($('statusPart'), null);
-    const disk = onPhone() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
+    const disk = remote() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
-      trail: home, stats: lastStats, history: usageHistory, totals, cores: onPhone() ? undefined : navigator.hardwareConcurrency || undefined,
+      trail: home, stats: lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: lastStorage,
       apps: lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
@@ -427,7 +427,7 @@ let boardFailed = false; // its Status could not be read
 let boardAnswers: Record<string, string> | null = null; // its pages' answers, once in
 async function readStatus() {
   const want = ['watchdog', 'crash', 'storage'];
-  if (onPhone() || Date.now() - machineAt > 60000) { machineAt = Date.now(); want.push('machine'); }
+  if (remote() || Date.now() - machineAt > 60000) { machineAt = Date.now(); want.push('machine'); }
   if (!savingsHistory.length) want.push('savings');
   if (Date.now() - usageAt >= 9000) { usageAt = Date.now(); want.push('usage'); }
   const n = ++boardNo;
@@ -515,7 +515,7 @@ function drawStatus() {
     $('statusRows').closest('table').hidden = true;
     $('tiles').replaceChildren();
     const e: any = statusData.error;
-    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: onPhone() ? undefined : startRuntime });
+    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: remote() ? undefined : startRuntime });
     return;
   }
   const st = statusData.value!;
@@ -991,7 +991,7 @@ export async function checkNow() {
     checkFailed = '';
     disksAt = Date.now();
     // The web page reads Home's apps again; the disks and the agent are the computer window's own.
-    await Promise.all([loadStatus(), ...(onPhone() ? [] : [hostData.load(), healthData.load()])]);
+    await Promise.all([loadStatus(), ...(remote() ? [] : [hostData.load(), healthData.load()])]);
   } catch (err) {
     checkFailed = errorText(err) || 'The checks couldn’t run';
   } finally {
@@ -1066,7 +1066,7 @@ setInterval(refreshStatus, 60000);
 // "getting full" without a restart or a visit to Settings (it read them only then, before).
 let disksAt = Date.now();
 setInterval(() => {
-  if (onPhone() || !$('status').classList.contains('active') || Date.now() - disksAt < 5 * 60000) return;
+  if (remote() || !$('status').classList.contains('active') || Date.now() - disksAt < 5 * 60000) return;
   disksAt = Date.now();
   loadHost().catch(() => {}); // a failed read keeps the last one
 }, 60000);

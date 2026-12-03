@@ -98,6 +98,10 @@ var actions = map[string]map[string]Action{
 		"discard": {Script: "inbox.py", Lock: true}},
 	"scrubber": {"scan": {Script: "scrubber.py", Lock: true}},
 	"tdarr":    {"setup": {Script: "tdarr_setup.py"}},
+	// Audiobookshelf's podcasts: what each is missing asked for, auto-download
+	// put back where Audiobookshelf turned it off. Audiobookshelf writes the
+	// files, so no lock; status changes nothing.
+	"podcasts": {"status": {Script: "podcasts.py"}, "tend": {Script: "podcasts.py"}},
 	// Undo: what a run put in the Trash goes back where it was.
 	"trash": {"restore": {Script: "trash_restore.py", Lock: true, Confirm: true}},
 }

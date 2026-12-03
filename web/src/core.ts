@@ -1,11 +1,17 @@
 // What every part of the frontend uses: the Go methods, finding elements,
 // saying an error, and which system this is.
 
-export const go = () => window.go.main.App;
+import { mirrorApp, mirrored } from './mirror';
+
+export const go = () => (mirrored() ? mirrorApp(window.go.main.App) : window.go.main.App);
 /** Whether this page is the phone companion (homelab serve marks it). */
 export const onPhone = () => document.documentElement.classList.contains('companion');
-/** A method the phone's computer does not serve (companion.js names its 404 so): an older computer's, or one of the desktop app's own. */
-export const notOnPhone = (e: unknown) => (e as Error | null)?.name === 'NotOnPhone';
+/** Whether the homelab's computer is another one: the phone companion's page, or a mirror of it on another computer
+ *  (mirror.ts). What only the host's own window has (its disks read here, its health, its background jobs) isn't asked. */
+export const remote = () => onPhone() || mirrored();
+/** A method the phone's computer does not serve (companion.js names its 404 so): an older computer's, or one of the
+ *  desktop app's own; or one a mirror leaves to someone at the host (HostOnly). */
+export const notOnPhone = (e: unknown) => (e as Error | null)?.name === 'NotOnPhone' || (e as Error | null)?.name === 'HostOnly';
 /** An element by ID, loosely typed: it may be an input, a button, a details. */
 export const $ = (id: string): any => document.getElementById(id);
 /** The elements a selector finds, loosely typed like $. */
@@ -15,6 +21,8 @@ export const $1 = (sel: string, root: ParentNode = document): any => root.queryS
 
 let errorTimer = 0;
 export function showError(e) {
+  // What only someone at the host may do: the screen says Only on the Mac where it is, not a line at the top.
+  if (e?.name === 'HostOnly') return;
   // The phone away from the homelab (companion.js): the line at the top already says so.
   if (e?.name === 'Away' && document.documentElement.classList.contains('away')) return;
   const el = $('error');
@@ -29,8 +37,10 @@ const platform = navigator.platform || navigator.userAgent;
 export const osName = /Mac/.test(platform) ? 'mac' : /Win/.test(platform) ? 'windows' : 'linux';
 document.documentElement.classList.add('os-' + osName);
 export const isMac = osName === 'mac';
-// This computer, as each system calls it (.env.example's "This Mac" section).
-export const thisMachine = isMac ? 'This Mac' : osName === 'windows' ? 'This PC' : 'This machine';
+// The homelab's computer, as its system calls it (.env.example's "This Mac" section): this one, or the one a mirror
+// shows (its system as the mirror's page names it: data-host-os, mirror.go).
+const hostSystem = mirrored() ? document.documentElement.dataset.hostOs || 'darwin' : osName;
+export const thisMachine = hostSystem === 'mac' || hostSystem === 'darwin' ? 'This Mac' : hostSystem === 'windows' ? 'This PC' : 'This machine';
 export const mod = isMac ? '⌘' : 'Ctrl+';
 
 /** How old a screen's data may be when it is picked before it is read again (app.ts). */

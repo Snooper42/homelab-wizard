@@ -18,7 +18,9 @@ import { inTurn, waitWords } from '../job/queue';
 import { mountJobApps } from '../job/Apps';
 import { navigate, show } from '../app';
 import { lookForUpdates } from './updates';
-import { $, $1, errorText, go, notOnPhone, onPhone, osName, showError, thisMachine } from '../core';
+import { $, $1, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { mirrorHost, mirrored } from '../mirror';
+import { offerHomelab, openHomelab, type OpenActions } from '../mirror/Open';
 import { goToPart, mountSideMenu, sideIcons } from '../parts/SideMenu';
 
 // Setup
@@ -53,7 +55,7 @@ export const renderAppearance = () => mountAppearance($('appearanceCard'), { loo
 export const hostData = store(async () => {
   const i = await go().Host();
   // The switches are the computer's own; a phone is not asked them.
-  const [atLogin, menu] = onPhone() ? [null, null] : await Promise.all([go().TrayAtLogin().catch(() => null), go().MenuEntry().catch(() => null)]);
+  const [atLogin, menu] = remote() ? [null, null] : await Promise.all([go().TrayAtLogin().catch(() => null), go().MenuEntry().catch(() => null)]);
   return { i, atLogin, menu };
 });
 hostData.watch(drawHost);
@@ -61,7 +63,7 @@ hostData.watch(drawHealth);
 
 // How this machine looks after the homelab (Health.tsx): Setup's tiles and
 // Status' This Mac card and the sidebar's foot. The phone has neither, and does not ask.
-export const healthData = store(() => (onPhone() ? Promise.resolve(null) : go().Health()));
+export const healthData = store(() => (remote() ? Promise.resolve(null) : go().Health()));
 healthData.watch(drawHealth);
 const machineWords = () => thisMachine.charAt(0).toLowerCase() + thisMachine.slice(1);
 function drawHealth() {
@@ -100,7 +102,7 @@ function drawHost() {
   renderHost();
   if (lastSteps.length) renderSetup(lastSteps); // the checklist waits for the homelab's folder
   drawFoot({ system: i.osVersion || i.os, version: i.version });
-  if (i.rootOK && !onPhone()) loadUpgrade(false); // the phone has no Settings › This Mac
+  if (i.rootOK && !remote()) loadUpgrade(false); // the phone has no Settings › This Mac, nor does a mirror ask the host's own updates
   renderNewHomelab(i);
   renderRuntime(i);
 }
@@ -127,7 +129,7 @@ $('setupClear').onclick = () => {
 
 // The machine card as last read; the update check fills in its version line.
 let host: HostProps | null = null;
-const renderHost = () => { if (host) mountHost($('hostInfo'), { ...host, remote: onPhone() }); };
+const renderHost = () => { if (host) mountHost($('hostInfo'), { ...host, remote: remote() }); };
 const hostActions: HostActions = {
   background: async () => { try { return (await go().Background()) || []; } catch (e) { showError(e); throw e; } },
   whereBackground: () => whereBackgroundIs(),
@@ -168,9 +170,18 @@ function renderRuntime(i: app.HostInfo) {
   mountRuntime(card, { i, start: () => { go().StartRuntime().catch(showError); }, open: (url) => go().Open(url) });
 }
 
+// Open a homelab (mirror/Open.tsx): another computer's, mirrored here, or This computer's own.
+const mirrorActions: OpenActions = {
+  find: () => go().MirrorFind(),
+  pair: async (f, code) => { await go().MirrorPair(f.url, code, f.via); },
+  here: () => navigate('setup'),
+};
+
 // No homelab folder yet: a build that carries the homelab files makes one.
 function renderNewHomelab(i: app.HostInfo) {
   const card = $('newHomelab');
+  // A computer without a homelab: first, the ones it can mirror (Open a homelab), or This computer to make one here.
+  if (!i.rootOK && !mirrored()) offerHomelab(mirrorActions);
   card.hidden = i.rootOK || !i.kit;
   if (card.hidden) return;
   mountNewHomelab(card, {
@@ -179,6 +190,7 @@ function renderNewHomelab(i: app.HostInfo) {
       try { await go().CreateHomelab(); await loadHost(); await loadCatalog(); await loadSetup(); } catch (e) { showError(e); throw e; }
     },
     choose: () => chooseRoot(),
+    other: () => openHomelab(mirrorActions),
   });
 }
 
@@ -194,6 +206,11 @@ window.runtime?.EventsOn?.('update:state', () => { if (host?.i.rootOK) loadUpgra
 // The sidebar's foot (parts/Foot.tsx): this system, the version, and an update waiting.
 let foot: FootProps = { system: '', version: '', update: '', openSetup: () => {} };
 export function drawFoot(change: Partial<FootProps>) { mountFoot($('foot'), (foot = { ...foot, ...change })); }
+// A mirror's foot: the host's name and whether it answers (app/mirror.go sends mirror:state as that changes).
+if (mirrored()) {
+  drawFoot({ mirror: { host: mirrorHost(), up: null } });
+  window.runtime?.EventsOn?.('mirror:state', (s: app.MirrorInfo) => drawFoot({ mirror: { host: s.host || mirrorHost(), up: s.reachable } }));
+}
 
 // The diagnostics report, in Settings › This Mac: its log under the button.
 $('report').onclick = async () => {
@@ -212,6 +229,7 @@ $('report').onclick = async () => {
   if (ok) {
     log.hidden = true; // went fine: the actions below say what's next
     const reveal = hostOS.startsWith('macOS') ? 'Show in Finder' : hostOS.startsWith('Windows') ? 'Show in Explorer' : 'Show the file';
+    if (mirrored()) { mountReportActions($('reportActions'), 'hostOnly'); return; }
     mountReportActions($('reportActions'), { reveal, show: () => go().RevealReport().catch(showError), email: () => go().EmailReport().catch(showError) });
   }
 };
