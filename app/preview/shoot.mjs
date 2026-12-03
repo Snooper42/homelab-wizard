@@ -839,7 +839,7 @@ const noHomelab = { host: { ...host, rootOK: false, kit: true, root: '', newRoot
 const mirrorMock = { mirror: { host: 'Mac mini', os: 'darwin' } };
 const layoutScreens = [
   ['Open a homelab', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); }, { mock: noHomelab }],
-  ['Open a homelab, none found', 'setup', async (page) => { await page.waitForSelector('#mirrorNone button', { timeout: 5000 }); await page.click('#mirrorAddress'); }, { mock: { ...noHomelab, mirrorFound: [] } }],
+  ['Open a homelab, none found', 'setup', async (page) => { await page.click('#openMirror', { timeout: 5000 }); await page.waitForSelector('#mirrorNone button', { timeout: 5000 }); await page.click('#mirrorAddress'); }, { mock: { ...noHomelab, mirrorFound: [] } }],
   ['Open a homelab, the code', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); }, { mock: noHomelab }],
   ['Open a homelab, a code refused', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); await page.click('#mirrorConnect'); await page.waitForSelector('#mirrorError', { timeout: 3000 }); },
     { mock: { ...noHomelab, pairError: 'that code is not one the computer made, or it ran out' } }],
@@ -964,7 +964,12 @@ const mirrorSmokes = [
     if (await page.isVisible('#mirrorSheet')) throw new Error('This computer left the sheet open');
     await page.waitForSelector('#createHomelab', { timeout: 3000 });
   } },
-  { name: 'Open a homelab: none found, another address', screen: 'setup', mock: { ...noHomelab, mirrorFound: [] }, run: async (page) => {
+  { name: 'Open a homelab: none found, it waits behind On another computer…', screen: 'setup', mock: { ...noHomelab, mirrorFound: [] }, run: async (page) => {
+    // Nothing found: Start your homelab as before, no sheet over it.
+    await page.waitForSelector('#createHomelab', { timeout: 5000 });
+    await page.waitForTimeout(600);
+    if (await page.isVisible('#mirrorSheet')) throw new Error('Open a homelab opened over Start your homelab with nothing found');
+    await page.click('#openMirror');
     await page.waitForSelector('#mirrorNone button:text-is("Look again")', { timeout: 5000 });
     await page.click('#mirrorAddress');
     await page.fill('#mirrorAddressField', 'homelab.example.com');

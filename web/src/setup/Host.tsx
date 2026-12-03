@@ -193,7 +193,7 @@ export function Runtime({ i, start, open }: RuntimeProps) {
 }
 
 /** No homelab folder yet: a build that carries the homelab files makes one. */
-export function NewHomelab({ i, create, choose }: { i: app.HostInfo; create: () => Promise<void>; choose: () => void }) {
+export function NewHomelab({ i, create, choose, other }: { i: app.HostInfo; create: () => Promise<void>; choose: () => void; other?: () => void }) {
   const [busy, setBusy] = useState(false);
   const go = async () => { setBusy(true); try { await create(); } catch { setBusy(false); } };
   return (
@@ -202,7 +202,7 @@ export function NewHomelab({ i, create, choose }: { i: app.HostInfo; create: () 
       <p>{`Homelab Wizard makes the folder everything lives in, at ${i.newRoot}, with the apps' settings and guides. Your photos, media, and backups can live elsewhere; Settings says where.`}</p>
       <div class="actions">
         <button id="createHomelab" class="primary" disabled={busy} onClick={go}>{busy ? 'Setting it up…' : 'Set it up for me'}</button>
-        <span class="muted">Already have one? <ActionLink onClick={choose}>Choose it</ActionLink></span>
+        <span class="muted">Already have one? <ActionLink onClick={choose}>Choose it</ActionLink>{other && <> · <ActionLink id="openMirror" onClick={other}>On another computer…</ActionLink></>}</span>
       </div>
     </>
   );
@@ -210,4 +210,4 @@ export function NewHomelab({ i, create, choose }: { i: app.HostInfo; create: () 
 
 export const mountHost = (el: Element, props: HostProps) => render(<Host {...props} />, el);
 export const mountRuntime = (el: Element, props: RuntimeProps) => render(<Runtime {...props} />, el);
-export const mountNewHomelab = (el: Element, props: { i: app.HostInfo; create: () => Promise<void>; choose: () => void }) => render(<NewHomelab {...props} />, el);
+export const mountNewHomelab = (el: Element, props: { i: app.HostInfo; create: () => Promise<void>; choose: () => void; other?: () => void }) => render(<NewHomelab {...props} />, el);

@@ -20,7 +20,7 @@ import { navigate, show } from '../app';
 import { lookForUpdates } from './updates';
 import { $, $1, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
-import { openHomelab } from '../mirror/Open';
+import { offerHomelab, openHomelab, type OpenActions } from '../mirror/Open';
 import { goToPart, mountSideMenu, sideIcons } from '../parts/SideMenu';
 
 // Setup
@@ -170,17 +170,18 @@ function renderRuntime(i: app.HostInfo) {
   mountRuntime(card, { i, start: () => { go().StartRuntime().catch(showError); }, open: (url) => go().Open(url) });
 }
 
+// Open a homelab (mirror/Open.tsx): another computer's, mirrored here, or This computer's own.
+const mirrorActions: OpenActions = {
+  find: () => go().MirrorFind(),
+  pair: async (f, code) => { await go().MirrorPair(f.url, code, f.via); },
+  here: () => navigate('setup'),
+};
+
 // No homelab folder yet: a build that carries the homelab files makes one.
 function renderNewHomelab(i: app.HostInfo) {
   const card = $('newHomelab');
   // A computer without a homelab: first, the ones it can mirror (Open a homelab), or This computer to make one here.
-  if (!i.rootOK && !mirrored()) {
-    openHomelab({
-      find: () => go().MirrorFind(),
-      pair: async (f, code) => { await go().MirrorPair(f.url, code, f.via); },
-      here: () => navigate('setup'),
-    });
-  }
+  if (!i.rootOK && !mirrored()) offerHomelab(mirrorActions);
   card.hidden = i.rootOK || !i.kit;
   if (card.hidden) return;
   mountNewHomelab(card, {
@@ -189,6 +190,7 @@ function renderNewHomelab(i: app.HostInfo) {
       try { await go().CreateHomelab(); await loadHost(); await loadCatalog(); await loadSetup(); } catch (e) { showError(e); throw e; }
     },
     choose: () => chooseRoot(),
+    other: () => openHomelab(mirrorActions),
   });
 }
 

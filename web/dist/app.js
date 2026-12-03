@@ -1272,7 +1272,7 @@
       ] })
     ] });
   }
-  function NewHomelab({ i: i3, create, choose }) {
+  function NewHomelab({ i: i3, create, choose, other }) {
     const [busy2, setBusy] = d2(false);
     const go3 = async () => {
       setBusy(true);
@@ -1289,7 +1289,11 @@
         /* @__PURE__ */ a3("button", { id: "createHomelab", class: "primary", disabled: busy2, onClick: go3, children: busy2 ? "Setting it up…" : "Set it up for me" }),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           "Already have one? ",
-          /* @__PURE__ */ a3(ActionLink, { onClick: choose, children: "Choose it" })
+          /* @__PURE__ */ a3(ActionLink, { onClick: choose, children: "Choose it" }),
+          other && /* @__PURE__ */ a3($2, { children: [
+            " · ",
+            /* @__PURE__ */ a3(ActionLink, { id: "openMirror", onClick: other, children: "On another computer…" })
+          ] })
         ] })
       ] })
     ] });
@@ -5807,14 +5811,28 @@
     state2 = { found: found2, looking: false };
     draw3();
   }
-  function openHomelab(on2, again = false) {
-    if (shown4 && !again) return;
+  function openHomelab(on2) {
     shown4 = true;
     actions = on2;
     draw3();
     const el3 = document.getElementById("mirrorSheet");
     if (el3) el3.hidden = false;
     look();
+  }
+  async function offerHomelab(on2) {
+    if (shown4) return;
+    shown4 = true;
+    actions = on2;
+    let found2 = [];
+    try {
+      found2 = await on2.find() || [];
+    } catch {
+    }
+    if (!found2.length) return;
+    state2 = { found: found2, looking: false };
+    draw3();
+    const el3 = document.getElementById("mirrorSheet");
+    if (el3) el3.hidden = false;
   }
 
   // web/src/parts/SideMenu.tsx
@@ -6086,17 +6104,16 @@
       go().StartRuntime().catch(showError);
     }, open: (url) => go().Open(url) });
   }
+  var mirrorActions = {
+    find: () => go().MirrorFind(),
+    pair: async (f4, code2) => {
+      await go().MirrorPair(f4.url, code2, f4.via);
+    },
+    here: () => navigate("setup")
+  };
   function renderNewHomelab(i3) {
     const card = $("newHomelab");
-    if (!i3.rootOK && !mirrored()) {
-      openHomelab({
-        find: () => go().MirrorFind(),
-        pair: async (f4, code2) => {
-          await go().MirrorPair(f4.url, code2, f4.via);
-        },
-        here: () => navigate("setup")
-      });
-    }
+    if (!i3.rootOK && !mirrored()) offerHomelab(mirrorActions);
     card.hidden = i3.rootOK || !i3.kit;
     if (card.hidden) return;
     mountNewHomelab(card, {
@@ -6112,7 +6129,8 @@
           throw e3;
         }
       },
-      choose: () => chooseRoot()
+      choose: () => chooseRoot(),
+      other: () => openHomelab(mirrorActions)
     });
   }
   async function loadUpgrade(force2) {

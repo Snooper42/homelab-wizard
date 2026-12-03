@@ -125,13 +125,27 @@ async function look() {
   draw();
 }
 
-/** Opens the sheet and looks for homelabs; once a session unless asked again (again). */
-export function openHomelab(on: OpenActions, again = false) {
-  if (shown && !again) return;
+/** Opens the sheet and looks for homelabs (On another computer…). */
+export function openHomelab(on: OpenActions) {
   shown = true;
   actions = on;
   draw();
   const el = document.getElementById('mirrorSheet');
   if (el) el.hidden = false;
   look();
+}
+
+/** On a computer without a homelab: looks once, and opens the sheet only when one was found, so setting up a first
+ *  homelab is as it was. */
+export async function offerHomelab(on: OpenActions) {
+  if (shown) return;
+  shown = true;
+  actions = on;
+  let found: app.MirrorFound[] = [];
+  try { found = (await on.find()) || []; } catch { /* none */ }
+  if (!found.length) return;
+  state = { found, looking: false };
+  draw();
+  const el = document.getElementById('mirrorSheet');
+  if (el) el.hidden = false;
 }
