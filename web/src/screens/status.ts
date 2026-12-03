@@ -983,14 +983,15 @@ $('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 
 let checkingNow = false;
 let checkFailed = ''; // why the last Check now couldn't run, until one does
 export async function checkNow() {
-  if (checkingNow || onPhone()) return;
+  if (checkingNow) return;
   checkingNow = true;
   drawChecking();
   try {
     showWatchdog(await go().CheckNow());
     checkFailed = '';
     disksAt = Date.now();
-    await Promise.all([loadStatus(), hostData.load(), healthData.load()]);
+    // The web page reads Home's apps again; the disks and the agent are the computer window's own.
+    await Promise.all([loadStatus(), ...(onPhone() ? [] : [hostData.load(), healthData.load()])]);
   } catch (err) {
     checkFailed = errorText(err) || 'The checks couldn’t run';
   } finally {

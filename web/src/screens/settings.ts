@@ -29,11 +29,11 @@ function renderGeneral() {
   const el = document.getElementById('generalCard');
   if (!el) return;
   const searching = !!($('settingsSearch') as HTMLInputElement).value.trim();
-  const showing = !onPhone() && !searching && settingsPage === 'General';
+  const showing = !searching && settingsPage === 'General';
   el.classList.toggle('offpage', !showing);
   const values = Object.fromEntries((settingsData.value || []).map((x) => [x.key, x.value]));
   mountGeneral(el, showing ? {
-    people: lastPeople, phones: lastPhones, values, machine: thisMachine,
+    people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change'),
     open: (page) => {
       // Advanced: each app's own settings, the first of them in the list on the left.
       const apps = navGroups.find((g) => g.head === 'Advanced')?.items || [];
@@ -213,7 +213,7 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   everydayCount = list.filter((s) => wanted.has(s.key)).length;
   moreCount = list.length - everydayCount;
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;
-  if (!settingsPage && !onPhone()) settingsPage = 'General';
+  if (!settingsPage) settingsPage = 'General';
   if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage)) settingsPage = pages[0]?.name || '';
   form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: settingBox, view: settingsView(), on: formActions,
     phone: onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
@@ -333,7 +333,7 @@ let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['People', 'Phones'] : [setupPage, ...extraPages])];
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Phones'] : [setupPage, ...extraPages])];
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;
@@ -480,10 +480,10 @@ function filterSettings() {
   const sh = shownSettings(form.pages, form.view, form.wanted, form.label, form.checks);
   for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Phones'], ['tailnetCard', 'Phones'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
-  if (!onPhone() && $('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
+  if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
   const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
   mountNav($('settingsNav'), nav);
-  if (!onPhone()) mountPagePicker($('settingsPick'), nav);
+  mountPagePicker($('settingsPick'), nav);
   // The page's name in the bar beside ‹ ›, as System Settings has it (the owner's pick, Dec 3); Settings while searching.
   render(h(Crumbs, { trail: [], here: searching || !settingsPage ? 'Settings' : settingsPage }), $('settingsCrumbs'));
   placeSearch();
@@ -499,7 +499,7 @@ $('settingsSearch').oninput = filterSettings;
 function placeSearch() {
   const search = $('settingsSearch'), side = $('settingsSide');
   if (!$('settings').classList.contains('active')) return;
-  const inList = !onPhone() && getComputedStyle(side).display !== 'none';
+  const inList = getComputedStyle(side).display !== 'none';
   if (inList && search.parentElement !== side) side.insertBefore(search, side.firstChild);
   else if (!inList && search.parentElement === side) $('settingsTools').insertBefore(search, $('saveSettings'));
 }

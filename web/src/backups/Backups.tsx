@@ -160,7 +160,7 @@ export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTi
           const a = c.app ? apps?.[c.app] : undefined;
           return <Row key={c.id} lead={<AppMark id={c.app} name={c.name} icon="" small />} dot={c.state === 'stale' ? 'bad' : 'warn'} title={c.name}
             sub={c.state === 'paused' ? `Waiting for ${driveName(c.waitingFor || '')}` : staleWhy(c, apps) || `Last copied ${ago(c.newest)}`}
-            end={c.state === 'stale' && a && a.state !== 'running' && start ? <button type="button" class="small primary" onClick={() => start(a)}>Start</button> : undefined} />;
+            end={c.state === 'stale' && a && a.state !== 'running' && start ? <button type="button" class="small" onClick={() => start(a)}>Start</button> : undefined} />;
         })}</Rows> : <p class="bksub ok">✓ Every copy is up to date.</p>}
       </Card>
       <RestoreTile t={o.restoreTest || ({} as backup.RestoreLog)} due={o.restoreDue} test={test} />
