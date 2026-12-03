@@ -1062,6 +1062,7 @@ const smokes = [
       if (r.gap.some((g) => Math.abs(g) > 1)) throw new Error(`the bar stops short of main's edges: ${r.gap.join('px left, ')}px right`);
       const alpha = /\/\s*([\d.]+)\)$/.exec(r.bg) || /rgba\([^)]*,\s*([\d.]+)\)$/.exec(r.bg);
       if (alpha && Number(alpha[1]) < 1) throw new Error('the bar is see-through: ' + r.bg);
+    } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
   // add with Install, never red, and nothing across the top names it; on the web page too.
