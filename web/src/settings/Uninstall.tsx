@@ -32,7 +32,8 @@ function choices(machine: string): Choice[] {
   ];
 }
 
-export function Uninstall({ machine, on }: { machine: string; on: UninstallActions }) {
+/** hostOnly: a mirror on another computer (rule 6: only someone at the Mac takes the homelab off it). */
+export function Uninstall({ machine, on, hostOnly }: { machine: string; on: UninstallActions; hostOnly?: boolean }) {
   const [o, setO] = useState<app.UninstallOptions>(none);
   const [plan, setPlan] = useState('');
   const [typed, setTyped] = useState('');
@@ -85,7 +86,7 @@ export function Uninstall({ machine, on }: { machine: string; on: UninstallActio
   return (
     <>
       {/* One row on the page, the ticks in a sheet behind it, as System Settings keeps Transfer or Reset (the owner's pick, Dec 3). */}
-      <BoxRow name={<>{title}<Hover label="i" cls="helptip" tip={tip} /></>} end={<button id="uninstallOpen" class="small" onClick={open}>Take off…</button>} />
+      <BoxRow name={<>{title}<Hover label="i" cls="helptip" tip={tip} /></>} end={hostOnly ? <span id="uninstallHostOnly" class="muted">Only on the Mac</span> : <button id="uninstallOpen" class="small" onClick={open}>Take off…</button>} />
       <div ref={sheet}>
     <Sheet id="uninstallSheet" titleId="uninstallTitle">
     <div id="uninstall" class="uninstall">
@@ -122,4 +123,4 @@ export function Uninstall({ machine, on }: { machine: string; on: UninstallActio
   );
 }
 
-export const mountUninstall = (el: Element, props: { machine: string; on: UninstallActions }) => render(<Uninstall {...props} />, el);
+export const mountUninstall = (el: Element, props: { machine: string; on: UninstallActions; hostOnly?: boolean }) => render(<Uninstall {...props} />, el);

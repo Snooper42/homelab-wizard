@@ -9,6 +9,7 @@ import { Crumbs } from '../parts/Crumbs';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { $, go, osName, showError } from '../core';
+import { hostOnlyWords, mirrored } from '../mirror';
 
 // Backups: the newest copy of each database and volume, the destination,
 // and the last restore test, read from the files the nightly job leaves.
@@ -122,8 +123,10 @@ async function moveTask(direction, button) {
     : direction === 'out' ? 'Packed. This machine is stopped: take the file and the media drive to the new one' : 'Moved in: the apps that ran before are starting';
 }
 $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
-$('moveOut').onclick = (e) => moveTask('out', e.target);
-$('moveIn').onclick = (e) => moveTask('in', e.target);
+// A mirror on another computer: moving the homelab needs someone at the Mac (rule 6), so the card says so.
+if (mirrored()) { const p = document.createElement('span'); p.id = 'moveHostOnly'; p.className = 'muted'; p.textContent = hostOnlyWords; $('moveOut').parentElement.replaceChildren(p); }
+else $('moveOut').onclick = (e) => moveTask('out', e.target);
+if (!mirrored()) $('moveIn').onclick = (e) => moveTask('in', e.target);
 $('backupNow').onclick = () => backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed: the log says which step');
 $('recoveryKit').onclick = async () => {
   const btn = $('recoveryKit');

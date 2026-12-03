@@ -1,0 +1,290 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/hashicorp/mdns"
+)
+
+// mirrorHost is a host's companion (homelab serve's handler) with a few methods, reached as from another computer:
+// over the home Wi-Fi (plain http from a home address) or encrypted (as Tailscale's https is).
+type testHost struct {
+	srv   *httptest.Server
+	store *companion.Store
+	calls atomic.Int32
+	mu    sync.Mutex
+	evs   []string
+}
+
+func newTestHost(t *testing.T, wifi bool) *testHost {
+	t.Helper()
+	h := &testHost{store: companion.NewStore(filepath.Join(t.TempDir(), "phones.json"))}
+	methods := map[string]companion.Method{
+		"Status": {Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			return map[string]any{"apps": []string{"vikunja"}}, []string{"read 1 app"}, nil
+		}},
+		"Finances": {Finances: companion.FinancesView, Call: func(context.Context, []json.RawMessage) (any, []string, error) { return "money", nil, nil }},
+		"StatusBoard": {Stream: func(_ context.Context, _ []json.RawMessage, result func(any, error), event func(string, any)) {
+			event("status:card", map[string]string{"name": "watchdog"})
+			result("board", nil)
+			event("status:card", map[string]string{"name": "storage"})
+		}},
+	}
+	s := &companion.Server{Store: h.store, Methods: methods, Version: "1.2.3", Name: "Mac mini"}
+	handler := s.Handler()
+	h.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/call/") {
+			h.calls.Add(1)
+		}
+		if wifi {
+			r.RemoteAddr = net.JoinHostPort("192.168.1.20", "52000") // another computer on the home Wi-Fi
+		}
+		handler.ServeHTTP(w, r)
+	}))
+	t.Cleanup(h.srv.Close)
+	return h
+}
+
+// mirrorApp is an App mirroring nothing yet, its pairing kept in a temp folder and its events kept.
+func mirrorTestApp(t *testing.T) (*App, func(string) []any) {
+	t.Helper()
+	dir := t.TempDir()
+	prevFile, prevEmit, prevReload := mirrorFile, emitEvent, reloadWindow
+	mirrorFile = func() string { return filepath.Join(dir, "Homelab Wizard", "mirror.json") }
+	var mu sync.Mutex
+	events := map[string][]any{}
+	emitEvent = func(_ context.Context, name string, data ...interface{}) {
+		mu.Lock()
+		defer mu.Unlock()
+		var v any
+		if len(data) > 0 {
+			v = data[0]
+		}
+		events[name] = append(events[name], v)
+	}
+	reloadWindow = func(context.Context) {}
+	hostMirror.set(nil)
+	// The host's stream may still send a line after the test (followHost stops with ctx): never to Wails' own, which
+	// needs a window.
+	ctx, cancel := context.WithCancel(context.Background())
+	// Before the host closes (it's made first, so closed after): the mirror stops reading it, then the next test may
+	// set its own stand-ins.
+	t.Cleanup(func() {
+		cancel()
+		hostMirror.running.Wait()
+		mirrorFile, emitEvent, reloadWindow = prevFile, prevEmit, prevReload
+		hostMirror.set(nil)
+	})
+	return &App{ctx: ctx}, func(name string) []any { mu.Lock(); defer mu.Unlock(); return append([]any(nil), events[name]...) }
+}
+
+func pairTestMirror(t *testing.T, a *App, h *testHost, canChange bool, finances string) {
+	t.Helper()
+	code, err := h.store.NewPairing("Study PC", canChange, finances)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := a.MirrorPair(h.srv.URL, strings.ToLower(code), "wifi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Connected || info.Host != "Mac mini" {
+		t.Fatalf("after pairing: %+v", info)
+	}
+}
+
+// Paired with the Mac's code, every call goes to the Mac: its result, the lines it printed as cli:log here, and an
+// answer in lines (Status' cards) as this window's own events. The pairing is kept readable by this account alone.
+func TestTheMirrorCallsTheMac(t *testing.T) {
+	h := newTestHost(t, false)
+	a, events := mirrorTestApp(t)
+	pairTestMirror(t, a, h, true, companion.FinancesView)
+
+	st, err := os.Stat(mirrorFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Mode().Perm() != 0o600 {
+		t.Errorf("the pairing is kept %v, want 0600: it holds the key to the Mac", st.Mode().Perm())
+	}
+	if c := loadMirror(); c == nil || c.Host != "Mac mini" || c.Token == "" || c.URL != h.srv.URL {
+		t.Errorf("kept %+v", c)
+	}
+
+	got, err := a.MirrorCall("Status", nil)
+	if err != nil || !strings.Contains(string(got), "vikunja") {
+		t.Fatalf("Status from the Mac: %s, %v", got, err)
+	}
+	if lines := events("cli:log"); len(lines) != 1 || lines[0] != "read 1 app" {
+		t.Errorf("the Mac's lines here: %v", lines)
+	}
+	board, err := a.MirrorCall("StatusBoard", []json.RawMessage{json.RawMessage(`1`)})
+	if err != nil || string(board) != `"board"` {
+		t.Fatalf("StatusBoard: %s, %v", board, err)
+	}
+	if got, err := a.MirrorCall("Finances", nil); err != nil || string(got) != `"money"` {
+		t.Errorf("Finances over an encrypted link: %s, %v", got, err)
+	}
+	// The card after the result still comes.
+	for i := 0; i < 100 && len(events("status:card")) < 2; i++ {
+		waitABit()
+	}
+	if n := len(events("status:card")); n != 2 {
+		t.Errorf("Status' cards here: %d, want 2", n)
+	}
+	if info := a.MirrorState(); !info.Reachable {
+		t.Errorf("the Mac answered, but the foot would say otherwise: %+v", info)
+	}
+}
+
+// What only someone at the Mac may do never leaves this computer (rule 6 for taking it off or moving it); what this
+// computer does itself is never asked of the Mac.
+func TestTheMirrorNeverAsksTheMacForWhatIsItsOwn(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	pairTestMirror(t, a, h, true, "")
+	before := h.calls.Load()
+	for _, m := range []string{"Uninstall", "Move", "ChooseFolder", "TidyRun"} {
+		_, err := a.MirrorCall(m, nil)
+		if err == nil || err.Error() != "[HostOnly] "+companion.HostOnly {
+			t.Errorf("%s from the mirror: %v", m, err)
+		}
+	}
+	if _, err := a.MirrorCall("Appearance", nil); err == nil {
+		t.Error("the look is this computer's own: MirrorCall should not send it")
+	}
+	if n := h.calls.Load() - before; n != 0 {
+		t.Errorf("%d calls reached the Mac", n)
+	}
+}
+
+// Over the home Wi-Fi (plain http) the Mac sends no Finances and takes no change, as for a phone: the mirror says
+// the Mac's own reason.
+func TestFinancesAreRefusedOverTheWiFi(t *testing.T) {
+	h := newTestHost(t, true)
+	a, _ := mirrorTestApp(t)
+	pairTestMirror(t, a, h, true, companion.FinancesView)
+	if _, err := a.MirrorCall("Status", nil); err != nil {
+		t.Fatalf("looking over the Wi-Fi: %v", err)
+	}
+	_, err := a.MirrorCall("Finances", nil)
+	if err == nil || !strings.Contains(err.Error(), "Finances") || !strings.Contains(err.Error(), "https") {
+		t.Errorf("Finances over plain http: %v", err)
+	}
+}
+
+// Removed on the Mac (Settings › Phones › Remove): the next call forgets the pairing here, and the window opens on
+// this computer again to pair anew.
+func TestAMirrorRemovedOnTheMacForgetsItsPairing(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	pairTestMirror(t, a, h, false, "")
+	for _, p := range h.store.Phones() {
+		if _, err := h.store.Remove(p.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := a.MirrorCall("Status", nil); err == nil || !strings.Contains(err.Error(), "pair it again") {
+		t.Errorf("after removal: %v", err)
+	}
+	if _, err := os.Stat(mirrorFile()); !os.IsNotExist(err) {
+		t.Errorf("the pairing is still kept: %v", err)
+	}
+	if hostMirror.get() != nil {
+		t.Error("still mirroring")
+	}
+}
+
+// A wrong code says the Mac's reason and keeps nothing.
+func TestAWrongCodeKeepsNothing(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	if _, err := a.MirrorPair(h.srv.URL, "ZZZZ2222", "wifi"); err == nil {
+		t.Fatal("a wrong code paired")
+	}
+	if _, err := os.Stat(mirrorFile()); !os.IsNotExist(err) {
+		t.Errorf("kept a pairing after a wrong code: %v", err)
+	}
+	if _, err := a.MirrorPair("file:///etc/passwd", "ABCD2345", "wifi"); err == nil {
+		t.Error("paired with something that is not a homelab's address")
+	}
+}
+
+// The mirror's page: marked with the Mac's name and system, escaped, before any script runs.
+func TestMirrorPageMarksTheHost(t *testing.T) {
+	a, _ := mirrorTestApp(t)
+	_ = a
+	hostMirror.set(&mirrorConf{URL: "https://x", Token: "t", Host: `Mac "mini" <1>`, OS: "darwin"})
+	h := mirrorPage(func() ([]byte, error) { return []byte(`<html lang="en"><body></body></html>`), nil })(http.NotFoundHandler())
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if got := rec.Body.String(); !strings.Contains(got, `class="mirror" data-host="Mac &#34;mini&#34; &lt;1&gt;" data-host-os="darwin"`) {
+		t.Errorf("the page: %s", got)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/app.js", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("another file was changed: %d", rec.Code)
+	}
+}
+
+// Bonjour's answer: the Mac's name as its owner wrote it, its home address, and the https address its TXT names
+// (only an https one is taken).
+func TestBonjourEntry(t *testing.T) {
+	e := &mdns.ServiceEntry{Name: `Mac\ mini._homelab-wizard._tcp.local.`, AddrV4: net.ParseIP("192.168.1.10"), Port: 8099,
+		InfoFields: []string{"v=0.52.0", "secure=https://homelab.example.com"}}
+	name, base, secure := bonjourEntry(e)
+	if name != "Mac mini" || base != "http://192.168.1.10:8099" || secure != "https://homelab.example.com" {
+		t.Errorf("got %q %q %q", name, base, secure)
+	}
+	e.InfoFields = []string{"secure=javascript:alert(1)"}
+	if _, _, secure := bonjourEntry(e); secure != "" {
+		t.Errorf("took %q as the https address", secure)
+	}
+}
+
+// The tailnet's devices online now, from this computer's own Tailscale, by their full names.
+func TestOnlinePeers(t *testing.T) {
+	status := []byte(`{"Self":{"DNSName":"study.tail0000.ts.net."},"Peer":{"a":{"DNSName":"homelab.tail0000.ts.net.","Online":true},"b":{"DNSName":"old.tail0000.ts.net.","Online":false},"c":{"DNSName":"friend.other.ts.net.","Online":true,"ShareeNode":true}}}`)
+	if got := onlinePeers(status); len(got) != 1 || got[0] != "homelab.tail0000.ts.net" {
+		t.Errorf("got %v", got)
+	}
+}
+
+// Found on the tailnet: only a device whose companion says it is a homelab.
+func TestFindOnTailnetAsksEachPeer(t *testing.T) {
+	h := newTestHost(t, false)
+	var found []MirrorFound
+	host := strings.TrimPrefix(h.srv.URL, "http://")
+	client := &http.Client{Transport: rewriteTo{to: host}}
+	findOnTailnet(context.Background(), client, []string{"homelab.tail0000.ts.net", "printer.tail0000.ts.net"}, func(f MirrorFound) { found = append(found, f) })
+	if len(found) != 1 || found[0].Name != "Mac mini" || found[0].Via != "tailscale" || found[0].URL != "https://homelab.tail0000.ts.net:8099" {
+		t.Errorf("found %+v", found)
+	}
+}
+
+func waitABit() { time.Sleep(10 * time.Millisecond) }
+
+// rewriteTo sends homelab's requests to the test host and fails every other one, as a printer would.
+type rewriteTo struct{ to string }
+
+func (r rewriteTo) RoundTrip(req *http.Request) (*http.Response, error) {
+	if !strings.HasPrefix(req.URL.Host, "homelab.") {
+		return nil, &net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}
+	}
+	req = req.Clone(req.Context())
+	req.URL.Scheme, req.URL.Host = "http", r.to
+	return http.DefaultTransport.RoundTrip(req)
+}
