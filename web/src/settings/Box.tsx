@@ -37,3 +37,6 @@ export function BoxRow({ lead, name, sub, end, onOpen }: BoxRowProps) {
   </>;
   return onOpen ? <button type="button" class="boxrow open" onClick={onOpen}>{body}</button> : <div class="boxrow">{body}</div>;
 }
+
+/** The rest of a page's own card (People, Phones, Appearance, Alerts sent), boxed under its title as the other pages' rows are. */
+export const CardBody = ({ children }: { children: ComponentChildren }) => <div class="setbox cardbody">{children}</div>;

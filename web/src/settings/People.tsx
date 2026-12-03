@@ -1,4 +1,5 @@
 // Settings › People: the household, each with a Pocket ID sign-in and a
+import { CardBody } from './Box';
 // welcome page (homelab person). Adding someone needs Pocket ID running.
 import { AppMark } from '../parts/AppMark';
 import { render } from 'preact';
@@ -124,20 +125,24 @@ export function People({ people, pocket, apps, log, on, privateFinances, justAdd
     return (
       <>
         {head}{why}
+        <CardBody>
         <div class="row">
           <span class="muted">Needs the household’s sign-in</span>
           <button class="small" id="installPocket" onClick={on.installPocket}>Set up the household’s sign-in</button>
         </div>
+        </CardBody>
       </>
     );
   }
   return (
     <>
       {head}{why}
+      <CardBody>
       {justAdded && <Added who={justAdded} on={on} />}
       {!!here.length && <Rows kind="people">{here.map((p) => <Person key={p.username} p={p} on={on} sealed={privateFinances?.[p.username]} />)}</Rows>}
       <AddPerson apps={apps} open={!here.length} on={on} />
       <pre id="peopleLog" hidden={!log}>{log}</pre>
+      </CardBody>
     </>
   );
 }

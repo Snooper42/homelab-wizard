@@ -749,6 +749,31 @@
     return days === 1 ? "tomorrow" : `in ${days} days`;
   }
 
+  // web/src/settings/Box.tsx
+  function Box({ head, id: id2, foot: foot2, children }) {
+    return /* @__PURE__ */ a3("section", { class: "setgroup", id: id2, children: [
+      head && /* @__PURE__ */ a3("h3", { class: "boxhead", children: head }),
+      /* @__PURE__ */ a3("div", { class: "setbox", children }),
+      foot2 && /* @__PURE__ */ a3("div", { class: "boxfoot", children: foot2 })
+    ] });
+  }
+  var chevron = /* @__PURE__ */ a3("svg", { class: "boxchev", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "m9 18 6-6-6-6" }) });
+  function BoxRow({ lead: lead2, name, sub, end, onOpen }) {
+    const body = /* @__PURE__ */ a3($2, { children: [
+      lead2,
+      /* @__PURE__ */ a3("span", { class: "boxname", children: [
+        name,
+        sub && /* @__PURE__ */ a3("span", { class: "boxsub", children: sub })
+      ] }),
+      (end || onOpen) && /* @__PURE__ */ a3("span", { class: "boxend", children: [
+        end,
+        onOpen && chevron
+      ] })
+    ] });
+    return onOpen ? /* @__PURE__ */ a3("button", { type: "button", class: "boxrow open", onClick: onOpen, children: body }) : /* @__PURE__ */ a3("div", { class: "boxrow", children: body });
+  }
+  var CardBody = ({ children }) => /* @__PURE__ */ a3("div", { class: "setbox cardbody", children });
+
   // web/src/parts/Card.tsx
   function CardHead({ title, id: id2, children }) {
     if (children === void 0) return /* @__PURE__ */ a3("h2", { id: id2, children: title });
@@ -853,23 +878,25 @@
     const iconMode = !look2.icon ? "" : look2.icon === "accent" ? "accent" : "own";
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: "Appearance", children: /* @__PURE__ */ a3("span", { class: "muted", children: "on this computer" }) }),
-      /* @__PURE__ */ a3(Choice, { label: "Theme", value: look2.theme, options: [["system", "Like the system"], ["light", "Light"], ["dark", "Dark"]], pick: put("theme") }),
-      /* @__PURE__ */ a3(Colours, { label: "Accent", value: look2.accent, system: system?.light, systemLabel: system ? "The system’s accent" : "The usual blue", pick: put("accent") }),
-      !system && !!noAccent && /* @__PURE__ */ a3("p", { id: "noAccent", class: "muted look-help", children: noAccent }),
-      /* @__PURE__ */ a3(Choice, { label: "Contrast", value: look2.contrast, options: [["system", "Like the system"], ["more", "More"]], pick: put("contrast") }),
-      /* @__PURE__ */ a3(Choice, { label: "Layout", value: look2.layout, options: [["classic", "Classic"], ["islands", "Islands"]], pick: put("layout") }),
-      /* @__PURE__ */ a3(Choice, { label: "Motion", value: look2.motion, options: [["system", "Like the system"], ["less", "Less"], ["none", "None"]], pick: put("motion") }),
-      /* @__PURE__ */ a3(Choice, { label: "Transparency", value: look2.transparency, options: [["system", "Like the system"], ["off", "Off"]], pick: put("transparency") }),
-      /* @__PURE__ */ a3(
-        Choice,
-        {
-          label: "Tray icon",
-          value: iconMode,
-          options: [["", "Usual"], ["accent", "Accent"], ["own", "Its own colour"]],
-          pick: (v3) => set2({ ...look2, icon: v3 === "own" ? look2.icon.startsWith("#") ? look2.icon : look2.accent || "#2563eb" : v3 })
-        }
-      ),
-      iconMode === "own" && /* @__PURE__ */ a3(Colours, { label: "Icon colour", value: look2.icon, systemLabel: "The usual icon", pick: (v3) => set2({ ...look2, icon: v3 }) })
+      /* @__PURE__ */ a3(CardBody, { children: [
+        /* @__PURE__ */ a3(Choice, { label: "Theme", value: look2.theme, options: [["system", "Like the system"], ["light", "Light"], ["dark", "Dark"]], pick: put("theme") }),
+        /* @__PURE__ */ a3(Colours, { label: "Accent", value: look2.accent, system: system?.light, systemLabel: system ? "The system’s accent" : "The usual blue", pick: put("accent") }),
+        !system && !!noAccent && /* @__PURE__ */ a3("p", { id: "noAccent", class: "muted look-help", children: noAccent }),
+        /* @__PURE__ */ a3(Choice, { label: "Contrast", value: look2.contrast, options: [["system", "Like the system"], ["more", "More"]], pick: put("contrast") }),
+        /* @__PURE__ */ a3(Choice, { label: "Layout", value: look2.layout, options: [["classic", "Classic"], ["islands", "Islands"]], pick: put("layout") }),
+        /* @__PURE__ */ a3(Choice, { label: "Motion", value: look2.motion, options: [["system", "Like the system"], ["less", "Less"], ["none", "None"]], pick: put("motion") }),
+        /* @__PURE__ */ a3(Choice, { label: "Transparency", value: look2.transparency, options: [["system", "Like the system"], ["off", "Off"]], pick: put("transparency") }),
+        /* @__PURE__ */ a3(
+          Choice,
+          {
+            label: "Tray icon",
+            value: iconMode,
+            options: [["", "Usual"], ["accent", "Accent"], ["own", "Its own colour"]],
+            pick: (v3) => set2({ ...look2, icon: v3 === "own" ? look2.icon.startsWith("#") ? look2.icon : look2.accent || "#2563eb" : v3 })
+          }
+        ),
+        iconMode === "own" && /* @__PURE__ */ a3(Colours, { label: "Icon colour", value: look2.icon, systemLabel: "The usual icon", pick: (v3) => set2({ ...look2, icon: v3 }) })
+      ] })
     ] });
   }
   function mountAppearance(el3, props) {
@@ -2567,30 +2594,6 @@
     Q(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
   }
 
-  // web/src/settings/Box.tsx
-  function Box({ head, id: id2, foot: foot2, children }) {
-    return /* @__PURE__ */ a3("section", { class: "setgroup", id: id2, children: [
-      head && /* @__PURE__ */ a3("h3", { class: "boxhead", children: head }),
-      /* @__PURE__ */ a3("div", { class: "setbox", children }),
-      foot2 && /* @__PURE__ */ a3("div", { class: "boxfoot", children: foot2 })
-    ] });
-  }
-  var chevron = /* @__PURE__ */ a3("svg", { class: "boxchev", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "m9 18 6-6-6-6" }) });
-  function BoxRow({ lead: lead2, name, sub, end, onOpen }) {
-    const body = /* @__PURE__ */ a3($2, { children: [
-      lead2,
-      /* @__PURE__ */ a3("span", { class: "boxname", children: [
-        name,
-        sub && /* @__PURE__ */ a3("span", { class: "boxsub", children: sub })
-      ] }),
-      (end || onOpen) && /* @__PURE__ */ a3("span", { class: "boxend", children: [
-        end,
-        onOpen && chevron
-      ] })
-    ] });
-    return onOpen ? /* @__PURE__ */ a3("button", { type: "button", class: "boxrow open", onClick: onOpen, children: body }) : /* @__PURE__ */ a3("div", { class: "boxrow", children: body });
-  }
-
   // web/src/settings/General.tsx
   var onUnlessFalse = (v3) => !/^false$/i.test(v3 || "");
   function quietWords(v3) {
@@ -2794,19 +2797,21 @@
       return /* @__PURE__ */ a3($2, { children: [
         head,
         why,
-        /* @__PURE__ */ a3("div", { class: "row", children: [
+        /* @__PURE__ */ a3(CardBody, { children: /* @__PURE__ */ a3("div", { class: "row", children: [
           /* @__PURE__ */ a3("span", { class: "muted", children: "Needs the household’s sign-in" }),
           /* @__PURE__ */ a3("button", { class: "small", id: "installPocket", onClick: on2.installPocket, children: "Set up the household’s sign-in" })
-        ] })
+        ] }) })
       ] });
     }
     return /* @__PURE__ */ a3($2, { children: [
       head,
       why,
-      justAdded2 && /* @__PURE__ */ a3(Added, { who: justAdded2, on: on2 }),
-      !!here3.length && /* @__PURE__ */ a3(Rows, { kind: "people", children: here3.map((p3) => /* @__PURE__ */ a3(Person, { p: p3, on: on2, sealed: privateFinances?.[p3.username] }, p3.username)) }),
-      /* @__PURE__ */ a3(AddPerson, { apps: apps2, open: !here3.length, on: on2 }),
-      /* @__PURE__ */ a3("pre", { id: "peopleLog", hidden: !log2, children: log2 })
+      /* @__PURE__ */ a3(CardBody, { children: [
+        justAdded2 && /* @__PURE__ */ a3(Added, { who: justAdded2, on: on2 }),
+        !!here3.length && /* @__PURE__ */ a3(Rows, { kind: "people", children: here3.map((p3) => /* @__PURE__ */ a3(Person, { p: p3, on: on2, sealed: privateFinances?.[p3.username] }, p3.username)) }),
+        /* @__PURE__ */ a3(AddPerson, { apps: apps2, open: !here3.length, on: on2 }),
+        /* @__PURE__ */ a3("pre", { id: "peopleLog", hidden: !log2, children: log2 })
+      ] })
     ] });
   }
   var mountPeople = (el3, props) => Q(/* @__PURE__ */ a3(People, { ...props }), el3);
@@ -2894,65 +2899,67 @@
         "Phones",
         /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Never on the internet. A phone can only look unless you allow changes." })
       ] }), children: /* @__PURE__ */ a3("span", { class: "muted", children: phones.length ? `${phones.length} paired` : "none paired yet" }) }),
-      !!phones.length && /* @__PURE__ */ a3(Rows, { children: phones.map((p3) => /* @__PURE__ */ a3(
-        Row,
-        {
-          dot: "ok",
-          title: p3.name,
-          sub: /* @__PURE__ */ a3($2, { children: [
-            p3.canChange ? "Can make changes" : p3.unencrypted ? "Looks only (paired over the home Wi-Fi)" : "Looks only",
-            p3.finances === "edit" ? " · changes Finances" : p3.finances === "view" ? " · sees Finances" : p3.finances === "card" ? " · shows the money card" : "",
-            p3.until && more(p3) ? /* @__PURE__ */ a3("span", { class: "phoneuntil", children: [
-              ", until ",
-              untilText2(p3.until),
-              ", then it only looks"
-            ] }) : "",
-            " · last seen ",
-            ago(p3.lastSeen)
-          ] }),
-          end: /* @__PURE__ */ a3($2, { children: [
-            !p3.unencrypted && /* @__PURE__ */ a3("select", { class: "changepick", "aria-label": `What ${p3.name} may do`, value: p3.canChange ? "change" : "look", onChange: (e3) => on2.setCanChange(p3.id, e3.currentTarget.value === "change"), children: [
-              /* @__PURE__ */ a3("option", { value: "look", children: "Looks only" }),
-              /* @__PURE__ */ a3("option", { value: "change", children: "Can make changes" })
+      /* @__PURE__ */ a3(CardBody, { children: [
+        !!phones.length && /* @__PURE__ */ a3(Rows, { children: phones.map((p3) => /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: "ok",
+            title: p3.name,
+            sub: /* @__PURE__ */ a3($2, { children: [
+              p3.canChange ? "Can make changes" : p3.unencrypted ? "Looks only (paired over the home Wi-Fi)" : "Looks only",
+              p3.finances === "edit" ? " · changes Finances" : p3.finances === "view" ? " · sees Finances" : p3.finances === "card" ? " · shows the money card" : "",
+              p3.until && more(p3) ? /* @__PURE__ */ a3("span", { class: "phoneuntil", children: [
+                ", until ",
+                untilText2(p3.until),
+                ", then it only looks"
+              ] }) : "",
+              " · last seen ",
+              ago(p3.lastSeen)
             ] }),
-            !p3.unencrypted && /* @__PURE__ */ a3(FinancesPick, { paired: true, value: p3.finances || "", set: (level) => on2.setFinances(p3.id, level), label: `Finances on ${p3.name}` }),
-            !p3.unencrypted && /* @__PURE__ */ a3(
-              "select",
-              {
-                class: "untilpick",
-                "aria-label": `How long ${p3.name} keeps it`,
-                value: p3.until && more(p3) ? "set" : "0",
-                disabled: !more(p3),
-                title: more(p3) ? void 0 : "Only for a phone that may make changes or see Finances",
-                onChange: (e3) => on2.setUntil(p3.id, Number(e3.currentTarget.value)),
-                children: [
-                  p3.until && more(p3) && /* @__PURE__ */ a3("option", { value: "set", disabled: true, children: [
-                    "Until ",
-                    untilText2(p3.until)
-                  ] }),
-                  untilChoices.map(([h3, t3]) => /* @__PURE__ */ a3("option", { value: String(h3), children: t3 }, h3))
-                ]
-              }
-            ),
-            /* @__PURE__ */ a3("button", { class: "small", title: "Unpair it: it stops working at once", onClick: () => on2.remove(p3.id), children: "Remove" })
-          ] })
-        },
-        p3.id
-      )) }),
-      /* @__PURE__ */ a3("div", { class: "inputrow pairrow", children: [
-        /* @__PURE__ */ a3("input", { id: "phoneName", placeholder: "Name, e.g. Anna’s iPhone", autocomplete: "off", spellcheck: false, value: name, onInput: (e3) => setName(e3.currentTarget.value) }),
-        /* @__PURE__ */ a3("label", { class: "check", children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", id: "phoneCanChange", checked: canChange, onChange: (e3) => setCanChange(e3.currentTarget.checked) }),
-          " Can make changes"
+            end: /* @__PURE__ */ a3($2, { children: [
+              !p3.unencrypted && /* @__PURE__ */ a3("select", { class: "changepick", "aria-label": `What ${p3.name} may do`, value: p3.canChange ? "change" : "look", onChange: (e3) => on2.setCanChange(p3.id, e3.currentTarget.value === "change"), children: [
+                /* @__PURE__ */ a3("option", { value: "look", children: "Looks only" }),
+                /* @__PURE__ */ a3("option", { value: "change", children: "Can make changes" })
+              ] }),
+              !p3.unencrypted && /* @__PURE__ */ a3(FinancesPick, { paired: true, value: p3.finances || "", set: (level) => on2.setFinances(p3.id, level), label: `Finances on ${p3.name}` }),
+              !p3.unencrypted && /* @__PURE__ */ a3(
+                "select",
+                {
+                  class: "untilpick",
+                  "aria-label": `How long ${p3.name} keeps it`,
+                  value: p3.until && more(p3) ? "set" : "0",
+                  disabled: !more(p3),
+                  title: more(p3) ? void 0 : "Only for a phone that may make changes or see Finances",
+                  onChange: (e3) => on2.setUntil(p3.id, Number(e3.currentTarget.value)),
+                  children: [
+                    p3.until && more(p3) && /* @__PURE__ */ a3("option", { value: "set", disabled: true, children: [
+                      "Until ",
+                      untilText2(p3.until)
+                    ] }),
+                    untilChoices.map(([h3, t3]) => /* @__PURE__ */ a3("option", { value: String(h3), children: t3 }, h3))
+                  ]
+                }
+              ),
+              /* @__PURE__ */ a3("button", { class: "small", title: "Unpair it: it stops working at once", onClick: () => on2.remove(p3.id), children: "Remove" })
+            ] })
+          },
+          p3.id
+        )) }),
+        /* @__PURE__ */ a3("div", { class: "inputrow pairrow", children: [
+          /* @__PURE__ */ a3("input", { id: "phoneName", placeholder: "Name, e.g. Anna’s iPhone", autocomplete: "off", spellcheck: false, value: name, onInput: (e3) => setName(e3.currentTarget.value) }),
+          /* @__PURE__ */ a3("label", { class: "check", children: [
+            /* @__PURE__ */ a3("input", { type: "checkbox", id: "phoneCanChange", checked: canChange, onChange: (e3) => setCanChange(e3.currentTarget.checked) }),
+            " Can make changes"
+          ] }),
+          /* @__PURE__ */ a3(FinancesPick, { id: "phoneFinances", value: finances, set: setFinances, label: "Finances on the new phone" }),
+          /* @__PURE__ */ a3("button", { class: "small", id: "pairPhone", onClick: () => pair(false), children: "Pair a phone" }),
+          /* @__PURE__ */ a3("button", { class: "small", id: "pairWall", onClick: () => pair(true), children: "Pair a wall screen" })
         ] }),
-        /* @__PURE__ */ a3(FinancesPick, { id: "phoneFinances", value: finances, set: setFinances, label: "Finances on the new phone" }),
-        /* @__PURE__ */ a3("button", { class: "small", id: "pairPhone", onClick: () => pair(false), children: "Pair a phone" }),
-        /* @__PURE__ */ a3("button", { class: "small", id: "pairWall", onClick: () => pair(true), children: "Pair a wall screen" })
-      ] }),
-      pairing ? /* @__PURE__ */ a3(Pairing, { p: pairing, wall, asked: { canChange, finances }, done: () => {
-        setPairing(null);
-        on2.reload();
-      } }) : /* @__PURE__ */ a3("div", { id: "pairing", hidden: true })
+        pairing ? /* @__PURE__ */ a3(Pairing, { p: pairing, wall, asked: { canChange, finances }, done: () => {
+          setPairing(null);
+          on2.reload();
+        } }) : /* @__PURE__ */ a3("div", { id: "pairing", hidden: true })
+      ] })
     ] });
   }
   var mountPhones = (el3, props) => Q(/* @__PURE__ */ a3(Phones, { ...props }), el3);
@@ -2970,7 +2977,7 @@
         online,
         " online"
       ] }) }),
-      /* @__PURE__ */ a3(Rows, { children: devices.map((d3) => /* @__PURE__ */ a3(
+      /* @__PURE__ */ a3(CardBody, { children: /* @__PURE__ */ a3(Rows, { children: devices.map((d3) => /* @__PURE__ */ a3(
         Row,
         {
           dot: d3.online ? "ok" : away(d3) ? "warn" : "",
@@ -2980,7 +2987,7 @@
           end: !d3.self && /* @__PURE__ */ a3("button", { class: "small", "aria-label": `Remove ${d3.name}`, title: "Opens it in Tailscale's admin console, where Remove is", onClick: () => open5(d3.admin || ""), children: "Remove…" })
         },
         d3.ip || d3.name
-      )) })
+      )) }) })
     ] });
   }
   var mountTailnetDevices = (el3, props) => Q(/* @__PURE__ */ a3(TailnetDevices, { ...props }), el3);
@@ -3028,27 +3035,29 @@
     const shown9 = alerts && !all ? alerts.slice(0, first) : alerts || [];
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: "Alerts sent", children: alerts && alerts.length > 0 ? /* @__PURE__ */ a3("span", { class: "muted", children: alerts.length === 1 ? "1 kept" : `${alerts.length} kept` }) : void 0 }),
-      problem ? /* @__PURE__ */ a3("p", { class: "muted", children: problem }) : alerts === null ? /* @__PURE__ */ a3("p", { class: "muted", children: "Reading…" }) : !alerts.length ? /* @__PURE__ */ a3("p", { class: "muted", children: "No alerts yet" }) : /* @__PURE__ */ a3(Rows, { children: shown9.map((a4) => {
-        const fate = alertFate(a4);
-        return /* @__PURE__ */ a3(
-          Row,
-          {
-            dot: tone(a4),
-            title: a4.title,
-            sub: /* @__PURE__ */ a3($2, { children: [
-              a4.body && /* @__PURE__ */ a3(Lines, { text: a4.body }),
-              fate && /* @__PURE__ */ a3("div", { class: "fate", children: fate })
-            ] }),
-            end: /* @__PURE__ */ a3($2, { children: [
-              snoozable(a4, watch2).map((c4) => /* @__PURE__ */ a3(SnoozePick, { check: c4, until: watch2?.snoozed?.[c4], snooze }, c4)),
-              /* @__PURE__ */ a3("span", { class: "badge", children: topicName[a4.topic] || a4.topic })
-            ] }),
-            when: ago(a4.at)
-          },
-          a4.id
-        );
-      }) }),
-      alerts && alerts.length > first && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn more", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${alerts.length}` })
+      /* @__PURE__ */ a3(CardBody, { children: [
+        problem ? /* @__PURE__ */ a3("p", { class: "muted", children: problem }) : alerts === null ? /* @__PURE__ */ a3("p", { class: "muted", children: "Reading…" }) : !alerts.length ? /* @__PURE__ */ a3("p", { class: "muted", children: "No alerts yet" }) : /* @__PURE__ */ a3(Rows, { children: shown9.map((a4) => {
+          const fate = alertFate(a4);
+          return /* @__PURE__ */ a3(
+            Row,
+            {
+              dot: tone(a4),
+              title: a4.title,
+              sub: /* @__PURE__ */ a3($2, { children: [
+                a4.body && /* @__PURE__ */ a3(Lines, { text: a4.body }),
+                fate && /* @__PURE__ */ a3("div", { class: "fate", children: fate })
+              ] }),
+              end: /* @__PURE__ */ a3($2, { children: [
+                snoozable(a4, watch2).map((c4) => /* @__PURE__ */ a3(SnoozePick, { check: c4, until: watch2?.snoozed?.[c4], snooze }, c4)),
+                /* @__PURE__ */ a3("span", { class: "badge", children: topicName[a4.topic] || a4.topic })
+              ] }),
+              when: ago(a4.at)
+            },
+            a4.id
+          );
+        }) }),
+        alerts && alerts.length > first && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn more", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${alerts.length}` })
+      ] })
     ] });
   }
   var mountAlertHistory = (el3, p3) => Q(p3 && /* @__PURE__ */ a3(AlertHistory, { ...p3 }), el3);

@@ -92,7 +92,7 @@ h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(-
 
 .btn, button.small { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); line-height:1.3; white-space:nowrap; }
 button.small { padding:4px 10px; font-size:13px; }
-select.finpick, select.untilpick, select.snoozepick { padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; line-height:1.3; }
+select.finpick, select.untilpick, select.snoozepick, select.changepick { padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; line-height:1.3; }
 .btn:hover, button.small:hover { border-color:var(--accent); color:var(--link); }
 .btn:disabled, button.small:disabled { opacity:.5; cursor:default; border-color:var(--line-strong); color:var(--text); }
 button.primary { width:100%; margin-top:14px; padding:10px; border:0; border-radius:9px; background:var(--primary); color:var(--primary-text); font-weight:600; }
@@ -318,7 +318,7 @@ html.os-mac .foot { color:var(--muted); border-top:0; }
 html.os-mac main { background:var(--bg); box-shadow:inset 1px 0 0 var(--line); padding-top:34px; --wails-draggable:drag; }
 html.os-mac main > * { --wails-draggable:no-drag; }
 html.os-mac .btn, html.os-mac button.small { border-radius:6px; padding:3px 10px; border-color:var(--shade-14); box-shadow:0 .5px 1.5px var(--shade-12); }
-html.os-mac select.finpick, html.os-mac select.untilpick, html.os-mac select.snoozepick { border-radius:6px; padding:3px 8px; border-color:var(--shade-14); box-shadow:0 .5px 1.5px var(--shade-12); }
+html.os-mac select.finpick, html.os-mac select.untilpick, html.os-mac select.snoozepick, html.os-mac select.changepick { border-radius:6px; padding:3px 8px; border-color:var(--shade-14); box-shadow:0 .5px 1.5px var(--shade-12); }
 html.os-mac button.primary { border-radius:6px; }
 @media (prefers-color-scheme: dark) {
   html.os-mac.preview body { background:var(--mac-desktop-dark); }
@@ -3535,11 +3535,22 @@ html #settings #updatesSettings > .alertlist > li { align-items:center; padding:
 html #settings #updatesSettings > .alertlist > li:first-child { border-top:0; }
 html #settings .thismac .reportrow { margin:0; padding:7px 14px; border-top:0; font-size:inherit; }
 html #settings .thismac :is(#reportLog, #reportActions:not(:empty)) { margin:0 14px 10px; }
-/* People, Phones, Appearance, Alerts sent, the tailnet's devices: one box each, its name a small heading row inside. */
-html #settings .settingsmain > .card.alerts:not(.thismac) { margin:0 0 22px; padding:4px 14px 10px; border:0; border-radius:10px; background:var(--panel); box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); }
-html #settings .settingsmain > .card.alerts > :is(h2, .row:first-child) { min-height:40px; margin:0 -14px 2px; padding:6px 14px; border-bottom:.5px solid var(--line); }
-html #settings .settingsmain > .card.alerts > :is(h2, .row:first-child) h2, html #settings .settingsmain > .card.alerts > h2 { font-size:13px; font-weight:600; }
-html #settings .settingsmain > .card.alerts > .row:first-child { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+/* People, Phones, Appearance, Alerts sent, the tailnet's devices: the title (and its count) a small heading over the
+ * box, as on every other page; what was the card under it is the box (.cardbody: settings/Box.tsx). */
+html #settings .settingsmain > .card.alerts:not(.thismac) { margin:0 0 22px; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+html #settings .settingsmain > .card.alerts > h2, html #settings .settingsmain > .card.alerts > .row:first-child { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 12px 6px; padding:0; border:0; min-height:0; }
+html #settings .settingsmain > .card.alerts > h2, html #settings .settingsmain > .card.alerts > .row:first-child h2 { margin:0; font-size:12px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:0; }
+html #settings .settingsmain > .card.alerts > .row:first-child .muted { font-size:12px; }
+html #settings .cardbody { padding:4px 14px 10px; }
+html #settings .cardbody > .alertlist > li { padding-top:9px; padding-bottom:9px; }
+/* The line atop the page (an app stopped) lines up with the column of boxes under it. */
+body:has(#settings.active) #oneLine { max-width:700px; margin-left:auto; margin-right:auto; }
+/* Show all settings: under the boxes, at their right. */
+#settings #settingsAll:not([hidden]) { display:block; width:fit-content; margin:-12px 12px 22px auto; }
+/* The list: a fold's name on one line; a page among the folds (Other apps) lined up with their names. */
+html:not(.companion) nav #settingsNav .navfold > span:first-child { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html:not(.companion) nav #settingsNav .navfold > span:first-child > .icon { display:inline-block; margin-right:6px; vertical-align:-1px; }
+html:not(.companion) nav #settingsNav .pagebtn:not(.infold):not(:has(.sq)) { padding-left:27px; }
 /* A phone: its name and what it may do on the first line, its four controls on their own line under it, at the right. */
 html #settings #phonesCard .alertlist > li { flex-wrap:wrap; align-items:center; row-gap:6px; }
 html #settings #phonesCard .alertlist > li > .grow { flex:1 1 calc(100% - 24px); }

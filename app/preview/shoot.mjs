@@ -3423,6 +3423,30 @@ const smokes = [
     await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Take the homelab off this Mac")', { timeout: 5000 });
     await page.click('#uninstallClose');
     await page.waitForSelector('#uninstallSheet', { state: 'hidden', timeout: 5000 });
+    // The quirks the owner asked fixed (Dec 3): the stopped app's line lines up with the boxes; People's, Phones' and
+    // Alerts sent's titles sit over their box, not in it; Show all settings at the boxes' right; a fold's name on one
+    // line and Other apps lined up with the folds' names; a phone's pop-ups all alike.
+    await settingsPage(page, 'Storage');
+    const edges = (sel) => page.$eval(sel, (x) => { const b = x.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right) }; });
+    const [line, col, all, box] = [await edges('#oneLine'), await edges('#settings .settingsmain'), await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
+    if (Math.abs(line.left - col.left) > 1 || Math.abs(line.right - col.right) > 1) throw new Error(`the line ${JSON.stringify(line)}, the boxes ${JSON.stringify(col)}`);
+    if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Show all settings ends at ${all.right}, the box at ${box.right}`);
+    for (const [name, card] of [['Phones', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
+      await settingsPage(page, name);
+      const [head, body] = await page.$$eval(`${card} > :is(h2, .row:first-child), ${card} > .cardbody`, (e) => e.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
+      if (!body || head.bottom > body.top) throw new Error(`${name}'s title is not over its box`);
+    }
+    await settingsPage(page, 'Phones');
+    const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
+    if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
+    const nav = await page.evaluate(() => {
+      const textLeft = (el) => { const t = [...el.querySelectorAll('*'), el].flatMap((n) => [...n.childNodes]).find((n) => n.nodeType === 3 && n.textContent.trim()); const r = document.createRange(); r.selectNodeContents(t); return Math.round(r.getBoundingClientRect().left); };
+      const folds = [...document.querySelectorAll('#settingsNav .navfold')];
+      const other = document.querySelector('#settingsNav .pagebtn[data-page="Other apps"]');
+      return { heights: [...new Set(folds.map((f) => Math.round(f.getBoundingClientRect().height)))], fold: textLeft(folds[0].firstElementChild), other: other && textLeft(other) };
+    });
+    if (nav.heights.length !== 1) throw new Error(`a fold's name wraps: heights ${nav.heights}`);
+    if (nav.other !== null && Math.abs(nav.other - nav.fold) > 1) throw new Error(`Other apps starts at ${nav.other}, the folds' names at ${nav.fold}`);
     // A narrow window folds the list away: the search comes back over the page.
     await page.setViewportSize({ width: 640, height: 720 });
     await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
