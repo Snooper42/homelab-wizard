@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 HERE = Path(os.path.abspath(__file__)).parent
 if str(HERE) not in sys.path:
@@ -975,6 +975,13 @@ class Tdarr:
             return None
         return got if isinstance(got, list) else None
 
+    def requeue_staged(self, row):
+        """Sends one staged video back to Tdarr's queue, as its page's Requeue does (Staged Files, the
+        row's menu: verdict reset to /api/v2/transcode-user-verdict, read from Tdarr 3.11's page). Its row
+        leaves Staging and Tdarr shrinks it again; with its original gone, Tdarr records an error and
+        the row goes all the same (tried on a real Tdarr 3.11, Dec 3)."""
+        return self._post("/api/v2/transcode-user-verdict", {"obj": row, "verdict": "reset"})
+
     def accept_transcodes(self, apply=True):
         """Tdarr keeps each finished video in its Staging section until someone accepts it on its page
         (Auto accept successful transcodes, off in a new Tdarr: autoAcceptTranscodes, checked against
@@ -1040,6 +1047,43 @@ def _size(folder):
     return total
 
 
+# Tdarr's word for a staged video whose finished copy couldn't be put in place ("Copy failed" on its
+# page), and for one a worker is still making (read from a real Tdarr 3.11's StagedJSONDB, Dec 3).
+COPY_FAILED = "copyFailed"
+STILL_MAKING = "processing"
+
+
+def staged_copy_there(row, cache):
+    """Whether a staged video's finished copy is still in Tdarr's cache (cache, this machine's folder for
+    it): Tdarr names it inside its work folder (/temp/tdarr-workDir2-<job>/<name>.mkv), found here under
+    the cache folder. None when it can't say: no copy named, no cache folder, or a path not Tdarr's."""
+    copy = (row.get("lastCompletedCacheFile") or {}).get("file") if isinstance(row, dict) else None
+    root = Path(cache) if cache else None
+    if not copy or not isinstance(copy, str) or not root or not root.is_dir():
+        return None
+    parts = PurePosixPath(copy.replace("\\", "/")).parts
+    for i, part in enumerate(parts):
+        if part.startswith(TDARR_WORKDIR):
+            if ".." in parts[i:]:
+                return None
+            return root.joinpath(*parts[i:]).exists()
+    return None
+
+
+def staged_lost(row, cache):
+    """A staged video Tdarr says it couldn't copy into place (Copy failed), with no copy left to try again:
+    accepting it brings nothing back, and Tdarr's record of it says Queued for as long as it stays."""
+    return isinstance(row, dict) and row.get("status") == COPY_FAILED and staged_copy_there(row, cache) is not True
+
+
+def staged_dead(row, cache):
+    """A staged row that holds no copy: lost (above), or finished with its copy gone from the cache. One a
+    worker is still making is never dead."""
+    if not isinstance(row, dict) or row.get("status") == STILL_MAKING:
+        return False
+    return staged_lost(row, cache) or staged_copy_there(row, cache) is False
+
+
 def clear_tdarr_leftovers(td, cache=None, now=None):
     """Removes Tdarr's work folders (tdarr-workDir*) in its cache that nothing has written to for
     LEFTOVER_AFTER, unless one of Tdarr's nodes is working on a file now. Only those folders: nothing
@@ -1048,12 +1092,17 @@ def clear_tdarr_leftovers(td, cache=None, now=None):
     A finished video waiting in Tdarr's Staging section to be accepted lies in a work folder nothing
     writes to either: removed, it left "Copy failed" when accepted (the owner's Mac, Dec 2: Oldboy,
     The Furious, and episodes, each shrunk for nothing). So none is removed while Tdarr has anything
-    staged, nor when it can't say (it doesn't answer): they go once its Staging is empty."""
+    staged, nor when it can't say (it doesn't answer): they go once its Staging holds none whose copy is
+    still there. A row whose copy is gone (Copy failed, about 180 on the owner's Mac, Dec 2) holds
+    nothing to keep, so it doesn't hold the clearing for good."""
     cache = cfg("tdarr", "cache") if cache is None else cache
     root = Path(cache) if cache else None
     if not root or not root.is_dir():
         return 0, 0
-    if td is None or td.busy() is not False or td.staged() != []:
+    if td is None or td.busy() is not False:
+        return 0, 0
+    staged = td.staged()
+    if staged is None or any(not staged_dead(r, root) for r in staged):
         return 0, 0
     now = time.time() if now is None else now
     count, freed = 0, 0
