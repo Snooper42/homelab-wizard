@@ -16,11 +16,13 @@ import { Tile } from '../status/Tiles';
 import { lasted, type Pending } from '../status/AppList';
 import { stopChoices } from '../status/stopFor';
 import { dismiss, isDismissed, reason } from '../status/dismissed';
-import { attackDetail, attackFrom, attackWords } from '../status/attack';
+import { attackFrom, attackWords } from '../status/attack';
 
 /** What the page does; screens/apppage.ts runs each. */
 export interface AppPageActions {
   back: () => void;
+  /** What CrowdSec stopped today's Clear, on every screen; none on a device that only looks. */
+  clearStopped?: () => void;
   /** The Status page it was opened from (a category, Analytics, All apps), between Status and the app: none from the overview. */
   from?: { label: string; go: () => void } | null;
   /** Status' overview. */
@@ -444,30 +446,52 @@ function Done({ on }: { on: AppPageActions }) {
   );
 }
 
-/** The proxy's and CrowdSec's pages: every address CrowdSec stopped today, where it came from, and what it tried. */
-function Stopped({ stopped }: { stopped: crowdsec.Protection | null | 'reading' }) {
+/** How many of today's groups the card shows; the rest are a click away (the owner, Dec 3). */
+const stoppedShown = 5;
+
+/** A group of today's stops: what it tried, where from, how many, and the last. */
+function StoppedRow({ g }: { g: crowdsec.Group }) {
+  const from = attackFrom(g);
+  const sub = [from, g.count > 1 ? `${g.count} today` : ''].filter(Boolean).join(' · ');
+  const tip = `${g.scenario} from ${g.ips.join(', ')}${g.count > g.ips.length ? '…' : ''}`;
+  return <Row dot={g.banned ? 'bad' : ''} title={<span title={tip}>{attackWords(g.scenario)}</span>} sub={sub || undefined}
+    end={g.banned && <span class="badge" title="A ban on one of them is still in force">Banned</span>} when={clockText(new Date(g.last))} whenTitle={ago(g.last)} />;
+}
+
+/** The proxy's and CrowdSec's pages: what CrowdSec stopped today, each kind from each place once, with how many; the
+ *  rest in a sheet; Clear starts the list again from now, on every screen. */
+function Stopped({ stopped, clear }: { stopped: crowdsec.Protection | null | 'reading'; clear?: () => void }) {
   const reading = stopped === 'reading', s = reading ? null : stopped;
-  const today = s?.today || [];
-  const more = (s?.todayCount || 0) - today.length;
-  const head = s && (s.todayCount === 1 ? '1 today' : `${s.todayCount} today`) + (s.bannedNow ? ` · ${s.bannedNow} banned now` : '');
-  const quiet = !s ? '' : s.week ? `Nothing yet today; ${s.week === 1 ? '1' : s.week} this week${s.recent?.[0] ? `, the last ${ago(s.recent[0].when)}` : ''}.` : 'Nothing this week.';
+  // A computer from before the groups sends today's rows one by one: each its own group.
+  const groups: crowdsec.Group[] = s?.todayGroups || (s?.today || []).map((a) => ({ scenario: a.scenario, country: a.country, network: a.network, ips: a.ip ? [a.ip] : [], count: 1, last: a.when, banned: a.banned }));
+  const count = groups.reduce((t, g) => t + g.count, 0);
+  const more = groups.length - stoppedShown;
+  const head = s && count ? `${count} today` + (s.bannedNow ? ` · ${s.bannedNow} banned now` : '') : '';
+  const quiet = !s ? '' : s.cleared ? `Nothing new since ${clockText(new Date(s.cleared))}.` : s.week ? `Nothing yet today; ${s.week === 1 ? '1' : s.week} this week${s.recent?.[0] ? `, the last ${ago(s.recent[0].when)}` : ''}.` : 'Nothing this week.';
+  const sheet = () => { const el = document.getElementById('stoppedSheet'); if (el) el.hidden = !el.hidden; };
   return (
     <Card kind="alerts pagecard" id="appStopped">
-      <CardHead title="What CrowdSec stopped today">{head && <span class="muted">{head}</span>}</CardHead>
+      <CardHead title="What CrowdSec stopped today">
+        {head && <span class="muted">{head}</span>}
+        {clear && groups.length > 0 && <button id="stoppedClear" class="small change" onClick={clear}>Clear</button>}
+      </CardHead>
       {reading && <Empty>Asking CrowdSec…</Empty>}
       {!s && !reading && <Empty>CrowdSec can't be read: it and the proxy need to be running.</Empty>}
       {s && !s.enforced && (
         <Rows><Row dot="bad" title="Bans aren't reaching the proxy" sub={`${s.bouncer}. Home › Protection › Fix reconnects them.`} /></Rows>
       )}
-      {s && (today.length ? (
+      {s && (groups.length ? (
         <Rows>
-          {today.map((a, i) => (
-            <Row key={i} dot={a.banned ? 'bad' : ''} title={<span title={attackDetail(a)}>{attackWords(a.scenario)}</span>} sub={attackFrom(a)}
-              end={a.banned && <span class="badge" title="A ban on it is still in force">Banned</span>} when={clockText(new Date(a.when))} whenTitle={ago(a.when)} />
-          ))}
-          {more > 0 && <Row sub={more === 1 ? 'and 1 more today' : `and ${more} more today`} />}
+          {groups.slice(0, stoppedShown).map((g, i) => <StoppedRow key={i} g={g} />)}
         </Rows>
       ) : <Empty>{quiet}</Empty>)}
+      {more > 0 && <ActionLink id="stoppedMore" cls="stoppedmore" onClick={sheet}>{`${more} more`}</ActionLink>}
+      {more > 0 && (
+        <Sheet id="stoppedSheet" titleId="stoppedTitle">
+          <div class="row sheethead"><h2 id="stoppedTitle">What CrowdSec stopped today</h2><button type="button" class="btn" onClick={sheet}>Close</button></div>
+          <Rows>{groups.map((g, i) => <StoppedRow key={i} g={g} />)}</Rows>
+        </Sheet>
+      )}
     </Card>
   );
 }
@@ -712,7 +736,7 @@ export function AppPage(p: AppPageProps) {
         <div class="pagecol">
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
-          {p.stopped !== undefined && <Stopped stopped={p.stopped} />}
+          {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} busy={p.busy} />}
           <Updates p={p} />
           <Done on={p.on} />

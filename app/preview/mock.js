@@ -167,6 +167,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // privacy: qBittorrent's page's Downloads are private (wiring.Privacy); none: it can't be read.
     DownloadsPrivate: () => (M.privacy ? later(M.privacy) : Promise.reject(new Error('qBittorrent is not installed'))),
     Protection: () => (M.protection ? later(M.protection) : Promise.reject(new Error('CrowdSec and the proxy are not both running'))),
+    ClearStopped: () => { M.protection = { ...M.protection, todayGroups: [], cleared: new Date().toISOString() }; return later(M.protection); },
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
     Downloads: () => later(M.downloads || { apps: false, line: '' }),
@@ -640,6 +641,36 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const secret = new Uint8Array(32).fill(7);
       const answer = () => ({ rawId: new Uint8Array([1, 2, 3, 4]).buffer, getClientExtensionResults: () => ({ prf: M.passkey === 'noprf' ? { enabled: false } : { enabled: true, results: { first: secret.slice().buffer } } }) });
       Object.defineProperty(navigator, 'credentials', { value: { create: async () => { M.passkeyMade = (M.passkeyMade || 0) + 1; return answer(); }, get: async () => { M.passkeyAsked = (M.passkeyAsked || 0) + 1; return answer(); } } });
+    }
+  }
+  // The mirror (app/mirror.go): Open a homelab's finds (M.mirrorFound, after M.mirrorFindMs) and its pairing
+  // (M.pairError refuses the code); with M.mirror ({ host, os }) the page is marked as companion.MirrorPage marks it,
+  // and every call goes to this stand-in as the host (MirrorCall). M.mirrorCalls lists what reached the host,
+  // M.mirrorLocal what this computer did itself; M.onTheMirror and M.hostOnly are companion's lists (shoot.mjs).
+  {
+    const host = { ...app };
+    app.MirrorState = () => later({ connected: !!M.mirror, host: M.mirror?.host || '', via: M.mirror?.via || '', reachable: !!M.mirror,
+      onTheMirror: M.onTheMirror || [], hostOnly: M.hostOnly || [] });
+    app.MirrorFind = () => later(M.mirrorFound || [], M.mirrorFindMs ?? 300);
+    app.MirrorPair = (url, code, via) => {
+      M.paired = { url, code, via };
+      return later(null, 200).then(() => { if (M.pairError) throw new Error(M.pairError); return { connected: true, host: 'Mac mini', via, reachable: true, onTheMirror: [], hostOnly: [] }; });
+    };
+    app.MirrorForget = () => { M.forgot = true; return later(null); };
+    app.MirrorCall = (method, args) => {
+      (M.mirrorCalls ??= []).push(method);
+      const fn = host[method];
+      return fn ? fn(...(args || [])) : later(null).then(() => { throw new Error('[NotOnPhone] not on the phone: use Homelab Wizard on the computer'); });
+    };
+    for (const name of M.mirror ? M.onTheMirror || [] : []) {
+      const own = app[name];
+      if (own && !name.startsWith('Mirror')) app[name] = (...args) => { (M.mirrorLocal ??= []).push(name); return own(...args); };
+    }
+    if (M.mirror) {
+      const mark = () => { const h = document.documentElement; h.classList.add('mirror'); h.dataset.host = M.mirror.host; h.dataset.hostOs = M.mirror.os || 'darwin'; };
+      if (document.documentElement) mark();
+      else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); mark(); } }).observe(document, { childList: true });
+      setTimeout(() => emit('mirror:state', { connected: true, host: M.mirror.host, via: 'wifi', reachable: M.mirror.reachable ?? true, onTheMirror: [], hostOnly: [] }), 300);
     }
   }
   M.calls = {};

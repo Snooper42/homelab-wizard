@@ -3616,3 +3616,38 @@ html #settings #updatesSettings > .alertlist strong { font-weight:400; }
   html.companion nav > button[data-screen="settings"], html.companion nav .sidemenu button, html.companion nav #settingsNav :is(.pagebtn, .navfold) { min-height:40px; }
   html.companion .shellnav .crumbs :is(.back, .fwd) { width:40px; height:40px; }
 }
+/* What CrowdSec stopped today: "N more" under the five rows, opening them all. */
+#appStopped .stoppedmore { display:inline-block; margin:8px 0 0; font-size:13px; }
+#appStopped .cardhead #stoppedClear { margin-left:8px; }
+/* The mirror: this app on another computer, showing the Mac's homelab (mirror.ts). Open a homelab (mirror/Open.tsx),
+ * as the owner's mockups (Dec 3): each homelab found a row, its icon in a rounded square, the way under its name, its
+ * button at the right; then the Mac's code, large, in the middle. */
+.mirrorrows { display:flex; flex-direction:column; margin:6px 0 0; }
+.mirrorrow { display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 2px; border-bottom:1px solid var(--line); }
+.mirroricon { width:36px; height:36px; padding:8px; box-sizing:border-box; flex:none; border-radius:9px; background:color-mix(in srgb, var(--muted) 12%, transparent);
+  fill:none; stroke:var(--text); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.mirrorname { flex:1; min-width:0; font-weight:600; overflow-wrap:anywhere; }
+.mirrorname.muted { font-weight:400; }
+.mirrorsub { display:block; font-weight:400; font-size:13px; color:var(--muted); }
+.mirrorrow > button, .mirroractions > button, .mirrorother > button { flex:none; width:auto; margin:0; }
+#mirrorSheet .sheethead h2 { font-size:22px; font-weight:700; }
+.mirrorother { margin:12px 0 0; }
+.mirrorother.inputrow { display:flex; gap:8px; align-items:center; }
+.mirrorother input, .mirrorcode { min-width:0; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); }
+.mirrorother input { flex:1; padding:7px 9px; font:inherit; }
+.mirroropen[data-step="code"] { display:flex; flex-direction:column; align-items:center; text-align:center; }
+.mirroropen[data-step="code"] .sheethead { align-self:stretch; text-align:left; }
+.mirrorsay { display:block; margin:18px 0 12px; }
+.mirrorcode { width:min(100%, 15ch); padding:10px 12px; box-sizing:border-box; font:600 26px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing:.25em; text-align:center; text-transform:uppercase; }
+.mirrorwhere { margin:12px 0 0; color:var(--muted); }
+.mirroropen #mirrorError { margin:12px 0 0; }
+.mirroractions { display:flex; align-self:stretch; justify-content:flex-end; gap:8px; margin-top:18px; }
+/* The foot: the Mac's name, and whether it answers; grey until it's known. */
+html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
+/* Library is the Mac's own until it's served (Lane B): on a mirror, its screen says so in its place. */
+#mirrorTidy { display:none; }
+html.mirror:has(#tidy.active) #mirrorTidy { display:block; }
+html.mirror #tidy.active, html.mirror #tidyMenu { display:none !important; }
+#mirrorTidy .empty { padding-left:0; }
+/* What only someone at the Mac may do: a few grey words where its button would be. */
+.hostonly { white-space:nowrap; }

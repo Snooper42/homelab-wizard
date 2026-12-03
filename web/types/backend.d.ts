@@ -234,6 +234,20 @@ declare namespace app {
     available: boolean;
     added: boolean;
   }
+  interface MirrorFound {
+    name: string;
+    url: string;
+    via: string;
+    version?: string;
+  }
+  interface MirrorInfo {
+    connected: boolean;
+    host?: string;
+    via?: string;
+    reachable: boolean;
+    onTheMirror: string[];
+    hostOnly: string[];
+  }
   interface PendingUpdate {
     commit: string;
     version?: string;
@@ -543,6 +557,15 @@ declare namespace crowdsec {
     when: string;
     banned: boolean;
   }
+  interface Group {
+    scenario: string;
+    country?: string;
+    network?: string;
+    ips: string[];
+    count: number;
+    last: string;
+    banned: boolean;
+  }
   interface Protection {
     enforced: boolean;
     bouncer: string;
@@ -551,6 +574,8 @@ declare namespace crowdsec {
     recent: crowdsec.Attack[];
     today: crowdsec.Attack[];
     todayCount: number;
+    todayGroups: crowdsec.Group[];
+    cleared?: string;
   }
 }
 
@@ -1493,6 +1518,7 @@ interface Backend {
     CheckNow(): Promise<health.Summary>;
     ChooseFolder(arg1: string): Promise<string>;
     ChooseRoot(): Promise<app.HostInfo>;
+    ClearStopped(): Promise<crowdsec.Protection>;
     ClearUpdated(): Promise<void>;
     CopyAppKey(arg1: string): Promise<void>;
     CopySetting(arg1: string): Promise<void>;
@@ -1540,6 +1566,11 @@ interface Backend {
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;
     MenuEntry(): Promise<app.MenuEntry>;
+    MirrorCall(arg1: string, arg2: unknown[]): Promise<unknown>;
+    MirrorFind(): Promise<app.MirrorFound[]>;
+    MirrorForget(): Promise<void>;
+    MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
+    MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;
@@ -1652,5 +1683,6 @@ interface BackendEvents {
     "media:event": Record<string, unknown>;
     "tidy:staged": app.TidyStaged[];
     "phone:open": engine.Open;
+    "mirror:state": app.MirrorInfo;
     "open:link": companion.Asked;
 }

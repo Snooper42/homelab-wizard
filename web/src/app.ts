@@ -16,7 +16,7 @@ import { openShortcuts } from './palette/Shortcuts';
 import { undoShown } from './status/UndoNote';
 import { arrivePlace, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
-import { $, $$, $1, go, isMac, minute, mod, onPhone, showError } from './core';
+import { $, $$, $1, go, isMac, minute, mod, onPhone, remote, showError } from './core';
 import { h as vnode, render } from 'preact';
 import { onTabChange, tabbed } from './tabs';
 import { nav, settle, Trail, type Place } from './history';
@@ -62,7 +62,7 @@ function freshen(name) {
   // plan is read for it too, at most every five minutes off Finances.
   else if (!onPhone()) financesData.fresh(5 * minute);
   // The sidebar's foot says how the computer is on every screen: the machine read for it too, at most every five minutes.
-  if (!onPhone()) healthData.fresh(5 * minute);
+  if (!remote()) healthData.fresh(5 * minute);
 }
 // Checking the screen again (⌘R, F5, the engine's refresh): its data read now.
 /** Checks the screen that shows again (the palette's Check again). */

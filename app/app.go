@@ -110,6 +110,15 @@ type App struct {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// A mirror of another computer's homelab (mirror.go) runs none here: no agent, no tray, no
+	// engine of its own; the host's changes come over the network.
+	if hostMirror.get() != nil {
+		followAppImage()
+		go a.watchUpdates()
+		go a.followHost()
+		a.windowTheme(tray.LoadAppearance())
+		return
+	}
 	a.root = core.Root()
 	// A crash of this window goes to scripts/logs, for Status and the report.
 	if a.root != "" {
@@ -918,6 +927,13 @@ func (a *App) Protection() (crowdsec.Protection, error) {
 	ctx, cancel := a.timed()
 	defer cancel()
 	return core.Protection(ctx, a.root)
+}
+
+// ClearStopped clears the list of what CrowdSec stopped today, on every screen (core.ClearStopped).
+func (a *App) ClearStopped() (crowdsec.Protection, error) {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.ClearStopped(ctx, a.root)
 }
 
 // HomeDNS is AdGuard Home's page's "Your devices' DNS": the address to give

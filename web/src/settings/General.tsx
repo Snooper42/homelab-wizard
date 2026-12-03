@@ -19,6 +19,8 @@ export interface GeneralProps {
   /** Storage and power in a few words ("412 GB free of 994 GB", "Plugged in"), when known. */
   storage?: string;
   power?: string;
+  /** A mirror on another computer (mirror.ts): the Mac it shows, and Disconnect, which opens this computer's own. */
+  mirror?: { host: string; forget: () => void } | null;
   /** Opens a page of Settings by its name. */
   open: (page: string) => void;
   /** Saves one setting at once. */
@@ -54,6 +56,9 @@ export function General(p: GeneralProps) {
   const domain = (v.HOMELAB_DOMAIN || '').trim();
   return (
     <div class="genboard">
+      {p.mirror && <Box head="This computer" id="genMirror">
+        <BoxRow name={p.mirror.host} sub="Mirrored here" end={<button type="button" id="mirrorForget" class="small" onClick={p.mirror.forget}>Disconnect</button>} />
+      </Box>}
       {!p.readOnly && <Box head="People" id="genPeople" foot={<button type="button" class="small" onClick={() => p.open('People')}>Add a person</button>}>
         {people.length ? people.slice(0, 4).map((x) => (
           <BoxRow key={x.username} lead={<Letter name={x.name} />} name={x.name} sub={x.apps?.length ? `${x.apps.length} ${x.apps.length === 1 ? 'app' : 'apps'}` : 'Signs in with Pocket ID'}

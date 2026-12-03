@@ -69,6 +69,14 @@ func (h *homelab) webMethods() map[string]companion.Method {
 		return append([]string{"$ homelab " + strings.Join(args, " ")}, lines...), err
 	}
 	return map[string]companion.Method{
+		// The proxy's page's Clear (What CrowdSec stopped today): the list starts again from now, on every screen.
+		// Only a device that may make changes; it bans or lifts nothing.
+		"ClearStopped": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			p, err := core.ClearStopped(ctx, root)
+			return p, nil, err
+		}},
 		// Status: why each running app's page doesn't answer ("" when it does).
 		"Answers": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			st, err := core.StatusNow(ctx, root)
@@ -244,7 +252,7 @@ func (h *homelab) webMethods() map[string]companion.Method {
 // own answer kept where both have one.
 func (h *homelab) servedMethods() map[string]companion.Method {
 	all := h.webMethods()
-	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods()} {
+	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods(), h.mirrorMethods()} {
 		for k, m := range more {
 			all[k] = m
 		}
