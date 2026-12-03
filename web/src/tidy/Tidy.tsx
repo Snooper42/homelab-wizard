@@ -4,6 +4,7 @@ import { errorText, osName, thisMachine } from '../core';
 import { ago, never, startedText } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
+import { Hover } from '../parts/Hover';
 import { Row, Rows, type Tone } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
@@ -541,6 +542,11 @@ interface Todo {
   kind: string;
   title: string;
   sub: string;
+  /** How it works, behind ⓘ beside the title (on hover or a click), as Settings has it, not a line under it: the page
+   * says little. Its "i" is drawn by the style sheet and its card only while it shows, so the title's words are all
+   * the row's name holds
+   * (CLAUDE.md, Say little, as System Settings does). */
+  hint?: string;
   /** What Tdarr is shrinking: on a film or TV tab, its own card says it (ShrinkWidget), so the row is Overview's alone. */
   shrink?: boolean;
   /** Bytes it wins back, when known. */
@@ -577,11 +583,11 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
       go: () => act.run('music', 'free-space'),
     });
     const step: Record<string, Todo> = {
-      new: { kind: k, title: 'Look at your music first', sub: 'A scan reads every song and changes nothing', go: { label: 'Scan', run: () => act.run('music', 'scan') } },
-      scanned: { kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', run: () => act.run('music', 'run') } },
-      built: { kind: k, title: 'Swap in your tidy library', sub: `${songs ? count(songs, 'song') + ' ready · ' : ''}Navidrome is paused and backed up first`, go: { label: 'Swap in…', run: swap } },
-      swapped: { kind: k, title: 'Check nothing went missing', sub: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
-      verified: { kind: k, title: 'Free the old music library', sub: `Every song made it${n(run?.set_aside) ? ' · ' + count(n(run?.set_aside), 'copy', 'copies') + ' set aside go with it' : ''}`, go: { label: 'Free it…', run: free, risky: true } },
+      new: { kind: k, title: 'Look at your music first', sub: '', hint: 'A scan reads every song and changes nothing', go: { label: 'Scan', run: () => act.run('music', 'scan') } },
+      scanned: { kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', run: () => act.run('music', 'run') } },
+      built: { kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', run: swap } },
+      swapped: { kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
+      verified: { kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true } },
     };
     // A check that found songs missing: said, with what's short, and both ways on (the old library is still kept).
     const ver = last(l, 'verify');
@@ -591,7 +597,7 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
       out.push({ kind: k, title: `${count(n(ver.result!.missing), 'song')} didn't make it into the new library`, warn: true,
         sub: `${who ? who + ' · ' : ''}Your old library is still kept, so nothing is lost: put it back, or check again once they're in`,
         go: { label: 'Put the old library back…', quiet: true, run: () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) }) } });
-      out.push({ kind: k, title: 'Check again', sub: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify'), quiet: true } });
+      out.push({ kind: k, title: 'Check again', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify'), quiet: true } });
     } else if (step[l.stage]) out.push(step[l.stage]);
     const lyr = last(l, 'lyrics')?.result;
     // Only songs not yet asked about: those LRCLIB had nothing for wait a month before they're asked again. Songs whose
@@ -678,7 +684,7 @@ function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null }) {
   return (
     <Rows kind="fx-rows tidytodo">
       {order.map((t, i) => (
-        <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
+        <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
           end={<>{!!t.gain && <><span class="fx-amount fx-in tidygain">{size(t.gain)}</span><span class="sr"> to win back</span></>}{t.go && <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />}</>} />
       ))}
     </Rows>
@@ -690,11 +696,12 @@ function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null }) {
 /** The libraries with genres, and what each counts: songs, films, shows, books. */
 const GENRED = ['music', 'movies', 'tv', 'books'] as const;
 const genreUnit: Record<string, string> = { music: 'songs', movies: 'films', tv: 'shows', books: 'books' };
+/** How a library's genres are counted: behind ⓘ beside Count genres, not a sentence on the card (CLAUDE.md, Say little). */
 const genreAsk: Record<string, string> = {
-  music: "See how your music splits across your 14 genres. Counting reads every song's tags and changes nothing.",
-  movies: 'See how your films split by genre, from Jellyfin or the .nfo files beside them. Counting changes nothing.',
-  tv: "See how your shows split by genre, from Jellyfin or each show's .nfo. Counting changes nothing.",
-  books: "See how your books split by genre: each book's first tag in Calibre. Counting only reads Calibre's database.",
+  music: "Reads every song's tags into your 14 genres. Changes nothing.",
+  movies: 'From Jellyfin, or the .nfo files beside the films. Changes nothing.',
+  tv: "From Jellyfin, or each show's .nfo. Changes nothing.",
+  books: "Each book's first tag in Calibre. Only reads Calibre's database.",
 };
 
 /** What each library's genre chart reads: its last genre count. */
@@ -733,7 +740,7 @@ function GenresWidget({ d, job, act, only, span = 1 }: { d: app.TidyUp; job: Tid
     const none = tried && n(tried.items) > 0 ? `Counted ${count(n(tried.items), genreUnit[ask].replace(/s$/, ''), genreUnit[ask])}: none has a genre yet.${tried.why ? ' ' + String(tried.why).charAt(0).toUpperCase() + String(tried.why).slice(1) + '.' : ''}` : '';
     return (
       <Widget title="Genres" span={span} kind="fx-spend tidygenres">
-        <Empty>{none || genreAsk[ask]}</Empty>
+        <Empty>{none || <>Not counted yet<Hover label="" cls="helptip tidyhint" lazy tip={genreAsk[ask]} /></>}</Empty>
         <div class="actions">
           {none && /API key isn't set/.test(String(tried.why)) && <button class="small primary" onClick={() => act.settings(['JELLYFIN_API_KEY'])}>Add Jellyfin’s API key</button>}
           <Go label={none ? 'Count again' : 'Count genres'} job={job} onClick={() => act.run(ask, 'genre-counts')} />
@@ -1281,18 +1288,17 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
   const extra: Todo[] = [];
   if (kind === 'music' && l.found) {
     const genres = last(l, 'genres');
-    if (!genres || n(genres.result?.to_fix) > 0) extra.push({ kind: 'music', title: n(genres?.result?.to_fix) ? `${count(n(genres!.result!.to_fix), 'song')} outside your 14 genres` : 'Fold every song into one of your 14 genres', sub: 'Looks first; you see the list before anything changes', go: { label: 'Check genres', run: () => act.run('music', 'genres'), quiet: true } });
-    if ((l.stage === 'swapped' || l.stage === 'verified' || l.stage === 'freed') && !last(l, 'navidrome-cleanup')?.ok) extra.push({ kind: 'music', title: 'Tidy Navidrome after the swap', sub: 'A full scan, and the old paths it still lists removed', go: { label: 'Tidy Navidrome', run: () => act.run('music', 'navidrome-cleanup'), quiet: true } });
-    if (!last(l, 'playlists')?.ok) extra.push({ kind: 'music', title: 'A smart playlist for each of your genres', sub: 'Navidrome fills them by itself as music is added', go: { label: 'Make playlists', run: () => act.run('music', 'playlists'), quiet: true } });
-    // Lyrics always have a row here once checked: what the last check found, and Check again. Before, a check that found
-    // nothing to tidy or add left no lyrics option anywhere.
+    if (!genres || n(genres.result?.to_fix) > 0) extra.push({ kind: 'music', title: n(genres?.result?.to_fix) ? `${count(n(genres!.result!.to_fix), 'song')} outside your 14 genres` : 'Fold every song into one of your 14 genres', sub: '', hint: 'Looks first: you see the list before anything changes', go: { label: 'Check genres', run: () => act.run('music', 'genres'), quiet: true } });
+    if ((l.stage === 'swapped' || l.stage === 'verified' || l.stage === 'freed') && !last(l, 'navidrome-cleanup')?.ok) extra.push({ kind: 'music', title: 'Tidy Navidrome after the swap', sub: '', hint: 'A full scan, and the old paths it still lists removed', go: { label: 'Tidy Navidrome', run: () => act.run('music', 'navidrome-cleanup'), quiet: true } });
+    if (!last(l, 'playlists')?.ok) extra.push({ kind: 'music', title: 'A smart playlist for each genre', sub: '', hint: 'Navidrome fills them by itself as music is added', go: { label: 'Make playlists', run: () => act.run('music', 'playlists'), quiet: true } });
+    // Lyrics always have a row here once checked: when, and Check again; what the check counted is behind ⓘ (the rows
+    // above already say what to add or tidy). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
     const lr = last(l, 'lyrics'), ly = lr?.result;
     if (lr && ly) {
-      // Said short, to fit one line (L5): "songs" once, then the counts.
-      const parts = [['synced', 'time-synced'], ['plain', 'plain'], ['none', 'without lyrics'], ['not_found', "don't have online lyrics yet"]]
+      const parts = [['synced', 'time-synced'], ['plain', 'plain'], ['none', 'without lyrics'], ['not_found', "without online lyrics yet"]]
         .filter(([key]) => n(ly[key]) > 0).map(([key, words], i) => `${i ? n(ly[key]).toLocaleString() : count(n(ly[key]), 'song')} ${words}`);
       const found = n(ly.to_clean) ? `${count(n(ly.to_clean), 'song')} with two languages on one line` : 'none with two languages on one line';
-      extra.push({ kind: 'lyrics', title: 'Lyrics', sub: `${parts.join(' · ') || 'No songs read yet'} · ${found} · checked ${ago(lr.at)}`,
+      extra.push({ kind: 'lyrics', title: 'Lyrics', sub: `Checked ${ago(lr.at)}`, hint: `${parts.join(' · ') || 'No songs read yet'} · ${found}`,
         go: { label: 'Check again', run: () => act.run('music', 'lyrics', ['--check']), quiet: true } });
     }
   }
@@ -1357,7 +1363,8 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
             (On the drive, Won back), so Genres takes the row rather than sit beside a card of one figure. */}
         {kind in genreAsk && !l.noCalibre && <GenresWidget d={d} job={job} act={act} only={kind} span={kind === 'movies' || kind === 'tv' ? 1 : 'all'} />}
         {(kind === 'movies' || kind === 'tv') && <SpaceWidget l={l} d={d} />}
-        {!allClear && (l.found || recent) && <DoneWidget d={d} job={job} act={act} kind={kind} />}
+        {/* Only with something in it: no card of "Nothing yet" (Library audit L13). */}
+        {!allClear && recent && <DoneWidget d={d} job={job} act={act} kind={kind} />}
         {allClear && <Widget title="All clear" span="all" kind="fx-renewing tidyclear"><Empty>{`Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy, and nothing was done lately. Anything new shows up here.`}</Empty></Widget>}
       </div>
     </FolderGone.Provider>
