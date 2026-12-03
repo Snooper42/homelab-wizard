@@ -24,12 +24,12 @@ What started this page: small features asked for one by one, each now in the app
 | Home only | An app's page › **Reach it away from home**, on each public app once the domain has the Cloudflare tunnel, on the computer and the iPhone: off takes it off the tunnel and public DNS (`homelab away off`), removing only what the homelab made; new public installs start home only | #559 and the iPhone's next |
 | Health in one line | At the top of every screen but Status: ✓ All well, or the one thing that needs you, with Open Status | #470 |
 | Snooze an alert | Snooze… beside a failing check on Status's Watchdog card: no alerts about it for an hour or a day, and one then if it still fails | #469 |
-| Tailnet devices | Settings › Phones lists every device on the tailnet, online or when last seen, one unseen for a month marked, and Remove… opens it in Tailscale's admin console | #465 |
+| Tailnet devices | Settings › Devices lists every device on the tailnet, online or when last seen, one unseen for a month marked, and Remove… opens it in Tailscale's admin console | #465 |
 | Weekly integrity check | On Sundays each Duplicati job's backup is checked with Duplicati's own Verify; a damaged file is a failing check (and an alert) and a red line on Backups, the last check on each job's hover | #463 |
 | A copy before anything risky | An app's databases are dumped before it starts again on changed settings (a domain or tailnet address, Pocket ID sign-in, Fix it's changed settings), as before an update; a dump that fails stops the change | #461 |
 | Memory pressure alert | The apps above 90% of the memory Docker has for two watchdog runs in a row: one alert naming the three biggest, and Status's Watchdog card lists them, each with Stop | #458 |
 | An update window per app | An app's page › **Only on Sundays**, or `homelab updates days` for any days: the other nights' updates leave it alone | #457 |
-| Phones that expire | Settings › Phones › **For a week** beside a phone: its changes and Finances end then, and it only looks | #455 |
+| Phones that expire | Settings › Devices › **For a week** beside a phone: its changes and Finances end then, and it only looks | #455 |
 | The last Status, offline | Away from home with no tailnet, the phone opens on the last Status it saw, with a line saying when, rather than an error | #453 |
 | Add to Home Screen, done right | The phone companion added to the Home Screen has the app's icon on an iPhone and Android (PNG, maskable), its name, a splash in the app's own background, and a bar that follows light or dark mode | #452 |
 | Status read aloud | A screen reader hears each row's change on Status as it is drawn (a Restart's step and its end, an app that goes down), apps that change together in one line | #451 |
@@ -145,8 +145,8 @@ Safe by default, and easy to check.
 - **Lock with Touch ID or Windows Hello** (M, *Idea*): Finances, sign-in details, and the recovery kit ask for the system's own unlock after the app has been idle.
 - **What is reachable from the internet** (M, *Idea*): a check from outside, through the tunnel, that lists every address it can reach and flags anything admin that answers.
 - **A log of what was done** (M, *Idea*): every start, stop, update, restore, and settings change, by whom (this computer, or which phone), kept for 90 days and searchable.
-- **Phones that expire** (S, *Built*, #455): a phone's access to Finances or to changes ends after a time you choose, and Settings › Phones shows when each was last seen.
-- **Tailnet devices** (S, *Built*, #465): every device on the household's tailnet in Settings › Phones, online or when it was last seen (a month unseen is marked), and Remove for a lost phone, in Tailscale's admin console where it is done.
+- **Phones that expire** (S, *Built*, #455): a phone's access to Finances or to changes ends after a time you choose, and Settings › Devices shows when each was last seen.
+- **Tailnet devices** (S, *Built*, #465): every device on the household's tailnet in Settings › Devices, online or when it was last seen (a month unseen is marked), and Remove for a lost phone, in Tailscale's admin console where it is done.
 - **Rotate a secret** (M, *Idea*): a new database password or API key put in `.env` and into the app, then the app restarted, in one step; old ones flagged after a year.
 - **Images with known holes** (M, *Idea*): each running image checked against the public vulnerability lists weekly; one with a critical finding is named with its fix version.
 - **What CrowdSec stopped** (S, *Built*, #430): the addresses banned today, where from, and what they tried, on the proxy's page (and CrowdSec's): Status › Nginx Proxy Manager.
@@ -235,7 +235,7 @@ Begun by the owner on Nov 3, 2026, with the two scripts and a wider brief (films
 
 The Finances loop's unfinished items, built by the features loop now, with their numbers from its backlog. The rest of its backlog (items 1 to 15, 22 to 24, and the MoneyMatter list) is in the app.
 
-- **Hide amounts and a wall-screen card** (S, *Built*, #368; F16): every money figure as $••• on ⌘⇧H, View › Hide Amounts, or the eye on Finances, kept in the plan so the phones follow; and a money card with the next payday, what is left after it, and the next 3 bills, on a wall screen allowed it in Settings › Phones.
+- **Hide amounts and a wall-screen card** (S, *Built*, #368; F16): every money figure as $••• on ⌘⇧H, View › Hide Amounts, or the eye on Finances, kept in the plan so the phones follow; and a money card with the next payday, what is left after it, and the next 3 bills, on a wall screen allowed it in Settings › Devices.
 - **The calendar, further ahead** (S, *Built*, #373; F20): a payment past the chart's 93 days, such as a yearly renewal, shows in its month a year ahead, without a balance.
 - **Card charges on the calendar** (S, *Built*, #380; F21): a bill charged to a card shows on its day, marked "on Chase Freedom", with the card's due day.
 - **Finances on the phone** (M, *Built*, #381; F17): the phone's Dashboard opens with Coming up (the next two weeks of bills, card charges on their cards) and the goals; the calendar (a list of days), Renewing soon, and Update balances (one sheet, every account) were already there.

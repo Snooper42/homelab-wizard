@@ -187,7 +187,7 @@
       box.id = 'pairBox';
       box.className = 'pairbox';
       box.innerHTML = '<div class="card"><h1>' + (kiosk ? 'Pair this screen' : 'Pair this phone') + '</h1>'
-        + '<p class="lead">On the computer, run <code>./homelab phone pair</code> (or open Homelab Wizard › Settings › Phones), then enter the code it shows.</p>'
+        + '<p class="lead">On the computer, run <code>./homelab phone pair</code> (or open Homelab Wizard › Settings › Devices), then enter the code it shows.</p>'
         + '<label class="field">Code <input id="pairCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>'
         + '<label class="field">Name for this phone <input id="pairName" placeholder="Anna’s iPhone"></label>'
         + '<button id="pairBtn" class="primary">Pair</button><p id="pairNote" class="muted"></p></div>';
