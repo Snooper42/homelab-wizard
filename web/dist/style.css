@@ -3613,3 +3613,6 @@ html #settings #updatesSettings > .alertlist strong { font-weight:400; }
   html.companion nav > button[data-screen="settings"], html.companion nav .sidemenu button, html.companion nav #settingsNav :is(.pagebtn, .navfold) { min-height:40px; }
   html.companion .shellnav .crumbs :is(.back, .fwd) { width:40px; height:40px; }
 }
+/* What CrowdSec stopped today: "N more" under the five rows, opening them all. */
+#appStopped .stoppedmore { display:inline-block; margin:8px 0 0; font-size:13px; }
+#appStopped .cardhead #stoppedClear { margin-left:8px; }

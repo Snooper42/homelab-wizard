@@ -167,6 +167,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // privacy: qBittorrent's page's Downloads are private (wiring.Privacy); none: it can't be read.
     DownloadsPrivate: () => (M.privacy ? later(M.privacy) : Promise.reject(new Error('qBittorrent is not installed'))),
     Protection: () => (M.protection ? later(M.protection) : Promise.reject(new Error('CrowdSec and the proxy are not both running'))),
+    ClearStopped: () => { M.protection = { ...M.protection, todayGroups: [], cleared: new Date().toISOString() }; return later(M.protection); },
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
     Downloads: () => later(M.downloads || { apps: false, line: '' }),

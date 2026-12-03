@@ -2,7 +2,11 @@ package crowdsec
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -103,5 +107,76 @@ func TestMidnight(t *testing.T) {
 	now := time.Date(2026, 11, 5, 0, 30, 0, 0, ny) // 05:30 UTC: still the 5th where it is
 	if m := midnight(now); !m.Equal(time.Date(2026, 11, 5, 0, 0, 0, 0, ny)) {
 		t.Errorf("midnight = %v", m)
+	}
+}
+
+// The owner, Dec 3: 309 "Suspicious requests" in a column, one row each. Today's stops of one kind from one place are
+// one group, every one counted (not only the first MaxToday), newest group first, banned if any is; after a Clear,
+// only what came since, on every screen.
+func TestTodayGroups(t *testing.T) {
+	now := time.Date(2026, 12, 3, 14, 30, 0, 0, time.UTC)
+	var list []map[string]any
+	at := func(min int) string { return now.Add(-time.Duration(min) * time.Minute).Format(time.RFC3339) }
+	for i := 0; i < 300; i++ { // the AppSec body-size stops, from the Docker gateway
+		list = append(list, map[string]any{"scenario": "crowdsecurity/appsec-native", "created_at": at(20 + i%60), "source": map[string]any{"ip": "192.168.107.1"}})
+	}
+	for i, ip := range []string{"203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.4", "203.0.113.5", "203.0.113.6"} {
+		list = append(list, map[string]any{"scenario": "crowdsecurity/http-probing", "created_at": at(5 + i), "source": map[string]any{"ip": ip, "cn": "NL", "as_name": "Example Hosting"}})
+	}
+	list = append(list, map[string]any{"scenario": "crowdsecurity/http-probing", "created_at": at(200), "source": map[string]any{"ip": "198.51.100.9", "cn": "US", "as_name": "Other"},
+		"decisions": []map[string]any{{"type": "ban", "duration": "3h", "value": "198.51.100.9"}}})
+	list = append(list, map[string]any{"scenario": "crowdsecurity/http-probing", "created_at": now.Add(-20 * time.Hour).Format(time.RFC3339), "source": map[string]any{"ip": "198.51.100.10", "cn": "US", "as_name": "Other"}})
+	alerts, _ := json.Marshal(list)
+	exec := func(_ context.Context, args ...string) ([]byte, error) {
+		if args[1] == "alerts" {
+			return alerts, nil
+		}
+		return []byte(`[]`), nil
+	}
+	p, err := ReadSince(context.Background(), exec, now, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.TodayGroups) != 3 {
+		t.Fatalf("groups: %+v", p.TodayGroups)
+	}
+	probe, gate, us := p.TodayGroups[0], p.TodayGroups[1], p.TodayGroups[2]
+	if probe.Scenario != "http-probing" || probe.Count != 6 || len(probe.IPs) != MaxGroupIPs || probe.Country != "NL" || !probe.Last.Equal(now.Add(-5*time.Minute)) {
+		t.Errorf("the probing group: %+v", probe)
+	}
+	if gate.Scenario != "appsec-native" || gate.Count != 300 || len(gate.IPs) != 1 || gate.Banned {
+		t.Errorf("the gateway's 300: %+v", gate)
+	}
+	if us.Count != 1 || !us.Banned {
+		t.Errorf("a banned one keeps its ban: %+v", us)
+	}
+	if p.TodayCount != 307 {
+		t.Errorf("today: %d", p.TodayCount)
+	}
+	p, _ = ReadSince(context.Background(), exec, now, now.Add(-11*time.Minute))
+	if len(p.TodayGroups) != 1 || p.TodayGroups[0].Count != 6 || p.Cleared.IsZero() {
+		t.Errorf("after a Clear 11 minutes ago: %+v", p.TodayGroups)
+	}
+	// A Clear yesterday is today's midnight anyway.
+	p, _ = ReadSince(context.Background(), exec, now, now.Add(-30*time.Hour))
+	if len(p.TodayGroups) != 3 || !p.Cleared.IsZero() {
+		t.Errorf("a Clear from yesterday: %d groups, cleared %v", len(p.TodayGroups), p.Cleared)
+	}
+}
+
+func TestClearedKeptWholeAndPrivate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data", "crowdsec-cleared.json")
+	if !LoadCleared(path).IsZero() {
+		t.Error("cleared before any Clear")
+	}
+	at := time.Date(2026, 12, 3, 14, 15, 0, 0, time.UTC)
+	if err := SaveCleared(path, at); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadCleared(path); !got.Equal(at) {
+		t.Errorf("read back %v", got)
+	}
+	if st, _ := os.Stat(path); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
+		t.Errorf("kept %v", st.Mode().Perm())
 	}
 }

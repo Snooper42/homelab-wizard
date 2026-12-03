@@ -224,7 +224,18 @@ const protection = {
     { scenario: 'vpatch-CVE-2017-9841', ip: '203.0.113.7', country: 'NL', network: 'Example Hosting B.V.', when: hoursAgo(0.8), banned: true },
     { scenario: 'http-probing', ip: '198.51.100.23', country: 'US', network: 'Example Cloud', when: hoursAgo(2.5), banned: true },
   ],
-  todayCount: 5,
+  todayCount: 309,
+  // Today's grouped (the owner's Dec 3 picture: 287 of one kind from the house's own network, AppSec's body-size stops),
+  // every one counted: seven groups, five shown, two a click away.
+  todayGroups: [
+    { scenario: 'appsec-native', ips: ['192.168.107.1'], count: 287, last: hoursAgo(0.3) },
+    { scenario: 'vpatch-CVE-2017-9841', country: 'NL', network: 'Example Hosting B.V.', ips: ['203.0.113.7'], count: 3, last: hoursAgo(0.8), banned: true },
+    { scenario: 'http-probing', country: 'US', network: 'Example Cloud', ips: ['198.51.100.23', '198.51.100.24'], count: 9, last: hoursAgo(2.5), banned: true },
+    { scenario: 'http-bad-user-agent', country: 'SG', network: 'Example Transit', ips: ['192.0.2.150'], count: 4, last: hoursAgo(3) },
+    { scenario: 'http-sensitive-files', country: 'DE', network: 'Example Net', ips: ['192.0.2.9'], count: 3, last: hoursAgo(4) },
+    { scenario: 'http-crawl-non_statics', country: 'FR', network: 'Example Telecom', ips: ['192.0.2.10'], count: 2, last: hoursAgo(5) },
+    { scenario: 'http-wordpress-scan', country: 'BR', network: 'Example ISP', ips: ['192.0.2.11'], count: 1, last: hoursAgo(6) },
+  ],
 };
 // Savings recorded nightly: apps added over two months.
 const savingsHistory = Array.from({ length: 60 }, (_, i) => ({
@@ -826,6 +837,8 @@ async function settingsPage(page, name) {
   await page.waitForTimeout(150);
 }
 const layoutScreens = [
+  ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
+  ["The proxy's page, everything CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.click('#stoppedMore', { timeout: 5000 }); await page.waitForSelector('#stoppedSheet:not([hidden])', { timeout: 3000 }); }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
@@ -895,6 +908,7 @@ async function webSettingsPage(page, name) {
   await page.waitForTimeout(200);
 }
 const webLayoutScreens = [
+  ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
   ['Home, the DNS warning', 'status', async (page) => { await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
@@ -3931,15 +3945,36 @@ const smokes = [
   } },
   // What CrowdSec stopped: the proxy's page lists today's with where each came from and what it tried, says how
   // many more there were, and other apps' pages have no such card.
-  { name: 'The proxy’s page: what CrowdSec stopped today', screen: 'app:nginx-proxy-manager', run: async (page) => {
+  // The owner, Dec 3: 309 rows of "Suspicious requests", and "and 259 more today" did nothing. Each kind from each
+  // place is one row with how many and the last; five shown; "2 more" opens them all; the old row is gone.
+  ...[[undefined, 'app'], [['companion', 'can-change'], 'web page']].map(([phone, where]) => ({ name: `The proxy’s page: what CrowdSec stopped today, grouped, in the ${where}`, screen: 'app:nginx-proxy-manager', phone, run: async (page) => {
     const card = page.locator('#appStopped');
-    await card.locator('h2:has-text("What CrowdSec stopped today")').waitFor({ timeout: 5000 });
-    await card.locator('text=5 today · 2 banned now').waitFor({ timeout: 3000 });
-    const first = card.locator('li').first();
-    for (const want of ['Probing for a known security hole', 'Netherlands · Example Hosting B.V.', 'Banned']) {
-      if (!(await first.textContent()).includes(want)) throw new Error(`the newest row has no ${want}: ${await first.textContent()}`);
-    }
-    await card.locator('li:has-text("and 3 more today")').waitFor({ timeout: 3000 });
+    await card.locator('h2:has-text("What CrowdSec stopped today")').first().waitFor({ timeout: 5000 });
+    await card.locator('text=309 today · 2 banned now').waitFor({ timeout: 3000 });
+    const shown = await card.locator('li').evaluateAll((ls) => ls.filter((l) => !l.closest('#stoppedSheet')).map((l) => l.textContent));
+    if (shown.length !== 5) throw new Error(`${shown.length} rows on the card, want 5: ${JSON.stringify(shown)}`);
+    if (!shown[0].includes('Suspicious requests') || !shown[0].includes('287 today')) throw new Error('the 287 are not one row: ' + shown[0]);
+    if (!shown[1].includes('Probing for a known security hole') || !shown[1].includes('Netherlands · Example Hosting B.V. · 3 today') || !shown[1].includes('Banned')) throw new Error('a banned group: ' + shown[1]);
+    if (new Set(shown.map((t) => t.replace(/\d+:\d+.*/, ''))).size !== 5) throw new Error('two rows alike: ' + JSON.stringify(shown));
+    if (await card.locator('li:has-text("more today")').count()) throw new Error('the old "and N more today" row is still there');
+    await page.click('#stoppedMore');
+    const sheet = page.locator('#stoppedSheet');
+    await sheet.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await sheet.locator('li').count()) !== 7) throw new Error(`the sheet lists ${await sheet.locator('li').count()}, want all 7`);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.waitFor({ state: 'hidden', timeout: 3000 });
+  } })),
+  // Clear: the homelab keeps when (every screen alike); what came before is gone, a new stop shows again. Not on a
+  // device that only looks.
+  { name: 'The proxy’s page: Clear empties what CrowdSec stopped today', screen: 'app:nginx-proxy-manager', run: async (page) => {
+    await page.click('#stoppedClear', { timeout: 5000 });
+    await page.locator('#appStopped').getByText(/^Nothing new since \d/).waitFor({ timeout: 3000 });
+    if (!(await page.evaluate(() => window.__MOCK.calls.ClearStopped))) throw new Error('Clear did not ask the homelab');
+    if (await page.locator('#stoppedClear, #stoppedMore').count()) throw new Error('Clear or more is still there with nothing to show');
+  } },
+  { name: 'The proxy’s page: no Clear on a device that only looks', screen: 'app:nginx-proxy-manager', phone: ['companion'], run: async (page) => {
+    await page.locator('#appStopped li').first().waitFor({ timeout: 5000 });
+    if (await page.locator('#stoppedClear').count()) throw new Error('Clear on a device that only looks');
   } },
   { name: 'An app’s page says what was done to it, and everything is searchable', screen: 'app:vikunja', run: async (page) => {
     const card = page.locator('#appDone');
@@ -3962,7 +3997,7 @@ const smokes = [
   { name: 'An app’s page with nothing done to it says so', screen: 'app:vikunja', mock: { history: [] }, run: async (page) => {
     await page.locator('#appDone').getByText('Nothing yet.', { exact: true }).waitFor({ timeout: 5000 });
   } },
-  { name: 'CrowdSec’s page on a quiet day', screen: 'app:crowdsec', mock: { protection: { ...protection, today: [], todayCount: 0, bannedNow: 0 } }, run: async (page) => {
+  { name: 'CrowdSec’s page on a quiet day', screen: 'app:crowdsec', mock: { protection: { ...protection, today: [], todayCount: 0, todayGroups: [], bannedNow: 0 } }, run: async (page) => {
     await page.locator('#appStopped').getByText(/^Nothing yet today; 14 this week, the last /).waitFor({ timeout: 5000 });
   } },
   { name: 'The proxy’s page when CrowdSec can’t be read', screen: 'app:nginx-proxy-manager', mock: { protection: null }, run: async (page) => {
