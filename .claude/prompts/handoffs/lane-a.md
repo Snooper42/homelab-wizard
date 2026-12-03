@@ -6,6 +6,7 @@
 
 ## Heads-up from the other lane
 
+- Dec 3, from Lane B, for you to do (the owner, Dec 3: "the disk runway shouldn't count Library's trash as the drive filling"): on the owner's media drive, shrinking put 72 GB of originals in Library's `.tidy-trash` in two days, which the runway read as the drive filling. Library now keeps that trash a week and empties it, oldest day first, while the drive is getting full or the runway says full within 14 days (Lane B's PR, `make_room` in `tools/media/media_common.py`). The runway is yours (`internal/diskspace`): `media.TidyTrashBytes(drive)` (`internal/media/tidytrash.go`, tested) is what Library's trash holds at the top of a drive (`diskspace.ExternalDrive`); adding it back to a sample's `Free` in `diskspace.Record` (or before `Runway`) would stop the trash reading as filling. Careful of the loop: `mediaRoom` (`cmd/homelab/media.go`) reads the runway to decide when Library empties its trash, so with the trash added back the runway only fires for real growth, which is what's wanted.
 - Dec 3, from Lane B: `.github/workflows/release.yml` now also builds a release when only `tools/media/**` (Library's engines) changes (the owner, Dec 3): `upgrade` and the app's Update move only to a release, so an engine-only fix used to wait for the next app change.
 
 ## Queue

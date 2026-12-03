@@ -92,3 +92,64 @@ func TestOldRunLogsGo(t *testing.T) {
 		}
 	}
 }
+
+// A week, not 30 days (the owner, Dec 3): a line no screen offers Undo for
+// goes after TrashKeepDays, so the day folder it pointed into is emptied then
+// too; one Undo still offers stays however old.
+func TestTrashKeptAWeek(t *testing.T) {
+	if TrashKeepDays != 7 || TrashKeep != 7*24*time.Hour {
+		t.Fatalf("kept %d days (%v)", TrashKeepDays, TrashKeep)
+	}
+	root := t.TempDir()
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.Local)
+	at := func(days int) string { return now.AddDate(0, 0, -days).Format("2006-01-02T15:04:05") }
+	lines := []string{
+		`{"run": "movies-collect-1", "to": "/t/a", "at": "` + at(8) + `"}`, // over a week, offered nowhere: goes
+		`{"run": "movies-collect-2", "to": "/t/b", "at": "` + at(6) + `"}`, // under a week: kept
+		`{"run": "tv-dedupe-3", "to": "/t/c", "at": "` + at(20) + `"}`,     // Undo still offered: kept
+	}
+	path := TrashLogPath(root)
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := TrimTrashLog(root, Record{Activity: []Activity{{Kind: "tv", Undo: "tv-dedupe-3"}}}, now); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	if got := string(data); strings.Contains(got, "movies-collect-1") || !strings.Contains(got, "movies-collect-2") || !strings.Contains(got, "tv-dedupe-3") {
+		t.Errorf("after a week:\n%s", got)
+	}
+}
+
+// The engines read the week and the watchdog's levels from the settings.
+func TestSettingsCarryTheTrashRoom(t *testing.T) {
+	s := Settings(Inputs{Root: t.TempDir(), Env: map[string]string{}, Home: t.TempDir(), Room: Room{Percent: 12, Filling: true}})
+	tr, _ := s["trash"].(map[string]any)
+	if tr["keep_days"] != 7 || tr["room_percent"] != 12 || tr["filling"] != true {
+		t.Errorf("trash: %v", tr)
+	}
+	s = Settings(Inputs{Root: t.TempDir(), Env: map[string]string{}, Home: t.TempDir()})
+	if tr, _ := s["trash"].(map[string]any); tr["room_percent"] != 15 || tr["filling"] != false {
+		t.Errorf("no levels given: %v", tr)
+	}
+}
+
+// What Library's trash holds on a drive, for the disk runway: its files'
+// bytes, never through a link; nothing with no trash there.
+func TestTidyTrashBytes(t *testing.T) {
+	drive := t.TempDir()
+	if TidyTrashBytes(drive) != 0 {
+		t.Fatal("no trash, but bytes")
+	}
+	day := filepath.Join(TidyTrash(drive), "2026-12-03")
+	_ = os.MkdirAll(filepath.Join(day, "Heat (1995)"), 0o755)
+	_ = os.WriteFile(filepath.Join(day, "Heat (1995)", "Heat (1995).mkv"), make([]byte, 3000), 0o644)
+	_ = os.WriteFile(filepath.Join(day, "b.mkv"), make([]byte, 500), 0o644)
+	elsewhere := t.TempDir()
+	_ = os.WriteFile(filepath.Join(elsewhere, "big.mkv"), make([]byte, 9000), 0o644)
+	_ = os.Symlink(elsewhere, filepath.Join(TidyTrash(drive), "2026-12-02"))
+	if got := TidyTrashBytes(drive); got != 3500 {
+		t.Errorf("got %d, want 3500 (not through the link)", got)
+	}
+}

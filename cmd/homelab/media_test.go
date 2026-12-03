@@ -8,10 +8,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
@@ -512,5 +514,45 @@ func TestLockFlagsKeepOnlyTheScreens(t *testing.T) {
 	}
 	if got := lockFlags(nil); got == nil || len(got) != 0 {
 		t.Errorf("none: %#v", got)
+	}
+}
+
+// Library's engines get the watchdog's levels for the media drive: its
+// getting-full percent, and whether the disk runway has it full within two
+// weeks (then Library empties its own trash there, oldest day first).
+func TestMediaRoom(t *testing.T) {
+	root, home := t.TempDir(), t.TempDir()
+	env := map[string]string{"MEDIA_ROOT": filepath.Join(root, "media"), "DISK_WARN_PERCENT": "12"}
+	_ = os.MkdirAll(env["MEDIA_ROOT"], 0o755)
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.Local)
+	if r := mediaRoom(root, home, env, now); r.Percent != 12 || r.Filling {
+		t.Fatalf("no history: %+v", r)
+	}
+	vols := diskspace.Check(diskspace.Locations(root, home, env))
+	var key string
+	var total uint64
+	for _, v := range vols {
+		if slices.Contains(v.Names, "media") {
+			key, total = v.Names[0], v.Total
+		}
+	}
+	if key == "" {
+		t.Fatalf("no volume holds the media drive: %+v", vols)
+	}
+	// 36 GB a day down from 100 GB free: full in under three days.
+	var hist diskspace.History = map[string][]diskspace.Sample{}
+	for d := 6; d >= 0; d-- {
+		hist[key] = append(hist[key], diskspace.Sample{Day: now.AddDate(0, 0, -d).Format(time.DateOnly), Free: uint64(100+36*d) << 30, Total: total})
+	}
+	data, _ := json.Marshal(hist)
+	_ = os.MkdirAll(filepath.Dir(diskspace.HistoryPath(root)), 0o755)
+	if err := os.WriteFile(diskspace.HistoryPath(root), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := mediaRoom(root, home, env, now); !r.Filling {
+		t.Errorf("filling 36 GB a day: %+v", r)
+	}
+	if r := mediaRoom(root, home, map[string]string{}, now); r.Percent != 15 || r.Filling {
+		t.Errorf("no media drive set: %+v", r)
 	}
 }

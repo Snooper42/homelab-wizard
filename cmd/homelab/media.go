@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -195,6 +196,7 @@ func (h *homelab) mediaSettings(ctx context.Context, py []string) error {
 		NativeJellyfin: !installed["jellyfin-container"] && portAnswers(or(env["JELLYFIN_PORT"], "8096")),
 		GPU:            gpu, Record: media.LoadRecord(h.root), LocalEngine: probe.LocalEngine(ctx, py)}
 	in.CalibreDir, _ = media.CalibreDir(probe, env, homeDir())
+	in.Room = mediaRoom(h.root, homeDir(), env, time.Now())
 	_, err := media.Write(h.root, media.Settings(in))
 	return err
 }
@@ -663,6 +665,24 @@ func (h *homelab) mediaTick(ctx context.Context) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// mediaRoom is the watchdog's levels for the media drive, for Library's
+// engines: its getting-full percent (DISK_WARN_PERCENT), and whether the
+// disk runway has it full within diskspace.RunwayWarnDays. While either
+// holds, Library empties its own trash on the drive, oldest day first.
+func mediaRoom(root, home string, env map[string]string, now time.Time) media.Room {
+	room := media.Room{Percent: diskspace.WarnPercent(env)}
+	hist := diskspace.LoadHistory(diskspace.HistoryPath(root))
+	for _, v := range diskspace.Check(diskspace.Locations(root, home, env)) {
+		if !slices.Contains(v.Names, "media") {
+			continue
+		}
+		if days, _, ok := diskspace.Runway(hist[v.Names[0]], now); ok && days <= diskspace.RunwayWarnDays {
+			room.Filling = true
+		}
+	}
+	return room
 }
 
 // inboxDue is whether the agent sweeps the watched folders now, by
