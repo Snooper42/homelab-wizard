@@ -22342,22 +22342,18 @@ ${pays}
     if (awayBecause(d3, l3) === "drive") return /* @__PURE__ */ a3(Card, { kind: "notice", role: "status", children: [
       /* @__PURE__ */ a3("strong", { children: [
         names3[l3.kind],
-        ": its drive isn't plugged in"
+        ": drive not plugged in",
+        /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: "Nothing here runs until it's back." })
       ] }),
-      /* @__PURE__ */ a3("span", { class: "muted", children: [
-        l3.folder,
-        " is on it. Plug it in: nothing here runs until it is back."
-      ] })
+      /* @__PURE__ */ a3("span", { class: "muted", children: l3.folder })
     ] });
     return /* @__PURE__ */ a3(Card, { kind: "notice", role: "status", children: [
       /* @__PURE__ */ a3("strong", { children: [
         names3[l3.kind],
-        ": its folder isn't there"
+        ": folder not found",
+        /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: "Its drive is plugged in: moved or renamed? Nothing here runs until it's found." })
       ] }),
-      /* @__PURE__ */ a3("span", { class: "muted", children: [
-        l3.folder,
-        " could not be found, though its drive is plugged in: moved or renamed? Nothing here runs until it is found."
-      ] }),
+      /* @__PURE__ */ a3("span", { class: "muted", children: l3.folder }),
       /* @__PURE__ */ a3("span", { children: /* @__PURE__ */ a3("button", { type: "button", class: "btn small", onClick: () => act.places(true), children: "Choose another…" }) })
     ] });
   }
@@ -23097,13 +23093,15 @@ ${pays}
       warn: true,
       away: true,
       title: `Plug in ${drive.name.replace(/^The /, "the ")}`,
-      sub: `${onIt.length ? `${listed3(onIt)} ${onIt.length === 1 ? "is" : "are"} on it (${root})` : `${root} isn't there`}. Each shows up here once it's back; or choose the folder your media is in.`,
+      sub: onIt.length ? `${listed3(onIt)} ${onIt.length === 1 ? "is" : "are"} on it` : root,
+      hint: `${onIt.length ? root + ". " : ""}Each library shows up once it's back; or choose the folder your media is in.`,
       go: { label: "Choose another…", run: () => act.places(true), quiet: true }
     }] : [];
     const gone = away2.filter((l3) => !onIt.includes(l3)).map((l3) => ({
       kind: l3.kind,
-      title: `${names3[l3.kind]}: its folder isn't there`,
-      sub: `${l3.folder} could not be found, though its drive is plugged in: moved or renamed?`,
+      title: `${names3[l3.kind]}: folder not found`,
+      sub: l3.folder,
+      hint: "Its drive is plugged in: moved or renamed?",
       warn: true,
       away: true,
       go: { label: "Choose another…", run: () => act.places(true), quiet: true }
@@ -23424,7 +23422,7 @@ ${pays}
         return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks[k3].hue) + (l3.found ? "" : " away"), onClick: () => pick(k3), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: k3 }),
           /* @__PURE__ */ a3("span", { class: "tidytilename", children: names3[k3] }),
-          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : awayBecause(d3, l3) === "drive" ? "Its drive isn't plugged in" : "Its folder isn't there" }),
+          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found" }),
           m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct2}%` } }) }),
           /* @__PURE__ */ a3("span", { class: "tidytilenext", children: [
             m3 && /* @__PURE__ */ a3("strong", { children: [
