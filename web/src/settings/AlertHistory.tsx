@@ -75,7 +75,7 @@ export function AlertHistory({ alerts, problem, watch, snooze }: AlertHistoryPro
       <CardHead title="Alerts sent">{alerts && alerts.length > 0 ? <span class="muted">{alerts.length === 1 ? '1 kept' : `${alerts.length} kept`}</span> : undefined}</CardHead>
       {problem ? <p class="muted">{problem}</p>
         : alerts === null ? <p class="muted">Reading…</p>
-          : !alerts.length ? <p class="muted">No alerts yet. When one is sent, it's kept here, with when its problem cleared.</p>
+          : !alerts.length ? <p class="muted">No alerts yet</p>
             : (
               <Rows>
                 {shown.map((a) => {

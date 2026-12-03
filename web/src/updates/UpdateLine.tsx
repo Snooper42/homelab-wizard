@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, never } from '../format';
 import { Row, Rows } from '../parts/Row';
+import { Hover } from '../parts/Hover';
 
 export interface UpdateLineProps {
   s: app.UpdateState;
@@ -115,13 +116,13 @@ export interface UpdateSettingsProps {
 export function UpdateSettings({ s, looking, look, setInstallOnQuit }: UpdateSettingsProps) {
   return (
     <Rows>
-      <Row title="Look for updates" sub="Every 15 minutes, and when you bring the window forward"
+      <Row title={<>Look for updates<Hover label="i" cls="helptip" tip="Every 15 minutes, and when you bring the window forward" /></>}
         end={<>
           <span class="muted small">{looking ? 'Looking…' : never(s.looked) ? 'Not yet' : `Last looked ${ago(s.looked)}`}</span>
           <button id="lookNow" class="small" disabled={looking} onClick={look}>Look now</button>
         </>} />
       {s.canInstallOnQuit && (
-        <Row title="Install updates when I quit the app" sub="A downloaded update goes in place as the app quits; the next open is the new version"
+        <Row title={<>Install updates when I quit the app<Hover label="i" cls="helptip" tip="A downloaded update goes in place as the app quits; the next open is the new version" /></>}
           end={<input id="installOnQuit" type="checkbox" class="switch" role="switch" aria-label="Install updates when I quit the app" checked={s.installOnQuit}
             onChange={(e) => setInstallOnQuit(e.currentTarget.checked)} />} />
       )}

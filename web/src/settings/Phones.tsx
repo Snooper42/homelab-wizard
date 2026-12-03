@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
 import { CardHead } from '../parts/Card';
+import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 
 export interface PhonesActions {
@@ -45,11 +46,11 @@ function Pairing({ p, wall, asked, done }: { p: app.PhonePairing; wall: boolean;
         {qr && <img src={qr} alt={wall ? 'QR code for pairing a wall screen' : 'QR code for pairing a phone'} width={180} height={180} />}
         <div>
           {wall
-            ? <p id="pairSay">Scan this with the TV’s or the wall screen’s camera, or open the link below in its browser, then tap <strong>Pair</strong>. It shows Home only, large, without buttons, and stays on. It never makes changes or shows Finances.</p>
-            : <p id="pairSay">Scan this with the phone’s camera, then tap <strong>Pair</strong>. Then, in Safari: Share › Add to Home Screen.</p>}
+            ? <p id="pairSay">Scan with the screen’s camera, or open the link in its browser, then tap <strong>Pair</strong>.<Hover label="i" cls="helptip" tip="It shows Home only, large, without buttons, and stays on. It never makes changes or shows Finances. Once it’s paired, Money card only beside it adds the next payday, what’s left after it, and the next 3 bills." /></p>
+            : <p id="pairSay">Scan with the phone’s camera, tap <strong>Pair</strong>, then in Safari: Share › Add to Home Screen.</p>}
           {use && <p class="pairuse">The link to use{qr ? ' (the QR code holds it)' : ''}: <code>{use}</code></p>}
-          <p class="muted">It works once, for 10 minutes. The code in it is <code>{p.code}</code>.</p>
-          {onlyLooks && <p class="warn" id="pairOnlyLooks">This phone will only look, without Finances, whatever is picked: there is no secure link yet, so it pairs over the home Wi-Fi. Set up your domain in Setup first to give it more.</p>}
+          <p class="muted">Works once, for 10 minutes · code <code>{p.code}</code></p>
+          {onlyLooks && <p class="warn" id="pairOnlyLooks">It will only look, without Finances<Hover label="i" cls="helptip" tip="There is no secure link yet, so it pairs over the home Wi-Fi. Set up your domain in Setup first to give it more." /></p>}
           {p.off && <p class="bad">The phone companion is off: turn it on below and save first.</p>}
           {secure && wifi && (
             <details class="pairwifi">
@@ -57,7 +58,6 @@ function Pairing({ p, wall, asked, done }: { p: app.PhonePairing; wall: boolean;
               <p class="muted">Use the home Wi-Fi link instead: <code>{wifi + (wall ? '&kiosk' : '')}</code>. {wall ? 'A screen' : 'A phone'} paired with it can only look, and never sees Finances, so nobody else on the Wi-Fi can copy what it signs in with or read your money.</p>
             </details>
           )}
-          {wall && <p class="muted">Once it’s paired, <strong>Money card only</strong> beside it puts the next payday, what’s left after it, and the next 3 bills on its Home screen (their amounts hidden while Finances hides them).</p>}
           <button class="small" onClick={done}>Done</button>
         </div>
       </div>
@@ -80,8 +80,7 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
   };
   return (
     <>
-      <CardHead title="Phones"><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
-      <p class="muted">Never on the internet. A phone can only look unless you allow changes.</p>
+      <CardHead title={<>Phones<Hover label="i" cls="helptip" tip="Never on the internet. A phone can only look unless you allow changes." /></>}><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
       {!!phones.length && (
         <Rows>
           {phones.map((p) => (

@@ -10,27 +10,30 @@
 
 ## Queue
 
-### 1. Settings says little, as System Settings does
-
-**Owner notice to aim for:** *Settings reads like a Mac's System Settings: each row a short name and its control, with the explanations behind ⓘ, not paragraphs under every setting.*
-
-**The owner's ask (Dec 2):** *"we need to be more like apple mac system settings where not much is said and not overly commented over. there's just always this word vomit of explanations all throughout."* Now a rule in `CLAUDE.md` (*Say little, as System Settings does*); the owner chose this task right after Check now.
-
-**Build:** a pass over every Settings page (General, Automatic care, Alerts, Reaching the apps, This Mac, Storage, Appearance, People, Phones, each app's page): labels a few words in sentence case (`web/src/screens/settings.ts` `settingLabels`), the `.env.example` comments that show under a row moved into its ⓘ help, lines that restate the control removed, warnings as a word on the row. Nothing a person needs to decide goes missing: it moves behind ⓘ or a click.
-
-**Done means:** for each page, a negative check that the old sentences are gone from the page (and, where kept, are in its ⓘ); the UI Definition of Done on every Settings page (light, dark, both sizes, pictures looked at); merged green.
-
-### 2. The web page on a phone or iPad, rough around the edges
+### 1. The web page on a phone or iPad, rough around the edges
 
 **The owner's ask (Dec 3):** they paired their iPad's browser (Settings › Phones › Pair a phone, or `./homelab phone pair` in the homelab folder) and said: *"The web component is a bit rough around the edges. But we can get to that later."*
 
 **First:** ask the owner by pop-up what looked off (which screens, what they tapped), with the likely candidates as options, before changing anything. The preview runs the phone page with `phone: ['companion']` on a smoke (`app/preview/shoot.mjs`).
+
+**From Settings says little (Dec 3):** the ⓘ beside a setting now opens on a tap (`parts/Hover`), so the iPad has the help the hover gave; worth asking whether the iPad's Settings reads right too.
 
 **From Check now (Dec 3):** Check now is hidden on the phone page (`html.companion #checkNow`, `web/dist/style.css`): the companion has no `CheckNow` method (`cmd/homelab/serve.go` `phoneMethods`). If the owner wants it on the iPad, it is a phone method that runs `homelab watchdog --now` (a change, so `Change: true`), and the button shown again.
 
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
+
+**Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
+
+### Settings says little (merged Dec 3): READY FOR MAC VERIFICATION
+
+After updating, in the app. Nothing to run and nothing changes.
+
+1. Settings › Storage: each row is a name and its control, no grey sentence under any. *Low space warning* has *% free* after a short field, *Keep free for downloads* has *GB*. Hover (or click) the ⓘ beside *Weekly cleanup*: a small card says how it works.
+2. Settings › General: no grey line under *Update apps every night*, *Restart an app…*, *Undo an update…*, *On This Mac's screen*, *Home only*; each has an ⓘ.
+3. Settings › This Mac: *Take the homelab off this Mac* is its heading and five ticks, no paragraph; hover a tick for what it takes.
+4. On the iPad's page (Settings): tap an ⓘ; the card opens.
 
 ### Storage protections (merged Dec 2): READY FOR MAC VERIFICATION
 
@@ -59,4 +62,5 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 
 - Dec 2: the lane opened (the owner: two accounts, two lanes).
 - Dec 2: **Storage protections** merged (four parts, each switched in Settings › Storage, on by default: `DISK_WARN_PERCENT`, `DISK_CLEANUP`, `IMPORT_MIN_FREE_GB`, `DIGEST_GROWTH`). Proven first: Sonarr, Radarr and Lidarr (real containers, Dec 2) keep the minimum as `minimumFreeSpaceWhenImporting` in MB (100 out of the box) under `config/mediamanagement`, saved whole with `PUT …/1`; the new wiring step ran against them, read back 51200 each, and found them `already` the second time. The weekly clean ran against the real engine: an image under a `homelab-rollback/` name and one a stopped container used stayed, the leftover went. What grew comes from a new daily reading (`data/growth.json`) of sizes already measured (`data/storage.json`, Library's `sizes.json`; a library measured again at night when Library's own is over six days old). The getting-full alert is not a watchdog check (it doesn't fail the heartbeat or the run); `data/disk-filling.json` keeps it to once per disk until there's room again. Assumptions (the conservative choice each time): the clean runs from the nightly backup, so its first run is the first night after updating; an image removal is never forced (the engine refuses one a container uses); a Library log of a run the clean doesn't know is kept. Left: the owner's Mac check above; the real-Docker wire test (`test/realdocker/wire_test.go`, nightly, by hand) now reads the minimum back, and couldn't run here (lscr.io is blocked in the cloud container).
+- Dec 3: **Settings says little** merged (#PR). Found first, in pictures of every page (light, dark, 1280 and 1024): the `.env.example` help was already hidden under each row (shown only while searching) and its ⓘ was a `title` tooltip, which a tap on the iPad never opens; the words were elsewhere: brackets in names that wrapped them to two lines (*Domain (empty: addresses on your tailnet)*, *Usenet server port (SSL; empty: 563)*), Setup's sentence in orange under a row (*Backups leave this machine: Install a cloud drive's app…*), a grey line under every row of General and of This Mac's Updates, the paragraph and five notes of *Take the homelab off*, and the lines atop Phones, People, Alerts sent and the tailnet devices. Also found: a rarely changed setting (class `more`) took `.more { margin-top:16px }`, a folded section's style, so those rows sat 16px apart (proven by measuring the rows: 76px tall, 92px apart). Built: the ⓘ is `parts/Hover` (hover, focus or a tap); the help line is gone from the form (search still finds by it); a Setup step still to do is *To do* in yellow on the row, its why on hover; names lost their brackets, with a unit after a number's field (`settingUnits`) and pop-ups for a few known values (`settingChoices`: Film quality, Search through the VPN, the update channel); General, Updates, Uninstall and Phones keep their words behind ⓘ or on hover. Every Settings page is in `layoutScreens` now (`settingsPage(page, name)` opens one, an app's in its fold). The smoke *Settings says little* names, page by page, the sentences gone and those kept behind ⓘ, and fails on main. Assumptions (the conservative choice): `HOMELAB_BASELINE` stays a field (its empty and `full` mean the same, which a pop-up would show twice); the diagnostics button keeps its name, since the docs use it; the pairing panel keeps its steps (scan, Pair, Add to Home Screen) and the Wi-Fi link behind its click, which the owner's usability tasks asked for.
 - Dec 3: **Check now** merged. Proven first: Home's warnings across the top come from the watchdog's state (`internal/health` `State.Failing`), written only by the scheduled run; nothing ran it on demand. Built: `homelab watchdog --now` runs the same checks and `State.Recheck` only clears (a check passing again recovers, with the phone's *recovered* and its alert marked cleared; a failing one's words are brought up to date); it never confirms or counts a new failure, adds to the days' runs, or does the schedule's changes (restarts, rollbacks, battery saver, restart-loop stops, names following a move, getting-full alert, heartbeat, snooze wake-ups). The app's `CheckNow` runs it (one at a time) and Home reads again (apps, disks, agent). On Home it is a small reload icon beside Find an app (the owner, Dec 3, by pop-up: *"can't it be a bit more subtle?"*, then *Small icon, no words*), with no Check again on the warnings. The owner then chose, by pop-up: nothing pops up; a new failure Check now finds shows on Home at once (`State.Found`, never alerted until the schedule confirms it); checks that couldn't run turn the icon yellow with why on hover; all well says nothing. Two runs never overlap: `data/watchdog.lock` (a dead run's, or one older than 10 minutes, is taken over). Also: the Apps card's *Start* is plain while a warning across the top has its own blue button (the layout check's one-main-button rule caught it on main). Assumptions (the conservative choice): Check now is on the computer only, not the phone page; the schedule's runs, not Check now's, count toward the week's *% up* and confirm a failure. In the cloud container `go test -race ./cmd/homelab` runs past 60 minutes, and `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` (turn_test.go) fail there identically on `main`: environmental, not a regression; CI (no -race) is the gate. The repo's Playwright wants browser build 1255; point `PLAYWRIGHT_BROWSERS_PATH` at a folder of links to `/opt/pw-browsers` with `-1255` names linking the `-1243` builds.

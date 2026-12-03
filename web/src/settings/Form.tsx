@@ -1,5 +1,6 @@
 import { render, type InputHTMLAttributes, type TargetedInputEvent } from 'preact';
 import { useState } from 'preact/hooks';
+import { Hover } from '../parts/Hover';
 
 /** A setting's text field: hidden as it's typed when it's a secret (Preact 11 types a password field apart from a text one). */
 function textField(secret: boolean, field: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role' | 'list'>) {
@@ -37,6 +38,10 @@ export interface FormProps {
   checks: Record<string, setup.Step>;
   testable: Set<string>;
   label: (key: string) => string;
+  /** What a number is counted in, shown after its field ("GB", "hours"); '' for none. */
+  unit?: (key: string) => string;
+  /** A setting with a few known values: a pop-up of them, each with its name, rather than a field to type in. */
+  choices?: (key: string) => [string, string][] | undefined;
   /** What is shown: the search, else the page (with the rarely changed settings when showAll). */
   view: View;
   on: FormActions;
@@ -105,11 +110,20 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
   const step = p.checks[s.key];
   const toggle = !s.secret && /^(true|false)$/i.test(s.value || '');
   const label = p.label(s.key);
-  const input = toggle
+  const choices = !s.secret && p.choices?.(s.key);
+  const current = value ?? kept ?? s.value ?? '';
+  const unit = !s.secret && !toggle && !choices ? p.unit?.(s.key) || '' : '';
+  const field = toggle
     ? <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={p.readOnly} checked={/^true$/i.test(value ?? kept ?? s.value)} onChange={(e) => edit(s.key, e.currentTarget.checked ? 'true' : 'false')} />
-    : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
+    : choices
+      // A value the list doesn't know (typed in .env by hand) stays a choice, as it is.
+      ? <select aria-label={label} disabled={p.readOnly} value={current} onChange={(e) => edit(s.key, e.currentTarget.value)}>
+          {[...(choices.some(([v]) => v === current) ? [] : [[current, current] as [string, string]]), ...choices].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+      : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
         value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret ? (s.set ? 'set · leave empty to keep' : 'not set') : '',
         onInput: (e: TargetedInputEvent<HTMLInputElement>) => edit(s.key, e.currentTarget.value) });
+  const input = unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
   const test = async () => {
     setTesting(true);
     setResult({ tone: 'muted', text: 'Testing…' });
@@ -129,13 +143,12 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
   return (
     // Its .env name shows on hover, and under it while searching.
     <div class={'setting' + (toggle ? ' toggle' : '') + (p.focus.includes(s.key) ? ' focus' : '') + (p.wanted.has(s.key) ? '' : ' more')} id={'setting-' + s.key} hidden={hidden}>
-      <div class="key" title={s.key}><span class="label">{label}</span>{s.help && <span class="helptip" tabIndex={0} role="img" aria-label={plainHelp(s.help, toggle)} title={plainHelp(s.help, toggle)}>i</span>}<code>{s.key}</code></div>
+      {/* A name and its control, as System Settings has (the owner, Dec 2): how it works is behind ⓘ, on hover or a tap,
+          and a Setup step still to do is a word on the row, its why on hover. */}
+      <div class="key" title={s.key}><span class="label">{label}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
+        {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}<code>{s.key}</code></div>
       {buttons.length ? <div class="inputrow">{input}{buttons}</div> : input}
       <div class={'test' + (result ? ' ' + result.tone : '')} hidden={!result}>{result?.text}</div>
-      {s.help && <div class="help">{plainHelp(s.help, toggle)}</div>}
-      {step && step.state !== 'waiting' && (
-        <div class={'check ' + (step.state === 'done' ? 'ok' : 'warn')}>{step.state === 'done' ? `✓ ${step.title}` : `${step.title}: ${step.detail || 'to do'}`}</div>
-      )}
     </div>
   );
 }

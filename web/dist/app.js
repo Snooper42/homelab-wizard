@@ -2478,7 +2478,10 @@
     const step2 = p3.checks[s3.key];
     const toggle = !s3.secret && /^(true|false)$/i.test(s3.value || "");
     const label = p3.label(s3.key);
-    const input2 = toggle ? /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, disabled: p3.readOnly, checked: /^true$/i.test(value ?? kept5 ?? s3.value), onChange: (e3) => edit(s3.key, e3.currentTarget.checked ? "true" : "false") }) : textField(s3.secret, {
+    const choices2 = !s3.secret && p3.choices?.(s3.key);
+    const current = value ?? kept5 ?? s3.value ?? "";
+    const unit2 = !s3.secret && !toggle && !choices2 ? p3.unit?.(s3.key) || "" : "";
+    const field2 = toggle ? /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, disabled: p3.readOnly, checked: /^true$/i.test(value ?? kept5 ?? s3.value), onChange: (e3) => edit(s3.key, e3.currentTarget.checked ? "true" : "false") }) : choices2 ? /* @__PURE__ */ a3("select", { "aria-label": label, disabled: p3.readOnly, value: current, onChange: (e3) => edit(s3.key, e3.currentTarget.value), children: [...choices2.some(([v3]) => v3 === current) ? [] : [[current, current]], ...choices2].map(([v3, t3]) => /* @__PURE__ */ a3("option", { value: v3, children: t3 }, v3)) }) : textField(s3.secret, {
       autocomplete: "off",
       spellcheck: false,
       "aria-label": label,
@@ -2487,6 +2490,10 @@
       placeholder: s3.secret ? s3.set ? "set · leave empty to keep" : "not set" : "",
       onInput: (e3) => edit(s3.key, e3.currentTarget.value)
     });
+    const input2 = unit2 ? /* @__PURE__ */ a3("span", { class: "unitfield", children: [
+      field2,
+      /* @__PURE__ */ a3("span", { class: "unit", children: unit2 })
+    ] }) : field2;
     const test = async () => {
       setTesting(true);
       setResult({ tone: "muted", text: "Testing…" });
@@ -2511,16 +2518,15 @@
       /* @__PURE__ */ a3("div", { class: "setting" + (toggle ? " toggle" : "") + (p3.focus.includes(s3.key) ? " focus" : "") + (p3.wanted.has(s3.key) ? "" : " more"), id: "setting-" + s3.key, hidden: hidden3, children: [
         /* @__PURE__ */ a3("div", { class: "key", title: s3.key, children: [
           /* @__PURE__ */ a3("span", { class: "label", children: label }),
-          s3.help && /* @__PURE__ */ a3("span", { class: "helptip", tabIndex: 0, role: "img", "aria-label": plainHelp(s3.help, toggle), title: plainHelp(s3.help, toggle), children: "i" }),
+          s3.help && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: plainHelp(s3.help, toggle) }),
+          step2 && step2.state !== "waiting" && step2.state !== "done" && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step2.title}: ${step2.detail || "to do"}` }),
           /* @__PURE__ */ a3("code", { children: s3.key })
         ] }),
         buttons.length ? /* @__PURE__ */ a3("div", { class: "inputrow", children: [
           input2,
           buttons
         ] }) : input2,
-        /* @__PURE__ */ a3("div", { class: "test" + (result ? " " + result.tone : ""), hidden: !result, children: result?.text }),
-        s3.help && /* @__PURE__ */ a3("div", { class: "help", children: plainHelp(s3.help, toggle) }),
-        step2 && step2.state !== "waiting" && /* @__PURE__ */ a3("div", { class: "check " + (step2.state === "done" ? "ok" : "warn"), children: step2.state === "done" ? `✓ ${step2.title}` : `${step2.title}: ${step2.detail || "to do"}` })
+        /* @__PURE__ */ a3("div", { class: "test" + (result ? " " + result.tone : ""), hidden: !result, children: result?.text })
       ] })
     );
   }
@@ -2560,6 +2566,10 @@
   function Switch({ label, on: on2, set: set2 }) {
     return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, onChange: (e3) => set2(e3.currentTarget.checked) });
   }
+  var Named = ({ name, tip }) => /* @__PURE__ */ a3($2, { children: [
+    name,
+    /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip })
+  ] });
   var Letter = ({ name }) => /* @__PURE__ */ a3("span", { class: "genletter", "aria-hidden": "true", children: name.slice(0, 1).toUpperCase() });
   function General(p3) {
     const v3 = p3.values;
@@ -2579,7 +2589,7 @@
             openLabel: "open"
           },
           x2.username
-        )) }) : /* @__PURE__ */ a3("p", { class: "gensub", children: "Nobody added yet: each person gets a sign-in and a page of their apps." })
+        )) }) : /* @__PURE__ */ a3("p", { class: "gensub", children: "Nobody yet" })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "gencard", id: "genPhones", children: [
         /* @__PURE__ */ a3(CardHead, { title: "Phones", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Phones"), children: "Pair a phone" }) }),
@@ -2593,28 +2603,28 @@
             openLabel: "open"
           },
           x2.id
-        )) }) : /* @__PURE__ */ a3("p", { class: "gensub", children: "No phone paired yet." })
+        )) }) : /* @__PURE__ */ a3("p", { class: "gensub", children: "None paired" })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "gencard", id: "genCare", children: [
         /* @__PURE__ */ a3(CardHead, { title: "Automatic care" }),
         /* @__PURE__ */ a3(Rows, { kind: "genrows", children: [
-          /* @__PURE__ */ a3(Row, { title: "Update apps every night", sub: "At 4:00 AM, each app backed up first", end: /* @__PURE__ */ a3(Switch, { label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
-          /* @__PURE__ */ a3(Row, { title: "Restart an app that stops answering", sub: "Checked every 15 minutes", end: /* @__PURE__ */ a3(Switch, { label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
-          /* @__PURE__ */ a3(Row, { title: "Undo an update that breaks an app", sub: "Puts the version before back by itself", end: /* @__PURE__ */ a3(Switch, { label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
+          /* @__PURE__ */ a3(Row, { title: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch, { label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
+          /* @__PURE__ */ a3(Row, { title: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch, { label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
+          /* @__PURE__ */ a3(Row, { title: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch, { label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
         ] })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "gencard", id: "genAlerts", children: [
         /* @__PURE__ */ a3(CardHead, { title: "Alerts" }),
         /* @__PURE__ */ a3(Rows, { kind: "genrows", children: [
-          /* @__PURE__ */ a3(Row, { title: `On ${p3.machine}'s screen`, sub: "A notification in the corner, as well as on your phones", end: /* @__PURE__ */ a3(Switch, { label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
-          /* @__PURE__ */ a3(Row, { title: "Quiet hours", sub: "Alerts arrive without a sound", end: /* @__PURE__ */ a3("span", { class: "muted", children: quietWords(v3.QUIET_HOURS) }), onOpen: () => p3.open("Alerts"), openLabel: "open" })
+          /* @__PURE__ */ a3(Row, { title: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch, { label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
+          /* @__PURE__ */ a3(Row, { title: "Quiet hours", end: /* @__PURE__ */ a3("span", { class: "muted", children: quietWords(v3.QUIET_HOURS) }), onOpen: () => p3.open("Alerts"), openLabel: "open" })
         ] })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "gencard", id: "genReach", children: [
         /* @__PURE__ */ a3(CardHead, { title: "Reaching the apps" }),
         /* @__PURE__ */ a3(Rows, { kind: "genrows", children: [
-          domain ? /* @__PURE__ */ a3(Row, { title: "Your own domain", sub: `Addresses like photos.${domain}`, onOpen: () => p3.open("Reaching the apps"), openLabel: "open" }) : /* @__PURE__ */ a3(Row, { title: "Home only", sub: "Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." }),
-          !domain && /* @__PURE__ */ a3(Row, { title: "Use your own domain", sub: "Addresses like photos.yourname.com", end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Reaching the apps"), children: "Set it up…" }) })
+          domain ? /* @__PURE__ */ a3(Row, { title: "Your own domain", sub: domain, onOpen: () => p3.open("Reaching the apps"), openLabel: "open" }) : /* @__PURE__ */ a3(Row, { title: /* @__PURE__ */ a3(Named, { name: "Home only", tip: "Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." }) }),
+          !domain && /* @__PURE__ */ a3(Row, { title: /* @__PURE__ */ a3(Named, { name: "Use your own domain", tip: "Addresses like photos.yourname.com" }), end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Reaching the apps"), children: "Set it up…" }) })
         ] })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "gencard genmac", id: "genMac", children: [
@@ -2622,23 +2632,14 @@
         /* @__PURE__ */ a3("div", { class: "gentiles", children: [
           /* @__PURE__ */ a3("button", { type: "button", class: "gentile", onClick: () => p3.open(p3.machine), children: [
             /* @__PURE__ */ a3("strong", { children: "Storage" }),
-            /* @__PURE__ */ a3("span", { children: p3.storage || "Its disks and drives" })
+            p3.storage && /* @__PURE__ */ a3("span", { children: p3.storage })
           ] }),
           /* @__PURE__ */ a3("button", { type: "button", class: "gentile", onClick: () => p3.open(p3.machine), children: [
             /* @__PURE__ */ a3("strong", { children: "Power" }),
-            /* @__PURE__ */ a3("span", { children: p3.power || "Keep awake, battery saver" })
+            p3.power && /* @__PURE__ */ a3("span", { children: p3.power })
           ] }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "gentile", onClick: () => p3.open("Appearance"), children: [
-            /* @__PURE__ */ a3("strong", { children: "Appearance" }),
-            /* @__PURE__ */ a3("span", { children: [
-              "Light, dark, or as ",
-              p3.machine
-            ] })
-          ] }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "gentile", onClick: () => p3.open(p3.machine), children: [
-            /* @__PURE__ */ a3("strong", { children: "Advanced" }),
-            /* @__PURE__ */ a3("span", { children: "Each app's own settings, keys and tokens" })
-          ] })
+          /* @__PURE__ */ a3("button", { type: "button", class: "gentile", onClick: () => p3.open("Appearance"), children: /* @__PURE__ */ a3("strong", { children: "Appearance" }) }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "gentile", onClick: () => p3.open(p3.machine), children: /* @__PURE__ */ a3("strong", { children: "Advanced" }) })
         ] })
       ] })
     ] });
@@ -2708,19 +2709,16 @@
   }
   function Added({ who, on: on2 }) {
     return /* @__PURE__ */ a3("div", { id: "personAdded", class: "addednote", role: "status", children: [
-      /* @__PURE__ */ a3("p", { children: [
-        /* @__PURE__ */ a3("strong", { children: [
-          who.name,
-          " is added."
-        ] }),
-        " Next, hand them their welcome page: it has their sign-in and the apps they use."
-      ] }),
+      /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("strong", { children: [
+        who.name,
+        " is added."
+      ] }) }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
         /* @__PURE__ */ a3("button", { class: "small primary", onClick: () => on2.openWelcome(who.username), children: "Show their sign-in to scan" }),
         /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.openSheet(who.username), children: "Open the fridge sheet" }),
         /* @__PURE__ */ a3("button", { class: "small", onClick: on2.doneAdding, children: "Done" })
       ] }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: "It holds their sign-in link and a password: show or print it, don't email it. The fridge sheet is safe to send." })
+      /* @__PURE__ */ a3("p", { class: "muted", children: "Show or print their sign-in, don't email it. The fridge sheet is safe to send." })
     ] });
   }
   function AddPerson({ apps: apps2, open: open5, on: on2 }) {
@@ -2787,7 +2785,7 @@
         head,
         why,
         /* @__PURE__ */ a3("div", { class: "row", children: [
-          /* @__PURE__ */ a3("span", { class: "muted", children: "Adding people needs the household’s sign-in first (the Pocket ID app)." }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Needs the household’s sign-in" }),
           /* @__PURE__ */ a3("button", { class: "small", id: "installPocket", onClick: on2.installPocket, children: "Set up the household’s sign-in" })
         ] })
       ] });
@@ -2825,13 +2823,14 @@
       qr && /* @__PURE__ */ a3("img", { src: qr, alt: wall ? "QR code for pairing a wall screen" : "QR code for pairing a phone", width: 180, height: 180 }),
       /* @__PURE__ */ a3("div", { children: [
         wall ? /* @__PURE__ */ a3("p", { id: "pairSay", children: [
-          "Scan this with the TV’s or the wall screen’s camera, or open the link below in its browser, then tap ",
+          "Scan with the screen’s camera, or open the link in its browser, then tap ",
           /* @__PURE__ */ a3("strong", { children: "Pair" }),
-          ". It shows Home only, large, without buttons, and stays on. It never makes changes or shows Finances."
+          ".",
+          /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "It shows Home only, large, without buttons, and stays on. It never makes changes or shows Finances. Once it’s paired, Money card only beside it adds the next payday, what’s left after it, and the next 3 bills." })
         ] }) : /* @__PURE__ */ a3("p", { id: "pairSay", children: [
-          "Scan this with the phone’s camera, then tap ",
+          "Scan with the phone’s camera, tap ",
           /* @__PURE__ */ a3("strong", { children: "Pair" }),
-          ". Then, in Safari: Share › Add to Home Screen."
+          ", then in Safari: Share › Add to Home Screen."
         ] }),
         use && /* @__PURE__ */ a3("p", { class: "pairuse", children: [
           "The link to use",
@@ -2840,11 +2839,13 @@
           /* @__PURE__ */ a3("code", { children: use })
         ] }),
         /* @__PURE__ */ a3("p", { class: "muted", children: [
-          "It works once, for 10 minutes. The code in it is ",
-          /* @__PURE__ */ a3("code", { children: p3.code }),
-          "."
+          "Works once, for 10 minutes · code ",
+          /* @__PURE__ */ a3("code", { children: p3.code })
         ] }),
-        onlyLooks && /* @__PURE__ */ a3("p", { class: "warn", id: "pairOnlyLooks", children: "This phone will only look, without Finances, whatever is picked: there is no secure link yet, so it pairs over the home Wi-Fi. Set up your domain in Setup first to give it more." }),
+        onlyLooks && /* @__PURE__ */ a3("p", { class: "warn", id: "pairOnlyLooks", children: [
+          "It will only look, without Finances",
+          /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "There is no secure link yet, so it pairs over the home Wi-Fi. Set up your domain in Setup first to give it more." })
+        ] }),
         p3.off && /* @__PURE__ */ a3("p", { class: "bad", children: "The phone companion is off: turn it on below and save first." }),
         secure && wifi && /* @__PURE__ */ a3("details", { class: "pairwifi", children: [
           /* @__PURE__ */ a3("summary", { children: [
@@ -2859,11 +2860,6 @@
             wall ? "A screen" : "A phone",
             " paired with it can only look, and never sees Finances, so nobody else on the Wi-Fi can copy what it signs in with or read your money."
           ] })
-        ] }),
-        wall && /* @__PURE__ */ a3("p", { class: "muted", children: [
-          "Once it’s paired, ",
-          /* @__PURE__ */ a3("strong", { children: "Money card only" }),
-          " beside it puts the next payday, what’s left after it, and the next 3 bills on its Home screen (their amounts hidden while Finances hides them)."
         ] }),
         /* @__PURE__ */ a3("button", { class: "small", onClick: done, children: "Done" })
       ] })
@@ -2884,8 +2880,10 @@
       }
     };
     return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Phones", children: /* @__PURE__ */ a3("span", { class: "muted", children: phones.length ? `${phones.length} paired` : "none paired yet" }) }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: "Never on the internet. A phone can only look unless you allow changes." }),
+      /* @__PURE__ */ a3(CardHead, { title: /* @__PURE__ */ a3($2, { children: [
+        "Phones",
+        /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Never on the internet. A phone can only look unless you allow changes." })
+      ] }), children: /* @__PURE__ */ a3("span", { class: "muted", children: phones.length ? `${phones.length} paired` : "none paired yet" }) }),
       !!phones.length && /* @__PURE__ */ a3(Rows, { children: phones.map((p3) => /* @__PURE__ */ a3(
         Row,
         {
@@ -2962,7 +2960,6 @@
         online,
         " online"
       ] }) }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: "Lost or sold one? Remove it." }),
       /* @__PURE__ */ a3(Rows, { children: devices.map((d3) => /* @__PURE__ */ a3(
         Row,
         {
@@ -3021,7 +3018,7 @@
     const shown9 = alerts && !all ? alerts.slice(0, first) : alerts || [];
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: "Alerts sent", children: alerts && alerts.length > 0 ? /* @__PURE__ */ a3("span", { class: "muted", children: alerts.length === 1 ? "1 kept" : `${alerts.length} kept` }) : void 0 }),
-      problem ? /* @__PURE__ */ a3("p", { class: "muted", children: problem }) : alerts === null ? /* @__PURE__ */ a3("p", { class: "muted", children: "Reading…" }) : !alerts.length ? /* @__PURE__ */ a3("p", { class: "muted", children: "No alerts yet. When one is sent, it's kept here, with when its problem cleared." }) : /* @__PURE__ */ a3(Rows, { children: shown9.map((a4) => {
+      problem ? /* @__PURE__ */ a3("p", { class: "muted", children: problem }) : alerts === null ? /* @__PURE__ */ a3("p", { class: "muted", children: "Reading…" }) : !alerts.length ? /* @__PURE__ */ a3("p", { class: "muted", children: "No alerts yet" }) : /* @__PURE__ */ a3(Rows, { children: shown9.map((a4) => {
         const fate = alertFate(a4);
         return /* @__PURE__ */ a3(
           Row,
@@ -3108,17 +3105,13 @@
     return /* @__PURE__ */ a3("div", { id: "uninstall", class: "uninstall", children: [
       /* @__PURE__ */ a3("h3", { class: "subhead", children: [
         "Take the homelab off ",
-        inSentence(machine)
+        inSentence(machine),
+        /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched." })
       ] }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: "Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched." }),
-      choices(machine).map((c4) => /* @__PURE__ */ a3("label", { class: "check" + (c4.danger ? " danger" : ""), children: [
+      choices(machine).map((c4) => /* @__PURE__ */ a3("label", { class: "check" + (c4.danger ? " danger" : ""), title: c4.note, children: [
         /* @__PURE__ */ a3("input", { type: "checkbox", id: "uninstall-" + c4.key, checked: o4[c4.key], disabled: busy2 || c4.key === "data" && o4.folder, onChange: (e3) => set2(c4.key, e3.currentTarget.checked) }),
         " ",
-        /* @__PURE__ */ a3("strong", { children: c4.label }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: [
-          " ",
-          c4.note
-        ] })
+        /* @__PURE__ */ a3("strong", { children: c4.label })
       ] }, c4.key)),
       !plan && /* @__PURE__ */ a3("button", { id: "uninstallReview", class: "btn", disabled: busy2, onClick: review2, children: "Review what goes…" }),
       plan && /* @__PURE__ */ a3("div", { class: "uninstallconfirm", children: [
@@ -4904,6 +4897,8 @@
       checks: checks2,
       testable,
       label: settingLabel,
+      unit: settingUnit,
+      choices: settingChoice,
       view: settingsView(),
       on: formActions,
       phone: onPhone(),
@@ -5147,35 +5142,35 @@
     FRIGATE_RECORDINGS: "Frigate recordings folder",
     SYNC_ROOT: "Syncthing folder",
     // Storage protections (the owner, Dec 2): each with its own switch.
-    DISK_WARN_PERCENT: "Low space warning (% free)",
+    DISK_WARN_PERCENT: "Low space warning",
     DISK_CLEANUP: "Weekly cleanup",
-    IMPORT_MIN_FREE_GB: "Keep free for downloads (GB)",
+    IMPORT_MIN_FREE_GB: "Keep free for downloads",
     DIGEST_GROWTH: "Growth in the weekly summary",
-    HOMELAB_DOMAIN: "Domain (empty: addresses on your tailnet)",
-    HOMELAB_BASELINE: "Apps that always start (small or full)",
+    HOMELAB_DOMAIN: "Domain",
+    HOMELAB_BASELINE: "Apps that always start",
     AUTO_DOMAIN: "Give new apps their addresses",
     CLOUDFLARE_API_TOKEN: "Cloudflare API token",
     TUNNEL_TOKEN: "Cloudflare Tunnel token",
     DESKTOP_ALERTS: "Alerts on this screen",
-    QUIET_HOURS: "Quiet hours (no sound at night)",
+    QUIET_HOURS: "Quiet hours",
     HELPER_EMAIL: "Your helper's email",
     HEARTBEAT_URL: "Heartbeat ping URL",
     UPDATES_PAUSED: "Pause nightly updates",
     VAULTWARDEN_SIGNUPS_ALLOWED: "Vaultwarden sign-ups open",
-    TAILSCALE_AUTHKEY: "Tailscale auth key (optional)",
+    TAILSCALE_AUTHKEY: "Tailscale auth key",
     TAILSCALE_HOST: "This machine on the tailnet",
     TAILNET_ADMIN_APPS: "Admin apps on the tailnet",
     PROTONVPN_WIREGUARD_PRIVATE_KEY: "ProtonVPN WireGuard key",
     PROTONVPN_SERVER_COUNTRIES: "ProtonVPN server countries",
     SEARCH_THROUGH_VPN: "Search through the VPN",
-    MEDIA_QUALITY: "What you mostly watch on (save-space, hd or 4k)",
-    STALL_RESCUE_HOURS: "Try another after a stuck download (hours)",
+    MEDIA_QUALITY: "Film quality",
+    STALL_RESCUE_HOURS: "Replace a stuck download after",
     USENET_HOST: "Usenet server",
-    USENET_PORT: "Usenet server port (SSL; empty: 563)",
+    USENET_PORT: "Usenet server port",
     USENET_USER: "Usenet user name",
     USENET_PASSWORD: "Usenet password",
-    USENET_CONNECTIONS: "Usenet connections at once (empty: 8)",
-    TORRENT_DELAY_MINUTES: "Wait for Usenet before a torrent (minutes)",
+    USENET_CONNECTIONS: "Usenet connections",
+    TORRENT_DELAY_MINUTES: "Wait for Usenet",
     ADGUARD_DNS_BIND_IP: "AdGuard Home DNS listens on",
     ADGUARD_DNS_RELAY: "Answer the house’s DNS from this machine",
     NAMES_ON_TAILNET: "Apps’ names lead to this machine’s Tailscale",
@@ -5192,10 +5187,18 @@
     // Whichever Jellyfin runs, the Mac's own or the container: not named after the container's catalog entry.
     JELLYFIN_API_KEY: "Jellyfin API key",
     JELLYFIN_PORT: "Jellyfin port",
-    NTFY_PUBLISH_AUTH: "ntfy publish token, as a link",
+    NTFY_PUBLISH_AUTH: "ntfy publish token",
     NTFY_READ_TOKEN: "ntfy read-only token",
     MONEYMATTER_FRONTEND_IMAGE: "MoneyMatter frontend image"
   };
+  var settingUnits = { DISK_WARN_PERCENT: "% free", IMPORT_MIN_FREE_GB: "GB", STALL_RESCUE_HOURS: "hours", TORRENT_DELAY_MINUTES: "minutes" };
+  var settingUnit = (key7) => settingUnits[key7] || "";
+  var settingChoices = {
+    MEDIA_QUALITY: [["save-space", "Save space"], ["hd", "HD"], ["4k", "4K"]],
+    SEARCH_THROUGH_VPN: [["on", "On"], ["off", "Off"]],
+    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]]
+  };
+  var settingChoice = (key7) => settingChoices[key7];
   var upper = /* @__PURE__ */ new Set(["API", "URL", "DNS", "IP", "HTTP", "HTTPS", "ID", "PDF", "AI", "IGDB", "SSL", "UI", "OCR", "JWT", "SSO", "VPN"]);
   var wordLabels = { DB: "database", NEXTAUTH: "NextAuth", MEILI: "Meilisearch", SCREENSCRAPER: "ScreenScraper", NPM: "Nginx Proxy Manager" };
   var envPrefix = (t3) => t3.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_";
@@ -5352,8 +5355,10 @@
       /* @__PURE__ */ a3(
         Row,
         {
-          title: "Look for updates",
-          sub: "Every 15 minutes, and when you bring the window forward",
+          title: /* @__PURE__ */ a3($2, { children: [
+            "Look for updates",
+            /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Every 15 minutes, and when you bring the window forward" })
+          ] }),
           end: /* @__PURE__ */ a3($2, { children: [
             /* @__PURE__ */ a3("span", { class: "muted small", children: looking2 ? "Looking…" : never(s3.looked) ? "Not yet" : `Last looked ${ago(s3.looked)}` }),
             /* @__PURE__ */ a3("button", { id: "lookNow", class: "small", disabled: looking2, onClick: look2, children: "Look now" })
@@ -5363,8 +5368,10 @@
       s3.canInstallOnQuit && /* @__PURE__ */ a3(
         Row,
         {
-          title: "Install updates when I quit the app",
-          sub: "A downloaded update goes in place as the app quits; the next open is the new version",
+          title: /* @__PURE__ */ a3($2, { children: [
+            "Install updates when I quit the app",
+            /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "A downloaded update goes in place as the app quits; the next open is the new version" })
+          ] }),
           end: /* @__PURE__ */ a3(
             "input",
             {
