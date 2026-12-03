@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { CardBody } from './Box';
 import { ago, never } from '../format';
 import { CardHead } from '../parts/Card';
 import { Row, Rows } from '../parts/Row';
@@ -15,6 +16,7 @@ export function TailnetDevices({ devices, open }: { devices: tailnet.Device[]; o
   return (
     <>
       <CardHead title="Devices on your tailnet"><span class="muted">{devices.length === 1 ? '1 device' : `${devices.length} devices`}, {online} online</span></CardHead>
+      <CardBody>
       <Rows>
         {devices.map((d) => (
           <Row key={d.ip || d.name} dot={d.online ? 'ok' : away(d) ? 'warn' : ''} title={d.name}
@@ -24,6 +26,7 @@ export function TailnetDevices({ devices, open }: { devices: tailnet.Device[]; o
             end={!d.self && <button class="small" aria-label={`Remove ${d.name}`} title="Opens it in Tailscale's admin console, where Remove is" onClick={() => open(d.admin || '')}>Remove…</button>} />
         ))}
       </Rows>
+      </CardBody>
     </>
   );
 }

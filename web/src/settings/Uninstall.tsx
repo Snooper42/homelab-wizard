@@ -1,6 +1,8 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
+import { Sheet } from '../parts/Sheet';
+import { BoxRow } from './Box';
 
 export interface UninstallActions {
   plan: (o: app.UninstallOptions) => Promise<string>;
@@ -71,10 +73,24 @@ export function Uninstall({ machine, on }: { machine: string; on: UninstallActio
     setTyped('');
   };
 
+  const sheet = useRef<HTMLDivElement>(null);
+  const open = () => { const el = sheet.current?.querySelector<HTMLElement>('#uninstallSheet'); if (el) el.hidden = false; };
+  const close = () => {
+    const el = sheet.current?.querySelector<HTMLElement>('#uninstallSheet');
+    if (el) el.hidden = true;
+    if (result !== 'done') { setO(none); setPlan(''); setTyped(''); setLog(''); setResult(''); }
+  };
+  const title = `Take the homelab off ${inSentence(machine)}`;
+  const tip = 'Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched.';
   return (
+    <>
+      {/* One row on the page, the ticks in a sheet behind it, as System Settings keeps Transfer or Reset (the owner's pick, Dec 3). */}
+      <BoxRow name={<>{title}<Hover label="i" cls="helptip" tip={tip} /></>} end={<button id="uninstallOpen" class="small" onClick={open}>Take off…</button>} />
+      <div ref={sheet}>
+    <Sheet id="uninstallSheet" titleId="uninstallTitle">
     <div id="uninstall" class="uninstall">
       {/* What each choice takes, on hover; Review what goes… lists it all before anything goes (the owner, Dec 2: said little). */}
-      <h3 class="subhead">Take the homelab off {inSentence(machine)}<Hover label="i" cls="helptip" tip="Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched." /></h3>
+      <h2 id="uninstallTitle">{title}</h2>
       {choices(machine).map((c) => (
         <label key={c.key} class={'check' + (c.danger ? ' danger' : '')} title={c.note}>
           <input type="checkbox" id={'uninstall-' + c.key} checked={o[c.key]} disabled={busy || (c.key === 'data' && o.folder)} onChange={(e) => set(c.key, e.currentTarget.checked)} />
@@ -98,7 +114,11 @@ export function Uninstall({ machine, on }: { machine: string; on: UninstallActio
       {log && <pre id="uninstallLog" role="log" ref={logRef}>{log}</pre>}
       {result === 'done' && <p id="uninstallDone" class="ok">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done: the log’s last lines say what is left for you.'}</p>}
       {result === 'failed' && <p id="uninstallFailed" class="bad">Some of it could not be removed: the log says which.</p>}
+      <div class="actions"><button id="uninstallClose" class="small" disabled={busy} onClick={close}>Close</button></div>
     </div>
+    </Sheet>
+      </div>
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import { CardBody } from './Box';
 import { render } from 'preact';
 import { CardHead } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
@@ -55,6 +56,7 @@ export function Appearance({ look, system, noAccent, set }: AppearanceProps) {
   return (
     <>
       <CardHead title="Appearance"><span class="muted">on this computer</span></CardHead>
+      <CardBody>
       <Choice label="Theme" value={look.theme} options={[['system', 'Like the system'], ['light', 'Light'], ['dark', 'Dark']]} pick={put('theme')} />
       <Colours label="Accent" value={look.accent} system={system?.light} systemLabel={system ? 'The system’s accent' : 'The usual blue'} pick={put('accent')} />
       {!system && !!noAccent && <p id="noAccent" class="muted look-help">{noAccent}</p>}
@@ -65,6 +67,7 @@ export function Appearance({ look, system, noAccent, set }: AppearanceProps) {
       <Choice label="Tray icon" value={iconMode} options={[['', 'Usual'], ['accent', 'Accent'], ['own', 'Its own colour']]}
         pick={(v) => set({ ...look, icon: v === 'own' ? (look.icon.startsWith('#') ? look.icon : look.accent || '#2563eb') : v })} />
       {iconMode === 'own' && <Colours label="Icon colour" value={look.icon} systemLabel="The usual icon" pick={(v) => set({ ...look, icon: v })} />}
+      </CardBody>
     </>
   );
 }

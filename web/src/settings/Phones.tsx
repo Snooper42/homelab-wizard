@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { CardBody } from './Box';
 import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
 import { CardHead } from '../parts/Card';
@@ -81,6 +82,7 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
   return (
     <>
       <CardHead title={<>Phones<Hover label="i" cls="helptip" tip="Never on the internet. A phone can only look unless you allow changes." /></>}><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
+      <CardBody>
       {!!phones.length && (
         <Rows>
           {phones.map((p) => (
@@ -114,6 +116,7 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
         <button class="small" id="pairWall" onClick={() => pair(true)}>Pair a wall screen</button>
       </div>
       {pairing ? <Pairing p={pairing} wall={wall} asked={{ canChange, finances }} done={() => { setPairing(null); on.reload(); }} /> : <div id="pairing" hidden />}
+      </CardBody>
     </>
   );
 }

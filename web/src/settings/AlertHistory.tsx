@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { CardBody } from './Box';
 import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
 import { CardHead } from '../parts/Card';
@@ -73,6 +74,7 @@ export function AlertHistory({ alerts, problem, watch, snooze }: AlertHistoryPro
   return (
     <>
       <CardHead title="Alerts sent">{alerts && alerts.length > 0 ? <span class="muted">{alerts.length === 1 ? '1 kept' : `${alerts.length} kept`}</span> : undefined}</CardHead>
+      <CardBody>
       {problem ? <p class="muted">{problem}</p>
         : alerts === null ? <p class="muted">Reading…</p>
           : !alerts.length ? <p class="muted">No alerts yet</p>
@@ -89,6 +91,7 @@ export function AlertHistory({ alerts, problem, watch, snooze }: AlertHistoryPro
               </Rows>
             )}
       {alerts && alerts.length > first && <button type="button" class="linkbtn more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${alerts.length}`}</button>}
+      </CardBody>
     </>
   );
 }

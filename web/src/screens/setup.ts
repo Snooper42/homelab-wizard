@@ -99,7 +99,6 @@ function drawHost() {
   host = { i, atLogin, menu, upgrade: host?.upgrade || null, on: hostActions };
   renderHost();
   if (lastSteps.length) renderSetup(lastSteps); // the checklist waits for the homelab's folder
-  $('thisMacTitle').textContent = thisMachine;
   drawFoot({ system: i.osVersion || i.os, version: i.version });
   if (i.rootOK && !onPhone()) loadUpgrade(false); // the phone has no Settings › This Mac
   renderNewHomelab(i);
