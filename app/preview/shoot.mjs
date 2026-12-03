@@ -1518,7 +1518,7 @@ const smokes = [
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     const rows = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
-    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: its folder isn\'t there', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
     if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
@@ -1887,7 +1887,7 @@ const smokes = [
   // A library whose folder is not there (the fixture's audiobooks) says so on its tab, and runs nothing until it is back.
   { name: 'Tidy Up: a library whose folder is gone says so, and runs nothing', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Audiobooks');
-    await page.waitForSelector('#tidy .notice:has-text("Audiobooks: its folder isn\'t there")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .notice:has-text("Audiobooks: folder not found")', { timeout: 3000 });
     if (await page.$('#tidy .fx-board button:enabled')) throw new Error('something can run on a folder that is not there');
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyneeds', { timeout: 3000 });
@@ -2775,7 +2775,7 @@ const smokes = [
     const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
     const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksIts folder isn't there"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksFolder not found"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
     if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
@@ -5327,7 +5327,7 @@ const smokes = [
         await page.waitForSelector('.tidyneeds li', { timeout: 5000 });
         const got = await rows(page);
         if (JSON.stringify(got) !== JSON.stringify(['Plug in the Media drive', 'Install Python 3'])) throw new Error(`Needs your OK lists: ${JSON.stringify(got)}`);
-        await page.waitForSelector('.tidyneeds li:has-text("Music, Movies, TV, Books and Audiobooks are on it (/Volumes/Media)")');
+        await page.waitForSelector('.tidyneeds li:has-text("Music, Movies, TV, Books and Audiobooks are on it")');
         await page.waitForSelector('.tidyneeds li:has-text("Install Python 3"):has-text("brew install python (or the installer from python.org)")');
         // Choose another… opens Where should your libraries live?, as the Inbox's link does.
         await page.click('.tidyneeds li:has-text("Plug in the Media drive") button:has-text("Choose another…")');
@@ -7527,27 +7527,45 @@ const smokes = [
   // libraries live); one whose
   // drive is unplugged says that. It said "its drive isn't plugged in" of both, beside the drive's card saying it was.
   { name: "Library: a folder gone from a plugged-in drive says so, with Choose another", screen: 'tidy', run: async (page) => {
-    const row = page.locator('#tidy .tidyneeds li:has-text("Audiobooks: its folder isn\u2019t there"), #tidy .tidyneeds li:has-text("Audiobooks: its folder isn\'t there")');
+    // Said in a few words, the folder under them; that its drive is plugged in is behind ⓘ (Library audit L14).
+    const row = page.locator('#tidy .tidyneeds li:has(strong:text-is("Audiobooks: folder not found"))');
     await row.first().waitFor({ timeout: 5000 });
-    if (await page.locator('#tidy :text("its drive isn\'t plugged in")').count()) throw new Error('it says the drive is unplugged, with the drive plugged in');
+    if (await page.locator('#tidy :text("drive not plugged in")').count()) throw new Error('it says the drive is unplugged, with the drive plugged in');
+    await row.first().locator('.tidyhint').hover();
+    await row.first().locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
+    if ((await row.first().locator('[role=tooltip]').textContent()) !== 'Its drive is plugged in: moved or renamed?') throw new Error('ⓘ says ' + (await row.first().locator('[role=tooltip]').textContent()));
     if (await page.$('#tidy .tidyplaces')) throw new Error('where the libraries live shows before Choose another is pressed');
     await row.first().locator('button:has-text("Choose another")').click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
     await tidyTab(page, 'Audiobooks');
-    const choose = page.locator('#tidy .notice:has-text("its folder isn\'t there"):has-text("though its drive is plugged in") button:has-text("Choose another")');
+    const notice = page.locator('#tidy .notice:has(strong:has-text("Audiobooks: folder not found"))');
+    const choose = notice.locator('button:has-text("Choose another")');
     await choose.waitFor({ timeout: 5000 });
+    // The folder alone under it; the sentence that was there is gone.
+    if ((await notice.locator('.muted').textContent()) !== '/Volumes/Hobbies/audiobooks') throw new Error('under it: ' + (await notice.locator('.muted').textContent()));
+    if (await notice.locator(':text("could not be found")').count()) throw new Error('the long sentence is still on the notice');
+    await page.mouse.move(0, 0);
+    await notice.locator('.tidyhint').hover();
+    await notice.locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
+    if ((await notice.locator('[role=tooltip]').textContent()) !== "Its drive is plugged in: moved or renamed? Nothing here runs until it's found.") throw new Error('ⓘ says ' + (await notice.locator('[role=tooltip]').textContent()));
     // Its notice says it all: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5).
     const cards = await page.$$eval('#tidy .fx-board .fx-widget h2', (hs) => hs.map((h) => h.firstChild.textContent.trim()));
     if (cards.length) throw new Error('empty cards below the notice: ' + cards.join(', '));
     await choose.click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
   } },
+  // Library audit L15: an empty What I did today, below Needs your OK, touched it (no gap between the two boards).
+  { name: 'Library: What I did today keeps the gap below Needs your OK', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidytop .tidyneeds', { timeout: 5000 });
+    const gap = await page.evaluate(() => document.querySelector('#tidy .tidytoday').getBoundingClientRect().top - document.querySelector('#tidy .tidytop').getBoundingClientRect().bottom);
+    if (gap < 12) throw new Error(`What I did today sits ${gap}px below Needs your OK`);
+  } },
   { name: "Library: a library whose drive is unplugged says its drive, not its folder", screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), libraries: tidy.libraries.map((l) => ({ ...l, found: false })) } }, run: async (page) => {
     await page.waitForSelector('#tidy .tidyshelf .tidytile', { timeout: 5000 });
     const facts = await page.$$eval('#tidy .tidyshelf .tidytilefacts', (fs) => fs.map((f) => f.textContent));
-    if (facts.some((f) => f !== "Its drive isn't plugged in")) throw new Error('the shelf: ' + facts.join(' | '));
+    if (facts.some((f) => f !== 'Drive not plugged in')) throw new Error('the shelf: ' + facts.join(' | '));
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .notice:has-text("Movies: its drive isn\'t plugged in")', { timeout: 5000 });
+    await page.waitForSelector('#tidy .notice:has(strong:has-text("Movies: drive not plugged in")) .muted:text-is("/Volumes/Hobbies/movies")', { timeout: 5000 });
   } },
   // Library and Finances keep to their own: no health line across Library's top (the owner, Nov 29); on Settings, stopped
   // apps alone are amber, as their dots are, and an unwell one red.

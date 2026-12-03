@@ -199,10 +199,11 @@ export function awayBecause(d: app.TidyUp, l: app.TidyLibrary): 'drive' | 'folde
 /** What a tab says while its library's folder is not there, above everything else. */
 function Gone({ l, d, act }: { l: app.TidyLibrary; d: app.TidyUp; act: TidyActions }) {
   if (l.found) return null;
-  if (awayBecause(d, l) === 'drive') return <Card kind="notice" role="status"><strong>{names[l.kind]}: its drive isn't plugged in</strong><span class="muted">{l.folder} is on it. Plug it in: nothing here runs until it is back.</span></Card>;
+  // A few words and the folder; the why behind ⓘ (CLAUDE.md, Say little; Library audit L14).
+  if (awayBecause(d, l) === 'drive') return <Card kind="notice" role="status"><strong>{names[l.kind]}: drive not plugged in<Hover label="" cls="helptip tidyhint" lazy tip="Nothing here runs until it's back." /></strong><span class="muted">{l.folder}</span></Card>;
   return (
-    <Card kind="notice" role="status"><strong>{names[l.kind]}: its folder isn't there</strong>
-      <span class="muted">{l.folder} could not be found, though its drive is plugged in: moved or renamed? Nothing here runs until it is found.</span>
+    <Card kind="notice" role="status"><strong>{names[l.kind]}: folder not found<Hover label="" cls="helptip tidyhint" lazy tip="Its drive is plugged in: moved or renamed? Nothing here runs until it's found." /></strong>
+      <span class="muted">{l.folder}</span>
       <span><button type="button" class="btn small" onClick={() => act.places(true)}>Choose another…</button></span>
     </Card>
   );
@@ -909,10 +910,11 @@ function needsFor(d: app.TidyUp, act: TidyActions, review: app.TidyBook[] | null
   const onIt = root ? away.filter((l) => l.folder === root || l.folder.startsWith(root.replace(/[\\/]$/, '') + '/') || l.folder.startsWith(root.replace(/[\\/]$/, '') + '\\')) : [];
   const listed = (ls: app.TidyLibrary[]) => { const w = ls.map((l) => names[l.kind]); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; };
   const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, away: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,
-    sub: `${onIt.length ? `${listed(onIt)} ${onIt.length === 1 ? 'is' : 'are'} on it (${root})` : `${root} isn't there`}. Each shows up here once it's back; or choose the folder your media is in.`,
+    sub: onIt.length ? `${listed(onIt)} ${onIt.length === 1 ? 'is' : 'are'} on it` : root,
+    hint: `${onIt.length ? root + '. ' : ''}Each library shows up once it's back; or choose the folder your media is in.`,
     go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }] : [];
   // Not on the missing drive: the folder itself is gone from a drive that's here (moved or renamed): choosing where the libraries live is the fix.
-  const gone: Todo[] = away.filter((l) => !onIt.includes(l)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: its folder isn't there`, sub: `${l.folder} could not be found, though its drive is plugged in: moved or renamed?`, warn: true, away: true,
+  const gone: Todo[] = away.filter((l) => !onIt.includes(l)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: folder not found`, sub: l.folder, hint: 'Its drive is plugged in: moved or renamed?', warn: true, away: true,
     go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }));
   // A tool only a library that's away needs waits for it: with the drive unplugged, only Python is asked for.
   const here = new Set(d.libraries.filter((l) => l.found).map((l) => l.kind));
@@ -1221,7 +1223,7 @@ function Shelf({ d, act, review, pick }: { d: app.TidyUp; act: TidyActions; revi
               <button type="button" class={'tidytile ' + hue(looks[k].hue) + (l.found ? '' : ' away')} onClick={() => pick(k)}>
                 <LibIcon kind={k} />
                 <span class="tidytilename">{names[k]}</span>
-                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : awayBecause(d, l) === 'drive' ? "Its drive isn't plugged in" : "Its folder isn't there"}</span>
+                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : awayBecause(d, l) === 'drive' ? 'Drive not plugged in' : 'Folder not found'}</span>
                 {m && <span class="tidymeter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
                 <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : 'Shows up again once it is back'}</span>
               </button>
