@@ -2117,6 +2117,10 @@ class TdarrHanding(Base):
                 self.verdicts.append((data["obj"]["_id"], data["verdict"]))
                 if data["verdict"] == "reset":  # Requeue: out of Staging, back in Tdarr's queue
                     self.staged = [r for r in self.staged if r["_id"] != data["obj"]["_id"]]
+                if data["verdict"] == "accept":  # Accept, or Retry copy: its copy is being put in place
+                    for r in self.staged:
+                        if r["_id"] == data["obj"]["_id"]:
+                            r.update(status="accepted", handling="awaitingCopy")
                 return "OK"
             if url.endswith("/api/v2/cruddb") and data.get("mode") == "getAll":
                 return self.libs
@@ -2153,7 +2157,7 @@ class TdarrHanding(Base):
         tv_organizer.TV().collect()
         self.assertIs(self.globals["autoAcceptTranscodes"], True)
         self.assertIn("accepts them by itself now", self.out.getvalue())
-        self.assertIn("Staged Files", self.out.getvalue())
+        self.assertNotIn("Staged Files", self.out.getvalue(), "Library takes the ones it holds: nothing to do on Tdarr's page")
         self.out.truncate(0)
         self.out.seek(0)
         tv_organizer.TV().collect()
@@ -2234,9 +2238,10 @@ class TdarrHanding(Base):
         cached = "/temp/tdarr-workDir2-%s/%s-TdarrCacheFile-rxKE6nO.mkv" % (job, Path(path).stem)
         if copy_there:
             self.touch(self.cache / ("tdarr-workDir2-" + job) / Path(cached).name)
+        lib = "LIBT" if path.startswith("/media/tv/") else "LIBM"
         row = {"_id": path, "status": "copyFailed", "workDir": "/temp/tdarr-workDir2-" + job,
-               "lastCompletedCacheFile": {"_id": cached, "file": cached, "container": "mkv"},
-               "originalLibraryFile": {"_id": path, "file": path, "container": "mp4"}}
+               "lastCompletedCacheFile": {"_id": cached, "file": cached, "container": "mkv", "DB": lib},
+               "originalLibraryFile": {"_id": path, "file": path, "container": "mp4", "DB": lib}}
         self.staged.append(row)
         # While a video is in Tdarr's Staging, its record says Queued, Copy failed or not (read Dec 3).
         self.known[path] = {"TranscodeDecisionMaker": "Queued"}
@@ -2290,8 +2295,104 @@ class TdarrHanding(Base):
         mc.save_state("tv", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": 0}}, "pending": {}})
         self.copy_failed("/media/tv/Show/Season 01/Show - S01E03.mkv", copy_there=True)
         tv_organizer.TV().collect()
-        self.assertEqual(self.verdicts, [])
+        self.assertNotIn(("/media/tv/Show/Season 01/Show - S01E03.mkv", "reset"), self.verdicts)
+        self.assertEqual(self.verdicts, [("/media/tv/Show/Season 01/Show - S01E03.mkv", "accept")], "its copy is tried again")
         self.assertEqual(self.results()[-1]["waiting"], 1)
+
+    def finished(self, path, job):
+        """A row of Tdarr's Staging for a video it shrank and holds to be accepted (transcodeSuccess), its
+        copy in its work folder, as a real Tdarr 3.11 gives it."""
+        row = self.copy_failed(path, job, copy_there=True)
+        row["status"] = "transcodeSuccess"
+        return row
+
+    def copied(self, path, lib_dir):
+        """Tdarr put the accepted video's copy in place: its row leaves Staging, its record says so."""
+        self.staged = [r for r in self.staged if r["_id"] != path]
+        self.known[path] = {"TranscodeDecisionMaker": "Transcode success"}
+        rel = Path(path).relative_to("/media/" + lib_dir.name.lower())
+        self.touch(lib_dir / ".tdarr-output" / rel.parent / (rel.stem + ".mkv"), size=5)
+
+    def test_library_accepts_what_tdarr_staged_one_at_a_time(self):
+        # The owner's Mac (Dec 2): 191 finished videos held in Tdarr's Staging; accepted all at once on
+        # its page, their copies failed. Library accepts them itself, one at a time (read from a real
+        # Tdarr 3.11, Dec 3: an accepted row is "accepted" while its copy is put in place, then leaves).
+        eps = [self.touch(self.lib["tv"] / "Show" / "Season 01" / ("Show - S01E0%d.mkv" % i), size=100) for i in (1, 2)]
+        paths = ["/media/tv/Show/Season 01/Show - S01E0%d.mkv" % i for i in (1, 2)]
+        mc.save_state("tv", {"files": {str(e): {"status": "queued", "size": 100, "queued_at": time.time()} for e in eps},
+                             "pending": {}})
+        for i, p in enumerate(paths):
+            self.finished(p, job="JOB%d" % i)
+        with mock.patch.object(mc, "ffprobe", side_effect=lambda p: facts_info(codec="hevc", size=Path(p).stat().st_size)):
+            tv_organizer.TV().collect()
+            self.assertEqual(self.verdicts, [(paths[0], "accept")])
+            tv_organizer.TV().collect()
+            self.assertEqual(len(self.verdicts), 1, "the second waits while the first is copied")
+            self.copied(paths[0], self.lib["tv"])
+            tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [(paths[0], "accept"), (paths[1], "accept")])
+        self.assertEqual(self.results()[-1]["replaced"], 1, "the first is collected as any finished video is")
+        self.assertEqual(self.results()[-1]["accepted"], 1)
+
+    def test_a_copy_failed_is_tried_again_later_not_dropped(self):
+        # One at a time, retried, worked where 191 at once failed (the owner's drive, Dec 2).
+        ep = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
+        path = "/media/tv/Show/Season 01/Show - S01E01.mkv"
+        mc.save_state("tv", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": time.time()}}, "pending": {}})
+        row = self.finished(path, job="JOB1")
+        now = [time.time()]
+        with mock.patch.object(ve.time, "time", side_effect=lambda: now[0]):
+            tv_organizer.TV().collect()
+            self.assertEqual(self.verdicts, [(path, "accept")])
+            row.update(status="copyFailed", handling="false")  # Tdarr couldn't put it in place
+            tv_organizer.TV().collect()
+            self.assertEqual(len(self.verdicts), 1, "not tried again at once")
+            for n in range(2, 6):
+                now[0] += ve.RETRY_COPY_AFTER
+                tv_organizer.TV().collect()
+                self.assertEqual(len(self.verdicts), n, "tried again later, each time")
+                self.assertEqual(self.verdicts[-1], (path, "accept"))
+                row.update(status="copyFailed", handling="false")
+        self.assertEqual(self.out.getvalue().count("Tdarr can't put its copy of Show - S01E01.mkv in place"), 1, "said once")
+        self.assertIn(path, mc.load_state("tv")["accepting"], "never dropped")
+
+    def test_a_row_stuck_copying_holds_the_others_for_a_while_only(self):
+        paths = ["/media/tv/Show/Season 01/Show - S01E0%d.mkv" % i for i in (1, 2)]
+        for i, p in enumerate(paths):
+            self.finished(p, job="JOB%d" % i)
+        self.staged[0].update(status="accepted", handling="copying")  # Tdarr stopped mid-copy
+        now = [time.time()]
+        with mock.patch.object(ve.time, "time", side_effect=lambda: now[0]):
+            tv_organizer.TV().collect()
+            self.assertEqual(self.verdicts, [])
+            now[0] += mc.LEFTOVER_AFTER
+            tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [(paths[1], "accept")])
+
+    def test_a_row_of_the_other_library_stuck_copying_holds_this_one_for_a_while_only(self):
+        self.finished("/media/tv/Show/Season 01/Show - S01E01.mkv", job="JOB1")
+        self.finished("/media/movies/Heat (1995)/Heat (1995).mkv", job="JOB2")
+        self.staged[0].update(status="accepted", handling="copying")
+        now = [time.time()]
+        with mock.patch.object(ve.time, "time", side_effect=lambda: now[0]):
+            movies_organizer.Movies().collect()
+            self.assertEqual(self.verdicts, [], "one at a time across Tdarr")
+            now[0] += mc.LEFTOVER_AFTER
+            movies_organizer.Movies().collect()
+        self.assertEqual(self.verdicts, [("/media/movies/Heat (1995)/Heat (1995).mkv", "accept")])
+
+    def test_only_its_own_librarys_rows_are_accepted(self):
+        self.finished("/media/movies/Heat (1995)/Heat (1995).mkv", job="JOB1")
+        tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [])
+        movies_organizer.Movies().collect()
+        self.assertEqual(self.verdicts, [("/media/movies/Heat (1995)/Heat (1995).mkv", "accept")])
+
+    def test_staged_rows_wait_while_tdarr_does_not_answer(self):
+        self.finished("/media/tv/Show/Season 01/Show - S01E01.mkv", job="JOB1")
+        mock.patch.object(mc.Tdarr, "staged", return_value=None).start()
+        tv_organizer.TV().collect()
+        self.assertEqual(self.verdicts, [])
 
     def test_a_download_whose_shrunk_copy_was_lost_is_shrunk_again(self):
         stage = self.touch(self.lib["movies"] / ".tidy-staging" / "Heat (1995)" / "Heat (1995).mkv")
