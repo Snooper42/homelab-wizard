@@ -15,7 +15,6 @@ export function TailnetDevices({ devices, open }: { devices: tailnet.Device[]; o
   return (
     <>
       <CardHead title="Devices on your tailnet"><span class="muted">{devices.length === 1 ? '1 device' : `${devices.length} devices`}, {online} online</span></CardHead>
-      <p class="muted">Lost or sold one? Remove it.</p>
       <Rows>
         {devices.map((d) => (
           <Row key={d.ip || d.name} dot={d.online ? 'ok' : away(d) ? 'warn' : ''} title={d.name}

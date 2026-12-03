@@ -816,9 +816,22 @@ const fillingDisks = [
   { ...host.disks[0], space: '48 GB free of 460 GB (10%)', free: 48 * 2 ** 30, total: 460 * 2 ** 30, filling: true, grew: 'Lidarr +2.1 GB' },
   { ...host.disks[1], space: '97 GB free of 931 GB (10%)', free: 97 * 2 ** 30, total: 931 * 2 ** 30, filling: true, grew: 'TV +12 GB, Music +3.0 GB' },
 ];
+/** Opens a page of Settings by its name in the list on the left (an app's page in its fold opens with it). */
+async function settingsPage(page, name) {
+  await page.waitForSelector('#settingsNav', { timeout: 5000 });
+  const btn = page.locator(`#settingsNav .pagebtn[data-page="${name}"]`);
+  // An app's page sits in its category's fold, opened first.
+  while (!(await btn.count()) && (await page.locator('#settingsNav .navfold[aria-expanded="false"]').count())) await page.locator('#settingsNav .navfold[aria-expanded="false"]').first().click();
+  await btn.first().click({ timeout: 5000 });
+  await page.waitForTimeout(150);
+}
 const layoutScreens = [
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
+  // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
+  ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Phones', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  ['Settings › Phones, pairing', 'settings', async (page) => { await settingsPage(page, 'Phones'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
+  ['Settings, searching', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); await page.fill('#settingsSearch', 'backup'); await page.waitForTimeout(200); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
   // Check now's icon beside Find an app, with the warning across the top; then while it runs.
   ["Home › Overview, the DNS warning", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
@@ -867,6 +880,8 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
     await go(page);
     await page.waitForTimeout(250);
     await assertCleanLayout(page, layoutAllow[label] || {});
+    // The whole screen in the picture a pull request shows (SMOKE_SHOTS): the window made tall enough to hold it.
+    if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 // Where a screen may break a rule on purpose, and why.
 const layoutAllow = {};
@@ -912,6 +927,55 @@ const smokes = [
     if (await page.locator('#statusMac .diskfull').count()) throw new Error('the yellow beside the red');
   } },
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
+  // Settings says little, as System Settings does (the owner, Dec 2): on every page, the sentences that sat under a
+  // row or a heading are gone from what shows, and those a person may need are behind the ⓘ beside it.
+  { name: 'Settings says little: every page without its old sentences, the ones kept behind ⓘ', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
+    const pages = {
+      General: { gone: ['Nobody added yet', 'At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner', 'Alerts arrive without a sound', 'reach the apps through Tailscale', 'Addresses like photos', 'Its disks and drives', 'Keep awake, battery saver', 'Light, dark, or as', 'keys and tokens'],
+        kept: ['At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner, as well as on your phones', 'reach the apps through Tailscale', 'Addresses like photos.yourname.com'] },
+      'This Mac': { gone: ['Leaves out every password and token', 'Every 15 minutes, and when you bring the window forward', 'A downloaded update goes in place', 'Stops and removes every app', 'Their volumes and data folders', 'With .env: every app', 'A backup folder in a cloud drive always stays', 'Its settings and downloads too', 'Every other container, image, and volume', 'Keep this machine from sleeping'],
+        kept: ['Every 15 minutes, and when you bring the window forward', 'Stops and removes every app', 'Keep this machine from sleeping'] },
+      Storage: { gone: ['The media drive. Apps that use it wait', 'Backups leave this machine', 'Once a week the homelab clears'], kept: ['Once a week the homelab clears', 'Backups leave this machine'] },
+      Alerts: { gone: ['When one is sent, it', 'no sound at night', 'The night: alerts between these hours'], kept: ['The night: alerts between these hours'] },
+      'Reaching the apps': { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
+      'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
+      Phones: { gone: ['Never on the internet. A phone can only look', 'Lost or sold one'], kept: ['Never on the internet. A phone can only look unless you allow changes.'] },
+      People: { gone: ['Adding people needs', '(the Pocket ID app)'], kept: [] },
+      'Other apps': { gone: ['save-space, hd or 4k', 'SSL; empty: 563', 'empty: 8', '(minutes)', '(hours)'], kept: [] },
+    };
+    for (const [name, { gone, kept }] of Object.entries(pages)) {
+      await settingsPage(page, name === 'This Mac' ? (await page.locator('#settingsNav .pagebtn[data-page^="This "]').first().getAttribute('data-page')) : name);
+      await page.waitForTimeout(250);
+      const shown = await page.evaluate(() => document.querySelector('#settings').innerText);
+      for (const w of gone) if (shown.includes(w)) throw new Error(`${name} still says "${w}"`);
+      // Behind ⓘ (or a Setup step's To do): in a card that shows on hover or a tap, hidden until then.
+      const tips = (await page.$$eval('#settings :is(.helptip, .rowword) .hovercard', (c) => c.filter((x) => x.closest('.offpage, [hidden]:not(.hovercard)') === null).map((x) => x.textContent))).join('\n');
+      for (const w of kept) if (!tips.includes(w)) throw new Error(`${name}: "${w}" is not behind its ⓘ`);
+      // No row says how it works under it, nor a Setup step's sentence, nor a name in brackets.
+      if (await page.locator('#settingsForm .setting .help, #settingsForm .setting .check').count()) throw new Error(`${name}: a sentence under a row`);
+      const labels = await page.$$eval('#settingsForm .setting:not([hidden]) .label', (l) => l.map((x) => x.textContent).filter((t) => /[()]/.test(t)));
+      if (labels.length) throw new Error(`${name}: names in brackets: ${labels.join(', ')}`);
+    }
+    // The ⓘ opens on hover (and a tap), with how it works.
+    await settingsPage(page, 'Storage');
+    await page.hover('#setting-DISK_CLEANUP .helptip');
+    await page.waitForSelector('#setting-DISK_CLEANUP .helptip .hovercard:not([hidden]):has-text("Once a week")', { timeout: 3000 });
+    // A Setup step still to do is a word on its row, its why on hover.
+    const todo = page.locator('#setting-BACKUP_DESTINATION .rowword');
+    if ((await todo.innerText()) !== 'To do') throw new Error(`Backups go to's Setup step: ${await todo.innerText()}`);
+    await todo.hover();
+    await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
+    // A setting with a few known values is a pop-up of them, named.
+    await settingsPage(page, 'Other apps');
+    // Each row straight after the one before: a rarely changed one (.more) once had a 16px gap above it.
+    const gaps = await page.$$eval('#settingsForm .group:not([hidden]) .setting:not([hidden])', (rows) => rows.slice(1).map((r, i) => [r.id, Math.round(r.getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom)]).filter(([, g]) => Math.abs(g) > 1));
+    if (gaps.length) throw new Error(`rows apart: ${gaps.map(([id, g]) => `${id} ${g}px`).join(', ')}`);
+    const quality = await page.$$eval('#setting-MEDIA_QUALITY select option', (o) => o.map((x) => x.textContent));
+    if (quality.join('|') !== 'Save space|HD|4K') throw new Error(`Film quality offers ${quality.join('|')}`);
+    await page.selectOption('#setting-MEDIA_QUALITY select', '4k');
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved?.MEDIA_QUALITY === '4k', null, { timeout: 5000 });
+  } },
   { name: 'Settings › Storage has a switch for each storage protection', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
     for (const key of ['DISK_CLEANUP', 'DIGEST_GROWTH']) {
@@ -922,8 +986,13 @@ const smokes = [
       if (v !== value) throw new Error(`${key}: ${v}, want ${value}`);
     }
     const text = await page.textContent('#settingsForm');
-    for (const w of ['Low space warning (% free)', 'Weekly cleanup', 'Keep free for downloads (GB)', 'Growth in the weekly summary']) {
+    for (const w of ['Low space warning', 'Weekly cleanup', 'Keep free for downloads', 'Growth in the weekly summary']) {
       if (!text.includes(w)) throw new Error('missing: ' + w);
+    }
+    // The unit after its field, not in the name (the owner, Dec 2: a few words).
+    for (const [key, unit] of [['DISK_WARN_PERCENT', '% free'], ['IMPORT_MIN_FREE_GB', 'GB']]) {
+      if ((await page.textContent(`#setting-${key} .unit`)) !== unit) throw new Error(`${key}: no ${unit} after its field`);
+      if (/\(/.test(await page.textContent(`#setting-${key} .label`))) throw new Error(`${key}: brackets in its name`);
     }
     await page.uncheck('#setting-DISK_CLEANUP input.switch');
     await page.click('#saveSettings');
@@ -1201,7 +1270,7 @@ const smokes = [
   } })),
   { name: 'Settings › Alerts with no alert kept says so', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
-    await page.locator('#alertHistoryCard').getByText('No alerts yet.', { exact: false }).waitFor({ timeout: 5000 });
+    await page.locator('#alertHistoryCard').getByText('No alerts yet', { exact: true }).waitFor({ timeout: 5000 });
   } },
   // Memory nearly full, from the watchdog: on Analytics, how much of what Docker has, and the biggest apps, each with Stop
   // (none on a container the catalog doesn't know, none on a phone that only looks); nothing when memory is fine.
@@ -3997,7 +4066,7 @@ const smokes = [
     await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
     const row = page.locator('#setting-QUIET_HOURS');
     await row.waitFor({ state: 'visible', timeout: 5000 });
-    if (!(await row.textContent()).includes('Quiet hours (no sound at night)')) throw new Error(`its name: ${await row.textContent()}`);
+    if ((await row.locator('.label').textContent()) !== 'Quiet hours') throw new Error(`its name: ${await row.locator('.label').textContent()}`);
     if ((await row.locator('input').inputValue()) !== '22-7') throw new Error(`its value: ${await row.locator('input').inputValue()}`);
   } },
   { name: 'Testing the Cloudflare token saves the Domain typed above it', screen: 'settings', run: async (page) => {
@@ -4262,7 +4331,9 @@ const smokes = [
     await page.waitForSelector('#setting-TZ .label:text-is("Time zone")', { timeout: 5000 });
     if (await page.isVisible('#setting-TZ .key code')) throw new Error('the .env name shows beside every setting');
     if ((await page.getAttribute('#setting-TZ .key', 'title')) !== 'TZ') throw new Error('no .env name on hover');
-    const help = await page.textContent('#setting-KEEP_AWAKE .help');
+    // Its help behind ⓘ (the owner, Dec 2), not under the row.
+    if (await page.locator('#setting-KEEP_AWAKE .help').count()) throw new Error('the help still under the row');
+    const help = await page.textContent('#setting-KEEP_AWAKE .helptip .hovercard');
     if (/\b(true|false)\b/.test(help)) throw new Error(`a switch's help spells out a value: ${help}`);
     await page.fill('#settingsSearch', 'TZ');
     await page.waitForSelector('#setting-TZ .key code', { state: 'visible', timeout: 5000 });

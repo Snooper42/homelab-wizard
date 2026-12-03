@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Hover } from '../parts/Hover';
 
 export interface UninstallActions {
   plan: (o: app.UninstallOptions) => Promise<string>;
@@ -72,13 +73,12 @@ export function Uninstall({ machine, on }: { machine: string; on: UninstallActio
 
   return (
     <div id="uninstall" class="uninstall">
-      <h3 class="subhead">Take the homelab off {inSentence(machine)}</h3>
-      <p class="muted">Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched.</p>
+      {/* What each choice takes, on hover; Review what goes… lists it all before anything goes (the owner, Dec 2: said little). */}
+      <h3 class="subhead">Take the homelab off {inSentence(machine)}<Hover label="i" cls="helptip" tip="Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched." /></h3>
       {choices(machine).map((c) => (
-        <label key={c.key} class={'check' + (c.danger ? ' danger' : '')}>
+        <label key={c.key} class={'check' + (c.danger ? ' danger' : '')} title={c.note}>
           <input type="checkbox" id={'uninstall-' + c.key} checked={o[c.key]} disabled={busy || (c.key === 'data' && o.folder)} onChange={(e) => set(c.key, e.currentTarget.checked)} />
           {' '}<strong>{c.label}</strong>
-          <span class="muted"> {c.note}</span>
         </label>
       ))}
       {!plan && <button id="uninstallReview" class="btn" disabled={busy} onClick={review}>Review what goes…</button>}

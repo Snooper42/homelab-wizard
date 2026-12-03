@@ -213,7 +213,7 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;
   if (!settingsPage && !onPhone()) settingsPage = 'General';
   if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage)) settingsPage = pages[0]?.name || '';
-  form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, view: settingsView(), on: formActions,
+  form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, view: settingsView(), on: formActions,
     phone: onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
   renderSettingsNav(pages);
   filterSettings();
@@ -391,22 +391,32 @@ const settingLabels = {
   IMMICH_UPLOAD_LOCATION: 'Photos folder', BACKUP_DESTINATION: 'Backups go to', JELLYFIN_DATA_DIR: 'Jellyfin data folder', FRIGATE_RECORDINGS: 'Frigate recordings folder',
   SYNC_ROOT: 'Syncthing folder',
   // Storage protections (the owner, Dec 2): each with its own switch.
-  DISK_WARN_PERCENT: 'Low space warning (% free)', DISK_CLEANUP: 'Weekly cleanup',
-  IMPORT_MIN_FREE_GB: 'Keep free for downloads (GB)', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain (empty: addresses on your tailnet)', HOMELAB_BASELINE: 'Apps that always start (small or full)', AUTO_DOMAIN: 'Give new apps their addresses',
-  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Alerts on this screen', QUIET_HOURS: 'Quiet hours (no sound at night)',
+  DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
+  IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Give new apps their addresses',
+  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Alerts on this screen', QUIET_HOURS: 'Quiet hours',
   HELPER_EMAIL: "Your helper's email", HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
-  VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key (optional)', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
-  PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'What you mostly watch on (save-space, hd or 4k)', STALL_RESCUE_HOURS: 'Try another after a stuck download (hours)',
-  USENET_HOST: 'Usenet server', USENET_PORT: 'Usenet server port (SSL; empty: 563)', USENET_USER: 'Usenet user name', USENET_PASSWORD: 'Usenet password',
-  USENET_CONNECTIONS: 'Usenet connections at once (empty: 8)', TORRENT_DELAY_MINUTES: 'Wait for Usenet before a torrent (minutes)',
+  VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
+  PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'Film quality', STALL_RESCUE_HOURS: 'Replace a stuck download after',
+  USENET_HOST: 'Usenet server', USENET_PORT: 'Usenet server port', USENET_USER: 'Usenet user name', USENET_PASSWORD: 'Usenet password',
+  USENET_CONNECTIONS: 'Usenet connections', TORRENT_DELAY_MINUTES: 'Wait for Usenet',
   ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', ADGUARD_DNS_RELAY: 'Answer the house’s DNS from this machine', NAMES_ON_TAILNET: 'Apps’ names lead to this machine’s Tailscale', HOST_GATEWAY: "Apps reach this machine's own apps at", SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open',
   AUTO_ROLLBACK: 'Undo an update that breaks an app', AUTO_HEAL: 'Restart an app that stops answering', UPDATE_CHANNEL: 'Homelab update channel',
   WATCHTOWER_SCHEDULE: 'When apps update', SPEEDTEST_SCHEDULE: 'When the speed test runs', OLLAMA_MODEL: 'Model that explains logs',
   UPDATES_HELD: 'Apps with updates held',
   // Whichever Jellyfin runs, the Mac's own or the container: not named after the container's catalog entry.
   JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port',
-  NTFY_PUBLISH_AUTH: 'ntfy publish token, as a link', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
+  NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
+// What a number is counted in, after its field; the label stays a name (the owner, Dec 2: a few words).
+const settingUnits: Record<string, string> = { DISK_WARN_PERCENT: '% free', IMPORT_MIN_FREE_GB: 'GB', STALL_RESCUE_HOURS: 'hours', TORRENT_DELAY_MINUTES: 'minutes' };
+export const settingUnit = (key: string) => settingUnits[key] || '';
+// Settings with a few known values (.env.example names them): a pop-up of them, named, rather than a word to type.
+const settingChoices: Record<string, [string, string][]> = {
+  MEDIA_QUALITY: [['save-space', 'Save space'], ['hd', 'HD'], ['4k', '4K']],
+  SEARCH_THROUGH_VPN: [['on', 'On'], ['off', 'Off']],
+  UPDATE_CHANNEL: [['testing', 'Every release'], ['stable', 'Stable only']],
+};
+export const settingChoice = (key: string) => settingChoices[key];
 const upper = new Set(['API', 'URL', 'DNS', 'IP', 'HTTP', 'HTTPS', 'ID', 'PDF', 'AI', 'IGDB', 'SSL', 'UI', 'OCR', 'JWT', 'SSO', 'VPN']);
 const wordLabels = { DB: 'database', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
 const envPrefix = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';

@@ -69,13 +69,13 @@ function Person({ p, on, sealed }: { p: people.Person; on: PeopleActions; sealed
 function Added({ who, on }: { who: { name: string; username: string }; on: PeopleActions }) {
   return (
     <div id="personAdded" class="addednote" role="status">
-      <p><strong>{who.name} is added.</strong> Next, hand them their welcome page: it has their sign-in and the apps they use.</p>
+      <p><strong>{who.name} is added.</strong></p>
       <div class="actions">
         <button class="small primary" onClick={() => on.openWelcome(who.username)}>Show their sign-in to scan</button>
         <button class="small" onClick={() => on.openSheet(who.username)}>Open the fridge sheet</button>
         <button class="small" onClick={on.doneAdding}>Done</button>
       </div>
-      <p class="muted">It holds their sign-in link and a password: show or print it, don't email it. The fridge sheet is safe to send.</p>
+      <p class="muted">Show or print their sign-in, don't email it. The fridge sheet is safe to send.</p>
     </div>
   );
 }
@@ -125,7 +125,7 @@ export function People({ people, pocket, apps, log, on, privateFinances, justAdd
       <>
         {head}{why}
         <div class="row">
-          <span class="muted">Adding people needs the household’s sign-in first (the Pocket ID app).</span>
+          <span class="muted">Needs the household’s sign-in</span>
           <button class="small" id="installPocket" onClick={on.installPocket}>Set up the household’s sign-in</button>
         </div>
       </>
