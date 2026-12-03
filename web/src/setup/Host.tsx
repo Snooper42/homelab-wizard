@@ -33,6 +33,8 @@ export interface HostProps {
   menu: app.MenuEntry | null;
   upgrade: UpgradeLine | null;
   on: HostActions;
+  /** Read from another device (the web page): what only the computer's own window does (its jobs, Change… the folder) is left out. */
+  remote?: boolean;
 }
 
 /** One fact about the machine: what it is, and its value. */
@@ -114,7 +116,7 @@ function UpgradeState({ u, on }: { u: UpgradeLine | null; on: HostActions }) {
 }
 
 /** The machine card. */
-export function Host({ i, atLogin, menu, upgrade, on }: HostProps) {
+export function Host({ i, atLogin, menu, upgrade, on, remote }: HostProps) {
   const disks = i.disks || [];
   const tray = trayNote(systemOfHost(i.os || ''), i.desktop || '');
   return (
@@ -126,7 +128,7 @@ export function Host({ i, atLogin, menu, upgrade, on }: HostProps) {
       <Fact k="Container runtime">
         {i.runtimeOK ? <><span class="dot ok" />{i.runtimeFound}</> : <span class="bad">{`${i.runtime} is not ready: ${i.runtimeHint}`}</span>}
       </Fact>
-      <Fact k="Runs in the background"><Background on={on} /></Fact>
+      {!remote && <Fact k="Runs in the background"><Background on={on} /></Fact>}
       {atLogin !== null && (
         <Fact k={i.os.startsWith('macOS') ? 'Menu bar item' : 'Tray icon'}>
           <Flip id="trayAtLogin" on={atLogin} yes={`✓ starts at ${signIn(i.os)}`} no="only while the app is open" turnOn={`Start at ${signIn(i.os)}`} turnOff="Turn off" set={on.setTrayAtLogin} />
@@ -140,7 +142,7 @@ export function Host({ i, atLogin, menu, upgrade, on }: HostProps) {
       )}
       <Fact k="Homelab folder">
         {i.rootOK ? i.root : <span class="bad">{i.kit ? 'not set up yet' : 'not found'}</span>}{' '}
-        <ActionLink cls="small" title="Choose the folder with compose.yaml" onClick={on.chooseRoot}>{i.rootOK ? 'Change…' : 'Choose…'}</ActionLink>
+        {!remote && <ActionLink cls="small" title="Choose the folder with compose.yaml" onClick={on.chooseRoot}>{i.rootOK ? 'Change…' : 'Choose…'}</ActionLink>}
       </Fact>
       {!!disks.length && (
         <div class="diskrow"><dt>Storage</dt><dd><div id="diskSpace" class="disks">{disks.map((d) => <DiskBar key={d.label + d.name} d={d} />)}</div></dd></div>
