@@ -470,29 +470,63 @@ def _trash_beside(p):
         n += 1
         dest = day / ("%s %d%s" % (p.stem if p.is_file() else p.name, n, p.suffix if p.is_file() else ""))
     os.rename(str(p), str(dest))
+    make_room(top)
     return dest
 
 
-# How long a day's folder in .tidy-trash is kept (the owner, Nov 12): as long as Undo reaches (TrashKeep).
-TIDY_TRASH_DAYS = 30
+# How long a day's folder in .tidy-trash is kept: a week (the owner, Dec 3; it was 30 days, and shrinking put 72 GB
+# of originals there in two days on a drive with 71 GB free). The settings carry it (trash.keep_days, from
+# internal/media's TrashKeepDays), as long as the trash log keeps Undo's lines.
+TIDY_TRASH_DAYS = 7
 
 
-def empty_old_tidy_trash(now=None):
-    """On a drive with no Recycle Bin, Tidy Up keeps what it throws away in .tidy-trash at the drive's top,
-    a folder a day (_trash_beside). Days older than TIDY_TRASH_DAYS go for good, unless a line of the trash
-    log (what Undo can still put back) points into one; only real folders named for a date, never through
-    a link. What went, as paths."""
-    now = now or datetime.now()
+def trash_keep_days():
+    try:
+        return max(1, int(cfg("trash", "keep_days", TIDY_TRASH_DAYS)))
+    except (TypeError, ValueError):
+        return TIDY_TRASH_DAYS
+
+
+def undoable_run(run):
+    """Whether Undo can put back what a run threw away (internal/media's undoable): not a Tdarr copy's
+    original (collect, and a film or TV run), nor the old music library. A run is <kind>-<action>-<time>."""
+    parts = (run or "").split("-")
+    kind, action = (parts[0], "-".join(parts[1:-1])) if len(parts) >= 3 else ("", "")
+    return not (action == "collect" or action == "run" and kind in ("movies", "tv") or kind == "music" and action == "free-space")
+
+
+def _undo_reaches():
+    """The day folders a line of the trash log, of a run Undo can put back, points into."""
     reached = set()
     log = os.environ.get("HOMELAB_MEDIA_TRASH_LOG")
     if log and Path(log).is_file():
         for line in Path(log).read_text(encoding="utf-8", errors="replace").splitlines():
             try:
-                to = json.loads(line).get("to") or ""
+                e = json.loads(line)
             except ValueError:
                 continue
-            if to:
+            to = e.get("to") or ""
+            if to and undoable_run(e.get("run")):
                 reached.add(os.path.normcase(os.path.realpath(str(Path(to).parent))))
+    return reached
+
+
+def _trash_days(top):
+    """A .tidy-trash's day folders, oldest first, as (date, folder): only real folders named for a date."""
+    if top.is_symlink() or not top.is_dir():
+        return []
+    out = []
+    for day in sorted(top.iterdir()):
+        try:
+            when = datetime.strptime(day.name, "%Y-%m-%d")
+        except ValueError:
+            continue
+        if not day.is_symlink() and day.is_dir():
+            out.append((when, day))
+    return out
+
+
+def _tidy_trash_tops():
     tops = set()
     for r in media_roots():
         try:
@@ -500,18 +534,21 @@ def empty_old_tidy_trash(now=None):
                 tops.add(_beside_root(r) / ".tidy-trash")
         except OSError:
             continue
+    return sorted(tops)
+
+
+def empty_old_tidy_trash(now=None):
+    """On a drive with no Recycle Bin, Tidy Up keeps what it throws away in .tidy-trash at the drive's top,
+    a folder a day (_trash_beside). Days older than a week (trash_keep_days) go for good, unless a line of
+    the trash log Undo can still put back points into one; only real folders named for a date, never
+    through a link. What went, as paths."""
+    now = now or datetime.now()
+    keep = trash_keep_days()
+    reached = _undo_reaches()
     gone = []
-    for top in sorted(tops):
-        if top.is_symlink() or not top.is_dir():
-            continue
-        for day in sorted(top.iterdir()):
-            try:
-                when = datetime.strptime(day.name, "%Y-%m-%d")
-            except ValueError:
-                continue
-            if day.is_symlink() or not day.is_dir() or (now - when).days <= TIDY_TRASH_DAYS:
-                continue
-            if os.path.normcase(os.path.realpath(str(day))) in reached:
+    for top in _tidy_trash_tops():
+        for when, day in _trash_days(top):
+            if (now - when).days <= keep or os.path.normcase(os.path.realpath(str(day))) in reached:
                 continue
             try:
                 shutil.rmtree(str(day))
@@ -519,6 +556,67 @@ def empty_old_tidy_trash(now=None):
                 ui.to_log("NOTE   couldn't empty %s: %s" % (day, e))
                 continue
             gone.append(str(day))
+    return gone
+
+
+ROOM_MARGIN = 5  # making room goes on until the drive is this many points above getting full
+
+
+def free_percent(p):
+    u = shutil.disk_usage(str(p))
+    return 100.0 * u.free / u.total if u.total else 100.0
+
+
+def make_room(path, now=None):
+    """Library's trash must never fill a drive (the owner, Dec 3). While the drive path is on is getting full
+    (free under the watchdog's percent, trash.room_percent) or filling fast (its runway, trash.filling), its
+    .tidy-trash is emptied oldest day first: the days Undo can't reach first (a shrunk film's original), then
+    the rest, until the drive is ROOM_MARGIN points above getting full. Filling fast with room enough, every
+    day but today's goes. What went, as (folder, bytes); said as a warning."""
+    try:
+        top = _beside_root(Path(path)) / ".tidy-trash"
+    except OSError:
+        return []
+    days = _trash_days(top)
+    if not days:
+        return []
+    try:
+        pct = float(cfg("trash", "room_percent", 15))
+    except (TypeError, ValueError):
+        pct = 15.0
+    filling = bool(cfg("trash", "filling", False))
+    try:
+        free = free_percent(top.parent)
+    except OSError:
+        return []
+    if free >= pct and not filling:
+        return []
+    today = (now or datetime.now()).strftime("%Y-%m-%d")
+    reached = _undo_reaches()
+    held = lambda d: os.path.normcase(os.path.realpath(str(d))) in reached
+    order = [d for _, d in days if not held(d)] + [d for _, d in days if held(d)]
+    roomy = free >= pct + ROOM_MARGIN
+    if roomy:  # filling fast, room enough for now: all but today's
+        order = [d for d in order if d.name != today]
+    gone = []
+    for day in order:
+        if not roomy and free >= pct + ROOM_MARGIN:
+            break
+        size = folder_size(day)
+        try:
+            shutil.rmtree(str(day))
+        except OSError as e:
+            ui.to_log("NOTE   couldn't empty %s: %s" % (day, e))
+            continue
+        gone.append((str(day), size))
+        try:
+            free = free_percent(top.parent)
+        except OSError:
+            break
+    if gone:
+        ui.warn("%s was getting full: emptied %s of Library's trash (%s) to make room"
+                % (top.parent.name or str(top.parent), "%d %s" % (len(gone), "day" if len(gone) == 1 else "days"),
+                   ", ".join(Path(d).name for d, _ in gone)))
     return gone
 
 
