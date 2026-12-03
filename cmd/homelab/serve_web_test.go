@@ -119,7 +119,7 @@ func TestWebInstallMethods(t *testing.T) {
 }
 
 // Settings and Phones on the web page (serve_web_settings.go): the computer's powers, each for a device allowed to
-// change things over https (and only at home: companion.Server.AtHome); a phone paired, given more, and removed.
+// change things over https; a phone paired, given more, and removed.
 func TestWebSettingsMethods(t *testing.T) {
 	root, _ := repoCopy(t, "PHONE_COMPANION=true")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
