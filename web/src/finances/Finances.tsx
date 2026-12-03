@@ -18,6 +18,7 @@ import type { What } from './Edit';
 import { Calendar, showDay } from './Calendar';
 import { setOwnLogos } from './Mark';
 import { AccountPage } from './Account';
+import { AccountsPage } from './Accounts';
 import { setCategories } from './hues';
 import { type Running } from './homelab';
 import { Reports } from './Reports';
@@ -75,19 +76,19 @@ export interface FinancesProps {
   investments?: NetWorthProps['invest'];
 }
 
-const tabs: [string, string][] = [['overview', 'Dashboard'], ['calendar', 'Calendar'], ['transactions', 'Transactions'], ['budgets', 'Budgets'], ['reports', 'Reports'], ['recurring', 'Recurring'], ['pay', 'Paychecks'], ['worth', 'Net worth'], ['collection', 'Collection']];
+const tabs: [string, string][] = [['overview', 'Dashboard'], ['calendar', 'Calendar'], ['transactions', 'Transactions'], ['budgets', 'Budgets'], ['reports', 'Reports'], ['recurring', 'Recurring'], ['pay', 'Paychecks'], ['accounts', 'Accounts'], ['worth', 'Net worth'], ['collection', 'Collection']];
 
 const groups: [string, string, string[]][] = [['overview', 'Dashboard', ['overview']], ['spending', 'Spending', ['transactions', 'reports']],
-  ['plan', 'Plan', ['calendar', 'recurring', 'pay']], ['worth', 'Net worth', ['worth', 'collection']]];
-// An account's own page ("account:<id>") is under Net worth, a card's ("card:<id>") under its Collection.
-const pageFor = (tab: string) => (tab.startsWith('account:') ? 'worth' : tab.startsWith('card:') ? 'collection' : tab);
+  ['plan', 'Plan', ['calendar', 'recurring', 'pay']], ['worth', 'Net worth', ['accounts', 'worth', 'collection']]];
+// An account's own page ("account:<id>") is under Accounts, a card's ("card:<id>") under its Collection.
+const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.startsWith('card:') ? 'collection' : tab);
 const groupOf = (tab: string) => groups.find(([, , pages]) => pages.includes(pageFor(tab))) || groups[0];
 /** The page each tab was left on, so it opens there again (Plan on Paychecks); its first until one is. */
 const leftOn: Record<string, string> = {};
 const pageOf = (group: string) => leftOn[group] || groups.find(([k]) => k === group)![2][0];
 /** Everything the ▾ beside the main action can add, in this order (the page's own main action left out). */
 const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['card', 'Add a card']];
-const adds: Record<string, [What, string]> = { overview: ['transaction', 'Add a transaction'], calendar: ['payment', 'Add a payment'], transactions: ['transaction', 'Add a transaction'], budgets: ['transaction', 'Add a transaction'], reports: ['transaction', 'Add a transaction'], recurring: ['payment', 'Add a payment'], pay: ['person', 'Add a paycheck'], worth: ['account', 'Add an account'], collection: ['card', 'Add a card'] };
+const adds: Record<string, [What, string]> = { overview: ['transaction', 'Add a transaction'], calendar: ['payment', 'Add a payment'], transactions: ['transaction', 'Add a transaction'], budgets: ['transaction', 'Add a transaction'], reports: ['transaction', 'Add a transaction'], recurring: ['payment', 'Add a payment'], pay: ['person', 'Add a paycheck'], accounts: ['account', 'Add an account'], worth: ['account', 'Add an account'], collection: ['card', 'Add a card'] };
 
 /** The export choices and what the last one said ("Saved to …"), for the phone's Export menu and the computer's ▾. */
 function useExport(v: finance.View | null, exportFile: FinancesProps['exportFile'], printMonth: FinancesProps['printMonth']) {
@@ -125,7 +126,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
   setCurrency(v?.plan.currency);
   setOwnLogos(v?.plan.logos);
   setCategories(v?.categories);
-  // An account's own page is under Net worth: its button adds an account too.
+  // An account's own page is under Accounts: its button adds an account too.
   const [what, label] = adds[pageFor(tab)] || adds.overview;
   const exp = useExport(v, exportFile, printMonth);
   // Where Transactions was opened from, filtered (a report's row, a Dashboard card), for its Back; a tab picked forgets it.
@@ -211,7 +212,8 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
           : tab === 'reports' ? <>{!phone && <PageCards><TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={(id) => setTab(`account:${id}`)} /><MoneyFlowWidget v={v} L={L!} ledger={ledger} edit={(w, id) => edit(w, id)} /></PageCards>}<Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} /></>
           : tab === 'recurring' ? <>{!phone && <PageCards><RenewingWidget v={v} L={L!} edit={(w, id) => edit(w, id)} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L!} openKind={(f) => { openOn(f); fresh(); }} /></PageCards>}<Recurring key={freshAt} v={v} L={L} edit={edit} keep={keep} running={running} fromWallos={fromWallos} /></>
           : tab === 'pay' ? <>{!phone && <PageCards><PaycheckWidget v={v} L={L!} sel={Math.max(0, sel)} edit={(w, id) => edit(w, id)} /></PageCards>}<Pay v={v} L={L} edit={edit} saveSettings={saveSettings} keep={keep} calendar={calendar} /></>
-          : tab.startsWith('account:') ? <AccountPage v={v} L={L} ledger={ledger} id={tab.slice(8)} done={() => setTab('worth')} edit={() => edit('account', tab.slice(8))} update={() => edit('balances')} toTx={toTx} editTx={(w, id) => edit(w, id)} saveLedger={saveLedger} keep={keep} />
+          : tab.startsWith('account:') ? <AccountPage v={v} L={L} ledger={ledger} id={tab.slice(8)} done={() => setTab('accounts')} edit={() => edit('account', tab.slice(8))} update={() => edit('balances')} toTx={toTx} editTx={(w, id) => edit(w, id)} saveLedger={saveLedger} keep={keep} />
+          : tab === 'accounts' ? <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={() => edit('account')} />
           : tab === 'worth' ? <NetWorth v={v} L={L} edit={edit} open={(id) => setTab('account:' + id)} sel={Math.max(0, sel)} pick={pick} update={() => edit('balances')} keep={keep} group={group} setGroup={setGroup} invest={investments} />
           : tab === 'collection' ? <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={(id) => edit('card', id)} read={readCardPicture} update={updatePrices} />
           : tab.startsWith('card:') ? <CardPage v={v} id={tab.slice(5)} done={() => setTab('collection')} edit={() => edit('card', tab.slice(5))} read={readCardPicture} prices={readCardPrices} />
@@ -228,7 +230,8 @@ function View({ v, L, phone, ledger, setTab, toTx, back, tab, sel, pick, openWor
     : tab === 'reports' ? <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} />
     : tab === 'recurring' ? <Recurring v={v} L={L} running={running} />
     : tab === 'pay' ? <Pay v={v} L={L} />
-    : tab.startsWith('account:') ? <AccountPage v={v} L={L} ledger={ledger} id={tab.slice(8)} done={() => setTab('worth')} toTx={toTx} />
+    : tab.startsWith('account:') ? <AccountPage v={v} L={L} ledger={ledger} id={tab.slice(8)} done={() => setTab('accounts')} toTx={toTx} />
+    : tab === 'accounts' ? <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} />
     : tab === 'worth' ? <NetWorth v={v} L={L} open={(id) => setTab('account:' + id)} sel={Math.max(0, sel)} pick={pick} group={group} setGroup={setGroup} />
     : tab === 'collection' ? <CollectionPage v={v} open={(id) => setTab('card:' + id)} read={readCardPicture} />
     : tab.startsWith('card:') ? <CardPage v={v} id={tab.slice(5)} done={() => setTab('collection')} read={readCardPicture} prices={readCardPrices} />
@@ -248,6 +251,7 @@ const menuIcons: Record<string, string> = {
   budgets: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   bills: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM12 7v8M14.5 8.5H10.8a1.6 1.6 0 0 0 0 3.2h2.4a1.6 1.6 0 0 1 0 3.2H9.5',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  accounts: 'M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
   worth: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   collection: 'M7 3h10v18H7zM10 7h4',
   reports: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z',
@@ -259,6 +263,7 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
   { key: 'budgets', label: 'Budgets', pages: ['budgets'] },
   { key: 'bills', label: 'Bills & paychecks', pages: ['recurring', 'pay'], sub: [['recurring', 'Recurring'], ['pay', 'Paychecks']] },
   { key: 'calendar', label: 'Calendar', pages: ['calendar'] },
+  { key: 'accounts', label: 'Accounts', pages: ['accounts'] },
   { key: 'worth', label: 'Net worth', pages: ['worth'] },
   { key: 'collection', label: 'Collection', pages: ['collection'] },
   { key: 'reports', label: 'Reports', pages: ['reports'] },
