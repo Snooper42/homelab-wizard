@@ -59,6 +59,21 @@ If the owner hasn't pasted them, ask once by pop-up (after they try Stop again o
 
 **Mac check:** upload a video over 10 MB from the Immich phone app, then `cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
 
+### 3. Rich logos on Home and Settings, from Logo.dev
+
+**Owner notice to aim for:** *With a Logo.dev key in `.env`, Home's apps, an app's page, Subscriptions and Settings show each app's and service's real logo, kept on the Mac.*
+
+**Ask (the owner, Dec 3, by pop-up in Lane B's session):** logos *"pushed to the next level across the whole app, using Logo.dev so every logo is rich."* Lane B does Finances first, then Library; this lane does **Home's apps, an app's page, Subscriptions, and Settings**.
+
+**Rules (the owner's):**
+- Each name is looked up on Logo.dev **once** and the logo kept; never fetched live each time.
+- Nothing is looked up unless `LOGO_DEV_TOKEN` is in `.env`. Never ask the owner to paste the key.
+- **Wait until Lane B's Finances logos are merged**, then reuse its lookup-and-keep code; don't build a second one. If it lives in Lane B's code, moving it to a shared place is a small pull request of its own (`how-to-work.md`, *Two lanes*).
+
+**Known (what's there):** `app/financelogo.go` with `sitelogo.FromLogoDev` (`internal/sitelogo/sitelogo.go`); `internal/appicon` for each app's own icon; the plan in `docs/Redesign.md` (*A logo service, off until turned on*: key kept like the other secrets, asked for by the computer, never a page or the phone).
+
+**First:** pictures of what each of the four screens shows today (light and dark, 1280 and 1024), before building anything.
+
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
