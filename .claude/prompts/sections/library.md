@@ -24,7 +24,7 @@ Library keeps the household's own media tidy without anyone having to think abou
 | L10 | Books | Look | Two main buttons: *Next up · Look…* opened the review that was already open below, beside its *Apply to 2 books…*. With the review open, *Look…* is quiet. | Done |
 | L11 | Music | UX | Against *Say little* (Dec 3): each row under *Can be tidier* had a sentence of how it works under its name (*A full scan, and the old paths it still lists removed*, *Navidrome fills them by itself as music is added*), and *Lyrics* a line of six counts that wrapped at 1024 and repeated *Next up* and *With lyrics*. A row is its name, a state in a word or two, its button; the how is behind ⓘ beside the name; *Lyrics* says *Checked 5 hours ago*, its counts behind ⓘ. | Done |
 | L12 | Music | — | *Tidy Navidrome after the swap* beside *Navidrome tidied* in *Recently done*: the preview's own data (its record has no `navidrome-cleanup` run); the app offers it only until that run is recorded. | No change |
-| L13 | Books | UX | *Genres* not yet counted was a sentence (*See how your books split by genre: each book's first tag in Calibre. Counting only reads Calibre's database.*) in a tall card; and an empty *Recently done* (*Nothing yet.*) took a card. | Open |
+| L13 | Books | UX | *Genres* not yet counted was a sentence (*See how your books split by genre: each book's first tag in Calibre. Counting only reads Calibre's database.*) in a tall card; and an empty *Recently done* (*Nothing yet.*) took a card. | Done |
 | L14 | Audiobooks | UX | Folder not found: one long sentence (*… could not be found, though its drive is plugged in: moved or renamed? Nothing here runs until it is found.*). The same notice on every tab, and on Overview's row. Now *Audiobooks: folder not found* (or *drive not plugged in*), the folder under it, the why behind ⓘ; the tiles say *Folder not found* / *Drive not plugged in*. | Done |
 | L15 | Overview | Look | An empty *What I did today*, waiting below *Needs your OK* (L8), touched it: no gap between the two boards. | Done |
 
@@ -54,4 +54,6 @@ Library keeps the household's own media tidy without anyone having to think abou
 | Tdarr without its page: accepting what Tdarr staged | #1032 |
 | Tdarr without its page: the Shrinking card | #1035 |
 | Tdarr without its page: gentle or fast | #1038 |
+| L11 (Music says little) | #1040 |
+| L13 (Books says little) | #1041 |
 | L14, L15 | Audiobooks' PR |
