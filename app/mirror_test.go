@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -116,7 +117,8 @@ func TestTheMirrorCallsTheMac(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Mode().Perm() != 0o600 {
+	// Windows keeps no mode bits (Go reports 0666 for every file): there the folder is the account's own AppData.
+	if goruntime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Errorf("the pairing is kept %v, want 0600: it holds the key to the Mac", st.Mode().Perm())
 	}
 	if c := loadMirror(); c == nil || c.Host != "Mac mini" || c.Token == "" || c.URL != h.srv.URL {
