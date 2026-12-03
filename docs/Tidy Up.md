@@ -47,7 +47,7 @@ Below that, the rest answers three things in order. First, **Needs your OK**, be
   <img alt="The Music tab: the library's folder and figures, its clean-up step by step, and what could be tidier" src="images/app-tidy-music.png">
 </picture>
 
-Each library has its own tab: what could be tidier, its space, and its history. A music check that finds songs missing says how many and whose, with **Put the old library back…** and **Check again**; the space can't be freed until every song is found. 
+Each library has its own tab: what could be tidier, its space, and its history. Its genres not counted yet say *Not counted yet*, with how they're counted behind the ⓘ beside it, and **Recently done** shows once something was done there. A music check that finds songs missing says how many and whose, with **Put the old library back…** and **Check again**; the space can't be freed until every song is found. 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-movies-dark.png">

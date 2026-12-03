@@ -1779,11 +1779,26 @@ const smokes = [
   // A library not counted yet offers it on its own tab, and runs its own count.
   { name: 'Tidy Up: TV’s genres are counted from its tab', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'TV');
-    await page.waitForSelector('#tidy .tidygenres:has-text("how your shows split")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidygenres .empty:text-is("Not counted yet")', { timeout: 3000 });
     await page.click('#tidy .tidygenres button:text-is("Count genres")');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'genre-counts', [], false])) throw new Error(JSON.stringify(runs));
+  } },
+  // Books says little (CLAUDE.md, Say little): genres not counted yet are three words, how they're counted behind ⓘ; and
+  // no card of "Nothing yet" when nothing was done to the books (Library audit L13).
+  { name: 'Books says little: genres not counted yet, and no empty Recently done', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidy .tidygenres .empty:text-is("Not counted yet")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidygenres:has-text("See how your books split")').count()) throw new Error('the sentence is still on the card');
+    await page.hover('#tidy .tidygenres .tidyhint');
+    const tip = page.locator('#tidy .tidygenres .tidyhint [role=tooltip]');
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== "Each book's first tag in Calibre. Only reads Calibre's database.") throw new Error('ⓘ says ' + (await tip.textContent()));
+    if (await page.locator('#tidy .tidydone').count()) throw new Error('an empty Recently done is on Books');
+    // Music, with things done, keeps it.
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidydone li:has-text("Nothing went missing")', { timeout: 5000 });
   } },
   // The same film twice: a row with what the extra copies take, a sheet that names them, and the run only after the yes.
   { name: 'Tidy Up: a film in the library twice asks, then removes the extra copy', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, scan: { ...l.last.scan, result: { ...l.last.scan.result, duplicates: 2, duplicate_bytes: 13e9,
