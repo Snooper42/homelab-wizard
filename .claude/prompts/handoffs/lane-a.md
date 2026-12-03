@@ -24,6 +24,16 @@
 
 **Done means:** a test that a warning fixed since the last run is gone after Check now; a test that no alert repeats; the UI Definition of Done on Home; the Mac check in this file; merged green.
 
+### 2. Settings says little, as System Settings does
+
+**Owner notice to aim for:** *Settings reads like a Mac's System Settings: each row a short name and its control, with the explanations behind ⓘ, not paragraphs under every setting.*
+
+**The owner's ask (Dec 2):** *"we need to be more like apple mac system settings where not much is said and not overly commented over. there's just always this word vomit of explanations all throughout."* Now a rule in `CLAUDE.md` (*Say little, as System Settings does*); the owner chose this task right after Check now.
+
+**Build:** a pass over every Settings page (General, Automatic care, Alerts, Reaching the apps, This Mac, Storage, Appearance, People, Phones, each app's page): labels a few words in sentence case (`web/src/screens/settings.ts` `settingLabels`), the `.env.example` comments that show under a row moved into its ⓘ help, lines that restate the control removed, warnings as a word on the row. Nothing a person needs to decide goes missing: it moves behind ⓘ or a click.
+
+**Done means:** for each page, a negative check that the old sentences are gone from the page (and, where kept, are in its ⓘ); the UI Definition of Done on every Settings page (light, dark, both sizes, pictures looked at); merged green.
+
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
