@@ -127,7 +127,7 @@ $('setupClear').onclick = () => {
 
 // The machine card as last read; the update check fills in its version line.
 let host: HostProps | null = null;
-const renderHost = () => { if (host) mountHost($('hostInfo'), host); };
+const renderHost = () => { if (host) mountHost($('hostInfo'), { ...host, remote: onPhone() }); };
 const hostActions: HostActions = {
   background: async () => { try { return (await go().Background()) || []; } catch (e) { showError(e); throw e; } },
   whereBackground: () => whereBackgroundIs(),

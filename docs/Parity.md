@@ -60,6 +60,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | The money card | yes | yes, where the phone may see Finances (a wall screen if allowed) | yes | yes | `FinancesWall` |
 | The watchdog card, with what's failing; memory nearly full with **Stop** on the biggest | yes | yes; **Stop** only with allowed changes | yes; the same | yes | `Watchdog` |
 | **Snooze…** a failing check | yes | yes (allowed changes) | yes, Face ID (allowed changes) | yes | `SnoozeCheck` |
+| **Check now** (the small reload icon beside Find an app on Home): the watchdog's checks at once, a fixed warning gone | yes | yes (allowed changes) | no (on hold) | no (on hold) | `CheckNow` |
 | Protection (what CrowdSec stopped today) | yes | yes | yes | yes | `Protection` |
 | Savings, and what the apps have saved month by month | yes | yes | yes | yes | `SavingsHistory` |
 | Status › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `SavingsRows` |
@@ -188,7 +189,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | People in the household, and what's shared with them | yes | on purpose | on purpose | on purpose | |
 | Devices on your tailnet | yes | on purpose | on purpose | on purpose | |
 | Quiet hours | yes | yes, as a setting | yes, as a setting | yes | |
-| Settings in the redesign's order: Household (phones), then Automatic Care (nightly updates, restart, undo, quiet hours, alerts) | yes: Settings › General | partly: the everyday settings in the page's list | yes | yes | `SaveSettings`, `SetUpdatesPaused` |
+| Settings in the redesign's order: Household (phones), then Automatic Care (nightly updates, restart, undo, quiet hours, alerts) | yes: Settings › General | yes: Settings › General, the app's list beside it (a pop-up of pages on a phone) | yes | yes | `SaveSettings`, `SetUpdatesPaused` |
 | The lock (Face ID), the widget's switch, **Alerts From** | — | — | yes | yes | |
 | **Lock After**: how long the app may be away before Face ID again (Right Away, 1, 5 or 15 minutes) | — | — | yes, 5 minutes unless changed (a change still asks; the screen locking locks it) | yes | |
 | Appearance, start at login, the menu bar or tray | yes ([Host](<Host.md>)) | on purpose: the phone's own | on purpose | on purpose | |

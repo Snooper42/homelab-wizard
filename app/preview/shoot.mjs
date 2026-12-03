@@ -885,6 +885,31 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
   } })));
 // Where a screen may break a rule on purpose, and why.
 const layoutAllow = {};
+// The web page's screens (the owner, Dec 3: "i meant ipad, web browser, iphone. it's all pretty rough all around"), at an
+// iPhone's, an iPad's upright (a mini's and an Air's) and an iPad's on its side, from a device that may make changes.
+/** Opens a page of Settings on the web page: from the list on the left, or on an iPhone from its pop-up of pages. */
+async function webSettingsPage(page, name) {
+  await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
+  if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', name);
+  else await settingsPage(page, name);
+  await page.waitForTimeout(200);
+}
+const webLayoutScreens = [
+  ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
+  ['Home, the DNS warning', 'status', async (page) => { await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
+    { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
+  ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
+  ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
+  ...['General', 'This Mac', 'Storage', 'Phones', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
+];
+const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
+  name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await go(page);
+    await page.waitForTimeout(250);
+    await assertCleanLayout(page, {});
+    if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
+  } })));
 
 const smokes = [
   // A disk down to 15% free: a few words in yellow in This Mac's card, the details on hover; no banner across the
@@ -1089,10 +1114,23 @@ const smokes = [
     await page.waitForSelector('#statusDNS', { timeout: 5000 });
     if (await page.locator('#error:visible, .sheet:visible, dialog[open]').count()) throw new Error('a screen opened');
   } },
-  { name: 'Check now is not on the phone', screen: 'status', phone: ['companion'], run: async (page) => {
+  // On a device that only looks, and a wall screen, no Check now: it runs on the computer, as a change does.
+  ...[['a device that only looks', ['companion']], ['a wall screen', ['companion', 'can-change', 'kiosk']]].map(([who, phone]) => ({ name: `Check now is not on ${who}`, screen: 'status', phone, run: async (page) => {
     await page.waitForSelector('#statusApps', { timeout: 8000 });
-    if (await page.locator('#checkNow:visible').count()) throw new Error('Check now on the phone');
-  } },
+    if (await page.locator('#checkNow:visible').count()) throw new Error('Check now on ' + who);
+  } })),
+  // The iPad's and the iPhone's web page, paired to make changes (the owner, Dec 3, by pop-up: "Yes, on the iPad too"):
+  // the same small icon, and a warning fixed since the last run goes, through the computer's checks (CheckNow).
+  ...[[820, 1180], [390, 844]].map(([w, h]) => ({ name: `Check now on the web page, at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] }, checkNow: { ...watchdog, failing: [] }, checkNowMs: 600 }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#statusDNS', { timeout: 8000 });
+    await page.click('#checkNow', { timeout: 5000 });
+    await page.waitForSelector('#statusDNS', { state: 'detached', timeout: 8000 });
+    const ran = await page.evaluate(() => window.__MOCK.checkNowRan);
+    if (ran !== 1) throw new Error(`Check now ran ${ran} times`);
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+  } })),
   { name: "Home's DNS banner: no buttons on the phone", screen: 'status', phone: ['companion'], mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } }, run: async (page) => {
     await page.waitForSelector('#statusDNS', { timeout: 8000 });
     if (await page.locator('#statusDNS button').count()) throw new Error('a relay button on the phone');
@@ -1391,6 +1429,116 @@ const smokes = [
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
   } },
+  // The web page's Settings as the app's (the owner, Dec 3: "it's all pretty rough all around", on an iPad, an iPhone
+  // and a browser): on an iPad or a browser, the list in the sidebar with its coloured squares and the search at its
+  // top, the page's name in the bar, General first; on an iPhone, the pop-up of pages over General. Not on any: the
+  // app's own Updates (the Mac app updates itself), Change… the homelab folder, or the jobs the Mac runs.
+  ...[[820, 1180], [1180, 820], [1280, 800], [390, 844]].map(([w, h]) => ({ name: `The web page's Settings is the app's, at ${w}×${h}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    await page.waitForTimeout(400);
+    const wide = w > 700;
+    const seen = await page.evaluate(() => ({
+      inSide: !!document.querySelector('#settingsSide #settingsNav') && document.querySelector('#settingsSide').checkVisibility(),
+      squares: [...document.querySelectorAll('#settingsNav .sq')].filter((e) => e.checkVisibility()).length,
+      searchInSide: !!document.querySelector('#settingsSide > #settingsSearch'),
+      picker: !!document.querySelector('#settingsPick select')?.checkVisibility(),
+      bar: [...document.querySelectorAll('.shellcrumbs .crumb.here')].find((e) => e.checkVisibility())?.textContent.trim() || '',
+      picked: document.querySelector('#settingsPick select')?.value || '',
+      general: !!document.querySelector('#generalCard .genboard')?.checkVisibility(),
+    }));
+    const want = wide ? { inSide: true, searchInSide: true, picker: false } : { inSide: false, searchInSide: false, picker: true };
+    for (const [k, v] of Object.entries(want)) if (seen[k] !== v) throw new Error(`${k} is ${seen[k]}, not ${v}: ${JSON.stringify(seen)}`);
+    if (wide && seen.squares < 5) throw new Error(`the list's coloured squares: ${seen.squares} shown`);
+    if (!seen.general) throw new Error('Settings does not open on General: ' + JSON.stringify(seen));
+    // The page's name: in the bar on an iPad or a browser, in the pop-up of pages on an iPhone (whose bar is iOS's ‹ Back).
+    if (wide ? seen.bar !== 'General' : seen.picked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
+    if (await page.locator('#genPeople, #genPhones, #genCare').count() !== 3) throw new Error('General lacks People, Phones or Automatic care');
+    if (await page.locator('#generalCard :text-is("Appearance")').count()) throw new Error('General lists Appearance, which is the computer window’s own');
+    // This Mac's page: what the Mac alone does is not on it.
+    if (wide) await settingsPage(page, 'This Mac'); else await page.selectOption('#settingsPick select', 'This Mac');
+    await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
+    for (const sel of ['#updatesSettings', '#bgToggle', '#hostInfo :text-is("Change…")']) {
+      if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(`${sel} shows on the web page's This Mac`);
+    }
+    if (await page.locator('#thisMacCard .boxhead:text-is("Updates")').filter({ visible: true }).count()) throw new Error('an empty Updates box on the web page');
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+  } })),
+  // The web page on an iPad upright, where the page is narrower than the computer's window ever is (860px): each list
+  // whole, none broken across lines (the owner, Dec 3: "Lists break apart").
+  ...[[768, 1024], [820, 1180]].map(([w, h]) => ({ name: `The web page's lists hold together on an iPad upright, at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#statusRows tr:not(.grouphead) td.state', { timeout: 8000 });
+    // Home's apps: each row stacked, the name over its state, an address on one line.
+    const rows = await page.$$eval('#statusRows tr:not(.grouphead)', (trs) => trs.filter((tr) => tr.checkVisibility()).map((tr) => {
+      const [name, state, addr] = [...tr.children].map((td) => td.getBoundingClientRect());
+      const link = tr.querySelector('td:nth-child(3) a')?.getBoundingClientRect();
+      return { app: tr.textContent.trim().slice(0, 24), stacked: state.top >= name.bottom - 2, addrLines: link ? Math.round(link.height / 18) : 0, addr };
+    }));
+    const bad = rows.filter((r) => !r.stacked || r.addrLines > 1);
+    if (!rows.length || bad.length) throw new Error('rows not stacked, or an address on two lines: ' + JSON.stringify(bad.slice(0, 3)));
+    // Subscriptions: one card across, each app's name on one line.
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    const cols = await page.$eval('#subNow .subtiles', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+    if (cols !== 1) throw new Error(`Replaced now has ${cols} cards across`);
+    const tall = await page.$$eval('#subNow .subappname', (es) => es.filter((e) => e.getBoundingClientRect().height > 30).map((e) => e.textContent.trim()));
+    if (tall.length) throw new Error('an app’s name on two lines: ' + tall.join(', '));
+    // Backups › Each app: each row's when on the line of its name, as the computer's table.
+    await toStatusPart(page, 'backups');
+    await page.waitForSelector('#backupRows tr.copy td.when', { timeout: 5000 });
+    const split = await page.$$eval('#backupRows tr.copy', (trs) => trs.filter((tr) => tr.checkVisibility()).filter((tr) => tr.querySelector('td.when').getBoundingClientRect().top > tr.querySelector('td.name').getBoundingClientRect().top + 12).map((tr) => tr.querySelector('td.name').textContent.trim()));
+    if (split.length) throw new Error('Each app rows broken onto a second line: ' + split.slice(0, 4).join(', '));
+  } })),
+  // The web page's sidebar on an iPad or a browser: the computer's box of sections, a name under each icon, and no
+  // empty column (it had two columns for Home alone); with Finances allowed, two.
+  ...[[['companion', 'can-change'], 1], [['companion', 'can-change', 'finances'], 2]].map(([phone, n]) => ({ name: `The web page's sidebar: ${n === 1 ? 'Home' : 'Home and Finances'} named, no empty column`, screen: 'status', phone, run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    const strip = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Screens"]');
+      const shown = [...nav.querySelectorAll(':scope > button:is([data-screen="status"], [data-screen="finances"], [data-screen="tidy"], [data-screen="choose"], [data-screen="backups"], [data-screen="setup"])')].filter((b) => b.checkVisibility());
+      return { cols: getComputedStyle(nav).gridTemplateColumns.split(' ').length, shown: shown.length, names: shown.map((b) => { const s = b.querySelector('span:not(.count)'); return s && s.getBoundingClientRect().width > 8 ? s.textContent.trim() : ''; }) };
+    });
+    if (strip.shown !== n || strip.cols !== n) throw new Error(`the strip: ${JSON.stringify(strip)}`);
+    if (strip.names.some((x) => !x)) throw new Error('a section with no name under its icon: ' + JSON.stringify(strip));
+  } })),
+  // The bar: on an iPhone, iOS's ‹ and where Back goes, with no › beside it and nothing dimmed at Home; on an iPad,
+  // the computer's ‹ › and the page's name.
+  ...[[390, 844], [820, 1180]].map(([w, h]) => ({ name: `The web page's bar at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    const bar = () => page.evaluate(() => ({ back: !!document.querySelector('.shellcrumbs .back')?.checkVisibility(), fwd: !!document.querySelector('.shellcrumbs .fwd')?.checkVisibility(), here: [...document.querySelectorAll('.shellcrumbs .crumb.here')].find((e) => e.checkVisibility())?.textContent.trim() || '' }));
+    const home = await bar();
+    if (w <= 700 ? home.back || home.fwd : !home.back || !home.fwd || home.here !== 'Home') throw new Error('at Home: ' + JSON.stringify(home));
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
+    const set = await bar();
+    if (w <= 700 ? !set.back || set.fwd : set.here !== 'General') throw new Error('on Settings: ' + JSON.stringify(set));
+  } })),
+  // Taps on an iPad: its sidebar's rows, the bar's ‹ › and a page's buttons sized for a finger (pointer: coarse), as
+  // the phone's already were; a browser with a mouse at the same width keeps the computer's.
+  ...[[true, 'an iPad'], [false, 'a browser with a mouse']].map(([touch, who]) => ({ name: `The web page's taps on ${who}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
+      await page.reload();
+      await page.evaluate(() => document.documentElement.classList.add('preview', 'companion', 'can-change'));
+      await page.waitForTimeout(600);
+    }
+    await page.setViewportSize({ width: 820, height: 1180 });
+    if ((await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) !== touch) throw new Error('pointer: coarse is not ' + touch);
+    await page.waitForSelector('#settingsSide #settingsNav .pagebtn', { timeout: 8000 });
+    const h = await page.evaluate(() => ({
+      row: document.querySelector('#settingsNav .pagebtn').getBoundingClientRect().height,
+      back: document.querySelector('.shellcrumbs .back').getBoundingClientRect().height,
+      button: Math.min(...[...document.querySelectorAll('#generalCard button.small')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().height)),
+    }));
+    const big = h.row >= 40 && h.back >= 40 && h.button >= 36;
+    if (touch !== big) throw new Error(`${who}: ${JSON.stringify(h)}`);
+  } })),
   { name: 'The web page on a device that only looks: no People or Phones in Settings', screen: 'settings', phone: ['companion'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector('#settings.active', { timeout: 5000 });
@@ -4196,13 +4344,13 @@ const smokes = [
   // of its secrets nor what it connects through, Save on a phone allowed changes; nothing on a wall screen.
   { name: 'Settings on a phone that may change things: the everyday ones, saved', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
-    // At a phone's width the pages are a list to pick from.
-    await page.selectOption('#settingsNav select', 'Alerts', { timeout: 5000 });
-    // People and Phones as on the computer (the owner, Nov 26: parity, the web page answering only at home); General and
-    // Appearance are the computer's own window.
-    const pages = await page.$$eval('#settingsNav option', (o) => o.map((x) => x.value));
-    if (pages.some((v) => ['General', 'Appearance'].includes(v))) throw new Error("the computer's own pages on the phone: " + pages.join(', '));
-    for (const want of ['People', 'Phones']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
+    // At a phone's width the pages are a pop-up to pick from, where the computer's narrow window has it.
+    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    // General, People and Phones as on the computer (the owner, Nov 26: parity; Dec 3: the web page as the app's);
+    // Appearance is the computer's own window.
+    const pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
+    if (pages.includes('Appearance')) throw new Error("the computer's own Appearance on the phone: " + pages.join(', '));
+    for (const want of ['General', 'People', 'Phones']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
     await page.fill('#setting-QUIET_HOURS input', '23-6');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
     await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
@@ -4217,7 +4365,7 @@ const smokes = [
   } },
   { name: 'Settings on a phone that only looks: read, no Save', screen: 'status', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
-    await page.selectOption('#settingsNav select', 'Alerts', { timeout: 5000 });
+    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 3000 });
     if (await page.isEnabled('#setting-QUIET_HOURS input')) throw new Error('a field to type in, on a phone that only looks');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a phone that only looks');
@@ -12933,7 +13081,7 @@ async function keep(page, label) {
 // keeps a picture of each screen and each check that passed (for a pull
 // request's after; a failing check's picture in app/preview/failures is
 // its before).
-smokes.push(...layoutSmokes);
+smokes.push(...layoutSmokes, ...webLayoutSmokes);
 if (process.argv.includes('--smoke')) {
   const schemes = ['light', 'dark'].filter((t) => !process.argv.includes(t === 'light' ? 'dark' : 'light'));
   const [shard, shards] = (process.env.SMOKE_SHARD || '1/1').split('/').map(Number);

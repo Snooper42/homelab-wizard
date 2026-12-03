@@ -11,6 +11,8 @@ export interface GeneralProps {
   values: Record<string, string | undefined>;
   /** The computer's name for itself: "This Mac". */
   machine: string;
+  /** Whether Appearance is a page here: the computer's own window's, not the web page's. */
+  appearance?: boolean;
   /** Storage and power in a few words ("412 GB free of 994 GB", "Plugged in"), when known. */
   storage?: string;
   power?: string;
@@ -80,7 +82,7 @@ export function General(p: GeneralProps) {
       <Box head={p.machine} id="genMac">
         <BoxRow name="Storage" end={p.storage && <span class="muted">{p.storage}</span>} onOpen={() => p.open(p.machine)} />
         <BoxRow name="Power" end={p.power && <span class="muted">{p.power}</span>} onOpen={() => p.open(p.machine)} />
-        <BoxRow name="Appearance" onOpen={() => p.open('Appearance')} />
+        {p.appearance !== false && <BoxRow name="Appearance" onOpen={() => p.open('Appearance')} />}
         <BoxRow name="Advanced" onOpen={() => p.open(p.machine)} />
       </Box>
     </div>

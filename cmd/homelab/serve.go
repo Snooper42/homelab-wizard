@@ -541,6 +541,24 @@ func (h *homelab) phoneMethods() map[string]companion.Method {
 		"Watchdog": read(func(context.Context, []json.RawMessage) (any, error) {
 			return health.LoadState(health.StatePath(root)).Summary(), nil
 		}),
+		// Home's Check now from the web page (the owner, Dec 3: on the iPad too): the watchdog's checks at once, as the
+		// computer's own App.CheckNow, and Home's summary back. Only a device that may make changes; it restarts nothing
+		// and alerts nothing new, but it runs on the computer.
+		"CheckNow": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			start := time.Now().Add(-time.Second) // the state keeps times to the second's fraction
+			lines, err := h.runSelfFor(ctx, 5*time.Minute, "watchdog", "--now", "--quiet")
+			if s := health.LoadState(health.StatePath(root)); !s.Checked.Before(start) || !s.LastRun.Before(start) {
+				return s.Summary(), nil, nil // a failing check exits 1 too: the summary says which
+			}
+			if ctx.Err() != nil {
+				return nil, lines, errors.New("the checks took too long: try again")
+			}
+			said := "the checks did not run"
+			if err != nil && len(lines) > 0 {
+				said = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(lines[len(lines)-1]), "!✗×"))
+			}
+			return nil, lines, errors.New(said)
+		}},
 		// An app's icon for its page, as the app on this machine kept it; a
 		// phone never makes it ask the app.
 		"AppIcon": member(read(func(ctx context.Context, args []json.RawMessage) (any, error) {
