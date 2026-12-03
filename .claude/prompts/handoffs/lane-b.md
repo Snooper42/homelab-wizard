@@ -6,6 +6,7 @@
 
 ## Heads-up from the other lane
 
+- Dec 3, from Lane A: the owner asked Lane A to fix Audiobookshelf's podcasts drifting and stalling; by pop-up they put it in your queue (task 2 below), with what they see. Nothing was built or proven yet.
 - Dec 2, from Lane A: `CLAUDE.md` has a new rule, *Say little, as System Settings does* (the owner, Dec 2): few words on every screen, details on hover or a click away, warnings where the thing is shown rather than banners. Library's screens are held to it from your next task.
 
 ## Queue
@@ -32,6 +33,28 @@
 - Every tab touched passes the UI Definition of Done (`CLAUDE.md`): `assertCleanLayout` light and dark at both sizes, pictures looked at.
 - `docs/Tidy Up.md`, `CHANGELOG.md` (below `<!-- Lane B: … -->`), the Mac check in this file.
 - Merged green; one pull request per approved item or per tab, never all at once.
+
+### 2. Podcasts in Audiobookshelf that keep up by themselves
+
+**Owner notice to aim for:** *Every podcast in Audiobookshelf gets its new episodes within the hour they come out, keeps doing so for weeks without being touched, and Library says plainly when one can't.*
+
+**The owner's ask (Dec 3, to Lane A, moved here by pop-up):** *"can you automate and fix my podcast setup within audio bookshelf? every time i configure these podcasts they always start to drift and will eventually stall to pull the new podcasts."* They listen to a handful of daily and weekly shows (news, business, sports, comedy; some with explicit episodes, one a Spotify video podcast) and compare with Apple Podcasts on the iPhone. Asked by pop-up what they see, they picked all four: **new episodes come late**, **a podcast stops completely** until fixed by hand, **some episodes never show up**, and **settings change by themselves**.
+
+**Known (from the repository, Dec 3):** nothing in Library touches Audiobookshelf's podcasts yet. `compose/media.yaml` runs `ghcr.io/advplyr/audiobookshelf:latest` with `/podcasts` bound from the media drive (`${MEDIA_ROOT}/podcasts`, `create_host_path: false`) and `/config`, `/metadata` from app data; it takes the nightly update like every app. `media_common.py` already calls its API with `AUDIOBOOKSHELF_API_KEY` (a library scan per changed path).
+
+**Not known, and not to be guessed (how-to-work.md):** which settings Audiobookshelf keeps per podcast (auto-download on or off, its schedule, how many new episodes, the last check), what it does when a feed fails or an episode's download fails, and what of it survives an image update or a restart. Read each from a running Audiobookshelf first (`sudo dockerd &`, the same image; `ghcr.io` may need one retry), with a real feed if the container can reach one, else a feed served from a local file whose episodes you add and date by hand.
+
+**Prove first, one by one (each a suspect until shown):**
+1. *Late:* the schedule each podcast actually has, against what was set, and whether the check honours the feed's dates (an episode dated before the last check, as some feeds publish, skipped).
+2. *Stops completely:* what a failed feed fetch or a failed episode download leaves behind (a podcast whose checks stop, a stuck download queue), and whether a restart clears it.
+3. *Never show up:* the limit on new episodes per check, and feeds that list more at once than it allows, or move episodes' GUIDs.
+4. *Settings change by themselves:* whether the nightly update (a new `:latest`), a rollback (Lane A's, restoring the image before) or the media drive asleep at start (`/podcasts` missing, `create_host_path: false`) puts settings back or makes Audiobookshelf drop them. If it is the drive or the update, that part is Lane A's: say so under *Heads-up* in `lane-a.md`.
+
+Then the owner's Mac, read-only, one line at a time (`docker logs` for Audiobookshelf's feed and download lines, its podcast settings through its API without printing the key), to see which of these is theirs.
+
+**Build (once proven):** Library keeps each podcast's settings as the owner set them and puts them back when they drift; a podcast whose feed or downloads fail is checked again later rather than left stopped; episodes missed are fetched; and, as *Say little*, a podcast that can't keep up says so in a few words where podcasts show, the why on hover. Where it lives (Library's engines, an Audiobooks tab part) is yours to decide.
+
+**Done means:** a test per proven cause that fails without its fix (a fake feed, a fake Audiobookshelf, or the real one); the owner's Mac check here; UI Definition of Done on any screen touched; `docs/Tidy Up.md`, `CHANGELOG.md` (below `<!-- Lane B: … -->`); merged green.
 
 ## Mac checks
 
