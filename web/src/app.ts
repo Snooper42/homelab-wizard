@@ -22,6 +22,7 @@ import { onTabChange, tabbed } from './tabs';
 import { nav, settle, Trail, type Place } from './history';
 import { mountShellNav } from './parts/Crumbs';
 import { closeSheets } from './parts/Sheet';
+import { Swipe } from './swipe';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
@@ -186,7 +187,7 @@ function swipeHint(way: 'back' | 'forward') {
   render(vnode('div', { key: Date.now(), class: 'swipehint ' + way }, way === 'back' ? '‹' : '›'), box);
   hintGone = window.setTimeout(() => render(null, box), 500);
 }
-let swipeSum = 0, swipeAt = 0, swiped = false;
+const swipe = new Swipe();
 function scrollsSideways(t: EventTarget | null, dx: number): boolean {
   for (let el = t instanceof Element ? t : null; el && el !== document.body; el = el.parentElement) {
     if (!/(auto|scroll)/.test(getComputedStyle(el).overflowX) || el.scrollWidth <= el.clientWidth + 1) continue;
@@ -194,14 +195,13 @@ function scrollsSideways(t: EventTarget | null, dx: number): boolean {
   }
   return false;
 }
+// A two-finger swipe on a trackpad (swipe.ts); pinch-zoom (ctrlKey) is not one.
 addEventListener('wheel', (e) => {
-  if (onPhone() || e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  if (onPhone() || e.ctrlKey) return;
   const now = performance.now();
-  if (now - swipeAt > 300) { swipeSum = 0; swiped = false; }
-  swipeAt = now;
-  if (swiped || scrollsSideways(e.target, e.deltaX)) return;
-  swipeSum += e.deltaX;
-  if (Math.abs(swipeSum) > 150) { swiped = true; if (swipeSum < 0) goBack(); else goForward(); }
+  if (e.deltaX && Math.abs(e.deltaX) > Math.abs(e.deltaY) && scrollsSideways(e.target, e.deltaX)) { swipe.taken(e.deltaX, e.deltaY, now); return; }
+  const way = swipe.feed(e.deltaX, e.deltaY, now, (e as WheelEvent & { webkitDirectionInvertedFromDevice?: boolean }).webkitDirectionInvertedFromDevice);
+  if (way === 'back') goBack(); else if (way === 'forward') goForward();
 }, { passive: true });
 // The mouse's own back and forward buttons.
 addEventListener('mouseup', (e) => { if (e.button === 3 && goBack()) e.preventDefault(); if (e.button === 4 && goForward()) e.preventDefault(); });
