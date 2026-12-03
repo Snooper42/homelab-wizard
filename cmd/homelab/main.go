@@ -94,6 +94,7 @@ Domain:
 Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab backup                       dump databases, archive volumes, copy .env
   homelab watchdog                     check the tunnel and public apps; alert via ntfy
+                                       --now: the same checks at once, alerting nothing new
   homelab outside                      check the stacks run outside the homelab (data/outside.json)
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
