@@ -81,7 +81,7 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
   };
   return (
     <>
-      <CardHead title={<>Phones<Hover label="i" cls="helptip" tip="Never on the internet. A phone can only look unless you allow changes." /></>}><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
+      <CardHead title={<>Devices<Hover label="i" cls="helptip" tip="Never on the internet. A device can only look unless you allow changes." /></>}><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
       <CardBody>
       {!!phones.length && (
         <Rows>

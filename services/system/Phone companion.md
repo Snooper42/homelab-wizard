@@ -40,8 +40,8 @@ On the phones you allow, it is also the household's Finances: the same screen as
 2. On the Mac: Homelab Wizard › Settings › **Phones**, give the phone a name, and **Pair a phone**. It shows a QR code, the code, and links with the code in them (`https://homelab.example.com/#pair=…`, the tailnet address in Home mode, and `http://<this Mac>:8099/#pair=…` at home). The code works once, for 10 minutes. In Terminal, `./homelab phone pair --name "My iPhone"` prints the same, QR code included.
 3. Scan the QR code with the phone's camera (or open a link on it), and tap **Pair**.
 4. In Safari: Share › **Add to Home Screen**. It then opens full screen, like an app.
-5. To let the phone restart, stop, update, and back up: **Allow changes** in Settings › Phones, or `./homelab phone allow <id>` (`./homelab phone list` shows the id). Ticking *Can make changes* before pairing (`--can-change`) does it at once.
-6. To show Finances on it: pick **Sees Finances** (look only) or **Changes Finances** beside the phone in Settings › Phones, or `./homelab phone finances <id> view` (or `edit`; `off` hides them again). Picking it before pairing (`--finances view`) does it at once. It is apart from *Can make changes*: a partner's phone can keep the budget without being able to restart apps, and the reverse.
+5. To let the phone restart, stop, update, and back up: **Allow changes** in Settings › Devices, or `./homelab phone allow <id>` (`./homelab phone list` shows the id). Ticking *Can make changes* before pairing (`--can-change`) does it at once.
+6. To show Finances on it: pick **Sees Finances** (look only) or **Changes Finances** beside the phone in Settings › Devices, or `./homelab phone finances <id> view` (or `edit`; `off` hides them again). Picking it before pairing (`--finances view`) does it at once. It is apart from *Can make changes*: a partner's phone can keep the budget without being able to restart apps, and the reverse.
 
 ## How it works
 
@@ -72,11 +72,11 @@ On the phones you allow, it is also the household's Finances: the same screen as
 - Tap an app's row for its page: its state, its last 200 log lines, its week, and its last backup.
 - **Send to my phone:** on the computer, right-click an app on Status and pick **Send to my phone ›** and the phone, or use ⌘K for the page you're on; the phone shows *From the computer: …* at the bottom with **Open**. Only the app's own pages are sent (never a link out, nor anything secret), never to a wall screen, Finances only to a phone allowed to see them.
 - **Send a report** (top of Status) makes the diagnostics report, with every password and token removed, and opens the share sheet to send it to whoever helps you.
-- A lost or sold phone: **Remove** in Settings › Phones (or `./homelab phone remove <id>`); its token stops working at once.
+- A lost or sold phone: **Remove** in Settings › Devices (or `./homelab phone remove <id>`); its token stops working at once.
 
 ### On a TV or a wall screen
 
-Pair a screen the way you pair a phone, with `&kiosk` at the end of the pairing link (`https://homelab.example.com/#pair=CODE&kiosk`; Settings › Phones shows it). It then shows Status only: larger, without the sidebar or any button, with the time in the corner, and it asks the browser to keep the screen on. It follows the computer as it changes, like the phone. The browser keeps it in kiosk mode across restarts; open the address with `#kiosk=off` to leave. Pair it read-only (the default).
+Pair a screen the way you pair a phone, with `&kiosk` at the end of the pairing link (`https://homelab.example.com/#pair=CODE&kiosk`; Settings › Devices shows it). It then shows Status only: larger, without the sidebar or any button, with the time in the corner, and it asks the browser to keep the screen on. It follows the computer as it changes, like the phone. The browser keeps it in kiosk mode across restarts; open the address with `#kiosk=off` to leave. Pair it read-only (the default).
 
 ## Connects to
 
@@ -130,6 +130,6 @@ Pair a screen the way you pair a phone, with `&kiosk` at the end of the pairing 
 | "that code does not work" | It was used, mistyped, or is over 10 minutes old: run `phone pair` again |
 | Back on the pairing form | The phone was removed on the Mac, or Safari cleared its website data. Pair again |
 | Restart or Stop is missing | The phone is read-only: `./homelab phone allow <id>` |
-| No Finances in the tab bar | The phone is not allowed them: Settings › Phones, or `./homelab phone finances <id> view`. A phone paired with the `http:` link never gets them: remove it and pair it with the https link |
+| No Finances in the tab bar | The phone is not allowed them: Settings › Devices, or `./homelab phone finances <id> view`. A phone paired with the `http:` link never gets them: remove it and pair it with the https link |
 | Finances show no Edit or Add | The phone may only look ("view only" under the heading): pick **Changes Finances** for it |
 | "Finances were changed on another device" | Someone saved on another phone or the Mac after this one read the plan. The latest is shown; check your change and Save again |

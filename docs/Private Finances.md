@@ -8,7 +8,7 @@ A household member can keep her own Finances private, so that only she can open 
 
 ## What it is
 
-Everyone in Settings › People whose phone is theirs (Settings › Phones) already has Finances of their own on that phone: their accounts, bills, budgets, transactions and receipts, apart from the household's. Until they're private, the computer keeps them as ordinary files, and whoever runs it could open those files.
+Everyone in Settings › People whose phone is theirs (Settings › Devices) already has Finances of their own on that phone: their accounts, bills, budgets, transactions and receipts, apart from the household's. Until they're private, the computer keeps them as ordinary files, and whoever runs it could open those files.
 
 **Make them private…** (in Finances on her phone, in the Homelab app or on the phone's page) locks them on her phone before they reach the computer. From then on:
 
@@ -32,7 +32,7 @@ Her phone keeps the locked copy it last read (only ever locked, never her key). 
 
 ## If she loses them
 
-- **Her phone:** Remove it on the computer (Settings › Phones) as usual. Her Finances stay locked. She pairs her new phone and opens them with her recovery code (or, in the app, her passphrase).
+- **Her phone:** Remove it on the computer (Settings › Devices) as usual. Her Finances stay locked. She pairs her new phone and opens them with her recovery code (or, in the app, her passphrase).
 - **Her recovery code and her passphrase, and her passkey:** no one can open her private Finances, ever. The app and the page say so before she turns privacy on.
 
 ## What the person who runs the homelab can and can't do

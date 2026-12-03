@@ -129,7 +129,7 @@ When the old machine is gone and only the backup folder is left.
 
 ## Let a phone see Finances
 
-1. Pair it with the https link (Tailscale, or the domain): Settings › Phones › **Pair a phone**. A phone paired with the `http:` link never gets Finances: **Remove** it and pair it again.
+1. Pair it with the https link (Tailscale, or the domain): Settings › Devices › **Pair a phone**. A phone paired with the `http:` link never gets Finances: **Remove** it and pair it again.
 2. Beside the phone, pick **Sees Finances** (look only) or **Changes Finances** (`./homelab phone finances <id> view`, or `edit`).
 
 **Check:** Finances is in the phone's tab bar; with **Sees Finances**, *view only* under its heading and no Edit. **No Finances** (`off`) takes it away again.
