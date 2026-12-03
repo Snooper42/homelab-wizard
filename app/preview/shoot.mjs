@@ -1887,7 +1887,7 @@ const smokes = [
   // A library whose folder is not there (the fixture's audiobooks) says so on its tab, and runs nothing until it is back.
   { name: 'Tidy Up: a library whose folder is gone says so, and runs nothing', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Audiobooks');
-    await page.waitForSelector('#tidy .notice:has-text("Audiobooks: its folder isn\'t there")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .notice:has-text("Audiobooks: folder not found")', { timeout: 3000 });
     if (await page.$('#tidy .fx-board button:enabled')) throw new Error('something can run on a folder that is not there');
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyneeds', { timeout: 3000 });
