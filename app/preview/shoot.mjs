@@ -5345,13 +5345,42 @@ const smokes = [
         await page.click('#tidy .tidyneeds li:has-text("See how many songs have lyrics") button:text-is("Check lyrics")');
         await page.waitForFunction(() => window.__MOCK.tidyRuns.some((r) => r.slice(0, 3).join(' ') === 'music lyrics --check'), null, { timeout: 5000 });
       } },
+      // Said little (CLAUDE.md, Say little): when it was checked under the name, what the check counted behind ⓘ.
       { name: 'Lyrics checked, nothing to do: Music still has a Lyrics row and Check again', screen: 'tidy', mock: { tidy: withLyrics({ check: true, synced: 13700, plain: 228, none: 0, to_clean: 0, instrumental: 4 }) }, run: async (page) => {
         await tidyTab(page, 'Music');
-        const row = '#tidy .tidyneeds li:has-text("Lyrics"):has-text("13,700 songs time-synced")';
-        await page.waitForSelector(`${row}:has-text("none with two languages on one line") button:text-is("Check again")`, { timeout: 5000 });
+        const row = '#tidy .tidyneeds li:has(strong:text-is("Lyrics"))';
+        await page.waitForSelector(`${row}:has-text("Checked 5 hours ago") button:text-is("Check again")`, { timeout: 5000 });
+        if (await page.locator(`${row} .muted:has-text("time-synced")`).count()) throw new Error('the counts are still a line under Lyrics');
+        await page.hover(`${row} .tidyhint`);
+        const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+        await tip.waitFor({ state: 'visible', timeout: 3000 });
+        if ((await tip.textContent()) !== '13,700 songs time-synced · 228 plain · none with two languages on one line') throw new Error('ⓘ says ' + (await tip.textContent()));
       } },
     ];
   })(),
+  // Music says little (CLAUDE.md, Say little, as System Settings does): a row is its name, a state of two or three words,
+  // and its button; how it works is behind ⓘ beside the name, not a line under it.
+  { name: 'Music says little: how each thing works is behind ⓘ, not a line under it', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Music');
+    const row = (t) => `#tidy .tidyneeds li:has(strong:text-is("${t}"))`;
+    await page.waitForSelector(row('Free the old music library'), { timeout: 5000 });
+    const want = [['Free the old music library', 'Every song made it', '68 copies set aside go with it, to the Trash'],
+      ['Tidy Navidrome after the swap', '', 'A full scan, and the old paths it still lists removed'],
+      ['A smart playlist for each genre', '', 'Navidrome fills them by itself as music is added']];
+    for (const [title, sub, hint] of want) {
+      const got = await page.locator(`${row(title)} .grow > :not(strong)`).allTextContents();
+      if (got.join('|') !== sub) throw new Error(`${title}: the line under it says ${JSON.stringify(got)}`);
+      await page.hover(`${row(title)} .tidyhint`);
+      const tip = page.locator(`${row(title)} .tidyhint [role=tooltip]`);
+      await tip.waitFor({ state: 'visible', timeout: 3000 });
+      if ((await tip.textContent()) !== hint) throw new Error(`${title}: ⓘ says ${await tip.textContent()}`);
+      await page.mouse.move(0, 0);
+    }
+    // Gone from under the names: the how, and the lyrics counts.
+    for (const gone of ['A full scan, and the old paths', 'Navidrome fills them by itself', 'set aside go with it', 'time-synced']) {
+      if (await page.locator(`#tidy .tidyneeds li .grow > .muted:has-text("${gone}")`).count()) throw new Error(`"${gone}" is still a line under a row`);
+    }
+  } },
   // Stop for a while, from a group's menu: it asks when (the choice is the second click), the keyboard moves through
   // the times, Back returns to the menu, and each running app is stopped until the time chosen, not for good.
   { name: 'Stop for a while from a group’s menu', screen: 'status', mock: { usage }, run: async (page) => {

@@ -1094,6 +1094,8 @@ html:is(.os-mac, .os-windows, .os-linux) .checklist > li.fold, html:is(.os-mac, 
 /* The ⓘ's card: the help in plain type, not the ⓘ's own small italic. A Setup step still to do: a word on the row. */
 .helptip .hovercard { font:400 12px/1.4 var(--font, inherit); font-style:normal; }
 .setting .rowword { margin-left:8px; font-size:12px; font-weight:500; color:var(--warn); }
+/* Library's rows: the "i" drawn here, so a row's name is its title's words alone. */
+.helptip.tidyhint::before { content:"i"; }
 html #settingsForm .setting.toggle { grid-template-columns:minmax(0,1fr) auto; column-gap:18px; }
 html #settingsForm .setting.toggle .key { grid-column:1; grid-row:1; padding-top:0; }
 html #settingsForm .setting.toggle > input.switch { grid-column:2; grid-row:1 / span 2; align-self:center; }
