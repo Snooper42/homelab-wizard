@@ -22880,10 +22880,10 @@ ${pays}
   var GENRED = ["music", "movies", "tv", "books"];
   var genreUnit = { music: "songs", movies: "films", tv: "shows", books: "books" };
   var genreAsk = {
-    music: "See how your music splits across your 14 genres. Counting reads every song's tags and changes nothing.",
-    movies: "See how your films split by genre, from Jellyfin or the .nfo files beside them. Counting changes nothing.",
-    tv: "See how your shows split by genre, from Jellyfin or each show's .nfo. Counting changes nothing.",
-    books: "See how your books split by genre: each book's first tag in Calibre. Counting only reads Calibre's database."
+    music: "Reads every song's tags into your 14 genres. Changes nothing.",
+    movies: "From Jellyfin, or the .nfo files beside the films. Changes nothing.",
+    tv: "From Jellyfin, or each show's .nfo. Changes nothing.",
+    books: "Each book's first tag in Calibre. Only reads Calibre's database."
   };
   function genresOf(d3) {
     const out = {};
@@ -22911,7 +22911,10 @@ ${pays}
       const tried = last(lib(d3, ask), "genre-counts")?.result;
       const none2 = tried && n2(tried.items) > 0 ? `Counted ${count2(n2(tried.items), genreUnit[ask].replace(/s$/, ""), genreUnit[ask])}: none has a genre yet.${tried.why ? " " + String(tried.why).charAt(0).toUpperCase() + String(tried.why).slice(1) + "." : ""}` : "";
       return /* @__PURE__ */ a3(Widget, { title: "Genres", span, kind: "fx-spend tidygenres", children: [
-        /* @__PURE__ */ a3(Empty, { children: none2 || genreAsk[ask] }),
+        /* @__PURE__ */ a3(Empty, { children: none2 || /* @__PURE__ */ a3($2, { children: [
+          "Not counted yet",
+          /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: genreAsk[ask] })
+        ] }) }),
         /* @__PURE__ */ a3("div", { class: "actions", children: [
           none2 && /API key isn't set/.test(String(tried.why)) && /* @__PURE__ */ a3("button", { class: "small primary", onClick: () => act.settings(["JELLYFIN_API_KEY"]), children: "Add Jellyfin’s API key" }),
           /* @__PURE__ */ a3(Go, { label: none2 ? "Count again" : "Count genres", job: job2, onClick: () => act.run(ask, "genre-counts") })
@@ -23549,7 +23552,7 @@ ${pays}
         ] }),
         kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind, span: kind === "movies" || kind === "tv" ? 1 : "all" }),
         (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }),
-        !allClear && (l3.found || recent) && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind }),
+        !allClear && recent && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind }),
         allClear && /* @__PURE__ */ a3(Widget, { title: "All clear", span: "all", kind: "fx-renewing tidyclear", children: /* @__PURE__ */ a3(Empty, { children: `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy, and nothing was done lately. Anything new shows up here.` }) })
       ] })
     ] });
