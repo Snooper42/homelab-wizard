@@ -5,9 +5,9 @@ package main
 // their welcome page and fridge sheet opened here; who keeps Finances
 // private), each setting's Test, the tailnet's devices, Phones (pairing one,
 // and giving one more or less), and taking the homelab off the machine. The
-// owner, Nov 26: the same powers as the computer, because the web page
-// answers only at home (companion.Server.AtHome), so a stolen device away
-// gets nothing.
+// owner, Nov 26: the same powers as the computer; and Dec 3, anywhere on the
+// tailnet, not only at home: a lost device is cut off by removing it in
+// Settings › Devices (its token stops working at once) and from Tailscale.
 
 import (
 	"context"
