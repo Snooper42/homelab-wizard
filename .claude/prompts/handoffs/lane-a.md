@@ -34,28 +34,27 @@
 
 **Done means:** for each page, a negative check that the old sentences are gone from the page (and, where kept, are in its ⓘ); the UI Definition of Done on every Settings page (light, dark, both sizes, pictures looked at); merged green.
 
-### 3. The Mac app, mirrored on another computer
+### 3. Mirror: the Mac app on another computer
 
-**Owner notice to aim for:** *Homelab Wizard installed on another computer opens your Mac's homelab, the same screens and buttons as on the Mac, over home Wi-Fi or Tailscale, without running a homelab of its own.*
+**Owner notice to aim for:** *Homelab Wizard on another computer opens the Mac's homelab, 1:1, over Wi-Fi or Tailscale, running no homelab of its own.*
 
-**The owner's ask (Dec 3):** *"a way to remotely (via Tailscale) or on the same WiFi to mimic the same instance but have the native feel of the desktop app … not run its own homelab but plug in some way into my Mac."* Then: *"I want it to be a 1:1 mirror of the Mac app running."* The owner chose to queue it after Settings. Mockups, drawn on the real app: https://claude.ai/artifact/Ko78rgGCbjiWvzGx3FGur5 (first launch: *Open a homelab* with the Mac found on Wi-Fi and on Tailscale, and *This computer*; a six-digit pairing code; then Home exactly as on the Mac, its foot reading *Mac mini · connected* instead of the free space).
+**Ask (Dec 3):** *"I want it to be a 1:1 mirror of the Mac app running."* Mockups: https://claude.ai/artifact/Ko78rgGCbjiWvzGx3FGur5
 
-**Known (read, not yet run):**
-- `homelab serve` (`internal/companion`, `Server`) already serves the desktop app's frontend (`web.Files`) and its methods to paired devices on the home network or the tailnet only, with pairing (`homelab phone pair`), the device list, and per-method flags (`Change`, `Private`, `Member`, `Finances`; `Stream` for ndjson events).
-- What it serves is the keys of `phoneMethods` (`cmd/homelab/serve.go`) and `serve_web*.go`'s maps: about 40, against about 148 exported `App` methods in `app/*.go`. That gap is why the phone page is a cut-down app.
-- The phone page swaps the desktop's bindings for network calls in one place: `web/dist/companion.js` sets `window.go.main.App` to a `Proxy` that posts each call (a few, such as `OpenSheet`, are answered in the page). The desktop's events (`window.runtime.EventsOn`, `web/src/app.ts`) have no network side yet.
-- Finances go only over the https link, never plain Wi-Fi (`docs/Commands.md`, *phone pair*). Wiping the homelab, deleting app data or backups stay at the Mac (`CLAUDE.md` rule 6). Both hold for the mirror.
-- The app already builds for Windows and Linux (`app/build/windows`, `app/build/linux`).
+**Known:**
+- `homelab serve` (`internal/companion`) serves the frontend and methods to paired devices, home network or tailnet only; pairing, devices, flags (`Change`, `Private`, `Member`, `Finances`, `Stream`) exist.
+- Served: `phoneMethods` (`cmd/homelab/serve.go`) + `serve_web*.go`, about 40 of about 148 `App` methods.
+- `web/dist/companion.js` swaps `window.go.main.App` for a network `Proxy`. `EventsOn` (`web/src/app.ts`) has no network side.
+- Windows and Linux builds exist (`app/build`).
 
-**Build (likely three or four pull requests, each merged on its own):**
-1. **Every method, or a reason.** Serve the rest of `App`'s methods through `homelab serve` with the right flags, and a test that fails when an exported `App` method is neither served nor on a short list kept at the Mac (rule 6's, and anything that opens Finder), so the mirror stays 1:1 as the app grows.
-2. **Events over the wire.** What the desktop gets from `EventsOn` (job lines, navigate, status changes) comes to the mirror through the existing `Stream`.
-3. **Connect mode in the desktop app.** On first launch, *Open a homelab*: the Mac by its Bonjour name on the same Wi-Fi or its tailnet name, or *This computer* (today's setup). Pair with the code, then the window loads the same frontend with calls and events going to the Mac, as `companion.js` does for the phone, and no Docker or homelab on this computer. The foot says which Mac and that it's connected. Where the device token is kept on the other computer is a decision for the owner (by pop-up): the safe default is a file only that account can read.
-4. **Host-only actions** show on the mirror as unavailable with *Only on the Mac* on hover, never as a call that fails.
+**Build:**
+1. Serve every `App` method, or list it as host-only. A test fails on any exported method that is neither.
+2. Stream the desktop's events to the mirror (`Stream`).
+3. Connect mode: first launch offers the Mac (Bonjour on Wi-Fi, tailnet name) or *This computer*; pair by code; calls and events go to the Mac; no Docker locally; the foot reads *Mac mini · connected*. Where the device token lives: ask the owner (default: a file only that account reads).
+4. Host-only actions show *Only on the Mac*, never a failing call.
 
-**Needs Q's review: yes** (it changes what a paired device may call and touches pairing; `lanes.md`, rule 6).
+**Rules:** rule 6 holds (no wipe or backup deletion remotely). Finances only over https. **Needs Q's review: yes.**
 
-**Done means:** tests that a call through the mirror reaches the same method the Mac's window calls; that a host-only action is refused remotely (a negative test against the server, not only the button); that Finances are refused over plain http; the UI Definition of Done on *Open a homelab*, the pairing sheet and the foot; the Mac check here, run from a second computer; merged green.
+**Done means:** a mirrored call reaches the same method; host-only refused by the server (negative test); Finances refused over http; UI Definition of Done on the new screens; Mac check from a second computer; merged green.
 
 ## Mac checks
 
