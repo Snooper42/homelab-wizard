@@ -33,7 +33,7 @@ function renderGeneral() {
   el.classList.toggle('offpage', !showing);
   const values = Object.fromEntries((settingsData.value || []).map((x) => [x.key, x.value]));
   mountGeneral(el, showing ? {
-    people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(),
+    people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change'),
     open: (page) => {
       // Advanced: each app's own settings, the first of them in the list on the left.
       const apps = navGroups.find((g) => g.head === 'Advanced')?.items || [];

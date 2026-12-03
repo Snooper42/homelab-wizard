@@ -7014,7 +7014,12 @@ const smokes = [
     if (await page.isVisible('#statusRows tr:has(strong:text-is("Mealie")) button:has-text("Start")')) throw new Error('Start shows on a read-only phone');
     // Settings only to read (#596's gap 6): every field locked, no Save.
     await page.click('nav button[data-screen="settings"]');
-    await page.waitForSelector('#settingsForm .setting', { timeout: 5000 });
+    // General, where Settings opens (Dec 3): its switches locked, no button, no People or Phones.
+    await page.waitForSelector('#generalCard .genboard', { timeout: 5000 });
+    if (await page.$$eval('#generalCard input', (l) => !l.length || l.some((i) => !i.disabled))) throw new Error("a switch to change in General on a read-only phone");
+    if (await page.locator('#generalCard button.small, #genPeople, #genPhones').filter({ visible: true }).count()) throw new Error('a button, People or Phones in General on a read-only phone');
+    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
     if (await page.$$eval('#settingsForm input', (l) => l.some((i) => !i.disabled))) throw new Error('a setting to change on a read-only phone');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a read-only phone');
     await page.click('nav button[data-screen="status"]');
@@ -8461,8 +8466,10 @@ const smokes = [
     await page.setViewportSize({ width: 1100, height: 760 });
     await page.waitForSelector('#statusSide button[data-key="media"]', { state: 'visible', timeout: 5000 });
     const strip = await page.$$eval('nav > button[data-screen]', (bs) => bs.filter((b) => b.checkVisibility() && b.dataset.screen !== 'settings').map((b) => [b.dataset.screen, Math.round(b.getBoundingClientRect().top), Math.round(b.getBoundingClientRect().width)]));
-    // Backups is in Status' menu now (the owner, Nov 25), so a phone without Finances has Status alone in the strip.
-    if (!strip.length || strip.some((x) => x[0] === 'backups') || new Set(strip.map((x) => x[1])).size !== 1 || strip.some((x) => x[2] > 120)) throw new Error('not a strip of icons: ' + JSON.stringify(strip));
+    // Backups is in Status' menu now (the owner, Nov 25), so a phone without Finances has Status alone in the strip: one
+    // row, each section its column of the computer's box (Dec 3), no wider.
+    const box = await page.$eval('nav[aria-label="Screens"]', (n) => n.getBoundingClientRect().width);
+    if (!strip.length || strip.some((x) => x[0] === 'backups') || new Set(strip.map((x) => x[1])).size !== 1 || strip.some((x) => x[2] > box / strip.length)) throw new Error('not a strip of icons: ' + JSON.stringify(strip));
     if (await page.isVisible('#statusChips')) throw new Error('chips on a wide window');
     if (await page.isVisible('#backupsSide .finmenuitem')) throw new Error("Backups' menu shows on Status");
     await page.click('#statusSide button[data-key="media"]');

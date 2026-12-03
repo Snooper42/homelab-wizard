@@ -11,6 +11,9 @@ export interface GeneralProps {
   values: Record<string, string | undefined>;
   /** The computer's name for itself: "This Mac". */
   machine: string;
+  /** A device that only looks (the web page paired without changes): every switch locked, no button, and no People
+   * or Phones, which it isn't shown. */
+  readOnly?: boolean;
   /** Whether Appearance is a page here: the computer's own window's, not the web page's. */
   appearance?: boolean;
   /** Storage and power in a few words ("412 GB free of 994 GB", "Plugged in"), when known. */
@@ -35,8 +38,8 @@ function quietWords(v?: string): string {
   return `${h(+m[1])} – ${h(+m[2])}`;
 }
 
-function Switch({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
-  return <input type="checkbox" class="switch" role="switch" aria-label={label} checked={on} onChange={(e) => set(e.currentTarget.checked)} />;
+function Switch({ label, on, set, locked }: { label: string; on: boolean; set: (on: boolean) => void; locked?: boolean }) {
+  return <input type="checkbox" class="switch" role="switch" aria-label={label} checked={on} disabled={locked} onChange={(e) => set(e.currentTarget.checked)} />;
 }
 
 /** A row's name with its ⓘ: how it works on hover or a tap, not under it (the owner, Dec 2). */
@@ -51,33 +54,33 @@ export function General(p: GeneralProps) {
   const domain = (v.HOMELAB_DOMAIN || '').trim();
   return (
     <div class="genboard">
-      <Box head="People" id="genPeople" foot={<button type="button" class="small" onClick={() => p.open('People')}>Add a person</button>}>
+      {!p.readOnly && <Box head="People" id="genPeople" foot={<button type="button" class="small" onClick={() => p.open('People')}>Add a person</button>}>
         {people.length ? people.slice(0, 4).map((x) => (
           <BoxRow key={x.username} lead={<Letter name={x.name} />} name={x.name} sub={x.apps?.length ? `${x.apps.length} ${x.apps.length === 1 ? 'app' : 'apps'}` : 'Signs in with Pocket ID'}
             onOpen={() => p.open('People')} />
         )) : <BoxRow name={<span class="muted">Nobody yet</span>} />}
-      </Box>
-      <Box head="Phones" id="genPhones" foot={<button type="button" class="small" onClick={() => p.open('Phones')}>Pair a phone</button>}>
+      </Box>}
+      {!p.readOnly && <Box head="Phones" id="genPhones" foot={<button type="button" class="small" onClick={() => p.open('Phones')}>Pair a phone</button>}>
         {phones.length ? phones.slice(0, 4).map((x) => (
           <BoxRow key={x.id} lead={<Letter name={x.name} />} name={x.name}
             sub={[x.canChange ? 'Can make changes' : 'Looks only', x.personName ? `${x.personName}'s` : '', never(x.lastSeen) ? 'not seen yet' : `seen ${ago(x.lastSeen)}`].filter(Boolean).join(' · ')}
             onOpen={() => p.open('Phones')} />
         )) : <BoxRow name={<span class="muted">None paired</span>} />}
-      </Box>
+      </Box>}
       <Box head="Automatic care" id="genCare">
-        <BoxRow name={<Named name="Update apps every night" tip="At 4:00 AM, each app backed up first" />} end={<Switch label="Update apps every night" on={!/^true$/i.test(v.UPDATES_PAUSED || '')} set={(on) => p.pauseUpdates(!on)} />} />
-        <BoxRow name={<Named name="Restart an app that stops answering" tip="Checked every 15 minutes" />} end={<Switch label="Restart an app that stops answering" on={onUnlessFalse(v.AUTO_HEAL)} set={(on) => p.set('AUTO_HEAL', on ? 'true' : 'false')} />} />
-        <BoxRow name={<Named name="Undo an update that breaks an app" tip="Puts the version before back by itself" />} end={<Switch label="Undo an update that breaks an app" on={onUnlessFalse(v.AUTO_ROLLBACK)} set={(on) => p.set('AUTO_ROLLBACK', on ? 'true' : 'false')} />} />
+        <BoxRow name={<Named name="Update apps every night" tip="At 4:00 AM, each app backed up first" />} end={<Switch locked={p.readOnly} label="Update apps every night" on={!/^true$/i.test(v.UPDATES_PAUSED || '')} set={(on) => p.pauseUpdates(!on)} />} />
+        <BoxRow name={<Named name="Restart an app that stops answering" tip="Checked every 15 minutes" />} end={<Switch locked={p.readOnly} label="Restart an app that stops answering" on={onUnlessFalse(v.AUTO_HEAL)} set={(on) => p.set('AUTO_HEAL', on ? 'true' : 'false')} />} />
+        <BoxRow name={<Named name="Undo an update that breaks an app" tip="Puts the version before back by itself" />} end={<Switch locked={p.readOnly} label="Undo an update that breaks an app" on={onUnlessFalse(v.AUTO_ROLLBACK)} set={(on) => p.set('AUTO_ROLLBACK', on ? 'true' : 'false')} />} />
       </Box>
       <Box head="Alerts" id="genAlerts">
-        <BoxRow name={<Named name={`On ${p.machine}'s screen`} tip="A notification in the corner, as well as on your phones" />} end={<Switch label={`Alerts on ${p.machine}'s screen`} on={onUnlessFalse(v.DESKTOP_ALERTS)} set={(on) => p.set('DESKTOP_ALERTS', on ? 'true' : 'false')} />} />
+        <BoxRow name={<Named name={`On ${p.machine}'s screen`} tip="A notification in the corner, as well as on your phones" />} end={<Switch locked={p.readOnly} label={`Alerts on ${p.machine}'s screen`} on={onUnlessFalse(v.DESKTOP_ALERTS)} set={(on) => p.set('DESKTOP_ALERTS', on ? 'true' : 'false')} />} />
         <BoxRow name="Quiet hours" end={<span class="muted">{quietWords(v.QUIET_HOURS)}</span>} onOpen={() => p.open('Alerts')} />
       </Box>
       <Box head="Reaching the apps" id="genReach">
         {domain
           ? <BoxRow name="Your own domain" end={<span class="muted">{domain}</span>} onOpen={() => p.open('Reaching the apps')} />
           : <BoxRow name={<Named name="Home only" tip="Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." />} />}
-        {!domain && <BoxRow name={<Named name="Use your own domain" tip="Addresses like photos.yourname.com" />} end={<button type="button" class="small" onClick={() => p.open('Reaching the apps')}>Set it up…</button>} />}
+        {!domain && !p.readOnly && <BoxRow name={<Named name="Use your own domain" tip="Addresses like photos.yourname.com" />} end={<button type="button" class="small" onClick={() => p.open('Reaching the apps')}>Set it up…</button>} />}
       </Box>
       <Box head={p.machine} id="genMac">
         <BoxRow name="Storage" end={p.storage && <span class="muted">{p.storage}</span>} onOpen={() => p.open(p.machine)} />

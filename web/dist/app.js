@@ -2602,8 +2602,8 @@
     const h3 = (n3) => (n3 % 12 || 12) + (n3 < 12 ? " AM" : " PM");
     return `${h3(+m3[1])} – ${h3(+m3[2])}`;
   }
-  function Switch({ label, on: on2, set: set2 }) {
-    return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, onChange: (e3) => set2(e3.currentTarget.checked) });
+  function Switch({ label, on: on2, set: set2, locked }) {
+    return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, disabled: locked, onChange: (e3) => set2(e3.currentTarget.checked) });
   }
   var Named = ({ name, tip }) => /* @__PURE__ */ a3($2, { children: [
     name,
@@ -2616,7 +2616,7 @@
     const phones = p3.phones || [];
     const domain = (v3.HOMELAB_DOMAIN || "").trim();
     return /* @__PURE__ */ a3("div", { class: "genboard", children: [
-      /* @__PURE__ */ a3(Box, { head: "People", id: "genPeople", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("People"), children: "Add a person" }), children: people.length ? people.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
+      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "People", id: "genPeople", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("People"), children: "Add a person" }), children: people.length ? people.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
         BoxRow,
         {
           lead: /* @__PURE__ */ a3(Letter, { name: x2.name }),
@@ -2626,7 +2626,7 @@
         },
         x2.username
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "Nobody yet" }) }) }),
-      /* @__PURE__ */ a3(Box, { head: "Phones", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Phones"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
+      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "Phones", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Phones"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x2) => /* @__PURE__ */ a3(
         BoxRow,
         {
           lead: /* @__PURE__ */ a3(Letter, { name: x2.name }),
@@ -2637,17 +2637,17 @@
         x2.id
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "None paired" }) }) }),
       /* @__PURE__ */ a3(Box, { head: "Automatic care", id: "genCare", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch, { label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch, { label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch, { label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
       ] }),
       /* @__PURE__ */ a3(Box, { head: "Alerts", id: "genAlerts", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch, { label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
         /* @__PURE__ */ a3(BoxRow, { name: "Quiet hours", end: /* @__PURE__ */ a3("span", { class: "muted", children: quietWords(v3.QUIET_HOURS) }), onOpen: () => p3.open("Alerts") })
       ] }),
       /* @__PURE__ */ a3(Box, { head: "Reaching the apps", id: "genReach", children: [
         domain ? /* @__PURE__ */ a3(BoxRow, { name: "Your own domain", end: /* @__PURE__ */ a3("span", { class: "muted", children: domain }), onOpen: () => p3.open("Reaching the apps") }) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Home only", tip: "Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." }) }),
-        !domain && /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Use your own domain", tip: "Addresses like photos.yourname.com" }), end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Reaching the apps"), children: "Set it up…" }) })
+        !domain && !p3.readOnly && /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Use your own domain", tip: "Addresses like photos.yourname.com" }), end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Reaching the apps"), children: "Set it up…" }) })
       ] }),
       /* @__PURE__ */ a3(Box, { head: p3.machine, id: "genMac", children: [
         /* @__PURE__ */ a3(BoxRow, { name: "Storage", end: p3.storage && /* @__PURE__ */ a3("span", { class: "muted", children: p3.storage }), onOpen: () => p3.open(p3.machine) }),
@@ -4676,6 +4676,7 @@
       values,
       machine: thisMachine,
       appearance: !onPhone(),
+      readOnly: onPhone() && !document.documentElement.classList.contains("can-change"),
       open: (page) => {
         const apps2 = navGroups.find((g3) => g3.head === "Advanced")?.items || [];
         const first2 = (x2) => !x2 ? thisMachine : typeof x2 === "string" ? x2 : x2.pages[0] || thisMachine;
