@@ -98,6 +98,10 @@ func TestSettings(t *testing.T) {
 	if c := get("tdarr", "cache"); c != filepath.Join("/Volumes/Hobbies", "tdarr-cache") {
 		t.Errorf("tdarr cache: %v", c)
 	}
+	// Library's pace for Tdarr: fast unless TIDY_TDARR_PACE says gentle.
+	if p := get("tdarr", "pace"); p != "fast" {
+		t.Errorf("tdarr pace unset: %v", p)
+	}
 	servers := get("servers").(map[string]any)
 	if len(servers) != 4 {
 		t.Errorf("servers: %v", servers)
@@ -562,5 +566,17 @@ func TestBooksEngineRunsWithLimits(t *testing.T) {
 		if err != nil || a.Script != "books_run.py" {
 			t.Errorf("books %s runs %q (%v): it should go through books_run.py", act, a.Script, err)
 		}
+	}
+}
+
+func TestTdarrPace(t *testing.T) {
+	for in, want := range map[string]string{"fast": "fast", "gentle": "gentle", " Gentle ": "gentle", "": "fast", "slow": "fast"} {
+		if got := TdarrPace(in); got != want {
+			t.Errorf("TdarrPace(%q) = %q, want %q", in, got, want)
+		}
+	}
+	s := Settings(Inputs{Env: map[string]string{"TIDY_TDARR_PACE": "gentle"}, Installed: func(id string) bool { return id == "tdarr" }})
+	if p := s["tdarr"].(map[string]any)["pace"]; p != "gentle" {
+		t.Errorf("tdarr pace with TIDY_TDARR_PACE=gentle: %v", p)
 	}
 }

@@ -159,6 +159,19 @@ func (a *App) TidySetInbox(folders []string, when string) (TidyUp, error) {
 	return a.TidyUp()
 }
 
+// TidySetPace keeps how fast Tdarr shrinks films and episodes (the
+// Shrinking card's Gentle or Fast: TIDY_TDARR_PACE). Library's next look at
+// Tdarr, within minutes while anything is with it, sets its nodes to it.
+func (a *App) TidySetPace(pace string) (TidyUp, error) {
+	if !slices.Contains(media.TdarrPaces, pace) {
+		return TidyUp{}, fmt.Errorf("the pace is gentle or fast, not %q", pace)
+	}
+	if _, err := a.SaveSettings(map[string]string{"TIDY_TDARR_PACE": pace}); err != nil {
+		return TidyUp{}, err
+	}
+	return a.TidyUp()
+}
+
 // TidyPickFolder opens the system's folder picker for a folder to watch;
 // "" when cancelled.
 func (a *App) TidyPickFolder() (string, error) {

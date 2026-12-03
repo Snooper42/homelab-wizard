@@ -420,9 +420,8 @@ class VideoEngine:
             # files handed to it would go nowhere.
             mc.die("Tdarr has no Tidy Up library for %s any more." % self.kind,
                    "Run Set up Tdarr again (homelab media tdarr setup --apply), then Shrink.")
-        # A node with no worker would leave everything in Tdarr's queue: given one first.
-        for name in td.give_workers(bool((mc.cfg("tdarr") or {}).get("gpu"))):
-            ui.ok("Tdarr's node %s had no worker: it has one now (raise it on Tdarr's page)" % name)
+        # A node with no worker would leave everything in Tdarr's queue: each is set to Library's pace first.
+        self.pace(td)
         if td.accept_transcodes():
             ui.ok("Tdarr now accepts each finished video by itself, so Library collects it")
         # Films and episodes that came in since the last scan (Radarr and Sonarr file straight into the
@@ -465,6 +464,16 @@ class VideoEngine:
         ui.step(3, 3, "Collecting what Tdarr finished")
         self.collect(inner=True)
 
+    def pace(self, td):
+        """Tdarr's nodes set to Library's pace (gentle or fast, Movies' and TV's Shrinking card), said."""
+        want = mc.PACES[mc.tdarr_pace()]
+        for name, had in mc.pace_tdarr(td):
+            if not had:
+                ui.ok("Tdarr's node %s had no worker, so nothing was being shrunk: it shrinks %s now"
+                      % (name, mc.pace_words(want)))
+            else:
+                ui.ok("Tdarr's node %s shrinks %s now (%s)" % (name, mc.pace_words(want), mc.tdarr_pace()))
+
     def clear_leftovers(self, td):
         """Tdarr's work folders left by jobs it never finished (it was stopped mid-video), each a copy
         as large as the video: cleared whenever Tdarr isn't working on anything, and said."""
@@ -497,8 +506,7 @@ class VideoEngine:
         # other: none is given back until it is plugged in.
         on_battery = os.environ.get("HOMELAB_MEDIA_ALLOW_BATTERY") != "1" and mc.on_battery()
         if td and queued and not inner and not on_battery:
-            for name in td.give_workers(bool((mc.cfg("tdarr") or {}).get("gpu"))):
-                ui.ok("Tdarr's node %s had no worker, so nothing was being shrunk: it has one now" % name)
+            self.pace(td)
         if td and queued and not inner and td.accept_transcodes():
             ui.ok("Tdarr was holding each finished video for someone to accept: it accepts them by itself now, "
                   "and Library takes the ones it holds, one at a time")

@@ -1608,6 +1608,7 @@ interface Backend {
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
     TidySetInbox(arg1: string[], arg2: string): Promise<app.TidyUp>;
     TidySetMediaRoot(arg1: string): Promise<app.TidyUp>;
+    TidySetPace(arg1: string): Promise<app.TidyUp>;
     TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;

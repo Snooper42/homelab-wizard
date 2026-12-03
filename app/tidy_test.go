@@ -439,6 +439,32 @@ func TestTidyUpBooksWithNoCalibreLibrary(t *testing.T) {
 	}
 }
 
+// The Shrinking card's Gentle or Fast: kept in .env as TIDY_TDARR_PACE, read
+// back in the screen's settings; anything else is refused and nothing kept.
+func TestTidySetPace(t *testing.T) {
+	a, _ := testApp(t)
+	refreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
+	defer func() { refreshSizes = media.RefreshSizes }()
+	got, err := a.TidySetPace("fast")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env := core.Env(a.root); env["TIDY_TDARR_PACE"] != "fast" || got.Settings["TIDY_TDARR_PACE"] != "fast" {
+		t.Errorf("fast: .env %q, screen %q", env["TIDY_TDARR_PACE"], got.Settings["TIDY_TDARR_PACE"])
+	}
+	if _, err := a.TidySetPace("gentle"); err != nil || core.Env(a.root)["TIDY_TDARR_PACE"] != "gentle" {
+		t.Errorf("gentle: %v %q", err, core.Env(a.root)["TIDY_TDARR_PACE"])
+	}
+	for _, bad := range []string{"", "Fast", "4", "fast\nTIDY_UP=false"} {
+		if _, err := a.TidySetPace(bad); err == nil {
+			t.Errorf("%q was taken", bad)
+		}
+	}
+	if env := core.Env(a.root); env["TIDY_TDARR_PACE"] != "gentle" || env["TIDY_UP"] == "false" {
+		t.Errorf("a refused pace changed .env: %q %q", env["TIDY_TDARR_PACE"], env["TIDY_UP"])
+	}
+}
+
 // The Inbox card: the folders Tidy Up watches (one gone with its drive is
 // said), and when it files what's in them; saving writes both into .env.
 // A folder to add comes from the system's picker; an empty list or an
