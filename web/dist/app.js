@@ -2024,6 +2024,8 @@
     const dnsCut = dns ? dns.indexOf(". ") : -1;
     const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
     const machineWord = thisMachine.replace(/^This/, "this");
+    const topMain = !!dns && !!dnsActions && /reaches it at/.test(dns) || agentDown;
+    const main2 = topMain ? "btn small" : "primary small";
     return /* @__PURE__ */ a3($2, { children: [
       dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: [
         /* @__PURE__ */ a3("span", { class: "ovbannertext", children: [
@@ -2077,7 +2079,7 @@
           /* @__PURE__ */ a3("button", { type: "button", class: "pillx warn", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fixing), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }) : null }),
         /* @__PURE__ */ a3("div", { class: "antfoot", children: one ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
-          start && one.state !== "running" && /* @__PURE__ */ a3("button", { type: "button", class: "primary small", onClick: () => start(one), children: [
+          start && one.state !== "running" && /* @__PURE__ */ a3("button", { type: "button", class: main2, onClick: () => start(one), children: [
             /* @__PURE__ */ a3(Icon, { name: "start" }),
             "Start"
           ] }),
@@ -2087,7 +2089,7 @@
           ] }),
           open5 && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `${one.name}: its page`, title: `${one.name}: its page`, onClick: () => open5(one), children: /* @__PURE__ */ a3(Icon, { name: "more" }) })
         ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
-          startAll && /* @__PURE__ */ a3("button", { type: "button", class: "primary small", onClick: () => startAll(trouble2), children: [
+          startAll && /* @__PURE__ */ a3("button", { type: "button", class: main2, onClick: () => startAll(trouble2), children: [
             /* @__PURE__ */ a3(Icon, { name: "start" }),
             "Start all"
           ] }),
@@ -10460,6 +10462,33 @@
   $("cleanup").onclick = () => cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
+  var checkingNow = false;
+  var checkFailed = "";
+  async function checkNow() {
+    if (checkingNow || onPhone()) return;
+    checkingNow = true;
+    drawChecking();
+    try {
+      showWatchdog(await go().CheckNow());
+      checkFailed = "";
+      disksAt = Date.now();
+      await Promise.all([loadStatus(), hostData.load(), healthData.load()]);
+    } catch (err) {
+      checkFailed = errorText(err) || "The checks couldn’t run";
+    } finally {
+      checkingNow = false;
+      drawChecking();
+    }
+  }
+  function drawChecking() {
+    const b = $("checkNow");
+    b.disabled = checkingNow;
+    b.classList.toggle("checking", checkingNow);
+    b.classList.toggle("failed", !checkingNow && !!checkFailed);
+    b.title = checkingNow ? "Checking…" : checkFailed ? `Couldn’t check: ${checkFailed}` : "Check now";
+    b.setAttribute("aria-label", b.title);
+  }
+  $("checkNow").onclick = () => checkNow();
   $("pauseUpdates").onclick = async () => {
     closeMenu();
     const paused = !!lastStatus?.updates?.paused;
@@ -24044,6 +24073,7 @@ ${pays}
     const add = (c4) => list.push(c4);
     add({ id: "reload", label: "Check again", hint: mod + "R", also: "reload refresh", run: () => reloadScreen() });
     if (!phone2) {
+      add({ id: "checknow", label: "Check now", also: "run every check refresh sync watchdog", run: onStatus(() => $("checkNow").click()) });
       add({ id: "updateall", label: "Update all apps", also: "upgrade everything", run: onStatus(() => $("updateAll").click()) });
       add({ id: "backupnow", label: "Back up now", also: "backup", run: () => {
         navigate("backups");

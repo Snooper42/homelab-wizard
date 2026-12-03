@@ -74,6 +74,7 @@ export function commands(): Command[] {
   // The commands used now and then.
   add({ id: 'reload', label: 'Check again', hint: mod + 'R', also: 'reload refresh', run: () => reloadScreen() });
   if (!phone) {
+    add({ id: 'checknow', label: 'Check now', also: 'run every check refresh sync watchdog', run: onStatus(() => $('checkNow').click()) });
     add({ id: 'updateall', label: 'Update all apps', also: 'upgrade everything', run: onStatus(() => $('updateAll').click()) });
     add({ id: 'backupnow', label: 'Back up now', also: 'backup', run: () => { navigate('backups'); $('backupNow').click(); } });
   }

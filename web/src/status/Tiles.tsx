@@ -195,6 +195,10 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
   const dnsCut = dns ? dns.indexOf('. ') : -1;
   const [dnsWhat, dnsFix] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
   const machineWord = thisMachine.replace(/^This/, 'this');
+  // One main button in view: a warning across the top with its own (Answer the house, Start them) has it, and the
+  // Apps card's Start is a plain one under it.
+  const topMain = (!!dns && !!dnsActions && /reaches it at/.test(dns)) || agentDown;
+  const main = topMain ? 'btn small' : 'primary small';
   return (
     <>
       {dns && (
@@ -233,12 +237,12 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
         </div>
         <div class="antfoot">
           {one ? <span class="ovacts">
-            {start && one.state !== 'running' && <button type="button" class="primary small" onClick={() => start(one)}><Icon name="start" />Start</button>}
+            {start && one.state !== 'running' && <button type="button" class={main} onClick={() => start(one)}><Icon name="start" />Start</button>}
             {logs && one.state !== 'missing' && <button type="button" class="btn small" onClick={() => logs(one)}><Icon name="logs" />Logs</button>}
             {open && <button type="button" class="iconbtn" aria-label={`${one.name}: its page`} title={`${one.name}: its page`} onClick={() => open(one)}><Icon name="more" /></button>}
           </span>
             : trouble.length ? <span class="ovacts">
-              {startAll && <button type="button" class="primary small" onClick={() => startAll(trouble)}><Icon name="start" />Start all</button>}
+              {startAll && <button type="button" class={main} onClick={() => startAll(trouble)}><Icon name="start" />Start all</button>}
               {seeAll && <button type="button" class="btn small" onClick={seeAll}>See them</button>}
             </span>
             : week ? <Strip squares={week.days.map((d, k) => ({ key: String(k), tone: d, words: week.titles?.[k] }))} slots={week.days.length}

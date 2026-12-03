@@ -183,6 +183,14 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The computer's free space and power, the machine card a phone reads (core.Machine).
     Machine: () => later(M.machine || { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true }),
     Watchdog: () => later(M.watchdog || { lastRun: '0001-01-01T00:00:00Z', checks: 0, failing: [], pending: 0 }),
+    // Home's Check now: the watchdog's checks at once (M.checkNow is what they find; the last run's, else), taking
+    // M.checkNowMs; M.checkNowError fails it.
+    CheckNow: () => {
+      M.checkNowRan = (M.checkNowRan || 0) + 1;
+      if (M.checkNowError) return later(null, M.checkNowMs ?? 600).then(() => { throw new Error(M.checkNowError); });
+      M.watchdog = { ...(M.checkNow || M.watchdog || { lastRun: '0001-01-01T00:00:00Z', checks: 0, failing: [], pending: 0 }), checked: new Date().toISOString() };
+      return later(M.watchdog, M.checkNowMs ?? 600);
+    },
     RevealReport: () => later(null),
     RecoveryKit: () => later(null),
     // homelab uninstall: its plan for the options picked, then its run.

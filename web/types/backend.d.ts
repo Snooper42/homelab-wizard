@@ -1089,6 +1089,7 @@ declare namespace health {
     name: string;
     problem: string;
     since: string;
+    found?: boolean;
   }
   interface Memory {
     used: number;
@@ -1104,6 +1105,7 @@ declare namespace health {
   }
   interface Summary {
     lastRun: string;
+    checked?: string;
     checks: number;
     failing: health.Failure[];
     pending: number;
@@ -1474,6 +1476,7 @@ interface Backend {
     BackupGaps(): Promise<duplicati.Gap[]>;
     Backups(): Promise<backup.Overview>;
     Catalog(): Promise<api.Catalog>;
+    CheckNow(): Promise<health.Summary>;
     ChooseFolder(arg1: string): Promise<string>;
     ChooseRoot(): Promise<app.HostInfo>;
     ClearUpdated(): Promise<void>;

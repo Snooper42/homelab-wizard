@@ -905,15 +905,58 @@ func (h *homelab) remindVaultExport(ctx context.Context) {
 	_ = l.Save(h.restoreLogPath())
 }
 
+// The watchdog's steps that change something, run by the schedule only
+// (Check now leaves them be).
+func (h *homelab) startFailedIf(ctx context.Context, on bool) []string {
+	if !on {
+		return nil
+	}
+	return h.startFailed(ctx, true)
+}
+
+func (h *homelab) trackUpdatesIf(ctx context.Context, client *docker.Client, containers []docker.Container, on bool) []string {
+	if !on {
+		return nil
+	}
+	return h.trackUpdates(ctx, client, containers, true)
+}
+
+func (h *homelab) stopRestartLoopsIf(ctx context.Context, client *docker.Client, containers []docker.Container, env map[string]string, on bool) ([]string, []string) {
+	if !on {
+		return nil, nil
+	}
+	return h.stopRestartLoops(ctx, client, containers, env, time.Now())
+}
+
+func (h *homelab) followHomeIf(ctx context.Context, env map[string]string, on bool) []string {
+	if !on {
+		return nil
+	}
+	return h.followHome(ctx, env)
+}
+
 // watchdog checks the engine, the tunnel, and every public app through
 // Cloudflare (resolved with public DNS so the check takes the same path as
 // someone outside), and alerts through ntfy when something breaks or recovers.
+//
+// With --now (Home's Check now) it runs the same checks outside the schedule
+// and only brings what Home shows up to date: a check that passes again
+// recovers (and the phone hears so), but nothing new is confirmed or alerted
+// about, and nothing is restarted, rolled back, paused or moved. Those stay
+// the schedule's, every 15 minutes, as they were.
 func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	fs := newFlags("watchdog")
 	quiet := fs.Bool("quiet", false, "")
+	onDemand := fs.Bool("now", false, "")
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
+	release, err := h.watchdogLock(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
+	scheduled := !*onDemand
 	env := h.envMap()
 	var results []health.Result
 	var unwell []string  // running apps a restart may help
@@ -929,7 +972,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	if engineUp {
 		// Apps Docker could not start because their drive was not mounted
 		// yet start once it is.
-		if started := h.startFailed(ctx, true); len(started) > 0 {
+		if started := h.startFailedIf(ctx, scheduled); len(started) > 0 {
 			h.ui.Info("started once their drive was there: %s", strings.Join(started, ", "))
 		}
 		containers, err := client.Containers(ctx)
@@ -937,13 +980,15 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 			return err
 		}
 		// On battery, pause the heavy apps; on power, start them again.
-		h.batterySaver(ctx, client, containers)
-		if containers, err = client.Containers(ctx); err != nil {
-			return err
+		if scheduled {
+			h.batterySaver(ctx, client, containers)
+			if containers, err = client.Containers(ctx); err != nil {
+				return err
+			}
 		}
 		// Updates: keep what each app ran before, and roll back one that
 		// stays unwell after its update.
-		if notes := h.trackUpdates(ctx, client, containers, true); len(notes) > 0 {
+		if notes := h.trackUpdatesIf(ctx, client, containers, scheduled); len(notes) > 0 {
 			for _, n := range notes {
 				h.ui.Warn("%s", n)
 			}
@@ -955,7 +1000,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 		apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.root)))
 		// An app Docker keeps restarting is stopped instead, and said once,
 		// with why: no longer a failing check, as one stopped by hand.
-		if loops, lines := h.stopRestartLoops(ctx, client, containers, env, time.Now()); len(loops) > 0 {
+		if loops, lines := h.stopRestartLoopsIf(ctx, client, containers, env, scheduled); len(loops) > 0 {
 			apps = slices.DeleteFunc(apps, func(r health.Result) bool { return slices.Contains(loops, r.Name) })
 			h.alert(ctx, "tunnel-watchdog", notify.Message{
 				Title:    "Homelab: stopped an app that kept restarting",
@@ -982,7 +1027,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 		results = append(results, h.outsideChecks(ctx, containers, time.Now())...)
 		// The router gave this machine a new address: the apps' names
 		// follow it, before the checks below look them up.
-		if moved := h.followHome(ctx, env); len(moved) > 0 {
+		if moved := h.followHomeIf(ctx, env, scheduled); len(moved) > 0 {
 			for _, m := range moved {
 				h.ui.Info("%s", m)
 			}
@@ -1031,7 +1076,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	}
 	results = append(results, diskChecks(vols, advice)...)
 	// Getting full (DISK_WARN_PERCENT, 15%): a heads-up, once, before the red.
-	if engineUp {
+	if engineUp && scheduled {
 		h.alertFilling(ctx, vols, env)
 	}
 	// Today's free space, kept a day at a time, and how soon each disk is
@@ -1057,6 +1102,11 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	var memHigh, memBack bool
 	now := time.Now()
 	if err := health.UpdateState(health.StatePath(h.root), func(s *health.State) {
+		if !scheduled {
+			recovered = s.Recheck(results, now)
+			state = *s
+			return
+		}
 		failed, recovered = s.Update(results, now)
 		if memOK {
 			memHigh, memBack = s.StepMemory(mem, now)
@@ -1073,12 +1123,12 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	case memBack:
 		h.alert(ctx, "tunnel-watchdog", memoryBack(mem))
 	}
-	if engineUp {
+	if engineUp && scheduled {
 		if healed := h.heal(ctx, client, unwell, missing, state, env, time.Now()); len(healed) > 0 {
 			h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: restarted an app that hung", Body: strings.Join(healed, "\n") + "\nUnwell on two checks in a row, so the watchdog restarted it (once in 6 hours at most; Settings › Notifications › Restart an app that stops answering turns this off).", Tags: []string{"arrows_counterclockwise"}})
 		}
 	}
-	if url := env["HEARTBEAT_URL"]; url != "" {
+	if url := env["HEARTBEAT_URL"]; url != "" && scheduled {
 		var failures []string
 		for _, r := range results {
 			if !r.OK() && state.Confirmed(r.Name) {
@@ -1118,7 +1168,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	snoozed := notify.LoadSnoozes(h.root)
 	failed = slices.DeleteFunc(failed, func(r health.Result) bool { return snoozed.Active(r.Name, now) })
 	recovered = slices.DeleteFunc(recovered, func(name string) bool { return snoozed.Active(name, now) })
-	if woken, err := notify.Woken(h.root, now); err == nil {
+	if woken, err := notify.Woken(h.root, now); err == nil && scheduled {
 		for _, name := range woken {
 			if off[name] || slices.ContainsFunc(failed, func(r health.Result) bool { return r.Name == name }) {
 				continue
