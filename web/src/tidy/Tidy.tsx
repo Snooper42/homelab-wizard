@@ -696,11 +696,12 @@ function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null }) {
 /** The libraries with genres, and what each counts: songs, films, shows, books. */
 const GENRED = ['music', 'movies', 'tv', 'books'] as const;
 const genreUnit: Record<string, string> = { music: 'songs', movies: 'films', tv: 'shows', books: 'books' };
+/** How a library's genres are counted: behind ⓘ beside Count genres, not a sentence on the card (CLAUDE.md, Say little). */
 const genreAsk: Record<string, string> = {
-  music: "See how your music splits across your 14 genres. Counting reads every song's tags and changes nothing.",
-  movies: 'See how your films split by genre, from Jellyfin or the .nfo files beside them. Counting changes nothing.',
-  tv: "See how your shows split by genre, from Jellyfin or each show's .nfo. Counting changes nothing.",
-  books: "See how your books split by genre: each book's first tag in Calibre. Counting only reads Calibre's database.",
+  music: "Reads every song's tags into your 14 genres. Changes nothing.",
+  movies: 'From Jellyfin, or the .nfo files beside the films. Changes nothing.',
+  tv: "From Jellyfin, or each show's .nfo. Changes nothing.",
+  books: "Each book's first tag in Calibre. Only reads Calibre's database.",
 };
 
 /** What each library's genre chart reads: its last genre count. */
@@ -739,7 +740,7 @@ function GenresWidget({ d, job, act, only, span = 1 }: { d: app.TidyUp; job: Tid
     const none = tried && n(tried.items) > 0 ? `Counted ${count(n(tried.items), genreUnit[ask].replace(/s$/, ''), genreUnit[ask])}: none has a genre yet.${tried.why ? ' ' + String(tried.why).charAt(0).toUpperCase() + String(tried.why).slice(1) + '.' : ''}` : '';
     return (
       <Widget title="Genres" span={span} kind="fx-spend tidygenres">
-        <Empty>{none || genreAsk[ask]}</Empty>
+        <Empty>{none || <>Not counted yet<Hover label="" cls="helptip tidyhint" lazy tip={genreAsk[ask]} /></>}</Empty>
         <div class="actions">
           {none && /API key isn't set/.test(String(tried.why)) && <button class="small primary" onClick={() => act.settings(['JELLYFIN_API_KEY'])}>Add Jellyfin’s API key</button>}
           <Go label={none ? 'Count again' : 'Count genres'} job={job} onClick={() => act.run(ask, 'genre-counts')} />
@@ -1362,7 +1363,8 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
             (On the drive, Won back), so Genres takes the row rather than sit beside a card of one figure. */}
         {kind in genreAsk && !l.noCalibre && <GenresWidget d={d} job={job} act={act} only={kind} span={kind === 'movies' || kind === 'tv' ? 1 : 'all'} />}
         {(kind === 'movies' || kind === 'tv') && <SpaceWidget l={l} d={d} />}
-        {!allClear && (l.found || recent) && <DoneWidget d={d} job={job} act={act} kind={kind} />}
+        {/* Only with something in it: no card of "Nothing yet" (Library audit L13). */}
+        {!allClear && recent && <DoneWidget d={d} job={job} act={act} kind={kind} />}
         {allClear && <Widget title="All clear" span="all" kind="fx-renewing tidyclear"><Empty>{`Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy, and nothing was done lately. Anything new shows up here.`}</Empty></Widget>}
       </div>
     </FolderGone.Provider>
