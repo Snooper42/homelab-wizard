@@ -30,6 +30,8 @@ REHAND_AFTER = 20 * 60
 HAND_TRIES = 3
 # How long Shrink waits for Tdarr to record the videos it was handed, before saying which it has.
 TAKE_WAIT = 30
+# A staged video whose copy Tdarr couldn't put in place is tried again this long after the last try.
+RETRY_COPY_AFTER = 20 * 60
 
 
 class VideoEngine:
@@ -494,8 +496,8 @@ class VideoEngine:
             for name in td.give_workers(bool((mc.cfg("tdarr") or {}).get("gpu"))):
                 ui.ok("Tdarr's node %s had no worker, so nothing was being shrunk: it has one now" % name)
         if td and queued and not inner and td.accept_transcodes():
-            ui.ok("Tdarr was holding each finished video for someone to accept, so none came back: it accepts "
-                  "them by itself now. The ones it holds already: Tdarr's page › Staged Files › accept them once")
+            ui.ok("Tdarr was holding each finished video for someone to accept: it accepts them by itself now, "
+                  "and Library takes the ones it holds, one at a time")
         replaced, failed, waiting, freed, handed, lost, again, gave_up = 0, 0, 0, 0, 0, [], 0, []
         servers = mc.Servers()
         lib_id = self.tdarr_library()
@@ -563,6 +565,7 @@ class VideoEngine:
             self.save()
         staged_done, staged_again = self.collect_staged(td, servers, lost_copies)
         again += staged_again
+        accepted = self.accept_staged(td)
         self.state["freed"] = self.state.get("freed", 0) + freed
         self.save()
         for d in (self.lib / OUTPUT_DIR, self.lib / STAGING_DIR):
@@ -584,7 +587,56 @@ class VideoEngine:
             ui.say("%s still with Tdarr; they're collected on the next run (the homelab checks every few minutes)" % mc.fmt_n(waiting))
         ui.result(action="collect", ok=True, media=self.kind, replaced=replaced, failed=failed, waiting=waiting,
                   freed=freed, filed=staged_done, told=servers.sent, handed_again=handed, not_taken=len(lost),
-                  shrunk_again=again, copy_lost=len(gave_up))
+                  shrunk_again=again, copy_lost=len(gave_up), accepted=accepted)
+
+    def accept_staged(self, td):
+        """Accepts one of the videos Tdarr holds in its Staging for this library, as its page's Accept
+        does, and none while one is being put in place: the owner's 191, accepted at once on Tdarr's
+        page, failed to copy; one at a time, retried, they went (Dec 2). A Copy failed whose copy is
+        still there is tried again RETRY_COPY_AFTER after the last try, for as long as it is staged;
+        one whose copy is gone is Collect's to shrink again (lost_copies). Turning on Tdarr's own
+        accepting leaves the ones staged before as they were (tried on 3.11, Dec 3), so they are
+        taken here. How many it accepted: 0 or 1."""
+        lib_id = self.tdarr_library()
+        rows = td.staged() if td and lib_id else None
+        if rows is None:
+            return 0
+        mine = {r["_id"]: r for r in rows if isinstance(r, dict) and r.get("_id")
+                and (r.get("originalLibraryFile") or {}).get("DB") == lib_id}
+        tried = self.state.setdefault("accepting", {})
+        for k in [k for k in tried if k not in mine]:
+            del tried[k]
+        now, cache = time.time(), mc.cfg("tdarr", "cache")
+        # One being put in place (either library's, or one Tdarr accepted itself): the next waits, unless
+        # that one has said so for hours (Tdarr was stopped mid-copy), which holds the rest no longer.
+        was = self.state.get("copying") or {}
+        copying = {r["_id"]: float(was.get(r["_id"]) or now) for r in rows
+                   if isinstance(r, dict) and r.get("_id") and r.get("status") == mc.COPYING}
+        self.state["copying"] = copying
+        if any(now - since < mc.LEFTOVER_AFTER for since in copying.values()):
+            self.save()
+            return 0
+        choices = []
+        for rid, r in mine.items():
+            rec = tried.get(rid) or {}
+            if r.get("status") == mc.COPY_FAILED and mc.staged_copy_there(r, cache) is True:
+                if now - float(rec.get("at") or 0) < RETRY_COPY_AFTER:
+                    continue
+            elif r.get("status") != mc.STAGED_DONE:
+                continue
+            choices.append((int(rec.get("tries") or 0), float(rec.get("at") or 0), rid))
+        if not choices:
+            self.save()
+            return 0
+        _, _, rid = min(choices)
+        td.accept_staged(mine[rid])
+        rec = tried.setdefault(rid, {})
+        rec.update(tries=int(rec.get("tries") or 0) + 1, at=now)
+        if rec["tries"] > HAND_TRIES and not rec.get("said"):
+            ui.warn("Tdarr can't put its copy of %s in place: Library keeps trying" % Path(rid).name)
+            rec["said"] = True
+        self.save()
+        return 1
 
     def lost_copies(self, td):
         """Tdarr's staged videos whose copy is lost (mc.staged_lost), by their path in Tdarr: none when it

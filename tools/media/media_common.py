@@ -982,6 +982,13 @@ class Tdarr:
         the row goes all the same (tried on a real Tdarr 3.11, Dec 3)."""
         return self._post("/api/v2/transcode-user-verdict", {"obj": row, "verdict": "reset"})
 
+    def accept_staged(self, row):
+        """Accepts one staged video, as its page's Accept (and, on a Copy failed, Retry copy) does: verdict
+        accept to /api/v2/transcode-user-verdict. Its row says accepted while Tdarr puts its copy in the
+        output folder, then leaves Staging, and the video's record says Transcode success; a copy it
+        can't put in place turns the row Copy failed again (tried on a real Tdarr 3.11, Dec 3)."""
+        return self._post("/api/v2/transcode-user-verdict", {"obj": row, "verdict": "accept"})
+
     def accept_transcodes(self, apply=True):
         """Tdarr keeps each finished video in its Staging section until someone accepts it on its page
         (Auto accept successful transcodes, off in a new Tdarr: autoAcceptTranscodes, checked against
@@ -1051,6 +1058,9 @@ def _size(folder):
 # page), and for one a worker is still making (read from a real Tdarr 3.11's StagedJSONDB, Dec 3).
 COPY_FAILED = "copyFailed"
 STILL_MAKING = "processing"
+# A finished video waiting to be accepted, and one accepted whose copy is being put in place (Dec 3).
+STAGED_DONE = "transcodeSuccess"
+COPYING = "accepted"
 
 
 def staged_copy_there(row, cache):
