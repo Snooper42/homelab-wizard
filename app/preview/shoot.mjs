@@ -917,6 +917,8 @@ async function webSettingsPage(page, name) {
   await page.waitForTimeout(200);
 }
 const webLayoutScreens = [
+  ['An app to add, with its notes', 'status', async (page) => { await toStatusPart(page, 'network'); await page.click('.cattile.toadd[data-app="tailscale"]', { timeout: 5000 }); await page.locator('.storeabout').waitFor({ timeout: 5000 }); },
+    { mock: { guides: { ...guides, tailscale: guides.kopia } } }],
   ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
   ['Home, the DNS warning', 'status', async (page) => { await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
@@ -1027,6 +1029,15 @@ const mirrorSmokes = [
 ];
 
 const smokes = [
+  // The owner, Dec 3: on the web page "i can't read about those apps" (the ones not installed). The web page never
+  // asked an app's notes (AppGuide), served now for the mirror: an app to add shows What it does there, as on the Mac.
+  ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `An app not installed has its notes${phone ? ', on the web page' : ''}`, screen: 'status', phone, mock: { guides: { ...guides, tailscale: guides.kopia } }, run: async (page) => {
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    await toStatusPart(page, 'network');
+    await page.click('.cattile.toadd[data-app="tailscale"]', { timeout: 5000 });
+    await page.locator('.storeabout h2:text-is("What it does")').waitFor({ timeout: 5000 });
+    if (!(await page.evaluate(() => window.__MOCK.calls.AppGuide))) throw new Error('the page did not ask for the notes');
+  } })),
   ...mirrorSmokes,
   // A disk down to 15% free: a few words in yellow in This Mac's card, the details on hover; no banner across the
   // top (the owner, Dec 2: "more subtle", as System Settings says it). The red stays for under 5%.

@@ -4346,7 +4346,7 @@
     if (lastStore && lastStore[0] === key7 && shown3 === key7) showStore(...lastStore);
   }
   function askGuide(key7) {
-    if (!guideAsked.has(key7) && !onPhone()) {
+    if (!guideAsked.has(key7)) {
       guideAsked.add(key7);
       Promise.resolve(go().AppGuide?.(key7)).then((g3) => {
         guides[key7] = g3 || {};
