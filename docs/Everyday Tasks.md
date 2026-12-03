@@ -101,7 +101,7 @@ Commands that change something show a plan first and ask (or need `--apply` when
 
 ## Take the homelab off this machine
 
-In the app: Settings › This Mac (*This PC*, *This machine*) › **Take the homelab off this machine**. Tick what else goes, **Review what goes…** shows the plan, and nothing happens until you type `uninstall` (`delete everything` with the last box ticked). The same from a terminal:
+In the app: Settings › This Mac (*This PC*, *This machine*) › *Take the homelab off this machine* › **Take off…**. In the sheet, tick what else goes, **Review what goes…** shows the plan, and nothing happens until you type `uninstall` (`delete everything` with the last box ticked). The same from a terminal:
 
 ```bash
 ./homelab uninstall                    # the plan first; --apply removes the containers, images (the update undo copies too), scheduled jobs, and the tray icon at login

@@ -18,6 +18,8 @@
 
 **First:** mockups of two or three directions (the `artifact-design` skill; light and dark), and the owner picks one by pop-up before anything is built. Nothing is built before the pick.
 
+**Picked (Dec 3, by pop-up):** direction **A, Close to System Settings** (mockups: https://claude.ai/artifact/D3uV2S56vVMv3PjYjf3mRD): coloured squares in the list with the search at its top; the page's name in the bar beside ‹ ›; grouped boxes, a small heading over each, the control at the right of its row. And *Take the homelab off this Mac*'s ticks move into a sheet behind a *Take off…* button. Branch `lane-a/settings-system-look`.
+
 **Known (Dec 3, from pictures of every page):**
 - The `.env` form (`web/src/settings/Form.tsx`, `.setting` in `web/dist/style.css`) is one white card per page, a 240px name column and a field stretched across the rest; switches sit at the far right. System Settings has the control right-aligned beside its name, fields short, and rows grouped into rounded inset boxes with a small heading over each.
 - The page has no name of its own: the window says *Settings* over every page. System Settings names the page at its top.

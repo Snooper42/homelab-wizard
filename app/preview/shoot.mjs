@@ -950,8 +950,12 @@ const smokes = [
     await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
     // A setting with a few known values is a pop-up of them, named.
     await settingsPage(page, 'Other apps');
-    // Each row straight after the one before: a rarely changed one (.more) once had a 16px gap above it.
-    const gaps = await page.$$eval('#settingsForm .group:not([hidden]) .setting:not([hidden])', (rows) => rows.slice(1).map((r, i) => [r.id, Math.round(r.getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom)]).filter(([, g]) => Math.abs(g) > 1));
+    // Each row straight after the one before in its box: a rarely changed one (.more) once had a 16px gap above it.
+    // (Boxes stand apart from each other on purpose, as System Settings' do: the owner's pick, Dec 3.)
+    const gaps = await page.$$eval('#settingsForm .group:not([hidden]) .setbox', (boxes) => boxes.flatMap((box) => {
+      const rows = [...box.querySelectorAll('.setting:not([hidden])')];
+      return rows.slice(1).map((r, i) => [r.id, Math.round(r.getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom)]).filter(([, g]) => Math.abs(g) > 1);
+    }));
     if (gaps.length) throw new Error(`rows apart: ${gaps.map(([id, g]) => `${id} ${g}px`).join(', ')}`);
     const quality = await page.$$eval('#setting-MEDIA_QUALITY select option', (o) => o.map((x) => x.textContent));
     if (quality.join('|') !== 'Save space|HD|4K') throw new Error(`Film quality offers ${quality.join('|')}`);
@@ -3378,6 +3382,51 @@ const smokes = [
     await page.waitForSelector('#phonesCard:not(.offpage)', { timeout: 5000 });
     if (await page.isVisible('#generalCard #genCare')) throw new Error('General stayed beside Phones');
   } },
+  // Settings looks like a Mac's System Settings (the owner's pick, Dec 3, direction A): squares in the list with the
+  // search at its top, the page's name in the bar beside ‹ › and no Settings title over the page, every row in a
+  // rounded box (a small heading over most), and Take the homelab off's ticks in a sheet that Close puts away.
+  { name: 'Settings looks like System Settings: squares, the page named in the bar, rows in boxes', screen: 'settings', run: async (page) => {
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Storage"] .sq.grey svg', { timeout: 5000 });
+    for (const [name, tint] of [['General', 'grey'], ['Alerts', 'red'], ['Appearance', 'indigo']]) {
+      if (!(await page.locator(`#settingsNav .pagebtn[data-page="${name}"] .sq.${tint}`).count())) throw new Error(`${name} has no ${tint} square`);
+    }
+    // The search at the top of the list, gone from over the page; no title over the page.
+    if (!(await page.locator('#settingsSide > #settingsSearch:visible').count())) throw new Error('the search is not at the top of the list');
+    if (await page.locator('#settings .savebar #settingsSearch').count()) throw new Error('the search is still over the page');
+    if (await page.locator('#settings h1:visible').count()) throw new Error('a title over the page');
+    if (await page.locator('#settings .savebar:visible').count()) throw new Error('an empty bar over the page');
+    await settingsPage(page, 'Storage');
+    await page.waitForSelector('#shellNav .shellcrumbs:has-text("Storage")', { timeout: 5000 });
+    // Every row in a box; Storage's under Folders and Space, its fields short and at the right.
+    const loose = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => !x.closest('.setbox')).map((x) => x.id));
+    if (loose.length) throw new Error(`rows outside a box: ${loose}`);
+    const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.map((x) => x.textContent));
+    if (heads.join('|') !== 'Folders|Space') throw new Error(`Storage's boxes: ${heads.join('|')}`);
+    const [field, row] = await page.$$eval('#setting-MEDIA_ROOT', ([r]) => [r.querySelector('input').getBoundingClientRect(), r.getBoundingClientRect()].map((b) => ({ left: b.left, right: b.right, width: b.width })));
+    if (field.width > 280 || row.right - field.right > 200) throw new Error(`Media drive's field: ${JSON.stringify(field)} in ${JSON.stringify(row)}`);
+    const sw = await page.$eval('#setting-DISK_CLEANUP', (r) => r.getBoundingClientRect().right - r.querySelector('input.switch').getBoundingClientRect().right);
+    if (sw > 24) throw new Error(`Weekly cleanup's switch is ${sw}px from the right`);
+    // Searching: the bar says Settings, the matches still in boxes.
+    await page.fill('#settingsSearch', 'backup');
+    await page.waitForSelector('#shellNav .shellcrumbs:has-text("Settings")', { timeout: 5000 });
+    await page.fill('#settingsSearch', '');
+    // General: boxes of rows, no cards of tiles.
+    await settingsPage(page, 'General');
+    if (await page.locator('#generalCard .gentile, #generalCard .card').count()) throw new Error('General still has its cards');
+    const genHeads = await page.$$eval('#generalCard .boxhead', (h) => h.map((x) => x.textContent));
+    if (genHeads.join('|') !== 'People|Phones|Automatic care|Alerts|Reaching the apps|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
+    // This Mac: Take off… opens the sheet, Close puts it away again.
+    await thisMachinePage(page);
+    await page.waitForSelector('#shellNav .shellcrumbs:has-text("This Mac")', { timeout: 5000 });
+    if (await page.isVisible('#uninstallReview')) throw new Error('Review what goes… shows on the page');
+    await page.click('#uninstallOpen');
+    await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Take the homelab off this Mac")', { timeout: 5000 });
+    await page.click('#uninstallClose');
+    await page.waitForSelector('#uninstallSheet', { state: 'hidden', timeout: 5000 });
+    // A narrow window folds the list away: the search comes back over the page.
+    await page.setViewportSize({ width: 640, height: 720 });
+    await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
+  } },
   { name: 'The diagnostics report, from Settings › This Mac', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
     await page.waitForSelector('#thisMacCard #hostInfo:has-text("Homelab folder")', { timeout: 5000 });
@@ -3386,7 +3435,11 @@ const smokes = [
   } },
   { name: 'Take the homelab off this machine: the plan, typed out, then the run', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector('#thisMacCard #uninstall', { timeout: 5000 });
+    // One row on the page; its ticks in a sheet behind Take off… (the owner's pick, Dec 3), not on the page.
+    await page.waitForSelector('#thisMacCard #uninstallOpen', { timeout: 5000 });
+    if (await page.isVisible('#uninstall-data')) throw new Error('the ticks show on the page before Take off…');
+    await page.click('#uninstallOpen');
+    await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstall', { timeout: 5000 });
     await page.check('#uninstall-folder');
     if (!(await page.isChecked('#uninstall-data')) || !(await page.isDisabled('#uninstall-data'))) throw new Error('the folder does not take the data with it');
     await page.check('#uninstall-backups');
@@ -3402,7 +3455,7 @@ const smokes = [
   } },
   { name: 'Everything else in the runtime asks for delete everything', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector('#thisMacCard #uninstall', { timeout: 5000 });
+    await page.click('#thisMacCard #uninstallOpen', { timeout: 5000 });
     await page.check('#uninstall-everythingElse');
     await page.click('#uninstallReview');
     await page.fill('#uninstallTyped', 'uninstall', { timeout: 5000 });
@@ -3415,7 +3468,7 @@ const smokes = [
     // The card is made when Settings loads, whichever page shows, so it is looked for in the whole page.
     await page.waitForSelector('#uninstallCard', { state: 'attached', timeout: 5000 });
     await page.waitForTimeout(300);
-    if (await page.$('#uninstall, #uninstallReview, #uninstallGo')) throw new Error('the web page offers to take the homelab off');
+    if (await page.$('#uninstall, #uninstallOpen, #uninstallReview, #uninstallGo')) throw new Error('the web page offers to take the homelab off');
   } },
   { name: 'SteamOS: Set up Docker for me moves its bar through the download', screen: 'setup', mock: {
     host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde', runtimeOK: false },

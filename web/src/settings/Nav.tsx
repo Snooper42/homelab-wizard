@@ -32,12 +32,17 @@ const pageIcons: Record<string, string> = {
   Setup: 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3',
 };
 const machineIcon = 'M2 3h20v14H2zM8 21h8M12 17v4';
+/** Each page's square, in a Mac's own colours (style.css --tint-*), as System Settings' list has (the owner's pick, Dec 3). */
+const pageTints: Record<string, string> = {
+  Setup: 'green', General: 'grey', People: 'blue', Phones: 'green', 'Automatic care': 'orange', Alerts: 'red',
+  'Reaching the apps': 'blue', Storage: 'grey', Appearance: 'indigo', Library: 'purple',
+};
 
 function PageButton({ name, active, counts, pick, inFold }: { name: string; active: string; counts: Record<string, number> | null; pick: (p: string) => void; inFold?: boolean }) {
   const icon = inFold ? '' : pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
   return (
     <button key={name} class={'pagebtn' + (inFold ? ' infold' : '') + (!counts && name === active ? ' active' : '') + (counts && !counts[name] ? ' nomatch' : '')} data-page={name} onClick={() => pick(name)}>
-      <span class="pagename">{icon && <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}<span>{name}</span></span><span class="n">{counts && counts[name] ? String(counts[name]) : ''}</span>
+      <span class="pagename">{icon && <span class={'sq ' + (pageTints[name] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={icon} /></svg></span>}<span>{name}</span></span><span class="n">{counts && counts[name] ? String(counts[name]) : ''}</span>
     </button>
   );
 }

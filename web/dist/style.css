@@ -2829,25 +2829,7 @@ html.companion .groupmarks { margin-right:8px; }
 @container (max-width: 760px) { html:not(.companion) #status table.grouped tr.grouphead th { white-space:normal; } }
 @container (max-width: 520px) { html:not(.companion) #status .groupmarks { display:none; } }
 
-.genboard { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; margin-bottom:14px; }
-.genboard > .genmac { grid-column:1 / -1; }
-.genboard > #genReach { grid-column:1 / -1; }
-@container (max-width: 700px) { .genboard { grid-template-columns:minmax(0, 1fr); } }
-.gencard { padding:18px 20px; min-width:0; }
-#generalCard .gencard > h2, #generalCard .gencard > .row h2 { margin:0; font-size:15px; text-transform:none; letter-spacing:0; color:var(--text); }
-#generalCard .gencard > .row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; }
-#generalCard .gencard > h2 { margin-bottom:8px; }
-#generalCard .gencard > .row .small { width:auto; margin:0; }
-.gensub { margin:0; font-size:13px; color:var(--muted); }
-.genletter { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; }
-.genrows .switch { flex:none; }
-.gentiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
-@container (max-width: 520px) { .gentiles { grid-template-columns:minmax(0, 1fr); } }
-.gentile { all:unset; box-sizing:border-box; display:flex; flex-direction:column; gap:2px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; cursor:default; min-width:0; }
-.gentile:hover { background:var(--sunken); }
-.gentile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.gentile strong { font-size:14px; }
-.gentile span { font-size:12.5px; color:var(--muted); overflow-wrap:anywhere; }
+.genletter { display:inline-flex; align-items:center; justify-content:center; flex:none; width:26px; height:26px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:12px; }
 .bkboard { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:14px; margin:4px 0 18px; }
 .bkboard > .bklast { grid-column:span 4; }
 .bkboard > .bkneeds { grid-column:span 2; }
@@ -3493,3 +3475,73 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
 html.companion, html.companion body { overscroll-behavior:none; overflow:hidden; width:100%; height:100%; }
 html.companion main { overscroll-behavior:contain; overflow-x:hidden; overflow-x:clip; touch-action:pan-y pinch-zoom; -webkit-overflow-scrolling:touch; }
 html.companion main > .screen { max-width:100%; overflow-x:clip; }
+
+/* ---- Settings as a Mac's System Settings (the owner's pick, Dec 3: direction A) ----
+ * The list on the left: a coloured square for each of Settings' own pages, the search at its top. The page's name in
+ * the bar beside ‹ › (no title over the page). Each page a column of rounded boxes of rows, a small heading over each
+ * box, the name on the left and its control at the right of its row, fields short. */
+.settingsnav .sq { display:inline-grid; place-items:center; flex:none; width:22px; height:22px; border-radius:6px; background:var(--sq, var(--mac-grey)); }
+.settingsnav .sq.grey { --sq:var(--mac-grey); } .settingsnav .sq.green { --sq:var(--tint-green); } .settingsnav .sq.blue { --sq:var(--tint-blue); }
+.settingsnav .sq.orange { --sq:var(--tint-orange); } .settingsnav .sq.red { --sq:var(--tint-red); } .settingsnav .sq.indigo { --sq:#5856d6; }
+.settingsnav .sq.purple { --sq:#af52de; } .settingsnav .sq.dark { --sq:#48484a; }
+html:not(.companion) nav #settingsNav .pagebtn .sq > .icon, html:not(.companion) nav #settingsNav .pagebtn.active .sq > .icon { display:block; width:14px; height:14px; padding:0; color:var(--white); stroke:var(--white); stroke-width:2.2; background:none; box-shadow:none; }
+html.companion .settingsnav .sq { display:none; }
+html:not(.companion) nav #settingsNav .pagebtn .pagename { gap:8px; }
+html:not(.companion) nav #settingsNav .pagebtn { padding-top:3px; padding-bottom:3px; }
+#settingsSide > #settingsSearch { display:block; width:100%; margin:0 0 10px; }
+/* The search and Save above the page: only Save is left there on the computer, and only once something changed. */
+#settings > .savebar:not(:has(#settingsSearch, #saveSettings:not([hidden]))) { display:none; }
+#settings > .savebar { justify-content:flex-end; }
+#settingsCrumbs:empty { display:none; }
+/* The column of boxes, as wide as System Settings' pane. */
+html #settings .settingsmain { width:100%; max-width:700px; justify-self:center; }
+#settings .setgroup { display:flex; flex-direction:column; gap:6px; margin:0 0 22px; min-width:0; }
+#settings .setgroup[hidden] { display:none; }
+#settings .boxhead { margin:0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:0; }
+#settings .setbox { background:var(--panel); border-radius:10px; box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); min-width:0; }
+#settings .boxfoot { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+#settings .boxfoot .small, #settings .boxend .small { width:auto; margin:0; }
+/* The .env form: its page is boxes, no card of its own. */
+html #settings #settingsForm .group { background:none; border:0; box-shadow:none; padding:0; margin:0; border-radius:0; }
+html #settings #settingsForm .group > h2 { margin:0 12px 8px; font-size:13px; }
+html #settings .setbox > .setting { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; min-height:44px; margin:0; padding:7px 14px; border-top:0; grid-template-columns:none; }
+html #settings .setbox > .setting:not([hidden]) ~ .setting:not([hidden]) { border-top:.5px solid var(--line); }
+html #settings .setbox > .setting .key { flex:1 1 200px; min-width:0; padding:0; grid-row:auto; grid-column:auto; }
+html #settings .setbox > .setting > :is(input:not(.switch), select, .inputrow, .unitfield) { flex:0 1 auto; margin-left:auto; min-width:0; justify-self:auto; align-self:center; }
+html #settings .setbox > .setting > input:not(.switch) { width:260px; max-width:100%; }
+html #settings .setbox > .setting > select { min-width:0; }
+html #settings .setbox > .setting .inputrow { flex-wrap:nowrap; justify-content:flex-end; max-width:100%; }
+html #settings .setbox > .setting .inputrow input { flex:0 1 220px; width:220px; min-width:6em; }
+html #settings .setbox > .setting .unitfield input { width:64px; text-align:right; }
+html #settings .setbox > .setting .unitfield .unit { min-width:3.5em; }
+html #settings .setbox > .setting > input.switch { margin-left:auto; flex:none; }
+html #settings .setbox > .setting .test { flex-basis:100%; text-align:right; grid-column:auto; }
+/* A row of the other pages: General's, This Mac's (settings/Box.tsx). */
+#settings .boxrow { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; margin:0; padding:7px 14px; box-sizing:border-box; border:0; border-radius:0; background:none; color:var(--text); font:inherit; text-align:left; }
+#settings .setbox > .boxrow + .boxrow, #settings .setbox > * + #uninstallCard > .boxrow { border-top:.5px solid var(--line); }
+#settings .boxrow.open:hover { background:color-mix(in srgb, var(--muted) 8%, transparent); }
+#settings .setbox > .boxrow.open:first-child { border-radius:10px 10px 0 0; } #settings .setbox > .boxrow.open:last-child { border-radius:0 0 10px 10px; }
+#settings .setbox > .boxrow.open:only-child { border-radius:10px; }
+#settings .boxrow.open:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+#settings .boxname { flex:1; min-width:0; overflow-wrap:anywhere; }
+#settings .boxsub { display:block; font-size:12px; color:var(--muted); }
+#settings .boxend { display:flex; align-items:center; gap:8px; flex:none; max-width:60%; margin-left:auto; color:var(--muted); text-align:right; }
+#settings .boxchev { width:14px; height:14px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+#settings .genboard { display:block; margin:0; }
+/* This Mac: its facts, Updates, Help and Take off, each a box. */
+html #settings .thismac .hostcard { margin:0; padding:0; border:0; background:none; box-shadow:none; }
+html #settings #updatesSettings > .alertlist > li { align-items:center; padding:7px 14px; min-height:44px; box-sizing:border-box; border-top:.5px solid var(--line); }
+html #settings #updatesSettings > .alertlist > li:first-child { border-top:0; }
+html #settings .thismac .reportrow { margin:0; padding:7px 14px; border-top:0; font-size:inherit; }
+html #settings .thismac :is(#reportLog, #reportActions:not(:empty)) { margin:0 14px 10px; }
+/* People, Phones, Appearance, Alerts sent, the tailnet's devices: one box each, its name a small heading row inside. */
+html #settings .settingsmain > .card.alerts:not(.thismac) { margin:0 0 22px; padding:4px 14px 10px; border:0; border-radius:10px; background:var(--panel); box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); }
+html #settings .settingsmain > .card.alerts > :is(h2, .row:first-child) { min-height:40px; margin:0 -14px 2px; padding:6px 14px; border-bottom:.5px solid var(--line); }
+html #settings .settingsmain > .card.alerts > :is(h2, .row:first-child) h2, html #settings .settingsmain > .card.alerts > h2 { font-size:13px; font-weight:600; }
+html #settings .settingsmain > .card.alerts > .row:first-child { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+/* A phone: its name and what it may do on the first line, its four controls on their own line under it, at the right. */
+html #settings #phonesCard .alertlist > li { flex-wrap:wrap; align-items:center; row-gap:6px; }
+html #settings #phonesCard .alertlist > li > .grow { flex:1 1 calc(100% - 24px); }
+html #settings #phonesCard .alertlist > li > :is(select, button) { flex:none; }
+html #settings #phonesCard .alertlist > li > .grow + * { margin-left:auto; }
+html #settings #updatesSettings > .alertlist strong { font-weight:400; }
