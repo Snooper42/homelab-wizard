@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes } from '../format';
-import { drawFoot, hostData, loadHost } from './setup';
+import { drawFoot, healthData, hostData, loadHost } from './setup';
 import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
@@ -976,6 +976,37 @@ export async function cliFlow(title, action, target, confirmLabel, plain = false
 $('cleanup').onclick = () => cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them');
 $('fixIt').onclick = () => cliFlow('Fix it', 'fix', '', 'Fix these');
 $('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 'Update them', true);
+// Check now: every check of the watchdog's at once (homelab watchdog --now), then Home read again, the apps, this
+// computer's disks and the agent with them, so a warning fixed since the last run goes in seconds, not 15 minutes.
+// One at a time; its icon turns while it runs. Nothing pops up (the owner, Dec 3): all well says nothing, a problem
+// found shows where its warning goes, and checks that couldn't run turn the icon yellow, with why on hover.
+let checkingNow = false;
+let checkFailed = ''; // why the last Check now couldn't run, until one does
+export async function checkNow() {
+  if (checkingNow || onPhone()) return;
+  checkingNow = true;
+  drawChecking();
+  try {
+    showWatchdog(await go().CheckNow());
+    checkFailed = '';
+    disksAt = Date.now();
+    await Promise.all([loadStatus(), hostData.load(), healthData.load()]);
+  } catch (err) {
+    checkFailed = errorText(err) || 'The checks couldn’t run';
+  } finally {
+    checkingNow = false;
+    drawChecking();
+  }
+}
+function drawChecking() {
+  const b = $('checkNow') as HTMLButtonElement;
+  b.disabled = checkingNow;
+  b.classList.toggle('checking', checkingNow);
+  b.classList.toggle('failed', !checkingNow && !!checkFailed);
+  b.title = checkingNow ? 'Checking…' : checkFailed ? `Couldn’t check: ${checkFailed}` : 'Check now';
+  b.setAttribute('aria-label', b.title);
+}
+$('checkNow').onclick = () => checkNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.
 $('pauseUpdates').onclick = async () => {
   closeMenu();
