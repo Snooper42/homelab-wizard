@@ -56,7 +56,9 @@ func TestCheckNowClearsAWarningFixedSinceTheLastRun(t *testing.T) {
 		t.Fatalf("fixed, still failing after Check now: %v", got)
 	}
 	got, _ := history.AlertsIn(root, 0)
-	if !slices.ContainsFunc(got, func(a history.Alert) bool { return a.Title == "Homelab: recovered" && strings.Contains(a.Body, "vaultwarden") }) {
+	if !slices.ContainsFunc(got, func(a history.Alert) bool {
+		return a.Title == "Homelab: recovered" && strings.Contains(a.Body, "vaultwarden")
+	}) {
 		t.Fatalf("no recovered alert: %+v", got)
 	}
 	s := health.LoadState(health.StatePath(root))
