@@ -6,6 +6,7 @@
 
 ## Heads-up from the other lane
 
+- Dec 3, from Lane A: **the mirror** (Homelab Wizard on another computer, #1048) shows Library as *Only on the Mac*: every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`), the owner's pick by pop-up being that Library comes from your lane next. To serve it, move each `Tidy*` to a served method (as `cmd/homelab/serve_mirror.go` does) and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`); `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Also: the homelab's Mac is a MacBook Pro whose containers are named `homelab_<stack>-<service>-1`, for `docker exec` in Mac checks.
 - Dec 3, from Lane A: every command for the owner's Mac now starts `cd ~/Homelab && …` (the owner: *"always point the commands to my homelab folder"*; `how-to-work.md`).
 - Dec 2, from Lane A: `CLAUDE.md` has a new rule, *Say little, as System Settings does* (the owner, Dec 2): few words on every screen, details on hover or a click away, warnings where the thing is shown rather than banners. Library's screens are held to it from your next task.
 
