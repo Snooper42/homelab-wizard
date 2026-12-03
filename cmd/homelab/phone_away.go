@@ -122,7 +122,7 @@ func (h *homelab) phoneAway(ctx context.Context, args []string) error {
 		return err
 	}
 	u.OK("the phone companion answers the household's phones through the tunnel")
-	u.Printf("\n  %s\n", u.Dim("Pair each phone again at home once (Settings › Phones), so it gets its key for away from home."))
+	u.Printf("\n  %s\n", u.Dim("Pair each phone again at home once (Settings › Devices), so it gets its key for away from home."))
 	return nil
 }
 

@@ -76,7 +76,7 @@ An app's log usually says why it is unwell. With [Ollama](<../services/documents
 | The heading says *Balances from …: N days ago* | The balances in checking and the cards were typed in a week or more ago, and Finances reads forward from that day. **Update balances** on the dashboard types today's in, each box starting at what is expected |
 | A paycheck or bill shows under **Taken as done** but has not happened yet | It is dated between the day the balances were typed in and today, so it is taken as in them. Click **Not yet** beside it: it then comes today |
 | A loan or card owes more or less than its statement | Give it its interest rate (the account's form): interest is charged a day at a time and each payment pays it first. A card paid in full each time is charged none |
-| Finances do not show on a phone, or show no Edit | Settings › Phones: **Sees Finances** or **Changes Finances** beside it. A phone paired with the `http:` link never gets them ([Phone companion](<../services/system/Phone companion.md#troubleshooting>)) |
+| Finances do not show on a phone, or show no Edit | Settings › Devices: **Sees Finances** or **Changes Finances** beside it. A phone paired with the `http:` link never gets them ([Phone companion](<../services/system/Phone companion.md#troubleshooting>)) |
 
 ## Tidy Up
 

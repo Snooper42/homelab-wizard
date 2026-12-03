@@ -22,7 +22,7 @@ export interface NavProps {
 const pageIcons: Record<string, string> = {
   General: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
   People: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-  Phones: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
+  Devices: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
   'Automatic care': 'M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
   Alerts: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
   'Reaching the apps': 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
@@ -34,7 +34,7 @@ const pageIcons: Record<string, string> = {
 const machineIcon = 'M2 3h20v14H2zM8 21h8M12 17v4';
 /** Each page's square, in a Mac's own colours (style.css --tint-*), as System Settings' list has (the owner's pick, Dec 3). */
 const pageTints: Record<string, string> = {
-  Setup: 'green', General: 'grey', People: 'blue', Phones: 'green', 'Automatic care': 'orange', Alerts: 'red',
+  Setup: 'green', General: 'grey', People: 'blue', Devices: 'green', 'Automatic care': 'orange', Alerts: 'red',
   'Reaching the apps': 'blue', Storage: 'grey', Appearance: 'indigo', Library: 'purple',
 };
 

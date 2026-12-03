@@ -65,11 +65,11 @@ export function General(p: GeneralProps) {
             onOpen={() => p.open('People')} />
         )) : <BoxRow name={<span class="muted">Nobody yet</span>} />}
       </Box>}
-      {!p.readOnly && <Box head="Phones" id="genPhones" foot={<button type="button" class="small" onClick={() => p.open('Phones')}>Pair a phone</button>}>
+      {!p.readOnly && <Box head="Devices" id="genPhones" foot={<button type="button" class="small" onClick={() => p.open('Devices')}>Pair a phone</button>}>
         {phones.length ? phones.slice(0, 4).map((x) => (
           <BoxRow key={x.id} lead={<Letter name={x.name} />} name={x.name}
             sub={[x.canChange ? 'Can make changes' : 'Looks only', x.personName ? `${x.personName}'s` : '', never(x.lastSeen) ? 'not seen yet' : `seen ${ago(x.lastSeen)}`].filter(Boolean).join(' · ')}
-            onOpen={() => p.open('Phones')} />
+            onOpen={() => p.open('Devices')} />
         )) : <BoxRow name={<span class="muted">None paired</span>} />}
       </Box>}
       <Box head="Automatic care" id="genCare">
