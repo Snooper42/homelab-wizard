@@ -1099,6 +1099,17 @@ const mirrorSmokes = [
 ];
 
 const smokes = [
+  // The owner, Dec 4: "It's not just pinned!!! it's everything that shows up": with the window made narrow, the whole
+  // app list (every group, its rows) showed under the overview's categories. Then, by pop-up: no rule to hide it,
+  // remove Show every app and the list. The overview is its categories alone, at every width.
+  ...[[1280, 800], [1024, 720], [900, 800], [760, 800]].map(([w, h]) => ({ name: `The overview shows only its categories, no app list under them, at ${w}`, screen: 'status',
+    mock: { statusOpen: '', status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } }, run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#statusPanelCard', { timeout: 8000 });
+      await page.waitForTimeout(250);
+      if (await page.locator('#status table.grouped, #statusRows').count()) throw new Error(`the app list is on the overview at ${w}`);
+      if (await page.locator('#status :text-is("Show every app"), #statusAllBox').count()) throw new Error('Show every app is still there');
+    } })),
   // The owner, Dec 4: "im not abel to find all apps to see the new stacks screen": All apps opened only from what was
   // typed in Find an app. It is a row of Home's sidebar now, under Overview, opening with Stacks and New stack.
   { name: "Home's sidebar has All apps under Overview, opening on its stacks", screen: 'status', run: async (page) => {
