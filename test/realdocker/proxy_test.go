@@ -138,13 +138,18 @@ func TestTheProxyBlocksABannedAddress(t *testing.T) {
 	}
 	page, _ := io.ReadAll(uploaded.Body)
 	uploaded.Body.Close()
-	if uploaded.StatusCode == http.StatusForbidden {
-		t.Errorf("an 11 MB upload got the ban page (403): %s", tail(string(page), 5))
+	// It reached ntfy: ntfy's own answer is JSON (an anonymous post is its own 403, "forbidden"), the ban page is not.
+	if !strings.HasPrefix(strings.TrimSpace(string(page)), "{") {
+		t.Errorf("an 11 MB upload got the ban page (%d): %s", uploaded.StatusCode, tail(string(page), 5))
 	}
 	if out := docker(t, "exec", crowdsec, "cscli", "alerts", "list", "-l", "20"); strings.Contains(out, "body exceeded") {
 		t.Errorf("CrowdSec stopped an 11 MB upload:\n%s", tail(out, 10))
 	}
-	t.Logf("an 11 MB upload through the proxy got %d, not the ban page", uploaded.StatusCode)
+	// And CrowdSec says so: the body checked as far as its limit, then let through.
+	if logs, _ := l.try("logs", "crowdsec"); !strings.Contains(logs, "partial mode") {
+		t.Errorf("CrowdSec's log doesn't say the big upload was let through in partial mode:\n%s", tail(logs, 10))
+	}
+	t.Logf("an 11 MB upload through the proxy reached ntfy (its own %d), CrowdSec checked its first 10 MB", uploaded.StatusCode)
 
 	// N21: the visitor's address in CF-Connecting-IP is taken from the
 	// tunnel's own address alone (cloudflared's fixed place on its own
