@@ -15,18 +15,22 @@
 
 ### 1. Rich logos on Home and Settings, from Logo.dev
 
-**Owner notice to aim for:** *With a Logo.dev key in `.env`, Home's apps, an app's page, Subscriptions and Settings show each app's and service's real logo, kept on the Mac.*
+**Owner notice to aim for:** *With the Logo.dev key in Settings, Home's apps, an app's page, Subscriptions and Settings show real logos where they showed letters, kept on the Mac and there at once next time.*
 
-**Ask (the owner, Dec 3, by pop-up in Lane B's session):** logos *"pushed to the next level across the whole app, using Logo.dev so every logo is rich."* Lane B does Finances first, then Library; this lane does **Home's apps, an app's page, Subscriptions, and Settings**.
+**Ask (the owner, Dec 3, by pop-up):** *"pushing the logos, all across the app honestly to the next level ... adding support for logodev to make every logo incredibly rich all throughout."* Finances is done (Lane B, #1062); Home's apps, Subscriptions, and Settings wherever it shows an app or a service are ours. Library's second pass is Lane B's.
 
-**Rules (the owner's):**
-- Each name is looked up on Logo.dev **once** and the logo kept; never fetched live each time.
-- Nothing is looked up unless `LOGO_DEV_TOKEN` is in `.env`. Never ask the owner to paste the key.
-- **Wait until Lane B's Finances logos are merged**, then reuse its lookup-and-keep code; don't build a second one. If it lives in Lane B's code, moving it to a shared place is a small pull request of its own (`how-to-work.md`, *Two lanes*).
+**Reuse (#1062, Lane B's handoff Dec 4):**
+- `internal/sitelogo.LookUp(ctx, token, asks)`: one at a time, at most 40 a round, by website (`Ask{Key, Name, Site}`) or by name (no Site). Each answer: found (a 96 px PNG data URL), none (404), or try later (202, 500, no answer). Stops the round when the key is refused or Logo.dev says wait; the key never in an error. Tests: `internal/sitelogo/logodev_test.go`.
+- The pattern, `internal/finance/logoservice.go`: keep what's found plus every key asked, found or not (`Plan.LogosAsked`), so nothing is asked twice and a removed logo stays removed; save after a fresh read (a save from another device isn't lost). `FinancesFindLogos` (`app/financelogo.go`, `cmd/homelab/serve_web_finances.go`) answers `{on:false}` without a key; the page stops asking for the session when it's off or stopped (`web/src/screens/finances.ts`).
+- The key: `LOGO_DEV_TOKEN` in `.env`, read by the computer only. Never ask the owner to paste it; never send it to a page or a phone.
 
-**Known (what's there):** `app/financelogo.go` with `sitelogo.FromLogoDev` (`internal/sitelogo/sitelogo.go`); `internal/appicon` for each app's own icon; the plan in `docs/Redesign.md` (*A logo service, off until turned on*: key kept like the other secrets, asked for by the computer, never a page or the phone).
+**What to lift:**
+1. **Home's apps:** of 102 apps, 73 have a shipped full-colour logo (`web/src/status/appLogos.ts`, `web/dist/applogos`, drawn by `web/src/parts/AppMark.tsx`); ~29 show a letter. **Prove first:** pictures of every screen with an app's mark (Home's tiles and categories, an app's page, Choose apps, the install sheet), light and dark, and the list of apps showing a letter. Logo.dev is a company-logo service; self-hosted projects may not be in it: read what it answers for those apps' own project sites before counting on it. Shipped logos stay first.
+2. **Subscriptions** (`web/src/status/Subscriptions.tsx`): each paid service an app replaces is drawn with Finances' `Mark` (`brandOf(undefined, o.replaces)`), mostly initials or a one-colour glyph. Companies: ask by the service's website.
 
-**First:** pictures of what each of the four screens shows today (light and dark, 1280 and 1024), before building anything.
+**Rules (the owner's):** nothing asked without the household's key; each name or site looked up once and kept, never live on every draw. Keep them somewhere of ours (Finances' plan is Finances'; a small `data/` file with its own asked list is one way): decide, and say so in `owner.md` under *Assumptions the agents made*. Only a website's or service's name goes out (no amount, account, app list or address): add the call to `docs/Security.md`'s *What leaves this computer*. `internal/sitelogo` is shared now: a change to it is a small pull request of its own, with a heads-up in `lane-b.md`. Pictures before and after; UI Definition of Done; Say little (no line saying where logos come from).
+
+**Mac check:** with the key in Settings, open Home and Subscriptions: within a minute, marks that were letters show real logos, and they're there at once next time.
 
 ### 2. Stress the system side's automations
 
