@@ -26,9 +26,11 @@ export interface TransactionsProps {
   /** The ledger; null until it is read. */
   ledger: finance.Ledger | null;
   /** Opens a transaction's form, or the categories; none on a phone allowed only to look. */
-  edit?: (what: 'transaction' | 'categories' | 'budgets' | 'import' | 'logos' | 'rules', id?: string) => void;
+  edit?: (what: 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'logos' | 'rules', id?: string) => void;
   /** Whether Logos is offered: the computer can ask a company's website for its real logo; a phone can't. */
   logos?: boolean;
+  /** Whether From the bank is offered: SimpleFIN is read on the computer only. */
+  bank?: boolean;
   /** Opened filtered from another view (a report's row, a Dashboard card): back to it. */
   back?: { label: string; go: () => void };
   /** Reads a receipt by its name, for a phone allowed only to look (its rows open no form). */
@@ -156,7 +158,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, back, summary = true }: TransactionsProps) {
+export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, back, summary = true }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -341,6 +343,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
         <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '')}
           actions={edit && <>
             {saveLedger && !!all.length && <button type="button" class="small" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>{picking ? 'Done' : 'Select'}</button>}
+            {bank && <button type="button" id="fromBank" class="small" onClick={() => edit('bank')}>From the bank</button>}
             <button type="button" class="small" onClick={() => edit('import')}>Import a file</button>
             {!!v.plan.rules?.length && <button type="button" class="small" onClick={() => edit('rules')}>Rules ({v.plan.rules.length})</button>}
             {logos && !!all.length && <button type="button" class="small" onClick={() => edit('logos')}>Logos</button>}

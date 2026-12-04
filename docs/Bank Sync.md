@@ -4,7 +4,7 @@ version: 0.17.0
 
 # Bank sync: the choices
 
-Researched Dec 4, 2026, for Finances (Lane B, queue task 2, part 6). **Nothing is connected yet.** The owner picked SimpleFIN Bridge first, for the owner only, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below); until it is built, Finances takes transactions typed in or a bank's file, and nothing about the household's money leaves the Mac (`Decisions.md`).
+Researched Dec 4, 2026, for Finances (Lane B, queue task 2, part 6). **Nothing is connected yet.** The owner picked SimpleFIN Bridge first, for the owner only, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below). **Built Dec 4:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`).
 
 Every choice below means an outside service reads the bank. None of them can be self-hosted for US banks: the banks only hand data to registered aggregators, so the homelab can at most hold the read-only key and do the rest at home.
 

@@ -40,7 +40,7 @@ var OnlyOnHost = []string{
 	"StartRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
-	"PrintFinances",
+	"PrintFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
 	"TidyChooseFiles", "TidyCover", "TidyDrives", "TidyFindAlbums", "TidyFindTitles", "TidyLock",
 	"TidyPickFolder", "TidyPickMediaFolder", "TidyPlace", "TidyReveal", "TidyReview", "TidyRun",
 	"TidySetInbox", "TidySetMediaRoot", "TidySetPace", "TidyStaged", "TidyStop", "TidyStopElsewhere",
