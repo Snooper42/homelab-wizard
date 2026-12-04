@@ -31,7 +31,7 @@ import { type History as UsageHistory, record as recordUsage } from '../status/U
 import { memoryByApp, parseMem } from '../status/memory';
 import { fitMenu } from '../parts/place';
 import { settingLabel, showSettingsPage } from './settings';
-import { catalog, leaveStore, openCustom, openInstall, renderApps, showStore } from './choose';
+import { catalog, leaveStore, openCustom, openInstall, openStack, renderApps, showStore } from './choose';
 import { suggested } from '../choose/Choose';
 import { clearJob, cliProgress, startJob } from '../jobs';
 import { focusScreen, navigate } from '../app';
@@ -304,6 +304,7 @@ function drawStatusPart() {
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
       here: appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
+      newStack: () => openStack(),
     });
     return;
   }
@@ -326,6 +327,8 @@ $('statusFind').addEventListener('input', (e) => {
   box.value = '';
   pickStatusPart('find', text);
 });
+/** Draws the page shown again (the catalog changed: a stack made or removed). */
+export function redrawStatusPart() { drawStatusPart(); }
 export function pickStatusPart(key: string, find = '') {
   // Backups is its own page, kept as it was (its panels and jobs), shown as one of Status'.
   if (key === 'backups') { navigate('backups'); focusScreen('backups'); return; }

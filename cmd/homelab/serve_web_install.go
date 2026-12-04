@@ -24,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/stacks"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -231,6 +232,34 @@ func (h *homelab) webInstallMethods() map[string]companion.Method {
 				return nil, log, err
 			}
 			return api.CatalogOf(c), log, nil
+		}},
+		// A stack you made (All apps › New stack, its page's Edit and Remove): kept, then the catalog as it is now.
+		// Removing one never removes its apps.
+		"SaveStack": {Change: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var s stacks.Stack
+			var was string
+			if len(args) < 1 || json.Unmarshal(args[0], &s) != nil || len(args) > 1 && json.Unmarshal(args[1], &was) != nil {
+				return nil, nil, errors.New("SaveStack takes the stack: its name and apps")
+			}
+			c, err := api.SaveStack(root, s, was)
+			return c, nil, err
+		}},
+		// A pasted compose file read as your own apps, nothing added: its settings may be passwords, so https only.
+		"ReadCompose": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var text, category string
+			if len(args) < 2 || json.Unmarshal(args[0], &text) != nil || json.Unmarshal(args[1], &category) != nil {
+				return nil, nil, errors.New("ReadCompose takes the compose file and a category")
+			}
+			p, err := api.ReadCompose(root, text, category)
+			return p, nil, err
+		}},
+		"RemoveStack": {Change: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			if len(args) < 1 || json.Unmarshal(args[0], &id) != nil {
+				return nil, nil, errors.New("RemoveStack takes the stack's ID")
+			}
+			c, err := api.RemoveStack(root, id)
+			return c, nil, err
 		}},
 		// Connect apps: each link as it's made, then all of them.
 		"Wire": {Change: true, Stream: func(ctx context.Context, _ []json.RawMessage, result func(any, error), event func(string, any)) {
