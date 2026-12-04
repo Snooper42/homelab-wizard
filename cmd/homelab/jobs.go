@@ -35,6 +35,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/kopia"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/schedule"
@@ -1082,7 +1083,9 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	// Today's free space, kept a day at a time, and how soon each disk is
 	// full at the rate it has been filling (diskspace.Runway).
 	diskHist := diskspace.HistoryPath(h.root)
-	if err := diskspace.Record(diskHist, vols, time.Now()); err != nil {
+	// Library's trash counts as free here: Library empties it by itself, so
+	// it filling is not the drive filling (diskspace.Reclaimable).
+	if err := diskspace.Record(diskHist, diskspace.Reclaimable(vols, media.TidyTrashBytes), time.Now()); err != nil {
 		h.ui.Warn("could not keep today's free space: %v", err)
 	}
 	results = append(results, runwayChecks(diskspace.LoadHistory(diskHist), vols, time.Now())...)
