@@ -1,6 +1,7 @@
 import { createContext, render, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import { errorText, osName, thisMachine } from '../core';
+import { hostOnlyJob, hostOnlyWords, mirrored } from '../mirror';
 import { ago, never, startedText } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
@@ -55,7 +56,8 @@ export interface TidyActions {
   /** Stop on a job this window didn't start: asks the computer to stop that one (its process, and when it took the lock). */
   stopElsewhere: (lock: { pid: number; start: string }) => void;
   ask: (c: TidyConfirm) => void;
-  reveal: (path: string) => void;
+  /** Shows a folder or report in the file manager; none on the mirror (the host's own window). */
+  reveal?: (path: string) => void;
   /** The text on the clipboard (Tidy up now's Technical log). */
   copy?: (text: string) => void;
   /** Settings; with keys, opened at those settings (Jellyfin's API key). */
@@ -68,20 +70,20 @@ export interface TidyActions {
   inbox: (folders: string[], when: string) => void;
   /** Keeps how fast Tdarr shrinks films and episodes: gentle (one at a time) or fast (two). */
   pace: (pace: string) => void;
-  /** The system's folder picker, for a folder to watch: '' when cancelled. */
-  pickFolder: () => Promise<string>;
+  /** The system's folder picker, for a folder to watch: '' when cancelled; none on the mirror. */
+  pickFolder?: () => Promise<string>;
   /** Opens a page in the browser (Calibre's download). */
   open: (url: string) => void;
   /** Where should your libraries live?: opens it (Change where your libraries live…) or closes it. */
   places: (open: boolean) => void;
   /** This computer's disk and the drives plugged in, for the libraries. */
-  drives: () => Promise<app.TidyDriveChoice[]>;
+  drives: () => Promise<library.TidyDriveChoice[]>;
   /** Where each library would be, were the libraries at root. */
-  place: (root: string) => Promise<app.TidyPlace>;
+  place: (root: string) => Promise<library.TidyPlace>;
   /** Keeps where the libraries live, then recreates the apps that read them (homelab fix, which lists them and asks). */
   useMediaRoot: (root: string, name: string) => void;
-  /** The system's folder picker, for Another folder…: '' when cancelled. */
-  pickMediaFolder: () => Promise<string>;
+  /** The system's folder picker, for Another folder…: '' when cancelled; none on the mirror. */
+  pickMediaFolder?: () => Promise<string>;
   /** Name these songs' Look it up: the albums MusicBrainz has by that name (and artist, if typed). */
   albums: (artist: string, album: string) => Promise<media.Album[]>;
   /** It's a film…'s and It's an episode…'s Look it up: what Radarr, Sonarr, or Jellyfin find for a typed name. */
@@ -165,11 +167,11 @@ export function size(v: number): string {
 }
 const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
 const count = (v: number, one: string, many = one + 's') => `${v.toLocaleString()} ${v === 1 ? one : many}`;
-const lib = (d: app.TidyUp, kind: string) => d.libraries.find((l) => l.kind === kind)!;
-const last = (l: app.TidyLibrary, action: string) => l.last?.[action];
+const lib = (d: library.TidyUp, kind: string) => d.libraries.find((l) => l.kind === kind)!;
+const last = (l: library.TidyLibrary, action: string) => l.last?.[action];
 const busy = (job: TidyJob | null) => !!job && !job.ended;
 /** The books' last review was applied (and not undone since): its list is what was changed, not what could be. */
-function reviewApplied(l: app.TidyLibrary) {
+function reviewApplied(l: library.TidyLibrary) {
   const rv = last(l, 'review'), ap = last(l, 'apply'), un = last(l, 'undo');
   return !!(rv && ap?.ok && ap.at > rv.at && (!un || un.at < ap.at));
 }
@@ -190,14 +192,14 @@ const FolderGone = createContext(false);
 /** Why a library's folder isn't there: its drive unplugged (the drive check is failing and the folder is on it), or the
  * folder itself gone from a drive that's plugged in (moved or renamed). Library said "its drive isn't plugged in" of
  * both, beside the drive's own card saying it was (Library audit L3). */
-export function awayBecause(d: app.TidyUp, l: app.TidyLibrary): 'drive' | 'folder' {
+export function awayBecause(d: library.TidyUp, l: library.TidyLibrary): 'drive' | 'folder' {
   const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
   const root = (drive?.note?.replace(/ isn't there$/, '') || '').replace(/[\\/]$/, '');
   return root && (l.folder === root || l.folder.startsWith(root + '/') || l.folder.startsWith(root + '\\')) ? 'drive' : 'folder';
 }
 
 /** What a tab says while its library's folder is not there, above everything else. */
-function Gone({ l, d, act }: { l: app.TidyLibrary; d: app.TidyUp; act: TidyActions }) {
+function Gone({ l, d, act }: { l: library.TidyLibrary; d: library.TidyUp; act: TidyActions }) {
   if (l.found) return null;
   // A few words and the folder; the why behind ⓘ (CLAUDE.md, Say little; Library audit L14).
   if (awayBecause(d, l) === 'drive') return <Card kind="notice" role="status"><strong>{names[l.kind]}: drive not plugged in<Hover label="" cls="helptip tidyhint" lazy tip="Nothing here runs until it's back." /></strong><span class="muted">{l.folder}</span></Card>;
@@ -273,6 +275,9 @@ const Elsewhere = createContext('');
 /** A button that runs a job; every one waits while a job runs, this window's or another's. */
 /** Something else is the page's one main button (Organize N files): every Go steps back to a secondary one. */
 const Demoted = createContext(false);
+
+/** On the mirror, in place of what only someone at the host does: Only on the Mac. */
+const OnHost = ({ what }: { what?: string }) => <span class="muted hostonly">{what ? `${what} · ${hostOnlyWords}` : hostOnlyWords}</span>;
 
 function Go({ label, primary: asked, job, title, onClick }: { label: string; primary?: boolean; job: TidyJob | null; title?: string; onClick: () => void }) {
   const gone = useContext(FolderGone), other = useContext(Elsewhere), primary = asked && !useContext(Demoted);
@@ -367,7 +372,7 @@ export function JobPanel({ job, stop, done, fix, again, settings, copy: copyText
 }
 
 /** A job this window didn't start (the agent's, a terminal's): what it is, since when, and where it has got to. */
-function RunningCard({ lock, now, stop, stopping }: { lock: app.TidyUp['lock'] & {}; now?: app.TidyRunning['now']; stop?: () => void; stopping?: boolean }) {
+function RunningCard({ lock, now, stop, stopping }: { lock: library.TidyUp['lock'] & {}; now?: library.TidyRunning['now']; stop?: () => void; stopping?: boolean }) {
   const title = jobTitle(lock.kind, lock.action, lock.flags || []);
   const p = now?.progress && now.progress.total ? { done: now.progress.done || 0, total: now.progress.total, label: now.progress.label || '', note: now.progress.note, eta: now.progress.eta } : undefined;
   return (
@@ -394,7 +399,7 @@ export function staleFlags(s: { kind: string; action: string; flags?: string[] |
 }
 
 /** A job that stopped part-way, and how to carry it on: as it is (with its flags), after asking again, or from where its choices were made. */
-export function carryOn(s: { kind: string; action: string; flags?: string[] | null }, d: app.TidyUp, act: TidyActions, pick: (t: TidyTab) => void): { label: string; run: () => void } | { say: string } {
+export function carryOn(s: { kind: string; action: string; flags?: string[] | null }, d: library.TidyUp, act: TidyActions, pick: (t: TidyTab) => void): { label: string; run: () => void } | { say: string } {
   const flags = staleFlags(s);
   const title = jobTitle(s.kind, s.action, flags), what = `${s.kind} ${s.action}`;
   // A lock that can't say how its job ran: start it again from its page, as it was meant.
@@ -419,7 +424,7 @@ export function carryOn(s: { kind: string; action: string; flags?: string[] | nu
 }
 
 /** A films', TV's, or audiobooks' job stopped for want of ffmpeg, where the app can fetch it: Install, then the job again. */
-function installFix(job: TidyJob, d: app.TidyUp | null | undefined, act: TidyActions) {
+function installFix(job: TidyJob, d: library.TidyUp | null | undefined, act: TidyActions) {
   const ff = d?.checks.find((c) => c.id === 'ffmpeg' && !c.ok && c.install);
   if (!job.ended || job.ended.ok || !ff || !['movies', 'tv', 'audiobooks'].includes(job.kind)) return undefined;
   return { label: 'Install ffmpeg', run: () => act.install({ kind: job.kind, action: job.action }) };
@@ -502,7 +507,7 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
 
 const fieldNames: Record<string, string> = { title: 'Title', series: 'Series', series_index: 'Number', publisher: 'Publisher', tags: 'Genre' };
 
-function BookRow({ b, on, toggle, cover }: { b: app.TidyBook; on: boolean; toggle: () => void; cover: TidyActions['cover'] }) {
+function BookRow({ b, on, toggle, cover }: { b: library.TidyBook; on: boolean; toggle: () => void; cover: TidyActions['cover'] }) {
   const [art, setArt] = useState<[string, string] | null>(null);
   useEffect(() => { if (b.cover) Promise.all([cover(b.id, 'current'), cover(b.id, 'new')]).then((c) => setArt([c[0], c[1]])).catch(() => {}); }, [b.id]);
   return (
@@ -554,7 +559,8 @@ interface Todo {
   /** Bytes it wins back, when known. */
   gain?: number;
   /** risky: it throws things away (to the Trash), so it is never the screen's one main button. */
-  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean };
+  /** onHost: on the mirror, a job only someone at the host runs (companion.OnlyOnHostJobs): said in its place. */
+  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean; onHost?: boolean };
   /** Something wrong (a drive away, a tool missing): said, in amber. */
   warn?: boolean;
   /** A drive or a folder away: fixed (plugged in, or chosen), not OK'd, so not in the count of things that need your OK. */
@@ -566,7 +572,7 @@ const things = (kind: string, v: number) => count(v, unit[kind][0], unit[kind][1
 const lead = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** What each library could do now, from where it stands. The order is the order to do them in. */
-export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, review: app.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
+export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
   if (!l.found) return [];
   const k = l.kind, out: Todo[] = [];
   const scan = last(l, 'scan')?.result;
@@ -589,7 +595,7 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
       scanned: { kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', run: () => act.run('music', 'run') } },
       built: { kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', run: swap } },
       swapped: { kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
-      verified: { kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true } },
+      verified: { kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true, onHost: hostOnlyJob('music', 'free-space') } },
     };
     // A check that found songs missing: said, with what's short, and both ways on (the old library is still kept).
     const ver = last(l, 'verify');
@@ -598,7 +604,7 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
       const who = short.slice(0, 3).map((a) => a.folder_missing ? `${a.artist} (all of it)` : `${a.artist} (${a.fewer} fewer)`).join(', ') + (short.length > 3 ? `, and ${short.length - 3} more` : '');
       out.push({ kind: k, title: `${count(n(ver.result!.missing), 'song')} didn't make it into the new library`, warn: true,
         sub: `${who ? who + ' · ' : ''}Your old library is still kept, so nothing is lost: put it back, or check again once they're in`,
-        go: { label: 'Put the old library back…', quiet: true, run: () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) }) } });
+        go: { label: 'Put the old library back…', quiet: true, onHost: hostOnlyJob('music', 'undo'), run: () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) }) } });
       out.push({ kind: k, title: 'Check again', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify'), quiet: true } });
     } else if (step[l.stage]) out.push(step[l.stage]);
     const lyr = last(l, 'lyrics')?.result;
@@ -626,7 +632,7 @@ export function todosFor(l: app.TidyLibrary, d: app.TidyUp, act: TidyActions, re
       const extras = list.reduce((t, x) => t + x.extra.length, 0) || dupes;
       const file = (p: string) => p.split(/[\\/]/).pop() || p;
       out.push({ kind: k, title: `${lead(things(k, dupes))} ${dupes === 1 ? 'is' : 'are'} in the library twice`, sub: '', gain: n(scan?.duplicate_bytes),
-        go: { label: 'Remove extras…', risky: true, run: () => act.ask({
+        go: { label: 'Remove extras…', risky: true, onHost: hostOnlyJob(k, 'dedupe'), run: () => act.ask({
           title: 'Put the extra copies in the Trash?', action: 'Put them in the Trash',
           lead: `${count(extras, 'copy', 'copies')}, each checked again first: one changed since the scan, or of another length, stays. They go to ${d.trash}, never straight away.`,
           steps: [...list.slice(0, 4).map((x) => `${x.extra.map(file).join(' and ')} ${x.extra.length === 1 ? 'goes' : 'go'}; ${file(x.keep)} stays`), ...(list.length > 4 ? [`And ${things(k, list.length - 4)} more`] : [])],
@@ -680,7 +686,7 @@ const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && 
 /** Audiobookshelf's podcasts, as Library's last look (every half hour) left them: a few words while all keep up, and
  * each that can't, with why (CLAUDE.md, Say little: the warning where the thing is shown). None before the first look,
  * or with no podcasts. */
-function PodcastsWidget({ d }: { d: app.TidyUp }) {
+function PodcastsWidget({ d }: { d: library.TidyUp }) {
   const p = d.podcasts;
   if (!p) return null;
   const r = p.result || {};
@@ -704,7 +710,7 @@ function PodcastsWidget({ d }: { d: app.TidyUp }) {
 function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null }) {
   // One main button, on the first thing to do (the list is in the order to do them), never on one that throws things
   // away; the rest are there, quieter.
-  const first = todos.findIndex((t) => t.go && !t.go.quiet && !t.go.risky);
+  const first = todos.findIndex((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
   let warned = 0;
   while (warned < todos.length && todos[warned].warn) warned++;
   const order = first > warned ? [...todos.slice(0, warned), todos[first], ...todos.slice(warned, first), ...todos.slice(first + 1)] : todos;
@@ -713,7 +719,7 @@ function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null }) {
     <Rows kind="fx-rows tidytodo">
       {order.map((t, i) => (
         <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
-          end={<>{!!t.gain && <><span class="fx-amount fx-in tidygain">{size(t.gain)}</span><span class="sr"> to win back</span></>}{t.go && <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />}</>} />
+          end={<>{!!t.gain && <><span class="fx-amount fx-in tidygain">{size(t.gain)}</span><span class="sr"> to win back</span></>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />
       ))}
     </Rows>
   );
@@ -733,7 +739,7 @@ const genreAsk: Record<string, string> = {
 };
 
 /** What each library's genre chart reads: its last genre count. */
-function genresOf(d: app.TidyUp): Record<string, { total: number; genres: [string, number][]; source: string }> {
+function genresOf(d: library.TidyUp): Record<string, { total: number; genres: [string, number][]; source: string }> {
   const out: Record<string, { total: number; genres: [string, number][]; source: string }> = {};
   for (const k of GENRED) {
     const r = last(lib(d, k), 'genre-counts')?.result;
@@ -746,7 +752,7 @@ function genresOf(d: app.TidyUp): Record<string, { total: number; genres: [strin
 const hues: Hue[] = [7, 1, 8, 2, 3, 5, 6, 4];
 
 /** One genre chart; a dropdown picks the library when more than one has genres. */
-function GenresWidget({ d, job, act, only, span = 1 }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; only?: string; span?: 1 | 'all' }) {
+function GenresWidget({ d, job, act, only, span = 1 }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; only?: string; span?: 1 | 'all' }) {
   const all = genresOf(d);
   const kinds = only ? [only] : GENRED.filter((k) => all[k]) as string[];
   const [picked, setPicked] = useState(kinds[0] || 'music');
@@ -788,7 +794,7 @@ function GenresWidget({ d, job, act, only, span = 1 }: { d: app.TidyUp; job: Tid
 }
 
 /** The media drive: how much each library takes, and what is free. */
-function DriveWidget({ d }: { d: app.TidyUp }) {
+function DriveWidget({ d }: { d: library.TidyUp }) {
   const dr = d.drive;
   if (!dr) return null;
   const parts = d.libraries.filter((l) => l.size).map((l) => ({ label: names[l.kind], value: l.size || 0, color: looks[l.kind].hue }));
@@ -807,7 +813,7 @@ function DriveWidget({ d }: { d: app.TidyUp }) {
 }
 
 /** Whether the last look at Tdarr's work couldn't reach it (paused on battery, or stopped). */
-function tdarrAway(l: app.TidyLibrary): boolean {
+function tdarrAway(l: library.TidyLibrary): boolean {
   const looked = last(l, 'collect');
   return !!looked && !looked.ok && /answering|reach/i.test(looked.why || '');
 }
@@ -826,7 +832,7 @@ const PACES: [string, string][] = [['gentle', 'Gentle'], ['fast', 'Fast']];
 /** A film or TV library's videos with Tdarr (the owner, Dec 2: "i actually just don't understand how to use tdarr"): how
  * many are left, the one it is on and how far, and roughly when all are done, as Collect last read Tdarr's workers. The
  * pace behind the estimate is on hover. */
-function ShrinkWidget({ l, job, act, pace }: { l: app.TidyLibrary; job: TidyJob | null; act: TidyActions; pace?: string }) {
+function ShrinkWidget({ l, job, act, pace }: { l: library.TidyLibrary; job: TidyJob | null; act: TidyActions; pace?: string }) {
   const c = l.counts || {}, sh = l.shrinking;
   const left = sh ? sh.left : n(c.queued) + n(l.waiting);
   if (!left) return null;
@@ -852,7 +858,7 @@ function ShrinkWidget({ l, job, act, pace }: { l: app.TidyLibrary; job: TidyJob 
 }
 
 /** A film or TV library: what is lean, what could shrink, and what Tdarr has now. */
-function SpaceWidget({ l, d }: { l: app.TidyLibrary; d: app.TidyUp }) {
+function SpaceWidget({ l, d }: { l: library.TidyLibrary; d: library.TidyUp }) {
   const c = l.counts || {};
   const parts = [{ label: 'Lean', value: n(c.lean), color: 'in' as Hue }, { label: 'Could shrink', value: n(c.bloated), color: 'out' as Hue }, { label: 'With Tdarr', value: n(c.queued) + n(l.waiting), color: 'save' as Hue }];
   const total = parts.reduce((t, p) => t + p.value, 0);
@@ -867,7 +873,7 @@ function SpaceWidget({ l, d }: { l: app.TidyLibrary; d: app.TidyUp }) {
 }
 
 /** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply). */
-function DoneWidget({ d, job, act, kind, span = 'all' }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all' }) {
+function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all' }) {
   const items = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse().slice(0, 6);
   const music = lib(d, 'music'), books = lib(d, 'books');
   // Each line by what it was (its action); a line kept before lines said so, by its words.
@@ -875,6 +881,8 @@ function DoneWidget({ d, job, act, kind, span = 'all' }: { d: app.TidyUp; job: T
   const swapIdx = was('music', 'finalize', 'Cleaned library swapped in');
   const applyIdx = was('books', 'apply', 'Books tidied');
   const undo = (i: number) => {
+    // Every Undo is the host's (rule 6; the owner, Dec 4): on the mirror the lines show, without it.
+    if (mirrored()) return null;
     if (i === swapIdx && (music.stage === 'swapped' || music.stage === 'verified')) {
       return () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) });
     }
@@ -915,7 +923,7 @@ const dropTitle = (fix: string, name: string) => (fix.toLowerCase().startsWith(`
 
 /** The tools missing, in one row: "Install Python 3 and ffmpeg", each one's fix under it, and Install when the app can
  * fetch one (ffmpeg). only: the libraries they're for (a tool no library here needs yet isn't asked for). */
-function toolsRow(d: app.TidyUp, act: TidyActions, only: (needs: string) => boolean): Todo[] {
+function toolsRow(d: library.TidyUp, act: TidyActions, only: (needs: string) => boolean): Todo[] {
   const missing = d.checks.filter((c) => !c.ok && TOOLS.has(c.id) && only(c.needs || ''));
   if (!missing.length) return [];
   const short: Record<string, string> = { ffmpeg: 'ffmpeg' }; // "ffmpeg and ffprobe" in a list of three reads badly
@@ -930,12 +938,12 @@ function toolsRow(d: app.TidyUp, act: TidyActions, only: (needs: string) => bool
       : calibre ? { label: 'Get Calibre', run: () => act.open('https://calibre-ebook.com/download'), quiet: true } : undefined }];
 }
 
-function needsFor(d: app.TidyUp, act: TidyActions, review: app.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
+function needsFor(d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
   const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
   const root = drive?.note?.replace(/ isn't there$/, '') || '';
   const away = d.libraries.filter((l) => !l.found);
   const onIt = root ? away.filter((l) => l.folder === root || l.folder.startsWith(root.replace(/[\\/]$/, '') + '/') || l.folder.startsWith(root.replace(/[\\/]$/, '') + '\\')) : [];
-  const listed = (ls: app.TidyLibrary[]) => { const w = ls.map((l) => names[l.kind]); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; };
+  const listed = (ls: library.TidyLibrary[]) => { const w = ls.map((l) => names[l.kind]); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; };
   const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, away: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,
     sub: onIt.length ? `${listed(onIt)} ${onIt.length === 1 ? 'is' : 'are'} on it` : root,
     hint: `${onIt.length ? root + '. ' : ''}Each library shows up once it's back; or choose the folder your media is in.`,
@@ -950,7 +958,7 @@ function needsFor(d: app.TidyUp, act: TidyActions, review: app.TidyBook[] | null
   return [...plug, ...tools, ...machine, ...LIBRARIES.flatMap((k) => todosFor(lib(d, k), d, act, review, pick)), ...gone];
 }
 
-function Overview({ d, job, act, review, pick, placing, folders }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; review: app.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
+function Overview({ d, job, act, review, pick, placing, folders }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
   // The first time (no library anywhere, and no drive Tidy Up waits for), or when asked: where the libraries live, first.
   const first = d.libraries.every((l) => !l.found) && !d.checks.some((c) => c.id === 'drive' && !c.ok);
   if (first || placing) return <div class="fx-board"><PlacesWidget d={d} job={job} act={act} first={first && !placing} /></div>;
@@ -998,13 +1006,13 @@ const WHENS: [string, string][] = [['arrive', 'As things arrive'], ['daily', 'On
 /** A folder's own name, the last part of its path. */
 const folderName = (p: string) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p;
 
-function InboxWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions }) {
+function InboxWidget({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
   const ib = d.inbox;
   const folders = ib.folders || [];
   const gone = new Set(ib.gone || []);
   const when = ib.when || 'arrive';
   const add = async () => {
-    const p = await act.pickFolder();
+    const p = await act.pickFolder?.();
     if (p && !folders.includes(p)) act.inbox([...folders, p], when);
   };
   // While a job runs (here or elsewhere), the card's controls wait, as every button on the screen does.
@@ -1019,7 +1027,7 @@ function InboxWidget({ d, job, act }: { d: app.TidyUp; job: TidyJob | null; act:
           <Row key={f} lead={<LibIcon kind="folder" />} title={folderName(f)} sub={`${f} · ${state(f)}`} subTone={gone.has(f) ? 'warn' : undefined}
             end={folders.length > 1 && <button class="small" aria-label={`Remove ${folderName(f)}`} onClick={() => act.inbox(folders.filter((x) => x !== f), when)}>Remove</button>} />
         ))}
-        <Row lead={<LibIcon kind="inbox" />} title="Add a folder…" sub="Another folder, or a folder on a drive, to watch" end={<button class="small" onClick={add}>Add…</button>} />
+        <Row lead={<LibIcon kind="inbox" />} title="Add a folder…" sub="Another folder, or a folder on a drive, to watch" end={act.pickFolder ? <button class="small" onClick={add}>Add…</button> : <OnHost />} />
       </Rows>
       <div class="tidyinboxwhen">
         <span class="muted">Tidy up</span>
@@ -1043,10 +1051,10 @@ const listWords = (w: string[]) => w.length < 2 ? w.join('') : w.slice(0, -1).jo
 /** Where should your libraries live?: this computer's disk and each drive plugged in (its space, what's on it), or
  * another folder; then where each library would be on the one picked, and Use it. Saving keeps MEDIA_ROOT and runs
  * homelab fix, which lists the apps that read the libraries and recreates them once, after asking. Nothing is moved. */
-function PlacesWidget({ d, job, act, first }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; first: boolean }) {
-  const [drives, setDrives] = useState<app.TidyDriveChoice[] | null>(null);
+function PlacesWidget({ d, job, act, first }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; first: boolean }) {
+  const [drives, setDrives] = useState<library.TidyDriveChoice[] | null>(null);
   const [picked, setPicked] = useState('');
-  const [place, setPlace] = useState<app.TidyPlace | null>(null);
+  const [place, setPlace] = useState<library.TidyPlace | null>(null);
   useEffect(() => {
     act.drives().then((ds) => {
       setDrives(ds);
@@ -1059,15 +1067,15 @@ function PlacesWidget({ d, job, act, first }: { d: app.TidyUp; job: TidyJob | nu
     setPlace(null);
     if (picked) act.place(picked).then(setPlace).catch(() => setPlace(null));
   }, [picked]);
-  const label = (x: app.TidyDriveChoice) => x.internal ? thisMachine : x.name;
+  const label = (x: library.TidyDriveChoice) => x.internal ? thisMachine : x.name;
   const chosen = drives?.find((x) => x.root === picked);
   const other = async () => {
-    const p = await act.pickMediaFolder();
+    const p = await act.pickMediaFolder?.();
     if (!p) return;
     if (!drives?.some((x) => x.root === p)) setDrives([...(drives || []), { root: p, name: p.split(/[\\/]/).filter(Boolean).pop() || p, internal: false, free: 0, total: 0, found: [] }]);
     setPicked(p);
   };
-  const note = (x: app.TidyDriveChoice) => {
+  const note = (x: library.TidyDriveChoice) => {
     const free = x.total ? `${size(x.free)} free. ` : '';
     if (x.backups) return 'Duplicati backs up to it, so your libraries stay off it';
     if (x.current) return `${free}Your libraries are here now`;
@@ -1091,9 +1099,9 @@ function PlacesWidget({ d, job, act, first }: { d: app.TidyUp; job: TidyJob | nu
               </span>
             </button>
           ))}
-          <button class="tidydrive" onClick={other}>
+          <button class="tidydrive" onClick={other} disabled={!act.pickMediaFolder}>
             <LibIcon kind="folder" />
-            <span class="tidydrivetext"><strong>Another folder…</strong><span class="muted">A folder on any drive, or on the network</span><span class="tidydrivenote">For a NAS, or one folder for everything</span></span>
+            <span class="tidydrivetext"><strong>Another folder…</strong><span class="muted">A folder on any drive, or on the network</span><span class="tidydrivenote">{act.pickMediaFolder ? 'For a NAS, or one folder for everything' : hostOnlyWords}</span></span>
           </button>
         </div>
       )}
@@ -1123,7 +1131,7 @@ const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows' ? 'Sho
 
 /** Needs a look: the downloads Tidy Up couldn't place (or Undo put back), each with why, and what the person can
  * say: it's a film, it's an episode, or leave it. Nothing else waits on them. */
-function NeedsLookWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
+function NeedsLookWidget({ d, job, act, wide }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
   const needs = d.needs || [];
   if (!needs.length) return null;
   const opt = (v: string) => v ? [v] : [];
@@ -1173,13 +1181,13 @@ function NeedsLookWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | 
             end={<span class="tidyneedsgo">
               {x.kind === 'music' && (dupe(x) ? <>
                 <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
-                <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />
+                {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
               </> : <Go label="Name these songs…" job={job} onClick={() => album(x)} />)}
               {(x.kind === 'movies' || x.kind === 'tv') && <>
                 <Go label="It's a film…" job={job} onClick={() => film(x)} />
                 <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
               </>}
-              <button class="small" onClick={() => act.reveal(x.path)}>{showIn}</button>
+              {act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}
               <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />
             </span>} />
         ))}
@@ -1188,7 +1196,7 @@ function NeedsLookWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | 
   );
 }
 
-function TodayWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
+function TodayWidget({ d, job, act, wide }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
   const today = d.today || [];
   return (
     <Widget title="What I did today" span={wide ? 'all' : 1} kind="tidytoday">
@@ -1198,7 +1206,7 @@ function TodayWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | null
           {today.map((f) => (
             <Row key={f.id} lead={<LibIcon kind={f.kind} />} title={f.title}
               sub={f.undone ? 'Put back where it came from' : `${f.where} · ${(f.did || []).join(' · ')}`}
-              end={<>{f.undo && !f.undone && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}<span class="muted tidywhen">{clock(f.at)}</span></>} />
+              end={<>{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}<span class="muted tidywhen">{clock(f.at)}</span></>} />
           ))}
         </Rows>
       ) : <Empty>Nothing yet today.</Empty>}
@@ -1207,7 +1215,7 @@ function TodayWidget({ d, job, act, wide }: { d: app.TidyUp; job: TidyJob | null
 }
 
 /** How far along a library is, where the record can say so: songs with lyrics, videos already lean. Nothing is guessed. */
-function meterOf(l: app.TidyLibrary): { share: number; words: string } | undefined {
+function meterOf(l: library.TidyLibrary): { share: number; words: string } | undefined {
   if (l.kind === 'music') {
     const ly = last(l, 'lyrics')?.result;
     if (!ly) return undefined;
@@ -1222,17 +1230,18 @@ function meterOf(l: app.TidyLibrary): { share: number; words: string } | undefin
 }
 
 /** What a library holds, in a few words: "13,929 songs · 520 GB". */
-function factsOf(l: app.TidyLibrary): string {
+function factsOf(l: library.TidyLibrary): string {
   const c = l.counts || {};
   const many = l.kind === 'music' ? n(last(l, 'run')?.result?.in_library) || n(last(l, 'scan')?.result?.files)
     : l.kind === 'movies' || l.kind === 'tv' ? n(c.lean) + n(c.bloated) + n(c.queued) + n(l.waiting)
     : l.kind === 'books' ? n(last(l, 'review')?.result?.books) : 0;
-  return [many ? things(l.kind, many) : '', l.size ? size(l.size) : ''].filter(Boolean).join(' · ');
+  // Each figure whole (12 GB, never 12 / GB): a narrow tile breaks at the dot.
+  return [many ? things(l.kind, many) : '', l.size ? size(l.size) : ''].filter(Boolean).map((f) => f.replace(/ /g, '\u00a0')).join(' · ');
 }
 
 /** The libraries side by side, each in its colour: what it holds, how far along it is, and what it waits on. A tile
  * opens its tab. It sits outside the boards: it starts no job, so it never waits on one. */
-function Shelf({ d, act, review, pick }: { d: app.TidyUp; act: TidyActions; review: app.TidyBook[] | null; pick: (t: TidyTab) => void }) {
+function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void }) {
   return (
     <section class="tidyshelf" aria-labelledby="tidyShelfTitle">
       <h2 id="tidyShelfTitle">Your libraries</h2>
@@ -1265,7 +1274,7 @@ function Shelf({ d, act, review, pick }: { d: app.TidyUp; act: TidyActions; revi
 /** Music's clean-up, as the steps it goes through: each one done (and when), the next, and those after. */
 const MUSIC_STEPS: [string, string, string][] = [['scanned', 'scan', 'Scanned'], ['built', 'run', 'Tidy copy built'], ['swapped', 'finalize', 'Swapped in'], ['verified', 'verify', 'Every song checked'], ['freed', 'free-space', 'Old library freed']];
 const STAGES = ['new', 'scanned', 'built', 'swapped', 'verified', 'freed'];
-function MusicSteps({ l }: { l: app.TidyLibrary }) {
+function MusicSteps({ l }: { l: library.TidyLibrary }) {
   const at = Math.max(0, STAGES.indexOf(l.stage));
   return (
     <ol class="tidysteps tidytrack" aria-label="The clean-up, step by step">
@@ -1283,7 +1292,7 @@ function MusicSteps({ l }: { l: app.TidyLibrary }) {
 }
 
 /** A library's tab opens on it: its mark and colour, where it is, what it holds, and (music) how far its clean-up is. */
-function LibHero({ l }: { l: app.TidyLibrary }) {
+function LibHero({ l }: { l: library.TidyLibrary }) {
   const c = l.counts || {};
   const many = l.kind === 'music' ? n(last(l, 'run')?.result?.in_library) || n(last(l, 'scan')?.result?.files)
     : l.kind === 'movies' || l.kind === 'tv' ? n(c.lean) + n(c.bloated) + n(c.queued) + n(l.waiting)
@@ -1308,7 +1317,7 @@ function LibHero({ l }: { l: app.TidyLibrary }) {
 
 // ------------------------------------------------------------ a library's own tab
 
-function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip, toggle, pick }: { kind: string; d: app.TidyUp; job: TidyJob | null; act: TidyActions; review: app.TidyBook[] | null; reviewError?: string; reloadReview?: () => void; skip: Set<number>; toggle: (id: number) => void; pick: (t: TidyTab) => void }) {
+function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip, toggle, pick }: { kind: string; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; reviewError?: string; reloadReview?: () => void; skip: Set<number>; toggle: (id: number) => void; pick: (t: TidyTab) => void }) {
   const l = lib(d, kind);
   const todos = todosFor(l, d, act, review, pick);
   const scanned = !!last(l, 'scan') || !!last(l, 'review');
@@ -1386,7 +1395,7 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
                 {review.map((b) => <BookRow key={b.id} b={b} on={!b.held && !skip.has(b.id)} toggle={() => toggle(b.id)} cover={act.cover} />)}
               </Rows>
             ) : <Empty>Every book already looks tidy.</Empty>}
-            {reviewApplied(l) && <div class="actions"><Go label="Undo the last apply" job={job} onClick={() => act.ask({ title: 'Undo the last apply?', action: 'Undo', lead: 'Puts back the titles, series, tags, and covers it changed.', go: () => act.run('books', 'undo', [], true) })} /></div>}
+            {reviewApplied(l) && <div class="actions">{hostOnlyJob('books', 'undo') ? <OnHost what="Undo the last apply" /> : <Go label="Undo the last apply" job={job} onClick={() => act.ask({ title: 'Undo the last apply?', action: 'Undo', lead: 'Puts back the titles, series, tags, and covers it changed.', go: () => act.run('books', 'undo', [], true) })} />}</div>}
           </Widget>
         )}
         {/* Films and TV pair Genres with Space (lean, could shrink, with Tdarr); elsewhere the space is the header's
@@ -1404,11 +1413,11 @@ function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip
 // ------------------------------------------------------------ the screen
 
 export interface TidyProps {
-  d: app.TidyUp | null;
+  d: library.TidyUp | null;
   /** Files dropped on Library or chosen with Choose files…, waiting to be organized. */
   staged?: app.TidyStaged[];
   /** The job holding the lock, as last followed (a job this window didn't start). */
-  running?: app.TidyRunning | null;
+  running?: library.TidyRunning | null;
   /** That job was asked to stop: when it took the lock, so a job after it isn't shown stopping. */
   stoppingElsewhere?: string;
   error?: string;
@@ -1417,7 +1426,7 @@ export interface TidyProps {
   job: TidyJob | null;
   closeJob: () => void;
   act: TidyActions;
-  review: app.TidyBook[] | null;
+  review: library.TidyBook[] | null;
   /** Why the review couldn't be read, when it couldn't. */
   reviewError?: string;
   skip: Set<number>;
@@ -1546,7 +1555,7 @@ export function TidyScreen(p: TidyProps) {
   );
 }
 
-function TidyMenu({ tab, pick, d }: { tab: TidyTab; pick: (t: TidyTab) => void; d: app.TidyUp | null }) {
+function TidyMenu({ tab, pick, d }: { tab: TidyTab; pick: (t: TidyTab) => void; d: library.TidyUp | null }) {
   const here = tabNow(tab);
   const dr = d?.drive;
   const item = (key: TidyTab, label: string, icon: string, n?: number) => (
@@ -1574,7 +1583,7 @@ function TidyMenu({ tab, pick, d }: { tab: TidyTab; pick: (t: TidyTab) => void; 
 }
 
 /** Tidy Up's menu, into the sidebar (index.html's #tidyMenu); the sidebar shows it only while Tidy Up does. */
-export function mountTidyMenu(el: Element, props: { tab: TidyTab; pick: (t: TidyTab) => void; d: app.TidyUp | null }) { render(<TidyMenu {...props} />, el); }
+export function mountTidyMenu(el: Element, props: { tab: TidyTab; pick: (t: TidyTab) => void; d: library.TidyUp | null }) { render(<TidyMenu {...props} />, el); }
 
 /** Draws the screen into its box. */
 export function mountTidy(el: Element, props: TidyProps) { render(<TidyScreen {...props} />, el); }

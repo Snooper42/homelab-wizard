@@ -7,6 +7,7 @@ import { keepsTabs, tabChanged } from '../tabs';
 import { showSettings } from './settings';
 import { cliFlow } from './status';
 import { $, errorText, go, showError } from '../core';
+import { mirrored } from '../mirror';
 
 export const tidyData = store(() => go().TidyUp());
 let tab: TidyTab = 'overview';
@@ -17,7 +18,7 @@ keepsTabs('tidy', () => tab, (t) => { tab = tabNow(t); try { localStorage.setIte
 let job: TidyJob | null = null;
 // Where should your libraries live? is open (Change where your libraries live…, or a drive's Choose another…).
 let placing = false;
-let review: app.TidyBook[] | null = null;
+let review: library.TidyBook[] | null = null;
 // Why the review couldn't be read (Calibre's database locked, say): said on Books, with Try again, never "every book looks tidy".
 let reviewError = '';
 // Look… was pressed: the review is shown, and the keyboard taken to it, once it's there.
@@ -25,7 +26,7 @@ let showReview = false;
 const skip = new Set<number>();
 let confirm: TidyConfirm | null = null;
 // A job this window didn't start (the agent's Collect, a terminal's run): followed every few seconds while it holds the lock.
-let running: app.TidyRunning | null = null;
+let running: library.TidyRunning | null = null;
 let following: number | undefined;
 // A job this window didn't start that was asked to stop: when it took the lock.
 let stoppingElsewhere = '';
@@ -33,7 +34,8 @@ let stoppingElsewhere = '';
 let staged: app.TidyStaged[] = [];
 let stagedHeard = false;
 function hearStaged() {
-  if (stagedHeard) return;
+  // On the mirror nothing waits: what's dropped or chosen is the host window's own (app/tidydrop.go).
+  if (stagedHeard || mirrored()) return;
   stagedHeard = true;
   window.runtime?.EventsOn?.('tidy:staged', (s: app.TidyStaged[]) => { staged = s || []; draw(); });
   Promise.resolve((go() as any).TidyStaged?.()).then((s: app.TidyStaged[] | undefined) => { staged = s || []; draw(); }, () => {});
@@ -44,6 +46,7 @@ function pickTab(t: TidyTab) { tab = t; try { localStorage.setItem('homelab.tidy
 function draw() {
   hearStaged();
   const d = tidyData.value || null;
+  const onHost = mirrored();
   mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t) });
   mountTidy($('tidyRoot'), {
     d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged,
@@ -56,8 +59,9 @@ function draw() {
     act: {
       // Pause stops at a safe point and keeps the card, with Resume; Stop stops there and puts the card away.
       run, stop: (pause?: boolean) => { if (job && !job.ended) { job.stopping = true; job.pause = !!pause; draw(); } go().TidyStop(); },
-      choose: () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
-      unstage: (id: string) => Promise.resolve(go().TidyUnstage(id)).then((s) => { staged = s || []; draw(); }, showError),
+      // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
+      choose: onHost ? undefined : () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
+      unstage: onHost ? undefined : (id: string) => Promise.resolve(go().TidyUnstage(id)).then((s) => { staged = s || []; draw(); }, showError),
       organize: (kind: string, ids: string[]) => run('inbox', 'organize', [kind, ...ids, '--apply']),
       stopElsewhere: (lock) => {
         stoppingElsewhere = lock.start;
@@ -65,7 +69,7 @@ function draw() {
         Promise.resolve(go().TidyStopElsewhere(lock.pid, lock.start)).catch((e) => { stoppingElsewhere = ''; showError(e); draw(); });
       },
       ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
-      reveal: (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
+      reveal: onHost ? undefined : (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
       copy: (text) => { Promise.resolve(window.runtime.ClipboardSetText ? window.runtime.ClipboardSetText(text) : navigator.clipboard.writeText(text)).catch(showError); },
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
       review: () => { tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
@@ -78,11 +82,11 @@ function draw() {
       open: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
       inbox: (folders, when) => { Promise.resolve(go().TidySetInbox(folders, when)).then((d) => { tidyData.set(d); draw(); }).catch(showError); },
       pace: (pace) => { Promise.resolve(go().TidySetPace(pace)).then((d) => { tidyData.set(d); draw(); }).catch(showError); },
-      pickFolder: () => Promise.resolve(go().TidyPickFolder()).catch((e) => { showError(e); return ''; }),
+      pickFolder: onHost ? undefined : () => Promise.resolve(go().TidyPickFolder()).catch((e) => { showError(e); return ''; }),
       places: (open) => { placing = open; if (open) { tab = 'overview'; } draw(); if (open) document.querySelector('#tidy .tidyplaces')?.scrollIntoView({ block: 'start' }); },
       drives: () => Promise.resolve(go().TidyDrives()),
       place: (root) => Promise.resolve(go().TidyPlace(root)),
-      pickMediaFolder: () => Promise.resolve(go().TidyPickMediaFolder()).catch((e) => { showError(e); return ''; }),
+      pickMediaFolder: onHost ? undefined : () => Promise.resolve(go().TidyPickMediaFolder()).catch((e) => { showError(e); return ''; }),
       albums: (artist, album) => Promise.resolve(go().TidyFindAlbums(artist, album)),
       titles: (kind, name) => Promise.resolve(go().TidyFindTitles(kind, name)),
       // Kept, then the apps that read the libraries are recreated on it: homelab fix lists them and asks first.

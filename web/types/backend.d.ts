@@ -258,6 +258,7 @@ declare namespace app {
     reachable: boolean;
     onTheMirror: string[];
     hostOnly: string[];
+    hostOnlyJobs: string[];
   }
   interface PendingUpdate {
     commit: string;
@@ -281,107 +282,12 @@ declare namespace app {
     member?: boolean;
     apps?: string[];
   }
-  interface TidyBook {
-    id: number;
-    title: string;
-    changes: app.TidyChange[];
-    cover: boolean;
-    held: boolean;
-  }
-  interface TidyChange {
-    field: string;
-    old: string;
-    new: string;
-    reason?: string;
-  }
-  interface TidyDrive {
-    name?: string;
-    free: number;
-    total: number;
-  }
-  interface TidyDriveChoice {
-    root: string;
-    name: string;
-    internal: boolean;
-    free: number;
-    total: number;
-    found: string[];
-    backups?: boolean;
-    current?: boolean;
-  }
-  interface TidyInbox {
-    folders: string[];
-    gone?: string[];
-    when: string;
-    watching: boolean;
-    last?: media.Run | null;
-  }
-  interface TidyLibrary {
-    kind: string;
-    folder: string;
-    found: boolean;
-    stage: string;
-    last?: Record<string, media.Run>;
-    freed: number;
-    counts?: Record<string, number>;
-    waiting?: number;
-    size?: number;
-    noCalibre?: boolean;
-    loose?: number;
-    shrinking?: app.TidyShrinking | null;
-  }
-  interface TidyPlace {
-    root: string;
-    libraries: app.TidyPlaceShelf[];
-  }
-  interface TidyPlaceShelf {
-    kind: string;
-    folder: string;
-    found: boolean;
-    items: number;
-    calibre?: boolean;
-    own?: boolean;
-  }
-  interface TidyRunning {
-    lock?: media.Lock | null;
-    now: media.Following;
-  }
-  interface TidyShrinking {
-    at: number;
-    left: number;
-    on: app.TidyVideoOn[];
-    each?: number | null;
-    doneAt?: number | null;
-  }
   interface TidyStaged {
     id: string;
     name: string;
     size: number;
     dir: boolean;
     kind: string;
-  }
-  interface TidyUp {
-    libraries: app.TidyLibrary[];
-    lock?: media.Lock | null;
-    stale?: media.Lock | null;
-    activity: media.Activity[];
-    freed: number;
-    checks: media.Check[];
-    inbox: app.TidyInbox;
-    today: media.Filed[];
-    needs: media.Need[];
-    mediaRoot: string;
-    settings: Record<string, string>;
-    reports: string;
-    trash: string;
-    tdarr?: Record<string, string>;
-    drive?: app.TidyDrive | null;
-    podcasts?: media.Run | null;
-  }
-  interface TidyVideoOn {
-    name: string;
-    percent: number;
-    doneAt?: number | null;
   }
   interface UninstallOptions {
     data: boolean;
@@ -1218,6 +1124,104 @@ declare namespace install {
   }
 }
 
+declare namespace library {
+  interface TidyBook {
+    id: number;
+    title: string;
+    changes: library.TidyChange[];
+    cover: boolean;
+    held: boolean;
+  }
+  interface TidyChange {
+    field: string;
+    old: string;
+    new: string;
+    reason?: string;
+  }
+  interface TidyDrive {
+    name?: string;
+    free: number;
+    total: number;
+  }
+  interface TidyDriveChoice {
+    root: string;
+    name: string;
+    internal: boolean;
+    free: number;
+    total: number;
+    found: string[];
+    backups?: boolean;
+    current?: boolean;
+  }
+  interface TidyInbox {
+    folders: string[];
+    gone?: string[];
+    when: string;
+    watching: boolean;
+    last?: media.Run | null;
+  }
+  interface TidyLibrary {
+    kind: string;
+    folder: string;
+    found: boolean;
+    stage: string;
+    last?: Record<string, media.Run>;
+    freed: number;
+    counts?: Record<string, number>;
+    waiting?: number;
+    size?: number;
+    noCalibre?: boolean;
+    loose?: number;
+    shrinking?: library.TidyShrinking | null;
+  }
+  interface TidyPlace {
+    root: string;
+    libraries: library.TidyPlaceShelf[];
+  }
+  interface TidyPlaceShelf {
+    kind: string;
+    folder: string;
+    found: boolean;
+    items: number;
+    calibre?: boolean;
+    own?: boolean;
+  }
+  interface TidyRunning {
+    lock?: media.Lock | null;
+    now: media.Following;
+  }
+  interface TidyShrinking {
+    at: number;
+    left: number;
+    on: library.TidyVideoOn[];
+    each?: number | null;
+    doneAt?: number | null;
+  }
+  interface TidyUp {
+    libraries: library.TidyLibrary[];
+    lock?: media.Lock | null;
+    stale?: media.Lock | null;
+    activity: media.Activity[];
+    freed: number;
+    checks: media.Check[];
+    inbox: library.TidyInbox;
+    today: media.Filed[];
+    needs: media.Need[];
+    mediaRoot: string;
+    settings: Record<string, string>;
+    reports: string;
+    trash: string;
+    tdarr?: Record<string, string>;
+    drive?: library.TidyDrive | null;
+    podcasts?: media.Run | null;
+  }
+  interface TidyVideoOn {
+    name: string;
+    percent: number;
+    doneAt?: number | null;
+  }
+}
+
 declare namespace media {
   interface Activity {
     at: string;
@@ -1685,24 +1689,24 @@ interface Backend {
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
-    TidyDrives(): Promise<app.TidyDriveChoice[]>;
+    TidyDrives(): Promise<library.TidyDriveChoice[]>;
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
-    TidyLock(): Promise<app.TidyRunning>;
+    TidyLock(): Promise<library.TidyRunning>;
     TidyPickFolder(): Promise<string>;
     TidyPickMediaFolder(): Promise<string>;
-    TidyPlace(arg1: string): Promise<app.TidyPlace>;
+    TidyPlace(arg1: string): Promise<library.TidyPlace>;
     TidyReveal(arg1: string): Promise<void>;
-    TidyReview(): Promise<app.TidyBook[]>;
+    TidyReview(): Promise<library.TidyBook[]>;
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
-    TidySetInbox(arg1: string[], arg2: string): Promise<app.TidyUp>;
-    TidySetMediaRoot(arg1: string): Promise<app.TidyUp>;
-    TidySetPace(arg1: string): Promise<app.TidyUp>;
+    TidySetInbox(arg1: string[], arg2: string): Promise<library.TidyUp>;
+    TidySetMediaRoot(arg1: string): Promise<library.TidyUp>;
+    TidySetPace(arg1: string): Promise<library.TidyUp>;
     TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;
     TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
-    TidyUp(): Promise<app.TidyUp>;
+    TidyUp(): Promise<library.TidyUp>;
     TrayAtLogin(): Promise<boolean>;
     Uninstall(arg1: app.UninstallOptions): Promise<void>;
     UninstallPlan(arg1: app.UninstallOptions): Promise<string>;

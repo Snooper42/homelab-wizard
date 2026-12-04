@@ -1,0 +1,194 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/library"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/settings"
+)
+
+// libraryJob is the one Library job homelab serve runs for another computer, for its Stop.
+var libraryJob library.Job
+
+// libraryMethods are Library's (Tidy Up's) methods for Homelab Wizard on another computer (the
+// mirror), answered from internal/library as the desktop app answers them on the host. What
+// removes media, every Undo, and what needs the host's own window (its pickers, Show in Finder,
+// a drop) stay on the host: companion.OnlyOnHost and companion.OnlyOnHostJobs.
+func (h *homelab) libraryMethods() map[string]companion.Method {
+	root := h.root
+	// Library's settings, kept in .env, in the record of what was done with who asked.
+	save := func(ctx context.Context) library.Save {
+		return func(values map[string]string) error {
+			if err := settings.Save(root, values); err != nil {
+				return err
+			}
+			h.record("settings", "", whoAsked(ctx), history.SettingsChanged(values))
+			return nil
+		}
+	}
+	read := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
+		return companion.Method{Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			ctx, cancel := context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+			v, err := fn(ctx, args)
+			return v, nil, err
+		}}
+	}
+	change := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
+		m := read(fn)
+		m.Change = true
+		return m
+	}
+	// An argument of the page's, read into v; a missing or mistyped one is said.
+	arg := func(args []json.RawMessage, i int, v any) error {
+		if i >= len(args) || json.Unmarshal(args[i], v) != nil {
+			return errors.New("Library didn't get what it needs for that")
+		}
+		return nil
+	}
+	return map[string]companion.Method{
+		"TidyUp":     read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Read(ctx, root) }),
+		"TidyLock":   read(func(context.Context, []json.RawMessage) (any, error) { return library.Lock(root), nil }),
+		"TidyReview": read(func(context.Context, []json.RawMessage) (any, error) { return library.Review(root) }),
+		"TidyCover": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var id int
+			var which string
+			if arg(args, 0, &id) != nil || arg(args, 1, &which) != nil {
+				return "", nil
+			}
+			return library.Cover(root, id, which), nil
+		}),
+		"TidyDrives": read(func(context.Context, []json.RawMessage) (any, error) { return library.Drives(root), nil }),
+		"TidyPlace": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var at string
+			if err := arg(args, 0, &at); err != nil {
+				return nil, err
+			}
+			return library.Place(root, at)
+		}),
+		"TidyFindAlbums": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var artist, album string
+			if arg(args, 0, &artist) != nil || arg(args, 1, &album) != nil {
+				return nil, errors.New("say the album's name")
+			}
+			return library.FindAlbums(ctx, artist, album)
+		}),
+		"TidyFindTitles": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var kind, term string
+			if arg(args, 0, &kind) != nil || arg(args, 1, &term) != nil {
+				return nil, errors.New("type the name first")
+			}
+			titles, err := library.FindTitles(ctx, root, kind, term)
+			if titles == nil && err == nil {
+				titles = []media.Title{}
+			}
+			return titles, err
+		}),
+		"TidySetInbox": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var folders []string
+			var when string
+			if err := arg(args, 0, &folders); err != nil {
+				return nil, err
+			}
+			if err := arg(args, 1, &when); err != nil {
+				return nil, err
+			}
+			if err := library.SetInbox(folders, when, save(ctx)); err != nil {
+				return nil, err
+			}
+			return library.Read(ctx, root)
+		}),
+		"TidySetPace": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var pace string
+			if err := arg(args, 0, &pace); err != nil {
+				return nil, err
+			}
+			if err := library.SetPace(pace, save(ctx)); err != nil {
+				return nil, err
+			}
+			return library.Read(ctx, root)
+		}),
+		"TidySetMediaRoot": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var at string
+			if err := arg(args, 0, &at); err != nil {
+				return nil, err
+			}
+			if err := library.SetMediaRoot(at, save(ctx)); err != nil {
+				return nil, err
+			}
+			return library.Read(ctx, root)
+		}),
+		"TidyStop": change(func(context.Context, []json.RawMessage) (any, error) {
+			libraryJob.Stop()
+			return nil, nil
+		}),
+		"TidyStopElsewhere": change(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var pid int
+			var start string
+			if arg(args, 0, &pid) != nil || arg(args, 1, &start) != nil {
+				return nil, errors.New("that isn't a job Library showed")
+			}
+			return nil, library.StopElsewhere(root, pid, start)
+		}),
+		// A job: the engine runs here, each of its events sent on as it comes. Once started it runs
+		// to its end here, as on the host, even if the other computer closes or loses the link;
+		// Stop stops it where it's safe.
+		"TidyRun": {Change: true, Private: true,
+			HostOnlyFor: func(args []json.RawMessage) bool {
+				var kind, action string
+				_ = arg(args, 0, &kind)
+				_ = arg(args, 1, &action)
+				return companion.IsHostOnlyJob(kind, action)
+			},
+			Stream: func(ctx context.Context, args []json.RawMessage, result func(any, error), event func(string, any)) {
+				var kind, action string
+				var rest []string
+				var yes bool
+				if arg(args, 0, &kind) != nil || arg(args, 1, &action) != nil || arg(args, 2, &rest) != nil || arg(args, 3, &yes) != nil {
+					result(nil, errors.New("Library doesn't run that"))
+					return
+				}
+				result(nil, h.runLibraryJob(context.WithoutCancel(ctx), kind, action, rest, yes, func(ev map[string]any) { event("media:event", ev) }))
+			}},
+	}
+}
+
+// runLibraryJob runs one of Library's jobs here for another computer: homelab media …, as the
+// desktop app runs it, with who asked in the record of what was done.
+func (h *homelab) runLibraryJob(ctx context.Context, kind, action string, args []string, yes bool, emit func(map[string]any)) error {
+	if companion.IsHostOnlyJob(kind, action) {
+		return errors.New(companion.HostOnly)
+	}
+	ctx, done, err := libraryJob.Start(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	// What waits to be organized is the host window's own: nothing waits here.
+	none := func([]string) ([]string, error) { return nil, errors.New(companion.HostOnly) }
+	cli, err := library.Prepare(h.root, kind, action, args, yes, none)
+	if err != nil {
+		return err
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.root, "--no-color"}, cli...)...))
+	c.Dir = h.root
+	c.Env = append(os.Environ(), actorEnv+"="+whoAsked(ctx))
+	err = library.Run(c, emit)
+	if ctx.Err() != nil {
+		return library.ErrStopped
+	}
+	return err
+}

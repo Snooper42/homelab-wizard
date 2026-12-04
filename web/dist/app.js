@@ -12,9 +12,15 @@
     return err;
   }
   var proxy = null;
+  var jobsOnHost = [];
+  var hostOnlyJob = (kind, action) => mirrored() && jobsOnHost.includes(`${kind} ${action}`);
   function mirrorApp(real2) {
     if (proxy) return proxy;
     const info = real2.MirrorState();
+    info.then((i3) => {
+      jobsOnHost = i3.hostOnlyJobs || [];
+    }, () => {
+    });
     proxy = new Proxy(real2, {
       get(target, method) {
         if (typeof method !== "string" || method.startsWith("Mirror")) return target[method];
@@ -22729,6 +22735,7 @@ ${pays}
   }
   var Elsewhere = U("");
   var Demoted = U(false);
+  var OnHost = ({ what: what2 }) => /* @__PURE__ */ a3("span", { class: "muted hostonly", children: what2 ? `${what2} · ${hostOnlyWords}` : hostOnlyWords });
   function Go({ label, primary: asked2, job: job2, title, onClick }) {
     const gone = j2(FolderGone), other = j2(Elsewhere), primary = asked2 && !j2(Demoted);
     const why = gone ? "Its folder isn't there: plug in its drive" : other ? `Waits for ${other.charAt(0).toLowerCase() + other.slice(1)} to finish` : busy(job2) ? "Waits for the job above to finish" : title;
@@ -23061,7 +23068,7 @@ ${pays}
         scanned: { kind: k3, title: `Build a tidy copy of ${files ? count2(files, "song") : "your music"}`, sub: "", hint: "Your originals stay as they are, and Navidrome keeps playing", go: { label: "Build", run: () => act.run("music", "run") } },
         built: { kind: k3, title: "Swap in your tidy library", sub: songs ? count2(songs, "song") + " ready" : "", hint: "Navidrome is paused and backed up first", go: { label: "Swap in…", run: swap } },
         swapped: { kind: k3, title: "Check nothing went missing", sub: "", hint: "Every song in the old library is looked for in the new one", go: { label: "Check", run: () => act.run("music", "verify") } },
-        verified: { kind: k3, title: "Free the old music library", sub: "Every song made it", hint: n2(run2?.set_aside) ? `${lead(count2(n2(run2?.set_aside), "copy", "copies"))} set aside go with it, to ${d3.trash}` : void 0, go: { label: "Free it…", run: free, risky: true } }
+        verified: { kind: k3, title: "Free the old music library", sub: "Every song made it", hint: n2(run2?.set_aside) ? `${lead(count2(n2(run2?.set_aside), "copy", "copies"))} set aside go with it, to ${d3.trash}` : void 0, go: { label: "Free it…", run: free, risky: true, onHost: hostOnlyJob("music", "free-space") } }
       };
       const ver = last(l3, "verify");
       if (l3.stage === "swapped" && ver && !ver.ok && n2(ver.result?.missing) > 0) {
@@ -23072,7 +23079,7 @@ ${pays}
           title: `${count2(n2(ver.result.missing), "song")} didn't make it into the new library`,
           warn: true,
           sub: `${who ? who + " · " : ""}Your old library is still kept, so nothing is lost: put it back, or check again once they're in`,
-          go: { label: "Put the old library back…", quiet: true, run: () => act.ask({ title: "Put the old library back?", action: "Put it back", lead: "Navidrome is paused while the folders swap back, exactly as they were.", go: () => act.run("music", "undo", [], true) }) }
+          go: { label: "Put the old library back…", quiet: true, onHost: hostOnlyJob("music", "undo"), run: () => act.ask({ title: "Put the old library back?", action: "Put it back", lead: "Navidrome is paused while the folders swap back, exactly as they were.", go: () => act.run("music", "undo", [], true) }) }
         });
         out.push({ kind: k3, title: "Check again", sub: "", hint: "Every song in the old library is looked for in the new one", go: { label: "Check", run: () => act.run("music", "verify"), quiet: true } });
       } else if (step2[l3.stage]) out.push(step2[l3.stage]);
@@ -23099,7 +23106,7 @@ ${pays}
           title: `${lead(things(k3, dupes))} ${dupes === 1 ? "is" : "are"} in the library twice`,
           sub: "",
           gain: n2(scan?.duplicate_bytes),
-          go: { label: "Remove extras…", risky: true, run: () => act.ask({
+          go: { label: "Remove extras…", risky: true, onHost: hostOnlyJob(k3, "dedupe"), run: () => act.ask({
             title: "Put the extra copies in the Trash?",
             action: "Put them in the Trash",
             lead: `${count2(extras, "copy", "copies")}, each checked again first: one changed since the scan, or of another length, stays. They go to ${d3.trash}, never straight away.`,
@@ -23172,7 +23179,7 @@ ${pays}
     ] }), children: !p3.ok ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), title: "Audiobookshelf isn't answering", sub: `Looked ${ago(p3.at)}`, subTone: "warn" }) }) : behind.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: behind.map((b) => /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), title: b.title, sub: b.why, subTone: "warn" }, b.title)) }) : /* @__PURE__ */ a3(Empty, { children: many === 1 ? "Keeping up" : "All keeping up" }) });
   }
   function TodoRows({ todos, job: job2 }) {
-    const first2 = todos.findIndex((t3) => t3.go && !t3.go.quiet && !t3.go.risky);
+    const first2 = todos.findIndex((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
     let warned = 0;
     while (warned < todos.length && todos[warned].warn) warned++;
     const order2 = first2 > warned ? [...todos.slice(0, warned), todos[first2], ...todos.slice(warned, first2), ...todos.slice(first2 + 1)] : todos;
@@ -23192,7 +23199,7 @@ ${pays}
             /* @__PURE__ */ a3("span", { class: "fx-amount fx-in tidygain", children: size(t3.gain) }),
             /* @__PURE__ */ a3("span", { class: "sr", children: " to win back" })
           ] }),
-          t3.go && /* @__PURE__ */ a3(Go, { label: t3.go.label, primary: t3 === main2, job: job2, onClick: t3.go.run })
+          t3.go && (t3.go.onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: t3.go.label, primary: t3 === main2, job: job2, onClick: t3.go.run }))
         ] })
       },
       t3.kind + t3.title + i3
@@ -23352,6 +23359,7 @@ ${pays}
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
     const applyIdx = was("books", "apply", "Books tidied");
     const undo = (i3) => {
+      if (mirrored()) return null;
       if (i3 === swapIdx && (music.stage === "swapped" || music.stage === "verified")) {
         return () => act.ask({ title: "Put the old library back?", action: "Put it back", lead: "Navidrome is paused while the folders swap back, exactly as they were.", go: () => act.run("music", "undo", [], true) });
       }
@@ -23482,7 +23490,7 @@ ${pays}
     const gone = new Set(ib.gone || []);
     const when3 = ib.when || "arrive";
     const add = async () => {
-      const p3 = await act.pickFolder();
+      const p3 = await act.pickFolder?.();
       if (p3 && !folders.includes(p3)) act.inbox([...folders, p3], when3);
     };
     const other = j2(Elsewhere);
@@ -23502,7 +23510,7 @@ ${pays}
             },
             f4
           )),
-          /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "inbox" }), title: "Add a folder…", sub: "Another folder, or a folder on a drive, to watch", end: /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add…" }) })
+          /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "inbox" }), title: "Add a folder…", sub: "Another folder, or a folder on a drive, to watch", end: act.pickFolder ? /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add…" }) : /* @__PURE__ */ a3(OnHost, {}) })
         ] }),
         /* @__PURE__ */ a3("div", { class: "tidyinboxwhen", children: [
           /* @__PURE__ */ a3("span", { class: "muted", children: "Tidy up" }),
@@ -23540,7 +23548,7 @@ ${pays}
     const label = (x2) => x2.internal ? thisMachine : x2.name;
     const chosen = drives?.find((x2) => x2.root === picked);
     const other = async () => {
-      const p3 = await act.pickMediaFolder();
+      const p3 = await act.pickMediaFolder?.();
       if (!p3) return;
       if (!drives?.some((x2) => x2.root === p3)) setDrives([...drives || [], { root: p3, name: p3.split(/[\\/]/).filter(Boolean).pop() || p3, internal: false, free: 0, total: 0, found: [] }]);
       setPicked(p3);
@@ -23565,12 +23573,12 @@ ${pays}
             /* @__PURE__ */ a3("span", { class: "tidydrivenote", children: note(x2) })
           ] })
         ] }, x2.root)),
-        /* @__PURE__ */ a3("button", { class: "tidydrive", onClick: other, children: [
+        /* @__PURE__ */ a3("button", { class: "tidydrive", onClick: other, disabled: !act.pickMediaFolder, children: [
           /* @__PURE__ */ a3(LibIcon, { kind: "folder" }),
           /* @__PURE__ */ a3("span", { class: "tidydrivetext", children: [
             /* @__PURE__ */ a3("strong", { children: "Another folder…" }),
             /* @__PURE__ */ a3("span", { class: "muted", children: "A folder on any drive, or on the network" }),
-            /* @__PURE__ */ a3("span", { class: "tidydrivenote", children: "For a NAS, or one folder for everything" })
+            /* @__PURE__ */ a3("span", { class: "tidydrivenote", children: act.pickMediaFolder ? "For a NAS, or one folder for everything" : hostOnlyWords })
           ] })
         ] })
       ] }),
@@ -23678,13 +23686,13 @@ ${pays}
           end: /* @__PURE__ */ a3("span", { class: "tidyneedsgo", children: [
             x2.kind === "music" && (dupe(x2) ? /* @__PURE__ */ a3($2, { children: [
               /* @__PURE__ */ a3(Go, { label: "Keep both", job: job2, title: `File ${x2.name} beside the copy you have`, onClick: () => act.run("inbox", "keep", [x2.path]) }),
-              /* @__PURE__ */ a3(Go, { label: "Trash it", job: job2, title: `${x2.name} goes to the Trash: the copy in your library stays`, onClick: () => act.run("inbox", "discard", [x2.path]) })
+              !hostOnlyJob("inbox", "discard") && /* @__PURE__ */ a3(Go, { label: "Trash it", job: job2, title: `${x2.name} goes to the Trash: the copy in your library stays`, onClick: () => act.run("inbox", "discard", [x2.path]) })
             ] }) : /* @__PURE__ */ a3(Go, { label: "Name these songs…", job: job2, onClick: () => album(x2) })),
             (x2.kind === "movies" || x2.kind === "tv") && /* @__PURE__ */ a3($2, { children: [
               /* @__PURE__ */ a3(Go, { label: "It's a film…", job: job2, onClick: () => film(x2) }),
               /* @__PURE__ */ a3(Go, { label: "It's an episode…", job: job2, onClick: () => episode(x2) })
             ] }),
-            /* @__PURE__ */ a3("button", { class: "small", onClick: () => act.reveal(x2.path), children: showIn }),
+            act.reveal && /* @__PURE__ */ a3("button", { class: "small", onClick: () => act.reveal(x2.path), children: showIn }),
             /* @__PURE__ */ a3(Go, { label: "Leave it", job: job2, title: `Leave ${x2.name} where it is: it won't be filed`, onClick: () => act.run("inbox", "leave", [x2.path]) })
           ] })
         },
@@ -23710,7 +23718,7 @@ ${pays}
           title: f4.title,
           sub: f4.undone ? "Put back where it came from" : `${f4.where} · ${(f4.did || []).join(" · ")}`,
           end: /* @__PURE__ */ a3($2, { children: [
-            f4.undo && !f4.undone && /* @__PURE__ */ a3(Go, { label: "Undo", job: job2, title: `Put ${f4.title} back where it came from`, onClick: () => act.run("inbox", "undo", [f4.id]) }),
+            f4.undo && !f4.undone && !hostOnlyJob("inbox", "undo") && /* @__PURE__ */ a3(Go, { label: "Undo", job: job2, title: `Put ${f4.title} back where it came from`, onClick: () => act.run("inbox", "undo", [f4.id]) }),
             /* @__PURE__ */ a3("span", { class: "muted tidywhen", children: clock(f4.at) })
           ] })
         },
@@ -23734,7 +23742,7 @@ ${pays}
   function factsOf(l3) {
     const c4 = l3.counts || {};
     const many = l3.kind === "music" ? n2(last(l3, "run")?.result?.in_library) || n2(last(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n2(c4.lean) + n2(c4.bloated) + n2(c4.queued) + n2(l3.waiting) : l3.kind === "books" ? n2(last(l3, "review")?.result?.books) : 0;
-    return [many ? things(l3.kind, many) : "", l3.size ? size(l3.size) : ""].filter(Boolean).join(" · ");
+    return [many ? things(l3.kind, many) : "", l3.size ? size(l3.size) : ""].filter(Boolean).map((f4) => f4.replace(/ /g, " ")).join(" · ");
   }
   function Shelf2({ d: d3, act, review: review2, pick }) {
     return /* @__PURE__ */ a3("section", { class: "tidyshelf", "aria-labelledby": "tidyShelfTitle", children: [
@@ -23872,7 +23880,7 @@ ${pays}
             /* @__PURE__ */ a3("strong", { children: "Review again" }),
             " to see whether anything is left."
           ] }) : review2.length ? /* @__PURE__ */ a3(Rows, { kind: "tidybooks", children: review2.map((b) => /* @__PURE__ */ a3(BookRow, { b, on: !b.held && !skip2.has(b.id), toggle: () => toggle(b.id), cover: act.cover }, b.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Every book already looks tidy." }),
-          reviewApplied(l3) && /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) }) }) })
+          reviewApplied(l3) && /* @__PURE__ */ a3("div", { class: "actions", children: hostOnlyJob("books", "undo") ? /* @__PURE__ */ a3(OnHost, { what: "Undo the last apply" }) : /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) }) }) })
         ] }),
         kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind, span: kind === "movies" || kind === "tv" ? 1 : "all" }),
         (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }),
@@ -24105,7 +24113,7 @@ ${pays}
   var staged = [];
   var stagedHeard = false;
   function hearStaged() {
-    if (stagedHeard) return;
+    if (stagedHeard || mirrored()) return;
     stagedHeard = true;
     window.runtime?.EventsOn?.("tidy:staged", (s3) => {
       staged = s3 || [];
@@ -24131,6 +24139,7 @@ ${pays}
   function draw6() {
     hearStaged();
     const d3 = tidyData.value || null;
+    const onHost = mirrored();
     mountTidyMenu($("tidyMenu"), { tab: tab2, d: d3, pick: (t3) => pickTab(t3) });
     mountTidy($("tidyRoot"), {
       d: d3,
@@ -24173,11 +24182,12 @@ ${pays}
           }
           go().TidyStop();
         },
-        choose: () => Promise.resolve(go().TidyChooseFiles()).then((s3) => {
+        // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
+        choose: onHost ? void 0 : () => Promise.resolve(go().TidyChooseFiles()).then((s3) => {
           staged = s3 || [];
           draw6();
         }, showError),
-        unstage: (id2) => Promise.resolve(go().TidyUnstage(id2)).then((s3) => {
+        unstage: onHost ? void 0 : (id2) => Promise.resolve(go().TidyUnstage(id2)).then((s3) => {
           staged = s3 || [];
           draw6();
         }, showError),
@@ -24196,7 +24206,7 @@ ${pays}
           drawSheet();
           $("tidySheet").hidden = false;
         },
-        reveal: (path) => {
+        reveal: onHost ? void 0 : (path) => {
           Promise.resolve(go().TidyReveal(path)).catch(showError);
         },
         copy: (text2) => {
@@ -24235,7 +24245,7 @@ ${pays}
             draw6();
           }).catch(showError);
         },
-        pickFolder: () => Promise.resolve(go().TidyPickFolder()).catch((e3) => {
+        pickFolder: onHost ? void 0 : () => Promise.resolve(go().TidyPickFolder()).catch((e3) => {
           showError(e3);
           return "";
         }),
@@ -24249,7 +24259,7 @@ ${pays}
         },
         drives: () => Promise.resolve(go().TidyDrives()),
         place: (root) => Promise.resolve(go().TidyPlace(root)),
-        pickMediaFolder: () => Promise.resolve(go().TidyPickMediaFolder()).catch((e3) => {
+        pickMediaFolder: onHost ? void 0 : () => Promise.resolve(go().TidyPickMediaFolder()).catch((e3) => {
           showError(e3);
           return "";
         }),

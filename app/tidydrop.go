@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -131,9 +132,6 @@ func (e stagedErr) Error() string { return string(e) }
 
 const errStagedGone = stagedErr("those files aren't waiting to be organized any more: drop them again")
 
-// The libraries Organize files into; auto files each by what it is.
-var organizeKinds = []string{"music", "movies", "tv", "books", "audiobooks", "auto"}
-
 var (
 	audioExt    = extSet(".mp3 .flac .m4a .aac .ogg .opus .wav .alac .aiff .wma")
 	spokenExt   = extSet(".m4b")
@@ -189,10 +187,19 @@ func measure(p string, info fs.FileInfo) (int64, string) {
 		})
 	}
 	kind, most := "", 0
-	for _, k := range organizeKinds[:5] {
+	for _, k := range library.OrganizeKinds[:5] {
 		if count[k] > most {
 			kind, most = k, count[k]
 		}
 	}
 	return size, kind
+}
+
+// dropped is a drop on the window: it waits to be organized, unless this window mirrors another
+// computer's homelab, where these files aren't (the host organizes what's dropped on its own).
+func (a *App) dropped(paths []string) {
+	if hostMirror.get() != nil {
+		return
+	}
+	a.stage(paths)
 }
