@@ -315,6 +315,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       (M.logosFetched ??= []).push(site);
       const host = String(site).replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase();
       if ((M.noLogo || []).includes(host)) return later(null).then(() => { throw new Error(`${host} has no logo it shares as a site icon: use your own image instead`); });
+      // logoImage: the image the website gives instead (a data URL), e.g. a tiny favicon.
+      if (M.logoImage) return later({ image: M.logoImage, from: `https://${host}/favicon.ico` });
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2a6f4f"/><text x="32" y="41" font-size="22" text-anchor="middle" fill="#fff" font-family="Arial">${host.slice(0, 3)}</text></svg>`;
       return later({ image: 'data:image/svg+xml;base64,' + btoa(svg), from: `https://${host}/apple-touch-icon.png` });
     },

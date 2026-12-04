@@ -12,6 +12,8 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+/** Logos as Finances meets them (F15): a solid square tile, one on clear, one on white, and a site's 16 px icon. */
+const LOGO_FX = {"tile": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAt0lEQVR42u3dsQ2AMAwAQTtiI5guqdmOncwKFJZCcb+AJZ+cNhnzrNC2hhUAACAAAAQAgAAAEAAAAgBAAAAIAAABACAAAAQAgAAAEAAAAgBAPR27Btf9/G4ZuS4X4AkSAAACAEAAAAgAAAEAIAAABACAAAAQAAACAEAAAAgAAAEAIAAABACAAAAQAAD6XPrCxAUAEAAAAgBAAAAIAAABACAAAAQAgAAAEAAAAgBAAAAIAAABAKCeXqhoBxmG4V1yAAAAAElFTkSuQmCC", "clear": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABV0lEQVR42u3cPVLEMAyG4VgHoaLg/qehoOIi0FLC4ESW9Lz1Ft+PpezObHxdAAAAAAAAAACgO6uS2I+Xt6/ffvb1830p4MHAqxayOodeoYw1KfgTi1gTgz+piJgefraONTn4E6YhhJ+rL4SfqzOEn6s3hJ+rO4Sfqz+En+sjhJ/rJy6kEk5/rq8Qfq4/K6jTCup++u/waQK6TMCU07/brwno+DUUDxcwbf3s9G0CrCAFoHIBU/f/Lv8mwApSABSgAChAAVCAAqAABfyJKm8j3sV//ZsAK0gBqF7A1OfADt8mwApSwDHjOG39mIBuK2jKFOz0aQK6PYS7T8Fuf1FBZNfwraDOvwO6TcFdfqKi6C7hP7KCqpdwt/7oYKKy7uhkpqLe6Giqks7obK6CvtQwTnq3IOtgxETTJ+lwc24y7o5WwDNluD394UKm/2MPAAAAAAAAAIAffAMd8Zx4OgNdBwAAAABJRU5ErkJggg==", "white": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAsklEQVR42u3c0QkAIAhAwYpWcP8BHcJmKIgI7i0geNhnvaqq6VnDCgAAEAAAAgBAAAAIAAABACAAAAQAgAAAEAAAAgBAAAAIAAABACAAAAQAgAAAEAAAAgBA+83bAyLi+yVlpgvwBAkAAAEAIAAABACAAAAQAAACAEDHdR+3ugAAAgBAAAAIAAABACAAAAQAgAAAEAAAAgBAAAAIAAABACAAAAQAgAAAEAAAAgBAAABovwWllAu5XHEVqgAAAABJRU5ErkJggg==", "tiny": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALklEQVR42mOUizrxn4ECwMRAIRh4A1jQBR4uNcerQT765HALg1EDGBgYR/MCAwBqkAef0IeRcwAAAABJRU5ErkJggg=="};
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -12907,6 +12909,34 @@ const smokes = [
     if (asks.some((a) => /\d/.test(a.name) && /\./.test(a.name))) throw new Error('an amount went with a name');
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-transactions').screenshot({ path: join(process.env.SMOKE_SHOTS, `logo-service-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
   } })),
+  // The owner, Dec 4: some logos showed as "a mini square that looks low res and ugly". A logo that is a solid square tile (as
+  // Logo.dev's and a site's phone icon are) fills its circle; one on clear or white keeps its inset on white; a site's tiny
+  // icon is refused rather than blown up.
+  { name: 'Finances: a square-tile logo fills its circle, a clear one stays inset', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, logos: { costco: LOGO_FX.tile, shell: LOGO_FX.white, 'name:trader joes': LOGO_FX.clear, traderjoes: LOGO_FX.clear } } } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const fill = (name) => page.evaluate((n) => {
+      const row = [...document.querySelectorAll('.fx-txday li')].find((l) => l.textContent.includes(n));
+      const m = row?.querySelector('.fmark.own'), img = m?.querySelector('img');
+      if (!m || !img?.complete) return null;
+      const a = m.getBoundingClientRect(), b = img.getBoundingClientRect();
+      return Math.round((b.width / a.width) * 100);
+    }, name);
+    await page.waitForFunction(() => [...document.querySelectorAll('.fx-txday .fmark.own img')].every((i) => i.complete), null, { timeout: 5000 });
+    await page.waitForTimeout(200);
+    const tile = await fill('Costco'), white = await fill('Shell'), clear = await fill("Trader Joe's");
+    if (tile !== 100) throw new Error(`the square tile takes ${tile}% of its circle, not all of it`);
+    if (!(white < 90) || !(clear < 90)) throw new Error(`a clear or white logo isn't inset: white ${white}%, clear ${clear}%`);
+    if (!(await page.locator('.fx-txday li:has-text("Costco") .fmark.own.full').count())) throw new Error('the tile has no .full');
+    if (await page.locator('.fx-txday li:has-text("Shell") .fmark.own.full, .fx-txday li:has-text("Trader Joe") .fmark.own.full').count()) throw new Error('a clear or white logo is drawn as a tile');
+  } },
+  { name: "Finances: a site's tiny icon is refused, not blown up", screen: 'finances', mock: { logoImage: LOGO_FX.tiny }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Costco") button');
+    await page.click('#finSheet button:text-is("Change logo")');
+    await page.click('#finSheet button:text-is("Get the real logo")');
+    await page.waitForSelector('#finSheet [role=alert]:has-text("too small")', { timeout: 5000 });
+    if (await page.locator('#finSheet .getlogofrom').count()) throw new Error('a tiny icon was taken');
+  } },
   // A transaction's logo: Change logo offers its website, and the real logo got is kept for that payee with the transaction.
   { name: 'Finances: a transaction gets its payee\'s real logo from the website', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
