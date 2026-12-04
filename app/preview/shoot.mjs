@@ -1145,6 +1145,21 @@ const smokes = [
     const tiles = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
     if (tiles.join() !== 'Vikunja') throw new Error('found: ' + tiles.join(', '));
   } },
+  // Typed fast, the second letter came before the browser moved the focus off the overview's box (hidden by then):
+  // it reopened All apps with that letter alone (CI, Dec 4: "v" for "vik"). The page's box has the focus as the
+  // first letter opens it, in the same turn, so no letter can land anywhere else.
+  { name: 'The first letter typed on Home gives the focus to All apps\' Find an app at once', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    const focused = await page.evaluate(() => {
+      const box = document.getElementById('statusFind');
+      box.focus();
+      box.value = 'v';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      const a = document.activeElement;
+      return a?.closest('#statusPart .catfind') ? 'the page\'s box, at ' + a.selectionStart : (a?.id || a?.tagName);
+    });
+    if (focused !== 'the page\'s box, at 1') throw new Error('after the first letter the focus is on: ' + focused);
+  } },
   // A wall screen (kiosk) shows Home's categories, each with its name.
   { name: 'Kiosk mode names each category of apps', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
