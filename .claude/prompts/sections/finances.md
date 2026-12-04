@@ -23,7 +23,7 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 | F9 | Add a transaction | UX | Ten fields at once for one coffee (payee, amount, day, account, category, planned payment, note, tags, logo, split), and no way in from the keyboard. Quick add: who and how much, the rest guessed on one line (the payee's last category and now its last account, today), More details for the rest, Enter saves, N opens it. | Done |
 | F10 | An account's page | Feature | Reached only from Net worth (its crumb says so): a balance chart and the last 8 transactions; no register with a running balance, nothing coming up from it, no card's due date or statement balance. An Accounts tab (grouped, updated when, a 90-day line), the page under it with a register and the balance after each, Coming up, and a card's Due. | Done |
 | F11 | Transactions | Feature | Imported transactions land with nothing to look over; categories learn (the payee's last, Rules) but nothing asks. A *To review* inbox. | MERGED (To review on Transactions and the Dashboard) |
-| F12 | Net worth, Recurring, Reports | UX | Repeats itself: Money flow on Recurring and Reports, a typical month three times; Net worth is ~4,600px (investments, owned and owed, loans, goals, independence, the paycheck table). | Open: part 4 |
+| F12 | Net worth, Recurring, Reports | UX | Repeats itself: Money flow on Recurring and Reports, a typical month three times; Net worth is ~4,600px (investments, owned and owed, loans, goals, independence, the paycheck table). | MERGED (part 4: Investments and Goals screens, Net worth 4,600 to 2,421px) |
 | F13 | Budgets | Feature | Three budgets, nothing rolls over, no line for what no budget covers, none made from what was spent. | Open: part 5 |
 | F14 | The sidebar's accounts, Dashboard's Coming up | Look | *Mortgag / e* broken mid-word and *2022 Toyota…* cut (F1 back); Coming up's dates wrap (*In 2 days, Sun, Nov / 1*). | Open: along the way |
 
@@ -46,3 +46,5 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 - F1 to F5 (the beautify handoff's PR 2).
 - F9, quick add (#1054).
 - F10, Accounts (#1058).
+- F11, To review (#1063).
+- F12, the structure tidied: Investments and Goals screens of their own, Net worth about net worth, Money flow and a typical month each in one place.

@@ -166,10 +166,11 @@ function draw() {
   if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close });
   // Finances' own menu in the sidebar, while Finances shows (the phone keeps its tabs).
   if (!phone) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
-  // The sidebar's balances, while Finances shows: a group opens Net worth on it, an account its own page, Accounts the list.
+  // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
+  // own page, Accounts the list.
   const toTab = (t: string) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); };
   mountBalances($('finNav'), v, {
-    group: (g) => { tab = 'worth'; group = g; navigate('finances'); draw(); $('finRoot').querySelector('.fx-groupcard')?.scrollIntoView({ block: 'start' }); },
+    group: (g) => { if (g === 'investments') return toTab('investments'); tab = 'worth'; group = g; navigate('finances'); draw(); $('finRoot').querySelector('.fx-groupcard')?.scrollIntoView({ block: 'start' }); },
     account: (id) => toTab('account:' + id),
     all: () => toTab('accounts'),
   }, v && !v.readOnly ? toggleHideAmounts : undefined);

@@ -19,7 +19,7 @@ export function InvestSummaryWidget({ v, open, openAccount }: { v: finance.View;
   const month = share(before, total);
   const chip = month && !amountsHidden() && <Chip dir={total > before + 0.005 ? 'up' : total < before - 0.005 ? 'down' : 'flat'} good={Math.abs(total - before) < 0.005 ? null : total > before} value={month} words="this month" />;
   return (
-    <Widget title="Investments" kind="fx-investsum" open={open} openLabel="Open Net worth's investments"
+    <Widget title="Investments" kind="fx-investsum" open={open} openLabel="Open Investments"
       figure={<Amount value={total} />} label={accounts.length === 1 ? 'One account' : `${accounts.length} accounts`} chip={chip || undefined}>
       <Rows kind="fx-rows">
         {accounts.map(({ a, now, was }) => <Row key={a.id} lead={<AcctMark a={a} size="sm" />} title={a.name}
