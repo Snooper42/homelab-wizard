@@ -1273,7 +1273,9 @@ const smokes = [
   ...[[1180, 820, ['companion', 'can-change']], [768, 1024, ['companion', 'can-change']], [390, 844, ['companion', 'can-change']], [1280, 800], [1024, 720]].map(([w, h, phone]) => ({
     name: `The bar stays at the top, solid, ${phone ? "on the web page" : 'in the app'} at ${w}`, screen: 'status', phone, run: async (page) => {
       await page.setViewportSize({ width: w, height: h });
-      await page.waitForSelector('#statusApps', { timeout: 8000 });
+      // All apps: long enough to scroll at any width (the overview is its categories alone since the owner, Dec 4).
+      await findApp(page, '');
+      await page.waitForSelector('#statusPart .cattile', { timeout: 8000 });
       await page.waitForTimeout(300);
       const r = await page.evaluate(() => {
         const bar = document.querySelector('#shellNav'), main = document.querySelector('main');
@@ -1870,15 +1872,15 @@ const smokes = [
   // whole, none broken across lines (the owner, Dec 3: "Lists break apart").
   ...[[768, 1024], [820, 1180]].map(([w, h]) => ({ name: `The web page's lists hold together on an iPad upright, at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.waitForSelector('#statusRows tr:not(.grouphead) td.state', { timeout: 8000 });
-    // Home's apps: each row stacked, the name over its state, an address on one line.
-    const rows = await page.$$eval('#statusRows tr:not(.grouphead)', (trs) => trs.filter((tr) => tr.checkVisibility()).map((tr) => {
-      const [name, state, addr] = [...tr.children].map((td) => td.getBoundingClientRect());
-      const link = tr.querySelector('td:nth-child(3) a')?.getBoundingClientRect();
-      return { app: tr.textContent.trim().slice(0, 24), stacked: state.top >= name.bottom - 2, addrLines: link ? Math.round(link.height / 18) : 0, addr };
+    // Home's categories: each row's name on one line, its count on the row (the overview is its categories alone, the
+    // owner, Dec 4).
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    const rows = await page.$$eval('#statusPanelCard .ovrow', (rs) => rs.filter((r) => r.checkVisibility()).map((r) => {
+      const name = r.querySelector('.ovname strong').getBoundingClientRect(), pill = r.querySelector('.pill').getBoundingClientRect(), row = r.getBoundingClientRect();
+      return { row: r.textContent.trim().slice(0, 24), oneLine: name.height < 26, pillIn: pill.right <= row.right + 1 && pill.top >= row.top - 1 };
     }));
-    const bad = rows.filter((r) => !r.stacked || r.addrLines > 1);
-    if (!rows.length || bad.length) throw new Error('rows not stacked, or an address on two lines: ' + JSON.stringify(bad.slice(0, 3)));
+    const bad = rows.filter((r) => !r.oneLine || !r.pillIn);
+    if (!rows.length || bad.length) throw new Error("categories' rows broken: " + JSON.stringify(bad.slice(0, 3)));
     // Subscriptions: one card across, each app's name on one line.
     await toStatusPart(page, 'subscriptions');
     await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
@@ -4305,23 +4307,6 @@ const smokes = [
     const code = shown.match(/\b[A-Z][A-Z0-9]*_[A-Z0-9_]+=(true|false)\b/);
     if (code) throw new Error(`Status says ${code[0]}`);
   } },
-  // Usability task 2's re-run, item 17: at 320px with big text, a running app's dot stays on the line of its word.
-  ...[['the phone', ['companion']], ['the computer', undefined]].map(([where, phone]) => ({ name: `Status at 320px with big text: each dot on its word’s line, on ${where}`, screen: 'status', phone, run: async (page) => {
-    await page.setViewportSize({ width: 320, height: 700 });
-    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.25'));
-    await page.waitForSelector('#statusRows td.state .dot', { timeout: 5000 });
-    await page.waitForTimeout(200);
-    const alone = await page.$$eval('#statusRows td.state', (cells) => cells.filter((td) => {
-      const dot = td.querySelector('.dot');
-      if (!dot || !dot.nextSibling || !dot.nextSibling.textContent) return false;
-      const range = document.createRange();
-      range.setStart(dot.nextSibling, 0);
-      range.setEnd(dot.nextSibling, Math.min(1, dot.nextSibling.textContent.length));
-      const word = range.getBoundingClientRect(), d = dot.getBoundingClientRect();
-      return word.height && Math.abs((word.top + word.bottom) / 2 - (d.top + d.bottom) / 2) > word.height / 2;
-    }).map((td) => td.closest('tr').querySelector('strong')?.textContent));
-    if (alone.length) throw new Error(`a dot alone on its line: ${alone.join(', ')}`);
-  } })),
   // A member who keeps her Finances private (private-finances.md 3.3): her row says so and when she last saved,
   // and nothing more; Remove's title says the owner can delete them but never open them.
   { name: 'Settings › People: a member’s private Finances, the fact only', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith' }, { username: 'sam', name: 'Sam Smith' }], privateFinances: { anna: '2026-11-13T15:04:00-05:00' } }, run: async (page) => {
@@ -4461,51 +4446,24 @@ const smokes = [
     // Its row names two and counts the rest; every one of them is in its tooltip.
     if (!/Seerr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media"]', 'title'))) throw new Error('Seerr is not in Media');
   } },
-  { name: 'Status: media automation sits last under one line, Seerr beside Jellyfin', screen: 'status',
-    mock: { statusOpen: '', statusFolds: { Network: true }, status: { ...status, apps: [...status.apps,
+  { name: 'Status: media automation sits last, Seerr beside Jellyfin', screen: 'status',
+    mock: { statusOpen: '', status: { ...status, apps: [...status.apps,
       { id: 'jellyfin', name: 'Jellyfin', state: 'running', health: 'healthy', url: 'http://localhost:8096' },
       { id: 'seerr', name: 'Seerr', state: 'running', health: 'healthy', url: 'http://localhost:5055' },
       { id: 'prowlarr', name: 'Prowlarr', state: 'running', health: 'healthy', url: 'http://localhost:9696' },
       { id: 'sonarr', name: 'Sonarr', state: 'running', health: 'healthy', url: 'http://localhost:8989' },
       { id: 'radarr', name: 'Radarr', state: 'running', health: 'healthy', url: 'http://localhost:7878' }] } }, run: async (page) => {
-    await findApp(page, '');
-    const heads = '#statusRows tr.grouphead';
-    // Folds kept from before don't bring the list back; Show every app does.
-    await page.waitForSelector('#statusPanel .ovrow', { timeout: 5000 });
-    if (await page.isVisible('#statusRows tr')) throw new Error('kept folds brought the old list back');
-    await page.waitForSelector(`${heads}:has-text("Media automation")`, { timeout: 5000 });
-    const order = await page.$$eval(heads, (hs) => hs.map((h) => h.querySelector('.foldbtn')?.textContent?.replace(/^[▸▾]/, '').trim()));
-    const last = order.filter((l) => l !== 'Other').pop();
-    if (last !== 'Media automation') throw new Error(`groups: ${order.join(', ')}`);
-    const auto = page.locator(`${heads}:has-text("Media automation")`);
-    if ((await auto.locator('.foldbtn').getAttribute('aria-expanded')) !== 'false') await auto.locator('.foldbtn').click();
-    const mediaFold = page.locator(heads).filter({ has: page.locator('.foldbtn', { hasText: /^.Media$/ }) }).locator('.foldbtn');
-    if ((await mediaFold.getAttribute('aria-expanded')) !== 'false') await mediaFold.click();
-    const line = auto.locator('.names');
-    if ((await line.textContent()) !== 'Finds and downloads what you ask for in Seerr' || !/Sonarr/.test(await line.getAttribute('title'))) throw new Error(`folded line: ${await line.textContent()}`);
-    // Seerr is in Media with Jellyfin, not under the fold.
-    const inMedia = await page.evaluate(() => {
-      let group = '';
-      const of = {};
-      for (const tr of document.querySelectorAll('#statusRows tr')) {
-        if (tr.classList.contains('grouphead')) group = tr.querySelector('.foldbtn')?.textContent?.replace(/^[▸▾]/, '').trim() || '';
-        else { const n = tr.querySelector('strong')?.textContent; if (n) of[n] = group; }
-      }
-      return of;
-    });
-    await page.locator(heads).filter({ has: page.locator('.foldbtn', { hasText: /^.Media$/ }) }).locator('.foldbtn').click();
-    await auto.locator('.foldbtn').click();
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Sonarr"))', { timeout: 3000 });
-    const after = await page.evaluate(() => {
-      let group = '';
-      const of = {};
-      for (const tr of document.querySelectorAll('#statusRows tr')) {
-        if (tr.classList.contains('grouphead')) group = tr.querySelector('.foldbtn')?.textContent?.replace(/^[▸▾]/, '').trim() || '';
-        else { const n = tr.querySelector('strong')?.textContent; if (n) of[n] = group; }
-      }
-      return of;
-    });
-    if (after.Sonarr !== 'Media automation' || after.Seerr !== 'Media' || inMedia.Sonarr) throw new Error(`groups of: ${JSON.stringify(after)}`);
+    // The overview's categories: Media automation last (Your own apps aside).
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const order = await page.$$eval('#statusPanelCard .ovrow', (rs) => rs.map((r) => r.dataset.key));
+    if (order.filter((k) => k !== 'own').pop() !== 'media-automation') throw new Error(`categories: ${order.join(', ')}`);
+    // Seerr is in Media with Jellyfin, not with the automation.
+    await toStatusPart(page, 'media');
+    const media = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
+    if (!media.includes('Seerr') || !media.includes('Jellyfin')) throw new Error('Media: ' + media.join(', '));
+    await toStatusPart(page, 'media-automation');
+    const auto = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
+    if (auto.includes('Seerr') || !auto.includes('Sonarr')) throw new Error('Media automation: ' + auto.join(', '));
   } },
   // The ⚙ on every app's page (on every Status row until the owner, Dec 4; the owner, Nov 19): Sonarr's own API key, from its config.xml, to paste into another app;
   // the bounce goes with Reduce Motion, the highlight stays.
@@ -4576,7 +4534,7 @@ const smokes = [
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .dot.bad', { timeout: 5000 });
     const shapes = () => page.evaluate(() => Object.fromEntries(['ok', 'warn', 'bad'].map((t) => {
-      const d = document.querySelector(`#statusRows .dot.${t}`);
+      const d = document.querySelector(`#statusPart .cattile .dot.${t}`);
       return [t, d ? getComputedStyle(d).clipPath : 'missing'];
     })));
     for (const forced of ['none', 'active']) {
@@ -5613,16 +5571,15 @@ const smokes = [
     if ((await page.evaluate(() => window.__MOCK.openedNative)) !== 'jellyfin') throw new Error('Jellyfin was not opened');
   } },
   { name: 'The phone companion before the scheduled jobs: why it is not running', screen: 'status', mock: { statusOpen: 'all', status: { ...status, apps: status.apps.map((a) => (a.id === 'homelab-companion' ? { ...a, state: 'not running' } : a)) } }, run: async (page) => {
-    await findApp(page, '');
-    const row = await page.textContent('#statusPart .cattile:has(.catname:text-is("Phone companion"))', { timeout: 5000 });
-    if (!row.includes('Starts with the scheduled jobs')) throw new Error(row);
-    if (await page.isVisible('#statusPart .cattile:has(.catname:text-is("Phone companion")) .dot.warn')) throw new Error('marked as a warning');
-    // Not counted yet: its group says all running, and the tile's total leaves it out.
-    const group = await page.textContent('tr.grouphead:has-text("System") .n');
-    if (!/✓ \d+ running/.test(group)) throw new Error(`System group: ${group}`);
-    // The Apps card counts it out too: of every app but it (the preview has Mealie stopped, so "N of M running").
+    // Not counted yet: System's row on the overview isn't amber, and the Apps card counts every app but it (the preview has
+    // Mealie stopped, so "N of M running").
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if (await page.isVisible('#statusPanelCard .ovrow[data-key="system"] .pill.warn')) throw new Error('System is amber for it');
     const tile = (await page.textContent('#statusApps .antfig')).replace(/\s+/g, ' ').trim();
     if (!(tile === `${status.apps.length - 1} running` || tile.endsWith(` of ${status.apps.length - 1} running`))) throw new Error(`Apps card: ${tile}`);
+    // Its tile says why.
+    if (!(await tileWords(page, 'Phone companion')).includes('Starts with the scheduled jobs')) throw new Error(await tileWords(page, 'Phone companion'));
+    if (await page.isVisible('#statusPart .cattile:has(.catname:text-is("Phone companion")) .dot.warn')) throw new Error('marked as a warning');
   } },
   { name: 'Start Jellyfin on Linux when it is not running', screen: 'status', mock: { platform: 'Linux x86_64', status: { ...status, apps: status.apps.map((a) => (a.id === 'jellyfin' ? { ...a, state: 'not running', health: '' } : a)) } }, run: async (page) => {
     await findApp(page, '');
@@ -5767,10 +5724,12 @@ const smokes = [
     await page.waitForSelector('#app.active #appLog', { timeout: 5000 });
   } },
   { name: 'Status: the Apps card with two stopped offers Start all and See them', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    await findApp(page, '');
     await page.waitForSelector('#statusApps .antline:has-text("Mealie, Vikunja stopped")', { timeout: 5000 });
+    // See them: All apps, where every app is.
     await page.click('#statusApps button:has-text("See them")');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja"))', { state: 'visible', timeout: 5000 });
+    await toStatusPart(page, 'overview');
     await page.click('#statusApps button:has-text("Start all")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
@@ -7131,7 +7090,9 @@ const smokes = [
     await page.waitForSelector('nav button[data-screen="status"] .icon', { state: 'visible', timeout: 5000 });
     const shown = await page.$$eval('nav .count', (cs) => cs.filter((c) => c.checkVisibility() && c.textContent.trim()).map((c) => `${c.closest('button')?.dataset.screen}: ${c.textContent}`));
     if (shown.length) throw new Error('badges in the sidebar: ' + shown.join(', '));
-    if (!(await page.$$eval('#statusRows tr', (rs) => rs.filter((r) => /Stopped/.test(r.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on Home');
+    await findApp(page, '');
+    await page.waitForSelector('#statusPart .cattile', { timeout: 5000 });
+    if (!(await page.$$eval('#statusPart .cattile:not(.toadd) .catline', (ls) => ls.filter((l) => /Stopped/.test(l.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on All apps');
   } })),
   // Counts in words: "1 of the homelab's own apps is down", "7 other containers … aren't".
   ...[[1, 1, "1 of the homelab's own apps is down", '1 other container on this machine isn’t a catalog app.'], [3, 7, "3 of the homelab's own apps are down", '7 other containers on this machine aren’t catalog apps.']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
@@ -7157,23 +7118,15 @@ const smokes = [
     });
     if (out.length) throw new Error(out.slice(0, 6).join('; '));
   } })),
-  ...[[390, 844], [320, 568]].map(([w, h]) => ({ name: `The phone: each app’s address on a line of its own, ${w}px wide`, screen: 'status', phone: ['companion'], mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vaultwarden' ? { ...a, address: 'passwords.a-really-long-subdomain-name.snooper42-homelab-wizard.example.com' } : a)) } }, run: async (page) => {
-    await findApp(page, '');
-    await page.setViewportSize({ width: w, height: h });
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vaultwarden"))', { timeout: 5000 });
-    const bad = await page.$$eval('#statusRows tr:not(.grouphead)', (rows) => rows.flatMap((tr) => {
-      const [name, state, address] = tr.children, a = address.getBoundingClientRect(), s = state.getBoundingClientRect(), n = name.getBoundingClientRect();
-      if (!address.querySelector('a') || !a.width) return [];
-      const why = a.top < s.bottom - 1 ? 'beside its state' : a.width < n.width * 0.8 ? `squeezed to ${Math.round(a.width)}px` : '';
-      return why ? [`${name.textContent.trim()}: ${why}`] : [];
-    }));
-    if (bad.length) throw new Error(bad.slice(0, 3).join('; '));
-  } })),
   { name: 'The phone: buttons, chevrons, folds and switches a finger can hit', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.waitForSelector('#statusRows button.rowmain', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     const size = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
     const small = [];
-    for (const [sel, w, h] of [['#statusRows button.rowmain', 0, 36], ['#statusRows .iconbtn.topage', 40, 40], ['#statusRows .foldbtn', 0, 40]]) {
+    // The overview's category rows, then an app's tile on All apps: its button and its ⋯.
+    { const [sw, sh] = await size('#statusPanelCard .ovrow'); if (sh < 40) small.push(`a category's row is ${sw}×${sh}`); }
+    await findApp(page, '');
+    await page.waitForSelector('#statusPart .cattile .catbtn button', { timeout: 5000 });
+    for (const [sel, w, h] of [['#statusPart .cattile .catbtn button', 0, 36], ['#statusPart .cattile .catmore', 40, 40]]) {
       const [sw, sh] = await size(sel);
       if (sw < w || sh < h) small.push(`${sel} is ${sw}×${sh}`);
     }
@@ -7739,12 +7692,14 @@ const smokes = [
   } },
   // Home audit F6 and F7: before the first reading Home says it's reading, not a blank page; once read, Show every app is
   // the right end of the categories' heading, not a link alone between the cards and the list.
-  { name: "Home: says it's reading before the first reading, then Your apps heads the list with Show every app", screen: 'status', mock: { statusOpen: '', statusDelay: 1500 }, run: async (page) => {
+  { name: "Home: says it's reading before the first reading, then Your apps heads the categories", screen: 'status', mock: { statusOpen: '', statusDelay: 1500 }, run: async (page) => {
     await page.waitForSelector('#statusNote:has-text("Reading the apps…")', { timeout: 1200 });
+    if (await page.isVisible('#statusAppsHead')) throw new Error('Your apps heads nothing while it reads');
     await page.waitForSelector('#statusAppsHead:visible', { timeout: 5000 });
     if (await page.isVisible('#statusNote:has-text("Reading the apps")')) throw new Error('still says it is reading');
-    const [h, link] = await Promise.all([page.locator('#statusAppsHead').boundingBox(), page.locator('#statusAll').boundingBox()]);
-    if (Math.abs((h.y + h.height / 2) - (link.y + link.height / 2)) > 8) throw new Error('Show every app is not on the heading\'s line');
+    await page.waitForSelector(homeRows, { timeout: 1000 });
+    const [h, card] = await Promise.all([page.locator('#statusAppsHead').boundingBox(), page.locator('#statusPanelCard').boundingBox()]);
+    if (card.y < h.y + h.height || card.y - (h.y + h.height) > 24) throw new Error('Your apps is not right above the categories');
   } },
   // Backups' cards keep their contents inside their edges (Home audit B1: each app's last week of dots ran past the Each app
   // card's edge, two dots cut off), on the computer's widths where Each app is two columns.
