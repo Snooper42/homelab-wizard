@@ -743,6 +743,7 @@ declare namespace finance {
     amount: number;
     per?: string;
     rollover?: boolean;
+    since?: string;
   }
   interface BudgetNow {
     category: string;
@@ -755,6 +756,12 @@ declare namespace finance {
     left: number;
     pace: number;
   }
+  interface BudgetRest {
+    start: string;
+    last: string;
+    spent: number;
+    categories: finance.CategorySpend[];
+  }
   interface Cancelled {
     name: string;
     annual: number;
@@ -766,6 +773,10 @@ declare namespace finance {
     parent?: string;
     icon?: string;
     income?: boolean;
+  }
+  interface CategorySpend {
+    category: string;
+    spent: number;
   }
   interface Collected {
     id: string;
@@ -1060,6 +1071,8 @@ declare namespace finance {
     categories: finance.Category[];
     found?: finance.Found[];
     budgets?: finance.BudgetNow[];
+    unbudgeted?: finance.BudgetRest | null;
+    budgetIdeas?: finance.Budget[];
     goals?: finance.GoalNow[];
     loans?: finance.Payoff[];
     holidays?: Record<string, string>;

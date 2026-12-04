@@ -85,6 +85,12 @@ type View struct {
 	Found []Found `json:"found,omitempty"`
 	// Budgets are each budget this month or pay period, from the ledger.
 	Budgets []BudgetNow `json:"budgets,omitempty"`
+	// Unbudgeted is this month's spending in what no budget covers, with
+	// budgets set (Budgets' Everything else).
+	Unbudgeted *BudgetRest `json:"unbudgeted,omitempty"`
+	// BudgetIdeas are budgets made from what was spent: each spending
+	// group's average a month lately, rounded up to ten (budgetIdeas).
+	BudgetIdeas []Budget `json:"budgetIdeas,omitempty"`
 	// Goals are each goal today: saved, left, needed, and its pace.
 	Goals []GoalNow `json:"goals,omitempty"`
 	// Loans are each loan read to zero at its rate and payments.
@@ -548,6 +554,8 @@ func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 		v.Categories = DefaultCategories()
 	}
 	v.Budgets = budgetsNow(p, v.Categories, l, today)
+	v.Unbudgeted = budgetRest(p, v.Categories, l, today)
+	v.BudgetIdeas = budgetIdeas(v.Categories, l, today)
 	v.Found = findRecurring(p, l, today)
 	v.Worth = worth(p, today)
 	v.WorthEstimated, v.WorthBack = worthBack(p, l, today)

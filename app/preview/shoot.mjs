@@ -956,6 +956,11 @@ const layoutScreens = [
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
+  // F13: Everything else opened, a budget rolling over; Budgets' form after From what was spent.
+  ['Finances › Budgets, everything else open', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-budgets li:has(.grow > strong:text-is("Everything else")) button', { timeout: 5000 }); await page.waitForSelector('.fx-budgets .fx-restlead', { timeout: 5000 }); },
+    { mock: { finances: { ...finances, unbudgeted: { start: '2026-10-01', last: '2026-10-31', spent: 152.4, categories: [{ category: 'Utilities', spent: 95 }, { category: 'Shopping', spent: 44.9 }, { category: '', spent: 12.5 }] }, budgets: finances.budgets.map((b) => (b.category === 'Food' ? { ...b, amount: 640, rolled: 40, left: 490.15 } : b)) } } }],
+  ['Finances › Budgets, made from what was spent', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-budgets button:text-is("Edit budgets")', { timeout: 5000 }); await page.click('#finSheet button:text-is("From what was spent")', { timeout: 5000 }); },
+    { mock: { finances: { ...finances, budgetIdeas: [{ category: 'Shopping', amount: 120 }, { category: 'Utilities', amount: 100 }, { category: 'Health', amount: 40 }] } } }],
   ['Finances › Dashboard, to review', 'finances', async (page) => { await page.waitForSelector('.fx-dash .fx-review li', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.selectOption('.fx-review li:has-text("Corner Bakery") select', 'Eating out'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),
@@ -12623,7 +12628,77 @@ const smokes = [
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const b = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.budgets);
-    if (JSON.stringify(b) !== JSON.stringify([{ category: 'Food', amount: 700 }, { category: 'Subscriptions', amount: 150 }, { category: 'Utilities', amount: 50, per: 'paycheck', rollover: true }])) throw new Error(`saved ${JSON.stringify(b)}`);
+    // Ticked today, it rolls over from today's pay period on (F13): the day it was turned on is kept.
+    if (JSON.stringify(b) !== JSON.stringify([{ category: 'Food', amount: 700 }, { category: 'Subscriptions', amount: 150 }, { category: 'Utilities', amount: 50, per: 'paycheck', rollover: true, since: '2026-10-30' }])) throw new Error(`saved ${JSON.stringify(b)}`);
+  } },
+  // F13, rollover adds up: a budget rolling over says what came with it, and one that rolled before the day it was
+  // turned on was kept keeps last time's (the day before this month) when the form is saved; another stays as it was.
+  { name: 'Finances: a budget rolling over says so, and keeps rolling from when it began', screen: 'finances', mock: { finances: { ...finances,
+    plan: { ...finances.plan, budgets: [{ category: 'Food', amount: 600, rollover: true }, { category: 'Car', amount: 300, rollover: true, since: '2026-08-12' }, { category: 'Subscriptions', amount: 150 }] },
+    budgets: finances.budgets.map((b) => (b.category === 'Food' ? { ...b, amount: 640, rolled: 40, left: 490.15 } : b.category === 'Car' ? { ...b, amount: 270, rolled: -30, left: 221.8 } : b)) } }, run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    const sub = (cat) => page.textContent(`.fx-budgets li:has(.grow > strong:text-is("${cat}")) .grow > .muted`, { timeout: 5000 });
+    if (!(await sub('Food')).includes('(with $40.00 rolled over)')) throw new Error(`Food: ${await sub('Food')}`);
+    if (!(await sub('Car')).includes('(less $30.00 rolled over)')) throw new Error(`Car: ${await sub('Car')}`);
+    if ((await sub('Subscriptions')).includes('rolled')) throw new Error(`Subscriptions: ${await sub('Subscriptions')}`);
+    if (await page.locator('.fx-budgets :text("from last time")').count()) throw new Error('a budget still says "from last time"');
+    await page.click('.fx-budgets button:text-is("Edit budgets")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Budgets")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const b = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.budgets);
+    if (JSON.stringify(b) !== JSON.stringify([{ category: 'Food', amount: 600, rollover: true, since: '2026-09-30' }, { category: 'Car', amount: 300, rollover: true, since: '2026-08-12' }, { category: 'Subscriptions', amount: 150 }])) throw new Error(`saved ${JSON.stringify(b)}`);
+  } },
+  // F13, Everything else: this month's spending no budget covers, last on Budgets, its categories a click away, each
+  // opening its transactions; never on the Dashboard's Budgets to watch, nor with nothing in it.
+  { name: 'Finances: Budgets says what no budget covers as Everything else', screen: 'finances', mock: { finances: { ...finances, unbudgeted: { start: '2026-10-01', last: '2026-10-31', spent: 107.5, categories: [{ category: 'Utilities', spent: 95 }, { category: '', spent: 12.5 }] } } }, run: async (page) => {
+    if (await page.locator('.fx-budgets :text("Everything else")').count()) throw new Error('Everything else on the Dashboard\'s Budgets to watch');
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    const names = await page.$$eval('.fx-budgets li .grow > strong', (ss) => ss.map((s) => s.textContent).join());
+    if (names !== 'Food,Car,Subscriptions,Everything else') throw new Error(`Budgets lists ${names}`);
+    const rest = '.fx-budgets li:has(.grow > strong:text-is("Everything else"))';
+    const said = (await page.textContent(rest)).replace(/\s+/g, ' ').trim();
+    if (!said.includes('This month, to Oct 31') || !said.includes('$107.50 spent')) throw new Error(`Everything else says ${said}`);
+    if (await page.locator(`${rest} .fx-budgetbar`).count()) throw new Error('Everything else has a bar with no budget to fill');
+    if (await page.locator('.fx-budgets li .grow > strong:text-is("Utilities")').count()) throw new Error('its categories shown before it was opened');
+    await page.click(`${rest} button`);
+    await page.waitForSelector(`${rest} button[aria-pressed="true"]`, { timeout: 5000 });
+    const cats = await page.$$eval('.fx-budgets li:has(.fx-restlead)', (ls) => ls.map((l) => `${l.querySelector('.grow > strong').textContent} ${l.querySelector('.when').textContent}`));
+    if (JSON.stringify(cats) !== JSON.stringify(['Utilities $95.00', 'No category $12.50'])) throw new Error(`its categories: ${JSON.stringify(cats)}`);
+    if (await page.locator('.fx-budgets li:has(.fx-restlead):has-text("No category") button').count()) throw new Error('No category opens transactions it cannot filter to');
+    await page.click('.fx-budgets li:has(.fx-restlead):has-text("Utilities") button');
+    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Transactions")', { timeout: 5000 });
+    if (await page.inputValue('.fx-transactions select[aria-label="Category"]') !== 'Utilities') throw new Error('Utilities opened another category');
+  } },
+  { name: 'Finances: nothing outside the budgets, no Everything else', screen: 'finances', mock: { finances: { ...finances, unbudgeted: { start: '2026-10-01', last: '2026-10-31', spent: 0, categories: [] } } }, run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.waitForSelector('.fx-budgets li .fx-budgetbar', { timeout: 5000 });
+    if (await page.locator('.fx-budgets :text("Everything else")').count()) throw new Error('Everything else with nothing in it');
+  } },
+  // F13, a budget made from what was spent: the form adds one for each spending group without a budget (nor one of its
+  // own), at its typical month; none offered once each has one.
+  { name: 'Finances: budgets made from what was spent', screen: 'finances', mock: { finances: { ...finances,
+    budgetIdeas: [{ category: 'Food', amount: 330 }, { category: 'Shopping', amount: 120 }, { category: 'Utilities', amount: 100 }, { category: 'Car', amount: 60 }],
+    plan: { ...finances.plan, budgets: [{ category: 'Groceries', amount: 400 }, { category: 'Car', amount: 300 }] } } }, run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.click('.fx-budgets button:text-is("Edit budgets")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Budgets")', { timeout: 5000 });
+    // An empty row left from Add a budget goes; Food (Groceries is one of its own) and Car (budgeted) aren't offered.
+    await page.click('#finSheet button:text-is("Add a budget")');
+    await page.click('#finSheet button:text-is("From what was spent")');
+    const rows = await page.$$eval('#finSheet .budgetlist li', (ls) => ls.map((l) => [l.querySelector('select').value, l.querySelector('input[inputmode]').value, l.querySelectorAll('select')[1].value]));
+    if (JSON.stringify(rows) !== JSON.stringify([['Groceries', '400', 'month'], ['Car', '300', 'month'], ['Shopping', '120', 'month'], ['Utilities', '100', 'month']])) throw new Error(`the form: ${JSON.stringify(rows)}`);
+    if (await page.locator('#finSheet button:text-is("From what was spent")').count()) throw new Error('From what was spent offered with every idea taken');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const b = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.budgets);
+    if (JSON.stringify(b) !== JSON.stringify([{ category: 'Groceries', amount: 400 }, { category: 'Car', amount: 300 }, { category: 'Shopping', amount: 120 }, { category: 'Utilities', amount: 100 }])) throw new Error(`saved ${JSON.stringify(b)}`);
+  } },
+  { name: 'Finances: with nothing spent to go on, no budgets from it', screen: 'finances', mock: { finances: { ...finances, budgetIdeas: undefined } }, run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.click('.fx-budgets button:text-is("Edit budgets")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Budgets")', { timeout: 5000 });
+    if (await page.locator('#finSheet button:text-is("From what was spent")').count()) throw new Error('From what was spent with nothing spent to go on');
   } },
   { name: 'Finances: with no budgets, Budgets says what they are for', screen: 'finances', mock: { finances: { ...finances, budgets: undefined, plan: { ...finances.plan, budgets: undefined } } }, run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });

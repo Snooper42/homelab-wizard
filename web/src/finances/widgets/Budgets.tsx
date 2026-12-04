@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
@@ -17,6 +18,9 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
   /** Shows a budget's transactions: its category, in its month (a budget a paycheck, every month). */
   show?: (category: string, month?: string) => void }) {
   const list = (v.budgets || []).filter(only || (() => true));
+  // Everything else: this month's spending no budget covers, on the whole list only; its categories a click away.
+  const rest = !only && list.length && v.unbudgeted && v.unbudgeted.spent > 0.005 ? v.unbudgeted : null;
+  const [restOpen, setRestOpen] = useState(false);
   if (only && !list.length) return null;
   return (
     <Widget title={title} span={span} kind="fx-budgets" open={open} openLabel="Open Budgets"
@@ -37,7 +41,7 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
             sub={<>
               <span class="fx-keep">{b.per === 'paycheck' ? 'This pay period' : 'This month'}, to {dayShort(b.last)}</span>
               {' · '}<span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
-              {!!b.rolled && <>{' '}<span class="fx-keep">({b.rolled > 0 ? 'with' : 'less'} {money(Math.abs(b.rolled))} from last time)</span></>}
+              {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({b.rolled > 0 ? 'with' : 'less'} {money(Math.abs(b.rolled))} rolled over)</span></>}
             </>}
             when={<span class={'fx-budgetleft' + (tone ? ' fx-' + tone : '')}>{b.left < 0 ? <>{money(-b.left)} over</> : <><Amount value={b.left} form="full" /> left</>}{daily && <span class="fx-budgetday">{daily}</span>}</span>} whenPlain
             onOpen={show && (() => show(b.category, b.per === 'paycheck' ? undefined : b.start.slice(0, 7)))} openLabel={show ? 'see its transactions' : undefined}>
@@ -46,6 +50,17 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
               <i style={{ left: `${pace}%` }} />
             </span>
           </Row>;
+        })}
+        {rest && <Row lead={<Mark kind="other" type="other" name="Everything else" hue={categoryHue('Everything else', v.categories)} />} title="Everything else"
+          sub={<span class="fx-keep">This month, to {dayShort(rest.last)}</span>}
+          when={<span class="fx-budgetleft"><Amount value={rest.spent} form="full" /> spent</span>} whenPlain
+          onOpen={() => setRestOpen(!restOpen)} pressed={restOpen} openLabel="its categories" />}
+        {rest && restOpen && rest.categories.map((c) => {
+          const name = c.category || 'No category';
+          const icon = c.category ? iconOf(v.categories, name) : 'other';
+          return <Row key={'rest:' + name} lead={<span class="fx-restlead"><Mark kind={icon} type={icon} name={name} hue={categoryHue(name, v.categories)} size="sm" /></span>} title={name}
+            when={money(c.spent)} whenPlain
+            onOpen={show && c.category ? () => show(c.category, rest.start.slice(0, 7)) : undefined} openLabel={show && c.category ? 'see its transactions' : undefined} />;
         })}
       </Rows> : <Empty>{edit ? 'No budgets yet: set how much a category may take a month or a paycheck, and see what is left as you go.' : 'No budgets yet.'}</Empty>}
     </Widget>
