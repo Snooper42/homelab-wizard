@@ -2091,6 +2091,10 @@ html:not(.companion) body:is(:has(#finances.active), :has(#tidy.active)) #oneLin
 @media (max-width: 560px) { .logolist li { grid-template-columns:32px minmax(0, 1fr) auto; } .logolist li input { grid-column:2 / 3; grid-row:2; } }
 .fmark.own img { width:100%; height:100%; object-fit:contain; border-radius:inherit; }
 #finances .fmark.own img, .fx-balacct .fmark.own img, .fx-holdbtn .fmark.own img { width:70%; height:70%; border-radius:0; }
+/* A logo that is a solid square tile (Logo.dev's, a site's phone icon) is a whole icon: it fills its circle, not a small
+   square inset on white (F15, the owner, Dec 4: "a mini square that looks low res and ugly"). */
+.fmark.own.full { background:none; }
+.fmark.own.full img, #finances .fmark.own.full img, #finances .logolist .fmark.own.full img, .fx-balacct .fmark.own.full img, .fx-holdbtn .fmark.own.full img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
 .finform .fcheckbox.renameall { margin:2px 0 10px; }
 .alertlist.fx-rows > li .fwho:not(.sm):not(.lg), .alertlist.fx-rows > li .rowopen .fwho:not(.sm):not(.lg) { width:32px; height:32px; font-size:14px; }
 .fx-txday + .fx-txday { margin-top:14px; }

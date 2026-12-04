@@ -928,29 +928,29 @@
       ] })
     ] });
   }
-  function Appearance({ look: look3, system, noAccent, set: set2 }) {
-    const put = (k3) => (v3) => set2({ ...look3, [k3]: v3 });
-    const iconMode = !look3.icon ? "" : look3.icon === "accent" ? "accent" : "own";
+  function Appearance({ look: look4, system, noAccent, set: set2 }) {
+    const put = (k3) => (v3) => set2({ ...look4, [k3]: v3 });
+    const iconMode = !look4.icon ? "" : look4.icon === "accent" ? "accent" : "own";
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: "Appearance", children: /* @__PURE__ */ a3("span", { class: "muted", children: "on this computer" }) }),
       /* @__PURE__ */ a3(CardBody, { children: [
-        /* @__PURE__ */ a3(Choice, { label: "Theme", value: look3.theme, options: [["system", "Like the system"], ["light", "Light"], ["dark", "Dark"]], pick: put("theme") }),
-        /* @__PURE__ */ a3(Colours, { label: "Accent", value: look3.accent, system: system?.light, systemLabel: system ? "The system’s accent" : "The usual blue", pick: put("accent") }),
+        /* @__PURE__ */ a3(Choice, { label: "Theme", value: look4.theme, options: [["system", "Like the system"], ["light", "Light"], ["dark", "Dark"]], pick: put("theme") }),
+        /* @__PURE__ */ a3(Colours, { label: "Accent", value: look4.accent, system: system?.light, systemLabel: system ? "The system’s accent" : "The usual blue", pick: put("accent") }),
         !system && !!noAccent && /* @__PURE__ */ a3("p", { id: "noAccent", class: "muted look-help", children: noAccent }),
-        /* @__PURE__ */ a3(Choice, { label: "Contrast", value: look3.contrast, options: [["system", "Like the system"], ["more", "More"]], pick: put("contrast") }),
-        /* @__PURE__ */ a3(Choice, { label: "Layout", value: look3.layout, options: [["classic", "Classic"], ["islands", "Islands"]], pick: put("layout") }),
-        /* @__PURE__ */ a3(Choice, { label: "Motion", value: look3.motion, options: [["system", "Like the system"], ["less", "Less"], ["none", "None"]], pick: put("motion") }),
-        /* @__PURE__ */ a3(Choice, { label: "Transparency", value: look3.transparency, options: [["system", "Like the system"], ["off", "Off"]], pick: put("transparency") }),
+        /* @__PURE__ */ a3(Choice, { label: "Contrast", value: look4.contrast, options: [["system", "Like the system"], ["more", "More"]], pick: put("contrast") }),
+        /* @__PURE__ */ a3(Choice, { label: "Layout", value: look4.layout, options: [["classic", "Classic"], ["islands", "Islands"]], pick: put("layout") }),
+        /* @__PURE__ */ a3(Choice, { label: "Motion", value: look4.motion, options: [["system", "Like the system"], ["less", "Less"], ["none", "None"]], pick: put("motion") }),
+        /* @__PURE__ */ a3(Choice, { label: "Transparency", value: look4.transparency, options: [["system", "Like the system"], ["off", "Off"]], pick: put("transparency") }),
         /* @__PURE__ */ a3(
           Choice,
           {
             label: "Tray icon",
             value: iconMode,
             options: [["", "Usual"], ["accent", "Accent"], ["own", "Its own colour"]],
-            pick: (v3) => set2({ ...look3, icon: v3 === "own" ? look3.icon.startsWith("#") ? look3.icon : look3.accent || "#2563eb" : v3 })
+            pick: (v3) => set2({ ...look4, icon: v3 === "own" ? look4.icon.startsWith("#") ? look4.icon : look4.accent || "#2563eb" : v3 })
           }
         ),
-        iconMode === "own" && /* @__PURE__ */ a3(Colours, { label: "Icon colour", value: look3.icon, systemLabel: "The usual icon", pick: (v3) => set2({ ...look3, icon: v3 }) })
+        iconMode === "own" && /* @__PURE__ */ a3(Colours, { label: "Icon colour", value: look4.icon, systemLabel: "The usual icon", pick: (v3) => set2({ ...look4, icon: v3 }) })
       ] })
     ] });
   }
@@ -1059,22 +1059,22 @@
   };
   reduceMotion?.addEventListener?.("change", follow);
   reduceTransparency?.addEventListener?.("change", follow);
-  function applyMotion(look3) {
-    lastLook = look3;
+  function applyMotion(look4) {
+    lastLook = look4;
     const root = document.documentElement;
-    const motion = look3.motion === "none" ? "none" : look3.motion === "less" || reduceMotion?.matches ? "less" : "full";
+    const motion = look4.motion === "none" ? "none" : look4.motion === "less" || reduceMotion?.matches ? "less" : "full";
     root.classList.toggle("motion-less", motion !== "full");
     root.classList.toggle("motion-none", motion === "none");
-    root.classList.toggle("no-blur", look3.transparency === "off" || !!reduceTransparency?.matches);
+    root.classList.toggle("no-blur", look4.transparency === "off" || !!reduceTransparency?.matches);
   }
-  function applyAppearance(look3, sys) {
+  function applyAppearance(look4, sys) {
     const root = document.documentElement;
-    force(look3.theme, look3.contrast);
-    applyMotion(look3);
-    root.classList.toggle("islands", look3.layout === "islands");
-    root.classList.toggle("user-accent", !!look3.accent);
-    root.classList.toggle("sys-accent", !!sys && !look3.accent);
-    if (sys && !look3.accent) {
+    force(look4.theme, look4.contrast);
+    applyMotion(look4);
+    root.classList.toggle("islands", look4.layout === "islands");
+    root.classList.toggle("user-accent", !!look4.accent);
+    root.classList.toggle("sys-accent", !!sys && !look4.accent);
+    if (sys && !look4.accent) {
       root.style.setProperty("--sys-accent-light", sys.light);
       root.style.setProperty("--sys-accent-dark", sys.dark);
       root.style.setProperty("--sys-link-light", linkOn(sys.light, false));
@@ -1082,17 +1082,17 @@
       setPrimary(root, "sys-primary-light", sys.light, sys.text);
       setPrimary(root, "sys-primary-dark", sys.dark, sys.text);
     }
-    if (sys?.text && !look3.accent) root.style.setProperty("--accent-text", sys.text);
+    if (sys?.text && !look4.accent) root.style.setProperty("--accent-text", sys.text);
     else root.style.removeProperty("--accent-text");
-    if (look3.accent) {
-      const dark = mix(look3.accent, "#ffffff", 0.3);
-      root.style.setProperty("--user-accent-light", look3.accent);
+    if (look4.accent) {
+      const dark = mix(look4.accent, "#ffffff", 0.3);
+      root.style.setProperty("--user-accent-light", look4.accent);
       root.style.setProperty("--user-accent-dark", dark);
-      root.style.setProperty("--user-accent-text-light", textOn(look3.accent));
+      root.style.setProperty("--user-accent-text-light", textOn(look4.accent));
       root.style.setProperty("--user-accent-text-dark", textOn(dark));
-      root.style.setProperty("--user-link-light", linkOn(look3.accent, false));
+      root.style.setProperty("--user-link-light", linkOn(look4.accent, false));
       root.style.setProperty("--user-link-dark", linkOn(dark, true));
-      setPrimary(root, "user-primary-light", look3.accent);
+      setPrimary(root, "user-primary-light", look4.accent);
       setPrimary(root, "user-primary-dark", dark);
     }
   }
@@ -2892,12 +2892,12 @@
     const d3 = new Date(t3);
     return `${dayText(d3, { weekday: "short", month: "short", day: "numeric" })}, ${clockText(d3)}`;
   };
-  function Pairing({ p: p3, wall, asked: asked2, done }) {
+  function Pairing({ p: p3, wall, asked: asked3, done }) {
     const links = p3.links || [];
     const secure = links.find((l3) => l3.startsWith("https:"));
     const wifi = links.find((l3) => l3.startsWith("http:"));
     const use = links[0] ? links[0] + (wall ? "&kiosk" : "") : "";
-    const onlyLooks = !wall && !!links.length && !secure && (asked2.canChange || !!asked2.finances);
+    const onlyLooks = !wall && !!links.length && !secure && (asked3.canChange || !!asked3.finances);
     const qr = wall ? p3.wallQR : p3.qr;
     return /* @__PURE__ */ a3("div", { id: "pairing", "data-kind": wall ? "wall" : "phone", children: /* @__PURE__ */ a3("div", { class: "pairing", children: [
       qr && /* @__PURE__ */ a3("img", { src: qr, alt: wall ? "QR code for pairing a wall screen" : "QR code for pairing a phone", width: 180, height: 180 }),
@@ -5678,7 +5678,7 @@
       below
     ] });
   }
-  function UpdateSettings({ s: s3, looking: looking2, look: look3, setInstallOnQuit: setInstallOnQuit2 }) {
+  function UpdateSettings({ s: s3, looking: looking2, look: look4, setInstallOnQuit: setInstallOnQuit2 }) {
     return /* @__PURE__ */ a3(Rows, { children: [
       /* @__PURE__ */ a3(
         Row,
@@ -5689,7 +5689,7 @@
           ] }),
           end: /* @__PURE__ */ a3($2, { children: [
             /* @__PURE__ */ a3("span", { class: "muted small", children: looking2 ? "Looking…" : never(s3.looked) ? "Not yet" : `Last looked ${ago(s3.looked)}` }),
-            /* @__PURE__ */ a3("button", { id: "lookNow", class: "small", disabled: looking2, onClick: look3, children: "Look now" })
+            /* @__PURE__ */ a3("button", { id: "lookNow", class: "small", disabled: looking2, onClick: look4, children: "Look now" })
           ] })
         }
       ),
@@ -5862,7 +5862,7 @@
       return null;
     }
   }
-  function OpenHomelab({ on: on2, found, looking: looking2, look: look3 }) {
+  function OpenHomelab({ on: on2, found: found2, looking: looking2, look: look4 }) {
     const [picked, setPicked] = d2(null);
     const [code2, setCode] = d2("");
     const [address, setAddress] = d2(null);
@@ -5938,7 +5938,7 @@
         /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: close3, children: "Close" })
       ] }),
       /* @__PURE__ */ a3("div", { class: "mirrorrows", id: "mirrorFound", children: [
-        found.map((f4, i3) => /* @__PURE__ */ a3("div", { class: "mirrorrow", "data-via": f4.via, children: [
+        found2.map((f4, i3) => /* @__PURE__ */ a3("div", { class: "mirrorrow", "data-via": f4.via, children: [
           monitor,
           /* @__PURE__ */ a3("span", { class: "mirrorname", children: [
             f4.name,
@@ -5946,10 +5946,10 @@
           ] }),
           /* @__PURE__ */ a3("button", { type: "button", class: i3 === 0 ? "primary" : "btn", onClick: () => pick(f4), children: "Connect" })
         ] }, f4.url)),
-        !found.length && /* @__PURE__ */ a3("div", { class: "mirrorrow", id: "mirrorNone", children: [
+        !found2.length && /* @__PURE__ */ a3("div", { class: "mirrorrow", id: "mirrorNone", children: [
           monitor,
           /* @__PURE__ */ a3("span", { class: "mirrorname muted", children: looking2 ? "Looking…" : "No homelab found" }),
-          !looking2 && /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: look3, children: "Look again" })
+          !looking2 && /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: look4, children: "Look again" })
         ] }),
         /* @__PURE__ */ a3("div", { class: "mirrorrow", id: "mirrorHere", children: [
           monitor,
@@ -5994,12 +5994,12 @@
     if (!actions) return;
     state2 = { ...state2, looking: true };
     draw3();
-    let found = [];
+    let found2 = [];
     try {
-      found = await actions.find() || [];
+      found2 = await actions.find() || [];
     } catch {
     }
-    state2 = { found, looking: false };
+    state2 = { found: found2, looking: false };
     draw3();
   }
   function openHomelab(on2) {
@@ -6014,13 +6014,13 @@
     if (shown4) return;
     shown4 = true;
     actions = on2;
-    let found = [];
+    let found2 = [];
     try {
-      found = await on2.find() || [];
+      found2 = await on2.find() || [];
     } catch {
     }
-    if (!found.length) return;
-    state2 = { found, looking: false };
+    if (!found2.length) return;
+    state2 = { found: found2, looking: false };
     draw3();
     const el3 = document.getElementById("mirrorSheet");
     if (el3) el3.hidden = false;
@@ -6815,6 +6815,37 @@
     return bank2(s3) ? "" : s3;
   }
 
+  // web/src/finances/logoShape.ts
+  var found = /* @__PURE__ */ new Map();
+  var asked2 = /* @__PURE__ */ new Map();
+  var knownTile = (src) => found.get(src);
+  function isTile(src) {
+    const had = asked2.get(src);
+    if (had) return had;
+    const p3 = look3(src).catch(() => false).then((t3) => {
+      found.set(src, t3);
+      return t3;
+    });
+    asked2.set(src, p3);
+    return p3;
+  }
+  async function look3(src) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const n3 = 24;
+    const g3 = new OffscreenCanvas(n3, n3).getContext("2d", { willReadFrequently: true });
+    if (!g3) return false;
+    g3.drawImage(img, 0, 0, n3, n3);
+    const corners = [[0, 0], [n3 - 1, 0], [0, n3 - 1], [n3 - 1, n3 - 1]].map(([x2, y3]) => g3.getImageData(x2, y3, 1, 1).data);
+    return tileCorners(corners);
+  }
+  function tileCorners(corners) {
+    const opaque = corners.every((p3) => p3[3] >= 240);
+    const white = corners.filter((p3) => p3[0] > 235 && p3[1] > 235 && p3[2] > 235).length;
+    return opaque && white <= 1;
+  }
+
   // web/src/finances/money.ts
   var format = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   var code = "USD";
@@ -7063,9 +7094,9 @@
     return out;
   }
   var wayOnly = (payee) => /^(credit|debit|dr|cr|withdrawal|deposit)$/i.test((payee || "").trim());
-  function wayOnlyFixes(found, account, ledger) {
+  function wayOnlyFixes(found2, account, ledger) {
     const out = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
-    found.forEach((t3, i3) => {
+    found2.forEach((t3, i3) => {
       if (!t3.payee || wayOnly(t3.payee)) return;
       const q2 = ledger.find((q3) => !used.has(q3.id) && q3.account === account && !q3.to && q3.date === t3.date && Math.abs(q3.amount - t3.amount) < 5e-3 && wayOnly(q3.payee));
       if (q2) {
@@ -7075,10 +7106,10 @@
     });
     return out;
   }
-  function renameFixes(found, account, ledger, skip2) {
+  function renameFixes(found2, account, ledger, skip2) {
     const out = /* @__PURE__ */ new Map(), used = new Set(skip2.values());
     const words5 = (x2) => x2.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
-    found.forEach((t3, i3) => {
+    found2.forEach((t3, i3) => {
       if (skip2.has(i3) || !t3.payee || !t3.raw) return;
       const raw = new Set(words5(t3.raw));
       const q2 = ledger.find((q3) => !used.has(q3.id) && q3.account === account && !q3.to && q3.date === t3.date && Math.abs(q3.amount - t3.amount) < 5e-3 && !!q3.payee && q3.payee.toLowerCase() !== t3.payee.toLowerCase() && (q3.note || "").includes(t3.raw) && words5(q3.payee).every((w3) => raw.has(w3)));
@@ -7663,12 +7694,27 @@
     own = logos || {};
   };
   var ownKey = (brand, name) => brand && brand !== "none" ? brand : "name:" + words(name || "").trim();
+  function OwnLogo({ cls, src }) {
+    const [tile, setTile] = d2({ src, is: knownTile(src) });
+    const is = tile.src === src ? tile.is : knownTile(src);
+    A2(() => {
+      if (knownTile(src) !== void 0) return;
+      let live = true;
+      isTile(src).then((t3) => {
+        if (live) setTile({ src, is: t3 });
+      });
+      return () => {
+        live = false;
+      };
+    }, [src]);
+    return /* @__PURE__ */ a3("span", { class: cls + " logo art own" + (is ? " full" : ""), "aria-hidden": "true", children: /* @__PURE__ */ a3("img", { src, alt: "" }) });
+  }
   function Mark2({ brand, kind, name, type, size: size2, img, auto, hue: hue2 }) {
     const b = brand ? brands[brand] : void 0;
     const cls = "fmark" + (size2 ? " " + size2 : "");
     const tint = hue2 ? ` tint t${hue2}` : "";
     const mine = img ?? own[ownKey(brand, name)];
-    if (mine) return /* @__PURE__ */ a3("span", { class: cls + " logo art own", "aria-hidden": "true", children: /* @__PURE__ */ a3("img", { src: mine, alt: "" }) });
+    if (mine) return /* @__PURE__ */ a3(OwnLogo, { cls, src: mine });
     if (b?.art) return /* @__PURE__ */ a3("span", { class: cls + " logo art", "aria-hidden": "true", children: /* @__PURE__ */ a3("img", { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(b.art), alt: "" }) });
     if (b?.letters) return /* @__PURE__ */ a3("span", { class: cls + " logo mono" + (b.letters.length > 2 ? " three" : b.letters.length > 1 ? " two" : ""), style: { backgroundColor: b.bg, color: b.ink }, "aria-hidden": "true", children: b.letters });
     if (b) {
@@ -12148,13 +12194,13 @@
       /* @__PURE__ */ a3("small", { children: c4 })
     ] });
   }
-  function Delta({ value, base, look: look3 = "badge", label, downIsGood, shareOnly }) {
+  function Delta({ value, base, look: look4 = "badge", label, downIsGood, shareOnly }) {
     const flat4 = Math.abs(value) < 5e-3;
     const good = flat4 ? null : value > 0 !== !!downIsGood;
     const tone = good === null ? "muted" : good ? "in" : "out";
-    if (amountsHidden()) return look3 === "badge" ? null : /* @__PURE__ */ a3("span", { class: "fx-delta", children: label && /* @__PURE__ */ a3("span", { class: "fx-sub", children: label }) });
+    if (amountsHidden()) return look4 === "badge" ? null : /* @__PURE__ */ a3("span", { class: "fx-delta", children: label && /* @__PURE__ */ a3("span", { class: "fx-sub", children: label }) });
     const pct2 = base && Math.abs(base) > 5e-3 ? `${value < 0 ? "−" : "+"}${Math.abs(value / Math.abs(base) * 100).toFixed(1)}%` : "";
-    if (look3 === "badge") return /* @__PURE__ */ a3("span", { class: "fx-badge fx-" + tone, children: shareOnly ? pct2 : /* @__PURE__ */ a3($2, { children: [
+    if (look4 === "badge") return /* @__PURE__ */ a3("span", { class: "fx-badge fx-" + tone, children: shareOnly ? pct2 : /* @__PURE__ */ a3($2, { children: [
       signed(value),
       pct2 && /* @__PURE__ */ a3($2, { children: [
         " ",
@@ -12623,16 +12669,16 @@
   // web/src/finances/Transactions.tsx
   function LinksWidget({ v: v3, L: L2, ledger, save: save4 }) {
     const [busy2, setBusy] = d2(false);
-    const found = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x2) => !x2.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions));
-    if (!found.size) return null;
-    const list = ledger.transactions.filter((t3) => found.has(t3.id)).reverse();
+    const found2 = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x2) => !x2.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions));
+    if (!found2.size) return null;
+    const list = ledger.transactions.filter((t3) => found2.has(t3.id)).reverse();
     const keep2 = async (change) => {
       if (busy2) return;
       setBusy(true);
       await save4({ ...ledger, transactions: ledger.transactions.map(change) });
       setBusy(false);
     };
-    const link = (ids) => keep2((t3) => ids.includes(t3.id) ? { ...t3, payment: found.get(t3.id).payment } : t3);
+    const link = (ids) => keep2((t3) => ids.includes(t3.id) ? { ...t3, payment: found2.get(t3.id).payment } : t3);
     const notIt = (id2) => keep2((t3) => t3.id === id2 ? { ...t3, notPlanned: true } : t3);
     return /* @__PURE__ */ a3(
       Widget,
@@ -12645,7 +12691,7 @@
           list.length
         ] }),
         children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: list.map((t3) => {
-          const g3 = found.get(t3.id), x2 = L2.payment[g3.payment];
+          const g3 = found2.get(t3.id), x2 = L2.payment[g3.payment];
           return /* @__PURE__ */ a3(
             Row,
             {
@@ -12764,7 +12810,7 @@
       return f4;
     });
     const [seen2, setSeen] = d2(null);
-    const look3 = async (t3) => {
+    const look4 = async (t3) => {
       if (seen2?.id === t3.id) {
         setSeen(null);
         return;
@@ -12932,7 +12978,7 @@
       const what2 = catOf(t3);
       const catHue = t3.category || t3.splits?.length ? categoryHue(t3.splits?.length ? t3.splits[0].category : t3.category, v3.categories) : 0;
       const on2 = picking && picked.has(t3.id);
-      const opens = picking ? (e3) => toggle(t3.id, e3.shiftKey) : edit ? () => edit("transaction", t3.id) : t3.receipt && readReceipt ? () => look3(t3) : void 0;
+      const opens = picking ? (e3) => toggle(t3.id, e3.shiftKey) : edit ? () => edit("transaction", t3.id) : t3.receipt && readReceipt ? () => look4(t3) : void 0;
       const open5 = !picking && seen2?.id === t3.id ? seen2 : null;
       return /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3(
@@ -13306,6 +13352,7 @@
     r3.onerror = () => bad(r3.error);
     r3.readAsDataURL(b);
   });
+  var minLogo = 48;
   async function keptLogo(src) {
     const img = new Image();
     img.src = src;
@@ -13314,6 +13361,7 @@
     } catch {
       throw new Error("The website gave an image this can't read: use your own image instead.");
     }
+    if (img.naturalWidth && img.naturalHeight && Math.max(img.naturalWidth, img.naturalHeight) < minLogo) throw new Error("The website's icon is too small to look sharp: use your own image instead.");
     const n3 = 96, w0 = img.naturalWidth || n3, h0 = img.naturalHeight || n3, scale2 = Math.min(n3 / w0, n3 / h0);
     const w3 = Math.max(1, Math.round(w0 * scale2)), h3 = Math.max(1, Math.round(h0 * scale2));
     const c4 = new OffscreenCanvas(n3, n3);
@@ -13397,7 +13445,7 @@
       problem && /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: problem })
     ] });
   }
-  function OwnLogo({ value, set: set2, what: what2, fetchLogo: fetchLogo2, guess }) {
+  function OwnLogo2({ value, set: set2, what: what2, fetchLogo: fetchLogo2, guess }) {
     const file = T2(null);
     const [problem, setProblem] = d2("");
     const [site2, setSite] = d2(null);
@@ -13593,7 +13641,7 @@
         follow3(k3);
         if (k3 && !name.trim()) setName(brandName(k3));
       }, payment: true }),
-      /* @__PURE__ */ a3(OwnLogo, { value: img, set: setImg, what: brand && brand !== "none" ? brandName(brand) : name.trim() || "this payment", fetchLogo: props.fetchLogo, guess: siteFor(brand || brandOf(void 0, name, kind), name) }),
+      /* @__PURE__ */ a3(OwnLogo2, { value: img, set: setImg, what: brand && brand !== "none" ? brandName(brand) : name.trim() || "this payment", fetchLogo: props.fetchLogo, guess: siteFor(brand || brandOf(void 0, name, kind), name) }),
       /* @__PURE__ */ a3("div", { class: "formgrid", children: [
         /* @__PURE__ */ a3(Field, { label: "Category", children: /* @__PURE__ */ a3("select", { value: kind, onChange: input((k3) => {
           kindPicked.current = true;
@@ -13829,7 +13877,7 @@
       ] }),
       a4 && (a4.kind === "other" || a4.kind === "collectible") && /* @__PURE__ */ a3("div", { class: "kindswap", children: /* @__PURE__ */ a3(Segmented, { label: "Kind", value: kind, pick: setKind, options: [["collectible", "Collectibles"], ["other", "Something else"]] }) }),
       kind !== "other" && kind !== "collectible" && /* @__PURE__ */ a3(BrandPick, { kind, value: real2, set: pickBrand }),
-      /* @__PURE__ */ a3(OwnLogo, { value: img, set: setImg, what: real2 ? brandName(real2) : said2 || "this account", fetchLogo: props.fetchLogo, guess: siteFor(real2 || brandOf(void 0, name, kind), name) }),
+      /* @__PURE__ */ a3(OwnLogo2, { value: img, set: setImg, what: real2 ? brandName(real2) : said2 || "this account", fetchLogo: props.fetchLogo, guess: siteFor(real2 || brandOf(void 0, name, kind), name) }),
       /* @__PURE__ */ a3("div", { class: "formgrid", children: [
         /* @__PURE__ */ a3(Field, { label: "Name", children: /* @__PURE__ */ a3("input", { value: name, onInput: input(rename), placeholder: real2 ? named4(kind, brandName(brand)) : { checking: "Chase Checking", savings: "Savings", card: "Chase Freedom", investment: "Brokerage", retirement: "401(k)", loan: "Car loan", home: "Home", car: "2022 RAV4", collectible: "Trading cards, jewelry", other: "A boat" }[kind], required: !brand }) }),
         !read && /* @__PURE__ */ a3(MoneyField, { label: owes ? "Owed" : held2(kind) ? "Worth" : "Balance", value: balance, set: setBalance, sign }),
@@ -14044,11 +14092,11 @@
     const fromApp = async (app) => {
       setPulled({ busy: app.name });
       try {
-        const found = await app.read();
+        const found2 = await app.read();
         const name = (s3) => s3.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         const next = { ...typed2 };
         const filled2 = [], left = [];
-        for (const f4 of found) {
+        for (const f4 of found2) {
           const n3 = name(f4.name);
           const a4 = accounts.find((q2) => name(q2.name) === n3) || accounts.find((q2) => n3 && (name(q2.name).includes(n3) || n3.includes(name(q2.name))));
           const code2 = (a4?.currency || currencyCode()).toUpperCase();
@@ -14360,7 +14408,7 @@
           logoPicked.current = true;
           setLogo(k3 || "none");
         }, payment: true }),
-        picking && payee.trim() && /* @__PURE__ */ a3(OwnLogo, { value: img, set: setImg, what: payee.trim(), fetchLogo: props.fetchLogo, guess: siteFor(logo && logo !== "none" ? logo : payeeBrand(void 0, payee.trim()), payee.trim()) })
+        picking && payee.trim() && /* @__PURE__ */ a3(OwnLogo2, { value: img, set: setImg, what: payee.trim(), fetchLogo: props.fetchLogo, guess: siteFor(logo && logo !== "none" ? logo : payeeBrand(void 0, payee.trim()), payee.trim()) })
       ] }),
       more2 && way !== "move" && /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("h3", { class: "formsub", children: [
@@ -14753,16 +14801,16 @@
     const cardHere = card || !!here3 && brandOf(here3.institution, here3.name) === "americanexpress";
     const have = ledger?.transactions || [];
     const memory3 = renameMemory(have, cleanPayee);
-    const found = read_.map((t3) => {
+    const found2 = read_.map((t3) => {
       const said2 = t3.payee.replace(/\s+/g, " ").trim();
       const payee = cleanPayee(withoutTown(t3.payee, t3.town)), raw = said2 && said2.toLowerCase() !== payee.toLowerCase() ? said2 : void 0;
       const rule = ruleFor(plan.rules, payee);
       return { ...t3, payee: rule?.payee || raw && memory3.get(payee.toLowerCase()) || payee, raw, ruled: rule?.category };
     });
-    const fixes2 = wayOnlyFixes(found, account, have);
-    const renames = renameFixes(found, account, have, fixes2);
+    const fixes2 = wayOnlyFixes(found2, account, have);
+    const renames = renameFixes(found2, account, have, fixes2);
     const fixed = new Set(fixes2.values()), others2 = have.filter((q2) => !fixed.has(q2.id));
-    const fresh = found.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !already(t3, account, others2) && !(t3.raw && already({ ...t3, payee: t3.raw }, account, others2)) && !noted(t3, account, others2));
+    const fresh = found2.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !already(t3, account, others2) && !(t3.raw && already({ ...t3, payee: t3.raw }, account, others2)) && !noted(t3, account, others2));
     const lastCat = (payee) => [...have].reverse().find((q2) => q2.payee && q2.category && q2.payee.toLowerCase() === payee.toLowerCase())?.category;
     const lastLogo = (payee) => [...have].reverse().find((q2) => q2.payee && q2.institution && q2.payee.toLowerCase() === payee.toLowerCase())?.institution;
     const payments = (plan.payments || []).filter((x2) => !x2.card);
@@ -14778,9 +14826,9 @@
     const linkOf = (i3) => i3 in picked ? picked[i3] : guessed[i3]?.payment || "";
     const cats = props.categories || [];
     const guesses = fresh.map((t3, i3) => guessFor(t3, account, plan, cats, t3.ruled || (t3.payee ? lastCat(t3.payee) : void 0), payments.find((q2) => q2.id === linkOf(i3))));
-    const named7 = (i3) => renames.has(i3) ? found[i3].payee : void 0;
+    const named7 = (i3) => renames.has(i3) ? found2[i3].payee : void 0;
     const recat = /* @__PURE__ */ new Map();
-    found.forEach((t3, i3) => {
+    found2.forEach((t3, i3) => {
       if (fresh.includes(t3) || fixes2.has(i3)) return;
       const q2 = have.find((q3) => !recat.has(q3.id) && q3.account === account && !q3.to && !q3.category && !q3.splits?.length && q3.date === t3.date && Math.abs(q3.amount - t3.amount) < 5e-3 && (t3.raw && (q3.note || "").includes(t3.raw) || !!q3.payee && !!t3.payee && alike(q3.payee, t3.payee)));
       if (!q2) return;
@@ -14791,11 +14839,11 @@
     const bring = async (e3) => {
       e3.preventDefault();
       if (!fresh.length && !fixes2.size && !renames.size && !recat.size) {
-        setProblem(found.length ? "All of them are in already." : "Nothing in this file reads as a transaction: check the columns.");
+        setProblem(found2.length ? "All of them are in already." : "Nothing in this file reads as a transaction: check the columns.");
         return;
       }
-      const fix = new Map([...fixes2].map(([i3, id2]) => [id2, found[i3]]));
-      const rename = new Map([...renames].map(([i3, id2]) => [id2, found[i3].payee]));
+      const fix = new Map([...fixes2].map(([i3, id2]) => [id2, found2[i3]]));
+      const rename = new Map([...renames].map(([i3, id2]) => [id2, found2[i3].payee]));
       const kept5 = have.map((q2) => {
         if (rename.has(q2.id) || recat.has(q2.id)) return { ...q2, payee: rename.get(q2.id) || q2.payee, category: q2.category || recat.get(q2.id) };
         const t3 = fix.get(q2.id);
@@ -14916,13 +14964,13 @@
       ] }),
       (fromBank ? !!bankAcc && !!account : !!text2) && /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("h3", { class: "formsub", children: [
-          found.length ? `${fresh.length} to bring in` : "Nothing found yet",
+          found2.length ? `${fresh.length} to bring in` : "Nothing found yet",
           " ",
-          /* @__PURE__ */ a3("span", { class: "muted", children: [fixes2.size ? `${fixes2.size} brought in before as CREDIT or DEBIT, given their payee` : "", renames.size ? `${renames.size} brought in before, given clearer names` : "", recat.size ? `${recat.size} brought in before, given a category` : "", found.length - fresh.length - fixes2.size - renames.size ? `${found.length - fresh.length - fixes2.size - renames.size} already in, skipped` : ""].filter(Boolean).join(" · ") })
+          /* @__PURE__ */ a3("span", { class: "muted", children: [fixes2.size ? `${fixes2.size} brought in before as CREDIT or DEBIT, given their payee` : "", renames.size ? `${renames.size} brought in before, given clearer names` : "", recat.size ? `${recat.size} brought in before, given a category` : "", found2.length - fresh.length - fixes2.size - renames.size ? `${found2.length - fresh.length - fixes2.size - renames.size} already in, skipped` : ""].filter(Boolean).join(" · ") })
         ] }),
-        !ofx && found.length > 1 && found.every((t3) => !t3.payee || wayOnly(t3.payee)) && /* @__PURE__ */ a3("p", { class: "formerr bad importnote", role: "alert", children: [
+        !ofx && found2.length > 1 && found2.every((t3) => !t3.payee || wayOnly(t3.payee)) && /* @__PURE__ */ a3("p", { class: "formerr bad importnote", role: "alert", children: [
           "No payee here is a name, only ",
-          found.find((t3) => t3.payee)?.payee ? `“${found.find((t3) => t3.payee).payee}”` : "empty",
+          found2.find((t3) => t3.payee)?.payee ? `“${found2.find((t3) => t3.payee).payee}”` : "empty",
           ": pick the column with the names under Payee."
         ] }),
         plusRead && cardHere && /* @__PURE__ */ a3("p", { class: "importnote importwarn", role: "alert", children: [
@@ -14958,7 +15006,7 @@
           ] });
         })(),
         guessed.some(Boolean) && /* @__PURE__ */ a3("p", { class: "muted importnote", children: "Rows that match a planned payment pay it. Change any below." }),
-        /* @__PURE__ */ a3("ul", { class: "importlist", children: found.slice(0, 60).map((t3, i3) => {
+        /* @__PURE__ */ a3("ul", { class: "importlist", children: found2.slice(0, 60).map((t3, i3) => {
           const k3 = fresh.indexOf(t3), fixing = fixes2.has(i3), renaming = renames.has(i3), dup = k3 < 0 && !fixing && !renaming;
           const g3 = k3 < 0 ? void 0 : guessed[k3], link = k3 < 0 ? "" : linkOf(k3), x2 = payments.find((q2) => q2.id === link);
           return /* @__PURE__ */ a3("li", { class: dup ? "dup" : "", children: [
@@ -14981,9 +15029,9 @@
             /* @__PURE__ */ a3("span", { class: t3.amount > 0 ? "fx-in" : "", children: signed(t3.amount) })
           ] }, i3);
         }) }),
-        found.length > 60 && /* @__PURE__ */ a3("p", { class: "muted", children: [
+        found2.length > 60 && /* @__PURE__ */ a3("p", { class: "muted", children: [
           "And ",
-          found.length - 60,
+          found2.length - 60,
           " more."
         ] })
       ] }),
@@ -18232,13 +18280,13 @@
     const list = v3.plan.watch || [];
     const [adding2, setAdding] = d2(false);
     const [q2, setQ] = d2("");
-    const [found, setFound] = d2(null);
+    const [found2, setFound] = d2(null);
     const [busy2, setBusy] = d2(false);
     const [problem, setProblem] = d2("");
     const can = !!(follow3 && find2);
     if (!list.length && !can) return null;
     const said2 = (e3) => setProblem(String(e3?.message || e3));
-    const look3 = async () => {
+    const look4 = async () => {
       setBusy(true);
       setProblem("");
       try {
@@ -18279,12 +18327,12 @@
           /* @__PURE__ */ a3("input", { value: q2, onInput: (e3) => setQ(e3.target.value), onKeyDown: (e3) => {
             if (e3.key === "Enter" && q2.trim()) {
               e3.preventDefault();
-              look3();
+              look4();
             }
           }, spellcheck: false, autocapitalize: "characters" })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || !q2.trim(), onClick: look3, children: busy2 && !found ? "Looking…" : "Look it up" }),
-        found && (found.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: found.map((sym) => /* @__PURE__ */ a3(
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || !q2.trim(), onClick: look4, children: busy2 && !found2 ? "Looking…" : "Look it up" }),
+        found2 && (found2.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: found2.map((sym) => /* @__PURE__ */ a3(
           Row,
           {
             lead: /* @__PURE__ */ a3(Mark2, { brand: tickerBrand(sym.symbol), name: sym.symbol, auto: true, size: "sm" }),
@@ -18627,7 +18675,7 @@
     const [account, setAccount] = d2(invest2[0]?.id || "new");
     const [newName, setNewName] = d2("");
     const [query3, setQuery] = d2("");
-    const [found, setFound] = d2([]);
+    const [found2, setFound] = d2([]);
     const [looking2, setLooking] = d2(false);
     const [picked, setPicked] = d2(null);
     const [shares2, setShares] = d2("");
@@ -18636,7 +18684,7 @@
     const [busy2, setBusy] = d2(false);
     const [problem, setProblem] = d2("");
     const timer = T2(0);
-    const asked2 = T2(0);
+    const asked3 = T2(0);
     const why = (e3) => String(e3?.message || e3);
     const type = (q2) => {
       setQuery(q2);
@@ -18647,18 +18695,18 @@
         return;
       }
       timer.current = window.setTimeout(async () => {
-        const n3 = ++asked2.current;
+        const n3 = ++asked3.current;
         setLooking(true);
         try {
           const r3 = await find2(q2);
-          if (n3 === asked2.current) {
+          if (n3 === asked3.current) {
             setFound(r3);
             setProblem("");
           }
         } catch (e3) {
-          if (n3 === asked2.current) setProblem(why(e3));
+          if (n3 === asked3.current) setProblem(why(e3));
         } finally {
-          if (n3 === asked2.current) setLooking(false);
+          if (n3 === asked3.current) setLooking(false);
         }
       }, 350);
     };
@@ -18714,11 +18762,11 @@
         /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => {
           setPicked(null);
         }, children: "Change" })
-      ] }) : looking2 ? /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Looking it up in Ghostfolio…" }) : query3.trim() && !found.length ? /* @__PURE__ */ a3("p", { class: "fx-sub", children: [
+      ] }) : looking2 ? /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Looking it up in Ghostfolio…" }) : query3.trim() && !found2.length ? /* @__PURE__ */ a3("p", { class: "fx-sub", children: [
         "Ghostfolio found nothing for “",
         query3.trim(),
         "”."
-      ] }) : found.map((s3) => /* @__PURE__ */ a3("button", { type: "button", class: "fx-symbol", onClick: () => {
+      ] }) : found2.map((s3) => /* @__PURE__ */ a3("button", { type: "button", class: "fx-symbol", onClick: () => {
         setPicked(s3);
         setQuery(s3.symbol);
         setFound([]);
@@ -22868,8 +22916,8 @@ ${pays}
   var Elsewhere = U("");
   var Demoted = U(false);
   var OnHost = ({ what: what2 }) => /* @__PURE__ */ a3("span", { class: "muted hostonly", children: what2 ? `${what2} · ${hostOnlyWords}` : hostOnlyWords });
-  function Go({ label, primary: asked2, job: job2, title, onClick }) {
-    const gone = j2(FolderGone), other = j2(Elsewhere), primary = asked2 && !j2(Demoted);
+  function Go({ label, primary: asked3, job: job2, title, onClick }) {
+    const gone = j2(FolderGone), other = j2(Elsewhere), primary = asked3 && !j2(Demoted);
     const why = gone ? "Its folder isn't there: plug in its drive" : other ? `Waits for ${other.charAt(0).toLowerCase() + other.slice(1)} to finish` : busy(job2) ? "Waits for the job above to finish" : title;
     return /* @__PURE__ */ a3("button", { class: primary ? "primary small" : "small", disabled: busy(job2) || gone || !!other, title: why, onClick, children: label });
   }
@@ -23049,24 +23097,24 @@ ${pays}
     const typed2 = entry2.c === c4 ? entry2.v : {};
     const type = (key7, v3) => setEntry((e3) => ({ c: c4, v: { ...e3.c === c4 ? e3.v : {}, [key7]: v3 } }));
     A2(() => setSure(false), [c4]);
-    const [found, setFound] = d2(null);
-    const look3 = found?.c === c4 ? found : null;
+    const [found2, setFound] = d2(null);
+    const look4 = found2?.c === c4 ? found2 : null;
     const val = (f4) => (typed2[f4.key] || "").trim();
     const ready2 = (c4?.fields || []).every((f4) => (f4.optional || val(f4)) && (!f4.number || /^\d{0,4}$/.test(val(f4))));
     const values = () => Object.fromEntries((c4?.fields || []).map((f4) => [f4.key, val(f4)]));
     const canFind = !!c4?.find && (c4.find.needs ? !!(typed2[c4.find.needs] || "").trim() : ready2);
     const find2 = () => {
-      if (!c4?.find || !canFind || look3?.busy) return;
-      const asked2 = c4;
-      setFound({ c: asked2, busy: true });
+      if (!c4?.find || !canFind || look4?.busy) return;
+      const asked3 = c4;
+      setFound({ c: asked3, busy: true });
       c4.find.run(values()).then(
-        (list) => setFound((f4) => f4?.c === asked2 && f4.busy ? { c: asked2, list, picked: list.length === 1 ? list[0].id : void 0 } : f4),
-        (e3) => setFound((f4) => f4?.c === asked2 && f4.busy ? { c: asked2, error: errorText(e3) } : f4)
+        (list) => setFound((f4) => f4?.c === asked3 && f4.busy ? { c: asked3, list, picked: list.length === 1 ? list[0].id : void 0 } : f4),
+        (e3) => setFound((f4) => f4?.c === asked3 && f4.busy ? { c: asked3, error: errorText(e3) } : f4)
       );
     };
     const typeAndForget = (key7, v3) => {
       type(key7, v3);
-      if (look3 && (!c4?.find?.needs || key7 === c4.find.needs)) setFound(null);
+      if (look4 && (!c4?.find?.needs || key7 === c4.find.needs)) setFound(null);
     };
     return /* @__PURE__ */ a3(Sheet, { id: "tidySheet", titleId: "tidySheetTitle", onClose: close3, children: [
       /* @__PURE__ */ a3("h2", { id: "tidySheetTitle", children: c4?.title }),
@@ -23096,12 +23144,12 @@ ${pays}
         )
       ] }, f4.key)) }),
       c4?.find && /* @__PURE__ */ a3("div", { class: "tidyfind", children: [
-        /* @__PURE__ */ a3("button", { class: "small", disabled: !canFind || !!look3?.busy, onClick: find2, children: look3?.busy ? "Looking…" : look3?.list || look3?.error ? "Look again" : c4.find.label }),
+        /* @__PURE__ */ a3("button", { class: "small", disabled: !canFind || !!look4?.busy, onClick: find2, children: look4?.busy ? "Looking…" : look4?.list || look4?.error ? "Look again" : c4.find.label }),
         /* @__PURE__ */ a3("div", { "aria-live": "polite", children: [
-          look3?.error && /* @__PURE__ */ a3("p", { class: "warn", children: look3.error }),
-          look3?.list && !look3.list.length && /* @__PURE__ */ a3("p", { class: "muted", children: c4.find.none }),
-          !!look3?.list?.length && /* @__PURE__ */ a3("div", { class: "tidyfound", role: "radiogroup", "aria-label": c4.find.what, children: look3.list.map((x2) => /* @__PURE__ */ a3("label", { class: "tidyfoundrow" + (look3.picked === x2.id ? " on" : ""), children: [
-            /* @__PURE__ */ a3("input", { type: "radio", name: "tidyfound", value: x2.id, checked: look3.picked === x2.id, onChange: () => setFound({ ...look3, picked: x2.id }) }),
+          look4?.error && /* @__PURE__ */ a3("p", { class: "warn", children: look4.error }),
+          look4?.list && !look4.list.length && /* @__PURE__ */ a3("p", { class: "muted", children: c4.find.none }),
+          !!look4?.list?.length && /* @__PURE__ */ a3("div", { class: "tidyfound", role: "radiogroup", "aria-label": c4.find.what, children: look4.list.map((x2) => /* @__PURE__ */ a3("label", { class: "tidyfoundrow" + (look4.picked === x2.id ? " on" : ""), children: [
+            /* @__PURE__ */ a3("input", { type: "radio", name: "tidyfound", value: x2.id, checked: look4.picked === x2.id, onChange: () => setFound({ ...look4, picked: x2.id }) }),
             /* @__PURE__ */ a3("span", { children: [
               /* @__PURE__ */ a3("strong", { children: x2.title }),
               x2.sub && /* @__PURE__ */ a3("span", { class: "muted", children: x2.sub })
@@ -23111,13 +23159,13 @@ ${pays}
       ] }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
         /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { class: "primary small" + (sure ? " confirm" : ""), disabled: !ready2 || !!c4?.find && !c4.find.optional && !look3?.picked, onClick: () => {
+        /* @__PURE__ */ a3("button", { class: "primary small" + (sure ? " confirm" : ""), disabled: !ready2 || !!c4?.find && !c4.find.optional && !look4?.picked, onClick: () => {
           if (c4?.twice && !sure) {
             setSure(true);
             return;
           }
           close3();
-          c4?.go({ ...values(), ...c4.find ? { picked: look3?.picked || "" } : {} });
+          c4?.go({ ...values(), ...c4.find ? { picked: look4?.picked || "" } : {} });
         }, children: c4?.twice && sure ? `Click again: ${c4.action.toLowerCase()}` : c4?.action })
       ] })
     ] });
@@ -23247,8 +23295,8 @@ ${pays}
           }) }
         });
       }
-      const bare = n2(scan?.posterless), asked2 = last(l3, "posters");
-      if (bare && !(asked2?.ok && scanned && asked2.at > scanned.at)) {
+      const bare = n2(scan?.posterless), asked3 = last(l3, "posters");
+      if (bare && !(asked3?.ok && scanned && asked3.at > scanned.at)) {
         const names5 = scan?.posterless_list || [];
         out.push({
           kind: k3,
@@ -23591,11 +23639,11 @@ ${pays}
       /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: !needsLook }),
       /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act })
     ] });
-    const look3 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act, wide: true }) });
+    const look4 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act, wide: true }) });
     const later2 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: true }) });
     return /* @__PURE__ */ a3($2, { children: [
       folders && /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(InboxWidget, { d: d3, job: job2, act }) }),
-      !quiet2 ? now2 : needsLook && look3,
+      !quiet2 ? now2 : needsLook && look4,
       /* @__PURE__ */ a3("div", { class: "fx-board tidytop", children: [
         /* @__PURE__ */ a3(Widget, { title: "Needs your OK", kind: "fx-paycheck tidyneeds", actions: waiting2 ? /* @__PURE__ */ a3("span", { class: "muted", children: [
           count2(waiting2, "thing"),
@@ -23958,12 +24006,12 @@ ${pays}
       const lr = last(l3, "lyrics"), ly = lr?.result;
       if (lr && ly) {
         const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "without online lyrics yet"]].filter(([key7]) => n2(ly[key7]) > 0).map(([key7, words5], i3) => `${i3 ? n2(ly[key7]).toLocaleString() : count2(n2(ly[key7]), "song")} ${words5}`);
-        const found = n2(ly.to_clean) ? `${count2(n2(ly.to_clean), "song")} with two languages on one line` : "none with two languages on one line";
+        const found2 = n2(ly.to_clean) ? `${count2(n2(ly.to_clean), "song")} with two languages on one line` : "none with two languages on one line";
         extra.push({
           kind: "lyrics",
           title: "Lyrics",
           sub: `Checked ${ago(lr.at)}`,
-          hint: `${parts3.join(" · ") || "No songs read yet"} · ${found}`,
+          hint: `${parts3.join(" · ") || "No songs read yet"} · ${found2}`,
           go: { label: "Check again", run: () => act.run("music", "lyrics", ["--check"]), quiet: true }
         });
       }
@@ -24756,8 +24804,8 @@ ${pays}
     const [sure, setSure] = d2(null);
     const [said2, setSaid] = d2("");
     const all = w2(list, []);
-    const found = w2(() => match(all, query3), [all, query3]);
-    const picked = found[Math.min(at2, found.length - 1)];
+    const found2 = w2(() => match(all, query3), [all, query3]);
+    const picked = found2[Math.min(at2, found2.length - 1)];
     F2(() => {
       field2.current?.focus();
       const outside = (e3) => {
@@ -24786,8 +24834,8 @@ ${pays}
       close3("back");
     };
     const move = (to) => {
-      if (!found.length) return;
-      setAt((to + found.length) % found.length);
+      if (!found2.length) return;
+      setAt((to + found2.length) % found2.length);
       setSure(null);
     };
     const label = (c4) => sure?.id === c4.id ? `${sure.by === "key" ? "Press Return" : "Click"} again to ${c4.danger}` : c4.label;
@@ -24845,7 +24893,7 @@ ${pays}
                 }
               }
             ),
-            /* @__PURE__ */ a3("ul", { ref: shown10, id: "palList", class: "pallist", role: "listbox", "aria-label": "Commands", children: found.map((c4, i3) => /* @__PURE__ */ a3(
+            /* @__PURE__ */ a3("ul", { ref: shown10, id: "palList", class: "pallist", role: "listbox", "aria-label": "Commands", children: found2.map((c4, i3) => /* @__PURE__ */ a3(
               "li",
               {
                 id: optId(c4),
@@ -24868,7 +24916,7 @@ ${pays}
               },
               c4.id
             )) }),
-            /* @__PURE__ */ a3("p", { class: "palfoot muted", role: "status", children: said2 || (found.length ? "" : `Nothing has “${query3.trim()}”`) })
+            /* @__PURE__ */ a3("p", { class: "palfoot muted", role: "status", children: said2 || (found2.length ? "" : `Nothing has “${query3.trim()}”`) })
           ]
         }
       )
