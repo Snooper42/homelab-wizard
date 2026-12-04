@@ -692,19 +692,6 @@ const shots = [
 // with its success text and no script error.
 // A crash of the background agent yesterday, as LastCrash returns it.
 const crashed = { who: 'the background agent', version: '0.9.7-beta', when: new Date(Date.now() - 864e5).toISOString(), doing: 'main.(*homelab).watchdog', file: 'scripts/logs/crash-2026-10-25.log' };
-// A finger held on a Status row for ms, as a touchscreen sends it: touchstart, then touchend (and the click it makes).
-const longPress = (page, name, ms) => page.evaluate(async ([name, ms]) => {
-  const row = [...document.querySelectorAll('#statusRows tr')].find((r) => r.querySelector('strong')?.textContent === name);
-  const cell = row.querySelector('td.state');
-  cell.scrollIntoView({ block: 'center' });
-  const r = cell.getBoundingClientRect();
-  const touch = new Touch({ identifier: 1, target: cell, clientX: r.left + 20, clientY: r.top + r.height / 2 });
-  cell.dispatchEvent(new TouchEvent('touchstart', { touches: [touch], targetTouches: [touch], changedTouches: [touch], bubbles: true, cancelable: true }));
-  await new Promise((done) => setTimeout(done, ms));
-  const end = new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [touch], bubbles: true, cancelable: true });
-  cell.dispatchEvent(end);
-  if (!end.defaultPrevented) cell.click();
-}, [name, ms]);
 // Mealie stopped by itself at 3:12 this morning, out of memory; Vikunja stopped last night with no reason Docker
 // gave (a shutdown, or docker stop by hand). Neither was stopped from the app.
 function stoppedByItself() {
@@ -5045,7 +5032,7 @@ const smokes = [
     const sum = pills.reduce((n, t) => n + Number(t.split(' ')[0]), 0);
     if (sum !== 2) throw new Error('the rows\' amber pills count ' + JSON.stringify(pills));
     await page.click('#statusPanelCard .ovli:has(.ovfix) .ovrow');
-    await page.waitForSelector('#statusPart :text("Its settings changed: Fix applies them"), #statusRows :text("Its settings changed: Fix applies them")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart :text("Its settings changed: Fix applies them")', { timeout: 5000 });
   } },
   // The owner, Dec 1: "a small x next to the yellow indicators to be able to remove them". × on a row's amber pill
   // hides it, and the Apps card's line and Fix's count with it, until something new goes wrong with those apps.
@@ -6266,7 +6253,7 @@ const smokes = [
       if (!said.includes(want)) throw new Error(`no "${want}" in: ${said}`);
     }
     if (said.includes('Ctrl') || /\bF1 /.test(said) || said.includes('F5')) throw new Error(`another system's keys on a Mac: ${said}`);
-    if (await page.$('.filterbox')) throw new Error('? started the filter');
+    if (await page.locator('#statusPart .catpage h1:text-is("All apps")').count()) throw new Error('? went to Find an app');
     await page.keyboard.press('Escape');
     await page.waitForSelector(`${sheet}`, { state: 'hidden', timeout: 2000 });
     // In a field, ? is a character like any other.
