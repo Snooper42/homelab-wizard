@@ -18,7 +18,7 @@
 
 Tasks 0a and 0b came from Lane B's queue (the owner, Dec 4, by pop-up), while Lane B builds SimpleFIN in Finances. Stay out of `internal/finance`, `app/finance*.go` and `web/src/finances`. Their Mac checks go under *Mac checks*, and all of them run together at the end of the queue.
 
-### 0a. Library on the mirror: done (this pull request)
+### 0a. Library on the mirror: done (#1076)
 
 **Owner notice to aim for:** *Library opens and works on Homelab Wizard on the other computer, instead of saying Only on the Mac.*
 
@@ -53,7 +53,7 @@ First read `lane-b.md` queue task 3 (its vision and *Decided*). Build a messy te
 
 Makes a test folder with one tagged part and a song beside it, drops the part on Audiobooks, and lists what's left: `cd ~/Homelab && mkdir -p ~/Desktop/ab-check/Album && ffmpeg -v error -f lavfi -i anullsrc -t 5 -metadata genre=Audiobook -metadata artist="Test Author" -metadata album="Test Book" ~/Desktop/ab-check/part1.mp3 && ffmpeg -v error -f lavfi -i anullsrc -t 5 ~/Desktop/ab-check/Album/song.mp3 && ./homelab media inbox organize audiobooks ~/Desktop/ab-check/part1.mp3 --apply; ls -R ~/Desktop/ab-check` shows `Album` and `song.mp3` still there (only `part1.mp3` gone), and Audiobookshelf has *Test Book* by *Test Author* with one chapter. Remove the test book and the folder afterwards.
 
-### Library on the other computer (Dec 4, 0a): READY FOR MAC VERIFICATION once merged
+### Library on the other computer (Dec 4, 0a, #1076): READY FOR MAC VERIFICATION
 
 With both computers updated, on the other computer's Homelab Wizard (paired with the Mac): Library opens on its Overview with the Mac's libraries; Music › *Scan* (or Movies › *Shrink*) runs, its card showing progress, and *Stop* stops it. *Free it…*, *Remove duplicates* and *Undo the last apply* say *Only on the Mac*, and the lists have no *Trash it*, *Show in Finder* or *Undo*.
 
@@ -203,3 +203,4 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 4: the queue is down to the stress test, which the owner put off (*"I'm unable to hardware test right now"*): said in owner.md under *Waiting on you*.
 - Dec 4: **Audiobooks drop audit (0b) and L16 fixed.** A messy collection of 16 drops, a sweep and a library run, through the real inbox and engine (`tools/media/tests/test_audiobook_drops.py`): 6 of 16 drops right, a library run 6 of 8; loose parts from different folders not grouped; the ten wrong ones each a known-gap test, in `sections/library.md`. Proven by the audit: one loose part dropped (or swept from Downloads) merged every audio file in its folder and below into the book, sent them and then the folder itself (Desktop, Downloads) to the Trash. The owner by pop-up, Dec 4: *"Fix now!!!"*. `audiobook_organizer.py file` merges a loose file alone and trashes only a folder that was dropped; `test_nothing_beside_a_drop_is_touched` fails on the old code. Assumption: a loose untagged part keeps today's naming (the pilot's), only its reach changes.
 - Dec 4: **Library on the mirror (0a).** Proven first: on main, `TidyUp` from the other computer was refused (403) and the page showed only *Only on the Mac* (a smoke, failing on main). Library's engine moved from the app to `internal/library`, shared by the app and `homelab serve` (`cmd/homelab/serve_library.go`); every `Tidy*` is served but the owner's Mac-only list (`companion.OnlyOnHostJobs`: Free the space, Remove duplicates, Throw away, Delete the backup, every Undo, `trash restore`, and the inbox's `organize`), refused by the server (403, `hostOnly`) and by the app before it asks. **Assumptions:** on the mirror, Undo is left out of lists rather than labelled each time, and a lone control says *Only on the Mac*; `inbox organize` is Mac-only (drops belong to the Mac's window); a job started from the other computer runs to its end on the Mac if the link drops, and *Stop* stops it; `TidyStaged`/`TidyUnstage` stay on the host. The full `cmd/homelab` suite under `-race` doesn't finish in the cloud container (50 to 100 times slower per test); without `-race` all 405 pass, and the mirror's and Library's tests pass under it.
+- Dec 4: 0a (#1076) and 0b (#1075) merged; the queue is down to the stress test, put off by the owner: said in owner.md under *Waiting on you*, and no next session started.
