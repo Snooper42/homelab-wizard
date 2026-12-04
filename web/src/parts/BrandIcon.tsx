@@ -1,5 +1,5 @@
-// One mark for anything the app names (the owner, Nov 29): an app by its logo (web/dist/applogos, made from the
-// iPhone app's), a service, bank, card or payee by its brand (finances/logos.ts, simple-icons, CC0), and anything
+// One mark for anything the app names (the owner, Nov 29): an app by its logo (web/dist/applogos, made by
+// web/logos.py), a service, bank, card or payee by its brand (finances/logos.ts, simple-icons, CC0), and anything
 // else by letters of its own in a colour its name picks. Every one is drawn from this computer: nothing is fetched.
 // Four sizes, one squircle tile each, with the same hairline in light and dark.
 
