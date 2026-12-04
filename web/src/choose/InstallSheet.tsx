@@ -34,6 +34,8 @@ export interface StoreHeadProps {
   offers?: savings.Offer[];
   /** Opens a web page (Learn more). */
   openURL?: (url: string) => void;
+  /** A stack you made: Edit, its sheet (its name, its apps, Remove). */
+  edit?: () => void;
 }
 
 /** A note's line: `code` and **bold** kept, the rest as written. */
@@ -50,7 +52,7 @@ const priced = (n: number | null | undefined): n is number => typeof n === 'numb
 export function StoreHead(p: StoreHeadProps) { return <Store {...p} part="head" />; }
 export function StoreFacts(p: StoreHeadProps) { return <Store {...p} part="facts" />; }
 export function StoreNotes(p: StoreHeadProps) { return <Store {...p} part="notes" />; }
-function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
+function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, edit, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
   const name = (id: string) => catalog.apps.find((a) => a.id === id)?.name || id;
   if (set) {
     const apps = set.apps.map((id) => catalog.apps.find((a) => a.id === id)).filter(Boolean) as api.App[];
@@ -60,7 +62,7 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
         <div class="pagehead storehead">
           <div class="who">
             <span class="storemarks">{apps.slice(0, 4).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} />)}</span>
-            <div><div class="titlerow"><h1>{set.name}</h1></div>{set.description && <p class="lead">{set.description}</p>}</div>
+            <div><div class="titlerow"><h1>{set.name}</h1>{set.own && edit && <button type="button" class="btn small" id="stackEdit" onClick={edit}>Edit</button>}</div>{set.description && <p class="lead">{set.description}</p>}</div>
           </div>
         </div>
       </>

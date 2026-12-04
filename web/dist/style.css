@@ -3662,3 +3662,28 @@ html.mirror #tidy.active, html.mirror #tidyMenu { display:none !important; }
 #mirrorTidy .empty { padding-left:0; }
 /* What only someone at the Mac may do: a few grey words where its button would be. */
 .hostonly { white-space:nowrap; }
+
+/* New stack (All apps), and a stack you made's Edit: its name, its apps ticked from a list, or a pasted compose file. */
+.stackhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 6px; font-size:13px; font-weight:500; }
+.stackhead .stackfind { width:min(220px, 50%); padding:5px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-weight:400; }
+.stackpick, .stackadd { list-style:none; margin:0; padding:0; }
+.stackpick { max-height:min(calc(34vh / var(--zoom, 1)), 300px); overflow:auto; overscroll-behavior:contain; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.stackpick li + li, .stackadd li + li { border-top:1px solid var(--line); }
+.stackpick label, .stackadd li { display:flex; align-items:center; gap:10px; padding:7px 4px; min-width:0; }
+.stackpick input[type=checkbox] { flex:none; margin:0; }
+.stackapp { display:flex; flex-direction:column; min-width:0; }
+.stackapp strong { font-weight:500; }
+.stackapp .muted { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stacknone { padding:10px 4px; }
+.stackpaste { margin-top:12px; }
+.stackpaste summary { padding:4px 0; font-size:13px; }
+.stackpaste textarea { display:block; box-sizing:border-box; width:100%; margin-top:8px; padding:8px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize:vertical; }
+.stackread { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; }
+.stackread label.field.inline { display:flex; align-items:center; gap:8px; margin:0; }
+.stackread select { width:auto; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-weight:400; }
+.stackadd { margin-top:8px; }
+.stackleft { margin:8px 0 0; padding-left:18px; font-size:12px; }
+.stackfoot { display:flex; align-items:center; gap:8px; margin-top:16px; }
+.stackfoot .grow { flex:1; }
+.stackfoot .linkbtn.bad { color:var(--bad); }
+.titlerow #stackEdit { margin-left:12px; align-self:center; }

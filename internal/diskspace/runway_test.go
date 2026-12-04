@@ -104,3 +104,52 @@ func TestRecord(t *testing.T) {
 		t.Errorf("%+v", h)
 	}
 }
+
+// Lane B's heads-up, Dec 3 (the owner: "the disk runway shouldn't count Library's trash as the drive filling"):
+// on the media drive, Library's trash took 72 GB of originals in two days and the runway read the drive as filling.
+// What the trash holds counts as free in the samples, so a trash filling by itself is no runway.
+func TestLibrarysTrashIsNotTheDriveFilling(t *testing.T) {
+	const gb = 1 << 30
+	start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	media := func(free uint64) []Volume {
+		return []Volume{{Names: []string{"media"}, Path: "/Volumes/Media/Library", Free: free, Total: 2000 * gb}}
+	}
+	held := map[string]uint64{}
+	trash := func(drive string) uint64 { return held[drive] }
+	plain, kept := filepath.Join(t.TempDir(), "plain.json"), filepath.Join(t.TempDir(), "kept.json")
+	var now time.Time
+	for day := range 8 {
+		now = start.AddDate(0, 0, day)
+		held["/Volumes/Media"] = uint64(day) * 9 * gb // nothing new arrived: the trash grew 9 GB a day
+		vols := media(200*gb - held["/Volumes/Media"])
+		if err := Record(plain, vols, now); err != nil {
+			t.Fatal(err)
+		}
+		if err := Record(kept, Reclaimable(vols, trash), now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, ok := Runway(LoadHistory(plain)["media"], now); !ok {
+		t.Fatal("the samples as read: no runway, so this test proves nothing")
+	}
+	if days, perDay, ok := Runway(LoadHistory(kept)["media"], now); ok {
+		t.Fatalf("Library's trash read as the drive filling: %.0f days at %s a day", days, Size(uint64(perDay)))
+	}
+	// Real growth still shows, the trash aside.
+	for day := range 8 {
+		now = start.AddDate(0, 0, 10+day)
+		held["/Volumes/Media"] = 5 * gb
+		if err := Record(kept, Reclaimable(media(200*gb-uint64(day)*9*gb-5*gb), trash), now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, ok := Runway(LoadHistory(kept)["media"], now); !ok {
+		t.Fatal("real growth no longer shows")
+	}
+	// The internal disk has no Library trash, and nothing is counted past the disk's size.
+	in := Reclaimable([]Volume{{Names: []string{"homelab folder"}, Path: "/Users/you/Homelab", Free: 10, Total: 100}}, func(string) uint64 { return 1000 })
+	full := Reclaimable([]Volume{{Names: []string{"media"}, Path: "/Volumes/Media/x", Free: 10, Total: 100}}, func(string) uint64 { return 1000 })
+	if in[0].Free != 10 || full[0].Free != 100 {
+		t.Fatalf("internal %d, capped %d", in[0].Free, full[0].Free)
+	}
+}

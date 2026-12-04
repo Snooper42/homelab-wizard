@@ -67,6 +67,10 @@ declare namespace api {
     secret: boolean;
     value?: string;
   }
+  interface Pasted {
+    apps: custom.Spec[];
+    left: string[];
+  }
   interface Plan {
     ready: boolean;
     requested: string[];
@@ -99,6 +103,7 @@ declare namespace api {
     token: string;
     apps: string[];
     starter?: boolean;
+    own?: boolean;
   }
   interface Reading {
     status: api.Status;
@@ -1402,6 +1407,15 @@ declare namespace sitelogo {
   }
 }
 
+declare namespace stacks {
+  interface Stack {
+    id: string;
+    name: string;
+    description?: string;
+    apps: string[];
+  }
+}
+
 declare namespace stopped {
   interface Stop {
     since: string;
@@ -1601,9 +1615,11 @@ interface Backend {
     PrivateFinances(): Promise<Record<string, string>>;
     Protection(): Promise<crowdsec.Protection>;
     QR(arg1: string): Promise<string>;
+    ReadCompose(arg1: string, arg2: string): Promise<api.Pasted>;
     RecoveryKit(): Promise<void>;
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
+    RemoveStack(arg1: string): Promise<api.Catalog>;
     RevealReport(): Promise<void>;
     RunSetup(arg1: string): Promise<setup.Step[]>;
     RunSetupChoice(arg1: string, arg2: number): Promise<setup.Step[]>;
@@ -1612,6 +1628,7 @@ interface Backend {
     SaveFinancesLedger(arg1: finance.Ledger): Promise<finance.Ledger>;
     SaveFinancesReceipt(arg1: string): Promise<string>;
     SaveSettings(arg1: Record<string, string>): Promise<settings.Setting[]>;
+    SaveStack(arg1: stacks.Stack, arg2: string): Promise<api.Catalog>;
     SavingsHistory(): Promise<savings.Point[]>;
     SavingsRows(): Promise<savings.Offer[]>;
     Screen(): Promise<string>;

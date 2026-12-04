@@ -22,6 +22,8 @@ export interface CategoryPageProps {
   /** The starter sets and bundles to show first (All apps), each installing its apps together. */
   sets?: api.Preset[];
   installSet?: (id: string) => void;
+  /** All apps: a New stack tile first among the stacks, opening its sheet. */
+  newStack?: () => void;
   /** Your own apps: a tile that opens Add your own app. */
   addOwn?: () => void;
   /** The shelf's heading: "Add to Media", "Add apps". */
@@ -110,7 +112,7 @@ function SetTile({ set, catalog, icons, install, change }: { set: api.Preset; ca
   );
 }
 
-export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, addOwn, addLabel, goes = [], trail, find: typed = '' }: CategoryPageProps) {
+export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, addLabel, goes = [], trail, find: typed = '' }: CategoryPageProps) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const [find, setFind] = useState(typed);
   const running = apps.filter((a) => a.state === 'running').length;
@@ -134,9 +136,17 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
         <h2 class="cathead">Goes with your apps <span class="n">{goes.length}</span></h2>
         <ul class="cattiles">{goes.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)}</ul>
       </>}
-      {setsShown.length > 0 && installSet && <>
-        <h2 class="cathead">Sets <span class="n">{setsShown.length}</span></h2>
-        <ul class="cattiles">{setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} />)}</ul>
+      {(setsShown.length > 0 || (!find && newStack && change)) && installSet && <>
+        <h2 class="cathead">Stacks <span class="n">{setsShown.length}</span></h2>
+        <ul class="cattiles">
+          {!find && newStack && change && <li class="cattile toadd opens newstack" onClick={(e) => { if (!(e.target as Element).closest('button')) newStack(); }}>
+            <span class="appmark ownmark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg></span>
+            <strong class="catname">New stack</strong>
+            <span class="catline">Apps that work together</span>
+            <span class="catbtn"><button type="button" class="small" onClick={() => newStack()}>New</button></span>
+          </li>}
+          {setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} />)}
+        </ul>
       </>}
       {(!find || shown.length > 0) && <h2 class="cathead">{here} <span class="n">{apps.length}</span></h2>}
       {shown.length || (addOwn && change) ? <ul class="cattiles">{shown.map((a) => <Tile key={a.id} a={a} p={list} menu={menu} setMenu={setMenu} />)}

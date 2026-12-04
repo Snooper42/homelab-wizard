@@ -1893,9 +1893,9 @@
     }) });
   }
   function Vault({ o: o4 }) {
-    const plain3 = o4.plainExports || [];
-    const [tone, said2] = plain3.length ? ["bad", "A plain export is lying in recovery-staging/secrets: delete it"] : never(o4.vaultExport) ? ["warn", "Never made yet"] : o4.vaultDue ? ["warn", `Due: the last one is from ${ago(o4.vaultExport)}`] : ["ok", ago(o4.vaultExport)];
-    return /* @__PURE__ */ a3("details", { class: "morerow", open: !!plain3.length, children: [
+    const plain4 = o4.plainExports || [];
+    const [tone, said2] = plain4.length ? ["bad", "A plain export is lying in recovery-staging/secrets: delete it"] : never(o4.vaultExport) ? ["warn", "Never made yet"] : o4.vaultDue ? ["warn", `Due: the last one is from ${ago(o4.vaultExport)}`] : ["ok", ago(o4.vaultExport)];
+    return /* @__PURE__ */ a3("details", { class: "morerow", open: !!plain4.length, children: [
       /* @__PURE__ */ a3("summary", { children: [
         /* @__PURE__ */ a3("span", { class: "dot " + tone }),
         /* @__PURE__ */ a3("span", { class: "grow", children: [
@@ -1904,8 +1904,8 @@
         ] }),
         /* @__PURE__ */ a3("span", { class: "btn small", children: "How" })
       ] }),
-      !!plain3.length && /* @__PURE__ */ a3("p", { class: "bad", children: [
-        plain3.join(", "),
+      !!plain4.length && /* @__PURE__ */ a3("p", { class: "bad", children: [
+        plain4.join(", "),
         " in recovery-staging/secrets holds every password readable. Delete it, then export again encrypted."
       ] }),
       /* @__PURE__ */ a3("p", { children: [
@@ -2932,14 +2932,14 @@
   var more = (p3) => p3.canChange || p3.finances === "view" || p3.finances === "edit";
   function Phones({ phones, on: on2 }) {
     const [name, setName] = d2("");
-    const [canChange, setCanChange] = d2(false);
+    const [canChange2, setCanChange] = d2(false);
     const [finances, setFinances] = d2("");
     const [pairing, setPairing] = d2(null);
     const [wall, setWall] = d2(false);
     const pair = async (screen) => {
       try {
         setWall(screen);
-        setPairing(await on2.pair(name || (screen ? "Wall screen" : ""), screen ? false : canChange, screen ? "" : finances));
+        setPairing(await on2.pair(name || (screen ? "Wall screen" : ""), screen ? false : canChange2, screen ? "" : finances));
       } catch {
       }
     };
@@ -2997,14 +2997,14 @@
         /* @__PURE__ */ a3("div", { class: "inputrow pairrow", children: [
           /* @__PURE__ */ a3("input", { id: "phoneName", placeholder: "Name, e.g. Anna’s iPhone", autocomplete: "off", spellcheck: false, value: name, onInput: (e3) => setName(e3.currentTarget.value) }),
           /* @__PURE__ */ a3("label", { class: "check", children: [
-            /* @__PURE__ */ a3("input", { type: "checkbox", id: "phoneCanChange", checked: canChange, onChange: (e3) => setCanChange(e3.currentTarget.checked) }),
+            /* @__PURE__ */ a3("input", { type: "checkbox", id: "phoneCanChange", checked: canChange2, onChange: (e3) => setCanChange(e3.currentTarget.checked) }),
             " Can make changes"
           ] }),
           /* @__PURE__ */ a3(FinancesPick, { id: "phoneFinances", value: finances, set: setFinances, label: "Finances on the new phone" }),
           /* @__PURE__ */ a3("button", { class: "small", id: "pairPhone", onClick: () => pair(false), children: "Pair a phone" }),
           /* @__PURE__ */ a3("button", { class: "small", id: "pairWall", onClick: () => pair(true), children: "Pair a wall screen" })
         ] }),
-        pairing ? /* @__PURE__ */ a3(Pairing, { p: pairing, wall, asked: { canChange, finances }, done: () => {
+        pairing ? /* @__PURE__ */ a3(Pairing, { p: pairing, wall, asked: { canChange: canChange2, finances }, done: () => {
           setPairing(null);
           on2.reload();
         } }) : /* @__PURE__ */ a3("div", { id: "pairing", hidden: true })
@@ -4140,7 +4140,7 @@
   function StoreNotes(p3) {
     return /* @__PURE__ */ a3(Store, { ...p3, part: "notes" });
   }
-  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open5, guide, offers: offers2 = [], openURL, part }) {
+  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open5, guide, offers: offers2 = [], openURL, edit, part }) {
     const name = (id2) => catalog2.apps.find((a4) => a4.id === id2)?.name || id2;
     if (set2) {
       const apps2 = set2.apps.map((id2) => catalog2.apps.find((a4) => a4.id === id2)).filter(Boolean);
@@ -4149,7 +4149,10 @@
         /* @__PURE__ */ a3("div", { class: "pagehead storehead", children: /* @__PURE__ */ a3("div", { class: "who", children: [
           /* @__PURE__ */ a3("span", { class: "storemarks", children: apps2.slice(0, 4).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "" }, a4.id)) }),
           /* @__PURE__ */ a3("div", { children: [
-            /* @__PURE__ */ a3("div", { class: "titlerow", children: /* @__PURE__ */ a3("h1", { children: set2.name }) }),
+            /* @__PURE__ */ a3("div", { class: "titlerow", children: [
+              /* @__PURE__ */ a3("h1", { children: set2.name }),
+              set2.own && edit && /* @__PURE__ */ a3("button", { type: "button", class: "btn small", id: "stackEdit", onClick: edit, children: "Edit" })
+            ] }),
             set2.description && /* @__PURE__ */ a3("p", { class: "lead", children: set2.description })
           ] })
         ] }) })
@@ -4280,6 +4283,127 @@
     Q(p3 && /* @__PURE__ */ a3(StoreNotes, { ...p3 }, p3.app?.id || p3.set?.id), notes);
   }
 
+  // web/src/choose/StackSheet.tsx
+  var plain = (s3) => s3.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function Body({ catalog: catalog2, icons: icons4, editing: editing2, save: save4, read, remove, close: close3 }) {
+    const [name, setName] = d2(editing2?.name || "");
+    const [ticked, setTicked] = d2(editing2?.apps || []);
+    const [order2] = d2(() => catalog2.apps.filter((a4) => a4.kind !== "helper").sort((x2, y3) => Number(ticked.includes(y3.id)) - Number(ticked.includes(x2.id)) || x2.name.localeCompare(y3.name)));
+    const [find2, setFind] = d2("");
+    const [text2, setText] = d2("");
+    const [category, setCategory] = d2("cloud");
+    const [pasted, setPasted] = d2(null);
+    const [problem, setProblem] = d2("");
+    const [busy2, setBusy] = d2(false);
+    const shown10 = find2 ? order2.filter((a4) => plain(a4.name + " " + a4.description).includes(plain(find2))) : order2;
+    const tick4 = (id2, on2) => setTicked((t3) => on2 ? [...t3, id2] : t3.filter((x2) => x2 !== id2));
+    const doRead = async () => {
+      setProblem("");
+      setBusy(true);
+      try {
+        setPasted(await read(text2, category));
+      } catch (e3) {
+        setPasted(null);
+        setProblem(String(e3?.message || e3));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const doSave = async () => {
+      setProblem("");
+      setBusy(true);
+      try {
+        await save4({ name: name.trim(), apps: ticked, add: pasted?.apps || [] }, editing2?.id || "");
+      } catch (e3) {
+        setProblem(String(e3?.message || e3));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const doRemove = async () => {
+      setBusy(true);
+      try {
+        await remove();
+      } catch (e3) {
+        setProblem(String(e3?.message || e3));
+      } finally {
+        setBusy(false);
+      }
+    };
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "row sheethead", children: [
+        /* @__PURE__ */ a3("h2", { id: "stackTitle", children: editing2 ? "Edit stack" : "New stack" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: close3, children: "Close" })
+      ] }),
+      /* @__PURE__ */ a3("label", { class: "field", children: [
+        "Name ",
+        /* @__PURE__ */ a3("input", { id: "stackName", value: name, placeholder: "Cloud", maxLength: 60, onInput: (e3) => setName(e3.currentTarget.value) })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "stackhead", children: [
+        /* @__PURE__ */ a3("span", { children: "Apps" }),
+        /* @__PURE__ */ a3("input", { type: "search", class: "stackfind", placeholder: "Find an app", "aria-label": "Find an app", value: find2, onInput: (e3) => setFind(e3.currentTarget.value) })
+      ] }),
+      /* @__PURE__ */ a3("ul", { class: "stackpick", "aria-label": "Apps", children: [
+        shown10.map((a4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("label", { children: [
+          /* @__PURE__ */ a3("input", { type: "checkbox", "data-app": a4.id, checked: ticked.includes(a4.id), onChange: (e3) => tick4(a4.id, e3.currentTarget.checked) }),
+          /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }),
+          /* @__PURE__ */ a3("span", { class: "stackapp", children: [
+            /* @__PURE__ */ a3("strong", { children: a4.name }),
+            /* @__PURE__ */ a3("span", { class: "muted", title: a4.description, children: a4.description })
+          ] })
+        ] }) }, a4.id)),
+        !shown10.length && /* @__PURE__ */ a3("li", { class: "muted stacknone", children: "None by that name" })
+      ] }),
+      !editing2 && /* @__PURE__ */ a3("details", { class: "stackpaste", open: !!pasted || void 0, children: [
+        /* @__PURE__ */ a3("summary", { children: "Or paste a compose file" }),
+        /* @__PURE__ */ a3(
+          "textarea",
+          {
+            id: "stackCompose",
+            rows: 7,
+            spellcheck: false,
+            "aria-label": "Compose file",
+            placeholder: "services:\n  app:\n    image: …",
+            value: text2,
+            onInput: (e3) => {
+              setText(e3.currentTarget.value);
+              setPasted(null);
+            }
+          }
+        ),
+        /* @__PURE__ */ a3("div", { class: "stackread", children: [
+          /* @__PURE__ */ a3("label", { class: "field inline", children: [
+            "Category ",
+            /* @__PURE__ */ a3("select", { id: "stackCategory", value: category, onChange: (e3) => {
+              setCategory(e3.currentTarget.value);
+              setPasted(null);
+            }, children: catalog2.categories.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) })
+          ] }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "btn", id: "stackRead", disabled: busy2 || !text2.trim(), onClick: doRead, children: "Read" })
+        ] }),
+        pasted && /* @__PURE__ */ a3("ul", { class: "stackadd", "aria-label": "To add", children: pasted.apps.map((s3) => /* @__PURE__ */ a3("li", { children: [
+          /* @__PURE__ */ a3(AppMark, { name: s3.name, icon: "", small: true }),
+          /* @__PURE__ */ a3("span", { class: "stackapp", children: [
+            /* @__PURE__ */ a3("strong", { children: s3.name }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: s3.image })
+          ] })
+        ] }, s3.id)) }),
+        pasted && pasted.left.length > 0 && /* @__PURE__ */ a3("ul", { class: "stackleft muted", "aria-label": "Left out", children: pasted.left.map((l3) => /* @__PURE__ */ a3("li", { children: l3 }, l3)) })
+      ] }),
+      problem && /* @__PURE__ */ a3("p", { class: "bad", role: "alert", children: problem }),
+      /* @__PURE__ */ a3("div", { class: "row stackfoot", children: [
+        editing2 && remove && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn bad", id: "stackRemove", disabled: busy2, onClick: doRemove, children: "Remove stack" }),
+        /* @__PURE__ */ a3("span", { class: "grow" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: close3, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "primary small", id: "stackSave", disabled: busy2 || !name.trim() || !(ticked.length || pasted?.apps.length), onClick: doSave, children: editing2 ? "Save" : "Make stack" })
+      ] })
+    ] });
+  }
+  function StackSheet(p3) {
+    return /* @__PURE__ */ a3(Sheet, { id: "stackSheet", titleId: "stackTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body, { ...p3 }, p3.opened) });
+  }
+  var mountStackSheet = (el3, p3) => Q(/* @__PURE__ */ a3(StackSheet, { ...p3 }), el3);
+
   // web/src/status/appIcons.ts
   var icons2 = {};
   var asked = /* @__PURE__ */ new Set();
@@ -4322,6 +4446,9 @@
     mountCustomSheet($("customSheetBox"), () => {
       $("customSheet").hidden = true;
     });
+    mountStackSheet($("stackSheetBox"), { catalog: catalog || { categories: [], apps: [], presets: [], wireable: [] }, opened: 0, close: () => {
+      $("stackSheet").hidden = true;
+    }, read: () => Promise.reject(), save: () => Promise.resolve() });
     const plan = document.querySelector("#choose aside.plan");
     if (plan) {
       plan.classList.remove("card");
@@ -4401,7 +4528,55 @@
         Promise.resolve(go().Open(url)).catch(showError);
       },
       here: set2 ? set2.apps.filter((id2) => ["running", "stopped"].includes(statusById[id2]?.state || "")) : [],
-      open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2)
+      open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2),
+      edit: set2?.own && canChange() ? () => openStack(set2) : void 0
+    });
+  }
+  var canChange = () => {
+    const c4 = document.documentElement.classList;
+    return !c4.contains("companion") || c4.contains("can-change") && !c4.contains("kiosk");
+  };
+  var stackOpened = 0;
+  var stackEditing;
+  function openStack(editing2) {
+    place();
+    stackEditing = editing2;
+    stackOpened++;
+    drawStackSheet();
+    $("stackSheet").hidden = false;
+  }
+  function stackChanged(c4) {
+    catalog = c4;
+    $("stackSheet").hidden = true;
+    renderApps();
+    redrawStatusPart();
+  }
+  function drawStackSheet() {
+    if (!catalog) return;
+    mountStackSheet($("stackSheetBox"), {
+      catalog,
+      icons: icons2,
+      editing: stackEditing,
+      opened: stackOpened,
+      close: () => {
+        $("stackSheet").hidden = true;
+      },
+      read: (text2, category) => go().ReadCompose(text2, category),
+      save: async (s3, was) => {
+        const ids = [...s3.apps];
+        for (const spec of s3.add) {
+          if (!catalog.apps.some((a4) => a4.id === spec.id)) catalog = await inTurn(`Adding ${spec.name}`, () => go().AddCustom(spec));
+          if (!ids.includes(spec.id)) ids.push(spec.id);
+        }
+        const next = await go().SaveStack({ id: "", name: s3.name, apps: ids }, was);
+        const made2 = next.presets.find((p3) => p3.own && p3.name === s3.name.trim());
+        stackChanged(next);
+        if (made2) openInstall(made2.apps, { set: made2.id });
+      },
+      remove: stackEditing ? async () => {
+        stackChanged(await go().RemoveStack(stackEditing.id));
+        pickStatusPart("find");
+      } : void 0
     });
   }
   function leaveStore() {
@@ -8465,10 +8640,10 @@
     }, []);
     return f4;
   }
-  var plain = (s3) => s3.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  var plain2 = (s3) => s3.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function matches2(a4, text2) {
-    const q2 = plain(text2.trim());
-    return !q2 || plain(a4.name).includes(q2) || plain(a4.id).includes(q2);
+    const q2 = plain2(text2.trim());
+    return !q2 || plain2(a4.name).includes(q2) || plain2(a4.id).includes(q2);
   }
   var found = { n: 0, of: 0, first: null };
   var founds = [];
@@ -9013,7 +9188,7 @@
       ] }) })
     ] });
   }
-  function CategoryPage({ label, apps: apps2, add, here: here3, list, install, sets = [], installSet, addOwn, addLabel, goes = [], trail: trail2, find: typed2 = "" }) {
+  function CategoryPage({ label, apps: apps2, add, here: here3, list, install, sets = [], installSet, newStack, addOwn, addLabel, goes = [], trail: trail2, find: typed2 = "" }) {
     const [menu2, setMenu] = d2(null);
     const [find2, setFind] = d2(typed2);
     const running5 = apps2.filter((a4) => a4.state === "running").length;
@@ -9022,10 +9197,10 @@
       const e3 = entryOf(a4);
       return matches2(a4, find2) || !!e3 && wordsOf(e3).includes(plainOf(find2));
     }) : apps2;
-    const plain3 = (s3) => s3.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    const words5 = (x2) => plain3([x2.name, x2.description, ...x2.aliases || [], ...x2.replaces || []].join(" "));
-    const toAdd = find2 ? add.filter((x2) => words5(x2).includes(plain3(find2))) : add;
-    const setsShown = find2 ? sets.filter((x2) => plain3(x2.name + " " + (x2.description || "")).includes(plain3(find2))) : sets;
+    const plain4 = (s3) => s3.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const words5 = (x2) => plain4([x2.name, x2.description, ...x2.aliases || [], ...x2.replaces || []].join(" "));
+    const toAdd = find2 ? add.filter((x2) => words5(x2).includes(plain4(find2))) : add;
+    const setsShown = find2 ? sets.filter((x2) => plain4(x2.name + " " + (x2.description || "")).includes(plain4(find2))) : sets;
     const change = !list.companion || document.documentElement.classList.contains("can-change") && !document.documentElement.classList.contains("kiosk");
     const facts2 = [`${apps2.length} ${here3.replace(/^On /, "on ")}`, apps2.length ? `${running5} running` : "", add.length ? `${add.length} to add` : ""].filter(Boolean).join(" · ");
     return /* @__PURE__ */ a3("div", { class: "catpage", children: [
@@ -9047,12 +9222,27 @@
         ] }),
         /* @__PURE__ */ a3("ul", { class: "cattiles", children: goes.map((x2) => /* @__PURE__ */ a3(Shelf, { app: x2, icon: list.icons?.[x2.id] || "", install, change }, x2.id)) })
       ] }),
-      setsShown.length > 0 && installSet && /* @__PURE__ */ a3($2, { children: [
+      (setsShown.length > 0 || !find2 && newStack && change) && installSet && /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("h2", { class: "cathead", children: [
-          "Sets ",
+          "Stacks ",
           /* @__PURE__ */ a3("span", { class: "n", children: setsShown.length })
         ] }),
-        /* @__PURE__ */ a3("ul", { class: "cattiles", children: setsShown.map((x2) => /* @__PURE__ */ a3(SetTile, { set: x2, catalog: list.catalog, icons: list.icons, install: installSet, change }, x2.id)) })
+        /* @__PURE__ */ a3("ul", { class: "cattiles", children: [
+          !find2 && newStack && change && /* @__PURE__ */ a3("li", { class: "cattile toadd opens newstack", onClick: (e3) => {
+            if (!e3.target.closest("button")) newStack();
+          }, children: [
+            /* @__PURE__ */ a3("span", { class: "appmark ownmark", "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", children: [
+              /* @__PURE__ */ a3("rect", { x: "3", y: "3", width: "7", height: "7", rx: "1.5" }),
+              /* @__PURE__ */ a3("rect", { x: "14", y: "3", width: "7", height: "7", rx: "1.5" }),
+              /* @__PURE__ */ a3("rect", { x: "3", y: "14", width: "7", height: "7", rx: "1.5" }),
+              /* @__PURE__ */ a3("path", { d: "M17.5 14v7M14 17.5h7" })
+            ] }) }),
+            /* @__PURE__ */ a3("strong", { class: "catname", children: "New stack" }),
+            /* @__PURE__ */ a3("span", { class: "catline", children: "Apps that work together" }),
+            /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => newStack(), children: "New" }) })
+          ] }),
+          setsShown.map((x2) => /* @__PURE__ */ a3(SetTile, { set: x2, catalog: list.catalog, icons: list.icons, install: installSet, change }, x2.id))
+        ] })
       ] }),
       (!find2 || shown10.length > 0) && /* @__PURE__ */ a3("h2", { class: "cathead", children: [
         here3,
@@ -10025,7 +10215,8 @@
         installSet: (id2) => {
           const p3 = catalog?.presets.find((x2) => x2.id === id2);
           if (p3) openInstall(p3.apps, { set: id2 });
-        }
+        },
+        newStack: () => openStack()
       });
       return;
     }
@@ -10054,6 +10245,9 @@
     box.value = "";
     pickStatusPart("find", text2);
   });
+  function redrawStatusPart() {
+    drawStatusPart();
+  }
   function pickStatusPart(key7, find2 = "") {
     if (key7 === "backups") {
       navigate("backups");
@@ -10561,7 +10755,7 @@
       refreshUnkept();
     };
     const byKey2 = Object.fromEntries(list.map((s3) => [s3.key, s3]));
-    const plain3 = async (text2) => {
+    const plain4 = async (text2) => {
       if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text2);
       else await navigator.clipboard.writeText(text2);
     };
@@ -10572,7 +10766,7 @@
       return {
         label: shared ? settingLabel(k3) : label(k3),
         shown: s3.secret ? s3.set ? "••••••••" : "not set" : s3.value || "not set",
-        copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain3(s3.value) : void 0,
+        copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain4(s3.value) : void 0,
         ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep3(k3) } : {}
       };
     };
@@ -10588,7 +10782,7 @@
     $("cliLog").textContent = "";
     $("cliLog").hidden = true;
     mountSheet($("cliActions"), k(SignIns, {
-      address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain3(url) } : void 0,
+      address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain4(url) } : void 0,
       groups: groups4,
       empty: groups4.length ? void 0 : "Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.",
       close: closeCli
@@ -10706,13 +10900,13 @@
     if (missed) refreshStatus();
   });
   var cliStop = null;
-  async function cliFlow(title, action, target, confirmLabel, plain3 = false) {
+  async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
     if (sheetBusy()) return;
     const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details = $("cliDetails");
     log2.hidden = false;
     plan.textContent = "";
-    plan.hidden = !plain3;
-    details.open = !plain3;
+    plan.hidden = !plain4;
+    details.open = !plain4;
     if (cliStop) cliStop();
     panel.hidden = false;
     $("cliTitle").textContent = title;
@@ -10725,7 +10919,7 @@
         log2.textContent += line + "\n";
         log2.scrollTop = log2.scrollHeight;
         const said2 = line.trim();
-        if (plain3 && said2 && !/^[$→✓•✗]/.test(said2) && (!plan.hidden || /^(Updated|Already up to date):/.test(said2))) plan.textContent += said2 + "\n";
+        if (plain4 && said2 && !/^[$→✓•✗]/.test(said2) && (!plan.hidden || /^(Updated|Already up to date):/.test(said2))) plan.textContent += said2 + "\n";
       });
     };
     const unlisten = () => {
@@ -10747,7 +10941,7 @@
         if (cancelled) return;
         log2.textContent = "";
         startJob("cli");
-        if (plain3) details.open = false;
+        if (plain4) details.open = false;
         listen();
         try {
           await go().Homelab(action, target, false);
@@ -10794,7 +10988,7 @@
           showError(err);
         }
         stop2();
-        if (plain3 && plan.textContent) plan.hidden = false;
+        if (plain4 && plan.textContent) plan.hidden = false;
         cliButtons([{ label: "Close", onClick: () => {
           panel.hidden = true;
         } }]);
@@ -21663,13 +21857,13 @@ ${pays}
   var unlockWithPassphrase = async (e3, username, passphrase) => unwrap(await stretch(passphraseBytes(passphrase), e3.kdf.passphraseSalt || ""), e3.wrappedByPasskey, username, "That passphrase doesn’t open these Finances. Try again, or use your recovery code.");
   var unlockWithPasskey = async (e3, username, secret) => unwrap(await fromPasskey(secret), e3.wrappedByPasskey, username, "That passkey doesn’t open these Finances. Use your recovery code instead.");
   async function openSealed(key7, e3, username) {
-    let plain3;
+    let plain4;
     try {
-      plain3 = await open3(key7, unb64(e3.sealed), aad("homelab-finances", username));
+      plain4 = await open3(key7, unb64(e3.sealed), aad("homelab-finances", username));
     } catch {
       throw new Error("These private Finances couldn’t be opened: they were changed, or aren’t yours.");
     }
-    return JSON.parse(new TextDecoder().decode(plain3));
+    return JSON.parse(new TextDecoder().decode(plain4));
   }
   async function reseal(key7, e3, username, data2) {
     const { rev: _rev, ...rest } = e3;
@@ -22695,7 +22889,7 @@ ${pays}
   var wrapper = /stopped with an error|the log says (why|which|where)|^exit status \d+$/i;
   var isWrapper = (s3) => !s3 || wrapper.test(s3);
   var upper2 = (s3) => s3.charAt(0).toUpperCase() + s3.slice(1);
-  function plain2(text2) {
+  function plain3(text2) {
     let s3 = text2.trim().replace(/:?\s*the log says (why|which|where)\.?$/i, "").replace(/\bLRCLIB\b/g, "the lyrics site").replace(/:?\s*run (it|the same command) again( later)?\.?$/i, "");
     const parts3 = s3.split(/:\s+/);
     if (parts3.length >= 3 && !/\.\s/.test(s3)) s3 = parts3[0] + ". " + upper2(parts3[parts3.length - 1]);
@@ -22705,8 +22899,8 @@ ${pays}
   }
   function causeOf(j3) {
     const bad = [...j3.lines].reverse().find((l3) => l3.tone === "bad" && !isWrapper(l3.text));
-    if (bad) return plain2(bad.text);
-    if (!isWrapper(j3.ended?.why)) return plain2(j3.ended.why);
+    if (bad) return plain3(bad.text);
+    if (!isWrapper(j3.ended?.why)) return plain3(j3.ended.why);
     return "It stopped before it finished.";
   }
   var num2 = (v3) => typeof v3 === "number" && Number.isFinite(v3) ? v3 : 0;
@@ -22735,7 +22929,7 @@ ${pays}
       const words5 = m3[2].replace(/\bLRCLIB\b/g, "the lyrics site").replace(/:?\s*the log says (why|which|where)\.?$/i, "").replace(/\.$/, "").trim();
       chips.push({ n: Number(m3[1].replace(/,/g, "")), words: words5.length > 32 ? words5.split(/[:,;(]/)[0].trim() : words5, title: words5 });
     }
-    const said2 = ok && !/^done\.?$/i.test(ok.text.trim()) ? plain2(ok.text).replace(/\.$/, "") : "";
+    const said2 = ok && !/^done\.?$/i.test(ok.text.trim()) ? plain3(ok.text).replace(/\.$/, "") : "";
     return { headline: said2 || `${j3.title}: done`, chips };
   }
   var settingsKeys = { Navidrome: ["NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD"], Jellyfin: ["JELLYFIN_API_KEY"] };
@@ -22746,7 +22940,7 @@ ${pays}
     for (const l3 of j3.lines) {
       if (l3.tone !== "warn" && l3.tone !== "bad") continue;
       if (isWrapper(l3.text)) continue;
-      const text2 = plain2(l3.text);
+      const text2 = plain3(l3.text);
       if (text2 === cause || seen2.has(text2)) continue;
       seen2.add(text2);
       const p3 = { text: text2, tone: l3.tone };
