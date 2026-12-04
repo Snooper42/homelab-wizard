@@ -8033,7 +8033,7 @@
             /* @__PURE__ */ a3("span", { class: "check", "aria-hidden": "true", children: a4.quiet ? "" : "✓" })
           ] }),
           /* @__PURE__ */ a3("button", { type: "button", role: "menuitemcheckbox", "aria-checked": !!a4.pinned, onClick: pick(() => on2.pin(a4, !a4.pinned)), children: [
-            "Pin to the top",
+            "Pin",
             /* @__PURE__ */ a3("span", { class: "check", "aria-hidden": "true", children: a4.pinned ? "✓" : "" })
           ] })
         ] })
@@ -10039,11 +10039,10 @@
     const catOf = Object.fromEntries((catalog?.apps || []).map((x2) => [x2.id, x2.category]));
     if (catOf.seerr === automation) catOf.seerr = "media";
     const byId = Object.fromEntries(st.apps.map((a4) => [a4.id, a4]));
-    const pinned = (st.pinned || []).map((id2) => byId[id2]).filter((a4) => a4 && !trouble2(a4));
-    const rest = (a4) => !trouble2(a4) && !pinned.includes(a4);
+    const pinned = (st.pinned || []).map((id2) => byId[id2]).filter(Boolean);
+    const rest = (a4) => !trouble2(a4);
     const groups4 = [
       { label: "Needs a look", id: "attention", apps: st.apps.filter(trouble2), alert: true },
-      { label: "Pinned", id: "pinned", apps: pinned, pinned: true },
       ...[...catalog?.categories || []].sort((x2, y3) => Number(x2.id === automation) - Number(y3.id === automation)).map((c4) => ({ label: c4.id === automation ? "Media automation" : c4.label, id: c4.id, apps: st.apps.filter((a4) => rest(a4) && catOf[a4.id] === c4.id), summary: summaries[c4.id] })),
       { label: "Other", id: "other", apps: st.apps.filter((a4) => rest(a4) && !(catalog?.categories || []).some((c4) => c4.id === catOf[a4.id])) }
     ].filter((g3) => g3.apps.length);
@@ -10055,6 +10054,7 @@
     const own2 = st.apps.filter((a4) => !cats.some((c4) => c4.id === catOf[a4.id]));
     const installed2 = new Set(st.apps.map((a4) => a4.id));
     statusParts = [
+      ...pinned.length ? [{ id: "pinned", label: "Pinned", apps: pinned, add: [] }] : [],
       ...cats.map((c4) => ({
         id: c4.id,
         label: c4.id === automation ? "Media automation" : c4.label,
@@ -10118,6 +10118,7 @@
       pick: pickStatusPart,
       items: [
         { key: "overview", label: "Overview", icon: sideIcons.overview },
+        { key: "find", label: "All apps", icon: sideIcons.apps },
         { key: "analytics", label: "Analytics", icon: sideIcons.analytics },
         { key: "subscriptions", label: "Subscriptions", icon: sideIcons.finance },
         { key: "backups", label: "Backups", icon: sideIcons.backups, count: backupProblems || void 0 },
@@ -10128,8 +10129,7 @@
     mountSideDropdown($("statusChips"), onPhone() ? {
       ...menu2,
       label: "Home’s pages",
-      here: statusHere.startsWith("add:") ? "" : statusHere,
-      shown: statusHere === "find" ? { key: "find", label: "All apps", icon: sideIcons.apps } : void 0
+      here: statusHere.startsWith("add:") ? "" : statusHere
     } : null);
   }
   var storeFrom = "overview";

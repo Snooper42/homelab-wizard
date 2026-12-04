@@ -176,10 +176,11 @@ function renderAppList(st: api.Status) {
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x.category]));
   if (catOf.seerr === automation) catOf.seerr = 'media';
   const byId = Object.fromEntries(st.apps.map((a) => [a.id, a]));
-  const pinned = (st.pinned || []).map((id) => byId[id]).filter((a) => a && !trouble(a));
-  const rest = (a: api.AppStatus) => !trouble(a) && !pinned.includes(a);
+  // Pinned apps are a page of the sidebar's (the owner, Dec 4): the overview lists the categories alone, a pinned app in
+  // its own, and no Pinned group under them.
+  const pinned = (st.pinned || []).map((id) => byId[id]).filter(Boolean);
+  const rest = (a: api.AppStatus) => !trouble(a);
   const groups: { label: string; id: string; apps: api.AppStatus[]; alert?: boolean; pinned?: boolean; summary?: string }[] = [{ label: 'Needs a look', id: 'attention', apps: st.apps.filter(trouble), alert: true },
-    { label: 'Pinned', id: 'pinned', apps: pinned, pinned: true },
     ...[...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation))
       .map((c) => ({ label: c.id === automation ? 'Media automation' : c.label, id: c.id, apps: st.apps.filter((a) => rest(a) && catOf[a.id] === c.id), summary: summaries[c.id] })),
     { label: 'Other', id: 'other', apps: st.apps.filter((a) => rest(a) && !(catalog?.categories || []).some((c) => c.id === catOf[a.id])) }].filter((g) => g.apps.length);
@@ -192,6 +193,7 @@ function renderAppList(st: api.Status) {
   const own = st.apps.filter((a) => !cats.some((c) => c.id === catOf[a.id]));
   const installed = new Set(st.apps.map((a) => a.id));
   statusParts = [
+    ...(pinned.length ? [{ id: 'pinned', label: 'Pinned', apps: pinned, add: [] as api.App[] }] : []),
     ...cats.map((c) => ({ id: c.id, label: c.id === automation ? 'Media automation' : c.label, apps: st.apps.filter((a) => catOf[a.id] === c.id),
       add: (catalog?.apps || []).filter((x) => x.category === c.id && x.kind !== 'helper' && !installed.has(x.id) && !(c.id === automation && x.id === 'seerr')) })),
     { id: 'own', label: 'Your own apps', apps: own, add: [] },
@@ -242,13 +244,13 @@ function drawStatusSide() {
   const onBackups = $('backups').classList.contains('active');
   const menu = {
     label: 'Home', here: onBackups ? 'backups' : statusHere, pick: pickStatusPart,
-    items: [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
+    items: [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
       { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }, ...statusSide],
   };
   // The sidebar's, and on a phone's narrow page the same items as a row of chips atop Status (the tab bar has no room).
   mountSideMenu($('statusSide'), menu);
   mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Home’s pages', here: statusHere.startsWith('add:') ? '' : statusHere,
-    shown: statusHere === 'find' ? { key: 'find', label: 'All apps', icon: sideIcons.apps } : undefined } : null);
+    } : null);
 }
 /** Shows the overview, or the category picked, with the apps as last read. */
 /** The Status page an app's page to add was opened from (a category, All apps), for its breadcrumbs and Back. */

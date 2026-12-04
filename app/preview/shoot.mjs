@@ -887,6 +887,9 @@ async function stackPage(page, id) {
   await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
 }
 const layoutScreens = [
+  // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
+  ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
+    { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
   ['New stack, a compose file read', 'status', async (page) => {
@@ -1096,6 +1099,20 @@ const mirrorSmokes = [
 ];
 
 const smokes = [
+  // The owner, Dec 4: "im not abel to find all apps to see the new stacks screen": All apps opened only from what was
+  // typed in Find an app. It is a row of Home's sidebar now, under Overview, opening with Stacks and New stack.
+  { name: "Home's sidebar has All apps under Overview, opening on its stacks", screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    const rows = await page.locator('#statusSide button').allTextContents();
+    const at = rows.findIndex((r) => r.trim().startsWith('All apps'));
+    if (at < 0 || !rows[at - 1]?.trim().startsWith('Overview')) throw new Error('the sidebar: ' + rows.map((r) => r.trim()).join(' | '));
+    await page.click('#statusSide button:has-text("All apps")');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    if ((await page.inputValue('#statusPart .catfind input')) !== '') throw new Error('All apps opened with a search');
+    await page.locator('#statusPart h2.cathead:has-text("Stacks")').waitFor({ timeout: 3000 });
+    await page.locator('#statusPart .cattile.newstack').waitFor({ timeout: 3000 });
+    if (!(await page.locator('#statusSide button[aria-current], #statusSide button.here, #statusSide button.active').filter({ hasText: 'All apps' }).count())) throw new Error('All apps is not marked as the page shown');
+  } },
   // The owner, Dec 3: "a way to add stacks again, like a media stack or a cloud stack. Certain apps that jell together."
   // All apps' sets are Stacks again, New stack first; one made shows, opens and installs as the built-in ones.
   { name: 'New stack: a stack made shows with the others and opens on its page', screen: 'status', run: async (page) => {
@@ -6170,39 +6187,41 @@ const smokes = [
     await page.waitForTimeout(300);
     if (await page.isVisible('#undoNote .undonote')) throw new Error('a link that is not the app\'s own showed');
   } },
-  // Pin to the top (a row's right-click): the app moves to Pinned, open under Needs a look, in the order pinned, and leaves
-  // its own group; unpinned, it goes back. Ticked in the menu while pinned.
-  { name: 'Pin an app to the top of Status', screen: 'status', run: async (page) => {
-    const pin = async (name) => {
+  // Pin (a row's right-click): the owner, Dec 4, "it shouldn't show that entire bottom section there ... re-add the
+  // functionality to show pinned on the sidebar": the overview lists its categories only, a pinned app in its own; the
+  // sidebar has Pinned, under Backups, whose page holds the pinned apps in the order pinned. Ticked in the menu while pinned.
+  { name: 'Pin an app: it shows on the sidebar\'s Pinned, not under the overview', screen: 'status', run: async (page) => {
+    const menuFor = async (name) => {
       const row = page.locator(`#statusRows tr:not(.grouphead):has(strong:text-is("${name}"))`).first();
       await row.waitFor({ timeout: 5000 });
       await row.scrollIntoViewIfNeeded();
       const box = await row.locator('td.state').boundingBox();
       await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
-      await page.locator('.rowmenu [role=menuitemcheckbox]:has-text("Pin to the top")').click({ timeout: 2000 });
+      return page.locator('.rowmenu [role=menuitemcheckbox]:has-text("Pin")');
     };
-    // The rows in order, each group's heading as "# label".
-    const rows = () => page.$$eval('#statusRows tr', (trs) => trs.map((r) => (r.classList.contains('grouphead') ? '# ' + (/Pinned|Needs a look/.exec(r.textContent)?.[0] || 'group') : r.querySelector('strong')?.textContent)));
-    await pin('Vikunja');
-    await page.waitForSelector('#statusRows tr.grouphead:has-text("Pinned")', { timeout: 3000 });
-    await pin('Immich');
-    await page.waitForFunction(() => { const rows = [...document.querySelectorAll('#statusRows tr')]; const p = rows.findIndex((r) => r.classList.contains('grouphead') && /Pinned/.test(r.textContent)); return rows[p + 2]?.querySelector('strong')?.textContent === 'Immich'; }, null, { timeout: 3000 });
-    const list = await rows();
-    const at = list.indexOf('# Pinned');
-    if (at < 0 || list[at + 1] !== 'Vikunja' || list[at + 2] !== 'Immich' || !list[at + 3]?.startsWith('# ')) throw new Error('rows: ' + list.join(', '));
-    if (list.filter((r) => r === 'Vikunja').length !== 1 || list.filter((r) => r === 'Immich').length !== 1) throw new Error('a pinned app shows twice: ' + list.join(', '));
-    const heads = list.filter((r) => r?.startsWith('# '));
-    if (heads[0] !== '# Pinned' && !(heads[0] === '# Needs a look' && heads[1] === '# Pinned')) throw new Error('Pinned is not at the top: ' + heads.join(', '));
-    // Ticked while pinned; unpinned, it is back in its group.
-    const row = page.locator('#statusRows tr:not(.grouphead):has(strong:text-is("Vikunja"))');
-    await row.scrollIntoViewIfNeeded();
-    const box = await row.locator('td.state').boundingBox();
-    await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
-    const item = page.locator('.rowmenu [role=menuitemcheckbox]:has-text("Pin to the top")');
-    if ((await item.getAttribute('aria-checked')) !== 'true') throw new Error('Pin to the top is not ticked for a pinned app');
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    if (await page.locator('#statusSide button[data-key="pinned"]').count()) throw new Error('Pinned is on the sidebar with nothing pinned');
+    await (await menuFor('Vikunja')).click({ timeout: 2000 });
+    await page.locator('#statusSide button[data-key="pinned"]').waitFor({ timeout: 3000 });
+    await (await menuFor('Immich')).click({ timeout: 2000 });
+    await page.waitForFunction(() => window.__MOCK.status.pinned?.join() === 'vikunja,immich-server', null, { timeout: 3000 });
+    // The overview: no Pinned group, each app once, in its own category.
+    await page.waitForTimeout(300);
+    if (await page.locator('#statusRows tr.grouphead:has-text("Pinned")').count()) throw new Error('the overview still has a Pinned group');
+    for (const n of ['Vikunja', 'Immich']) if ((await page.locator(`#statusRows tr:not(.grouphead) strong:text-is("${n}")`).count()) > 1) throw new Error(n + ' shows twice');
+    // The sidebar: Pinned right under Backups, with its count; its page, the pinned apps in the order pinned.
+    const keys = await page.$$eval('#statusSide button[data-key]', (bs) => bs.map((b) => b.dataset.key));
+    if (keys[keys.indexOf('backups') + 1] !== 'pinned') throw new Error('the sidebar: ' + keys.join(', '));
+    await page.click('#statusSide button[data-key="pinned"]');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("Pinned")', { timeout: 5000 });
+    const tiles = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
+    if (tiles.join() !== 'Vikunja,Immich') throw new Error('Pinned\'s page: ' + tiles.join(', '));
+    // Ticked while pinned; unpinned, it leaves the page.
+    await toStatusPart(page, 'overview');
+    const item = await menuFor('Vikunja');
+    if ((await item.getAttribute('aria-checked')) !== 'true') throw new Error('Pin is not ticked for a pinned app');
     await item.click();
     await page.waitForFunction(() => window.__MOCK.status.pinned?.join() === 'immich-server', null, { timeout: 3000 });
-    await page.waitForFunction(() => { const rows = [...document.querySelectorAll('#statusRows tr')]; const p = rows.findIndex((r) => r.classList.contains('grouphead') && /Pinned/.test(r.textContent)); return p >= 0 && rows[p + 1]?.querySelector('strong')?.textContent === 'Immich' && !rows[p + 2]?.querySelector('strong')?.textContent?.includes('Vikunja'); }, null, { timeout: 3000 });
     const sets = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(sets) !== JSON.stringify([['vikunja', 'pinned', true], ['immich-server', 'pinned', true], ['vikunja', 'pinned', false]])) throw new Error('set: ' + JSON.stringify(sets));
   } },
