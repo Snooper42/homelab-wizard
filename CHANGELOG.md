@@ -48,6 +48,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Real logos on Subscriptions:** with the Logo.dev key in Settings, each paid service on Home › Subscriptions shows its own logo instead of its initials. Each is looked up once and kept on the Mac.
 - **Disk space counted as macOS counts it:** Settings, Home and the warnings say a disk's size and free space as the Finder and System Settings do (494 GB, not 460 GB, for the same disk). On a Mac, hovering over the free space says how much more macOS can free up.
 - **Every app's logo the same size, and sharp:** each app's logo now fills the same part of its square, redrawn at 512 px from its source so it stays sharp on a Retina screen. The Docker socket proxy shows Docker's whale instead of a letter.
 - **Settings › Phones is Devices:** it lists every paired device (a laptop, a phone, a PC, a wall screen), so the page, its box on General, and every *Settings › …* pointer say Devices. *Pair a phone* and *Pair a wall screen* stay.
