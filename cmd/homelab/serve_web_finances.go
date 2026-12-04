@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/companion"
@@ -56,6 +57,21 @@ func (h *homelab) webFinanceMethods() map[string]companion.Method {
 			}
 			return sitelogo.Fetch(ctx, a[0])
 		}),
+		// The logo service's round, as the computer's (FinancesFindLogos): nothing is asked without the household's key.
+		"FinancesFindLogos": edit(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var asks []sitelogo.Ask
+			if len(args) != 1 || json.Unmarshal(args[0], &asks) != nil {
+				return nil, errors.New("FinancesFindLogos takes a list of logos to find")
+			}
+			token := h.envMap()["LOGO_DEV_TOKEN"]
+			if strings.TrimSpace(token) == "" {
+				return foundLogos{}, nil
+			}
+			ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			v, stopped, err := finance.FindLogos(ctx, root, token, asks)
+			return foundLogos{On: true, View: v, Stopped: stopped}, err
+		}),
 		// The calendar feed's link, for this device's calendar to subscribe to: the https address only.
 		"FinancesCalendar": {Finances: companion.FinancesView, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
 			p, err := finance.Load(finance.Path(root))
@@ -69,4 +85,11 @@ func (h *homelab) webFinanceMethods() map[string]companion.Method {
 			return base + "/finances.ics?key=" + p.CalendarKey, nil, nil
 		}},
 	}
+}
+
+// foundLogos is app.FoundLogos, as the web page gets it.
+type foundLogos struct {
+	On      bool          `json:"on"`
+	View    *finance.View `json:"view,omitempty"`
+	Stopped string        `json:"stopped,omitempty"`
 }

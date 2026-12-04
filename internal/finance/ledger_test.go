@@ -365,3 +365,21 @@ func TestATransactionKeepsThatItWasCountedInFull(t *testing.T) {
 		t.Fatalf("%+v %v", got.Transactions, err)
 	}
 }
+
+// One brought in from a bank's file waits as To review until the household
+// has looked it over; the mark is kept through a save and a read.
+func TestATransactionKeepsThatItWaitsToBeReviewed(t *testing.T) {
+	path := t.TempDir() + "/ledger.json"
+	p := Plan{Accounts: []Account{{ID: "chk", Name: "Checking", Kind: "checking"}}}
+	l := Ledger{Transactions: []Transaction{
+		{ID: "k1", Date: "2026-11-02", Account: "chk", Amount: -42.1, Payee: "Kroger", Category: "Groceries", Review: true},
+		{ID: "k2", Date: "2026-11-03", Account: "chk", Amount: -9, Payee: "Corner Cafe"},
+	}}
+	if _, err := SaveLedger(path, l, p); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadLedger(path)
+	if err != nil || len(got.Transactions) != 2 || !got.Transactions[0].Review || got.Transactions[1].Review {
+		t.Fatalf("%+v %v", got.Transactions, err)
+	}
+}

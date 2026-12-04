@@ -127,6 +127,30 @@ func TestTheProxyBlocksABannedAddress(t *testing.T) {
 	})
 	t.Logf("the bouncer pulls from CrowdSec; a ban on %s got 403 through the proxy, and lifting it let ntfy through again", client)
 
+	// A body over AppSec's 10 MB limit (a phone's video to Immich, Dec 3) is let through, its first part checked
+	// (config/crowdsec/appsec-big-uploads.yaml): never the ban page's 403, and no "body exceeded" alert.
+	big := strings.Repeat("x", 11<<20)
+	upload, _ := http.NewRequest(http.MethodPut, proxy+"/nightly-big-upload", strings.NewReader(big))
+	upload.Host = proxyTestHost
+	uploaded, err := web.Do(upload)
+	if err != nil {
+		t.Fatalf("an 11 MB upload through the proxy: %v", err)
+	}
+	page, _ := io.ReadAll(uploaded.Body)
+	uploaded.Body.Close()
+	// It reached ntfy: ntfy's own answer is JSON (an anonymous post is its own 403, "forbidden"), the ban page is not.
+	if !strings.HasPrefix(strings.TrimSpace(string(page)), "{") {
+		t.Errorf("an 11 MB upload got the ban page (%d): %s", uploaded.StatusCode, tail(string(page), 5))
+	}
+	if out := docker(t, "exec", crowdsec, "cscli", "alerts", "list", "-l", "20"); strings.Contains(out, "body exceeded") {
+		t.Errorf("CrowdSec stopped an 11 MB upload:\n%s", tail(out, 10))
+	}
+	// And CrowdSec says so: the body checked as far as its limit, then let through.
+	if logs, _ := l.try("logs", "crowdsec"); !strings.Contains(logs, "partial mode") {
+		t.Errorf("CrowdSec's log doesn't say the big upload was let through in partial mode:\n%s", tail(logs, 10))
+	}
+	t.Logf("an 11 MB upload through the proxy reached ntfy (its own %d), CrowdSec checked its first 10 MB", uploaded.StatusCode)
+
 	// N21: the visitor's address in CF-Connecting-IP is taken from the
 	// tunnel's own address alone (cloudflared's fixed place on its own
 	// network), never from a device at home or another container.

@@ -16,6 +16,7 @@ import { balanceAfter, inHome, pastPeriods, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
 import { showUndo } from '../status/UndoNote';
+import { ReviewWidget } from './widgets/Review';
 import { shownNote } from './payees';
 
 export interface TransactionsProps {
@@ -34,6 +35,8 @@ export interface TransactionsProps {
   readReceipt?: (name: string) => Promise<string>;
   /** Keeps the ledger, for a link made or said Not it; none on a phone allowed only to look. */
   saveLedger?: (l: finance.Ledger) => Promise<boolean>;
+  /** Keeps the plan, for Always for this payee (a Rule) under To review. */
+  keep?: (plan: finance.Plan) => Promise<boolean>;
 }
 
 function LinksWidget({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledger: finance.Ledger; save: (l: finance.Ledger) => Promise<boolean> }) {
@@ -153,7 +156,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, logos, back, summary = true }: TransactionsProps) {
+export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, back, summary = true }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -288,7 +291,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, logo
     const was = chosen.filter((t) => !t.to), ids = new Set(was.map((t) => t.id)), c = catFor.trim();
     if (!ids.size) { setProblem('Transfers between your accounts take no category.'); return; }
     undoable(c ? `${plural(was.length, 'transaction')} put in ${c}` : `Took the category off ${plural(was.length, 'transaction')}`, was,
-      all.map((t) => (ids.has(t.id) ? { ...t, category: c || undefined, splits: undefined } : t)));
+      all.map((t) => (ids.has(t.id) ? { ...t, category: c || undefined, splits: undefined, review: undefined } : t)));
   };
   // Into another account (a file brought into the wrong one): a transfer keeps the account it went into, so not one into this.
   const moveTo = (acct: string) => {
@@ -331,6 +334,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, logo
       {back && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
       <div class="fx-board">
         {summary && <ThisMonthWidget v={v} ledger={ledger} />}
+        {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} />}
         {saveLedger && <PairsWidget L={L} ledger={ledger} save={saveLedger} />}
         {saveLedger && <LinksWidget v={v} L={L} ledger={ledger} save={saveLedger} />}
         {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Spark } from '../Spark';
@@ -20,11 +21,13 @@ export interface AccountsProps {
   open: (id: string) => void;
   /** Add an account; none on a phone allowed only to look. */
   add?: () => void;
+  /** Under the list: every account paycheck by paycheck. */
+  ahead?: ComponentChildren;
 }
 
 /** Every account, in the sidebar's groups: its balance, when it was updated (in yellow once over a month), and its last
  * 90 days as a line; a click opens its page. */
-export function AccountsPage({ v, ledger, open, add }: AccountsProps) {
+export function AccountsPage({ v, ledger, open, add, ahead }: AccountsProps) {
   const list = grouped(v);
   if (!list.length) {
     return <div class="fin fx-accounts"><div class="fx-board"><Widget title="Accounts" span="all" kind="finstart">
@@ -41,12 +44,13 @@ export function AccountsPage({ v, ledger, open, add }: AccountsProps) {
             <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} />)}</Rows>
           </Widget>
         ))}
+        {ahead}
       </div>
     </div>
   );
 }
 
-function AccountRow({ v, a, all, open }: { v: finance.View; a: finance.Account; all: finance.Transaction[]; open: (id: string) => void }) {
+export function AccountRow({ v, a, all, open }: { v: finance.View; a: finance.Account; all: finance.Transaction[]; open: (id: string) => void }) {
   const day = updatedOn(a);
   const late = !!day && daysBetween(day, v.today) > staleDays;
   const said = day ? ago(day, v.today) : '';

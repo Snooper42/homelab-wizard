@@ -1614,7 +1614,7 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
 .fx-widget.spanall { grid-column:1 / -1; }
 .fx-board.fx-dash { grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-flow:row dense; align-items:start; }
 .fx-board.fx-dash > .fx-widget { grid-column:auto; }
-.fx-board.fx-dash > :is(.fx-since, .fx-missing, .fx-prices, .fx-averages, .fx-past, .fx-planned) { grid-column:1 / -1; }
+.fx-board.fx-dash > :is(.fx-review, .fx-since, .fx-missing, .fx-prices, .fx-averages, .fx-past, .fx-planned) { grid-column:1 / -1; }
 .fx-board.fx-dash > .fx-lead { grid-column:span 2; }
 .fx-board.fx-dash > .fx-latest { grid-row:span 2; align-self:stretch; }
 .fx-board.fx-dash > .fx-budgets { grid-column:span 2; }
@@ -2234,6 +2234,20 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .importnote.importwarn { color:var(--warn); }
 .finform .finway { margin:0 0 12px; }
 .fx-linkbtns { display:flex; flex-wrap:wrap; gap:6px; }
+/* To review: each row's category, OK, and Always for this payee; a row fixed here keeps its place, done. */
+.fx-review { container-type:inline-size; }
+.fx-review .alertlist li { align-items:center; }
+.fx-reviewbtns { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; min-width:min(24em, 50%); }
+@container (max-width: 560px) {
+  .fx-review .alertlist li { flex-wrap:wrap; }
+  .fx-review .alertlist li > .grow { flex:1 1 0; min-width:0; }
+  .fx-review .fx-reviewbtns { order:3; flex:1 0 100%; justify-content:flex-start; min-width:0; padding-left:46px; }
+}
+.fx-reviewbtns select { max-width:12em; font:inherit; font-size:13px; min-height:28px; padding:3px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+.fx-reviewbtns select:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
+.fx-reviewbtns.plain { min-width:0; }
+.fx-reviewed { display:inline-flex; align-items:center; justify-content:center; width:28px; height:24px; }
+.fx-reviewed svg { width:16px; height:16px; fill:none; stroke:var(--ok); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .finform .fx-looks { display:block; margin-top:4px; font-size:12px; }
 .fx-txtags { display:inline-flex; flex-wrap:wrap; gap:4px; margin-left:6px; vertical-align:baseline; }
 .fx-tag { display:inline-block; border:1px solid var(--line-strong); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; color:var(--text); background:var(--panel); white-space:nowrap; }
