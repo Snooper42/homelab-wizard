@@ -968,7 +968,7 @@ func TestWatchdogNoticesALowDisk(t *testing.T) {
 	checkDisks = func(locs []diskspace.Location) []diskspace.Volume {
 		asked = locs
 		return []diskspace.Volume{
-			{Names: []string{"homelab folder", "backups"}, Path: root, Free: 6 << 30, Total: 494 << 30},
+			{Names: []string{"homelab folder", "backups"}, Path: root, Free: 6_000_000_000, Total: 494_000_000_000},
 			{Names: []string{"photos", "media"}, Path: "/Volumes/Media", Free: 900 << 30, Total: 4000 << 30},
 		}
 	}

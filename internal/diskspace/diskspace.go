@@ -63,12 +63,15 @@ func (v Volume) Describe() string {
 	return fmt.Sprintf("%s free of %s (%d%%)", Size(v.Free), Size(v.Total), pct)
 }
 
-// Size is a byte count for people: "8.4 GB", "1.2 TB".
+// Size is a byte count for people: "8.4 GB", "1.2 TB", counted as the
+// Finder and System Settings count a disk, 1000 to a KB (the owner, Dec 4:
+// Settings said 460 GB where macOS said 494.38 GB, the same disk counted
+// 1024 to a KB).
 func Size(b uint64) string {
-	const gb = 1 << 30
+	const gb, tb = 1_000_000_000, 1_000_000_000_000
 	switch {
-	case b >= 1<<40:
-		return fmt.Sprintf("%.1f TB", float64(b)/(1<<40))
+	case b >= tb:
+		return fmt.Sprintf("%.1f TB", float64(b)/tb)
 	case b >= 10*gb:
 		return fmt.Sprintf("%d GB", b/gb)
 	}

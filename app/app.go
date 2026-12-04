@@ -269,6 +269,9 @@ type Disk struct {
 	// yellow. Grew: the folders on it that grew most this week ("TV +12 GB").
 	Filling bool   `json:"filling,omitempty"`
 	Grew    string `json:"grew,omitempty"`
+	// Purgeable is what macOS could free on it beyond Free (iCloud copies,
+	// caches), which macOS's Storage counts as available; bytes, 0 elsewhere.
+	Purgeable uint64 `json:"purgeable,omitempty"`
 }
 
 // disks reads the disks under the homelab folder and its folder settings.
@@ -279,7 +282,7 @@ func disks(root string) []Disk {
 	warnAt := diskspace.WarnPercent(env)
 	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(root)))
 	for _, v := range diskspace.Check(diskspace.Locations(root, home, env)) {
-		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt)}
+		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Purgeable: purgeable(v.Path, v.Free)}
 		if d.Filling {
 			d.Grew = diskspace.GrowthWords(diskspace.OnDisk(grew, v), 3)
 		}
