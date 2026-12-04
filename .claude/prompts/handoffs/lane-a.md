@@ -13,19 +13,7 @@
 
 ## Queue
 
-### 1. Big Immich uploads blocked by CrowdSec AppSec
-
-**Owner notice to aim for:** *A video over 10 MB uploads from the Immich phone app; no more* CrowdSec Ban *in its upload list.*
-
-**Ask (Dec 3, passed on by the owner's "Immich error" session):** keep AppSec on; for a body over the limit, inspect the first part and let it through, rather than drop it (the owner's pick, by pop-up).
-
-**Known (the owner's output, Dec 3):** Immich's upload list showed 88 errors, each CrowdSec's ban page. `cscli decisions list`: no local bans. `cscli alerts list`: about 50 `kind: waf` alerts from `192.168.107.1` (Docker's gateway: a LAN source), *request body exceeded maximum allowed size*. AppSec (`config/crowdsec/appsec.yaml`, `crowdsecurity/virtual-patching`) refuses a body over its maximum (10 MB by default) and the bouncer serves the ban page.
-
-**Build:** a custom AppSec config with an `on_load` hook, `SetBodySizeExceededAction("partial")` (perhaps `SetMaxBodySize(…)`), mounted into `/etc/crowdsec/appsec-configs/` and listed beside `crowdsecurity/virtual-patching` under `appsec_configs:`. Not proven: the hook names against the running image (docs.crowdsec.net is blocked here: read them from the image). Reproduce with real Docker: a body over 10 MB to `:7422` with the `X-Crowdsec-Appsec-*` headers, blocked before and allowed after; other apps' small requests still get the virtual-patching rules.
-
-**Mac check:** upload a video over 10 MB from the Immich phone app, then `cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
-
-### 2. Rich logos on Home and Settings, from Logo.dev
+### 1. Rich logos on Home and Settings, from Logo.dev
 
 **Owner notice to aim for:** *With a Logo.dev key in `.env`, Home's apps, an app's page, Subscriptions and Settings show each app's and service's real logo, kept on the Mac.*
 
@@ -40,6 +28,14 @@
 
 **First:** pictures of what each of the four screens shows today (light and dark, 1280 and 1024), before building anything.
 
+### 2. Stress the system side's automations
+
+**Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
+
+**Ask (the owner, Dec 3, via Lane B):** *"stress test if the automations across the suite actually work well."* Lane B does Library's (its task 4); these are ours.
+
+**How:** run each for real in the cloud container (`sudo dockerd &`), schedules made fast, over hours; count what failed or stalled; prove each cause, fix with a test that fails first; one-line `cd ~/Homelab && …` checks for the owner. Also here: `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` fail under `-race` in the cloud container, on main too (Lane B's heads-up): timing limits too tight for the race detector; widen the time, never loosen what they assert.
+
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
@@ -47,6 +43,17 @@
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### Immich uploads over 10 MB (merged Dec 4, #1060): READY FOR MAC VERIFICATION
+
+After updating (CrowdSec restarts with its new config; `./homelab up` if it hasn't).
+
+1. From the Immich phone app, upload a video over 10 MB: it uploads, no *CrowdSec Ban* in its list.
+2. `echo "== crowdsec"; cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
+
+### Library's trash is not the drive filling (merged Dec 4, #1061): READY FOR MAC VERIFICATION
+
+A few days after updating, while Library shrinks films: `echo "== runway"; cd ~/Homelab && ./homelab watchdog --now --quiet; echo "exit $?"` shows no *disk runway (media)* from the trash alone. Read-only.
 
 ### Make your own stack (merged Dec 4): READY FOR MAC VERIFICATION
 
@@ -149,3 +156,6 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 3: **The owner's five web page items** (asked ahead of the queue). The bar (#1049): above 700px the web page used the phone's 16px offset and margins while keeping the app's 26/30px padding, so it floated 18px low and 16px short each side; and it was 88% opaque. The tunnel (#1050): a baseline app whose `requires` setting is empty is held back by `up` but was counted missing; `api.NotSetUp`, the watchdog too. CrowdSec (#1051): groups over all of today, five rows, a sheet, Clear in `data/crowdsec-cleared.json` (Clear everywhere and same kind and place: the owner's picks). Tailscale (#1052): the owner picked *everything, away too* after being shown the trade-off; the gate also refused devices at home through a relay. Windows `.env` (#1055): found on #1052's Windows run, a save refused while the relay reads `.env`. Notes for apps not installed (#1053) and Phones → Devices (#1056): open at handoff. Left: the Stop failure (task 0), the owner's Mac checks.
 - Dec 3: **The owner's five web page items** done. #1053, #1056 and #1057 merged (#1056 after taking main in: both sides of `shoot.mjs` kept). The Stop failure from the browser at home on Tailscale: the owner, by pop-up, *Works now* (after #1052, on 0.51.8+); its cause was never proven, closed on the owner's word.
 - Dec 4: **Make your own stack** merged. Built as the owner's mockups (Idea 1, screens 1 to 3): `internal/stacks` keeps your stacks in `stacks/custom/stacks.yaml` (git-ignored, locked writes); `catalog.Load` reads them in after the catalog's sets as `Own` bundles, so `@<id>` installs one through the same selector (`TestOwnStackShowsAndInstallsLikeABuiltInOne`); an app a stack names that's gone is dropped, a stack named as an app or a set is left out and said by validate. `SaveStack`, `RemoveStack`, `ReadCompose` on the app and the web page (changes; `ReadCompose` https only). All apps: *Stacks*, *New stack* first; the sheet (name, ticked apps with Find, *Or paste a compose file* with a category and Read); *Edit* on a stack you made, *Remove stack* in its sheet. Paste: `custom.Read` turns each service into what `custom add` gives any app and says what it left out (privileged, capabilities, devices, host network, pid/ipc, security options, Docker's socket, other ports, host folders, settings naming a variable); a name that's taken gets the next (`paperless-db-2`), said. Found on the way (N80): `custom add` wrote passwords into the 0644 compose file; a password, key or token setting now goes to `.env` as `OWN_<APP>_<SETTING>`. Proven first: the new smokes and tests fail on main (no New stack card; both secrets in the compose file). Assumptions (the conservative choice): own apps added before keep their compose file as it is (no migration of settings already written; a password there stays until the app is added again); a stack's Remove is immediate (it removes a list, never an app or data); a pasted app's category is picked once for the paste (Cloud & Files first); Edit doesn't offer a paste.
+- Dec 4: **Immich uploads over 10 MB** merged (#1060). Proven first against CrowdSec v1.8.2 offline (the hub and docs are blocked here; a local test rule in virtual-patching's place, requests as the bouncer sends them): an 11 MB body 403 with *request body exceeded maximum allowed size*, as on the owner's Mac. The hook names read from the binary; a config-level `body_size_exceeded_action:` is refused at load. Built: `config/crowdsec/appsec-big-uploads.yaml` (`homelab/big-uploads`, `on_load: SetBodySizeExceededAction("partial")`), listed after `crowdsecurity/virtual-patching` under `appsec_configs:`, mounted into `/etc/crowdsec/appsec-configs/`. With it: 11 MB 200, a rule match 403 at any size. `test/realdocker/proxy_test.go`: an 11 MB upload through the real proxy is never the ban page, no *body exceeded* alert. Trade-off (the owner's pick): past 10 MB the rest of a body isn't inspected.
+- Dec 4: **Library's trash is not the drive filling** merged (#1061), Lane B's heads-up. `diskspace.Reclaimable` counts each external drive's `.tidy-trash` (`media.TidyTrashBytes`) as free in the runway's daily samples only; getting full and low read the drive as it is. `TestLibrarysTrashIsNotTheDriveFilling` fails on main's reading (*15 days at 9.0 GB a day* from a trash growing 9 GB a day) and keeps real growth. Lane B's `mediaRoom` now empties the trash sooner only for real growth.
+- Dec 4: this session couldn't start the next one (the platform's limit on a chain of sessions); the owner starts the next Lane A session by hand with the kickoff prompt above.
