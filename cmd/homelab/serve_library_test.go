@@ -185,7 +185,22 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 	// Where the libraries could live: the host's drives and folders.
 	a = l.call(t, "TidyPlace", media0)
 	a.served(t, "TidyPlace")
-	if !strings.Contains(string(a.result), `"kind":"music","folder":"`+filepath.Join(media0, "music")+`","found":true,"items":1`) {
+	// Parsed, not matched as text: a Windows path's backslashes are escaped in JSON.
+	var place struct {
+		Libraries []struct {
+			Kind, Folder string
+			Found        bool
+			Items        int
+		}
+	}
+	if err := json.Unmarshal(a.result, &place); err != nil {
+		t.Fatalf("TidyPlace: %v: %s", err, a.result)
+	}
+	music := false
+	for _, lib := range place.Libraries {
+		music = music || lib.Kind == "music" && lib.Folder == filepath.Join(media0, "music") && lib.Found && lib.Items == 1
+	}
+	if !music {
 		t.Errorf("TidyPlace from the other computer: %s, want the host's music folder with its one artist", a.result)
 	}
 	l.call(t, "TidyDrives").served(t, "TidyDrives")
