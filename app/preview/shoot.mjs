@@ -860,7 +860,42 @@ async function settingsPage(page, name) {
 const mirrorFound = [{ name: 'Mac mini', url: 'https://homelab.example.com', via: 'wifi', version: '0.52.0' }, { name: 'Mac mini', url: 'https://homelab.tail0000.ts.net:8099', via: 'tailscale', version: '0.52.0' }];
 const noHomelab = { host: { ...host, rootOK: false, kit: true, root: '', newRoot: '/Users/you/Homelab' }, mirrorFound };
 const mirrorMock = { mirror: { host: 'Mac mini', os: 'darwin' } };
+/** A stack you made (All apps › New stack), in the catalog as the computer reads it in (internal/stacks). */
+const ownStack = { id: 'cloud', name: 'Cloud', token: '@cloud', apps: ['nextcloud', 'immich-server', 'vaultwarden', 'syncthing'], own: true };
+const withOwnStack = { catalog: { ...catalog, presets: [...catalog.presets, ownStack] } };
+/** A pasted compose file read (ReadCompose): two apps, and what each asked that was left out. */
+const pastedRead = { apps: [
+  { id: 'portainer', name: 'Portainer', image: 'portainer/portainer-ce:2.21', port: 9443, category: 'cloud', description: '', volumes: ['/data'], env: {} },
+  { id: 'paperless-db-2', name: 'Paperless db', image: 'postgres:16', port: 0, category: 'cloud', description: '', volumes: [], env: { POSTGRES_PASSWORD: 'x' } },
+], left: ['Paperless db: named paperless-db-2 (paperless-db is taken)', 'Portainer: privileged left out', 'Portainer: the Docker socket left out', "Portainer: the host's network left out"] };
+/** All apps, scrolled to its stacks. */
+async function toStacks(page) {
+  await findApp(page, '');
+  await page.locator('#statusPart .cattile.newstack').waitFor({ timeout: 5000 });
+  await page.locator('#statusPart .cattile.newstack').scrollIntoViewIfNeeded();
+}
+/** New stack's sheet, from its tile on All apps. */
+async function newStack(page) {
+  await toStacks(page);
+  await page.click('#statusPart .cattile.newstack button:text-is("New")');
+  await page.waitForSelector('#stackSheet:not([hidden]) #stackName', { timeout: 3000 });
+}
+/** A stack's page, from its tile on All apps. */
+async function stackPage(page, id) {
+  await toStacks(page);
+  await page.click(`#statusPart .cattile.set[data-set="${id}"] .catname`);
+  await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
+}
 const layoutScreens = [
+  ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
+  ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
+  ['New stack, a compose file read', 'status', async (page) => {
+    await newStack(page); await page.fill('#stackName', 'Docs'); await page.click('#stackSheet .stackpaste summary');
+    await page.fill('#stackCompose', 'services:\n  portainer:\n    image: portainer/portainer-ce:2.21\n'); await page.click('#stackRead');
+    await page.waitForSelector('#stackSheet .stackleft li', { timeout: 3000 });
+  }, { mock: { pasted: pastedRead } }],
+  ['A stack you made', 'status', (page) => stackPage(page, 'cloud'), { mock: withOwnStack }],
+  ['Edit stack', 'status', async (page) => { await stackPage(page, 'cloud'); await page.click('#stackEdit'); await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 }); }, { mock: withOwnStack }],
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ["The proxy's page, everything CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.click('#stoppedMore', { timeout: 5000 }); await page.waitForSelector('#stoppedSheet:not([hidden])', { timeout: 3000 }); }],
   ['Open a homelab', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); }, { mock: noHomelab }],
@@ -945,6 +980,9 @@ async function webSettingsPage(page, name) {
   await page.waitForTimeout(200);
 }
 const webLayoutScreens = [
+  ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
+  ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); await page.check('#stackSheet input[data-app="nextcloud"]'); }],
+  ['A stack you made', 'status', (page) => stackPage(page, 'cloud'), { mock: withOwnStack }],
   ['An app to add, with its notes', 'status', async (page) => { await toStatusPart(page, 'network'); await page.click('.cattile.toadd[data-app="tailscale"]', { timeout: 5000 }); await page.locator('.storeabout').waitFor({ timeout: 5000 }); },
     { mock: { guides: { ...guides, tailscale: guides.kopia } } }],
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
@@ -1058,6 +1096,81 @@ const mirrorSmokes = [
 ];
 
 const smokes = [
+  // The owner, Dec 3: "a way to add stacks again, like a media stack or a cloud stack. Certain apps that jell together."
+  // All apps' sets are Stacks again, New stack first; one made shows, opens and installs as the built-in ones.
+  { name: 'New stack: a stack made shows with the others and opens on its page', screen: 'status', run: async (page) => {
+    await toStacks(page);
+    if (await page.locator('#statusPart h2.cathead:text-is("Sets"), #statusPart h2.cathead:has-text("Sets ")').count()) throw new Error('the heading still says Sets');
+    await page.locator('#statusPart h2.cathead:has-text("Stacks")').waitFor({ timeout: 3000 });
+    const first = await page.locator('#statusPart .cathead:has-text("Stacks") + .cattiles > li').first().getAttribute('class');
+    if (!/newstack/.test(first || '')) throw new Error('New stack is not the first card: ' + first);
+    await newStack(page);
+    if (await page.isEnabled('#stackSave')) throw new Error('Make stack before a name and an app');
+    await page.fill('#stackName', 'Cloud');
+    await page.fill('#stackSheet .stackfind', 'vault');
+    if (await page.locator('#stackSheet input[data-app="nextcloud"]').count()) throw new Error('Find an app did not narrow the list');
+    await page.check('#stackSheet input[data-app="vaultwarden"]');
+    await page.fill('#stackSheet .stackfind', '');
+    await page.check('#stackSheet input[data-app="nextcloud"]');
+    await page.click('#stackSave');
+    await page.waitForSelector('#stackSheet', { state: 'hidden', timeout: 3000 });
+    await page.locator('#storeHead h1:text-is("Cloud")').waitFor({ timeout: 5000 });
+    await page.locator('#stackEdit').waitFor({ timeout: 3000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved?.length !== 1 || saved[0][1] !== '' || saved[0][0].apps.join() !== 'vaultwarden,nextcloud') throw new Error('saved ' + JSON.stringify(saved));
+    if (!(await page.locator('#storePlan #installBtn').isVisible())) throw new Error('its page has no Install');
+    await toStacks(page);
+    await page.locator('#statusPart .cattile.set[data-set="cloud"] .catname:text-is("Cloud")').waitFor({ timeout: 3000 });
+  } },
+  { name: "New stack: a name that's taken is said in the sheet, nothing kept", screen: 'status', run: async (page) => {
+    await newStack(page);
+    await page.fill('#stackName', 'Nextcloud');
+    await page.check('#stackSheet input[data-app="vaultwarden"]');
+    await page.click('#stackSave');
+    await page.locator('#stackSheet .bad[role="alert"]:has-text("already an app")').waitFor({ timeout: 3000 });
+    if (!(await page.isVisible('#stackSheet'))) throw new Error('the sheet closed');
+  } },
+  { name: 'New stack from a pasted compose file: what was left out is said, its apps added as your own, then the stack', screen: 'status', mock: { pasted: pastedRead }, run: async (page) => {
+    await newStack(page);
+    await page.fill('#stackName', 'Docs');
+    await page.click('#stackSheet .stackpaste summary');
+    await page.fill('#stackCompose', 'services:\n  portainer:\n    image: portainer/portainer-ce:2.21\n');
+    await page.click('#stackRead');
+    await page.locator('#stackSheet .stackleft li:text-is("Portainer: the Docker socket left out")').waitFor({ timeout: 3000 });
+    await page.locator('#stackSheet .stackadd li:has-text("Paperless db")').waitFor({ timeout: 3000 });
+    await page.click('#stackSave');
+    await page.locator('#storeHead h1:text-is("Docs")').waitFor({ timeout: 8000 });
+    const [added, saved] = await page.evaluate(() => [window.__MOCK.added, window.__MOCK.saved]);
+    if (added?.join() !== 'portainer,paperless-db-2') throw new Error('added ' + JSON.stringify(added));
+    if (saved?.[0]?.[0].apps.join() !== 'portainer,paperless-db-2') throw new Error('saved ' + JSON.stringify(saved));
+  } },
+  { name: 'A stack you made: Edit renames it, Remove takes the stack away and never its apps', screen: 'status', mock: withOwnStack, run: async (page) => {
+    await stackPage(page, 'cloud');
+    await page.click('#stackEdit');
+    await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 });
+    if (await page.locator('#stackSheet .stackpaste').count()) throw new Error('Edit offers to paste a compose file');
+    if (!(await page.isChecked('#stackSheet input[data-app="syncthing"]'))) throw new Error('its apps are not ticked');
+    await page.fill('#stackName', 'Our cloud');
+    await page.click('#stackSave');
+    await page.locator('#storeHead h1:text-is("Our cloud")').waitFor({ timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved?.[0]?.[1] !== 'cloud') throw new Error('saved as new: ' + JSON.stringify(saved));
+    await page.click('#stackEdit');
+    await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 });
+    const before = await backendCalls(page);
+    await page.click('#stackRemove');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.set[data-set="our-cloud"], #statusPart .cattile.set[data-set="cloud"]').count()) throw new Error('the removed stack is still on All apps');
+    const asked = diffCalls(before, await backendCalls(page)).filter((c) => !/^(Status|Catalog|StatusBoard|Plan|Storage|AppIcon)/.test(c));
+    if (asked.join() !== 'RemoveStack ×1') throw new Error('removing asked ' + asked.join(', '));
+  } },
+  // A wall screen, or a device that may only look: no New stack and no Edit (the server refuses them anyway).
+  { name: 'A device that may only look has no New stack and no Edit', screen: 'status', phone: ['companion'], mock: withOwnStack, run: async (page) => {
+    await findApp(page, '');
+    await page.locator('#statusPart .cattile.set[data-set="cloud"]').waitFor({ timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.newstack').count()) throw new Error('New stack shows');
+    if (await page.locator('#stackEdit').count()) throw new Error('Edit shows');
+  } },
   // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words
   // with it; Pair a phone and Pair a wall screen stay. No Phones page is left.
   ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Settings › Devices, not Phones${phone ? ', on the web page' : ''}`, screen: 'settings', phone, run: async (page) => {

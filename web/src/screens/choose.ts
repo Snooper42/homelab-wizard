@@ -5,13 +5,14 @@ import { questions } from '../choose/questions';
 import { appNote, systemOf } from '../differs';
 import { mountJobApps } from '../job/Apps';
 import { mountCategories, mountStarted, mountWiring, type WireLink } from '../choose/Started';
-import { loadStatus, pageOpener, pickStatusPart, statusById, statusData } from './status';
+import { loadStatus, pageOpener, pickStatusPart, redrawStatusPart, statusById, statusData } from './status';
 import { hostOS } from './setup';
 import { settingLabel, settingsData, showSettings } from './settings';
 import { cliProgress, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { $, go, minute, onPhone, osName, showError } from '../core';
 import { mountCustomSheet, mountStore } from '../choose/InstallSheet';
+import { mountStackSheet } from '../choose/StackSheet';
 import type { Crumb } from '../parts/Crumbs';
 import { goBack, navigate } from '../app';
 import { icons as appIcons } from '../status/appIcons';
@@ -23,6 +24,7 @@ function place() {
   if (placed) return;
   placed = true;
   mountCustomSheet($('customSheetBox'), () => { $('customSheet').hidden = true; });
+  mountStackSheet($('stackSheetBox'), { catalog: catalog || { categories: [], apps: [], presets: [], wireable: [] }, opened: 0, close: () => { $('stackSheet').hidden = true; }, read: () => Promise.reject(), save: () => Promise.resolve() });
   const plan = document.querySelector('#choose aside.plan');
   if (plan) { plan.classList.remove('card'); $('storePlan').appendChild(plan); }
   const form = document.querySelector('#customCard .customForm');
@@ -83,6 +85,50 @@ export function showStore(key: string, trail: Crumb[]) {
     openURL: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
     here: set ? set.apps.filter((id) => ['running', 'stopped'].includes(statusById[id]?.state || '')) : [],
     open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
+    edit: set?.own && canChange() ? () => openStack(set) : undefined,
+  });
+}
+/** Changes are made here: the computer, or a device paired to make changes (not a wall screen). */
+const canChange = () => { const c = document.documentElement.classList; return !c.contains('companion') || (c.contains('can-change') && !c.contains('kiosk')); };
+
+// New stack (All apps), or a stack you made's Edit: its sheet.
+let stackOpened = 0;
+let stackEditing: api.Preset | undefined;
+export function openStack(editing?: api.Preset) {
+  place();
+  stackEditing = editing;
+  stackOpened++;
+  drawStackSheet();
+  $('stackSheet').hidden = false;
+}
+function stackChanged(c: api.Catalog) {
+  catalog = c;
+  $('stackSheet').hidden = true;
+  renderApps();
+  redrawStatusPart();
+}
+function drawStackSheet() {
+  if (!catalog) return;
+  mountStackSheet($('stackSheetBox'), {
+    catalog, icons: appIcons, editing: stackEditing, opened: stackOpened,
+    close: () => { $('stackSheet').hidden = true; },
+    read: (text, category) => go().ReadCompose(text, category),
+    save: async (s, was) => {
+      const ids = [...s.apps];
+      // The pasted apps first, each as your own app (one already added by a try that stopped part way is kept).
+      for (const spec of s.add) {
+        if (!catalog!.apps.some((a) => a.id === spec.id)) catalog = await inTurn(`Adding ${spec.name}`, () => go().AddCustom(spec));
+        if (!ids.includes(spec.id)) ids.push(spec.id);
+      }
+      const next = await go().SaveStack({ id: '', name: s.name, apps: ids }, was);
+      const made = next.presets.find((p) => p.own && p.name === s.name.trim());
+      stackChanged(next);
+      if (made) openInstall(made.apps, { set: made.id });
+    },
+    remove: stackEditing ? async () => {
+      stackChanged(await go().RemoveStack(stackEditing!.id));
+      pickStatusPart('find');
+    } : undefined,
   });
 }
 /** Leaving the page: what it picked goes, unless it's installing. */

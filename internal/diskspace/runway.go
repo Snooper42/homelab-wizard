@@ -162,3 +162,25 @@ func RunwayWords(label string, days, perDay float64, now time.Time) string {
 	}
 	return fmt.Sprintf("the disk with %s is filling by about %s a day: at that rate it is full in %s (around %s). A full disk stops the apps and can damage their databases; free some space before then", label, Size(uint64(perDay)), span, when.Format("Mon Jan 2"))
 }
+
+// Reclaimable is vols with what each external drive holds that is given
+// back by itself counted as free: Library's trash at the top of the drive
+// (held, media.TidyTrashBytes), which Library empties a day at a time, and
+// sooner while the drive is getting full. For the runway's samples only, so
+// that trash filling and emptying is never read as the drive filling (the
+// owner, Dec 3); getting full and low still read the drive as it is. Never
+// more than the drive's size.
+func Reclaimable(vols []Volume, held func(drive string) uint64) []Volume {
+	out := make([]Volume, len(vols))
+	for i, v := range vols {
+		out[i] = v
+		drive := ExternalDrive(v.Path)
+		if drive == "" {
+			continue
+		}
+		if n := held(drive); n > 0 {
+			out[i].Free = min(v.Free+n, v.Total)
+		}
+	}
+	return out
+}

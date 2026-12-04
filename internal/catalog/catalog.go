@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
+	"github.com/Snooper42/homelab-wizard/internal/stacks"
 )
 
 // App is a compose service, or a native Mac app, plus its x-homelab metadata.
@@ -308,6 +309,7 @@ func Load(root string) (*Catalog, error) {
 	c := New(files...)
 	c.Root = root
 	c.Outside = outside.Projects(root)
+	c.addOwnStacks(root)
 	if SmallBaseline(root) {
 		c.Shrink()
 	}
@@ -395,6 +397,36 @@ func New(files ...*compose.File) *Catalog {
 		}
 	}
 	return c
+}
+
+// addOwnStacks reads the stacks you made (internal/stacks) in after the
+// catalog's own sets, so they show and install alike. One whose ID is an
+// app's or a set's is left out; an app it names that is gone (your own app,
+// removed) is dropped from it, never an error. A file that can't be read is
+// said by validate and leaves the catalog as it was.
+func (c *Catalog) addOwnStacks(root string) {
+	own, err := stacks.Load(root)
+	if err != nil {
+		c.loadIssues = append(c.loadIssues, Issue{false, err.Error()})
+		return
+	}
+	for _, s := range own {
+		if _, ok := c.Get(s.ID); ok {
+			c.loadIssues = append(c.loadIssues, Issue{false, fmt.Sprintf("your stack %s is left out: %s is an app's name", s.Name, s.ID)})
+			continue
+		}
+		if _, ok := c.Bundle(s.ID); ok {
+			c.loadIssues = append(c.loadIssues, Issue{false, fmt.Sprintf("your stack %s is left out: %s is a set's name", s.Name, s.ID)})
+			continue
+		}
+		b := compose.Bundle{ID: s.ID, Name: s.Name, Description: s.Description, Own: true, Apps: []string{}}
+		for _, id := range s.Apps {
+			if _, ok := c.byID[id]; ok {
+				b.Apps = append(b.Apps, id)
+			}
+		}
+		c.Bundles = append(c.Bundles, b)
+	}
 }
 
 // standIn is the container app that stands in for n, as a conflict: the
