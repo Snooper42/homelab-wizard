@@ -179,7 +179,7 @@ func (a *App) MirrorFind() []MirrorFound {
 	}
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go func() { defer wg.Done(); findOnWiFi(ctx, hostMirror.http, add) }()
+	go func() { defer wg.Done(); lookOnWiFi(ctx, hostMirror.http, add) }()
 	go func() { defer wg.Done(); findOnTailnet(ctx, hostMirror.http, tailnetPeers(ctx), add) }()
 	wg.Wait()
 	slices.SortStableFunc(out, func(x, y MirrorFound) int {
@@ -190,6 +190,9 @@ func (a *App) MirrorFind() []MirrorFound {
 	})
 	return out
 }
+
+// lookOnWiFi is findOnWiFi; a test stands in for Bonjour.
+var lookOnWiFi = findOnWiFi
 
 func viaOrder(via string) string {
 	if via == "wifi" {

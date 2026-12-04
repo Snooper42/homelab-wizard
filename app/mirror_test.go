@@ -298,3 +298,26 @@ func (r rewriteTo) RoundTrip(req *http.Request) (*http.Response, error) {
 	req.URL.Scheme, req.URL.Host = "http", r.to
 	return http.DefaultTransport.RoundTrip(req)
 }
+
+// Open a homelab lists each homelab once, those on this Wi-Fi first, then by name: a Mac found both by
+// Bonjour and on the tailnet at the same address is one line.
+func TestOpenAHomelabListsEachOnceWiFiFirst(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	prevWiFi, prevPeers, prevHTTP := lookOnWiFi, tailnetPeers, hostMirror.http
+	t.Cleanup(func() { lookOnWiFi, tailnetPeers, hostMirror.http = prevWiFi, prevPeers, prevHTTP })
+	hostMirror.http = &http.Client{Transport: rewriteTo{to: strings.TrimPrefix(h.srv.URL, "http://")}}
+	tailnetPeers = func(context.Context) []string { return []string{"homelab.tail0000.ts.net", "printer.tail0000.ts.net"} }
+	lookOnWiFi = func(_ context.Context, _ *http.Client, add func(MirrorFound)) {
+		add(MirrorFound{Name: "Studio", URL: "http://192.168.1.11:8099", Via: "wifi"})
+		add(MirrorFound{Name: "attic", URL: "http://192.168.1.10:8099", Via: "wifi"})
+		add(MirrorFound{Name: "Studio again", URL: "http://192.168.1.11:8099", Via: "wifi"})
+	}
+	var got []string
+	for _, f := range a.MirrorFind() {
+		got = append(got, f.Name+" "+f.Via)
+	}
+	if want := []string{"attic wifi", "Studio wifi", "Mac mini tailscale"}; strings.Join(got, ", ") != strings.Join(want, ", ") {
+		t.Errorf("Open a homelab lists %v, want %v", got, want)
+	}
+}
