@@ -119,3 +119,33 @@ func TestOwnStackOutlivesItsApps(t *testing.T) {
 		t.Fatal("the left-out stack was not said")
 	}
 }
+
+// A pasted compose file is read against this homelab: a service named as an
+// app here gets the next name, what it asked beyond an own app is said, and
+// nothing is added; a category that isn't one is refused.
+func TestReadComposeAddsNothingAndSaysWhatItLeftOut(t *testing.T) {
+	root := catalogCopy(t)
+	text := "services:\n  vaultwarden:\n    image: vaultwarden/server:1.32\n    privileged: true\n    ports: [\"8080:80\"]\n"
+	if _, err := ReadCompose(root, text, "nope"); err == nil {
+		t.Fatal("an unknown category was taken")
+	}
+	if _, err := ReadCompose(root, "services: {}", "cloud"); err == nil {
+		t.Fatal("a file with no services was taken")
+	}
+	p, err := ReadCompose(root, text, "cloud")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Apps) != 1 || p.Apps[0].ID != "vaultwarden-2" || p.Apps[0].Port != 80 || p.Apps[0].Category != "cloud" {
+		t.Fatalf("apps %+v", p.Apps)
+	}
+	if !slices.Contains(p.Left, "Vaultwarden: privileged left out") || !slices.Contains(p.Left, "Vaultwarden: named vaultwarden-2 (vaultwarden is taken)") {
+		t.Fatalf("left %v", p.Left)
+	}
+	if _, err := os.Stat(filepath.Join(root, "stacks", "custom", "compose.yaml")); err == nil {
+		t.Fatal("reading added an app")
+	}
+	if _, err := RemoveStack(root, "nothing-here"); err == nil {
+		t.Fatal("removed a stack that isn't there")
+	}
+}

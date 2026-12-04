@@ -17,6 +17,13 @@ const macWords = ['menu bar', 'Finder', 'this Mac', 'This Mac', 'OrbStack', 'Doc
 // Words for how the homelab is built, not what a household gets (Account 3's
 // tester, Nov 6): an app is an app, and the homelab's own apps are that.
 const jargon = [/\bstacks?\b/i, /\bbaseline\b/i];
+// The owner's own word, chosen by pop-up (Dec 4): All apps' groups of apps that go together are Stacks, as the owner
+// asked for them (Dec 3, "a way to add stacks again, like a media stack or a cloud stack"). These exact labels only;
+// "stack" stays out of every other text.
+const ownWords = [
+  { file: 'web/src/status/CategoryPage.tsx', texts: ['Stacks ', 'New stack'] },
+  { file: 'web/src/choose/StackSheet.tsx', texts: ['Edit stack', 'New stack', 'Remove stack', 'Make stack'] },
+];
 
 // A setting named by its code name and a value (usability task 2's re-run,
 // item 17: "AUTO_HEAL=false turns this off"): say where it is in Settings.
@@ -49,6 +56,7 @@ function say(rel, line, text, w) {
 }
 
 function said(rel, line, text, w) {
+  if (ownWords.some((o) => o.file === rel && o.texts.includes(text))) return;
   const at = text.indexOf(w);
   problems.push(`${rel}:${line}: …${text.slice(Math.max(0, at - 40), at + w.length + 40)}… says "${w}": a household reads "app", or "the homelab's own apps"`);
 }
