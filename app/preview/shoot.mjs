@@ -6209,6 +6209,13 @@ const smokes = [
     await page.waitForTimeout(300);
     if (await page.locator('#statusRows tr.grouphead:has-text("Pinned")').count()) throw new Error('the overview still has a Pinned group');
     for (const n of ['Vikunja', 'Immich']) if ((await page.locator(`#statusRows tr:not(.grouphead) strong:text-is("${n}")`).count()) > 1) throw new Error(n + ' shows twice');
+    // Nor when the window is made narrow (the owner, Dec 4: the card showed under the categories once the window shrank).
+    for (const [w, h] of [[1024, 720], [860, 800]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(200);
+      if (await page.locator('#statusRows tr.grouphead:has-text("Pinned")').count()) throw new Error(`a Pinned group on the overview at ${w}`);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
     // The sidebar: Pinned right under Backups, with its count; its page, the pinned apps in the order pinned.
     const keys = await page.$$eval('#statusSide button[data-key]', (bs) => bs.map((b) => b.dataset.key));
     if (keys[keys.indexOf('backups') + 1] !== 'pinned') throw new Error('the sidebar: ' + keys.join(', '));
