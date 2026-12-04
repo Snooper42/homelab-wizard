@@ -46,6 +46,7 @@ services:
       - ${APPDATA_ROOT:-./data/appdata}/crowdsec/data:/var/lib/crowdsec/data
       - ./config/crowdsec/acquis.yaml:/etc/crowdsec/acquis.d/nginx-proxy-manager.yaml:ro
       - ./config/crowdsec/appsec.yaml:/etc/crowdsec/acquis.d/appsec.yaml:ro
+      - ./config/crowdsec/appsec-big-uploads.yaml:/etc/crowdsec/appsec-configs/homelab-big-uploads.yaml:ro
       - npm-logs:/var/log/npm:ro
     x-homelab:
       memory: 150

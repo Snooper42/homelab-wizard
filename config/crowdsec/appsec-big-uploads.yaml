@@ -1,0 +1,12 @@
+# CrowdSec AppSec: a request body over AppSec's limit (10 MB) is checked as
+# far as the limit and let through, rather than dropped. Without it every
+# photo or video over 10 MB from the Immich phone app was refused with the
+# ban page ("request body exceeded maximum allowed size", Dec 3). The rules
+# of the configs listed before this one (config/crowdsec/appsec.yaml) still
+# see the request and the body's first part. Proven against CrowdSec 1.8.2
+# (Lane A, Dec 4): a body of 11 MB is refused without this, let through with
+# it, and a request a rule matches is still refused whatever its size.
+name: homelab/big-uploads
+on_load:
+  - apply:
+      - SetBodySizeExceededAction("partial")
