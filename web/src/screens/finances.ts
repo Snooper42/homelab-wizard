@@ -14,6 +14,7 @@ import { keepsTabs, tabChanged } from '../tabs';
 import { householdShared, installPrivate, isLocked, lock, privateState, watchPrivate } from '../finances/privacy';
 import { mountPrivate } from '../finances/Private';
 import { mountShared } from '../finances/Shared';
+import { logoAsks } from '../finances/logoService';
 
 installPrivate();
 
@@ -160,6 +161,7 @@ function draw() {
     investments: !v || v.readOnly ? undefined : { read: readInvestments, state: invest, add: addInvestment, find: (q: string) => go().FinancesFindSymbol(q), trades: tradeOps, follow: async (sym: app.AppSymbol) => { financesData.set(await go().FinancesFollow(sym)); } },
   });
   if (v) readEachMorning(v);
+  if (v) findLogos();
   // A form left open keeps what is typed in; its Save then builds on this plan.
   if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close });
   // Finances' own menu in the sidebar, while Finances shows (the phone keeps its tabs).
@@ -174,6 +176,27 @@ function draw() {
   // The sidebar counts the paychecks that leave checking under the cushion.
   const low = v ? v.periods.filter((p) => p.left < (v.plan.cushion || 0)).length : 0;
   $('financesCount').textContent = low ? String(low) : '';
+}
+
+// The logo service (Logo.dev, opt-in by the household's key on the computer): what has no rich logo yet is asked of it
+// once, a round at a time, and kept in the plan. Off (no key) or stopped (the key refused, or Logo.dev asking to wait),
+// nothing more is asked until Finances is opened again; a round that kept nothing waits a minute before the next.
+let logoService: 'unknown' | 'on' | 'off' | 'stopped' = 'unknown';
+let logosBusy = false;
+let logosIdle = 0;
+async function findLogos() {
+  const v = financesData.value;
+  if (logosBusy || logoService === 'off' || logoService === 'stopped' || !v || v.readOnly || !ledgerData.value || privateState() !== 'none' || editing || Date.now() - logosIdle < 60000) return;
+  const asks = logoAsks(v.plan, ledgerData.value);
+  if (!asks.length) return;
+  logosBusy = true;
+  let r: app.FoundLogos | undefined;
+  try { r = await go().FinancesFindLogos(asks); } catch { /* the homelab away, or the plan changed meanwhile: the next opening asks again */ }
+  logosBusy = false;
+  logoService = !r ? 'stopped' : !r.on ? 'off' : r.stopped ? 'stopped' : 'on';
+  // Drawn with what was kept, which starts the next round of what is left.
+  if (r?.view) financesData.set(r.view);
+  else logosIdle = Date.now();
 }
 
 async function exportFile(name: string, text: string): Promise<string> {
