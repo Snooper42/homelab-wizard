@@ -48,7 +48,11 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+<<<<<<< HEAD
 - **Disk space counted as macOS counts it:** Settings, Home and the warnings say a disk's size and free space as the Finder and System Settings do (494 GB, not 460 GB, for the same disk). On a Mac, hovering over the free space says how much more macOS can free up.
+=======
+- **Every app's logo the same size, and sharp:** each app's logo now fills the same part of its square, redrawn at 512 px from its source so it stays sharp on a Retina screen. The Docker socket proxy shows Docker's whale instead of a letter.
+>>>>>>> origin/main
 - **Settings › Phones is Devices:** it lists every paired device (a laptop, a phone, a PC, a wall screen), so the page, its box on General, and every *Settings › …* pointer say Devices. *Pair a phone* and *Pair a wall screen* stay.
 - **The web page works anywhere on Tailscale:** a browser on the tailnet reaches the homelab away from home too, not only at home, and is no longer turned away at home when Tailscale reaches it through a relay. Remove a lost device in Settings › Devices.
 - **What CrowdSec stopped today, in a few rows:** on the proxy's and CrowdSec's pages, stops of one kind from one place are one row with how many and the last (*Suspicious requests · 287 today*), five at most; *2 more* opens them all, and **Clear** starts the list again from now, on every screen. It used to list each stop alone, and *and 259 more today* did nothing.

@@ -14,7 +14,7 @@ export function logoId(id?: string): string {
   }
 }
 
-/** The logo shipped for an app (web/dist/applogos, the iPhone app's set), or '' when there's none. */
+/** The logo shipped for an app (web/dist/applogos, made by web/logos.py), or '' when there's none. */
 export const shippedLogo = (id?: string) => { const l = logoId(id); return l ? `applogos/${l}.png` : ''; };
 
 export function AppMark({ name, icon: own, small, id, quiet }: { name: string; icon: string; small?: boolean; id?: string;
