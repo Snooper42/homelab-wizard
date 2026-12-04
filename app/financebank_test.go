@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"testing"
 	"time"
@@ -66,7 +67,7 @@ func TestFinancesBankConnectsReadsAndTurnsOff(t *testing.T) {
 	if !strings.Contains(string(b), "SIMPLEFIN_ACCESS_SECRET="+link) || !strings.Contains(string(b), "HOMELAB_DOMAIN=example.com") {
 		t.Errorf(".env:\n%s", b)
 	}
-	if fi, _ := os.Stat(envPath); fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(envPath); goruntime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Errorf(".env is %v", fi.Mode().Perm())
 	}
 
