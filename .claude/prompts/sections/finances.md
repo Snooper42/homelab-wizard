@@ -25,7 +25,7 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 | F11 | Transactions | Feature | Imported transactions land with nothing to look over; categories learn (the payee's last, Rules) but nothing asks. A *To review* inbox. | MERGED (To review on Transactions and the Dashboard) |
 | F12 | Net worth, Recurring, Reports | UX | Repeats itself: Money flow on Recurring and Reports, a typical month three times; Net worth is ~4,600px (investments, owned and owed, loans, goals, independence, the paycheck table). | MERGED (part 4: Investments and Goals screens, Net worth 4,600 to 2,421px) |
 | F13 | Budgets | Feature | Three budgets, nothing rolls over, no line for what no budget covers, none made from what was spent. Rollover adds up from the day it was turned on (it carried last time's only), **Everything else** under the budgets, **From what was spent** in Budgets' form. | MERGED (part 5) |
-| F14 | The sidebar's accounts, Dashboard's Coming up | Look | *Mortgag / e* broken mid-word and *2022 Toyota…* cut (F1 back); Coming up's dates wrap (*In 2 days, Sun, Nov / 1*). | Open: along the way |
+| F14 | The sidebar's accounts, Dashboard's Coming up | Look | *Mortgag / e* broken mid-word and *2022 Toyota…* cut (F1 back); Coming up's dates wrap (*In 2 days, Sun, Nov / 1*). | Done (Dec 4): the Mac's bigger menu buttons reached the balances (14px, more padding); now kept to their own size, words never broken inside; a day's spaces don't break |
 
 ## Where it stands (Nov 29)
 
@@ -46,5 +46,6 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 - F1 to F5 (the beautify handoff's PR 2).
 - F9, quick add (#1054).
 - F10, Accounts (#1058).
+- F14, the sidebar's whole names and Coming up's dates (Dec 4).
 - F11, To review (#1063).
 - F12, the structure tidied: Investments and Goals screens of their own, Net worth about net worth, Money flow and a typical month each in one place.
