@@ -13036,6 +13036,125 @@
     return { now: spent(new Date(d3.getFullYear(), d3.getMonth(), 1), d3), then: txs.some((t3) => t3.date <= isoDay(end)) ? spent(start, end) : null };
   }
 
+  // web/src/finances/widgets/Review.tsx
+  function toReview(ledger, also) {
+    return (ledger?.transactions || []).map((t3, i3) => ({ t: t3, i: i3 })).filter((x2) => x2.t.review || also?.has(x2.t.id)).sort((a4, b) => b.t.date.localeCompare(a4.t.date) || b.i - a4.i).map((x2) => x2.t);
+  }
+  function withRule(rules, payee, category) {
+    const all = rules || [], name = payee.trim();
+    const at2 = all.findIndex((r3) => !r3.prefix && r3.match.trim().toLowerCase() === name.toLowerCase());
+    return at2 >= 0 ? all.map((r3, i3) => i3 === at2 ? { ...r3, category } : r3) : [...all, { match: name, category }];
+  }
+  var firstRows = 8;
+  function ReviewWidget({ v: v3, L: L2, ledger, save: save4, keep: keep3, few, all }) {
+    const [busy2, setBusy] = d2(false);
+    const [more2, setMore] = d2(false);
+    const [fixed, setFixed] = d2(/* @__PURE__ */ new Set());
+    const latest2 = T2(ledger);
+    latest2.current = ledger;
+    const rows = toReview(ledger, fixed);
+    const list = rows.filter((t3) => t3.review);
+    if (!rows.length) return null;
+    const shown10 = rows.slice(0, few || (more2 ? rows.length : firstRows));
+    const change = async (words5, ids, to) => {
+      if (busy2) return false;
+      setBusy(true);
+      const was = ledger.transactions.filter((t3) => ids.has(t3.id));
+      const ok = await save4({ ...ledger, transactions: ledger.transactions.map((t3) => ids.has(t3.id) ? to(t3) : t3) });
+      setBusy(false);
+      if (ok) {
+        showUndo(words5, () => {
+          const back2 = new Map(was.map((t3) => [t3.id, t3])), now2 = latest2.current;
+          save4({ ...now2, transactions: now2.transactions.map((t3) => back2.get(t3.id) || t3) });
+        });
+      }
+      return ok;
+    };
+    const done = (t3, category = t3.category) => {
+      if (category !== t3.category && !few) setFixed(/* @__PURE__ */ new Set([...fixed, t3.id]));
+      return change(
+        category && category !== t3.category ? `${txTitle(t3, L2)} put in ${category}` : `${txTitle(t3, L2)} reviewed`,
+        /* @__PURE__ */ new Set([t3.id]),
+        (x2) => ({ ...x2, category: category || void 0, review: void 0 })
+      );
+    };
+    const always = async (t3, category) => {
+      if (!keep3 || !t3.payee || busy2) return;
+      const same3 = rows.filter((x2) => !x2.to && !x2.splits?.length && x2.payee?.trim().toLowerCase() === t3.payee.trim().toLowerCase());
+      if (!await change(`${t3.payee} always in ${category}`, new Set(same3.map((x2) => x2.id)), (x2) => ({ ...x2, category, review: void 0 }))) return;
+      setBusy(true);
+      await keep3({ ...v3.plan, rules: withRule(v3.plan.rules, t3.payee, category) });
+      setBusy(false);
+    };
+    const names5 = v3.categories || [];
+    const optionsFor = (t3) => {
+      const fit = names5.filter((c4) => !!c4.income === t3.amount > 0).map((c4) => c4.name);
+      return t3.category && !fit.some((c4) => c4.toLowerCase() === t3.category.toLowerCase()) ? [t3.category, ...fit] : fit;
+    };
+    return /* @__PURE__ */ a3(
+      Widget,
+      {
+        title: list.length ? `${list.length.toLocaleString("en-US")} to review` : "All reviewed",
+        span: "all",
+        kind: "fx-review",
+        open: all,
+        openLabel: "Review them on Transactions",
+        actions: !few && list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => change(`${plural2(list.length, "transaction")} reviewed`, new Set(list.map((t3) => t3.id)), (x2) => ({ ...x2, review: void 0 })), children: "All look right" }),
+        children: [
+          /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: shown10.map((t3) => {
+            const a4 = L2.account[t3.account];
+            const plain4 = !!t3.to || !!t3.splits?.length, waits2 = !!t3.review;
+            const when3 = `${t3.date === v3.today ? "Today" : dayShort(t3.date)} · ${t3.to ? `${a4?.name || t3.account} → ${L2.account[t3.to]?.name || t3.to}` : a4?.name || t3.account}`;
+            return /* @__PURE__ */ a3(
+              Row,
+              {
+                lead: /* @__PURE__ */ a3(TxMark, { t: t3, categories: v3.categories }),
+                title: txTitle(t3, L2),
+                sub: when3,
+                when: /* @__PURE__ */ a3(Amount, { value: t3.amount, sign: t3.amount > 0, tone: t3.amount > 0 && !t3.to ? "in" : "", form: "full", currency: a4?.currency }),
+                whenPlain: true,
+                end: /* @__PURE__ */ a3("span", { class: "fx-reviewbtns" + (plain4 ? " plain" : ""), children: [
+                  !plain4 && /* @__PURE__ */ a3(
+                    "select",
+                    {
+                      "aria-label": `Category for ${txTitle(t3, L2)} on ${dayShort(t3.date)}`,
+                      value: t3.category || "",
+                      disabled: busy2,
+                      onChange: (e3) => done(t3, e3.target.value),
+                      children: [
+                        /* @__PURE__ */ a3("option", { value: "", children: "No category" }),
+                        optionsFor(t3).map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4))
+                      ]
+                    }
+                  ),
+                  waits2 ? /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, "aria-label": `${txTitle(t3, L2)} on ${dayShort(t3.date)} looks right`, onClick: () => done(t3), children: "OK" }) : /* @__PURE__ */ a3("span", { class: "fx-reviewed", role: "img", "aria-label": "Reviewed", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) }),
+                  keep3 && !plain4 && t3.payee && t3.category && /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "small",
+                      disabled: busy2,
+                      title: `Always ${t3.category} for ${t3.payee}`,
+                      "aria-label": `Always ${t3.category} for ${t3.payee}`,
+                      onClick: () => always(t3, t3.category),
+                      children: "Always for this payee"
+                    }
+                  )
+                ] })
+              },
+              t3.id
+            );
+          }) }),
+          !few && rows.length > shown10.length && /* @__PURE__ */ a3("p", { class: "fx-txmore", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setMore(true), children: [
+            "Show ",
+            rows.length - shown10.length,
+            " more"
+          ] }) })
+        ]
+      }
+    );
+  }
+
   // web/src/finances/Transactions.tsx
   function LinksWidget({ v: v3, L: L2, ledger, save: save4 }) {
     const [busy2, setBusy] = d2(false);
@@ -13173,7 +13292,7 @@
   var showTransactions = (f4) => {
     opening = f4;
   };
-  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, logos, back: back2, summary: summary3 = true }) {
+  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, keep: keep3, logos, back: back2, summary: summary3 = true }) {
     const [first2] = d2(() => {
       const f4 = opening;
       opening = {};
@@ -13322,7 +13441,7 @@
       undoable(
         c4 ? `${plural2(was.length, "transaction")} put in ${c4}` : `Took the category off ${plural2(was.length, "transaction")}`,
         was,
-        all.map((t3) => ids.has(t3.id) ? { ...t3, category: c4 || void 0, splits: void 0 } : t3)
+        all.map((t3) => ids.has(t3.id) ? { ...t3, category: c4 || void 0, splits: void 0, review: void 0 } : t3)
       );
     };
     const moveTo = (acct2) => {
@@ -13408,6 +13527,7 @@
       back2 && /* @__PURE__ */ a3(Crumbs, { trail: [{ label: back2.label, go: back2.go }], here: "Transactions" }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         summary3 && /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
+        saveLedger2 && /* @__PURE__ */ a3(ReviewWidget, { v: v3, L: L2, ledger, save: saveLedger2, keep: keep3 }),
         saveLedger2 && /* @__PURE__ */ a3(PairsWidget, { L: L2, ledger, save: saveLedger2 }),
         saveLedger2 && /* @__PURE__ */ a3(LinksWidget, { v: v3, L: L2, ledger, save: saveLedger2 }),
         summary3 && /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: edit ? () => edit("budgets") : void 0, show: (c4, m3) => {
@@ -14633,6 +14753,7 @@
       if (wrong) return;
       const next = {
         ...t3 || {},
+        review: void 0,
         id: t3?.id || "",
         date,
         account,
@@ -15143,7 +15264,7 @@
       });
       const added = fresh.map((t3, i3) => {
         const g3 = guesses[i3];
-        const x2 = { id: "", date: t3.date, account, amount: t3.amount, payee: t3.payee || void 0, category: g3.category, institution: t3.payee && lastLogo(t3.payee) || void 0, note: t3.raw ? t3.memo ? `${t3.memo} (${t3.raw})` : t3.raw : t3.memo || void 0, bank: t3.id, payment: linkOf(i3) || void 0 };
+        const x2 = { id: "", date: t3.date, account, amount: t3.amount, payee: t3.payee || void 0, category: g3.category, institution: t3.payee && lastLogo(t3.payee) || void 0, note: t3.raw ? t3.memo ? `${t3.memo} (${t3.raw})` : t3.raw : t3.memo || void 0, bank: t3.id, payment: linkOf(i3) || void 0, review: true };
         if (!g3.account) return x2;
         return t3.amount < 0 ? { ...x2, to: g3.account, category: void 0, payment: void 0 } : { ...x2, account: g3.account, to: account, amount: -t3.amount, bank: void 0, toBank: t3.id, category: void 0, payment: void 0 };
       });
@@ -21082,7 +21203,7 @@ ${pays}
     }, []);
     return null;
   }
-  function Overview({ v: v3, L: L2, sel: sel2, pick, add, edit, setSince: setSince2, keep: keep3, ledger, openWorth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn: showIn2, phone: phone2 }) {
+  function Overview({ v: v3, L: L2, sel: sel2, pick, add, edit, setSince: setSince2, keep: keep3, saveLedger: saveLedger2, ledger, openWorth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn: showIn2, phone: phone2 }) {
     const [by, setByState] = d2(readBy);
     const { months, now: thisMonth } = monthPeriods(v3);
     const [monthAt, setMonthAt] = d2(thisMonth);
@@ -21160,6 +21281,7 @@ ${pays}
         { id: "moneyflow", title: "Money flow", width: "full", node: /* @__PURE__ */ a3(MoneyFlowWidget, { v: v3, L: L2, ledger, edit }) },
         { id: "networth", title: "Net worth", width: "full", node: /* @__PURE__ */ a3(NetWorthWidget, { v: v3, open: openWorth }) }
       ] }) : /* @__PURE__ */ a3(ArrangedBoard, { kind: "fx-dash", slots: [
+        { id: "review", title: "To review", width: "full", node: ledger && saveLedger2 && /* @__PURE__ */ a3(ReviewWidget, { v: v3, L: L2, ledger, save: saveLedger2, keep: keep3, few: 3, all: openTransactions }) },
         { id: "since", title: "Since the balances", width: "full", node: !!v3.since?.length && /* @__PURE__ */ a3(SinceWidget, { v: v3, L: L2, set: setSince2 }) },
         { id: "missing", title: "Bills not seen", width: "full", node: /* @__PURE__ */ a3(MissingWidget, { v: v3, L: L2, open: openTransactions }) },
         { id: "prices", title: "New prices", width: "full", node: /* @__PURE__ */ a3(PricesWidget, { v: v3, L: L2, keep: keep3 }) },
@@ -21351,7 +21473,7 @@ ${pays}
           fresh();
         } }) }),
         /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2) }, freshAt)
-      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, logos: !phone2, back: back2, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
+      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep3, logos: !phone2, back: back2, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: () => edit("budgets"), show: (category, month3) => toTx({ category, month: month3 }) })
       ] }) }) : tab3 === "reports" ? /* @__PURE__ */ a3($2, { children: [
@@ -21378,7 +21500,7 @@ ${pays}
       ] }) : tab3 === "pay" ? /* @__PURE__ */ a3($2, { children: [
         !phone2 && /* @__PURE__ */ a3(PageCards, { children: /* @__PURE__ */ a3(PaycheckWidget, { v: v3, L: L2, sel: Math.max(0, sel2), edit: (w3, id2) => edit(w3, id2) }) }),
         /* @__PURE__ */ a3(Pay, { v: v3, L: L2, edit, saveSettings, keep: keep3, calendar })
-      ] }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("accounts"), edit: () => edit("account", tab3.slice(8)), update: () => edit("balances"), toTx, editTx: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep3 }) : tab3 === "accounts" ? /* @__PURE__ */ a3(AccountsPage, { v: v3, L: L2, ledger, open: (id2) => setTab("account:" + id2), add: () => edit("account") }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, edit, open: (id2) => setTab("account:" + id2), sel: Math.max(0, sel2), pick, update: () => edit("balances"), keep: keep3, group: group2, setGroup, invest: investments }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), edit: (id2) => edit("card", id2), read: readCardPicture, update: updatePrices }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), edit: () => edit("card", tab3.slice(5)), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, setSince: ro ? void 0 : setSince2, keep: ro ? void 0 : keep3, add: (w3, k3) => edit(w3, void 0, k3), edit: (w3, id2) => edit(w3, id2), openWorth: () => setTab("worth"), openSubscriptions: () => {
+      ] }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("accounts"), edit: () => edit("account", tab3.slice(8)), update: () => edit("balances"), toTx, editTx: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep3 }) : tab3 === "accounts" ? /* @__PURE__ */ a3(AccountsPage, { v: v3, L: L2, ledger, open: (id2) => setTab("account:" + id2), add: () => edit("account") }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, edit, open: (id2) => setTab("account:" + id2), sel: Math.max(0, sel2), pick, update: () => edit("balances"), keep: keep3, group: group2, setGroup, invest: investments }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), edit: (id2) => edit("card", id2), read: readCardPicture, update: updatePrices }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), edit: () => edit("card", tab3.slice(5)), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, setSince: ro ? void 0 : setSince2, keep: ro ? void 0 : keep3, saveLedger: ro ? void 0 : saveLedger2, add: (w3, k3) => edit(w3, void 0, k3), edit: (w3, id2) => edit(w3, id2), openWorth: () => setTab("worth"), openSubscriptions: () => {
         openOn("subscriptions");
         setTab("recurring");
       }, openRecurring: (f4) => {
