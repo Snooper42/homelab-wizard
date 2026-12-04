@@ -9407,7 +9407,7 @@ const smokes = [
     if (plan.withdraw !== 3.5 || plan.growth) throw new Error(`kept ${plan.withdraw} ${plan.growth}`);
   } },
   { name: 'The phone, view only: the estimate shown, its assumptions not changed', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Goals', { timeout: 5000 });
     await page.waitForSelector('.fx-fire .fx-firewhen', { timeout: 5000 });
     if (await page.$('.fx-fireset')) throw new Error('a phone allowed only to look can change the estimate');
   } },
@@ -9644,10 +9644,10 @@ const smokes = [
     if (plan.goals.some((g) => g.id === 'japan')) throw new Error('the trip was not deleted');
   } },
   { name: 'The phone, view only: goals shown, none added or opened', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
-    // The Dashboard's goals: none opened, only the ↗ to Net worth.
+    // The Dashboard's goals: none opened, only the ↗ to Goals.
     await page.waitForSelector('.fx-board > .fx-goals li:has-text("Emergency fund")', { timeout: 5000 });
     if (await page.$('.fx-goals li button, .fx-goals input, .fx-goals select')) throw new Error('a phone allowed only to look can open or type into a goal on the Dashboard');
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Goals', { timeout: 5000 });
     await page.waitForSelector('.fx-goals li:has-text("Emergency fund")', { timeout: 5000 });
     if (await page.$('.fx-goals button, .fx-goals input, .fx-goals select')) throw new Error('a phone allowed only to look can add, open, or type into a goal');
   } },
@@ -9805,7 +9805,7 @@ const smokes = [
     await watch.locator('li:has(strong:text-is("GLBX"))').waitFor({ state: 'detached', timeout: 5000 });
   } },
   { name: 'The phone, view only: the Watchlist shows, with nothing to follow or unfollow', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, plan: { ...finances.plan, watch: [{ symbol: 'GLBX', name: 'Globex Energy', since: '2026-10-02', from: 45.4, price: 48.12, history: [] }] } } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Investments', { timeout: 5000 });
     const watch = page.locator('#finRoot .fx-invest .fx-watch');
     await watch.locator('li:has(strong:text-is("GLBX"))').waitFor({ timeout: 5000 });
     if (await watch.locator('button').count()) throw new Error('a view-only phone can follow or unfollow');
@@ -10051,7 +10051,7 @@ const smokes = [
     await page.waitForSelector(`${card} button:text-is("Add a holding")`, { timeout: 2000 });
   } },
   { name: 'The phone, view only: Investments shown, with nothing to read or match', screen: 'finances', phone: ['companion', 'finances'], mock: { status: runningToo('ghostfolio'), finances: { ...finances, readOnly: true }, investUnmatched: ['Coinbase'] }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
     await page.waitForSelector(`${card} button.fx-holdbtn:has(strong:text-is("AAPL"))`, { timeout: 5000 });
     if (await page.$(`${card} button:text-is("Read now")`) || await page.$(`${card} .fx-investauto`) || await page.$(`${card} select`)) throw new Error('something to read or change on a phone allowed only to look');
@@ -12239,9 +12239,10 @@ const smokes = [
     await card.waitFor({ state: 'visible', timeout: 2000 });
     await page.keyboard.press('Escape');
     await card.waitFor({ state: 'hidden', timeout: 2000 });
-    // The click still opens Net worth.
+    // The click opens Investments, a screen of its own (F12).
     await page.click(inv);
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-invest', { timeout: 5000 });
+    if ((await finAt(page)) !== 'Investments') throw new Error(`the click opened ${await finAt(page)}`);
   } },
   { name: 'With amounts hidden, a balance’s hover hides them too', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, hideAmounts: true } } }, run: async (page) => {
     const cash = '#finNav .fx-balance:has-text("Cash")';
@@ -12255,19 +12256,20 @@ const smokes = [
   // A balance opens its own group: Net worth on Investments alone, each of its accounts a band of its own month by month
   // (its history), only its accounts listed, and Show everything back to all of them; another view forgets it.
   { name: 'A sidebar balance opens Net worth on its own group, each account month by month', screen: 'finances', run: async (page) => {
-    await page.click('#finNav .fx-balance:has-text("Investments")', { timeout: 5000 });
+    // Cash (Investments opens its own screen since F12; its accounts month by month are that screen's).
+    await page.click('#finNav .fx-balance:has-text("Cash")', { timeout: 5000 });
     const card = page.locator('#finRoot .fx-groupcard');
     await card.waitFor({ timeout: 5000 });
-    if (!(await card.locator('h2').textContent()).startsWith('Investments')) throw new Error(`the card: ${await card.locator('h2').textContent()}`);
+    if (!(await card.locator('h2').textContent()).startsWith('Cash')) throw new Error(`the card: ${await card.locator('h2').textContent()}`);
     const legend = (await card.locator('.fx-legend li').allTextContents()).map((t) => t.trim());
-    for (const name of ['Robinhood', 'Roth IRA', 'Fidelity 401(k)']) if (!legend.includes(name)) throw new Error(`no ${name} in the legend: ${legend}`);
-    if (legend.some((n) => /Checking|Savings|Amex|Mortgage/.test(n))) throw new Error(`another group's account in it: ${legend}`);
+    for (const name of ['Chase Checking', 'BofA Savings']) if (!legend.includes(name)) throw new Error(`no ${name} in the legend: ${legend}`);
+    if (legend.some((n) => /Robinhood|Roth|Fidelity|Amex|Mortgage/.test(n))) throw new Error(`another group's account in it: ${legend}`);
     const listed = await page.$$eval('#finRoot .fx-ownlist li strong', (s) => s.map((e) => e.textContent.trim()));
-    if (listed.some((n) => /Checking|Savings/.test(n)) || !listed.includes('Robinhood')) throw new Error(`listed: ${listed}`);
-    if (await page.isVisible('#finRoot .fx-owelist')) throw new Error('What you owe shows for Investments');
+    if (listed.some((n) => /Robinhood|Roth|Fidelity|Home/.test(n)) || !listed.includes('Chase Checking')) throw new Error(`listed: ${listed}`);
+    if (await page.isVisible('#finRoot .fx-owelist')) throw new Error('What you owe shows for Cash');
     await card.locator('button:text-is("Show everything")').click();
     await card.waitFor({ state: 'detached', timeout: 2000 });
-    if (!(await page.$$eval('#finRoot .fx-ownlist li strong', (s) => s.map((e) => e.textContent))).some((n) => /Checking/.test(n))) throw new Error('Show everything left the list narrowed');
+    if (!(await page.$$eval('#finRoot .fx-ownlist li strong', (s) => s.map((e) => e.textContent))).some((n) => /Robinhood/.test(n))) throw new Error('Show everything left the list narrowed');
     await page.click('#finNav .fx-balance:has-text("Loans")');
     await page.waitForSelector('#finRoot .fx-groupcard h2:has-text("Loans")', { timeout: 3000 });
     if (await page.isVisible('#finRoot .fx-ownlist')) throw new Error('What you own shows for Loans');
@@ -13776,9 +13778,9 @@ const screens = [
   } },
   { name: 'Finances, an account in another currency', screen: 'finances', before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await finAdd(page, 'Add an account'); await page.click('#finSheet button.kindrow:has(strong:text-is("Retirement"))'); await page.fill('#finSheet label:has-text("Name") input', 'UK pension'); await page.fill('#finSheet label:has-text("Worth") input, #finSheet label:has-text("Balance") input', '20000'); await page.fill('#finSheet label:has-text("Currency, if not USD") input', 'GBP'); await page.fill('#finSheet label:has-text("1 GBP is, in USD") input', '1.27'); await page.waitForSelector('#finSheet .formsub:has-text("is about")', { timeout: 5000 }); } },
   { name: 'Finances, Pay, a rate for euros', screen: 'finances', mock: { finances: { ...finances, start: { ...finances.start, sav: 7150 }, plan: { ...finances.plan, rates: { EUR: 1.1 }, accounts: finances.plan.accounts.map((a) => (a.id === 'sav' ? { ...a, currency: 'EUR' } : a)) } } }, before: async (page) => { await finTab(page, 'Pay', { timeout: 5000 }); await page.waitForSelector('.finrates', { timeout: 5000 }); } },
-  { name: 'Finances, a goal', screen: 'finances', before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await page.click('.fx-goals li:has-text("Japan trip") button'); await page.waitForSelector('#finSheet h2:text-is("Japan trip")', { timeout: 5000 }); } },
-  { name: 'Finances, goals, what if', screen: 'finances', before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan'); await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300'); await page.waitForSelector('.fx-whatif [role=status]:has-text("gets there by")', { timeout: 5000 }); } },
-  { name: 'The phone, Finances, goals, what if', screen: 'finances', phone: ['companion', 'finances'], before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan'); await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300'); await page.waitForSelector('.fx-whatif [role=status]:has-text("gets there by")', { timeout: 5000 }); } },
+  { name: 'Finances, a goal', screen: 'finances', before: async (page) => { await finTab(page, 'Goals', { timeout: 5000 }); await page.click('.fx-goals li:has-text("Japan trip") button'); await page.waitForSelector('#finSheet h2:text-is("Japan trip")', { timeout: 5000 }); } },
+  { name: 'Finances, goals, what if', screen: 'finances', before: async (page) => { await finTab(page, 'Goals', { timeout: 5000 }); await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan'); await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300'); await page.waitForSelector('.fx-whatif [role=status]:has-text("gets there by")', { timeout: 5000 }); } },
+  { name: 'The phone, Finances, goals, what if', screen: 'finances', phone: ['companion', 'finances'], before: async (page) => { await finTab(page, 'Goals', { timeout: 5000 }); await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan'); await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300'); await page.waitForSelector('.fx-whatif [role=status]:has-text("gets there by")', { timeout: 5000 }); } },
   { name: 'Finances, loans, pay more', screen: 'finances', mock: { finances: { ...finances, loans: ratedLoans } }, before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await page.fill('.fx-paymore input[aria-label="More a paycheck"]', '100'); await page.waitForSelector('.fx-ways li', { timeout: 5000 }); } },
   { name: 'The phone, Finances, loans, pay more', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, loans: ratedLoans } }, before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await page.fill('.fx-paymore input[aria-label="More a paycheck"]', '100'); await page.waitForSelector('.fx-ways li', { timeout: 5000 }); } },
   { name: "Finances, a car's purchase", screen: 'finances', before: async (page) => { await finTab(page, 'Net worth', { timeout: 5000 }); await acctForm(page, '.fx-ownlist li:has-text("RAV4") button'); await page.waitForSelector('#finSheet .formsub:has-text("At its age")', { timeout: 5000 }); } },
