@@ -178,3 +178,39 @@ func keys(m map[string]string) []string {
 	}
 	return out
 }
+
+// A look that comes as a round ends sees what the round kept: the record is read under the same lock the round
+// clears its Finding under, so it is never read before the round's save and judged after it (CI on Windows, Dec 4:
+// "2 rounds, want 1", every service asked again).
+func TestALookAsARoundEndsSeesWhatItKept(t *testing.T) {
+	root := home(t)
+	f := &fake{found: map[string]string{"hulu.com": logo(t)}}
+	answer(t, f)
+	k := Load(root)
+	asks := Asks(root, k)
+	if len(asks) == 0 {
+		t.Fatal("nothing to ask in the test's record")
+	}
+	mu.Lock()
+	running[root] = true // a round is finishing
+	looked := make(chan Logos)
+	go func() { looked <- Get(root, "pk_test") }()
+	time.Sleep(50 * time.Millisecond) // the look has started, and waits for the lock
+	keys := make([]string, len(asks))
+	for i, a := range asks {
+		keys[i] = a.Key
+	}
+	if err := keep(root, nil, keys); err != nil { // the round's save, then its end
+		mu.Unlock()
+		t.Fatal(err)
+	}
+	running[root] = false
+	mu.Unlock()
+	if l := <-looked; l.Finding {
+		t.Errorf("a look as the round ended started another: %+v", l)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if f.asked() != 0 {
+		t.Fatalf("%d rounds after the round ended, want 0: everything asked again", f.asked())
+	}
+}

@@ -143,13 +143,15 @@ var lookUp = sitelogo.LookUp
 // household's key, and services not asked yet, it starts a round on this
 // computer (one at a time), and says Finding; the page asks again.
 func Get(root, token string) Logos {
-	k := Load(root)
-	out := Logos{On: strings.TrimSpace(token) != "", Logos: k.Logos}
-	if !out.On {
-		return out
+	if strings.TrimSpace(token) == "" {
+		return Logos{Logos: Load(root).Logos}
 	}
+	// The record is read under the lock a round clears running under, after its save: read before it, a look as a
+	// round ends would see the old record and no round, and ask every service again.
 	mu.Lock()
 	defer mu.Unlock()
+	k := Load(root)
+	out := Logos{On: true, Logos: k.Logos}
 	out.Stopped = stopped[root]
 	if running[root] {
 		out.Finding = true
