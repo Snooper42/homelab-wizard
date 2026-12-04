@@ -14,53 +14,9 @@
 
 ## Queue
 
-### 1. Every logo remastered, and rich logos from Logo.dev
+(Tasks 1 to 3 of Dec 4 are done: the logos, Subscriptions' logos, the weekly clean and the storage count, in the log below. Their Mac checks are under *Mac checks*.)
 
-**Owner notice to aim for:** *With the Logo.dev key in Settings, Home's apps, an app's page, Subscriptions and Settings show real logos where they showed letters, kept on the Mac and there at once next time.*
-
-**Ask (the owner, Dec 3, by pop-up):** *"pushing the logos, all across the app honestly to the next level ... adding support for logodev to make every logo incredibly rich all throughout."* Finances is done (Lane B, #1062); Home's apps, Subscriptions, and Settings wherever it shows an app or a service are ours. Library's second pass is Lane B's.
-
-**Reuse (#1062, Lane B's handoff Dec 4):**
-- `internal/sitelogo.LookUp(ctx, token, asks)`: one at a time, at most 40 a round, by website (`Ask{Key, Name, Site}`) or by name (no Site). Each answer: found (a 96 px PNG data URL), none (404), or try later (202, 500, no answer). Stops the round when the key is refused or Logo.dev says wait; the key never in an error. Tests: `internal/sitelogo/logodev_test.go`.
-- The pattern, `internal/finance/logoservice.go`: keep what's found plus every key asked, found or not (`Plan.LogosAsked`), so nothing is asked twice and a removed logo stays removed; save after a fresh read (a save from another device isn't lost). `FinancesFindLogos` (`app/financelogo.go`, `cmd/homelab/serve_web_finances.go`) answers `{on:false}` without a key; the page stops asking for the session when it's off or stopped (`web/src/screens/finances.ts`).
-- The key: `LOGO_DEV_TOKEN` in `.env`, read by the computer only. Never ask the owner to paste it; never send it to a page or a phone.
-
-**What to lift:**
-1. **Home's apps:** of 102 apps, 73 have a shipped full-colour logo (`web/src/status/appLogos.ts`, `web/dist/applogos`, drawn by `web/src/parts/AppMark.tsx`); ~29 show a letter. **Prove first:** pictures of every screen with an app's mark (Home's tiles and categories, an app's page, Choose apps, the install sheet), light and dark, and the list of apps showing a letter. Logo.dev is a company-logo service; self-hosted projects may not be in it: read what it answers for those apps' own project sites before counting on it. Shipped logos stay first.
-   **Found already (Lane A, Dec 4, from the catalog and `AppMark.logoId`):** the 73 apps one picks all ship a logo, and the 29 "letters" are helpers (databases, Redis, cron), which `logoId` already draws with their app's logo (`immich-database` → Immich). With that rule only `docker-socket-proxy` has no logo at all. So Home's apps likely gain nothing from Logo.dev: confirm in the pictures, then don't build what isn't needed. The gain is Subscriptions (below), and any service Settings names.
-2. **Subscriptions** (`web/src/status/Subscriptions.tsx`): each paid service an app replaces is drawn with Finances' `Mark` (`brandOf(undefined, o.replaces)`), mostly initials or a one-colour glyph. Companies: ask by the service's website.
-
-**Rules (the owner's):** nothing asked without the household's key; each name or site looked up once and kept, never live on every draw. Keep them somewhere of ours (Finances' plan is Finances'; a small `data/` file with its own asked list is one way): decide, and say so in `owner.md` under *Assumptions the agents made*. Only a website's or service's name goes out (no amount, account, app list or address): add the call to `docs/Security.md`'s *What leaves this computer*. `internal/sitelogo` is shared now: a change to it is a small pull request of its own, with a heads-up in `lane-b.md`. Pictures before and after; UI Definition of Done; Say little (no line saying where logos come from).
-
-**And every app's logo remastered (the owner, Dec 4, by pop-up):** *"remaster them and make every single logo fill up its square with a high res logo. so don't fill it entirely."* Measured Dec 4: all 73 in `web/dist/applogos` are 128 px on a solid square, the drawing filling 45% (Calibre-Web) to 73% (Vaultwarden) edge to edge. Picked: **about 80% for every logo, the same for all**, a thin margin so nothing touches the square's edge; high resolution (at least 512 px, sharp at the app's largest mark on a Retina screen). Helpers keep their app's logo (`AppMark.logoId`); `docker-socket-proxy` gets Docker's. Remake them from their sources (homarr-labs/dashboard-icons, Apache 2.0, as `apple-client/scripts/web-app-logos.py` names them; SVG where there is one) with a script of the web's own (e.g. `web/logos.py`), not by hand: `apple-client/` is frozen, so its script and the iPhone app's set stay as they are. A test measures each logo's drawing at 80% ±3 of its square. Pictures of every mark before and after, light and dark.
-
-**Mac check:** with the key in Settings, open Home and Subscriptions: within a minute, marks that were letters show real logos, and they're there at once next time.
-
-### 2. The weekly clean leaves the old versions of apps still installed
-
-**Owner notice to aim for:** *After an app updates, its old image goes by itself a week later; `docker system df` no longer shows gigabytes of reclaimable images.*
-
-**Ask (the owner, Dec 4, by pop-up):** the internal disk crept up; `docker system df` showed 63 images for 42 running containers, 8.5 GB reclaimable, freed by hand with `docker image prune -a`. OrbStack also listed as *Unused* `homelab/nginx-proxy-manager-crowdsec:2.16.0` (1.91 GB, 3 weeks old) and `qmcgaw/gluetun:latest` (83 MB, 3 days old).
-
-**Known (code):** `selfClean` (`cmd/homelab/selfclean.go`) runs `builder prune` and `image prune` (untagged only), and `unusedAppImages` removes only the images of catalog apps **not installed** (`gone[repo] && !inUse[repo]`). An installed app's older tagged image (a version bump such as `NPM_VERSION`, the locally built `homelab/*` images, a pinned tag moved on) is never cleared.
-
-**Build:** also clear, for apps still installed, a tagged image no container uses, once past `updates.Keep` (the undo window), keeping what `unusedAppImages` keeps now (any container's image, the newest backup's images, `homelab-rollback/*`). Prove first why `gluetun:latest` was pulled 3 days ago with no container (the nightly update pulling a service that isn't run, e.g. VPN off?) and fix that if so. Tests: an installed app's old tag goes after the window and stays inside it; a stopped container's image stays. **Careful (the owner's Mac, Dec 4):** the running proxy's container lists its image as `a29fb260eef3`, and `docker image inspect a29fb260eef3` says *No such image*, while `docker image ls` lists `homelab/nginx-proxy-manager-crowdsec:2.16.0` as `1492c95b1302` with `U` (in use), and OrbStack calls it *Unused*. Matching by ID alone could clear the image the proxy needs to start again: also keep any image named by a container's `Config.Image`, and never clear a locally built `homelab/*` image an installed app names.
-
-**Mac check:** `docker system df` a week after an update: images' *Reclaimable* near 0.
-
-### 3. Settings' storage counts the way macOS does
-
-**Owner notice to aim for:** *Settings' Internal disk shows the same total and free as macOS's Storage, with what macOS can purge on hover.*
-
-**Ask (the owner, Dec 4, by pop-up):** Settings said *53 GB free of 460 GB*; macOS said *99.22 GB* free of *494.38 GB*. They didn't match.
-
-**Known (code):** `internal/diskspace` counts with `1 << 30` and labels it *GB* (494.38 GB ÷ 1.0737 = 460). Free comes from `statfs` `Bavail` (`diskspace_unix.go`), which leaves out APFS purgeable space (about 40 GB here; no Time Machine snapshots on the Mac, so likely iCloud and caches).
-
-**Build:** decimal GB for what's shown, as Finder and System Settings do; free stays `Bavail` (what the homelab can write now), with *about N GB more macOS can purge* on hover, from `NSURLVolumeAvailableCapacityForImportantUsageKey` (the app is cgo on macOS) or `diskutil info -plist /`'s `APFSContainerFree`, whichever is proven against the real numbers. The warnings, the runway and the `--json` outputs keep their bytes (rule 4); only the words change.
-
-**Mac check:** Settings and macOS's Storage show the same total, and the same free once the purgeable part is added.
-
-### 4. Stress the system side's automations
+### 1. Stress the system side's automations
 
 **Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
 
@@ -75,6 +31,22 @@
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### Disk space counted as macOS counts it (Dec 4, #1069): READY FOR MAC VERIFICATION once merged
+
+After updating, in the app: Settings › This Mac › Storage shows the same total as macOS's System Settings › General › Storage (494 GB, not 460 GB). Hovering over the free space says *About N GB more macOS can free*; free plus N is about what macOS calls available.
+
+### The weekly clean clears installed apps' old versions (Dec 4, #1068): READY FOR MAC VERIFICATION once merged
+
+After the next weekly clean (with the nightly backup, a week after the last): `echo "== clean"; cd ~/Homelab && cat scripts/logs/selfclean.json; echo "== images"; docker system df; echo "== gluetun"; docker image ls qmcgaw/gluetun` shows when it ran, images' *Reclaimable* near 0, and no Gluetun image unless the VPN is on. Recent activity says what it freed.
+
+### Subscriptions' real logos (Dec 4, #1067): READY FOR MAC VERIFICATION once merged
+
+With `LOGO_DEV_TOKEN` in `.env`, after updating: open Home › Subscriptions; within a minute the services' initials become logos; reopen it and they're there at once. `echo "== kept"; cd ~/Homelab && ls -l data/service-logos.json` shows `-rw-------`.
+
+### Every app's logo the same size (merged Dec 4, #1066): READY FOR MAC VERIFICATION
+
+After updating: Home › All apps, every logo fills the same part of its tile and is sharp; the Docker socket proxy (if shown) has Docker's whale.
 
 ### Home's overview is its categories alone (merged Dec 4, #1065): READY FOR MAC VERIFICATION
 
@@ -199,3 +171,8 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 4: **Immich uploads over 10 MB VERIFIED** on the owner's Mac (their pasted output: the new config loaded, big bodies passed in partial mode, no new alerts).
 - Dec 4: the owner, standing: *"don't wait up to ask me whether to merge if green. keep working until you run out of usage."* A pull request merges once every CI job is green, without a pop-up first.
 - Dec 4: **Home's overview is its categories alone** (#1065). The owner, Dec 4, with screenshots: narrowing the window showed the whole every-app list under the categories (its hiding rule lost to a narrower-width rule). By pop-up: no hiding rules; remove *Show every app* and the list everywhere (Mac, phone, wall screen); *All apps* a sidebar row under Overview; *Pinned* a sidebar row. Built in `web/src/screens/status.ts` and the status components; the list's markup and CSS removed; about 160 smokes moved to tiles, the panel and app pages. Found on the way: the wall screen showed nothing in the panel (it hides buttons, and the rows were buttons) and no name on the Backups card; both are drawn as words there now. Home's page is no longer rebuilt on every draw (focus and *Find an app* text were lost as apps changed). Gone with the list: the changed-since dot, the *updates held* hover, the uptime badge, ⌥-click copy on a row, the phone's long-press on rows.
+- Dec 4: **Every app's logo the same size** merged (#1066). Measured first: 73 logos at 128 px, drawings 45% (Calibre-Web) to 73% (Vaultwarden) of their squares. `web/logos.py` remakes each from homarr-labs/dashboard-icons (SVG at 1024 px when it is the same picture as the PNG, else the PNG) at 512 px, the drawing 80% of the square, centred; Docker's whale (`docker-engine`) for `docker-socket-proxy`; the companion's rack from `make-app-icon.py`'s masks (read only). `web/logos_test.go` measures each (80% ±3, centred, ≥512 px). Memos is the set's current line drawing. 772 KB to 2.7 MB.
+- Dec 4: **Subscriptions' real logos** (#1067). Found first: about 20 of Subscriptions' 39 services showed initials; Home's apps all ship logos (helpers draw their app's), so Logo.dev adds nothing there, and Home's apps were left as they are (owner.md *Assumptions*). `internal/savings/sites.go` gives each service its website; `internal/servicelogo` keeps found logos and every one asked in `data/service-logos.json` (0600), asks in a round on the computer with the household's key (`sitelogo.LookUp`, unchanged), says *finding* while it does; the page asks again every 5 s for two minutes. Security.md *What leaves this computer* has the row. CI needed `docs/Parity.md` to name `SubscriptionLogos` and the phone contract regenerated (a generated fixture in `apple-client/Tests/Resources`, as #1042 and #1048 did).
+- Dec 4: **The weekly clean clears installed apps' old versions** (#1068). Proven: `unusedAppImages` cleared only apps not installed. Now an installed app's older tagged image goes once no container uses it by ID or by name, no compose file names it, the newest backup didn't run it, no rollback name keeps it, and its app's update week is over. Gluetun with no container already counted as not installed (the clean merged Dec 2 may not have run when the owner looked); why it was pulled is not proven: the Mac check says whether it goes.
+- Dec 4: **Disk space counted as macOS counts it** (#1069). Proven: `diskspace.Size` and the page's `bytes()` divided by 2^30 (494.38 GB read as 460). Now 1000 to a KB in every disk sentence and figure (memory stays 1024); bytes in thresholds, the runway and `--json` unchanged. macOS's purgeable space (`NSURLVolumeAvailableCapacityForImportantUsageKey`, cgo in the app) is on hover only; read on CI's macOS runner (`TestPurgeableIsReadFromMacOS`).
+- Dec 4: the queue is down to the stress test, which the owner put off (*"I'm unable to hardware test right now"*): said in owner.md under *Waiting on you*.
