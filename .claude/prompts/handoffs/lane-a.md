@@ -76,12 +76,17 @@
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
 
-### Immich uploads over 10 MB (merged Dec 4, #1060): READY FOR MAC VERIFICATION
+### Home's overview is its categories alone (merged Dec 4, #1065): READY FOR MAC VERIFICATION
 
-After updating (CrowdSec restarts with its new config; `./homelab up` if it hasn't).
+After updating (`cd ~/Homelab && ./homelab upgrade`), in the app. Nothing changes on its own.
 
-1. From the Immich phone app, upload a video over 10 MB: it uploads, no *CrowdSec Ban* in its list.
-2. `echo "== crowdsec"; cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
+1. Home › Overview: the three cards and *Your apps* (the categories). Narrow the window as far as it goes: still only those, no list of every app under them.
+2. The sidebar: *All apps* under *Overview* (opens on the apps, the stacks and *Goes with your apps*); *Pinned* once an app is pinned (a tile's ⋯ › *Pin*), and that app is no longer counted in its category on the overview.
+3. Type a letter on Home: it goes into *Find an app*.
+
+### Immich uploads over 10 MB (merged Dec 4, #1060): VERIFIED Dec 4
+
+The owner's pasted output, Dec 4: CrowdSec restarted at 05:33:21Z with `appsec_configs: [crowdsecurity/virtual-patching, homelab/big-uploads]`; its log then shows *request body was truncated to 10485760 bytes (partial mode)* four times (00:33 to 00:45 local) and the alert list has no *request body exceeded* after 00:32:48, before the restart.
 
 ### Library's trash is not the drive filling (merged Dec 4, #1061): READY FOR MAC VERIFICATION
 
@@ -191,3 +196,6 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 4: **Immich uploads over 10 MB** merged (#1060). Proven first against CrowdSec v1.8.2 offline (the hub and docs are blocked here; a local test rule in virtual-patching's place, requests as the bouncer sends them): an 11 MB body 403 with *request body exceeded maximum allowed size*, as on the owner's Mac. The hook names read from the binary; a config-level `body_size_exceeded_action:` is refused at load. Built: `config/crowdsec/appsec-big-uploads.yaml` (`homelab/big-uploads`, `on_load: SetBodySizeExceededAction("partial")`), listed after `crowdsecurity/virtual-patching` under `appsec_configs:`, mounted into `/etc/crowdsec/appsec-configs/`. With it: 11 MB 200, a rule match 403 at any size. `test/realdocker/proxy_test.go`: an 11 MB upload through the real proxy is never the ban page, no *body exceeded* alert. Trade-off (the owner's pick): past 10 MB the rest of a body isn't inspected.
 - Dec 4: **Library's trash is not the drive filling** merged (#1061), Lane B's heads-up. `diskspace.Reclaimable` counts each external drive's `.tidy-trash` (`media.TidyTrashBytes`) as free in the runway's daily samples only; getting full and low read the drive as it is. `TestLibrarysTrashIsNotTheDriveFilling` fails on main's reading (*15 days at 9.0 GB a day* from a trash growing 9 GB a day) and keeps real growth. Lane B's `mediaRoom` now empties the trash sooner only for real growth.
 - Dec 4: this session couldn't start the next one (the platform's limit on a chain of sessions); the owner starts the next Lane A session by hand with the kickoff prompt above.
+- Dec 4: **Immich uploads over 10 MB VERIFIED** on the owner's Mac (their pasted output: the new config loaded, big bodies passed in partial mode, no new alerts).
+- Dec 4: the owner, standing: *"don't wait up to ask me whether to merge if green. keep working until you run out of usage."* A pull request merges once every CI job is green, without a pop-up first.
+- Dec 4: **Home's overview is its categories alone** (#1065). The owner, Dec 4, with screenshots: narrowing the window showed the whole every-app list under the categories (its hiding rule lost to a narrower-width rule). By pop-up: no hiding rules; remove *Show every app* and the list everywhere (Mac, phone, wall screen); *All apps* a sidebar row under Overview; *Pinned* a sidebar row. Built in `web/src/screens/status.ts` and the status components; the list's markup and CSS removed; about 160 smokes moved to tiles, the panel and app pages. Found on the way: the wall screen showed nothing in the panel (it hides buttons, and the rows were buttons) and no name on the Backups card; both are drawn as words there now. Home's page is no longer rebuilt on every draw (focus and *Find an app* text were lost as apps changed). Gone with the list: the changed-since dot, the *updates held* hover, the uptime badge, ⌥-click copy on a row, the phone's long-press on rows.
