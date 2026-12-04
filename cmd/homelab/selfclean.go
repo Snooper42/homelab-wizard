@@ -23,7 +23,8 @@ import (
 
 // The weekly clean (DISK_CLEANUP): the homelab's own leftovers, and only
 // those. On the owner's Mac (Dec 2) Docker held 13.8 GB in images no
-// container used (older versions, and the apps since removed) and 1.9 GB
+// container used (older versions, and the apps since removed; Dec 4, 8.5 GB
+// of an installed app's older versions it had left) and 1.9 GB
 // of build cache, and Library kept 12,883 job logs, 11,184 of them collects
 // that found nothing. Never: anyone's files, a Trash or $RECYCLE.BIN, a
 // backup, a volume, an image a container uses (running or stopped), one the
@@ -51,7 +52,8 @@ func (h *homelab) cleanStatePath() string { return filepath.Join(h.logsDir(), "s
 // cleaned is what one clean did.
 type cleaned struct {
 	Freed  int64    // bytes, as the engine and the files said
-	Images []string // the references removed
+	Images []string // the references removed: of apps no longer installed
+	Old    []string // installed apps' older versions removed
 	Logs   int      // Library's logs removed
 }
 
@@ -87,6 +89,9 @@ func (h *homelab) weeklyClean(ctx context.Context, client *docker.Client, report
 // build cache), and 11,184 of Library's logs of runs that changed nothing".
 func cleanWords(c cleaned) string {
 	var what []string
+	if n := len(c.Old); n > 0 {
+		what = append(what, plural(n, "older version")+" of installed apps")
+	}
 	if n := len(c.Images); n > 0 {
 		what = append(what, plural(n, "image")+" of apps no longer installed")
 	}
@@ -127,15 +132,20 @@ func (h *homelab) selfClean(ctx context.Context, client *docker.Client, report *
 		}
 		c.Freed += reclaimed(string(out))
 	}
-	refs, freed := h.unusedAppImages(ctx, client, report, containers, now)
-	for _, ref := range refs {
-		// Not forced: the engine refuses one a container still uses.
-		if err := client.RemoveImage(ctx, ref); err != nil {
-			h.ui.Warn("leaving %s: %v", ref, err)
-			continue
+	gone, old, freed := h.unusedAppImages(ctx, client, report, containers, now)
+	for _, list := range []struct {
+		refs []string
+		into *[]string
+	}{{gone, &c.Images}, {old, &c.Old}} {
+		for _, ref := range list.refs {
+			// Not forced: the engine refuses one a container still uses.
+			if err := client.RemoveImage(ctx, ref); err != nil {
+				h.ui.Warn("leaving %s: %v", ref, err)
+				continue
+			}
+			*list.into = append(*list.into, ref)
+			c.Freed += freed[ref]
 		}
-		c.Images = append(c.Images, ref)
-		c.Freed += freed[ref]
 	}
 	n, b := quietLibraryLogs(media.LogDir(h.root), now)
 	c.Logs, c.Freed = n, c.Freed+b
@@ -154,18 +164,25 @@ func reclaimed(out string) int64 {
 	return int64(parseSize(m[1]))
 }
 
-// unusedAppImages are the images of catalog apps no longer installed that
-// nothing needs, with the size each frees.
-func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) ([]string, map[string]int64) {
+// unusedAppImages are the images nothing needs of catalog apps no longer
+// installed (gone), and the older versions of apps still installed (old),
+// with the size each frees.
+func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) (gone, old []string, sizes map[string]int64) {
 	images, err := client.Images(ctx)
 	if err != nil {
 		h.ui.Warn("listing the images: %v", err)
-		return nil, nil
+		return nil, nil, nil
 	}
-	// Kept: any image a container was made from, whatever its state.
-	keep := map[string]bool{}
+	// Kept: any image a container was made from, whatever its state, by its
+	// ID and by the name it was started from (on the owner's Mac the proxy's
+	// container gave an image ID no longer listed, its image listed under its
+	// name with another).
+	keep, named := map[string]bool{}, map[string]bool{}
 	for _, ctr := range containers {
 		keep[ctr.ImageID] = true
+		if ctr.Image != "" {
+			named[refKey(ctr.Image)] = true
+		}
 	}
 	// The newest backup's apps' images: a restore starts those (pinImages).
 	if p := newestIn(h.stagingDir("databases", backup.ImagesFolder)); p != "" {
@@ -192,8 +209,11 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 	}
 	// The repositories of apps not installed, but only those no installed
 	// app also runs from (a database image shared between apps).
+	// Of apps updated, rolled back or removed this past week, every version stays (the undo window); of
+	// every app, the version its compose file names now, even with no container (it starts from that one,
+	// and a homelab/* image is built here, not pulled again).
 	lookup := compose.MapLookup(h.envMap())
-	gone, inUse := map[string]bool{}, map[string]bool{}
+	notInstalled, installed, held := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, a := range h.catalog.Apps {
 		if a.Native() != nil || a.Image == "" {
 			continue
@@ -203,23 +223,51 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 			continue
 		}
 		repo := imageRepo(ref)
-		if st, _ := report.State(a.ID); st == detect.Running || st == detect.Stopped || recent[a.ID] {
-			inUse[repo] = true
-			continue
+		named[refKey(ref)] = true
+		switch st, _ := report.State(a.ID); {
+		case recent[a.ID]:
+			held[repo] = true
+		case st == detect.Running || st == detect.Stopped:
+			installed[repo] = true
+		default:
+			notInstalled[repo] = true
 		}
-		gone[repo] = true
 	}
-	var refs []string
-	sizes := map[string]int64{}
+	sizes = map[string]int64{}
 	for _, im := range images {
 		repo := imageRepo(im.Repository)
-		if im.Tag == "<none>" || im.Repository == "<none>" || !gone[repo] || inUse[repo] || keep[im.ID] {
+		if im.Tag == "<none>" || im.Repository == "<none>" || held[repo] || keep[im.ID] {
 			continue
 		}
-		refs = append(refs, im.Ref())
+		switch {
+		case installed[repo]:
+			// An older version of an app still installed: no container started from it, and not the one named now.
+			if named[refKey(im.Ref())] {
+				continue
+			}
+			old = append(old, im.Ref())
+		case notInstalled[repo]:
+			gone = append(gone, im.Ref())
+		default:
+			continue
+		}
 		sizes[im.Ref()] = int64(parseSize(im.Size))
 	}
-	return refs, sizes
+	return gone, old, sizes
+}
+
+// refKey is an image's name as one key whichever way it's written:
+// "docker.io/library/postgres" is "postgres:latest". A name by digest
+// keeps its digest.
+func refKey(ref string) string {
+	if name, digest, ok := strings.Cut(ref, "@"); ok {
+		return imageRepo(name) + "@" + digest
+	}
+	tag := "latest"
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		tag = ref[i+1:]
+	}
+	return imageRepo(ref) + ":" + tag
 }
 
 // imageRepo is an image's repository as docker image ls lists it, without

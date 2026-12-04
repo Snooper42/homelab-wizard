@@ -36,6 +36,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/servicelogo"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/statusfolds"
@@ -593,6 +594,11 @@ func (h *homelab) phoneMethods() map[string]companion.Method {
 				return nil, err
 			}
 			return savings.Offers(c)
+		}),
+		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
+		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.
+		"SubscriptionLogos": read(func(context.Context, []json.RawMessage) (any, error) {
+			return servicelogo.Get(root, h.envMap()["LOGO_DEV_TOKEN"]), nil
 		}),
 		// Status › Analytics on a phone: the apps' processor and memory over the last days (1 to 31, usage.Read
 		// keeps it in range), as the computer's UsageHistory, for Day, Week and Month. Not a member's phone.

@@ -2,7 +2,7 @@ import { Fragment, render, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { thisMachine } from '../core';
 import { mirrored } from '../mirror';
-import { bytes } from '../format';
+import { diskBytes, purgeableWords } from '../format';
 import { Card } from '../parts/Card';
 import { useHoverCard } from '../parts/Hover';
 import { keptRestarting } from './stopFor';
@@ -288,14 +288,14 @@ function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: Heal
   const filling = (mac.i.disks || []).filter((x) => x.filling && !x.low);
   const hover = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
   return (
-    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} low={!!d?.low} filling={!!d?.filling} u={u} onPause={onPause}
+    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u} onPause={onPause}
       line={<>{[...filling.map((x) => <span key={x.label} class="warn diskfull" title={hover(x)}>{x === d ? 'Getting full' : `${x.name || 'Drive'} getting full`}</span>),
         ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
       memory={m?.memory} appsMemory={appsMemory} />
   );
 }
 
-function Machine({ id, name, free, total, low, filling, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
+function Machine({ id, name, free, total, purgeable, low, filling, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
   /** Pause updates in the card: the phone's This machine, which has no More… beside Update apps. */
   pause?: boolean }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
@@ -304,13 +304,13 @@ function Machine({ id, name, free, total, low, filling, line, u, onPause, extra,
   return (
     <Card kind="tile ovcard" id={id}>
       <div class="anthead"><h2>{name}</h2>{u?.paused ? <span class="warn">Updates paused</span> : null}</div>
-      <div class={'antfig' + (low ? ' bad' : filling ? ' warn' : '')}>{total ? <>{bytes(free).replace(/ \S+$/, '')}<span class="muted"> {bytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
+      <div class={'antfig' + (low ? ' bad' : filling ? ' warn' : '')} title={purgeableWords(purgeable) || undefined}>{total ? <>{diskBytes(free).replace(/ \S+$/, '')}<span class="muted"> {diskBytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted">{line}{extra}</div>
       <div class="antfoot ovmachine">
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
             (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
             apps now, in More…, with the other update controls. */}
-        {total ? <span class="ovbar diskline"><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{bytes(total - free)} of {bytes(total)} used</small></span> : null}
+        {total ? <span class="ovbar diskline"><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
         {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">{appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
         {!total && !memory && <span class="antempty" />}
         {pause && <PauseButton paused={!!u?.paused} onPause={onPause} />}

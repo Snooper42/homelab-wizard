@@ -60,6 +60,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     StartAgent: () => { M.agentStarted = true; M.health = { ...(M.health || {}), agent: 'running' }; return later(null); },
     Catalog: () => later(M.catalog),
     SavingsRows: () => later(M.savingsRows || []),
+    // subLogos: the computer's answers to SubscriptionLogos, one per ask (the last again after); M.subLogosAsked counts them.
+    SubscriptionLogos: () => { const n = M.subLogosAsked = (M.subLogosAsked || 0) + 1, a = M.subLogos || [{ on: false }]; return later(a[Math.min(n, a.length) - 1]); },
     AppGuide: (id) => later(M.guides?.[id] || {}),
     // statusDelay: a slow engine (ms); M.statusAnswered once it has answered.
     Status: () => (M.statusError ? Promise.reject(new Error(M.statusError)) : later(M.status, M.statusDelay).then((st) => { M.statusAnswered = true; return st; })),
@@ -182,7 +184,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Snooze a failing check's alerts: kept on the watchdog's summary, as the app does.
     SnoozeCheck: (check, hours) => { const w = M.watchdog || {}; const z = { ...(w.snoozed || {}) }; if (hours) z[check] = new Date(Date.now() + hours * 36e5).toISOString(); else delete z[check]; M.watchdog = { ...w, snoozed: z }; return later(null); },
     // The computer's free space and power, the machine card a phone reads (core.Machine).
-    Machine: () => later(M.machine || { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true }),
+    Machine: () => later(M.machine || { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true }),
     Watchdog: () => later(M.watchdog || { lastRun: '0001-01-01T00:00:00Z', checks: 0, failing: [], pending: 0 }),
     // Home's Check now: the watchdog's checks at once (M.checkNow is what they find; the last run's, else), taking
     // M.checkNowMs; M.checkNowError fails it.

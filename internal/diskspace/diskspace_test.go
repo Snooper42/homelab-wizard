@@ -7,19 +7,23 @@ import (
 	"testing"
 )
 
-const gb = 1 << 30
+// gb is a gigabyte as the words count it, the Finder's (1000 to a KB); gib the 1024 the thresholds are set in.
+const (
+	gb  = 1_000_000_000
+	gib = 1 << 30
+)
 
 func TestThreshold(t *testing.T) {
 	for _, c := range []struct{ total, want uint64 }{
-		{100 * gb, 10 * gb},  // small disk: the 10 GB floor
-		{500 * gb, 25 * gb},  // 5%
-		{8000 * gb, 50 * gb}, // a large media drive: the 50 GB cap
+		{100 * gib, 10 * gib},  // small disk: the 10 GB floor
+		{500 * gib, 25 * gib},  // 5%
+		{8000 * gib, 50 * gib}, // a large media drive: the 50 GB cap
 	} {
 		if got := Threshold(c.total); got != c.want {
-			t.Errorf("Threshold(%d GB) = %d GB, want %d GB", c.total/gb, got/gb, c.want/gb)
+			t.Errorf("Threshold(%d GB) = %d GB, want %d GB", c.total/gib, got/gib, c.want/gib)
 		}
 	}
-	if !(Volume{Free: 9 * gb, Total: 100 * gb}).Low() || (Volume{Free: 30 * gb, Total: 500 * gb}).Low() {
+	if !(Volume{Free: 9 * gib, Total: 100 * gib}).Low() || (Volume{Free: 30 * gib, Total: 500 * gib}).Low() {
 		t.Error("Low disagrees with the threshold")
 	}
 }
@@ -32,8 +36,12 @@ func TestDescribe(t *testing.T) {
 	if got := Size(8*gb + gb/2); got != "8.5 GB" {
 		t.Errorf("small size: %q", got)
 	}
-	if got := Size(3 << 40); got != "3.0 TB" {
+	if got := Size(3_000_000_000_000); got != "3.0 TB" {
 		t.Errorf("large size: %q", got)
+	}
+	// The owner's Mac, Dec 4: macOS's Storage said 494.38 GB, Settings said 460 GB (the same bytes, 1024 to a KB).
+	if got := Size(494_384_795_648); got != "494 GB" {
+		t.Errorf("the owner's disk: %q, as macOS says it 494", got)
 	}
 }
 

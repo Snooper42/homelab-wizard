@@ -68,6 +68,7 @@ internal/schedule 78
 internal/selector 88
 internal/sitelogo 88
 internal/selfupdate 83  # target 80
+internal/servicelogo 91
 internal/settings 90
 internal/setup 79
 internal/sso 88  # target 70
