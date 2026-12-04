@@ -1363,6 +1363,15 @@ declare namespace savings {
   }
 }
 
+declare namespace servicelogo {
+  interface Logos {
+    on: boolean;
+    logos?: Record<string, string>;
+    finding?: boolean;
+    stopped?: string;
+  }
+}
+
 declare namespace settings {
   interface Setting {
     key: string;
@@ -1657,6 +1666,7 @@ interface Backend {
     StatusFolds(): Promise<Record<string, boolean>>;
     StopUntil(arg1: string, arg2: string): Promise<void>;
     Storage(): Promise<storage.Record>;
+    SubscriptionLogos(): Promise<servicelogo.Logos>;
     TailnetDevices(): Promise<tailnet.Device[]>;
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;

@@ -60,6 +60,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     StartAgent: () => { M.agentStarted = true; M.health = { ...(M.health || {}), agent: 'running' }; return later(null); },
     Catalog: () => later(M.catalog),
     SavingsRows: () => later(M.savingsRows || []),
+    // subLogos: the computer's answers to SubscriptionLogos, one per ask (the last again after); M.subLogosAsked counts them.
+    SubscriptionLogos: () => { const n = M.subLogosAsked = (M.subLogosAsked || 0) + 1, a = M.subLogos || [{ on: false }]; return later(a[Math.min(n, a.length) - 1]); },
     AppGuide: (id) => later(M.guides?.[id] || {}),
     // statusDelay: a slow engine (ms); M.statusAnswered once it has answered.
     Status: () => (M.statusError ? Promise.reject(new Error(M.statusError)) : later(M.status, M.statusDelay).then((st) => { M.statusAnswered = true; return st; })),

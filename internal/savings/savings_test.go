@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
@@ -59,5 +60,21 @@ func TestSavingsMatchTheDocs(t *testing.T) {
 	}
 	if Dollars(3291.58) != "$3,292" || Dollars(71.88) != "$72" {
 		t.Errorf("dollars: %s %s", Dollars(3291.58), Dollars(71.88))
+	}
+}
+
+// Every paid service Subscriptions names has its website, for its logo (internal/servicelogo).
+func TestEveryServiceHasItsWebsite(t *testing.T) {
+	rows, err := Load(filepath.Join("..", ".."))
+	if err != nil || len(rows) < 30 {
+		t.Fatalf("rows: %d, %v", len(rows), err)
+	}
+	for _, r := range rows {
+		if s := Site(r.Replaces); s == "" || strings.ContainsAny(s, "/:@ ") || !strings.Contains(s, ".") {
+			t.Errorf("%s: site %q", r.Replaces, s)
+		}
+	}
+	if Service("Hulu (No Ads)") != "Hulu" || Site("Hulu (No Ads)") != "hulu.com" || Site("Nothing we know") != "" {
+		t.Error("Service or Site")
 	}
 }

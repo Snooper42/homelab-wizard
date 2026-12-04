@@ -13,6 +13,19 @@ import { mountSubscriptions, type Offer } from '../status/Subscriptions';
 /** What each app replaces, at its price (docs/Savings.md), read once Subscriptions opens. */
 let offers: Offer[] | null = null;
 let offersAsked = false;
+/** Each service's real logo, kept on the computer (SubscriptionLogos); asked again while a round finds them. */
+let subLogos: Record<string, string> = {};
+let subLogosTries = 0;
+function askSubLogos() {
+  Promise.resolve((go() as any).SubscriptionLogos?.()).then((l: servicelogo.Logos | null) => {
+    if (!l) return;
+    const had = Object.keys(subLogos).length;
+    subLogos = l.logos || {};
+    if (Object.keys(subLogos).length !== had && statusHere === 'subscriptions') drawStatusPart();
+    // A round on the computer: ask again in a few seconds, for two minutes at most, while Subscriptions is open.
+    if (l.finding && subLogosTries++ < 24) setTimeout(() => { if (statusHere === 'subscriptions') askSubLogos(); else subLogosTries = 0; }, 5000);
+  }, () => {});
+}
 import { store } from '../store';
 import { icons, onIcon, wantIcons } from '../status/appIcons';
 import { shippedLogo } from '../parts/AppMark';
@@ -287,9 +300,11 @@ function drawStatusPart() {
     section.dataset.part = 'subscriptions';
     mountCategoryPage($('statusPart'), null);
     if (!offersAsked) { offersAsked = true; Promise.resolve((go() as any).SavingsRows?.()).then((o) => { offers = o || []; if (statusHere === 'subscriptions') drawStatusPart(); }, () => { offers = []; }); }
+    if (!subLogosTries) { subLogosTries = 1; askSubLogos(); }
     mountSubscriptions($('statusPart'), {
       trail: home, offers, running: new Set((lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: savingsHistory,
       open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
+      logos: subLogos,
     });
     return;
   }
