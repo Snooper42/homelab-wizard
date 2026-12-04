@@ -12666,6 +12666,47 @@ const smokes = [
     const asked = await page.evaluate(() => window.__MOCK.logosFetched);
     if (!asked.includes('costco.com') || asked.some((s) => /local|192\.168|127\./.test(s))) throw new Error(`asked ${asked}`);
   } },
+  // The logo service (the owner, Dec 3: rich logos, each name looked up once and kept). On (the household's key on the
+  // computer): every payee, account and bill drawn as a glyph or letters is asked by its website, a payee with no brand by
+  // its name, and each is drawn with what came back; nothing is asked twice, nor what the household has had asked before,
+  // a person's name, or a kind of bill.
+  ...[['off', false], ['on', true]].map(([state, on]) => ({ name: `Finances: the logo service ${state}`, screen: 'finances', mock: { logoService: on, noLogo: ['Blue Bottle Coffee'],
+    finances: { ...finances, plan: { ...finances.plan, logosAsked: ['name:joes pizza'] } },
+    ledger: { rev: 'r1', transactions: [...ledger.transactions,
+      { id: 'u1', date: '2026-10-29', account: 'chk', amount: -42.18, payee: 'Publix', category: 'Groceries' },
+      { id: 'u2', date: '2026-10-29', account: 'visa', amount: -6.5, payee: 'Blue Bottle Coffee' },
+      { id: 'u3', date: '2026-10-25', account: 'visa', amount: -31, payee: "Joe's Pizza", category: 'Dining' },
+      { id: 'u6', date: '2026-10-26', account: 'visa', amount: -18.4, payee: 'Sunset Diner' },
+      { id: 'u4', date: '2026-10-25', account: 'chk', amount: -50, payee: "Jordan's lunch money" },
+      { id: 'u5', date: '2026-10-24', account: 'chk', amount: -60, payee: 'Water bill' },
+    ] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const row = (payee) => page.locator(`.fx-txday li:has(:text-is("${payee}"))`).first();
+    if (!on) {
+      await page.waitForTimeout(500);
+      if (!(await row('Blue Bottle Coffee').locator('.fx-txlead .fmark.auto').count()) || await page.locator('.fx-txday .fx-txlead .fmark.own').count()) throw new Error('with the service off a payee\'s mark changed');
+      await finTab(page, 'Dashboard');
+      await finTab(page, 'Transactions');
+      const rounds = await page.evaluate(() => window.__MOCK.logoRounds || []);
+      if (rounds.length > 1) throw new Error(`asked ${rounds.length} times with the service off`);
+      return;
+    }
+    await page.waitForSelector('.fx-txday li:has(:text-is("Sunset Diner")) .fx-txlead .fmark.own img', { timeout: 5000 });
+    for (const payee of ['Costco', 'Shell', 'Publix']) if (!(await row(payee).locator('.fx-txlead .fmark.own img').count())) throw new Error(`${payee}'s logo was not drawn`);
+    for (const payee of ['Blue Bottle Coffee', "Joe's Pizza", "Jordan's lunch money"]) if (!(await row(payee).locator('.fx-txlead .fmark.auto').count())) throw new Error(`${payee} lost its own mark`);
+    if (await row('Water bill').locator('.fx-txlead .fmark.own').count()) throw new Error('a kind of bill was asked by name');
+    await finTab(page, 'Dashboard');
+    await finTab(page, 'Transactions');
+    await page.waitForTimeout(400);
+    const asks = (await page.evaluate(() => window.__MOCK.logoRounds)).flat();
+    const keys = asks.map((a) => a.key);
+    for (const k of ['name:sunset diner', 'costco', 'shell', 'publix', 'chase', 'name:blue bottle coffee']) if (!keys.includes(k)) throw new Error(`${k} not asked: ${keys}`);
+    for (const k of ['name:joes pizza', 'name:jordans lunch money', 'name:water bill']) if (keys.includes(k)) throw new Error(`${k} asked`);
+    if (new Set(keys).size !== keys.length) throw new Error(`asked twice: ${keys}`);
+    if (asks.find((a) => a.key === 'costco')?.site !== 'costco.com' || asks.find((a) => a.key === 'name:sunset diner')?.site) throw new Error(`asked ${JSON.stringify(asks.slice(0, 5))}`);
+    if (asks.some((a) => /\d/.test(a.name) && /\./.test(a.name))) throw new Error('an amount went with a name');
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-transactions').screenshot({ path: join(process.env.SMOKE_SHOTS, `logo-service-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
+  } })),
   // A transaction's logo: Change logo offers its website, and the real logo got is kept for that payee with the transaction.
   { name: 'Finances: a transaction gets its payee\'s real logo from the website', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

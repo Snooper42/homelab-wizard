@@ -172,6 +172,11 @@ declare namespace app {
     total: number;
     percent: number;
   }
+  interface FoundLogos {
+    on: boolean;
+    view?: finance.View | null;
+    stopped?: string;
+  }
   interface HealthInfo {
     agent: string;
     lastCheck: string;
@@ -945,6 +950,7 @@ declare namespace finance {
     notYet?: string;
     inBalance?: string[];
     logos?: Record<string, string>;
+    logosAsked?: string[];
     watch?: finance.Watched[];
     collection?: finance.Collected[];
     categories?: finance.Category[];
@@ -1388,6 +1394,14 @@ declare namespace setup {
   }
 }
 
+declare namespace sitelogo {
+  interface Ask {
+    key: string;
+    name: string;
+    site?: string;
+  }
+}
+
 declare namespace stopped {
   interface Stop {
     since: string;
@@ -1539,6 +1553,7 @@ interface Backend {
     FinancesChangeInvestment(arg1: app.InvestmentTrade): Promise<app.InvestmentsRead>;
     FinancesDeleteInvestment(arg1: string, arg2: string): Promise<app.InvestmentsRead>;
     FinancesFetchLogo(arg1: string): Promise<app.AppLogo>;
+    FinancesFindLogos(arg1: sitelogo.Ask[]): Promise<app.FoundLogos>;
     FinancesFindSymbol(arg1: string): Promise<app.AppSymbol[]>;
     FinancesFollow(arg1: app.AppSymbol): Promise<finance.View>;
     FinancesFromFirefly(): Promise<financeapps.Balance[]>;

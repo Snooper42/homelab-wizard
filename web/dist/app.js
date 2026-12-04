@@ -18102,8 +18102,8 @@
                   ] }),
                   v3.holidays?.[d3] && /* @__PURE__ */ a3("span", { class: "fx-hol", children: v3.holidays[d3] })
                 ] }, k3);
-                const pays = info.events.filter((e3) => e3.people?.length), bills = info.events.filter((e3) => !e3.people?.length);
-                const marks2 = [...pays, ...bills, ...info.charges];
+                const pays = info.events.filter((e3) => e3.people?.length), bills2 = info.events.filter((e3) => !e3.people?.length);
+                const marks2 = [...pays, ...bills2, ...info.charges];
                 if (info.past) return /* @__PURE__ */ a3("td", { class: "fx-past", children: /* @__PURE__ */ a3(
                   "button",
                   {
@@ -18191,7 +18191,7 @@
   function MonthCard({ L: L2, month: month3, ds, cushion, today }) {
     const name = parseDay(month3 + "-01").toLocaleDateString(void 0, { month: "long" });
     const events = ds.flatMap((d3) => d3.events);
-    const pays = events.filter((e3) => e3.people?.length), bills = events.filter((e3) => !e3.people?.length && e3.amount < 0), comes = events.filter((e3) => !e3.people?.length && e3.amount > 0);
+    const pays = events.filter((e3) => e3.people?.length), bills2 = events.filter((e3) => !e3.people?.length && e3.amount < 0), comes = events.filter((e3) => !e3.people?.length && e3.amount > 0);
     const charges = ds.flatMap((d3) => d3.charges);
     const sum = (es) => es.reduce((n3, e3) => n3 + e3.amount, 0);
     const who = [...new Set(pays.flatMap((e3) => e3.people || []))].map((id2) => L2.person[id2]?.name || id2);
@@ -18201,11 +18201,11 @@
     const recIn = spent.filter((t3) => t3.amount > 0).length, recOut = spent.filter((t3) => t3.amount < 0).length;
     const recNet = ds.filter((d3) => d3.past || d3.date === today).reduce((n3, d3) => n3 + d3.net, 0);
     const plural3 = (n3, one, many = one + "s") => `${n3} ${n3 === 1 ? one : many}`;
-    const nothing = !pays.length && !bills.length && !comes.length && !charges.length && !low && !spent.length;
+    const nothing = !pays.length && !bills2.length && !comes.length && !charges.length && !low && !spent.length;
     return /* @__PURE__ */ a3(Widget, { title: `${name} in all`, kind: "fx-monthone", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: [
       !!pays.length && /* @__PURE__ */ a3(Row, { title: "Paychecks", sub: `${plural3(pays.length, "paycheck")} · ${who.join(", ")}`, when: /* @__PURE__ */ a3(Amount, { value: sum(pays), sign: true, tone: "in", form: "full" }), whenPlain: true }),
       !!comes.length && /* @__PURE__ */ a3(Row, { title: "Money coming in", sub: plural3(comes.length, "payment"), when: /* @__PURE__ */ a3(Amount, { value: sum(comes), sign: true, tone: "in", form: "full" }), whenPlain: true }),
-      !!bills.length && /* @__PURE__ */ a3(Row, { title: "Bills and payments", sub: plural3(bills.length, "payment") + " from checking", when: /* @__PURE__ */ a3(Amount, { value: sum(bills), sign: true, form: "full" }), whenPlain: true }),
+      !!bills2.length && /* @__PURE__ */ a3(Row, { title: "Bills and payments", sub: plural3(bills2.length, "payment") + " from checking", when: /* @__PURE__ */ a3(Amount, { value: sum(bills2), sign: true, form: "full" }), whenPlain: true }),
       !!charges.length && /* @__PURE__ */ a3(Row, { title: "Charged to cards", sub: `${plural3(charges.length, "charge")}, paid with the card`, when: /* @__PURE__ */ a3(Amount, { value: -sum(charges), form: "full", tone: "muted" }), whenPlain: true }),
       low && /* @__PURE__ */ a3(
         Row,
@@ -18409,16 +18409,16 @@
     return n3 === 0 ? "Today" : n3 === 1 ? "Tomorrow" : `In ${plural2(n3, "day")}`;
   };
   function ComingUpWidget({ v: v3, L: L2, calendar }) {
-    const bills = billsAhead(v3, L2);
-    const out = bills.filter((b) => !b.charge).reduce((t3, b) => t3 - b.e.amount, 0);
-    const charged = bills.filter((b) => b.charge).length;
+    const bills2 = billsAhead(v3, L2);
+    const out = bills2.filter((b) => !b.charge).reduce((t3, b) => t3 - b.e.amount, 0);
+    const charged = bills2.filter((b) => b.charge).length;
     const pays = (v3.paydays || []).filter((p3) => {
       const n3 = daysBetween(v3.today, p3.date);
       return n3 >= 0 && n3 < comingDays;
     });
     const who = (p3) => p3.people.map((id2) => L2.person[id2]?.name || id2).join(" and ");
     const first2 = pays[0];
-    const before3 = first2 ? bills.filter((b) => !b.charge && b.date < first2.date).reduce((t3, b) => t3 - b.e.amount, 0) : 0;
+    const before3 = first2 ? bills2.filter((b) => !b.charge && b.date < first2.date).reduce((t3, b) => t3 - b.e.amount, 0) : 0;
     const payLine = (p3) => /* @__PURE__ */ a3(
       Row,
       {
@@ -18430,14 +18430,14 @@
       },
       "pay" + p3.date
     );
-    return /* @__PURE__ */ a3(Widget, { title: "Coming up", kind: "fx-comingup", actions: calendar && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => calendar(), children: "Calendar" }), children: bills.length ? /* @__PURE__ */ a3($2, { children: [
+    return /* @__PURE__ */ a3(Widget, { title: "Coming up", kind: "fx-comingup", actions: calendar && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => calendar(), children: "Calendar" }), children: bills2.length ? /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: out, form: "full" }), caption: `Out of checking in the next ${comingDays} days` + (charged ? ` · ${plural2(charged, "charge")} on cards` : "") }),
       first2 && /* @__PURE__ */ a3("p", { class: "fx-sub fx-beforepay", children: before3 > 5e-3 ? `${money2(before3)} of it before ${who(first2)}'s paycheck on ${dayShort(first2.date)}` : `None of it before ${who(first2)}'s paycheck on ${dayShort(first2.date)}` }),
       /* @__PURE__ */ a3(Rows, { kind: "fx-rows fx-comingrows", children: [
-        bills.map((b, i3) => {
+        bills2.map((b, i3) => {
           const x2 = L2.payment[b.e.payment || ""];
           const near2 = daysBetween(v3.today, b.date) <= 1;
-          const landing = pays.filter((p3) => p3.date <= b.date && (i3 === 0 || bills[i3 - 1].date < p3.date));
+          const landing = pays.filter((p3) => p3.date <= b.date && (i3 === 0 || bills2[i3 - 1].date < p3.date));
           return /* @__PURE__ */ a3($2, { children: [
             landing.map(payLine),
             /* @__PURE__ */ a3(
@@ -18453,7 +18453,7 @@
             )
           ] }, b.date + i3);
         }),
-        pays.filter((p3) => !bills.length || p3.date > bills[bills.length - 1].date).map(payLine)
+        pays.filter((p3) => !bills2.length || p3.date > bills2[bills2.length - 1].date).map(payLine)
       ] })
     ] }) : /* @__PURE__ */ a3(Empty, { children: [
       "Nothing due in the next ",
@@ -19572,12 +19572,12 @@ ${pays}
   // web/src/finances/widgets/SetAside.tsx
   var setAsideName = "Set aside for bills";
   function SetAsideWidget({ v: v3, keep: keep3 }) {
-    const bills = (v3.plan.payments || []).filter((x2) => ["3 months", "year"].includes(x2.schedule?.every) && !x2.to && !x2.card && x2.amount > 0);
+    const bills2 = (v3.plan.payments || []).filter((x2) => ["3 months", "year"].includes(x2.schedule?.every) && !x2.to && !x2.card && x2.amount > 0);
     const perYear = paydaysAMonth(v3) * 12;
-    if (!bills.length || perYear <= 0) return null;
+    if (!bills2.length || perYear <= 0) return null;
     const yearly = (x2) => x2.amount * perMonth(x2.schedule) * 12;
     const each = (x2) => yearly(x2) / perYear;
-    const total = Math.ceil(bills.reduce((t3, x2) => t3 + each(x2), 0) * 100) / 100;
+    const total = Math.ceil(bills2.reduce((t3, x2) => t3 + each(x2), 0) * 100) / 100;
     const had = (v3.plan.payments || []).find((x2) => x2.name === setAsideName);
     const savings = (v3.plan.accounts || []).find((a4) => a4.kind === "savings");
     const keepIt = () => {
@@ -19598,7 +19598,7 @@ ${pays}
             " from each paycheck covers them as they come",
             had ? current ? `; “${setAsideName}” moves it into ${v3.plan.accounts?.find((a4) => a4.id === had.to)?.name || "savings"}.` : `; “${setAsideName}” moves ${money2(had.amount)} now.` : "."
           ] }),
-          /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: bills.map((x2) => /* @__PURE__ */ a3(
+          /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: bills2.map((x2) => /* @__PURE__ */ a3(
             Row,
             {
               lead: /* @__PURE__ */ a3(PayMark, { x: x2 }),
@@ -20292,8 +20292,8 @@ ${pays}
     const who = pay && v3.periods.find((q2) => q2.pay?.date === pay.date)?.pay;
     const whose = who ? names2(who.people, L2) : "";
     const sameDay = pay ? v3.periods.find((q2) => q2.pay?.date === pay.date)?.rows.filter((r3) => r3.date === pay.date && !r3.outside && !r3.into).length || 0 : 0;
-    const bills = p3 ? billsOf(p3) : [];
-    const owed2 = bills.reduce((t3, r3) => t3 + r3.amount, 0);
+    const bills2 = p3 ? billsOf(p3) : [];
+    const owed2 = bills2.reduce((t3, r3) => t3 + r3.amount, 0);
     const cushion = v3.plan.cushion || 0;
     const before3 = i3 > 0 ? v3.periods[i3 - 1] : void 0;
     const figures = /* @__PURE__ */ a3("div", { class: "fx-clearrow", children: [
@@ -20336,7 +20336,7 @@ ${pays}
       p3 && /* @__PURE__ */ a3("div", { class: "fx-clearfig", children: /* @__PURE__ */ a3("div", { class: "fx-cleartile", children: [
         /* @__PURE__ */ a3("span", { class: "fx-caption", children: [
           "Bills left · ",
-          bills.length
+          bills2.length
         ] }),
         /* @__PURE__ */ a3("span", { class: "fx-figure", children: /* @__PURE__ */ a3(Amount, { value: -owed2, form: "full", tone: owed2 > 5e-3 ? "out" : "" }) })
       ] }) })
@@ -20361,7 +20361,7 @@ ${pays}
           "In checking on ",
           dayShort(p3.last),
           ", after ",
-          bills.length === 1 ? "one bill" : `${bills.length} bills`,
+          bills2.length === 1 ? "one bill" : `${bills2.length} bills`,
           p3.left < 0 ? /* @__PURE__ */ a3("span", { class: "fx-out", children: [
             ", short ",
             money2(-p3.left)
@@ -22354,6 +22354,46 @@ ${pays}
     Q(s3 && (s3.bills?.length || s3.subscriptions?.length || s3.budgets?.length) ? /* @__PURE__ */ a3(Household, { s: s3 }) : null, el3);
   }
 
+  // web/src/finances/logoService.ts
+  var bills = /* @__PURE__ */ new Set(["water", "heat", "utilities", "trash", "home", "insurance", "internet", "phone", "health", "school"]);
+  function logoAsks(plan, ledger) {
+    const skip2 = /* @__PURE__ */ new Set([...Object.keys(plan.logos || {}), ...plan.logosAsked || []]);
+    const people = (plan.people || []).map((p3) => " " + p3.name.trim().split(/\s+/)[0]?.toLowerCase() + " ").filter((w3) => w3.trim().length > 1);
+    const out = [];
+    const add = (a4) => {
+      if (!skip2.has(a4.key)) {
+        skip2.add(a4.key);
+        out.push(a4);
+      }
+    };
+    const byBrand = (b) => {
+      if (brands[b] && !brands[b].art && siteFor(b)) add({ key: ownKey(b, void 0), name: brands[b].name, site: siteFor(b) });
+    };
+    const byName = (raw, said2) => {
+      const name = said2.trim(), w3 = " " + name.toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
+      if (!/[a-z]/i.test(name) || bills.has(hintOf(void 0, name) || "") || people.some((p3) => w3.includes(p3))) return;
+      add({ key: ownKey(void 0, raw), name });
+    };
+    for (const a4 of plan.accounts || []) {
+      if (["home", "car", "collectible", "other"].includes(a4.kind)) continue;
+      const b = brandOf(a4.institution, a4.name, a4.kind);
+      if (b) byBrand(b);
+    }
+    for (const x2 of allPayments(plan)) {
+      const b = brandOf(x2.institution, x2.name, x2.kind);
+      if (b) byBrand(b);
+      else if (x2.kind === "subscriptions") byName(x2.name, x2.name);
+    }
+    const txs = [...ledger?.transactions || []].sort((p3, q2) => q2.date < p3.date ? -1 : q2.date > p3.date ? 1 : 0);
+    for (const t3 of txs) {
+      if (t3.to || !t3.payee?.trim() || t3.institution === "none") continue;
+      const b = payeeBrand(t3.institution, t3.payee);
+      if (b) byBrand(b);
+      else byName(t3.payee, cleanPayee(t3.payee) || t3.payee);
+    }
+    return out;
+  }
+
   // web/src/screens/finances.ts
   installPrivate();
   var financesData = store(() => go().Finances());
@@ -22518,6 +22558,7 @@ ${pays}
       } }
     });
     if (v3) readEachMorning(v3);
+    if (v3) findLogos();
     if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
     if (!phone) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
       tab = t3;
@@ -22546,6 +22587,25 @@ ${pays}
     }, v3 && !v3.readOnly ? toggleHideAmounts : void 0);
     const low = v3 ? v3.periods.filter((p3) => p3.left < (v3.plan.cushion || 0)).length : 0;
     $("financesCount").textContent = low ? String(low) : "";
+  }
+  var logoService = "unknown";
+  var logosBusy = false;
+  var logosIdle = 0;
+  async function findLogos() {
+    const v3 = financesData.value;
+    if (logosBusy || logoService === "off" || logoService === "stopped" || !v3 || v3.readOnly || !ledgerData.value || privateState() !== "none" || editing || Date.now() - logosIdle < 6e4) return;
+    const asks = logoAsks(v3.plan, ledgerData.value);
+    if (!asks.length) return;
+    logosBusy = true;
+    let r3;
+    try {
+      r3 = await go().FinancesFindLogos(asks);
+    } catch {
+    }
+    logosBusy = false;
+    logoService = !r3 ? "stopped" : !r3.on ? "off" : r3.stopped ? "stopped" : "on";
+    if (r3?.view) financesData.set(r3.view);
+    else logosIdle = Date.now();
   }
   async function exportFile(name, text2) {
     if (!phone) {

@@ -174,7 +174,7 @@ func TestWebFinanceMethods(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := h.webFinanceMethods()
-	for _, name := range []string{"FinancesFromFirefly", "FinancesFromWallos", "FinancesFromGhostfolio", "FinancesFetchLogo"} {
+	for _, name := range []string{"FinancesFromFirefly", "FinancesFromWallos", "FinancesFromGhostfolio", "FinancesFetchLogo", "FinancesFindLogos"} {
 		if m[name].Finances != companion.FinancesEdit || m[name].Member {
 			t.Errorf("%s: a device that may change Finances, the owner's: %+v", name, m[name])
 		}
@@ -184,5 +184,13 @@ func TestWebFinanceMethods(t *testing.T) {
 	}
 	if _, _, err := m["FinancesFromWallos"].Call(context.Background(), nil); err == nil || !strings.Contains(err.Error(), "WALLOS_API_KEY") {
 		t.Errorf("Wallos with no key says so: %v", err)
+	}
+	// The logo service without the household's key: off, and nothing asked of anyone.
+	got, _, err := m["FinancesFindLogos"].Call(context.Background(), []json.RawMessage{json.RawMessage(`[{"key":"name:publix","name":"Publix"}]`)})
+	if f, ok := got.(foundLogos); err != nil || !ok || f.On || f.View != nil {
+		t.Errorf("with no key: %#v, %v", got, err)
+	}
+	if _, _, err := m["FinancesFindLogos"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"publix"`)}); err == nil {
+		t.Error("a word taken as a list")
 	}
 }
