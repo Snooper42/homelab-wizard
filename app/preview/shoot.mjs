@@ -8722,12 +8722,12 @@ const smokes = [
     await page.click('#statusSide button[data-key="media"]');
     await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="media"]');
-    if (await page.isVisible('#statusRows')) throw new Error("a category's page left the overview's list showing");
     // Backups is an item in Status' menu, under Subscriptions (the owner, Nov 25), not a button in the strip; its page has
     // its parts (Last night, Restore test, Off-site, Each app) and leads back to Status.
     if (await page.isVisible('nav > button[data-screen="backups"]')) throw new Error('Backups is still a button in the strip');
-    const order = await page.$$eval('#statusSide button[data-key]', (bs) => bs.map((b) => b.dataset.key).slice(0, 4).join());
-    if (order !== 'overview,analytics,subscriptions,backups') throw new Error(`Status' menu: ${order}`);
+    // All apps sits under Overview (the owner, Dec 4: where the stacks are found).
+    const order = await page.$$eval('#statusSide button[data-key]', (bs) => bs.map((b) => b.dataset.key).slice(0, 5).join());
+    if (order !== 'overview,find,analytics,subscriptions,backups') throw new Error(`Status' menu: ${order}`);
     await page.click('#statusSide button[data-key="backups"]');
     await page.waitForSelector('#backups.screen.active #copiesCard', { timeout: 5000 });
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="backups"]', { timeout: 3000 });
@@ -8804,7 +8804,7 @@ const smokes = [
     await page.reload();
     await page.waitForSelector('#statusSide button[data-key="analytics"]', { timeout: 5000 });
     const keys = await page.$$eval('#statusSide .finmenuitem', (bs) => bs.map((b) => b.dataset.key));
-    if (keys[1] !== 'analytics') throw new Error('the menu: ' + keys.join(', '));
+    if (keys[2] !== 'analytics') throw new Error('the menu: ' + keys.join(', '));
     await page.click('#statusSide button[data-key="analytics"]');
     await page.waitForSelector('#statusPart .antpage h1:text-is("Analytics")', { timeout: 5000 });
     for (const id of ['antCpu', 'antMem', 'antDisk', 'antApps']) if (!(await page.isVisible('#' + id))) throw new Error(`no ${id}`);
@@ -11226,11 +11226,11 @@ const smokes = [
   // link, and a round back button to the step above, named for a screen reader; on the phone's page, the back button
   // with the step above's name.
   { name: "Breadcrumbs: an app's page, an account's and a card's say where they sit, and go back up", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
+    // An app's page from its tile on All apps (every app is there, the owner, Dec 4).
     await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
     const trail = async () => (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
-    if ((await trail()) !== 'Home › Vikunja') throw new Error(`the app's page: ${await trail()}`);
+    if ((await trail()) !== 'Home › All apps › Vikunja') throw new Error(`the app's page: ${await trail()}`);
     // Back, through where the window has been, named with where it goes and its shortcut.
     if (!(await page.getAttribute('#shellNav button.back', 'aria-label')).startsWith('Back to Home (')) throw new Error('the back button is not named');
     if ((await page.getAttribute('#shellNav .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
@@ -11263,7 +11263,6 @@ const smokes = [
     if ((await trail()) !== 'Home') throw new Error('the overview\'s bar says ' + (await trail()));
   } },
   { name: "Breadcrumbs on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
-    // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
     await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
     if ((await page.textContent('#shellNav button.back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#shellNav button.back')}`);
