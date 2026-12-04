@@ -1127,6 +1127,8 @@ const smokes = [
     await page.waitForSelector(homeRows, { timeout: 5000 });
     const names = await page.$$eval('#statusPanelCard .ovrow .ovname strong', (n) => n.filter((x) => x.checkVisibility()).map((x) => x.textContent));
     for (const want of ['Network', 'Security', 'Media']) if (!names.includes(want)) throw new Error('the wall screen names: ' + names.join(', '));
+    // Each card keeps its name: Backups' is a button elsewhere (it opens Backups), and the wall shows no buttons.
+    if (!(await page.locator('#tiles h2:text-is("Backups")').isVisible())) throw new Error("the wall screen's Backups card has no name");
   } },
   // The owner, Dec 4: "It's not just pinned!!! it's everything that shows up": with the window made narrow, the whole
   // app list (every group, its rows) showed under the overview's categories. Then, by pop-up: no rule to hide it,

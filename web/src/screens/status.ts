@@ -115,7 +115,8 @@ function renderTiles(st: api.Status) {
     startAll: (apps) => { groupAct(apps.filter((a) => a.state === 'stopped'), 'start', () => {}); },
     fix: fixGroup,
     seeAll: () => pickStatusPart('find'),
-    openBackups: () => navigate('backups'),
+    // On a wall screen the card's title is its name, not a button (the wall shows none).
+    openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
     mac: machineNow(),
     machine: remote() || phoneMachine?.memory ? phoneMachine : null,
     pauseInCard: onPhone(),
@@ -218,11 +219,11 @@ function drawPanel() {
   });
 }
 
-// A wall screen (kiosk, switched on or off by companion.js's #kiosk) draws the rows as words: the card again as it changes.
+// A wall screen (kiosk, switched on or off by companion.js's #kiosk) draws the rows and titles as words: the cards again as it changes.
 let wasKiosk = document.documentElement.classList.contains('kiosk');
 new MutationObserver(() => {
   const now = document.documentElement.classList.contains('kiosk');
-  if (now !== wasKiosk) { wasKiosk = now; if (lastStatus) drawPanel(); }
+  if (now !== wasKiosk) { wasKiosk = now; if (lastStatus) { renderTiles(lastStatus); drawPanel(); } }
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 // The yellow's action (the owner, Dec 1): restart the apps it names, which applies new settings and is the fix for

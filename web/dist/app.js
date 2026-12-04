@@ -9332,7 +9332,8 @@
       },
       fix: fixGroup,
       seeAll: () => pickStatusPart("find"),
-      openBackups: () => navigate("backups"),
+      // On a wall screen the card's title is its name, not a button (the wall shows none).
+      openBackups: document.documentElement.classList.contains("kiosk") ? void 0 : () => navigate("backups"),
       mac: machineNow(),
       machine: remote() || phoneMachine?.memory ? phoneMachine : null,
       pauseInCard: onPhone(),
@@ -9437,7 +9438,10 @@
     const now2 = document.documentElement.classList.contains("kiosk");
     if (now2 !== wasKiosk) {
       wasKiosk = now2;
-      if (lastStatus) drawPanel();
+      if (lastStatus) {
+        renderTiles(lastStatus);
+        drawPanel();
+      }
     }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   function fixGroup(apps2) {
