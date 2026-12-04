@@ -142,6 +142,58 @@ func TestWeeklyCleanAfterTheRollbackWeek(t *testing.T) {
 	}
 }
 
+// An installed app's older versions go too, once no container runs them and its update's week is over (the owner,
+// Dec 4: 63 images for 42 containers, 8.5 GB of them freed by hand). Never its version now, even with no container
+// (it starts again from it), an image any container names by name though its ID differs (the proxy's, on the owner's
+// Mac: its container's image ID not the one listed under its tag), a stopped container's, the undo window's, or one
+// of an app updated this week.
+func TestWeeklyCleanClearsAnInstalledAppsOldVersions(t *testing.T) {
+	h, r, client, report, containers := cleanLab(t, "NPM_VERSION=2.17.0\n")
+	r.images = append(r.images,
+		// Vaultwarden's and Audiobookshelf's older versions: no container runs them.
+		docker.Image{Repository: "vaultwarden/server", Tag: "1.32", ID: "sha256:vw132", Size: "230MB"},
+		docker.Image{Repository: "ghcr.io/advplyr/audiobookshelf", Tag: "2.10", ID: "sha256:abs210", Size: "280MB"},
+		// The proxy, built here: 2.17.0 is the version the compose file names now (no container yet: kept), 2.16.0
+		// the one its container was started from, listed under another ID than the container says (kept by its
+		// name), 2.15.0 an older one nothing names (goes).
+		docker.Image{Repository: "homelab/nginx-proxy-manager-crowdsec", Tag: "2.17.0", ID: "sha256:npm217", Size: "1.9GB"},
+		docker.Image{Repository: "homelab/nginx-proxy-manager-crowdsec", Tag: "2.16.0", ID: "sha256:1492c95b1302", Size: "1.91GB"},
+		docker.Image{Repository: "homelab/nginx-proxy-manager-crowdsec", Tag: "2.15.0", ID: "sha256:npm215", Size: "1.88GB"},
+		// Uptime Kuma, updated two days ago: its old version is the undo, whatever its name.
+		docker.Image{Repository: "louislam/uptime-kuma", Tag: "2", ID: "sha256:kuma", Size: "400MB"},
+		docker.Image{Repository: "louislam/uptime-kuma", Tag: "1.23.15", ID: "sha256:kumaold", Size: "390MB"},
+	)
+	r.Containers = append(r.Containers,
+		docker.FakeContainer{Name: "homelab_network-nginx-proxy-manager-1", Image: "homelab/nginx-proxy-manager-crowdsec:2.16.0", ImageID: "sha256:a29fb260eef3", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"},
+		docker.FakeContainer{Name: "homelab_security-uptime-kuma-1", Image: "louislam/uptime-kuma:2", ImageID: "sha256:kuma", Running: true, Project: "homelab_security", Service: "uptime-kuma"},
+	)
+	containers, err := client.Containers(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	report = detect.Analyze(h.catalog, containers)
+	history.Record(h.root, history.Entry{At: time.Now().Add(-48 * time.Hour), Kind: "update", App: "uptime-kuma", Who: "the nightly update", Text: "Updated Uptime Kuma"})
+
+	c := h.selfClean(context.Background(), client, report, containers, time.Now())
+	slices.Sort(r.removed)
+	want := []string{"ghcr.io/advplyr/audiobookshelf:2.10", "ghcr.io/mealie-recipes/mealie:latest", "homelab/nginx-proxy-manager-crowdsec:2.15.0", "vaultwarden/server:1.32"}
+	if !slices.Equal(r.removed, want) {
+		t.Fatalf("removed %v\nwant %v", r.removed, want)
+	}
+	if len(c.Old) != 3 || len(c.Images) != 1 {
+		t.Errorf("old versions %v, of apps gone %v", c.Old, c.Images)
+	}
+	if got := cleanWords(c); !strings.Contains(got, "3 older versions of installed apps") || !strings.Contains(got, "1 image of apps no longer installed") {
+		t.Errorf("said %q", got)
+	}
+	// A week after Uptime Kuma's update, its old version goes too.
+	r.removed = nil
+	h.selfClean(context.Background(), client, report, containers, time.Now().Add(8*24*time.Hour))
+	if !slices.Contains(r.removed, "louislam/uptime-kuma:1.23.15") || slices.Contains(r.removed, "louislam/uptime-kuma:2") {
+		t.Errorf("after the update's week: removed %v", r.removed)
+	}
+}
+
 // writeLog writes a Library job log, aged.
 func writeLog(t *testing.T, dir, name string, age time.Duration, lines ...string) string {
 	t.Helper()
