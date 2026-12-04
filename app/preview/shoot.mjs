@@ -13466,7 +13466,9 @@ if (process.argv.includes('--smoke')) {
   let seen = 0;
   // SMOKE_LIST=file: only the checks whose name has one of its lines (a few named checks in one run).
   const listed = process.env.SMOKE_LIST ? readFileSync(process.env.SMOKE_LIST, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : null;
-  const picked = (label) => (!process.env.SMOKE_ONLY || label.includes(process.env.SMOKE_ONLY)) && (!listed || listed.some((l) => label.includes(l))) && seen++ % shards === shard - 1;
+  // SMOKE_SKIP=file: leaves out the checks named in it, whole (a run picked up again after an interruption).
+  const skipped = process.env.SMOKE_SKIP ? new Set(readFileSync(process.env.SMOKE_SKIP, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)) : null;
+  const picked = (label) => (!process.env.SMOKE_ONLY || label.includes(process.env.SMOKE_ONLY)) && (!listed || listed.some((l) => label.includes(l))) && !skipped?.has(label) && seen++ % shards === shard - 1;
   const browser = await chromium.launch();
   let failed = 0;
   for (const scheme of schemes) {
