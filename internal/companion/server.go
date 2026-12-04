@@ -49,6 +49,10 @@ type Method struct {
 	// before or after it; the answer ends when Stream returns. Only for a
 	// read: a change answers with Call.
 	Stream func(ctx context.Context, args []json.RawMessage, result func(any, error), event func(name string, data any))
+	// HostOnlyFor, when set, says which calls of it need someone at this computer (Library's
+	// jobs that remove media, and every Undo: IsHostOnlyJob): refused as Only on the Mac, as a
+	// method in OnlyOnHost is, before it runs.
+	HostOnlyFor func(args []json.RawMessage) bool
 }
 
 // Server is homelab serve's handler: the frontend, pairing, and the
@@ -296,6 +300,9 @@ type Computer struct {
 	// computer (OnlyOnHost): the mirror says "Only on the Mac" for them
 	// before anything is pressed. Absent from a computer older than the mirror.
 	HostOnly []string `json:"hostOnly,omitempty"`
+	// HostOnlyJobs are Library's jobs ("kind action") that need someone at this computer
+	// (OnlyOnHostJobs): those that remove media, and every Undo.
+	HostOnlyJobs []string `json:"hostOnlyJobs,omitempty"`
 }
 
 // Features are what this companion serves beyond its methods.
@@ -313,7 +320,7 @@ func (s *Server) MeFor(d Device) Me {
 		methods = append(methods, name)
 	}
 	slices.Sort(methods)
-	m.Computer = &Computer{Version: s.Version, Methods: methods, Features: slices.Clone(Features), HostOnly: slices.Clone(OnlyOnHost)}
+	m.Computer = &Computer{Version: s.Version, Methods: methods, Features: slices.Clone(Features), HostOnly: slices.Clone(OnlyOnHost), HostOnlyJobs: slices.Clone(OnlyOnHostJobs)}
 	return m
 }
 
@@ -491,6 +498,10 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		fail(w, http.StatusBadRequest, "the arguments must be a JSON array")
+		return
+	}
+	if m.HostOnlyFor != nil && m.HostOnlyFor(args) {
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": HostOnly, "hostOnly": true})
 		return
 	}
 	r = r.WithContext(WithCaller(r.Context(), d))

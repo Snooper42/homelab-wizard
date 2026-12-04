@@ -139,11 +139,13 @@ type MirrorInfo struct {
 	// OnTheMirror are the methods this computer does itself; HostOnly those that need someone at the host.
 	OnTheMirror []string `json:"onTheMirror"`
 	HostOnly    []string `json:"hostOnly"`
+	// HostOnlyJobs are Library's jobs ("kind action") that need someone at the host (companion.OnlyOnHostJobs).
+	HostOnlyJobs []string `json:"hostOnlyJobs"`
 }
 
 // MirrorState says whether this app mirrors a host.
 func (a *App) MirrorState() MirrorInfo {
-	info := MirrorInfo{OnTheMirror: slices.Clone(companion.OnTheMirror), HostOnly: slices.Clone(companion.OnlyOnHost)}
+	info := MirrorInfo{OnTheMirror: slices.Clone(companion.OnTheMirror), HostOnly: slices.Clone(companion.OnlyOnHost), HostOnlyJobs: slices.Clone(companion.OnlyOnHostJobs)}
 	if c := hostMirror.get(); c != nil {
 		hostMirror.mu.Lock()
 		info.Connected, info.Host, info.Via, info.Reachable = true, c.Host, c.Via, hostMirror.up
@@ -177,7 +179,7 @@ func (a *App) MirrorFind() []MirrorFound {
 	}
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go func() { defer wg.Done(); findOnWiFi(ctx, hostMirror.http, add) }()
+	go func() { defer wg.Done(); lookOnWiFi(ctx, hostMirror.http, add) }()
 	go func() { defer wg.Done(); findOnTailnet(ctx, hostMirror.http, tailnetPeers(ctx), add) }()
 	wg.Wait()
 	slices.SortStableFunc(out, func(x, y MirrorFound) int {
@@ -188,6 +190,9 @@ func (a *App) MirrorFind() []MirrorFound {
 	})
 	return out
 }
+
+// lookOnWiFi is findOnWiFi; a test stands in for Bonjour.
+var lookOnWiFi = findOnWiFi
 
 func viaOrder(via string) string {
 	if via == "wifi" {
@@ -402,6 +407,8 @@ func (a *App) MirrorCall(method string, args []json.RawMessage) (json.RawMessage
 		return nil, errors.New(errHostOnly + companion.HostOnly)
 	case companion.IsOnTheMirror(method):
 		return nil, fmt.Errorf("%s is this computer's own", method)
+	case method == "TidyRun" && hostOnlyJob(args):
+		return nil, errors.New(errHostOnly + companion.HostOnly)
 	}
 	if args == nil {
 		args = []json.RawMessage{}
@@ -423,6 +430,16 @@ func (a *App) MirrorCall(method string, args []json.RawMessage) (json.RawMessage
 	}
 	a.reached(true)
 	return a.answer(res, c)
+}
+
+// hostOnlyJob is whether TidyRun's arguments (kind, action, …) are a Library job only someone at
+// the host runs (companion.OnlyOnHostJobs): refused here, never sent.
+func hostOnlyJob(args []json.RawMessage) bool {
+	var kind, action string
+	if len(args) < 2 || json.Unmarshal(args[0], &kind) != nil || json.Unmarshal(args[1], &action) != nil {
+		return false
+	}
+	return companion.IsHostOnlyJob(kind, action)
 }
 
 // answer reads the host's answer to a call.

@@ -3625,11 +3625,6 @@ html #settings #updatesSettings > .alertlist strong { font-weight:400; }
 .mirroractions { display:flex; align-self:stretch; justify-content:flex-end; gap:8px; margin-top:18px; }
 /* The foot: the Mac's name, and whether it answers; grey until it's known. */
 html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
-/* Library is the Mac's own until it's served (Lane B): on a mirror, its screen says so in its place. */
-#mirrorTidy { display:none; }
-html.mirror:has(#tidy.active) #mirrorTidy { display:block; }
-html.mirror #tidy.active, html.mirror #tidyMenu { display:none !important; }
-#mirrorTidy .empty { padding-left:0; }
 /* What only someone at the Mac may do: a few grey words where its button would be. */
 .hostonly { white-space:nowrap; }
 
