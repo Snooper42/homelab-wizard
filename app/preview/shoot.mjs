@@ -11102,7 +11102,8 @@ const smokes = [
       await finTab(page, 'Dashboard', { timeout: 5000 });
       await page.click(`${card} button[aria-label^="Open Recurring"]`, { timeout: 5000 });
       await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Recurring")', { timeout: 5000 });
-      await page.waitForSelector('.fx-monthsum h2:text-is("A typical month")', { timeout: 5000 });
+      // A typical month is Where it goes there now (F12: said once, not in a card of its own too).
+      await page.waitForSelector('#finRoot .fx-spend .fx-caption:text-is("Spent in a typical month")', { timeout: 5000 });
     }
   } },
   // ⌘F on Transactions goes to its search, its words picked to type over; elsewhere on Finances it does nothing.
@@ -11168,9 +11169,14 @@ const smokes = [
   { name: 'Finances: a new plan, only checking, says so plainly', screen: 'finances', mock: { finances: { ...finances, plan: { accounts: [{ id: 'chk', name: 'Checking', kind: 'checking', balance: 1200, updated: '2026-10-30' }] }, checking: 'chk', periods: finances.periods.slice(0, 1).map((p) => ({ ...p, rows: [], in: 0, out: 0, saved: 0 })), paydays: [], loans: [], goals: [], budgets: [], found: [], investments: undefined } }, run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.waitForSelector('.fx-say:text-is("Nothing owed: no card balance, no loan.")', { timeout: 5000 });
+    // A typical month with no paychecks: Recurring and the Dashboard's Cash flow leave no caption hanging on a "·" (F12: the
+    // typical month's own card, which said "In · no paychecks yet", went from Recurring).
     await finTab(page, 'Recurring');
-    const caps = await page.$$eval('.fx-monthsum .fx-caption', (c) => c.map((x) => x.textContent.trim()));
-    if (caps.some((c) => /·\s*$/.test(c)) || !caps.includes('In · no paychecks yet')) throw new Error(`captions: ${JSON.stringify(caps)}`);
+    await page.waitForSelector('#finRoot .fx-payments', { timeout: 5000 });
+    const caps = await page.$$eval('#finRoot .fx-caption', (c) => c.map((x) => x.textContent.trim()));
+    await finTab(page, 'Dashboard');
+    caps.push(...await page.$$eval('.fx-dash .fx-flow .fx-caption', (c) => c.map((x) => x.textContent.trim())));
+    if (caps.some((c) => /·\s*$/.test(c))) throw new Error(`captions: ${JSON.stringify(caps)}`);
     await finTab(page, 'Calendar');
     if (await page.$('.fx-callegend .fx-keylow')) throw new Error('with no cushion, the key is drawn as under one');
   } },
