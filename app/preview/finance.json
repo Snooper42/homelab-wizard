@@ -5758,6 +5758,17 @@
    "pace": 145.16
   }
  ],
+ "unbudgeted": {
+  "start": "2026-10-01",
+  "last": "2026-10-31",
+  "spent": 95,
+  "categories": [
+   {
+    "category": "Utilities",
+    "spent": 95
+   }
+  ]
+ },
  "goals": [
   {
    "id": "emergency",

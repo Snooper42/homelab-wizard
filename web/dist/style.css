@@ -1836,6 +1836,12 @@ html.os-mac .fx-balance { padding:4px 8px; }
 .alertlist.fx-rows li.opens > .rowopen { gap:12px; padding:9px 6px; }
 .alertlist.fx-rows .when { font-size:14px; font-weight:600; }
 .alertlist.fx-rows .grow > strong { font-weight:500; }
+/* Budgets' Everything else, opened: its categories under it, set in by a lead's width. */
+.fx-budgets .fx-restlead { display:inline-flex; justify-content:center; width:32px; margin-left:44px; flex:none; }
+.fx-budgets li.opens > .rowopen:has(.fx-restlead) { padding-top:5px; padding-bottom:5px; }
+.fx-budgets li.opens > .rowopen:has(.fx-restlead) .when { font-weight:500; }
+/* Budgets' form: Add a budget and From what was spent side by side. */
+.finform .budgetadd { display:flex; flex-wrap:wrap; gap:8px; }
 .fx-widget .finpostscroll { margin:0 calc(-1 * var(--fin-pad) - 2px); }
 .finpostscroll { background:linear-gradient(to left, var(--panel) 45%, transparent) right center / 44px 100% no-repeat local, linear-gradient(to left, var(--fin-edge), transparent) right center / 18px 100% no-repeat scroll; }
 .fx-widget table.finpost :is(th, td):first-child { padding-left:calc(var(--fin-pad) + 2px); }
