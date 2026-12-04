@@ -216,6 +216,8 @@ const people = [
 const usage = [{ name: 'vikunja', cpu: 0.4, mem: '182MiB' }, { name: 'paperless', cpu: 6.1, mem: '610MiB' }, { name: 'vaultwarden', cpu: 0.2, mem: '38MiB' }];
 // An app's page as the pictures and checks show it.
 // A stand-in for an app's favicon, as the Go side hands it over (a data: URL).
+/** A real PNG, one red pixel: a logo the computer found. */
+const redDot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 const sampleIcon = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#2f6fde"/><path d="M9.5 16.5l4.5 4.5 8.5-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>').toString('base64');
 // A favicon of one pixel: drawn larger with sharp pixels.
 const tinyIcon = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
@@ -1803,6 +1805,27 @@ const smokes = [
     const each = cells.map(num);
     if (!each.length) throw new Error('no processor figures in the list');
     if (!(busiest <= total) || each.some((n) => n > total)) throw new Error(`the machine ${total}%, the busiest app ${busiest}%, the list ${each.join(', ')}`);
+  } },
+  // The owner, Dec 3: "pushing the logos, all across the app ... logodev". With the household's key the computer finds
+  // each service's real logo once (SubscriptionLogos says finding while it asks); the page asks again and draws them in
+  // place of letters. A service with none keeps its mark. Without the key: nothing drawn, nothing asked again.
+  { name: 'Subscriptions: real logos found on the computer show in place of letters as they come', screen: 'status', mock: {
+    subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    const hulu = '#subNow .subtile:has(.subsvcname strong:text-is("Hulu"))';
+    await page.waitForSelector(hulu, { timeout: 5000 });
+    if (await page.locator(hulu + ' .fmark.own img').count()) throw new Error('a logo before the computer found one');
+    await page.waitForSelector(hulu + ' .fmark.own img', { timeout: 9000 });
+    const ynab = '#subNow .subtile:has(.subsvcname strong:text-is("YNAB")) .fmark';
+    if (await page.locator(ynab + '.own').count() || !(await page.locator(ynab).count())) throw new Error('YNAB has none found: it keeps its own mark');
+  } },
+  { name: 'Subscriptions: without the Logo.dev key, no logo drawn and nothing asked again', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    await page.waitForTimeout(6000);
+    if (await page.locator('#statusPart .fmark.own').count()) throw new Error('a found logo without the key');
+    const asked = await page.evaluate(() => window.__MOCK.subLogosAsked);
+    if (asked !== 1) throw new Error(`asked ${asked} times, want once`);
   } },
   { name: 'Subscriptions: every card’s heading sits the same way at its top', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');

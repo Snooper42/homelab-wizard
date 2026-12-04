@@ -21,6 +21,8 @@ export interface SubscriptionsProps {
   history: savings.Point[];
   /** Opens an app's page (installed) or its page to add. */
   open: (id: string) => void;
+  /** Each service's real logo kept on the computer (SubscriptionLogos), by the service as Savings.md names it. */
+  logos?: Record<string, string>;
 }
 
 const money = (n: number) => '$' + (n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2));
@@ -50,7 +52,7 @@ function Tile({ o, p, faded, outOfTotal }: { o: Offer; p: SubscriptionsProps; fa
   return (
     <li class={'subtile' + (faded ? ' faded' : '') + (outOfTotal ? ' outoftotal' : '')} data-kind={o.kind}>
       <div class="subsvc">
-        <Mark brand={brandOf(undefined, o.replaces)} name={service} size="lg" auto />
+        <Mark brand={brandOf(undefined, o.replaces)} name={service} size="lg" auto img={p.logos?.[o.replaces]} />
         <span class="subsvcname"><strong title={o.replaces}>{service}</strong>
           <span class="subpills"><Hover cls={kindClass(o.kind)} label={kindWords(o.kind)} tip={kindWhy(o.kind)} />
             {outOfTotal && <Hover cls="pill subkind out" label="Not in total" tip="Your own media is left out of the total unless Count your own media is on: what you'd pay for the catalogue, not what you pay now." />}</span></span>

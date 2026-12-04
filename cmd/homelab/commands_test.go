@@ -25,6 +25,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/servicelogo"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 	usagehistory "github.com/Snooper42/homelab-wizard/internal/usage"
@@ -312,6 +313,12 @@ func TestPhoneMethods(t *testing.T) {
 		t.Errorf("SavingsRows: %v", err)
 	} else if rows, ok := v.([]savings.Offer); !ok || len(rows) == 0 {
 		t.Errorf("SavingsRows: %T %v", v, v)
+	}
+	// Subscriptions' logos: without the household's Logo.dev key, off, and nothing asked of anyone.
+	if v, _, err := call("SubscriptionLogos"); err != nil {
+		t.Errorf("SubscriptionLogos: %v", err)
+	} else if l, ok := v.(servicelogo.Logos); !ok || l.On || l.Finding {
+		t.Errorf("SubscriptionLogos without a key: %T %+v", v, v)
 	}
 	if v, _, err := call("UsageHistory", 7); err != nil {
 		t.Errorf("UsageHistory: %v", err)

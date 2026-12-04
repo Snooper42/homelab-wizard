@@ -8124,7 +8124,7 @@
     const service = o4.replaces.replace(/\s*\(.*\)$/, "");
     return /* @__PURE__ */ a3("li", { class: "subtile" + (faded ? " faded" : "") + (outOfTotal ? " outoftotal" : ""), "data-kind": o4.kind, children: [
       /* @__PURE__ */ a3("div", { class: "subsvc", children: [
-        /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true }),
+        /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true, img: p3.logos?.[o4.replaces] }),
         /* @__PURE__ */ a3("span", { class: "subsvcname", children: [
           /* @__PURE__ */ a3("strong", { title: o4.replaces, children: service }),
           /* @__PURE__ */ a3("span", { class: "subpills", children: [
@@ -9253,6 +9253,21 @@
   // web/src/screens/status.ts
   var offers = null;
   var offersAsked2 = false;
+  var subLogos = {};
+  var subLogosTries = 0;
+  function askSubLogos() {
+    Promise.resolve(go().SubscriptionLogos?.()).then((l3) => {
+      if (!l3) return;
+      const had = Object.keys(subLogos).length;
+      subLogos = l3.logos || {};
+      if (Object.keys(subLogos).length !== had && statusHere === "subscriptions") drawStatusPart();
+      if (l3.finding && subLogosTries++ < 24) setTimeout(() => {
+        if (statusHere === "subscriptions") askSubLogos();
+        else subLogosTries = 0;
+      }, 5e3);
+    }, () => {
+    });
+  }
   var statusById = {};
   var batteryPaused = /* @__PURE__ */ new Set();
   var held = {};
@@ -9561,6 +9576,10 @@
           offers = [];
         });
       }
+      if (!subLogosTries) {
+        subLogosTries = 1;
+        askSubLogos();
+      }
       mountSubscriptions($("statusPart"), {
         trail: home,
         offers,
@@ -9568,7 +9587,8 @@
         catalog,
         icons: icons2,
         history: savingsHistory,
-        open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2)
+        open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2),
+        logos: subLogos
       });
       return;
     }
