@@ -7982,7 +7982,7 @@
 
   // web/src/status/CategoryPanel.tsx
   var lineFits = 18;
-  function CategoryPanel({ rows, icons: icons4, open: open5, fix }) {
+  function CategoryPanel({ rows, icons: icons4, open: open5, fix, still }) {
     const act = fix;
     if (!rows.length) return null;
     return /* @__PURE__ */ a3(Card, { kind: "ovpanel", id: "statusPanelCard", children: /* @__PURE__ */ a3("ul", { class: "ovrows", children: rows.map((r3) => {
@@ -7993,22 +7993,23 @@
       const line = r3.stopped.length ? lead2.slice(0, shown10).join(" · ") + (lead2.length > shown10 ? ` +${lead2.length - shown10}` : "") : "";
       const warn = r3.stopped.length > 0;
       const fix2 = r3.apps.filter(attention);
-      return /* @__PURE__ */ a3("li", { class: "ovli", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: [
-          /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
-          /* @__PURE__ */ a3("span", { class: "ovname", children: [
-            /* @__PURE__ */ a3("strong", { children: r3.label }),
-            line && /* @__PURE__ */ a3("span", { class: "muted", children: line })
-          ] }),
-          /* @__PURE__ */ a3("span", { class: "pill " + (warn ? "warn" : "ok"), children: [
-            !warn && /* @__PURE__ */ a3(Icon, { name: "check" }),
-            /* @__PURE__ */ a3("span", { children: [
-              warn ? `${running5} of ${r3.apps.length}` : running5,
-              /* @__PURE__ */ a3("span", { class: "pillword", children: " running" })
-            ] })
-          ] })
+      const inside = /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "ovlogos", "aria-hidden": "true", children: r3.apps.slice(0, 3).map((a4) => /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }, a4.id)) }),
+        /* @__PURE__ */ a3("span", { class: "ovname", children: [
+          /* @__PURE__ */ a3("strong", { children: r3.label }),
+          line && /* @__PURE__ */ a3("span", { class: "muted", children: line })
         ] }),
-        fix2.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: (({ verb, more: more2 }) => `${verb}${more2}: `)(fixAction(fix2)) + fix2.map((a4) => a4.name).join(", "), children: [
+        /* @__PURE__ */ a3("span", { class: "pill " + (warn ? "warn" : "ok"), children: [
+          !warn && /* @__PURE__ */ a3(Icon, { name: "check" }),
+          /* @__PURE__ */ a3("span", { children: [
+            warn ? `${running5} of ${r3.apps.length}` : running5,
+            /* @__PURE__ */ a3("span", { class: "pillword", children: " running" })
+          ] })
+        ] })
+      ] });
+      return /* @__PURE__ */ a3("li", { class: "ovli", children: [
+        still ? /* @__PURE__ */ a3("div", { class: "ovrow", "data-key": r3.id, children: inside }) : /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: inside }),
+        !still && fix2.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: (({ verb, more: more2 }) => `${verb}${more2}: `)(fixAction(fix2)) + fix2.map((a4) => a4.name).join(", "), children: [
           act ? /* @__PURE__ */ a3("button", { type: "button", class: "pillgo", onClick: () => act(fix2), children: [
             fixAction(fix2).verb,
             " (",
@@ -8025,7 +8026,7 @@
           ] }),
           /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": `Hide the warning on ${r3.label}`, title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fix2), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "ovchev", tabIndex: -1, "aria-hidden": "true", onClick: () => open5(r3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
+        !still && /* @__PURE__ */ a3("button", { type: "button", class: "ovchev", tabIndex: -1, "aria-hidden": "true", onClick: () => open5(r3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
       ] }, r3.id);
     }) }) });
   }
@@ -9414,9 +9415,18 @@
       rows: rows.map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => lastStatus && troubled(a4, lastStatus.stopped)).map((a4) => a4.name), summary: summaries[p3.id] })),
       icons: icons2,
       open: (id2) => pickStatusPart(id2),
-      fix: fixGroup
+      fix: fixGroup,
+      still: document.documentElement.classList.contains("kiosk")
     });
   }
+  var wasKiosk = document.documentElement.classList.contains("kiosk");
+  new MutationObserver(() => {
+    const now2 = document.documentElement.classList.contains("kiosk");
+    if (now2 !== wasKiosk) {
+      wasKiosk = now2;
+      if (lastStatus) drawPanel();
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   function fixGroup(apps2) {
     const gone = apps2.filter((a4) => a4.state === "missing"), rest = apps2.filter((a4) => a4.state !== "missing");
     void (async () => {

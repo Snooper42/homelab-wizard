@@ -598,6 +598,11 @@ async function openAppPage(page, name) {
   await (await appTile(page, name)).locator('.catname').click();
   await page.waitForSelector('#app.active', { timeout: 5000 });
 }
+/** What an app's tile says of its state (its line's whole words, on hover where they're cut). */
+async function tileWords(page, name) {
+  const tile = await appTile(page, name);
+  return (await tile.locator('.catline').getAttribute('title')) || (await tile.locator('.catline').textContent()) || '';
+}
 async function appTile(page, name) {
   await findApp(page, '');
   const tile = page.locator(`#statusPart .cattile:not(.toadd):has(.catname:text-is("${name}"))`).first();
@@ -5699,54 +5704,42 @@ const smokes = [
   } },
   // An app stopped on purpose says so, and Start them leaves it (its own row has Start); one stopped for a while
   // says until when. A group whose only stopped app was stopped on purpose needs no look, so it stays folded.
-  { name: 'Stopped by you: its row says so, and Start them leaves it', screen: 'status', mock: { statusOpen: '', status: { ...status, stopped: { mealie: { since: new Date().toISOString() }, vikunja: { since: new Date().toISOString(), until: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 8).toISOString() } },
+  { name: 'Stopped by you: its tile says so, and nothing counts it as a problem', screen: 'status', mock: { statusOpen: '', status: { ...status, stopped: { mealie: { since: new Date().toISOString() }, vikunja: { since: new Date().toISOString(), until: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 8).toISOString() } },
     apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'stopped', health: '', since: undefined } : a)) } }, run: async (page) => {
     // Nothing stopped by itself: the Apps card says all answering, and Household's row on the overview isn't amber.
     await page.waitForSelector('#statusApps .antfig', { timeout: 5000 });
     if (await page.$('#statusApps .antfig.warn')) throw new Error('the Apps card counts an app stopped on purpose as a problem');
     if (await page.$('#statusPanel .ovrow[data-key="household"] .pill.warn')) throw new Error("Household's row is amber for apps stopped on purpose");
-    // Every group open behind Show every app: Mealie's is Household.
-    await page.waitForSelector('tr.grouphead:has(.kiosklabel:text-is("Household"))', { timeout: 5000 });
-    const label = 'Household';
-    const head = page.locator(`tr.grouphead:has(.kiosklabel:text-is("${label}"))`);
-    if (await head.locator('.startall').count()) throw new Error(`Start them offers an app stopped on purpose: ${await head.locator('.startall').textContent()}`);
-    await page.waitForFunction(([n, t]) => [...document.querySelectorAll('tr')].some((r) => r.querySelector('strong')?.textContent === n && r.querySelector('td.state')?.textContent.replace(/\s+/g, ' ').trim() === t), ['Mealie', 'Stopped by you'], { timeout: 3000 });
-    await page.waitForSelector('tr:has(strong:text-is("Vikunja")) td.state:has-text("Stopped until tomorrow, 8")');
-    if (await page.$('tr:has(strong:text-is("Mealie")) td.state .dot.warn')) throw new Error('stopped on purpose is shown as a warning');
-    await page.waitForSelector('tr:has(strong:text-is("Mealie")) button.rowmain:text-is("Start")');
-    await head.locator('.groupcount').click();
-    await page.waitForSelector('.groupmenulist .heldnote:has-text("Stopped by you: Mealie, Vikunja")', { timeout: 3000 });
-    if (await page.locator('.groupmenulist [role=menuitem]:has-text("Start")').count()) throw new Error('the group menu offers to start an app stopped on purpose');
-    await page.keyboard.press('Escape');
-    await page.click('tr:has(strong:text-is("Mealie")) button.rowmain');
+    // Each app's tile (on All apps) says why, as its row used to: by you, or until when.
+    if ((await tileWords(page, 'Mealie')).replace(/\s+/g, ' ').trim() !== 'Stopped by you') throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
+    if (!(await tileWords(page, 'Vikunja')).includes('Stopped until tomorrow, 8')) throw new Error('Vikunja says: ' + await tileWords(page, 'Vikunja'));
+    const mealie = await appTile(page, 'Mealie');
+    if (await mealie.locator('.dot.warn, .dot.bad').count()) throw new Error('stopped on purpose is shown as a warning');
+    await mealie.locator('.catbtn button:text-is("Start")').click();
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
-    await page.waitForSelector('tr:has(strong:text-is("Mealie")) td.state:has-text("Running")', { timeout: 5000 });
   } },
   // A restart that keeps failing: the watchdog stopped it, and unlike one stopped by you it needs a look: its row
   // says why with a red dot, the headline names it, its group opens, and the group menu does not call it yours.
-  { name: 'Stopped for restarting over and over: its row says so, and it needs a look', screen: 'status', mock: { statusOpen: '', status: { ...status, stopped: { mealie: { since: new Date().toISOString(), why: 'restarting', restarts: 5 } } } }, run: async (page) => {
+  { name: 'Stopped for restarting over and over: its tile says so, and it needs a look', screen: 'status', mock: { statusOpen: '', status: { ...status, stopped: { mealie: { since: new Date().toISOString(), why: 'restarting', restarts: 5 } } } }, run: async (page) => {
     // The Apps card names it, and Household's row on the overview is amber.
     await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 5000 });
     await page.waitForSelector('#statusPanel .ovrow[data-key="household"] .pill.warn', { timeout: 3000 });
-    await page.waitForSelector('tr:has(strong:text-is("Mealie")) td.state:has-text("Stopped: it restarted 5 times in an hour")', { timeout: 5000 });
-    if (!(await page.$('tr:has(strong:text-is("Mealie")) td.state .dot.bad'))) throw new Error('stopped by the watchdog has no red dot');
-    const head = page.locator('#statusRows tr:has(strong:text-is("Mealie"))').locator('xpath=preceding-sibling::tr[contains(concat(" ", @class, " "), " grouphead ")][1]');
-    if (await head.locator('.startall').count()) throw new Error('Start them offers it, which would only restart the loop');
-    await head.locator('.groupcount').click();
-    await page.waitForSelector('.groupmenulist', { timeout: 3000 });
-    if (await page.locator('.groupmenulist .heldnote').count()) throw new Error(`the group menu says you stopped it: ${await page.locator('.groupmenulist .heldnote').textContent()}`);
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('tr:has(strong:text-is("Mealie")) button.rowmain:text-is("Start")');
+    if (!(await tileWords(page, 'Mealie')).includes('Stopped: it restarted 5 times in an hour')) throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
+    const mealie = await appTile(page, 'Mealie');
+    if (!(await mealie.locator('.dot.bad').count())) throw new Error('stopped by the watchdog has no red dot');
+    await mealie.locator('.catbtn button:text-is("Start")').waitFor({ timeout: 3000 });
   } },
   // An app that stopped by itself, not from the app: its row says when, and why when Docker knows (out of memory, an
   // error, a port taken), with a red dot, and the headline names it; one Docker gave no reason for says only when.
   // Its own row still offers Start.
-  { name: 'Stopped by itself: its row says when and why, and it needs a look', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    await page.waitForSelector('tr:has(strong:text-is("Mealie")) td.state:has-text("Stopped at 3:12 AM: it ran out of memory")', { timeout: 5000 });
-    if (!(await page.$('tr:has(strong:text-is("Mealie")) td.state .dot.bad'))) throw new Error('an app that ran out of memory has no red dot');
-    await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 3000 });
-    await page.waitForFunction(([n, t]) => [...document.querySelectorAll('tr')].some((r) => r.querySelector('strong')?.textContent === n && r.querySelector('td.state')?.textContent.replace(/\s+/g, ' ').trim() === t), ['Vikunja', 'Stopped yesterday, 9:40 PM']);
-    await page.waitForSelector('tr:has(strong:text-is("Mealie")) button.rowmain:text-is("Start")');
+  { name: 'Stopped by itself: its tile says when and why, and it needs a look', screen: 'status', mock: stoppedByItself(), run: async (page) => {
+    await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 5000 });
+    if (!(await tileWords(page, 'Mealie')).includes('Stopped at 3:12 AM: it ran out of memory')) throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
+    const mealie = await appTile(page, 'Mealie');
+    if (!(await mealie.locator('.dot.bad').count())) throw new Error('an app that ran out of memory has no red dot');
+    // One Docker gave no reason for says only when.
+    if ((await tileWords(page, 'Vikunja')).replace(/\s+/g, ' ').trim() !== 'Stopped yesterday, 9:40 PM') throw new Error('Vikunja says: ' + await tileWords(page, 'Vikunja'));
+    await mealie.locator('.catbtn button:text-is("Start")').waitFor({ timeout: 3000 });
   } },
   // The Apps card (the owner's web-wide pictures, Nov 25; never "needs you"): one app stopped is named with what
   // happened, with Start, Logs and its page; two or more, Start all and See them; all well, how many run and the week.

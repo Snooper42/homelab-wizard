@@ -214,9 +214,16 @@ function drawPanel() {
   $('statusAppsHead').hidden = !rows.length;
   mountCategoryPanel($('statusPanel'), !rows.length ? null : {
     rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
-    icons, open: (id) => pickStatusPart(id), fix: fixGroup,
+    icons, open: (id) => pickStatusPart(id), fix: fixGroup, still: document.documentElement.classList.contains('kiosk'),
   });
 }
+
+// A wall screen (kiosk, switched on or off by companion.js's #kiosk) draws the rows as words: the card again as it changes.
+let wasKiosk = document.documentElement.classList.contains('kiosk');
+new MutationObserver(() => {
+  const now = document.documentElement.classList.contains('kiosk');
+  if (now !== wasKiosk) { wasKiosk = now; if (lastStatus) drawPanel(); }
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 // The yellow's action (the owner, Dec 1): restart the apps it names, which applies new settings and is the fix for
 // one unwell or not answering; start one missing. One at a time, each row saying so (groupAct).

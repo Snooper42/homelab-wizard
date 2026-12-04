@@ -12,7 +12,8 @@ export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; st
 /** How many letters two names may have together and still fit on a row beside the logos, on a phone too (the iPhone's StatusCategory.line). */
 const lineFits = 18;
 
-export function CategoryPanel({ rows, icons, open, fix }: { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void }) {
+/** still: a wall screen's, where nothing is pressed: each row is its words, no button (its buttons are never shown). */
+export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
   const act = fix;
   if (!rows.length) return null;
   return (
@@ -31,14 +32,16 @@ export function CategoryPanel({ rows, icons, open, fix }: { rows: PanelRow[]; ic
           // matches what the rows show, with × to close it until something new goes wrong (the owner, Dec 1). The ×
           // and the chevron sit beside the row's button, never in it: a button can't hold another.
           const fix = r.apps.filter(attention);
+          const inside = <>
+            <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}</span>
+            <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
+            <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
+          </>;
           return (
             <li key={r.id} class="ovli">
-              <button type="button" class="ovrow" data-key={r.id} title={names.join(', ')} onClick={() => open(r.id)}>
-                <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}</span>
-                <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
-                <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
-              </button>
-              {fix.length > 0 && (
+              {still ? <div class="ovrow" data-key={r.id}>{inside}</div>
+                : <button type="button" class="ovrow" data-key={r.id} title={names.join(', ')} onClick={() => open(r.id)}>{inside}</button>}
+              {!still && fix.length > 0 && (
                 <span class="pill warn ovfix" title={(({ verb, more }) => `${verb}${more}: `)(fixAction(fix)) + fix.map((a) => a.name).join(', ')}>
                   {/* The yellow is the action (the owner, Dec 1): it restarts the apps it names, applying new settings. */}
                   {act ? <button type="button" class="pillgo" onClick={() => act(fix)}>{fixAction(fix).verb} ({fix.length})</button>
@@ -46,7 +49,7 @@ export function CategoryPanel({ rows, icons, open, fix }: { rows: PanelRow[]; ic
                   <button type="button" class="pillx" aria-label={`Hide the warning on ${r.label}`} title="Hide this warning until something new goes wrong" onClick={() => dismiss(fix)}><Icon name="x" /></button>
                 </span>
               )}
-              <button type="button" class="ovchev" tabIndex={-1} aria-hidden="true" onClick={() => open(r.id)}><Icon name="chevron" /></button>
+              {!still && <button type="button" class="ovchev" tabIndex={-1} aria-hidden="true" onClick={() => open(r.id)}><Icon name="chevron" /></button>}
             </li>
           );
         })}
@@ -55,4 +58,5 @@ export function CategoryPanel({ rows, icons, open, fix }: { rows: PanelRow[]; ic
   );
 }
 
-export const mountCategoryPanel = (el: Element, p: { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void } | null) => render(p && <CategoryPanel {...p} />, el);
+interface PanelProps { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void; still?: boolean }
+export const mountCategoryPanel = (el: Element, p: PanelProps | null) => render(p && <CategoryPanel {...p} />, el);
