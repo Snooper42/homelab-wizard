@@ -48,7 +48,7 @@ First read `lane-b.md` queue task 3 (its vision and *Decided*). Build a messy te
 
 ### Library on the other computer (Dec 4, 0a): READY FOR MAC VERIFICATION once merged
 
-With both computers updated, on the other computer's Homelab Wizard (paired with the Mac): Library opens on its Overview with the Mac's libraries; Music › *Scan* (or Movies › *Shrink*) runs, its card showing progress, and *Stop* stops it. *Free it…*, *Remove duplicates* and *Undo the last apply* say *Only on the Mac*, and the lists have no *Trash it*, *Show in Finder* or *Undo*. On the Mac afterwards: `cd ~/Homelab && ./homelab history --limit 5` lists the scan as asked by the other computer.
+With both computers updated, on the other computer's Homelab Wizard (paired with the Mac): Library opens on its Overview with the Mac's libraries; Music › *Scan* (or Movies › *Shrink*) runs, its card showing progress, and *Stop* stops it. *Free it…*, *Remove duplicates* and *Undo the last apply* say *Only on the Mac*, and the lists have no *Trash it*, *Show in Finder* or *Undo*. On the Mac afterwards, Library › Music shows that scan under *Recently done*.
 
 ### Disk space counted as macOS counts it (Dec 4, #1069): READY FOR MAC VERIFICATION once merged
 
