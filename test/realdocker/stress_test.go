@@ -304,10 +304,25 @@ func countOf(titles []string, title string) int {
 // hung: Vaultwarden stopped answering (SIGSTOP); once Docker calls it unhealthy, the watchdog restarts it within
 // two runs (it waits for two unwell checks in a row), and says so once.
 func (s *stress) hung() error {
+	// The watchdog restarts an app at most once in six hours (healEvery); the rounds come faster, so the note of
+	// the last restart is set back past that, as six hours passing would.
+	if err := s.ageHeals(7 * time.Hour); err != nil {
+		return err
+	}
 	since := time.Now()
 	if out, err := s.docker("kill", "--signal", "STOP", "vaultwarden"); err != nil {
 		return fmt.Errorf("docker kill: %v %s", err, out)
 	}
+	// Whatever happens, the next step starts with Vaultwarden answering: thawed if still stopped, else restarted.
+	defer func() {
+		if s.well("vaultwarden") != nil {
+			if c, err := s.container("vaultwarden"); err == nil {
+				_ = exec.Command("docker", "kill", "--signal", "CONT", c).Run()
+				_ = exec.Command("docker", "restart", c).Run()
+				_ = until(3*time.Minute, func() error { return s.well("vaultwarden") })
+			}
+		}
+	}()
 	if err := until(6*time.Minute, func() error {
 		if err := s.well("vaultwarden"); err == nil || !strings.Contains(err.Error(), "unhealthy") {
 			return fmt.Errorf("not unhealthy yet: %v", err)
@@ -323,6 +338,29 @@ func (s *stress) hung() error {
 		return fmt.Errorf("after three watchdog runs: %w", err)
 	}
 	return s.once(since, "restarted an app that hung")
+}
+
+// ageHeals sets back each restart the watchdog noted (data/healed.json) by d.
+func (s *stress) ageHeals(d time.Duration) error {
+	p := filepath.Join(s.l.root, "data", "healed.json")
+	data, err := os.ReadFile(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	last := map[string]time.Time{}
+	if err := json.Unmarshal(data, &last); err != nil {
+		return fmt.Errorf("healed.json: %w", err)
+	}
+	for id, t := range last {
+		last[id] = t.Add(-d)
+	}
+	data, err = json.Marshal(last)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(p, data, 0o644)
 }
 
 // removed: Uptime Kuma's container removed behind the homelab's back; the next watchdog run puts it back.
