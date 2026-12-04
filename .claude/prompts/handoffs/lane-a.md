@@ -13,7 +13,7 @@
 
 ## Queue
 
-### 1. Rich logos on Home and Settings, from Logo.dev
+### 1. Every logo remastered, and rich logos from Logo.dev
 
 **Owner notice to aim for:** *With the Logo.dev key in Settings, Home's apps, an app's page, Subscriptions and Settings show real logos where they showed letters, kept on the Mac and there at once next time.*
 
@@ -30,6 +30,8 @@
 2. **Subscriptions** (`web/src/status/Subscriptions.tsx`): each paid service an app replaces is drawn with Finances' `Mark` (`brandOf(undefined, o.replaces)`), mostly initials or a one-colour glyph. Companies: ask by the service's website.
 
 **Rules (the owner's):** nothing asked without the household's key; each name or site looked up once and kept, never live on every draw. Keep them somewhere of ours (Finances' plan is Finances'; a small `data/` file with its own asked list is one way): decide, and say so in `owner.md` under *Assumptions the agents made*. Only a website's or service's name goes out (no amount, account, app list or address): add the call to `docs/Security.md`'s *What leaves this computer*. `internal/sitelogo` is shared now: a change to it is a small pull request of its own, with a heads-up in `lane-b.md`. Pictures before and after; UI Definition of Done; Say little (no line saying where logos come from).
+
+**And every app's logo remastered (the owner, Dec 4, by pop-up):** *"remaster them and make every single logo fill up its square with a high res logo. so don't fill it entirely."* Measured Dec 4: all 73 in `web/dist/applogos` are 128 px on a solid square, the drawing filling 45% (Calibre-Web) to 73% (Vaultwarden) edge to edge. Picked: **about 80% for every logo, the same for all**, a thin margin so nothing touches the square's edge; high resolution (at least 512 px, sharp at the app's largest mark on a Retina screen). Helpers keep their app's logo (`AppMark.logoId`); `docker-socket-proxy` gets Docker's. Remake them from their sources (`apple-client/scripts/web-app-logos.py`, homarr-labs/dashboard-icons, Apache 2.0; SVG where there is one), by the script, not by hand; the iPhone app is frozen, so only the web set changes. A test measures each logo's drawing at 80% ±3 of its square. Pictures of every mark before and after, light and dark.
 
 **Mac check:** with the key in Settings, open Home and Subscriptions: within a minute, marks that were letters show real logos, and they're there at once next time.
 
