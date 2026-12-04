@@ -590,6 +590,21 @@ async function findApp(page, text = '') {
   await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
   await page.fill('#statusPart .catfind input', text);
 }
+/** Home's overview once read: its category card's rows (the overview's only list since the owner, Dec 4). */
+const homeRows = '#statusPanelCard .ovrow';
+/** An installed app's tile, on All apps (where every app is, Home's list of every app gone, the owner, Dec 4). */
+/** An installed app's page, from its tile on All apps. */
+async function openAppPage(page, name) {
+  await (await appTile(page, name)).locator('.catname').click();
+  await page.waitForSelector('#app.active', { timeout: 5000 });
+}
+async function appTile(page, name) {
+  await findApp(page, '');
+  const tile = page.locator(`#statusPart .cattile:not(.toadd):has(.catname:text-is("${name}"))`).first();
+  await tile.waitFor({ timeout: 5000 });
+  await tile.scrollIntoViewIfNeeded();
+  return tile;
+}
 /** An app's page to add, from its tile: its head, facts, what to know, and the plan with Install. */
 async function installSheet(page, id) {
   await page.click(`#statusPart .cattile.toadd[data-app="${id}"] .catname`);
@@ -1099,6 +1114,28 @@ const mirrorSmokes = [
 ];
 
 const smokes = [
+  // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
+  // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
+  { name: 'A letter typed on Home goes to Find an app, and opens All apps with it', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    await page.locator('body').click({ position: { x: 5, y: 400 } }).catch(() => {});
+    await page.keyboard.press('?');
+    await page.keyboard.press('Escape');
+    if (await page.locator('#statusPart .catpage h1:text-is("All apps")').count()) throw new Error('? opened All apps');
+    await page.locator('main h1:text-is("Home")').click();
+    await page.keyboard.type('vik');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    if ((await page.inputValue('#statusPart .catfind input')) !== 'vik') throw new Error('All apps opened without what was typed: ' + await page.inputValue('#statusPart .catfind input'));
+    const tiles = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
+    if (tiles.join() !== 'Vikunja') throw new Error('found: ' + tiles.join(', '));
+  } },
+  // A wall screen (kiosk) shows Home's categories, each with its name.
+  { name: 'Kiosk mode names each category of apps', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const names = await page.$$eval('#statusPanelCard .ovrow .ovname strong', (n) => n.filter((x) => x.checkVisibility()).map((x) => x.textContent));
+    for (const want of ['Network', 'Security', 'Media']) if (!names.includes(want)) throw new Error('the wall screen names: ' + names.join(', '));
+  } },
   // The owner, Dec 4: "It's not just pinned!!! it's everything that shows up": with the window made narrow, the whole
   // app list (every group, its rows) showed under the overview's categories. Then, by pop-up: no rule to hide it,
   // remove Show every app and the list. The overview is its categories alone, at every width.
@@ -3311,7 +3348,7 @@ const smokes = [
     if (!(await page.evaluate(() => window.__MOCK.crashSeen))) throw new Error('not marked seen');
   } },
   { name: 'No crash, no note', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.isVisible('#crashNote')) throw new Error('a note without a crash');
   } },
   // Everything done but a step that can wait: the count says so, not just "18 of 18 done" under Finish setting up
@@ -3851,7 +3888,7 @@ const smokes = [
     await page.waitForSelector('#settingsNav .pagebtn.active[data-page="General"]', { timeout: 5000 });
   } },
   { name: 'Setup is a page of Settings while a step is left', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     await page.waitForTimeout(300);
     if (await page.isVisible('nav button[data-screen="setup"]')) throw new Error('Setup is a button in the sidebar');
     await toSetup(page);
@@ -4257,7 +4294,7 @@ const smokes = [
     // The owner, Dec 1, "way less words": home only, the usual case, says nothing of where it is reached.
     if (/own private network/.test(facts)) throw new Error('the Address still says "own private network"');
     await page.click('button[data-screen="status"]');
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     const shown = await page.$eval('main', (m) => m.innerText);
     const code = shown.match(/\b[A-Z][A-Z0-9]*_[A-Z0-9_]+=(true|false)\b/);
     if (code) throw new Error(`Status says ${code[0]}`);
@@ -4429,7 +4466,6 @@ const smokes = [
     // Folds kept from before don't bring the list back; Show every app does.
     await page.waitForSelector('#statusPanel .ovrow', { timeout: 5000 });
     if (await page.isVisible('#statusRows tr')) throw new Error('kept folds brought the old list back');
-    await page.click('#statusAll');
     await page.waitForSelector(`${heads}:has-text("Media automation")`, { timeout: 5000 });
     const order = await page.$$eval(heads, (hs) => hs.map((h) => h.querySelector('.foldbtn')?.textContent?.replace(/^[▸▾]/, '').trim()));
     const last = order.filter((l) => l !== 'Other').pop();
@@ -4766,7 +4802,7 @@ const smokes = [
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a phone that only looks');
   } },
   { name: 'Settings is not on a wall screen', screen: 'status', phone: ['companion', 'kiosk'], run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.isVisible('nav button[data-screen="settings"]')) throw new Error('Settings on a wall screen');
   } },
   { name: 'Search settings', screen: 'settings', run: async (page) => {
@@ -5520,7 +5556,7 @@ const smokes = [
     if ((await on()) !== 'backups') throw new Error(`Forward went to ${await on()}`);
     // An app's page comes back with its own app.
     await page.click('nav button[data-screen="status"]');
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.appname a, #statusRows tr:has(strong:text-is("Vikunja")) strong', { timeout: 5000 });
+    await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 5000 });
     await page.click('nav button[data-screen="settings"]');
     await page.keyboard.press('Meta+BracketLeft');
@@ -5558,41 +5594,6 @@ const smokes = [
     await page.keyboard.press('Meta+BracketLeft');
     await page.waitForSelector('#tidy.active', { timeout: 3000 });
     await page.waitForSelector(tidyItem('Music') + '.on', { timeout: 3000 });
-  } },
-  // Healthy categories stay folded (the owner's picture, Nov 25): on the Overview each is one quiet row of the panel, its
-  // apps not listed; Show every app opens every one, and Fold them again folds them back to the panel.
-  { name: 'Healthy categories fold into their headings', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    await page.waitForSelector('#statusPanel .ovrow[data-key="security"]:has-text("4 running")', { timeout: 5000 });
-    if (await page.$('#statusPanel .ovrow[data-key="security"] .pill.warn')) throw new Error('a healthy category is amber');
-    if (await page.isVisible('#statusRows tr:has(strong:text-is("Vaultwarden"))')) throw new Error('a healthy category is open');
-    await page.click('#statusAll');
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vaultwarden"))', { timeout: 5000 });
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Navidrome"))', { timeout: 5000 });
-    await page.click('#statusAll');
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vaultwarden"))', { state: 'hidden', timeout: 5000 });
-  } },
-  // The folds are the computer's, the same on every device (the owner, Nov 10): a group another device opened shows open
-  // here though it's healthy; opening or folding one here saves it there; Show every app is this device's own and saves
-  // nothing; Fold them again puts every device back to the defaults.
-  { name: 'Status folds are kept by the computer, the same on every device', screen: 'status', mock: { statusOpen: '', statusFolds: { Security: true } }, run: async (page) => {
-    // Kept folds don't bring the list back on their own; Show every app does.
-    await page.waitForSelector('#statusPanel .ovrow', { timeout: 5000 });
-    if (await page.isVisible('#statusRows tr')) throw new Error('kept folds brought the old list back');
-    await page.click('#statusAll');
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vaultwarden"))', { timeout: 5000 });
-    await page.click('#statusRows tr.grouphead:has-text("Security") button.foldbtn');
-    await page.waitForFunction(() => window.__MOCK.statusFoldsSaved?.at(-1)?.Security === false, null, { timeout: 5000 });
-    const saved = () => page.evaluate(() => (window.__MOCK.statusFoldsSaved || []).length);
-    const before = await saved();
-    await page.click('#statusAll');
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vaultwarden"))', { timeout: 5000 });
-    if ((await saved()) !== before) throw new Error('Show every app was saved for every device');
-    await page.click('#statusAll');
-    await page.waitForFunction(() => JSON.stringify(window.__MOCK.statusFoldsSaved?.at(-1)) === '{}', null, { timeout: 5000 });
-  } },
-  { name: 'Start the stopped apps of a category', screen: 'status', run: async (page) => {
-    await page.click('#statusRows tr.grouphead:has-text("Household") button.startall', { timeout: 5000 });
-    await page.waitForSelector('#statusRows tr.grouphead:has-text("Household") button.startall', { state: 'detached', timeout: 5000 });
   } },
   { name: 'Open Jellyfin when it is not running', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'jellyfin' ? { ...a, state: 'not running', health: '' } : a)) } }, run: async (page) => {
     await page.click('tr:has(strong:text-is("Jellyfin")) button:has-text("Open")', { timeout: 5000 });
@@ -5653,7 +5654,7 @@ const smokes = [
     await page.waitForFunction((n) => (window.__MOCK.looks || 0) > n, before, { timeout: 5000 });
   } },
   { name: 'An update the app finds while open shows by itself', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.isVisible('#updateLine')) throw new Error('a line before an update');
     await page.evaluate((u) => window.__emit('update:state', { ...u, looked: new Date().toISOString(), installOnQuit: true, canInstallOnQuit: true }), update);
     await page.waitForSelector('#updateLine:not([hidden]) #updateNow', { timeout: 2000 });
@@ -5676,7 +5677,7 @@ const smokes = [
     await page.waitForSelector('#updateLine', { state: 'hidden' });
   } },
   { name: 'No update line without an update', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.isVisible('#updateLine')) throw new Error('the update line shows with no update');
   } },
   { name: 'An app that updates itself never asks for a download', screen: 'status', mock: { update }, run: async (page) => {
@@ -5704,7 +5705,6 @@ const smokes = [
     await page.waitForSelector('#statusApps .antfig', { timeout: 5000 });
     if (await page.$('#statusApps .antfig.warn')) throw new Error('the Apps card counts an app stopped on purpose as a problem');
     if (await page.$('#statusPanel .ovrow[data-key="household"] .pill.warn')) throw new Error("Household's row is amber for apps stopped on purpose");
-    await page.click('#statusAll');
     // Every group open behind Show every app: Mealie's is Household.
     await page.waitForSelector('tr.grouphead:has(.kiosklabel:text-is("Household"))', { timeout: 5000 });
     const label = 'Household';
@@ -5728,7 +5728,6 @@ const smokes = [
     // The Apps card names it, and Household's row on the overview is amber.
     await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 5000 });
     await page.waitForSelector('#statusPanel .ovrow[data-key="household"] .pill.warn', { timeout: 3000 });
-    await page.click('#statusAll');
     await page.waitForSelector('tr:has(strong:text-is("Mealie")) td.state:has-text("Stopped: it restarted 5 times in an hour")', { timeout: 5000 });
     if (!(await page.$('tr:has(strong:text-is("Mealie")) td.state .dot.bad'))) throw new Error('stopped by the watchdog has no red dot');
     const head = page.locator('#statusRows tr:has(strong:text-is("Mealie"))').locator('xpath=preceding-sibling::tr[contains(concat(" ", @class, " "), " grouphead ")][1]');
@@ -5743,7 +5742,6 @@ const smokes = [
   // error, a port taken), with a red dot, and the headline names it; one Docker gave no reason for says only when.
   // Its own row still offers Start.
   { name: 'Stopped by itself: its row says when and why, and it needs a look', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    await page.click('#statusAll');
     await page.waitForSelector('tr:has(strong:text-is("Mealie")) td.state:has-text("Stopped at 3:12 AM: it ran out of memory")', { timeout: 5000 });
     if (!(await page.$('tr:has(strong:text-is("Mealie")) td.state .dot.bad'))) throw new Error('an app that ran out of memory has no red dot');
     await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 3000 });
@@ -5821,7 +5819,6 @@ const smokes = [
   ...[320, 213].map((w) => ({ name: `Stopped by itself, on the phone at ${w}px: the why is all there`, screen: 'status', phone: ['companion'], mock: stoppedByItself(), run: async (page) => {
     await page.setViewportSize({ width: w, height: 640 });
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
-    await page.click('#statusAll', { timeout: 5000 });
     const cell = page.locator('#statusRows tr:has(strong:text-is("Mealie")) td.state');
     await cell.waitFor({ timeout: 5000 });
     await cell.scrollIntoViewIfNeeded();
@@ -6336,82 +6333,6 @@ const smokes = [
     const labels = await menu.locator('[role^=menuitem]').allTextContents();
     if (!labels.includes('Start') || labels.includes('Restart') || labels.includes('Stop') || labels.includes('Open')) throw new Error(`a stopped app's menu: ${labels.join(', ')}`);
   } },
-  // A right-click on a group's heading opens the group's menu, as a click on its count does; one near the window's bottom
-  // edge opens upward, inside the window.
-  { name: 'Right-click a group’s heading: its menu', screen: 'status', mock: { usage }, run: async (page) => {
-    const head = page.locator('tr.grouphead:has(.foldbtn:has-text("Documents"))');
-    await head.waitFor({ timeout: 5000 });
-    await head.scrollIntoViewIfNeeded();
-    const hb = await head.boundingBox();
-    await page.mouse.click(hb.x + hb.width - 40, hb.y + hb.height / 2, { button: 'right' });
-    await head.locator('.groupmenulist [role=menuitem]').first().waitFor({ timeout: 2000 });
-    if ((await head.locator('.groupcount').getAttribute('aria-expanded')) !== 'true') throw new Error('the group’s menu did not open');
-    await page.keyboard.press('Escape');
-    const rows = page.locator('#statusRows tr:not(.grouphead)');
-    const last = rows.last();
-    await last.scrollIntoViewIfNeeded();
-    const b = await last.boundingBox(), vh = await page.evaluate(() => innerHeight);
-    await page.mouse.click(b.x + b.width - 30, Math.min(b.y + b.height / 2, vh - 6), { button: 'right' });
-    const m = await page.locator('.rowmenu').boundingBox();
-    if (m.y + m.height > vh || m.x + m.width > (await page.evaluate(() => innerWidth))) throw new Error('the menu runs past the window');
-  } },
-  // Type to filter: letters typed on Status (nothing focused) open the filter box with them and keep only the apps whose
-  // name has them, each group open with its whole count; Escape brings every app back and the focus to where it was;
-  // a name nothing has says so; Return opens the first one's page.
-  { name: 'Status: type an app’s name and the list narrows; Escape brings it back', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr.grouphead', { timeout: 5000 });
-    const rows = () => page.$$eval('#statusRows tr:not(.grouphead)', (rs) => rs.filter((r) => r.checkVisibility()).map((r) => r.querySelector('strong')?.textContent || r.textContent.trim()));
-    const heads = () => page.$$eval('#statusRows tr.grouphead', (rs) => rs.map((r) => r.querySelector('.foldbtn').textContent.replace(/^[▾▸]/, '')));
-    const before = (await heads()).length;
-    await page.keyboard.type('NAVI');
-    await page.waitForSelector('#statusAllBox .filterbox input', { timeout: 3000 });
-    if ((await page.inputValue('#statusAllBox .filterbox input')) !== 'NAVI') throw new Error('the box does not hold what was typed');
-    if (!(await page.evaluate(() => document.activeElement?.matches('.filterbox input')))) throw new Error('the box does not have the focus');
-    const kept = await rows();
-    if (kept.join() !== 'Navidrome') throw new Error('kept: ' + kept.join(', '));
-    if ((await heads()).length !== 1) throw new Error('groups shown: ' + (await heads()).join(', '));
-    // Its heading still counts the whole group, and says it is open.
-    if ((await page.getAttribute('#statusRows tr.grouphead .foldbtn', 'aria-expanded')) !== 'true') throw new Error('the group is not open');
-    // The count follows the list a moment later (the list says how many it kept): wait for it, then read it.
-    await page.waitForFunction(() => /^1 of \d+ apps$/.test(document.querySelector('.filterbox .filtercount')?.textContent || ''), null, { timeout: 3000 })
-      .catch(async () => { throw new Error('the count says ' + (await page.textContent('.filterbox .filtercount'))); });
-    // Another name, typed into the box.
-    await page.fill('.filterbox input', 'vault');
-    if (!(await rows()).includes('Vaultwarden')) throw new Error('vault does not find Vaultwarden');
-    // A name nothing has: said across the table, with a way back.
-    await page.fill('.filterbox input', 'zzzz');
-    await page.waitForSelector('#statusRows tr.nomatch:has-text("No app’s name has “zzzz”")', { timeout: 3000 });
-    await page.waitForSelector('.filterbox .filtercount:text-is("No app has that name")', { timeout: 3000 })
-      .catch(async () => { throw new Error('the count does not say so: ' + (await page.textContent('.filterbox .filtercount'))); });
-    await page.click('#statusRows tr.nomatch button:text-is("Show every app")');
-    await page.waitForSelector('#statusAll', { timeout: 3000 });
-    if ((await heads()).length !== before) throw new Error('every group did not come back');
-    // Escape from the box: every app back, the focus where it was.
-    await page.focus('#statusAll');
-    await page.evaluate(() => document.activeElement.blur());
-    await page.keyboard.type('mea');
-    await page.waitForSelector('.filterbox input', { timeout: 3000 });
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#statusAll', { timeout: 3000 });
-    if (await page.$('.filterbox')) throw new Error('the box stays after Escape');
-    if ((await heads()).length !== before) throw new Error('Escape did not bring every group back');
-    // Return opens the first one's page.
-    await page.keyboard.type('vikun');
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('#app h1:text-is("Vikunja")', { timeout: 5000 });
-  } },
-  // Not while typing in a field, with ⌘ or Ctrl held, or with a menu open: those keys are theirs.
-  { name: 'Status: a key that is not typing a name does not filter', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr.grouphead', { timeout: 5000 });
-    await page.keyboard.press('Meta+a');
-    await page.keyboard.press('Control+a');
-    await page.keyboard.press(' ');
-    if (await page.$('.filterbox')) throw new Error('a shortcut or Space opened the filter');
-    await page.click('#statusRows tr.grouphead button.groupcount');
-    await page.waitForSelector('.groupmenulist', { timeout: 3000 });
-    await page.keyboard.type('s');
-    if (await page.$('.filterbox')) throw new Error('typing in an open menu opened the filter');
-  } },
   // A sheet of shortcuts: ? on any screen, the focus not in a field, lists the screen's own shortcuts first, then those
   // that work everywhere and each screen's key, as this system writes them; on Status it doesn't start the filter. In a
   // field, ? is typed. The palette's Keyboard shortcuts opens it too, and Close puts the focus back where it was.
@@ -6419,7 +6340,7 @@ const smokes = [
     const sheet = '#keysSheet';
     const heads = () => page.$$eval(`${sheet} h3`, (h) => h.map((x) => x.textContent));
     const text = () => page.$eval(sheet, (s) => s.innerText.replace(/\s+/g, ' '));
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     await page.keyboard.press('?');
     await page.waitForSelector(`${sheet}:not([hidden])`, { timeout: 3000 });
     if ((await heads()).join('|') !== 'On Home|Everywhere|The screens') throw new Error(`the sections: ${await heads()}`);
@@ -6540,7 +6461,7 @@ const smokes = [
     const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
     const palette = () => page.keyboard.press(mac ? 'Meta+k' : 'Control+k');
     const calls = () => page.evaluate(() => window.__MOCK.calls.AppAction || 0);
-    await page.waitForSelector('#statusRows tr.grouphead', { timeout: 8000 });
+    await page.waitForSelector(homeRows, { timeout: 8000 });
     await palette();
     await page.waitForSelector('.palette .palfield', { timeout: 3000 });
     await page.keyboard.type('stop media');
@@ -6571,7 +6492,7 @@ const smokes = [
   { name: 'Command palette: back up now, update all, and a press outside', screen: 'status', run: async (page) => {
     const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
     const palette = async () => { await page.keyboard.press(mac ? 'Meta+k' : 'Control+k'); await page.waitForSelector('.palette .palfield', { timeout: 3000 }); };
-    await page.waitForSelector('#statusRows tr.grouphead', { timeout: 8000 });
+    await page.waitForSelector(homeRows, { timeout: 8000 });
     // A press outside it closes it, as WebKit sends one (no focus moves).
     await palette();
     await page.dispatchEvent('#status h1', 'mousedown', { detail: 1 });
@@ -6753,37 +6674,8 @@ const smokes = [
     const kept = await page.evaluate(() => !!document.activeElement?.classList.contains('topage') && !!document.activeElement.closest('tr')?.textContent.includes('Vikunja'));
     if (!kept) throw new Error('the focus was lost: ' + await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
   } },
-  // A screen's data is kept (web/src/store.ts): folding asks nothing, and
-  // so does going back to a screen already read.
-  // Folds are kept by the computer now (the owner, Nov 10), so the one call
-  // folding makes is keeping them; it still reads nothing again.
-  { name: 'Opening and folding every category reads nothing again, only keeps the folds', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
-    await page.click('#statusAll', { timeout: 5000 });
-    await page.waitForSelector('#statusRows tr.grouphead', { timeout: 5000 });
-    await page.waitForTimeout(500); // the cards read beside Status
-    const before = await backendCalls(page);
-    const heads = await page.$$eval('#statusRows tr.grouphead .foldbtn', (b) => b.length);
-    if (heads < 3) throw new Error(`only ${heads} categories`);
-    for (let i = 0; i < heads; i++) {
-      for (let twice = 0; twice < 2; twice++) {
-        const btn = page.locator('#statusRows tr.grouphead .foldbtn').nth(i);
-        const was = await btn.getAttribute('aria-expanded');
-        await btn.click();
-        await page.waitForFunction(([n, w]) => document.querySelectorAll('#statusRows tr.grouphead .foldbtn')[n]?.getAttribute('aria-expanded') !== w, [i, was], { timeout: 2000 });
-      }
-    }
-    await page.click('#statusAll');
-    await page.waitForSelector('#statusAll:has-text("Fold them again")', { timeout: 2000 });
-    await page.click('#statusAll');
-    await page.waitForSelector('#statusAll:has-text("Show every app")', { timeout: 2000 });
-    const asked = diffCalls(before, await backendCalls(page)).filter((c) => !c.startsWith('SetStatusFolds'));
-    if (asked.length) throw new Error('folding asked the backend: ' + asked.join(', '));
-    const last = await page.evaluate(() => JSON.stringify(window.__MOCK.statusFoldsSaved?.at(-1)));
-    if (last !== '{}') throw new Error('Fold them again kept ' + last);
-  } },
   { name: 'Going back to a screen draws what was read', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     for (const screen of ['backups', 'setup', 'settings', 'status']) {
       await pickScreen(page, screen);
       await page.waitForTimeout(400);
@@ -6792,12 +6684,12 @@ const smokes = [
     const before = await backendCalls(page);
     for (const screen of ['backups', 'setup', 'settings', 'status', 'setup', 'status']) await pickScreen(page, screen);
     await page.waitForTimeout(300);
-    await page.waitForSelector('#statusRows tr', { timeout: 2000 });
+    await page.waitForSelector(homeRows, { timeout: 2000 });
     const asked = diffCalls(before, await backendCalls(page));
     if (asked.length) throw new Error('going back asked the backend: ' + asked.join(', '));
   } },
   { name: "The engine's change reads Status on Status, and marks it on another screen", screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     await page.waitForTimeout(300);
     const reads = () => page.evaluate(() => window.__MOCK.calls.StatusBoard || 0);
     let n = await reads();
@@ -6838,15 +6730,6 @@ const smokes = [
     if (await page.isVisible('#statusAge')) throw new Error('an age with nothing kept');
     await page.waitForSelector('#status.active tr:has(strong:text-is("Vikunja")) td.state:has-text("Running")', { timeout: 4000 });
     if (await page.isVisible('#statusAge')) throw new Error('an age on a fresh reading');
-  } },
-  { name: 'A category with something stopped folds too', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
-    await page.click('#statusAll', { timeout: 5000 });
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Mealie"))', { timeout: 5000 });
-    await page.click('#statusRows tr.grouphead:has-text("Household")');
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Mealie"))', { state: 'detached', timeout: 5000 });
-    await page.click('#statusRows tr.grouphead:has-text("Household")');
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Mealie"))', { timeout: 5000 });
   } },
   { name: 'The plan in a few lines, asking for what an app needs', screen: 'status', run: async (page) => {
     await pick(page, 'qbittorrent');
@@ -6967,28 +6850,6 @@ const smokes = [
     await page.click(`${head} .groupmenulist [role=menuitem]:not(.stoplater):has-text("Stop")`);
     await page.click(`${head} .groupmenulist [role=menuitem]:has-text("Click again")`);
     await page.waitForFunction(([b, k]) => (window.__MOCK.calls.AppAction || 0) >= b + k, [mid, n], { timeout: 8000 });
-  } },
-  // The last group's menu is whole, not cut at the card's edge (a click on each item lands on it), and opening
-  // another group's menu closes the first: one menu at a time. The last group is folded, so its heading is the
-  // table's last row, and the clicks are as WebKit's on the Mac: a mouse click that leaves no focus on the button.
-  { name: 'A group’s menu at the bottom of Status is whole, and one menu opens at a time', screen: 'status', mock: { usage }, run: async (page) => {
-    const press = async (b) => { await b.dispatchEvent('mousedown', { detail: 1 }); await b.dispatchEvent('click', { detail: 1 }); };
-    const heads = page.locator('#statusRows tr.grouphead') // Status's own (Backups' copies have group rows too, drawn once its data is read);
-    await heads.first().waitFor({ timeout: 5000 });
-    const last = heads.last();
-    if ((await last.locator('.foldbtn').getAttribute('aria-expanded')) === 'true') await last.locator('.foldbtn').click();
-    if (!(await page.$eval('#statusRows', (b) => b.lastElementChild.classList.contains('grouphead')))) throw new Error('the last group is not the last row');
-    await last.locator('.groupcount').scrollIntoViewIfNeeded();
-    await press(last.locator('.groupcount'));
-    await page.locator('.groupmenulist [role=menuitem]').first().waitFor({ timeout: 3000 });
-    await page.waitForTimeout(100);
-    const missed = await page.$$eval('.groupmenulist [role=menuitem]', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !at || !b.contains(at); }).map((b) => b.textContent.trim()));
-    if (missed.length) throw new Error(`cut off: ${missed.join(', ')}`);
-    await press(heads.first().locator('.groupcount'));
-    await page.waitForTimeout(300);
-    const open = await page.locator('.groupmenulist').count();
-    if (open !== 1) throw new Error(`${open} menus open after opening a second`);
-    if ((await heads.first().locator('.groupcount').getAttribute('aria-expanded')) !== 'true') throw new Error('the second menu did not open');
   } },
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }], ['KDE', { platform: 'Linux x86_64', host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde' } }]]
     .flatMap(([sys, m]) => ['status', 'backups', 'setup', 'settings', 'finances', 'tidy', 'app:vikunja'].map((screen) => ({ name: `Nothing scrolls sideways in the smallest window, ${screen.replace('app:vikunja', 'an app’s page')}, ${sys}`, screen, mock: { ...m, weekly: longWeek,
@@ -7276,39 +7137,6 @@ const smokes = [
     await page.waitForSelector('#statusApps', { timeout: 5000 });
     if (await page.$('#overnightLine, .overnight')) throw new Error('an Overnight line');
   } },
-  // What changed since you looked: nothing the first time; after leaving Status, a row whose app restarted, updated, stopped,
-  // or started meanwhile has a dot saying how (its name for a screen reader); leaving Status again clears them. An app's page
-  // counts as Status. Kept on this device across launches.
-  { name: 'What changed since you looked: a dot on each row, cleared once seen', screen: 'status', run: async (page) => {
-    const dots = () => page.$$eval('#statusRows tr:not(.grouphead)', (rs) => rs.filter((r) => r.querySelector('.changedot')).map((r) => `${r.querySelector('strong').textContent}: ${r.querySelector('.changedot').getAttribute('aria-label')}`).sort());
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 5000 });
-    if ((await dots()).length) throw new Error('dots on the first visit: ' + (await dots()).join(', '));
-    // An app's page is still Status: nothing is seen yet.
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) button.topage');
-    await page.waitForSelector('#app.active', { timeout: 3000 });
-    if (await page.evaluate(() => localStorage.getItem('homelab.statusSeen'))) throw new Error('an app’s page counted as leaving Status');
-    await page.click('nav button[data-screen=settings]'); // another screen (Setup is a page of Settings now)
-    await page.waitForSelector('#settings.active', { timeout: 3000 });
-    // Meanwhile: Vikunja restarted, Navidrome updated, Mealie started, Immich stopped.
-    await page.evaluate(() => {
-      const now = new Date().toISOString();
-      window.__MOCK.status = { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (
-        a.id === 'vikunja' ? { ...a, since: now }
-          : a.id === 'navidrome' ? { ...a, since: now, updatedAt: now }
-          : a.id === 'mealie' ? { ...a, state: 'running', health: 'healthy', since: now }
-          : a.id === 'immich-server' ? { ...a, state: 'stopped', health: '', since: undefined } : a)) };
-    });
-    await page.click('nav button[data-screen=status]');
-    await page.evaluate(() => window.__emit('status:changed'));
-    const want = ['Immich: Stopped since you looked', 'Mealie: Started since you looked', 'Navidrome: Updated since you looked', 'Vikunja: Restarted since you looked'];
-    await page.waitForFunction((n) => document.querySelectorAll('#statusRows .changedot').length === n, want.length, { timeout: 5000 }).catch(() => {});
-    if ((await dots()).join(' | ') !== want.join(' | ')) throw new Error('dots: ' + (await dots()).join(' | '));
-    if ((await page.$eval('#statusRows .changedot', (d) => d.getAttribute('role'))) !== 'img') throw new Error('a dot has no name for a screen reader');
-    // Seen: leaving and coming back clears them.
-    await page.click('nav button[data-screen=settings]');
-    await page.click('nav button[data-screen=status]');
-    await page.waitForFunction(() => !document.querySelector('#statusRows .changedot'), null, { timeout: 3000 });
-  } },
   { name: 'An app that was down this week says so', screen: 'status', mock: { watchdog: { lastRun: new Date().toISOString(), checks: 40, failing: [], pending: 0, week: { navidrome: 0.962, vaultwarden: 1 } } }, run: async (page) => {
     await page.waitForSelector('tr:has(strong:text-is("Navidrome")) .badge:has-text("96.2% up this week")', { timeout: 5000 });
     if (await page.isVisible('tr:has(strong:text-is("Vaultwarden")) .badge:has-text("up this week")')) throw new Error('a healthy app should not carry the badge');
@@ -7348,30 +7176,6 @@ const smokes = [
     await page.hover(blips);
     const said = await page.waitForSelector(`${blips} [role=tooltip]`, { state: 'visible', timeout: 3000 });
     if (!/No outage: each check it missed passed the next time/.test(await said.innerText())) throw new Error('Vaultwarden says: ' + await said.innerText());
-  } },
-  // Hover "up 8 hours" (or Tab to it) for why it last started, and when; an app with no reason kept has plain words.
-  { name: 'Why an app restarted, on hover', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, startedBy: 'watchdog' } : a.id === 'audiobookshelf' ? { ...a, startedBy: 'docker' } : a)) } }, run: async (page) => {
-    const up = '#statusRows tr:has(strong:text-is("Vikunja")) .local.hovers:has-text("up 8 hours")';
-    await page.waitForSelector(up, { timeout: 5000 });
-    await page.hover(up);
-    const card = await page.waitForSelector(`${up} [role=tooltip]`, { state: 'visible', timeout: 3000 });
-    const said = await card.innerText();
-    if (!/The watchdog restarted it: it was unwell on two checks in a row/.test(said) || !/(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+:\d\d (AM|PM)/.test(said)) throw new Error('Vikunja says: ' + said);
-    await page.mouse.move(5, 5);
-    await page.waitForSelector(`${up} [role=tooltip]`, { state: 'hidden', timeout: 2000 });
-    const abs = '#statusRows tr:has(strong:text-is("Audiobookshelf")) .local.hovers';
-    await page.focus(abs);
-    const docker = await page.waitForSelector(`${abs} [role=tooltip]`, { state: 'visible', timeout: 2000 });
-    if (!/Docker started it again after it stopped on its own/.test(await docker.innerText())) throw new Error('Audiobookshelf says: ' + await docker.innerText());
-    // A click on the words stays on Status; nothing kept, nothing to hover.
-    await page.click(up);
-    if (!(await page.isVisible('#status'))) throw new Error('the click left Status');
-    if (await page.$$eval('#statusRows tr:has(strong:text-is("Immich")) .local', (l) => l.some((e) => e.classList.contains('hovers')))) throw new Error('Immich has a hover with nothing to say');
-  } },
-  { name: 'Uptime and restarts on Status', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusRows tr:has-text("Audiobookshelf") .badge:has-text("restarted 3×")', { timeout: 5000 });
-    await page.waitForSelector('#statusRows tr:has-text("Vikunja") .local:has-text("up 8 hours")');
-    await page.waitForSelector('#statusRows tr:has-text("Vaultwarden") .local:has-text("up 4 days")');
   } },
   { name: 'A crash loop shows first, in red', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
     // The "Needs a look" group comes first, with Navidrome in it.
@@ -7488,7 +7292,7 @@ const smokes = [
       const [sw, sh] = await size(sel);
       if (sw < w || sh < h) small.push(`${sel} is ${sw}×${sh}`);
     }
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state');
+    await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#app input.switch', { timeout: 5000 });
     for (const [sel, w, h] of [['#shellNav button.back', 0, 40], ['#app input.switch', 51, 31]]) {
       const [sw, sh] = await size(sel);
@@ -7534,44 +7338,12 @@ const smokes = [
     if (await page.$$eval('#settingsForm input', (l) => l.some((i) => !i.disabled))) throw new Error('a setting to change on a read-only phone');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a read-only phone');
     await page.click('nav button[data-screen="status"]');
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state');
+    await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#app.screen.active h1:text-is("Vikunja")', { timeout: 5000 });
     for (const sel of ['button:text-is("Restart")', 'button:text-is("Stop")', 'input.switch', 'button:has-text("Remove")']) {
       if (await page.isVisible(`#app ${sel}`)) throw new Error(sel + ' shows on a read-only phone');
     }
     await page.waitForSelector('#appSettings li:has-text("Tell me if it stops") .switchstate:text-is("On")');
-  } },
-  // Quick actions: on a phone that may make changes, a long press on an app's row opens its menu, the computer's whole
-  // (the owner, Nov 26: parity): Open, Restart, Stop for a while, Logs, Back up now, alerts and Pin, but not Open on a
-  // phone on the phone itself; the page does not open under it. A tap still opens the page, and a phone that only looks
-  // has no menu.
-  { name: 'The phone: a long press on an app for its quick actions', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 5000 });
-    await longPress(page, 'Vikunja', 650);
-    const menu = page.locator('#statusRows .rowmenu');
-    await menu.waitFor({ timeout: 3000 });
-    const items = await menu.locator('[role^=menuitem]').allTextContents();
-    for (const want of ['Open', 'Restart', 'Stop', 'Stop for a while ›', 'Logs', 'Back up now']) if (!items.includes(want)) throw new Error(`no ${want} in ${items}`);
-    for (const want of ['Tell me if it stops', 'Pin to the top']) if (!items.some((i) => i.startsWith(want))) throw new Error(`no ${want} on the phone: ${items}`);
-    if (items.some((i) => i.startsWith('Open on a phone'))) throw new Error(`Open on a phone, on the phone: ${items}`);
-    if (await page.isVisible('#app')) throw new Error('the long press opened the app\'s page too');
-    // The finger held there selects no text (and iOS shows no callout).
-    if ((await page.$eval('#statusRows tr:has(strong)', (r) => getComputedStyle(r).userSelect)) !== 'none') throw new Error('a held finger can select the row\'s text');
-    // Where a finger can reach it: on the screen, and nothing over it.
-    const reach = await page.evaluate(() => { const b = [...document.querySelectorAll('.rowmenu button')].find((x) => x.textContent === 'Restart'); const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
-    if (!reach) throw new Error('the menu opened off the screen or under something');
-    await menu.locator('button:text-is("Restart")').click();
-    await page.waitForFunction(() => (window.__MOCK.calls.AppAction || 0) >= 1, null, { timeout: 5000 });
-    // A short tap is a tap: the app's page.
-    await longPress(page, 'Mealie', 80);
-    await page.waitForSelector('#app h1:has-text("Mealie")', { timeout: 5000 });
-  } },
-  { name: 'The phone that only looks: a long press opens no menu', screen: 'status', phone: ['companion'], run: async (page) => {
-    await page.waitForSelector('#statusRows tr:has(strong:text-is("Vikunja"))', { timeout: 5000 });
-    await longPress(page, 'Vikunja', 650);
-    await page.waitForTimeout(300);
-    if (await page.locator('.rowmenu').count()) throw new Error('a look-only phone has a menu');
-    if ((await page.$eval('#statusRows tr:has(strong)', (r) => getComputedStyle(r).userSelect)) === 'none') throw new Error('a look-only phone cannot select a row\'s text');
   } },
   { name: 'A phone allowed to make changes can restart, from the page', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('#app button:text-is("Restart")', { timeout: 5000 });
@@ -7784,19 +7556,13 @@ const smokes = [
     await card.waitFor({ state: 'visible', timeout: 3000 });
     if ((await page.evaluate(() => window.__MOCK.calls.ReleaseNotes)) !== 1) throw new Error('read again: ' + await page.evaluate(() => window.__MOCK.calls.ReleaseNotes));
   } },
-  { name: 'Hover “updates held”: a release that cannot be read says why', screen: 'status', run: async (page) => {
-    const held = '#statusRows tr:has-text("Dozzle") .badge.hovers:has-text("updates held")';
-    await page.waitForSelector(held, { timeout: 5000 });
-    await page.focus(held);
-    await page.locator(`${held} [role=tooltip] :text("Could not read its releases: GitHub answered 503 Service Unavailable")`).waitFor({ timeout: 3000 });
-  } },
   { name: 'Roll back an update, from its page', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusRows tr:has-text("Dozzle") .badge:has-text("updates held")', { timeout: 5000 });
-    await page.click('#statusRows tr:has(strong:text-is("Navidrome")) button.topage');
+    await openAppPage(page, 'Navidrome');
     await page.waitForSelector('#app h1:text-is("Navidrome")', { timeout: 5000 });
     if (await page.isVisible('#app button:text-is("Roll back")')) throw new Error('Roll back without an update');
     await page.click('#shellNav button.back');
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) button.topage');
+    await openAppPage(page, 'Vikunja');
     await page.click('#appUpdates button:text-is("Roll back")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Vikunja")', { timeout: 5000 });
   } },
@@ -7908,7 +7674,7 @@ const smokes = [
     await page.click('#cliActions button:has-text("Close")');
     // Notes that cannot be read leave Update there.
     await page.click('#shellNav button.back');
-    await page.click('#statusRows tr:has(strong:text-is("Navidrome")) button.topage');
+    await openAppPage(page, 'Navidrome');
     await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
     await page.waitForSelector('#cliActions .notes p:has-text("could not be read")', { timeout: 5000 });
     await page.click('#cliActions button:has-text("Cancel")');
@@ -7934,7 +7700,7 @@ const smokes = [
         if (document.querySelector('#app h1')?.textContent === 'Navidrome' && document.querySelector('#appLog .explained')) window.__leaked = true;
       }).observe(document.getElementById('app'), { childList: true, subtree: true, characterData: true });
     });
-    await page.click('#statusRows tr:has(strong:text-is("Navidrome")) button.topage', { timeout: 5000 });
+    await openAppPage(page, 'Navidrome');
     await page.waitForSelector('#app h1:text-is("Navidrome")', { timeout: 2000 });
     await page.waitForSelector('#appLog button:has-text("Explain this")', { timeout: 5000 });
     if (await page.isVisible('#appLog .explained') || await page.evaluate(() => window.__leaked)) throw new Error("Vikunja's answer shows under Navidrome's log");
@@ -8494,7 +8260,7 @@ const smokes = [
   } },
   { name: 'Kiosk mode shows Status only, without buttons', screen: 'status', run: async (page) => {
     await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.isVisible('nav')) throw new Error('the sidebar shows');
     const buttons = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim() || b.title));
     if (buttons.length) throw new Error('buttons show: ' + buttons.join(', '));
@@ -8505,7 +8271,7 @@ const smokes = [
   // the card says $••• for each. A screen not allowed it never asks for it.
   ...[[false, 'shows it'], [true, 'with its amounts hidden']].map(([hidden, what]) => ({ name: `Kiosk mode: the money card ${what}`, screen: 'status', phone: ['companion', 'kiosk'],
     mock: hidden ? { wall: { payday: '2026-11-06', who: ['Alex', 'Jordan'], left: 0, hidden: true, currency: 'USD', bills: [{ name: 'Mortgage', institution: 'wellsfargo', date: '2026-11-01', amount: 0 }] } } : {}, run: async (page) => {
-    await page.waitForSelector('#statusRows tr', { timeout: 5000 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.calls.FinancesWall)) throw new Error('a screen not allowed the card asked for it');
     if (await page.isVisible('#wallCard')) throw new Error('the card shows on a screen not allowed it');
     await page.evaluate(() => { document.documentElement.classList.add('wallcard'); window.__emit('status:changed', window.__MOCK.status); });
@@ -8521,15 +8287,6 @@ const smokes = [
     const buttons = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim() || b.title));
     if (buttons.length) throw new Error('buttons show: ' + buttons.join(', '));
   } })),
-  // On a wall screen each group of apps still says which it is (Network,
-  // Security…), though its fold button is hidden with the other buttons.
-  { name: 'Kiosk mode names each group of apps', screen: 'status', run: async (page) => {
-    await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
-    await page.waitForSelector('#statusRows tr.grouphead', { timeout: 5000 });
-    const heads = await page.evaluate(() => [...document.querySelectorAll('#statusRows tr.grouphead th')].map((th) => ({ label: th.querySelector('.foldbtn')?.textContent.replace(/[▾▸]/g, '').trim(), shown: th.innerText })));
-    const unnamed = heads.filter((h) => !h.shown.includes(h.label));
-    if (!heads.length || unnamed.length) throw new Error('groups without their name on the screen: ' + unnamed.map((h) => `${h.label} (shows "${h.shown.trim()}")`).join(', '));
-  } },
   // A click answers at once: the row says what it does before the runtime
   // answers, and goes back with the reason when the action fails.
   { name: 'A click answers at once: the row says Starting… before the runtime answers', screen: 'status', mock: { actionDelay: 2000 }, run: async (page) => {
@@ -8632,7 +8389,7 @@ const smokes = [
     if (!blur || blur === 'none') throw new Error('no blur with Transparency Like the system: ' + blur);
   } },
   { name: "An app's page opens from its row, and Status's button stays picked", screen: 'status', mock: pageMock, run: async (page) => {
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) button.topage', { timeout: 5000 });
+    await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#app.screen.active h1:text-is("Vikunja")', { timeout: 5000 });
     if (!(await page.isVisible('nav button[data-screen="status"].active'))) throw new Error('Status is not the picked screen on an app page');
     await page.waitForSelector('#app .pill.ok:has-text("Running · up 8 hours")');
@@ -8688,7 +8445,7 @@ const smokes = [
     await mark('Vikunja', 'shipped');
     for (const [name, want] of [['Tiny App', 'small'], ['Broken App', 'letter'], ['Plain App', 'letter'], ['Vaultwarden', 'shipped']]) {
       await page.click('#shellNav button.back');
-      await page.click(`#statusRows tr:has(strong:text-is("${name}")) button.topage`, { timeout: 5000 });
+      await openAppPage(page, `${name}`);
       await mark(name, want);
     }
   } },
@@ -9020,7 +8777,7 @@ const smokes = [
     }
     // Overview: the list again.
     await page.click('#statusSide button[data-key="overview"]');
-    await page.waitForSelector('#statusRows', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector(homeRows, { state: 'visible', timeout: 5000 });
     if (await page.isVisible('#statusPart .catpage')) throw new Error("Overview left the category's page showing");
     // Your own apps: the apps of no catalog category, and no shelf.
     await page.click('#statusSide button[data-key="own"]');
@@ -9051,7 +8808,7 @@ const smokes = [
     for (let i = 1; i < mem.length; i++) if (bytes(mem[i]) > bytes(mem[i - 1])) throw new Error('not heaviest first: ' + mem.join(', '));
     if (!/\d/.test(await page.textContent('#antCpu .antfig'))) throw new Error('no processor figure after a read');
     await page.click('#statusSide button[data-key="overview"]');
-    await page.waitForSelector('#statusRows', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector(homeRows, { state: 'visible', timeout: 5000 });
   } },
   // Analytics on the web page (the owner, Nov 26: it "breaks on the web page"): Usage is a phone call, so the figures
   // and each app's use come every 10 seconds as on the computer, not a dash between Status' minutely reads.
@@ -11459,8 +11216,7 @@ const smokes = [
   // with the step above's name.
   { name: "Breadcrumbs: an app's page, an account's and a card's say where they sit, and go back up", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
-    await page.click('#statusAll', { timeout: 5000 });
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
+    await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
     const trail = async () => (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
     if ((await trail()) !== 'Home › Vikunja') throw new Error(`the app's page: ${await trail()}`);
@@ -11497,8 +11253,7 @@ const smokes = [
   } },
   { name: "Breadcrumbs on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
     // The Overview keeps the list behind Show every app (the owner's picture, Nov 25): opened first.
-    await page.click('#statusAll', { timeout: 5000 });
-    await page.click('#statusRows tr:has(strong:text-is("Vikunja")) td.state', { timeout: 5000 });
+    await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
     if ((await page.textContent('#shellNav button.back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#shellNav button.back')}`);
     if (await page.isVisible('#shellNav .crumbs ol')) throw new Error('the trail shows on the phone');
@@ -13556,8 +13311,7 @@ const phoneSize = { width: 390, height: 844 };
 const screens = [
   { name: 'Status', screen: 'status' },
   { name: 'Status, every app open', screen: 'status', mock: { statusOpen: 'all' } },
-  { name: 'Status, filtered by name', screen: 'status', before: async (page) => { await page.waitForSelector('#statusRows tr.grouphead', { timeout: 5000 }); await page.keyboard.type('me'); await page.waitForSelector('.filterbox input'); } },
-  { name: 'Command palette, an app typed', screen: 'status', before: async (page) => { await page.waitForSelector('#statusRows tr.grouphead', { timeout: 5000 }); await page.keyboard.press((await page.evaluate(() => /Mac/.test(navigator.platform))) ? 'Meta+k' : 'Control+k'); await page.keyboard.type('navi'); await page.waitForSelector('.palette [role=option]'); } },
+  { name: 'Command palette, an app typed', screen: 'status', before: async (page) => { await page.waitForSelector(homeRows, { timeout: 5000 }); await page.keyboard.press((await page.evaluate(() => /Mac/.test(navigator.platform))) ? 'Meta+k' : 'Control+k'); await page.keyboard.type('navi'); await page.waitForSelector('.palette [role=option]'); } },
   { name: 'Status after a crash', screen: 'status', mock: { crash: crashed } },
   { name: 'Status, Analytics', screen: 'status', before: async (page) => { await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 }); await page.waitForSelector('#statusPart .antpage', { timeout: 5000 }); } },
   { name: "Status, a category's page", screen: 'status', before: async (page) => { await page.click('#statusSide button[data-key="media"]', { timeout: 5000 }); await page.waitForSelector('#statusPart .cattile', { timeout: 5000 }); } },
