@@ -36,6 +36,7 @@ import { cardOf, daysBetween, dayShort, isoDay, type Lookup, lookup, setCurrency
 import { grouped } from './model';
 import { Overview, type OverviewProps } from './Overview';
 import { NetWorth } from './Worth';
+import { mirrored } from '../mirror';
 
 export interface FinancesProps {
   /** The plan read forward; null until it is read. */
@@ -216,7 +217,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
           : !v ? <Empty>Reading…</Empty>
           : ro ? <View v={v} L={L} phone={phone} ledger={ledger} setTab={setTab} toTx={toTx} back={back} exportFile={exportFile} readReceipt={readReceipt} readCardPicture={readCardPicture} readCardPrices={readCardPrices} running={running} tab={tab} sel={sel} pick={pick} openWorth={() => setTab('worth')} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={(f?: string) => { if (f) openOn(f); setTab('recurring'); }} openTransactions={() => toTx({})} showIn={toTx} openCalendar={(day?: string) => { if (day) showDay(day); setTab('calendar'); }} openPay={() => setTab('pay')} openAccount={(id: string) => setTab(`account:${id}`)} group={group} setGroup={setGroup} />
           : tab === 'calendar' ? <>{!phone && <PageCards><CheckingWidget v={v} L={L!} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} /></PageCards>}<Calendar key={freshAt} v={v} L={L} ledger={ledger} edit={(w, id) => edit(w, id)} /></>
-          : tab === 'transactions' ? <Transactions v={v} L={L} ledger={ledger} edit={(w, id) => edit(w, id)} saveLedger={saveLedger} keep={keep} logos={!phone} back={back} summary={phone} />
+          : tab === 'transactions' ? <Transactions v={v} L={L} ledger={ledger} edit={(w, id) => edit(w, id)} saveLedger={saveLedger} keep={keep} logos={!phone} bank={!phone && !mirrored()} back={back} summary={phone} />
           : tab === 'budgets' ? <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={() => edit('budgets')} show={(category, month) => toTx({ category, month })} /></div></div>
           : tab === 'reports' ? <>{!phone && <PageCards><TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={(id) => setTab(`account:${id}`)} /></PageCards>}<Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!phone && <MoneyFlowWidget v={v} L={L!} ledger={ledger} edit={(w, id) => edit(w, id)} />} /></>
           : tab === 'recurring' ? <>{!phone && <PageCards><RenewingWidget v={v} L={L!} edit={(w, id) => edit(w, id)} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L!} openKind={(f) => { openOn(f); fresh(); }} /></PageCards>}<Recurring key={freshAt} v={v} L={L} edit={edit} keep={keep} running={running} fromWallos={fromWallos} /></>

@@ -973,6 +973,9 @@ const layoutScreens = [
     { mock: { finances: { ...finances, unbudgeted: { start: '2026-10-01', last: '2026-10-31', spent: 152.4, categories: [{ category: 'Utilities', spent: 95 }, { category: 'Shopping', spent: 44.9 }, { category: '', spent: 12.5 }] }, budgets: finances.budgets.map((b) => (b.category === 'Food' ? { ...b, amount: 640, rolled: 40, left: 490.15 } : b)) } } }],
   ['Finances › Budgets, made from what was spent', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-budgets button:text-is("Edit budgets")', { timeout: 5000 }); await page.click('#finSheet button:text-is("From what was spent")', { timeout: 5000 }); },
     { mock: { finances: { ...finances, budgetIdeas: [{ category: 'Shopping', amount: 120 }, { category: 'Utilities', amount: 100 }, { category: 'Health', amount: 40 }] } } }],
+  // Bank sync (SimpleFIN, opt-in): connecting, and an account read from the bank.
+  ['Finances › From the bank, connecting', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-transactions #fromBank', { timeout: 5000 }); await page.waitForSelector('#bankCode', { timeout: 5000 }); }],
+  ['Finances › From the bank', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-transactions #fromBank', { timeout: 5000 }); await page.waitForSelector('#finSheet .importlist li', { timeout: 5000 }); }, { mock: { bankOn: true } }],
   ['Finances › Dashboard, to review', 'finances', async (page) => { await page.waitForSelector('.fx-dash .fx-review li', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.selectOption('.fx-review li:has-text("Corner Bakery") select', 'Eating out'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),
@@ -9716,6 +9719,56 @@ const smokes = [
     if (await page.evaluate(() => window.__MOCK.investReads)) throw new Error('read on a phone');
     await page.click(`${card} button.fx-holdbtn:has(strong:text-is("AAPL"))`);
     await page.waitForSelector(`${card} .fx-holddetail svg`, { timeout: 2000 });
+  } },
+  // From the bank (SimpleFIN, the owner's own, opt-in): off, the sheet asks for a setup code; connected, each bank account
+  // comes in as a bank's file does, into the account named alike, and the account takes the bank's balance and is matched.
+  { name: 'Finances: From the bank connects with a setup code and brings each account in', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions #fromBank');
+    await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read before it was connected');
+    await page.fill('#bankCode', 'aHR0cHM6Ly9iZXRhLWJyaWRnZS5zaW1wbGVmaW4ub3JnL2NsYWltL2RlbW8=');
+    await page.click('#finSheet button:text-is("Connect")');
+    await page.waitForSelector('#finSheet h2:text-is("From the bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formsub:has-text("2 to bring in")', { timeout: 5000 });
+    if (await page.inputValue('#finSheet label:has-text("Into") select') !== 'chk') throw new Error('TOTAL CHECKING not into Chase Checking');
+    if (!(await page.textContent('#finSheet .importnote:has-text("Balance")')).includes('$2,600.10')) throw new Error('balance not shown');
+    await page.click('#finSheet button:text-is("Bring in 2")');
+    // Then the card, still in the sheet, into the card named alike.
+    await page.waitForSelector('#finSheet .formsub:has-text("1 to bring in")', { timeout: 5000 });
+    if (await page.inputValue('#bankFrom') !== 'ACT-2') throw new Error('not on to the card');
+    if (await page.inputValue('#finSheet label:has-text("Into") select') !== 'visa') throw new Error('FREEDOM not into Chase Freedom');
+    await page.click('#finSheet button:text-is("Bring in 1")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const M = await page.evaluate(() => window.__MOCK);
+    const txs = M.ledgerSaved.at(-1).transactions;
+    const bank = txs.filter((t) => String(t.bank || '').startsWith('SF-')).map((t) => `${t.account} ${t.amount} ${t.bank} ${t.review}`).join('|');
+    if (bank !== 'chk -14.25 SF-1 true|chk -61.4 SF-2 true|visa -23.99 SF-3 true') throw new Error(`brought in ${bank}`);
+    const acc = Object.fromEntries(M.financesSaved.at(-1).accounts.map((a) => [a.id, a]));
+    if (acc.chk.simplefin !== 'ACT-1' || acc.chk.balance !== 2600.1 || acc.chk.updated !== '2026-10-29') throw new Error(`checking ${JSON.stringify(acc.chk)}`);
+    if (acc.visa.simplefin !== 'ACT-2' || acc.visa.balance !== 512.3) throw new Error(`card ${JSON.stringify(acc.visa)}`);
+  } },
+  { name: 'Finances: From the bank skips what is in already, says a refused code, and turns off', screen: 'finances', mock: { bankOn: true, ledger: { rev: 'r1', transactions: [{ id: 'x1', date: '2026-10-27', account: 'chk', amount: -14.25, payee: 'Blue Bottle', bank: 'SF-1' }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions #fromBank');
+    await page.waitForSelector('#finSheet .formsub:has-text("1 to bring in")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formsub:has-text("1 already in, skipped")', { timeout: 2000 });
+    if (await page.$('#finSheet h2:text-is("Connect your bank")')) throw new Error('asked to connect while connected');
+    await page.click('#bankOff');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankOn)) throw new Error('still on');
+    // Off again: a code SimpleFIN refuses is said, and nothing is read.
+    await page.evaluate(() => { window.__MOCK.bankCodeProblem = 'SimpleFIN says that setup code was used already: make a new one at simplefin.org'; window.__MOCK.bankReads = 0; });
+    await page.click('.fx-transactions #fromBank');
+    await page.fill('#bankCode', 'used');
+    await page.click('#finSheet button:text-is("Connect")');
+    await page.waitForSelector('#finSheet .formerr:has-text("used already")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read with a refused code');
+  } },
+  { name: 'The phone: no From the bank (SimpleFIN is read on the computer only)', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+    if (await page.locator('#fromBank').count() !== 0) throw new Error('From the bank on a phone');
   } },
   // A direct debit or deposit loses its codes (PPD or WEB ID, its entry wording, a long reference); Zelle says who, in
   // ordinary capitals; a card paid from checking says which; Comcast's wording is Xfinity, Apple's savings transfer Apple Savings.

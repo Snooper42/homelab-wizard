@@ -274,6 +274,28 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return later(name);
     },
     FinancesReceipt: (name) => (M.receipts?.[name] ? later(M.receipts[name]) : later(null).then(() => { throw new Error(`the receipt ${name} is not kept here any more`); })),
+    // The bank through SimpleFIN (opt-in): connected when bankOn; Connect takes a setup code (bankCodeProblem: why SimpleFIN
+    // refused it; each code kept in bankCodes); a read gives bankRead, or the example's two accounts; Turn off forgets it.
+    FinancesBank: () => later({ on: !!M.bankOn }),
+    FinancesConnectBank: (code) => {
+      (M.bankCodes ??= []).push(code);
+      if (M.bankCodeProblem) return later(null).then(() => { throw new Error(M.bankCodeProblem); });
+      M.bankOn = true;
+      return later({ on: true });
+    },
+    FinancesReadBank: () => {
+      M.bankReads = (M.bankReads || 0) + 1;
+      return later(M.bankRead || { accounts: [
+        { id: 'ACT-1', name: 'TOTAL CHECKING', bank: 'Chase', currency: 'USD', balance: 2600.1, balanceDate: '2026-10-29', transactions: [
+          { id: 'SF-1', date: '2026-10-27', amount: -14.25, payee: 'SQ *BLUE BOTTLE 0423 OAKLAND CA' },
+          { id: 'SF-2', date: '2026-10-28', amount: -61.4, payee: 'TRADER JOE S #123 QPS' },
+        ] },
+        { id: 'ACT-2', name: 'FREEDOM', bank: 'Chase', currency: 'USD', balance: -512.3, balanceDate: '2026-10-29', transactions: [
+          { id: 'SF-3', date: '2026-10-28', amount: -23.99, payee: 'NETFLIX.COM' },
+        ] },
+      ] });
+    },
+    FinancesTurnOffBank: () => { M.bankOn = false; return later({ on: false }); },
     // Firefly III's balances (firefly: [{ name, balance, currency }]); fireflyProblem: why it could not be read.
     FinancesFromFirefly: () => (M.fireflyProblem ? later(null).then(() => { throw new Error(M.fireflyProblem); }) : later(M.firefly || [])),
     FinancesFromGhostfolio: () => (M.ghostfolioProblem ? later(null).then(() => { throw new Error(M.ghostfolioProblem); }) : later(M.ghostfolio || [])),

@@ -240,6 +240,10 @@ type Account struct {
 	// when the household matched it by hand, its own name not matching.
 	Holdings   []Holding `json:"holdings,omitempty"`
 	Ghostfolio string    `json:"ghostfolio,omitempty"`
+	// SimpleFIN is the ID SimpleFIN Bridge gives this account at the bank,
+	// matched once by hand (From the bank): its transactions and balance
+	// come in here (internal/simplefin, opt-in).
+	SimpleFIN string `json:"simplefin,omitempty"`
 }
 
 // Rule is one "Always do this for <payee>": the payee's name as it comes

@@ -161,6 +161,9 @@ declare namespace app {
     label: string;
     installed: boolean;
   }
+  interface BankState {
+    on: boolean;
+  }
   interface Disk {
     label: string;
     space: string;
@@ -738,6 +741,7 @@ declare namespace finance {
     holds?: string;
     holdings?: finance.Holding[];
     ghostfolio?: string;
+    simplefin?: string;
   }
   interface Budget {
     category: string;
@@ -1423,6 +1427,30 @@ declare namespace setup {
   }
 }
 
+declare namespace simplefin {
+  interface Account {
+    id: string;
+    name: string;
+    bank?: string;
+    currency?: string;
+    balance: number;
+    balanceDate?: string;
+    transactions: simplefin.Transaction[];
+  }
+  interface Read {
+    accounts: simplefin.Account[];
+    problems?: string[];
+  }
+  interface Transaction {
+    id: string;
+    date: string;
+    amount: number;
+    payee: string;
+    memo?: string;
+    pending?: boolean;
+  }
+}
+
 declare namespace sitelogo {
   interface Ask {
     key: string;
@@ -1585,10 +1613,12 @@ interface Backend {
     ExportFinances(arg1: string, arg2: string): Promise<string>;
     Finances(): Promise<finance.View>;
     FinancesAddInvestment(arg1: app.InvestmentAdd): Promise<app.InvestmentsRead>;
+    FinancesBank(): Promise<app.BankState>;
     FinancesCalendar(): Promise<string>;
     FinancesCardPicture(arg1: string): Promise<string>;
     FinancesCardPrices(): Promise<Record<string, finance.Point[]>>;
     FinancesChangeInvestment(arg1: app.InvestmentTrade): Promise<app.InvestmentsRead>;
+    FinancesConnectBank(arg1: string): Promise<app.BankState>;
     FinancesDeleteInvestment(arg1: string, arg2: string): Promise<app.InvestmentsRead>;
     FinancesFetchLogo(arg1: string): Promise<app.AppLogo>;
     FinancesFindLogos(arg1: sitelogo.Ask[]): Promise<app.FoundLogos>;
@@ -1599,8 +1629,10 @@ interface Backend {
     FinancesFromWallos(): Promise<financeapps.Subscription[]>;
     FinancesInvestmentTrades(arg1: string, arg2: string): Promise<app.InvestmentTrade[]>;
     FinancesLedger(): Promise<finance.Ledger>;
+    FinancesReadBank(): Promise<simplefin.Read>;
     FinancesReadInvestments(): Promise<app.InvestmentsRead>;
     FinancesReceipt(arg1: string): Promise<string>;
+    FinancesTurnOffBank(): Promise<app.BankState>;
     FinancesUpdatePrices(): Promise<cardprice.Result>;
     FinancesWall(): Promise<finance.Wall>;
     FixQbitPassword(): Promise<void>;
