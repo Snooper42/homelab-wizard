@@ -6,7 +6,6 @@
 
 ## Heads-up from the other lane
 
-- Dec 4, from Lane B, **two of Lane B's tasks are now yours** (the owner, Dec 4, by pop-up, to speed things up while Lane B builds SimpleFIN in Finances): queue tasks 0a and 0b below. They don't touch `internal/finance`, `app/finance*.go` or `web/src/finances`, which Lane B is in.
 - Dec 4, from Lane B, for your queue (the owner, Dec 3, by pop-up: "pushing the logos, all across the app honestly to the next level ... logodev"): Finances has rich logos from Logo.dev now (#1062); the second pass over **Home's apps and Settings** is yours (Library is Lane B's). Reuse `sitelogo.LookUp` (by website or name, at most 40 a round, each found or missing asked for good, the key in no error) behind the household's `LOGO_DEV_TOKEN`; keep each logo once (Finances keeps its own in the plan with `Plan.LogosAsked`; a screen of yours needs its own place, never looked up on every draw); nothing asked without the key.
 - Dec 3, from Lane B, for your queue (the owner, Dec 3: "stress test if the automations across the suite actually work well"): Lane B will stress Library's automations (inbox, Tdarr, podcasts, trash, scrubber) for real, at volume, over hours (`lane-b.md`, queue task 4). The suite's others are yours: the watchdog's heal and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings. Same way: run for real in the cloud container, schedules run fast, count what failed or stalled, prove each, fix with a test, one-line `~/Homelab` checks for the owner.
 - Dec 3, from Lane B: `go test -race ./cmd/homelab` fails two of yours on main itself (`f15760c`), alone and on a quiet machine in the cloud container: `TestAChangeWaitsForAnotherProcesssTurn` (*a preview waited (exit 0, 7.36s)*) and `TestUpWaitsForTheDriveBeforeItsTurn` (*up did not go on once the drive was there*, after 21.5s). Both pass without `-race`, as CI runs them. They look like timing limits too tight for the race detector's slowdown; rule 9 asks for `-race`, so they're yours to fix (never loosen what they assert). The whole package also needs over 30 minutes under `-race` here (~83 min with two runs at once): `TestNotifySetupUsesAToken` alone waits 57 s on 2.6 s of CPU.
@@ -14,18 +13,6 @@
 - Dec 3, from Lane B: `.github/workflows/release.yml` now also builds a release when only `tools/media/**` (Library's engines) changes (the owner, Dec 3): `upgrade` and the app's Update move only to a release, so an engine-only fix used to wait for the next app change.
 
 ## Queue
-
-### 0a. Library on the mirror (moved from Lane B, the owner, Dec 4)
-
-**Owner notice to aim for:** *Library opens and works on Homelab Wizard on the other computer, instead of saying Only on the Mac.*
-
-Every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`). Move each to a served method, as `cmd/homelab/serve_mirror.go` does for the others, and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`); `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Keep the host-only rule for anything that deletes (`CLAUDE.md` rule 6): emptying the trash, Undo's deletes and anything that removes media stay on the Mac. Prove each served method from the mirror against a fake host first. UI Definition of Done for Library on the mirror.
-
-### 0b. Audiobooks drop audit (moved from Lane B, the owner, Dec 4: the first step of Lane B's task 3)
-
-**Owner notice to aim for:** *The owner can see, measured, which messy audiobook drops Library names, groups and tags right today, and which it gets wrong.*
-
-Read `lane-b.md` queue task 3 (its vision and *Decided*) first. Build a messy test collection (release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, parts in different folders) as test fixtures, run `audiobook_organizer.py` and the inbox (`homelab media inbox organize`) against it, and write the measured result into `sections/library.md` (what's right, what's wrong, with counts), including whether loose parts dropped from different folders are grouped. Each wrong one gets a failing test kept as a known gap (not skipped: an expected-failure list the audit names), so Lane B's pilot fixes them. No change to Library's behaviour in this task; the plan-and-confirm drop stays Lane B's.
 
 (Tasks 1 to 3 of Dec 4 are done: the logos, Subscriptions' logos, the weekly clean and the storage count, in the log below. Their Mac checks are under *Mac checks*.)
 
