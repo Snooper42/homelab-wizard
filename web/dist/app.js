@@ -9653,6 +9653,11 @@
     const box = e3.currentTarget, text2 = box.value;
     box.value = "";
     pickStatusPart("find", text2);
+    const page = document.querySelector("#statusPart .catfind input");
+    if (page) {
+      page.focus();
+      page.setSelectionRange(page.value.length, page.value.length);
+    }
   });
   function redrawStatusPart() {
     drawStatusPart();

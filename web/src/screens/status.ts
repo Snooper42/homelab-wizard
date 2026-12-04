@@ -378,6 +378,10 @@ $('statusFind').addEventListener('input', (e) => {
   const box = e.currentTarget as HTMLInputElement, text = box.value;
   box.value = '';
   pickStatusPart('find', text);
+  // The page's box takes the next letter at once: left on this one (hidden now, its focus not yet moved), a
+  // letter typed fast would reopen the page with that letter alone, what came before it lost ("vk" for "vik").
+  const page = document.querySelector<HTMLInputElement>('#statusPart .catfind input');
+  if (page) { page.focus(); page.setSelectionRange(page.value.length, page.value.length); }
 });
 /** Draws the page shown again (the catalog changed: a stack made or removed). */
 export function redrawStatusPart() { drawStatusPart(); }
