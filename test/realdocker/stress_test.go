@@ -430,22 +430,21 @@ func (s *stress) disk() error {
 	if err := allocate(6 * gb); err != nil { // under the 10 GB low mark
 		return err
 	}
-	out, err := s.l.try("watchdog")
-	if err == nil || !strings.Contains(out, "disk space") {
-		return fmt.Errorf("the watchdog with 6 GB free did not fail its disk check (%v):\n%s", err, tail(out, 15))
+	// A check alerts once it fails two runs in a row (health.State's Pending), so a blip of one run is quiet.
+	for range 2 {
+		out, err := s.l.try("watchdog")
+		if err == nil || !strings.Contains(out, "disk space") {
+			return fmt.Errorf("the watchdog with 6 GB free did not fail its disk check (%v):\n%s", err, tail(out, 15))
+		}
+	}
+	if err := s.once(since, "something is down"); err != nil {
+		return err
 	}
 	_ = os.Remove(fill)
 	if out, err := s.l.try("watchdog"); err != nil {
 		return fmt.Errorf("the watchdog after the disk was freed: %w\n%s", err, tail(out, 15))
 	}
-	got, err := s.alerts(since)
-	if err != nil {
-		return err
-	}
-	if countOf(got, "recovered") == 0 {
-		return fmt.Errorf("no recovered alert once the disk was freed, among %q", got)
-	}
-	return nil
+	return s.once(since, "recovered")
 }
 
 func (s *stress) report(took time.Duration) string {
