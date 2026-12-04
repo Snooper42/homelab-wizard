@@ -1044,8 +1044,12 @@ func TestCustomAddReadsSettingsFromItsInput(t *testing.T) {
 		t.Fatalf("add exit %d:\n%s", code, out)
 	}
 	data, err := os.ReadFile(filepath.Join(root, "stacks", "custom", "compose.yaml"))
-	if err != nil || !strings.Contains(string(data), "DB_PASSWORD") || !strings.Contains(string(data), "s3cret-pw") || !strings.Contains(string(data), "Europe/Lisbon") {
-		t.Fatalf("the settings were not kept: %v\n%s", err, data)
+	// The password is kept in .env (rule 5, Security.md N80); the compose file only names it.
+	if err != nil || !strings.Contains(string(data), "DB_PASSWORD: ${OWN_WHITEBOARD_DB_PASSWORD}") || strings.Contains(string(data), "s3cret-pw") || !strings.Contains(string(data), "Europe/Lisbon") {
+		t.Fatalf("the settings were not kept as they should be: %v\n%s", err, data)
+	}
+	if env, _ := os.ReadFile(filepath.Join(root, ".env")); !strings.Contains(string(env), "OWN_WHITEBOARD_DB_PASSWORD=s3cret-pw") {
+		t.Fatalf("the password is not in .env:\n%s", env)
 	}
 	if _, code := homelabCmd(t, root, "not a setting\n", "custom", "add", "other", "--image", "docker.io/library/nginx:latest", "--env-stdin", "--apply"); code == 0 {
 		t.Error("a line that is no KEY=value was taken")

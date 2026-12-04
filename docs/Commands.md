@@ -98,7 +98,9 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab custom remove wiki     # take one out; its data stays
 ```
 
-`custom add` writes the app into `stacks/custom/compose.yaml` (optional, on the shared network, on a free port, its folders under `data/appdata/<id>`) and validates the catalog, putting everything back on any problem. The custom stack is yours alone, like `.env`: git ignores it and the generated docs leave it out, so `git pull` keeps working. `--install` starts it straight away; `--env KEY=value` passes settings.
+`custom add` writes the app into `stacks/custom/compose.yaml` (optional, on the shared network, on a free port, its folders under `data/appdata/<id>`) and validates the catalog, putting everything back on any problem. The custom stack is yours alone, like `.env`: git ignores it and the generated docs leave it out, so `git pull` keeps working. `--install` starts it straight away; `--env KEY=value` passes settings. A setting whose name says it's a password, key or token (`DB_PASSWORD`, `API_KEY`) is kept in `.env` as `OWN_<APP>_<SETTING>`, and the compose file only names it.
+
+Stacks you make (All apps › *New stack*) are kept in `stacks/custom/stacks.yaml`, yours alone like the custom stack; `homelab bundles` lists them and `homelab install @<id>` installs one.
 
 `adopt` is for apps that `status` lists as **elsewhere**. It stops the old container (and, by name, its helpers such as `moneymatter-db`), copies each folder or volume the old container used to where the homelab keeps it (matched by the path inside the container; shared folders like the media drive stay put), carries the generated secrets the copied data depends on (a database password) into `.env` without printing them, and starts the app. It refuses to overwrite a folder that has files or a volume that exists, and to copy PostgreSQL data across major versions. The old container is only stopped; the last line says how to go back.
 

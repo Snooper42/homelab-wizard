@@ -19,6 +19,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 )
@@ -138,6 +139,11 @@ func (s Spec) Block(hostPort int) string {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
+		if Secret(k) {
+			// Its value is in .env (Add), never in this file (rule 5).
+			fmt.Fprintf(&b, "      %s: ${%s}\n", k, SecretVar(s.ID, k))
+			continue
+		}
 		fmt.Fprintf(&b, "      %s: %s\n", k, q(s.Env[k]))
 	}
 	if s.Port > 0 {
@@ -161,6 +167,40 @@ func (s Spec) Block(hostPort int) string {
 		b.WriteString("      web: false\n")
 	}
 	return b.String()
+}
+
+var secretRe = regexp.MustCompile(`(?i)pass|secret|token|key|private|credential|auth|salt|cookie`)
+
+// Secret is whether a setting's value is likely a password, a key or a
+// token: kept in .env (0600), and the compose file names it there.
+func Secret(key string) bool { return secretRe.MatchString(key) }
+
+// SecretVar is the .env name of app id's secret setting key:
+// OWN_MY_WIKI_DB_PASSWORD.
+func SecretVar(id, key string) string {
+	return "OWN_" + strings.ToUpper(strings.ReplaceAll(id, "-", "_")) + "_" + strings.ToUpper(key)
+}
+
+// keepSecrets writes s's secret settings into root's .env.
+func keepSecrets(root string, s Spec) error {
+	var keys []string
+	for k := range s.Env {
+		if Secret(k) {
+			keys = append(keys, k)
+		}
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	sort.Strings(keys)
+	f, err := envfile.Load(filepath.Join(root, ".env"))
+	if err != nil {
+		return err
+	}
+	for _, k := range keys {
+		f.Set(SecretVar(s.ID, k), s.Env[k])
+	}
+	return f.Save()
 }
 
 // FreePort picks a host port from 18000 up that no app uses by default.
@@ -191,6 +231,10 @@ func Add(root string, c *catalog.Catalog, s Spec, env map[string]string) (*catal
 	}
 	example, err := os.ReadFile(filepath.Join(root, ".env.example"))
 	if err != nil {
+		return c, 0, err
+	}
+	// Its passwords and keys first, into .env: the compose file only names them.
+	if err := keepSecrets(root, s); err != nil {
 		return c, 0, err
 	}
 	path := filepath.Join(root, File)

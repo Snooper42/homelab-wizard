@@ -61,6 +61,8 @@ type Bundle struct {
 	// Starter bundles are the first picks for a new homelab (Photos,
 	// Passwords, ...), shown above the full list in the app.
 	Starter bool `yaml:"starter"`
+	// Own is a stack you made (internal/stacks), not the catalog's.
+	Own bool `yaml:"-"`
 }
 
 // Native is an app that runs on the Mac itself (x-homelab-native).
