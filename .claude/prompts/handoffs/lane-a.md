@@ -40,6 +40,30 @@
 
 **First:** pictures of what each of the four screens shows today (light and dark, 1280 and 1024), before building anything.
 
+### 3. The weekly clean leaves the old versions of apps still installed
+
+**Owner notice to aim for:** *After an app updates, its old image goes by itself a week later; `docker system df` no longer shows gigabytes of reclaimable images.*
+
+**Ask (the owner, Dec 4, by pop-up):** the internal disk crept up; `docker system df` showed 63 images for 42 running containers, 8.5 GB reclaimable, freed by hand with `docker image prune -a`. OrbStack also listed as *Unused* `homelab/nginx-proxy-manager-crowdsec:2.16.0` (1.91 GB, 3 weeks old) and `qmcgaw/gluetun:latest` (83 MB, 3 days old).
+
+**Known (code):** `selfClean` (`cmd/homelab/selfclean.go`) runs `builder prune` and `image prune` (untagged only), and `unusedAppImages` removes only the images of catalog apps **not installed** (`gone[repo] && !inUse[repo]`). An installed app's older tagged image (a version bump such as `NPM_VERSION`, the locally built `homelab/*` images, a pinned tag moved on) is never cleared.
+
+**Build:** also clear, for apps still installed, a tagged image no container uses, once past `updates.Keep` (the undo window), keeping what `unusedAppImages` keeps now (any container's image, the newest backup's images, `homelab-rollback/*`). Prove first why `gluetun:latest` was pulled 3 days ago with no container (the nightly update pulling a service that isn't run, e.g. VPN off?) and fix that if so. Tests: an installed app's old tag goes after the window and stays inside it; a stopped container's image stays.
+
+**Mac check:** `docker system df` a week after an update: images' *Reclaimable* near 0.
+
+### 4. Settings' storage counts the way macOS does
+
+**Owner notice to aim for:** *Settings' Internal disk shows the same total and free as macOS's Storage, with what macOS can purge on hover.*
+
+**Ask (the owner, Dec 4, by pop-up):** Settings said *53 GB free of 460 GB*; macOS said *99.22 GB* free of *494.38 GB*. They didn't match.
+
+**Known (code):** `internal/diskspace` counts with `1 << 30` and labels it *GB* (494.38 GB ÷ 1.0737 = 460). Free comes from `statfs` `Bavail` (`diskspace_unix.go`), which leaves out APFS purgeable space (about 40 GB here; no Time Machine snapshots on the Mac, so likely iCloud and caches).
+
+**Build:** decimal GB for what's shown, as Finder and System Settings do; free stays `Bavail` (what the homelab can write now), with *about N GB more macOS can purge* on hover, from `NSURLVolumeAvailableCapacityForImportantUsageKey` (the app is cgo on macOS) or `diskutil info -plist /`'s `APFSContainerFree`, whichever is proven against the real numbers. The warnings, the runway and the `--json` outputs keep their bytes (rule 4); only the words change.
+
+**Mac check:** Settings and macOS's Storage show the same total, and the same free once the purgeable part is added.
+
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show.)
