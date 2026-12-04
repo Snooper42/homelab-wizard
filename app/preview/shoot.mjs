@@ -6083,30 +6083,20 @@ const smokes = [
     await page.locator('#tiles').dispatchEvent('mousedown', { detail: 1 });
     await menu.waitFor({ state: 'detached', timeout: 1000 });
   } },
-  // Open, your way: ⌥-click (Alt-click) an address copies it and says so, opening nothing; ⇧-click (Shift-click) Open uses
-  // its address on this machine instead of the domain; a plain click still opens the domain. Each says so in its tooltip.
-  ...[['Mac', 'MacIntel', '⌥', '⇧'], ['Windows', 'Win32', 'Alt-', 'Shift-']].map(([sys, platform, alt, shift]) => ({
-    name: `Open, your way: ⌥-click copies an address, ⇧-click opens it on this machine, ${sys}`, screen: 'status', mock: { platform, host: sys === 'Mac' ? host : { ...host, os: 'Windows 11', machine: 'this PC' } }, run: async (page) => {
-    await findApp(page, '');
-      const row = page.locator('#statusPart .cattile:has(.catname:text-is("Vikunja"))');
-      await row.waitFor({ timeout: 5000 });
-      await row.scrollIntoViewIfNeeded();
+  // Open, your way: ⇧-click (Shift-click) Open uses its address on this machine instead of the domain; a plain click
+  // still opens the domain; its tooltip says so. (⌥-click on an address went with Home's list of every app, the owner,
+  // Dec 4; the menu's Copy address copies it.)
+  ...[['Mac', 'MacIntel', '⇧'], ['Windows', 'Win32', 'Shift-']].map(([sys, platform, shift]) => ({
+    name: `Open, your way: ⇧-click opens it on this machine, ${sys}`, screen: 'status', mock: { platform, host: sys === 'Mac' ? host : { ...host, os: 'Windows 11', machine: 'this PC' } }, run: async (page) => {
+      const row = await appTile(page, 'Vikunja');
       const local = await page.evaluate(() => window.__MOCK.status.apps.find((a) => a.id === 'vikunja').url);
-      const link = row.locator('a[role=button]:has-text("todo.example.com")');
-      if ((await link.getAttribute('title')) !== `${alt}click copies it`) throw new Error('the address says: ' + await link.getAttribute('title'));
-      await link.click({ modifiers: ['Alt'] });
-      await row.locator('.catline:text-is("Address copied")').waitFor({ timeout: 2000 });
-      if ((await page.evaluate(() => window.__MOCK.clipboard)) !== 'https://todo.example.com') throw new Error('copied ' + await page.evaluate(() => window.__MOCK.clipboard));
-      if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('⌥-click opened it too');
-      if (await page.isVisible('#app.active')) throw new Error('⌥-click opened its page');
-      const open = row.locator('button.rowmain:text-is("Open")');
+      const open = row.locator('.catbtn button:text-is("Open")');
       if ((await open.getAttribute('title')) !== `Open Vikunja (${shift}click: on this machine, ${local.replace('http://', '')})`) throw new Error('Open says: ' + await open.getAttribute('title'));
       await open.click({ modifiers: ['Shift'] });
       if ((await page.evaluate(() => window.__MOCK.opened)) !== local) throw new Error('⇧-click opened ' + await page.evaluate(() => window.__MOCK.opened));
       await open.click();
       if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://todo.example.com') throw new Error('a click opened ' + await page.evaluate(() => window.__MOCK.opened));
-      await link.click();
-      if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://todo.example.com') throw new Error('the address opened ' + await page.evaluate(() => window.__MOCK.opened));
+      if (await page.isVisible('#app.active')) throw new Error('Open opened its page too');
     } })),
   // Send to my phone (the owner, Nov 12: pick a phone each time): a row's menu lists the phones its page can go to, a
   // member's only for their own apps, never a wall screen; one picked gets the app's own link, and the row says so.
@@ -6173,32 +6163,26 @@ const smokes = [
   // functionality to show pinned on the sidebar": the overview lists its categories only, a pinned app in its own; the
   // sidebar has Pinned, under Backups, whose page holds the pinned apps in the order pinned. Ticked in the menu while pinned.
   { name: 'Pin an app: it shows on the sidebar\'s Pinned, not under the overview', screen: 'status', run: async (page) => {
-    await findApp(page, '');
     const menuFor = async (name) => {
-      const row = page.locator(`#statusPart .cattile:has(.catname:text-is("${name}"))`).first();
-      await row.waitFor({ timeout: 5000 });
-      await row.scrollIntoViewIfNeeded();
+      const row = await appTile(page, name);
       const box = await row.locator('.catline').boundingBox();
       await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
       return page.locator('.rowmenu [role=menuitemcheckbox]:has-text("Pin")');
     };
-    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    await page.waitForSelector(homeRows, { timeout: 8000 });
     if (await page.locator('#statusSide button[data-key="pinned"]').count()) throw new Error('Pinned is on the sidebar with nothing pinned');
     await (await menuFor('Vikunja')).click({ timeout: 2000 });
     await page.locator('#statusSide button[data-key="pinned"]').waitFor({ timeout: 3000 });
     await (await menuFor('Immich')).click({ timeout: 2000 });
     await page.waitForFunction(() => window.__MOCK.status.pinned?.join() === 'vikunja,immich-server', null, { timeout: 3000 });
-    // The overview: no Pinned group, each app once, in its own category.
-    await page.waitForTimeout(300);
-    if (await page.locator('#statusRows tr.grouphead:has-text("Pinned")').count()) throw new Error('the overview still has a Pinned group');
-    for (const n of ['Vikunja', 'Immich']) if ((await page.locator(`#statusRows tr:not(.grouphead) strong:text-is("${n}")`).count()) > 1) throw new Error(n + ' shows twice');
-    // Nor when the window is made narrow (the owner, Dec 4: the card showed under the categories once the window shrank).
-    for (const [w, h] of [[1024, 720], [860, 800]]) {
+    // The overview: its categories alone, no Pinned among them, at every width (the owner, Dec 4).
+    await toStatusPart(page, 'overview');
+    for (const [w, h] of [[1280, 800], [1024, 720], [860, 800]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(200);
-      if (await page.locator('#statusRows tr.grouphead:has-text("Pinned")').count()) throw new Error(`a Pinned group on the overview at ${w}`);
+      if (await page.locator('#statusPanelCard .ovrow[data-key="pinned"], #statusPanelCard .ovrow:has-text("Pinned")').count()) throw new Error(`Pinned on the overview at ${w}`);
+      if (await page.locator('#status table.grouped').count()) throw new Error(`a list under the categories at ${w}`);
     }
-    await page.setViewportSize({ width: 1280, height: 800 });
     // The sidebar: Pinned right under Backups, with its count; its page, the pinned apps in the order pinned.
     const keys = await page.$$eval('#statusSide button[data-key]', (bs) => bs.map((b) => b.dataset.key));
     if (keys[keys.indexOf('backups') + 1] !== 'pinned') throw new Error('the sidebar: ' + keys.join(', '));
@@ -6207,7 +6191,6 @@ const smokes = [
     const tiles = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
     if (tiles.join() !== 'Vikunja,Immich') throw new Error('Pinned\'s page: ' + tiles.join(', '));
     // Ticked while pinned; unpinned, it leaves the page.
-    await toStatusPart(page, 'overview');
     const item = await menuFor('Vikunja');
     if ((await item.getAttribute('aria-checked')) !== 'true') throw new Error('Pin is not ticked for a pinned app');
     await item.click();
@@ -6495,19 +6478,21 @@ const smokes = [
     await findApp(page, '');
     const row = '#statusPart .cattile:has(.catname:text-is("Mealie"))';
     await page.click(`${row} button:text-is("Start")`, { timeout: 5000 });
-    await page.waitForSelector(`${row} td.state:has-text("Downloading the app…")`, { timeout: 3000 })
-      .catch(async () => { throw new Error('the row says ' + (await page.textContent(`${row} td.state`))); });
+    await page.waitForSelector(`${row} .catline:has-text("Downloading the app…")`, { timeout: 3000 })
+      .catch(async () => { throw new Error('the tile says ' + (await page.textContent(`${row} .catline`))); });
     if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for Start');
-    await page.waitForSelector(`${row} td.state:has-text("Running")`, { timeout: 8000 });
+    await page.waitForSelector(`${row} .dot.ok`, { timeout: 8000 });
     if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened after Start');
-    // A failure: why, under the row, and Details for what Docker said.
     await page.evaluate(() => { window.__MOCK.actionError = 'port 9925 is taken by another program'; window.__MOCK.actionDelay = 0; });
     await page.click(`${row} button:text-is("Restart")`).catch(async () => {
       await page.click(`${row}`, { button: 'right' });
       await page.click('.rowmenu [role=menuitem]:text-is("Restart")');
     });
-    await page.waitForSelector(`${row} .rowerr:has-text("Could not restart: port 9925 is taken by another program")`, { timeout: 5000 });
-    await page.click(`${row} .rowerr button:text-is("Details")`);
+    // A failure: the tile says so in red; its page says why, with Details for what Docker said.
+    await page.waitForSelector(`${row} .catline.bad:has-text("Could not restart")`, { timeout: 5000 });
+    await page.click(`${row} .catname`);
+    await page.waitForSelector('#app .rowerr:has-text("Could not restart: port 9925 is taken by another program")', { timeout: 5000 });
+    await page.click('#app .rowerr button:text-is("Details")');
     await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Mealie: what happened")', { timeout: 3000 });
     if (!(await page.textContent('#cliLog')).includes('$ homelab restart mealie')) throw new Error('Details: ' + (await page.textContent('#cliLog')));
   } },
@@ -6625,14 +6610,14 @@ const smokes = [
     } },
   { name: 'A live change keeps the focus where it was', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.focus('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catname');
+    await page.focus('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catbtn button');
     await page.evaluate(() => {
       const M = window.__MOCK;
       M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === 'navidrome' ? { ...a, state: 'stopped', health: '' } : a)) };
       window.__emit('status:changed', { apps: ['navidrome'] });
     });
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Stopped")', { timeout: 2000 });
-    const kept = await page.evaluate(() => !!document.activeElement?.classList.contains('topage') && !!document.activeElement.closest('tr')?.textContent.includes('Vikunja'));
+    const kept = await page.evaluate(() => !!document.activeElement?.closest('.catbtn') && !!document.activeElement.closest('.cattile')?.textContent.includes('Vikunja'));
     if (!kept) throw new Error('the focus was lost: ' + await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
   } },
   { name: 'Going back to a screen draws what was read', screen: 'status', run: async (page) => {
@@ -6925,7 +6910,8 @@ const smokes = [
     await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
     await page.click('#cliActions button:text-is("Hide")', { timeout: 5000 });
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
-    const row = (name) => page.locator('#statusRows tr', { has: page.locator(`text="${name}"`) }).first();
+    await findApp(page, '');
+    const row = (name) => page.locator(`#statusPart .cattile:has(.catname:text-is("${name}"))`).first();
     // Every row's buttons are there to press while it runs.
     if (await row('Vaultwarden').locator('button:has-text("Open")').isDisabled()) throw new Error('the rows are held while the command runs');
     await row('Vaultwarden').click({ button: 'right' });
@@ -8333,22 +8319,23 @@ const smokes = [
     }
   } },
   // Besides its one button, a row has the ⚙ for its sign-in details (the owner, Nov 19) and the arrow to its page.
-  { name: "A row keeps one button: Open, or Start when stopped; a click on the row opens its page", screen: 'status', run: async (page) => {
+  { name: "A tile keeps one button: Open, or Start when stopped, beside its ⋯; a click on the tile opens its page", screen: 'status', run: async (page) => {
     await findApp(page, '');
     const row = (name) => `#statusPart .cattile:has(.catname:text-is("${name}"))`;
-    await page.waitForSelector(`${row('Vikunja')} button.rowmain:text-is("Open")`, { timeout: 5000 });
-    await page.waitForSelector(`${row('Mealie')} button.rowmain:text-is("Start")`);
-    const extra = await page.evaluate(() => [...document.querySelectorAll('#statusRows .rowActions button')].filter((b) => !b.classList.contains('rowmain') && !b.classList.contains('topage') && !b.classList.contains('gear') && !/^(Install|Open|Start)$/.test(b.textContent.trim())).map((b) => b.title || b.textContent));
-    if (await page.locator(`${row('Vikunja')} .rowActions button.gear`).count() !== 1) throw new Error('no single gear on the row');
-    if (extra.length) throw new Error('more buttons on the rows: ' + [...new Set(extra)].slice(0, 5).join(', '));
-    await page.click(`${row('Vikunja')} button.rowmain`);
+    await page.waitForSelector(`${row('Vikunja')} .catbtn button:text-is("Open")`, { timeout: 5000 });
+    await page.waitForSelector(`${row('Mealie')} .catbtn button:text-is("Start")`);
+    const extra = await page.evaluate(() => [...document.querySelectorAll('#statusPart .cattile:not(.toadd)')].flatMap((t) => {
+      const buttons = [...t.querySelectorAll('button')].filter((b) => !b.classList.contains('catmore'));
+      return buttons.length > 1 ? [`${t.querySelector('.catname').textContent}: ${buttons.map((b) => b.textContent.trim()).join(', ')}`] : [];
+    }));
+    if (extra.length) throw new Error('more than one button on a tile: ' + extra.slice(0, 5).join('; '));
+    await page.click(`${row('Vikunja')} .catbtn button`);
     if (!/todo\.|vikunja|localhost/.test((await page.evaluate(() => window.__MOCK.opened)) || '')) throw new Error('Open did not open the app');
     if (await page.isVisible('#app.screen.active')) throw new Error('Open went to the page');
-    await page.click(`${row('Vikunja')} td.state`);
+    await page.click(`${row('Vikunja')} .catline`);
     await page.waitForSelector('#app.screen.active h1:text-is("Vikunja")', { timeout: 5000 });
   } },
   { name: "An app's settings: Nightly updates and Tell me if it stops switch at once, and say so", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
-    await findApp(page, '');
     const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
     await page.waitForSelector('#appSettings:has-text("In the nightly backup")', { timeout: 5000 });
     if (!(await page.isChecked(sw('Nightly updates'))) || !(await page.isChecked(sw('Tell me if it stops')))) throw new Error('a switch starts off');
@@ -8364,8 +8351,8 @@ const smokes = [
     await page.waitForSelector(`${sw('Tell me if it stops')}:not([disabled])`, { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false], ['vikunja', 'alerts', false]])) throw new Error('set ' + JSON.stringify(set));
-    // Status says so too: the row's badge.
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .badge:has-text("updates held")', { state: 'attached', timeout: 5000 });
+    // Status says so too, once read again: the page's own line.
+    await page.waitForSelector('#app :text("Its updates are held")', { state: 'attached', timeout: 5000 });
     if (await page.isChecked(sw('Nightly updates'))) throw new Error('the switch went back after Status was read');
   } },
   // Home only: a public app's Reach it away from home switch, on its page only (not on Vikunja, which can't be

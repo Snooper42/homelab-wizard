@@ -179,4 +179,5 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   );
 }
 
-export const mountCategoryPage = (el: Element, props: CategoryPageProps | null) => render(props && <CategoryPage {...props} />, el);
+// Keyed by its name: another page (All apps, then Media) starts afresh; the same page drawn again keeps its focus and Find.
+export const mountCategoryPage = (el: Element, props: CategoryPageProps | null) => render(props && <CategoryPage key={props.label} {...props} />, el);

@@ -8567,7 +8567,7 @@
       ] })
     ] });
   }
-  var mountCategoryPage = (el3, props) => Q(props && /* @__PURE__ */ a3(CategoryPage, { ...props }), el3);
+  var mountCategoryPage = (el3, props) => Q(props && /* @__PURE__ */ a3(CategoryPage, { ...props }, props.label), el3);
 
   // web/src/Spark.tsx
   function Spark({ values, w: w3 = 96, h: h3 = 24, title }) {
@@ -9490,12 +9490,20 @@
   }
   var storeFrom = "overview";
   var home = [{ label: "Home", go: () => pickStatusPart("overview") }];
+  var partKind = "";
+  function usePart(kind) {
+    if (partKind && partKind !== kind) {
+      if (partKind === "analytics") mountAnalytics($("statusPart"), null);
+      else if (partKind === "subscriptions") mountSubscriptions($("statusPart"), null);
+      else mountCategoryPage($("statusPart"), null);
+    }
+    partKind = kind;
+  }
   function drawStatusPart() {
     const section = $("status");
     if (statusHere.startsWith("add:")) {
       section.dataset.part = "add";
-      mountAnalytics($("statusPart"), null);
-      mountCategoryPage($("statusPart"), null);
+      usePart("");
       const fromLabel = storeFrom === "find" ? "All apps" : statusParts.find((p3) => p3.id === storeFrom)?.label;
       const trail2 = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
       showStore(statusHere.slice(4), trail2);
@@ -9504,7 +9512,7 @@
     leaveStore();
     if (statusHere === "analytics") {
       section.dataset.part = "analytics";
-      mountCategoryPage($("statusPart"), null);
+      usePart("analytics");
       const disk2 = remote() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
       mountAnalytics($("statusPart"), {
         trail: home,
@@ -9527,10 +9535,9 @@
       });
       return;
     }
-    mountAnalytics($("statusPart"), null);
     if (statusHere === "subscriptions") {
       section.dataset.part = "subscriptions";
-      mountCategoryPage($("statusPart"), null);
+      usePart("subscriptions");
       if (!offersAsked2) {
         offersAsked2 = true;
         Promise.resolve(go().SavingsRows?.()).then((o4) => {
@@ -9551,9 +9558,9 @@
       });
       return;
     }
-    mountSubscriptions($("statusPart"), null);
     if (statusHere === "find" && appList && lastStatus) {
       section.dataset.part = "find";
+      usePart("category");
       const installed2 = new Set(lastStatus.apps.map((a4) => a4.id));
       const sets = (catalog?.presets || []).filter((p3) => !p3.id.startsWith("stack:")).sort((x2, y3) => Number(!!y3.starter) - Number(!!x2.starter));
       mountCategoryPage($("statusPart"), {
@@ -9580,10 +9587,11 @@
     if (part) section.dataset.part = part.id;
     else delete section.dataset.part;
     if (!part || !appList) {
-      mountCategoryPage($("statusPart"), null);
+      usePart("");
       return;
     }
     wantIcons(part.apps.filter((a4) => a4.state !== "missing" && !shippedLogo(a4.id)).map((a4) => a4.id));
+    usePart("category");
     mountCategoryPage($("statusPart"), {
       label: part.label,
       apps: part.apps,

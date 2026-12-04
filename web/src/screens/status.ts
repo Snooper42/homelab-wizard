@@ -270,12 +270,22 @@ let storeFrom = 'overview';
 /** Every page of Home but its overview opens with the same breadcrumbs, Home and back to it (the owner, Nov 28:
  * Analytics and Subscriptions had none where a category's page and Backups had them). */
 const home = [{ label: 'Home', go: () => pickStatusPart('overview') }];
+// Which kind of page #statusPart holds: cleared only when another kind takes its place. Clearing it on every draw
+// rebuilt the page shown each time the apps changed, losing the focus and what was typed in its Find an app.
+let partKind: '' | 'analytics' | 'subscriptions' | 'category' = '';
+function usePart(kind: typeof partKind) {
+  if (partKind && partKind !== kind) {
+    if (partKind === 'analytics') mountAnalytics($('statusPart'), null);
+    else if (partKind === 'subscriptions') mountSubscriptions($('statusPart'), null);
+    else mountCategoryPage($('statusPart'), null);
+  }
+  partKind = kind;
+}
 function drawStatusPart() {
   const section = $('status');
   if (statusHere.startsWith('add:')) {
     section.dataset.part = 'add';
-    mountAnalytics($('statusPart'), null);
-    mountCategoryPage($('statusPart'), null);
+    usePart('');
     const fromLabel = storeFrom === 'find' ? 'All apps' : statusParts.find((p) => p.id === storeFrom)?.label;
     const trail = [{ label: 'Home', go: () => pickStatusPart('overview') }, ...(fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : [])];
     showStore(statusHere.slice(4), trail);
@@ -284,7 +294,7 @@ function drawStatusPart() {
   leaveStore();
   if (statusHere === 'analytics') {
     section.dataset.part = 'analytics';
-    mountCategoryPage($('statusPart'), null);
+    usePart('analytics');
     const disk = remote() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
       trail: home, stats: lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
@@ -296,10 +306,9 @@ function drawStatusPart() {
     });
     return;
   }
-  mountAnalytics($('statusPart'), null);
   if (statusHere === 'subscriptions') {
     section.dataset.part = 'subscriptions';
-    mountCategoryPage($('statusPart'), null);
+    usePart('subscriptions');
     if (!offersAsked) { offersAsked = true; Promise.resolve((go() as any).SavingsRows?.()).then((o) => { offers = o || []; if (statusHere === 'subscriptions') drawStatusPart(); }, () => { offers = []; }); }
     mountSubscriptions($('statusPart'), {
       trail: home, offers, running: new Set((lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: savingsHistory,
@@ -307,10 +316,10 @@ function drawStatusPart() {
     });
     return;
   }
-  mountSubscriptions($('statusPart'), null);
   // Find an app (the overview's box, or no apps yet): every app here and every one to add, the sets first.
   if (statusHere === 'find' && appList && lastStatus) {
     section.dataset.part = 'find';
+    usePart('category');
     const installed = new Set(lastStatus.apps.map((a) => a.id));
     const sets = (catalog?.presets || []).filter((p) => !p.id.startsWith('stack:')).sort((x, y) => Number(!!y.starter) - Number(!!x.starter));
     mountCategoryPage($('statusPart'), {
@@ -324,8 +333,9 @@ function drawStatusPart() {
   }
   const part = statusHere === 'overview' ? undefined : statusParts.find((p) => p.id === statusHere);
   if (part) section.dataset.part = part.id; else delete section.dataset.part;
-  if (!part || !appList) { mountCategoryPage($('statusPart'), null); return; }
+  if (!part || !appList) { usePart(''); return; }
   wantIcons(part.apps.filter((a) => a.state !== 'missing' && !shippedLogo(a.id)).map((a) => a.id));
+  usePart('category');
   mountCategoryPage($('statusPart'), {
     label: part.label, apps: part.apps, add: part.add, list: appList, trail: home,
     here: appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
