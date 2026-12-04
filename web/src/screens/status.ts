@@ -7,7 +7,7 @@ import { machineNow, onMachine } from '../status/machine';
 import { mountUndoNote } from '../status/UndoNote';
 import { stoppedWords } from '../status/stopFor';
 import { mountWallCard } from '../status/WallCard';
-import { type AppListActions, type AppListProps, clearAppList, foldsFromComputer, listView, mountAppList, mountShowAll, onFoldsPicked, onListView, type Pending, showEveryApp, stateOf } from '../status/AppList';
+import { type AppListActions, type AppListProps, type Pending, sayChanges, stateOf } from '../status/AppList';
 import { mountCategoryPanel } from '../status/CategoryPanel';
 import { mountSubscriptions, type Offer } from '../status/Subscriptions';
 /** What each app replaces, at its price (docs/Savings.md), read once Subscriptions opens. */
@@ -114,7 +114,7 @@ function renderTiles(st: api.Status) {
     week: weekSquares(),
     startAll: (apps) => { groupAct(apps.filter((a) => a.state === 'stopped'), 'start', () => {}); },
     fix: fixGroup,
-    seeAll: () => showEveryApp(),
+    seeAll: () => pickStatusPart('find'),
     openBackups: () => navigate('backups'),
     mac: machineNow(),
     machine: remote() || phoneMachine?.memory ? phoneMachine : null,
@@ -148,7 +148,6 @@ function renderTiles(st: api.Status) {
   $('fixIt').title = fixable.map((a) => `${a.name}: ${a.settingsChanged && a.state === 'running' && a.health !== 'unhealthy' && !a.notAnswering ? 'its settings changed' : a.state === 'missing' ? 'missing' : a.notAnswering ? 'not answering' : 'unwell'}`).join('\n');
 }
 
-mountShowAll($('statusAllBox'));
 // Before the first reading (a first run, with no last reading to show): said, not a blank page (Home audit F6).
 mountStatusNote($('statusNote'), { text: 'Reading the apps…' });
 
@@ -187,7 +186,7 @@ function renderAppList(st: api.Status) {
   appList = { groups, pending, catalog, weekUp, outages, seen, batteryPaused, held, busy: appsBusy, companion: document.documentElement.classList.contains('companion'), os: osName, on: appListActions, memory, unkept, icons };
   // The first three of each category's icons, each read once while the app is open (the list redraws as they arrive).
   wantIcons(groups.flatMap((g) => g.apps.slice(0, 3).filter((x) => x.state !== 'missing' && !shippedLogo(x.id)).map((x) => x.id)));
-  mountAppList($('statusRows'), appList);
+  sayChanges(appList);
   if (!unkept) refreshUnkept();
   const cats = [...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation));
   const own = st.apps.filter((a) => !cats.some((c) => c.id === catOf[a.id]));
@@ -209,11 +208,12 @@ function renderAppList(st: api.Status) {
   drawPanel();
 }
 
+// The overview's apps: its categories, one row each (the owner, Dec 4: no list of every app under them).
 function drawPanel() {
-  const list = listView();
-  $('status').classList.toggle('listview', list);
-  mountCategoryPanel($('statusPanel'), list || !statusParts.length ? null : {
-    rows: statusParts.filter((p) => p.apps.length).map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
+  const rows = statusParts.filter((p) => p.id !== 'pinned' && p.apps.length);
+  $('statusAppsHead').hidden = !rows.length;
+  mountCategoryPanel($('statusPanel'), !rows.length ? null : {
+    rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
     icons, open: (id) => pickStatusPart(id), fix: fixGroup,
   });
 }
@@ -227,7 +227,12 @@ function fixGroup(apps: api.AppStatus[]) {
     if (gone.length) await groupAct(gone, 'start', () => {});
   })();
 }
-onListView(drawPanel);
+
+/** A category's page (or All apps) drawn again with the apps' latest: an icon arrived, a button's action, memory. */
+function redrawApps() {
+  if (statusHere === 'find' || statusParts.some((p) => p.id === statusHere)) drawStatusPart();
+  else if (statusHere === 'overview') drawPanel();
+}
 
 // Status's menu in the sidebar (parts/SideMenu): Overview, then each category, your own apps last; a pick shows that
 // category's page (status/CategoryPage) in place of the overview.
@@ -321,6 +326,18 @@ function drawStatusPart() {
     addOwn: part.id === 'own' ? openCustom : undefined,
   });
 }
+// A letter typed on Home goes to its Find an app: the overview's (which opens All apps with it), or a page's own.
+document.addEventListener('keydown', (e) => {
+  const status = document.getElementById('status');
+  if (!status?.classList.contains('active') || e.defaultPrevented) return;
+  const html = document.documentElement.classList;
+  if (html.contains('sheet-open') || html.contains('kiosk')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key === '?') return;
+  const t = e.target as Element;
+  if (status.querySelector('.menu:not([hidden])') || t.closest?.('input, textarea, select, [contenteditable], [role=menu], dialog, .sheet')) return;
+  const box = status.dataset.part ? status.querySelector<HTMLInputElement>('#statusPart .catfind input') : document.getElementById('statusFind') as HTMLInputElement | null;
+  box?.focus();
+});
 /** What was typed in the overview's Find an app, for the page it opens. */
 let findText = '';
 // The overview's Find an app: what's typed opens All apps with it, the box there taking over.
@@ -356,11 +373,11 @@ export function statusCrumb(): { label: string; go: () => void } | null {
 
 // The passwords and keys of each app not ticked Saved yet: a dot on its ⚙
 // (Sign-in details), read once Status shows and again after each tick.
-onIcon(() => { if (appList) mountAppList($('statusRows'), (appList = { ...appList, icons: { ...icons } })); });
+onIcon(() => { if (appList) { appList = { ...appList, icons: { ...icons } }; redrawApps(); } });
 export let unkept: Record<string, number> | undefined;
 async function refreshUnkept() {
   try { unkept = (await go().Unkept()) || {}; } catch { unkept = {}; }
-  if (appList) mountAppList($('statusRows'), (appList = { ...appList, unkept }));
+  if (appList) { appList = { ...appList, unkept }; redrawApps(); }
   unkeptChanged.forEach((f) => f());
 }
 /** Called when the dots change (an app's page redraws its own). */
@@ -402,7 +419,7 @@ function showCrash(c: crash.Crash | null) {
 }
 
 // Status as last read (store.ts), with the cards beside it read alongside.
-export const statusData = store(() => { loadFolds(); return readStatus(); });
+export const statusData = store(() => readStatus());
 // The agent's last reading, drawn at once when the window opens (marked
 // with its age) while Status reads a fresh one; none once that is in.
 let remembered: api.Reading | null = null;
@@ -417,10 +434,6 @@ export async function drawRemembered(last: Promise<api.Reading | null>) {
 statusData.watch(drawStatus);
 // Backups says why a stale copy is stale from its app's state: drawn again as it changes.
 statusData.watch(() => redrawBackups());
-// The groups folded on Status are the computer's, the same on every device: read each time Status is (statusData),
-// and saved as they're picked. A device that may only look is refused, and keeps its own.
-function loadFolds() { Promise.resolve(go().StatusFolds()).then((p) => { if (p) foldsFromComputer(p); }).catch(() => { /* this device's own */ }); }
-onFoldsPicked((picked) => { Promise.resolve(go().SetStatusFolds(picked)).catch(() => { /* this device's own */ }); });
 export function loadStatus() { return statusData.load(); }
 
 let boardNo = 0; // the latest board asked for
@@ -516,8 +529,8 @@ function drawStatus() {
     statusById = {};
     if (catalog) renderApps();
     appList = lastStatus = null;
-    clearAppList($('statusRows'));
-    $('statusRows').closest('table').hidden = true;
+    mountCategoryPanel($('statusPanel'), null);
+    $('statusAppsHead').hidden = true;
     $('tiles').replaceChildren();
     const e: any = statusData.error;
     mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: remote() ? undefined : startRuntime });
@@ -531,7 +544,6 @@ function drawStatus() {
   forgetMended(st.apps);
   renderTiles(st);
   showWall();
-  $('statusRows').closest('table').hidden = false;
   lastStatus = st;
   renderAppList(st);
   if (st.checking && !kept) {
@@ -601,7 +613,7 @@ function showUsage(stats: docker.Stat[]) {
   if (statusHere === 'analytics') drawStatusPart();
   // Each group's memory on its heading and in its menu.
   memory = memoryByApp(stats, catalog);
-  if (appList) mountAppList($('statusRows'), (appList = { ...appList, memory }));
+  if (appList) { appList = { ...appList, memory }; redrawApps(); }
   // The machine card's memory bar: what the apps hold now.
   if (lastStatus) renderTiles(lastStatus);
 }
@@ -724,7 +736,7 @@ const appsBusy = false;
 const pending: Record<string, Pending> = {};
 function setPending(id: string, p: Pending | null) {
   if (p) pending[id] = p; else delete pending[id];
-  if (appList) mountAppList($('statusRows'), (appList = { ...appList, pending: { ...pending } }));
+  if (appList) { appList = { ...appList, pending: { ...pending } }; redrawApps(); }
   rowWatchers.forEach((fn) => fn());
 }
 
