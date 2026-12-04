@@ -71,8 +71,21 @@ function Tile({ a, p, menu, setMenu }: { a: api.AppStatus; p: AppListProps; menu
     setMenu(null);
     if (refocus && from?.isConnected) from.focus();
   };
+  // Its menu, as Home's rows had it (the owner, Dec 4: the list of every app is gone): a right-click opens it at the
+  // pointer; Shift+F10 or the menu key, under its name, as the ⋯ does.
+  const openAt = (e: MouseEvent) => {
+    if (!menuable || (e.target as Element).closest('.rowmenu')) return;
+    e.preventDefault();
+    setMenu({ id: a.id, x: e.clientX, y: e.clientY, from: e.currentTarget as Element });
+  };
+  const openByKey = (e: KeyboardEvent) => {
+    if (!menuable || !(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) || (e.target as Element).closest('.rowmenu')) return;
+    e.preventDefault();
+    const r = (e.currentTarget as Element).querySelector('.catname')!.getBoundingClientRect();
+    setMenu({ id: a.id, x: r.left, y: r.bottom + 4, up: r.top - 4, from: document.activeElement });
+  };
   return (
-    <li class={'cattile' + (menu?.id === a.id ? ' menued' : '')} data-app={a.id}
+    <li class={'cattile' + (menu?.id === a.id ? ' menued' : '')} data-app={a.id} onContextMenu={openAt} onKeyDown={openByKey}
       onClick={a.state !== 'missing' ? (e) => { if (!(e.target as Element).closest('button, .rowmenu')) p.on.page(a); } : undefined}>
       <span class={'dot ' + cls} role="img" aria-label={line} />
       {menuable && <button type="button" class="iconbtn catmore" aria-label={`${a.name}: more`} aria-haspopup="menu"
@@ -166,4 +179,5 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   );
 }
 
-export const mountCategoryPage = (el: Element, props: CategoryPageProps | null) => render(props && <CategoryPage {...props} />, el);
+// Keyed by its name: another page (All apps, then Media) starts afresh; the same page drawn again keeps its focus and Find.
+export const mountCategoryPage = (el: Element, props: CategoryPageProps | null) => render(props && <CategoryPage key={props.label} {...props} />, el);

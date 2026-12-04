@@ -116,7 +116,7 @@ export function RowMenu({ a, x, y, up, native, busy, companion, on, close, said 
             </button>
           )}
           <button type="button" role="menuitemcheckbox" aria-checked={!!a.pinned} onClick={pick(() => on.pin(a, !a.pinned))}>
-            Pin to the top<span class="check" aria-hidden="true">{a.pinned ? '✓' : ''}</span>
+            Pin<span class="check" aria-hidden="true">{a.pinned ? '✓' : ''}</span>
           </button>
         </>
       )}
