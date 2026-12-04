@@ -76,14 +76,16 @@ function WhatIf({ v, goals }: { v: finance.View; goals: finance.GoalNow[] }) {
   );
 }
 
-export function GoalsWidget({ v, L, edit, all }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; all?: () => void }) {
+export function GoalsWidget({ v, L, edit, all, own }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; all?: () => void;
+  /** On Goals' own screen, whose main button adds one: no Add a goal of its own. */
+  own?: boolean }) {
   const goals = v.goals || [];
   if (all && !goals.length) return null;
   // What the goals with a day need a month together, against what the plan puts by a month.
   const need = goals.reduce((t, g) => t + (g.needsMonth || 0), 0);
   const saved = goals.length ? month(v, L).saved : 0;
   return (
-    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Net worth's goals" actions={!all && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}>
+    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}>
       {!all && need > saved + 0.005 && <p class="fx-goalsshort fx-warn" role="note">Together the goals need {money(need)} a month to be there in time; the plan puts by {money(saved)} a month, {money(need - saved)} short.</p>}
       {goals.length ? <Rows kind="fx-rows">
         {goals.map((g) => {

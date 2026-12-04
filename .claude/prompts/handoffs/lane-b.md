@@ -43,8 +43,8 @@
 1. **Quick add** (F9): merged, #1054.
 2. **Accounts** (F10): done in its PR. An Accounts screen grouped as the sidebar (balance, updated when, said when too long ago, a trend line), opened from the sidebar; each account's page with a register and running balance, what's coming up from it, a card's due date and statement balance, Update balance; its crumb Accounts.
 2b. **Rich logos, Finances first**: done in #1062 (see the log). The second pass: **Library is Lane B's** (after the queue's Finances items), Home and Settings Lane A's (heads-up in `lane-a.md`). The pieces to reuse: `sitelogo.LookUp` (by website or name, once each), `finance.KeepLogos`/`Plan.LogosAsked` (kept and never asked twice), `FinancesFindLogos`; a screen outside Finances needs its own place to keep logos (the plan is Finances').
-3. **Review** (F11): done in its PR (see the log). For Tidy (part 4): the Dashboard's `review` slot is full width (`.fx-review` with the attention cards in `.fx-dash`); `ReviewWidget` (`widgets/Review.tsx`, `toReview`, `withRule`).
-4. **Tidy the structure** (F12): Investments and Goals their own screens; Net worth about net worth; each chart in one place; *Say little*.
+3. **Review** (F11): merged, #1063. For Tidy (part 4): the Dashboard's `review` slot is full width (`.fx-review` with the attention cards in `.fx-dash`); `ReviewWidget` (`widgets/Review.tsx`, `toReview`, `withRule`).
+4. **Tidy the structure** (F12): done in its PR (see the log). For Budgets (part 5): a typical month is said on the Dashboard's Cash flow and Recurring's Where it goes only; Money flow is Reports' on the computer (`flow` slot in `Reports`, under its figures); Goals (`GoalsPage` in `Finances.tsx`, `GoalsWidget own`) and Investments (`InvestmentsPage`) are tabs `goals` and `investments`; `PostPayWidget` is on Accounts (`AccountsPage` `ahead`).
 5. **Budgets** (F13): rollover, *Everything else* for what no budget covers, a budget made from what was spent.
 6. **Bank sync, researched only:** the owner said yes to looking into it (Dec 3), knowing it means an outside service reading the bank (SimpleFIN, Plaid and the like). Compare them (cost, which banks, what they see, self-hostable or not), write it up, and ask by pop-up before anything connects. Nothing leaves the house until the owner says so.
 Along the way: F14's breakages.
@@ -97,6 +97,12 @@ Along the way: F14's breakages.
 ## Mac checks
 
 (Each merged task adds its check here: one-line commands, and what they should show. They are run all together at the end of the queue, after task 4, not as each task merges.)
+
+**Finances tidied (Dec 4):** once the app has the update, nothing to run; look:
+- Finances' menu: **Goals** (after Calendar) and **Investments** (after Net worth). Goals has the goals, What if and Financial independence; **Add a goal** is the top button.
+- **Net worth**: three figures (*What's owed* a figure; hover its −% for how the loans moved), the chart, what you own and owe, Loans. No investments, goals or paycheck table on it.
+- **Accounts**: the paycheck-by-paycheck table under the list. The sidebar's **Investments** opens Investments; Cash or Loans still open Net worth on them.
+- **Recurring**: Renewing soon, Where it goes, Payments; no *A typical month* or Money flow. **Reports**: Money flow under its figures.
 
 **To review (Dec 4):** once the app has the update, nothing to run; look:
 - Finances › Transactions › **Import a file**, bring in a statement: *N to review* above the list, and on the Dashboard with three of them.

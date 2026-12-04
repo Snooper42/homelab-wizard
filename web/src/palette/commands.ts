@@ -49,7 +49,7 @@ const screenList: [string, string, string, string][] = [
 ];
 
 /** Finances' tabs as a link and a phone name them. */
-const finTabs: Record<string, string> = { overview: 'Dashboard', transactions: 'Transactions', reports: 'Reports', calendar: 'Calendar', recurring: 'Recurring', pay: 'Paychecks', accounts: 'Accounts', worth: 'Net worth' };
+const finTabs: Record<string, string> = { overview: 'Dashboard', transactions: 'Transactions', reports: 'Reports', calendar: 'Calendar', recurring: 'Recurring', pay: 'Paychecks', goals: 'Goals', accounts: 'Accounts', worth: 'Net worth', investments: 'Investments' };
 
 /** The page the window is on as a link a phone can open, and its name: an app's page, Status, Backups, a Finances tab. */
 function sendable(): { link: string; title: string } | null {
