@@ -160,14 +160,14 @@ Every setting of the homelab as a form, the everyday ones first, searchable. Pas
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-phones-dark.png">
-  <img alt="Settings › Phones: two paired phones, and a QR code to pair another" src="images/app-phones.png">
+  <img alt="Settings › Devices: two paired phones, and a QR code to pair another" src="images/app-phones.png">
 </picture>
 
 More: [Environment](<Environment.md>) (every setting), [Pocket ID](<../services/security/Pocket ID.md>) (sign-in for the household).
 
 ## On your iPhone
 
-The **Homelab app** for iPhone and iPad is how the household keeps an eye on the homelab: the same homelab in your pocket, at home or away. It opens behind Face ID, and a phone only looks until you let it make changes (Settings › Phones on the computer); then Start, Restart, or a backup asks Face ID first.
+The **Homelab app** for iPhone and iPad is how the household keeps an eye on the homelab: the same homelab in your pocket, at home or away. It opens behind Face ID, and a phone only looks until you let it make changes (Settings › Devices on the computer); then Start, Restart, or a backup asks Face ID first.
 
 **Status** leads with what needs a look, with **Start** and **Logs** right there, then each category folded into one line. A tap on any app opens its page: its state, **Open**, **Restart**, **Stop**, its log, and **Roll back**. **Backups** shows the last one, the restore test, and anything stale.
 

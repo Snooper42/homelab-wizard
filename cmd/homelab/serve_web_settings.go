@@ -7,7 +7,7 @@ package main
 // and giving one more or less), and taking the homelab off the machine. The
 // owner, Nov 26: the same powers as the computer; and Dec 3, anywhere on the
 // tailnet, not only at home: a lost device is cut off by removing it in
-// Settings › Phones (its token stops working at once) and from Tailscale.
+// Settings › Devices (its token stops working at once) and from Tailscale.
 
 import (
 	"context"

@@ -460,7 +460,7 @@ const mock = { ...mirrorLists, savingsRows, guides, platform: 'MacIntel', tidy, 
 // each in a second row under it. A page by its name, its tab first.
 /** The Finances page open, as the sidebar's menu marks it on the computer ("Recurring", "Net worth"). */
 const finAt = (page) => page.evaluate(() => document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() || '');
-const finGroups = { Transactions: 'Spending', Reports: 'Spending', Calendar: 'Plan', Recurring: 'Plan', Pay: 'Plan', Paychecks: 'Plan', Collection: 'Net worth' };
+const finGroups = { Transactions: 'Spending', Reports: 'Spending', Calendar: 'Plan', Recurring: 'Plan', Pay: 'Plan', Paychecks: 'Plan', Collection: 'Net worth', Accounts: 'Net worth' };
 // What the household shares with a member (serve.go's memberShared), made up.
 const householdShared = { currency: 'USD', shares: ['bills', 'subscriptions', 'budgets'], bills: [{ name: 'Made-up Power', kind: 'utility', amount: 120, date: '2026-11-20', every: 'month' }], subscriptions: [{ name: 'Made-up Stream', amount: 15.99, every: 'month' }], budgets: [{ category: 'Groceries', amount: 600, spent: 200, left: 400 }] };
 
@@ -647,7 +647,7 @@ const shots = [
   { name: 'phone-backups', screen: 'backups', phone: ['companion', 'can-change'] },
   // Settings › Alerts: quiet hours and where alerts go, then every alert sent, Snooze… on the one still failing.
   { name: 'settings-alerts', screen: 'settings', mock: { watchdog: { ...watchdog, failing: [{ name: 'immich', problem: 'not answering', since: hoursAgo(0.3) }] }, alertLog: [{ id: 5, at: hoursAgo(0.3), topic: 'tunnel-watchdog', title: 'Homelab: something is down', body: 'immich: not answering', priority: 4, checks: ['immich'] }, ...alertLog] }, before: async (page) => { await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 }); await page.waitForSelector('#alertHistoryCard li'); await page.evaluate(() => document.getElementById('alertHistoryCard').scrollIntoView({ block: 'start' })); } },
-  { name: 'phones', screen: 'settings', before: async (page) => { await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 }); await page.click('#pairPhone'); await page.waitForSelector('#pairing img'); } },
+  { name: 'phones', screen: 'settings', before: async (page) => { await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 }); await page.click('#pairPhone'); await page.waitForSelector('#pairing img'); } },
   // An app's page, its log explained by the AI on this machine.
   { name: 'page', screen: 'app:vikunja', mock: { ...pageMock, explainer: 'llama3.2:latest', explained: { vikunja: 'Vikunja started cleanly, its database is up to date, and every recent request worked (HTTP 200). Nothing to do.' } }, before: async (page) => {
     await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
@@ -911,8 +911,8 @@ const layoutScreens = [
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
-  ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Phones', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
-  ['Settings › Phones, pairing', 'settings', async (page) => { await settingsPage(page, 'Phones'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
+  ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  ['Settings › Devices, pairing', 'settings', async (page) => { await settingsPage(page, 'Devices'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
   ['Settings, searching', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); await page.fill('#settingsSearch', 'backup'); await page.waitForTimeout(200); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
   // Check now's icon beside Find an app, with the warning across the top; then while it runs.
@@ -942,7 +942,8 @@ const layoutScreens = [
   ...[['all keeping up', podsUp], ['two behind', podsBehind], ['Audiobookshelf stopped', podsDown]].map(([state, t]) => [`Library › Audiobooks, podcasts ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
-  ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
+  ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
+  ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
   // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
   ['Home › Overview, a yellow warning', 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 }); },
@@ -990,7 +991,7 @@ const webLayoutScreens = [
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
-  ...['General', 'This Mac', 'Storage', 'Phones', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
+  ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
 ];
 const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
   name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {
@@ -1170,6 +1171,23 @@ const smokes = [
     if (await page.locator('#statusPart .cattile.newstack').count()) throw new Error('New stack shows');
     if (await page.locator('#stackEdit').count()) throw new Error('Edit shows');
   } },
+  // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words
+  // with it; Pair a phone and Pair a wall screen stay. No Phones page is left.
+  ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Settings › Devices, not Phones${phone ? ', on the web page' : ''}`, screen: 'settings', phone, run: async (page) => {
+    await page.waitForSelector('#settings.active', { timeout: 8000 });
+    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Devices');
+    else await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.locator('#phonesCard h2:has-text("Devices")').first().waitFor({ timeout: 5000 });
+    for (const b of ['#pairPhone:text-is("Pair a phone")', '#pairWall:text-is("Pair a wall screen")']) if (!(await page.locator(b).count())) throw new Error('missing ' + b);
+    if (await page.locator('#settingsNav .pagebtn[data-page="Phones"], #settingsPick option[value="Phones"]').count()) throw new Error('a Phones page is still listed');
+    if (/\bPhones\b/.test(await page.textContent('#settingsNav').catch(() => '') || '')) throw new Error('the list still says Phones');
+    if (/\bPhones\b/.test(await page.textContent('#phonesCard'))) throw new Error('the card still says Phones: ' + await page.textContent('#phonesCard'));
+    await page.click('nav button[data-screen="status"]');
+    await page.click('nav button[data-screen="settings"]');
+    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'General');
+    else await page.click('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
+    await page.locator('#genPhones .boxhead:text-is("Devices")').waitFor({ timeout: 5000 });
+  } })),
   // The owner, Dec 3: on the web page "i can't read about those apps" (the ones not installed). The web page never
   // asked an app's notes (AppGuide), served now for the mirror: an app to add shows What it does there, as on the Mac.
   ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `An app not installed has its notes${phone ? ', on the web page' : ''}`, screen: 'status', phone, mock: { guides: { ...guides, tailscale: guides.kopia } }, run: async (page) => {
@@ -1276,7 +1294,7 @@ const smokes = [
       Alerts: { gone: ['When one is sent, it', 'no sound at night', 'The night: alerts between these hours'], kept: ['The night: alerts between these hours'] },
       'Reaching the apps': { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
       'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
-      Phones: { gone: ['Never on the internet. A phone can only look', 'Lost or sold one'], kept: ['Never on the internet. A phone can only look unless you allow changes.'] },
+      Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
       People: { gone: ['Adding people needs', '(the Pocket ID app)'], kept: [] },
       'Other apps': { gone: ['save-space, hd or 4k', 'SSL; empty: 563', 'empty: 8', '(minutes)', '(hours)'], kept: [] },
     };
@@ -1735,7 +1753,7 @@ const smokes = [
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
     await page.waitForSelector('#peopleCard:not([hidden])', { timeout: 5000 });
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.click('#pairPhone', { timeout: 5000 });
     await page.waitForSelector('#pairing img', { timeout: 5000 });
     const refused = await page.evaluate(() => window.__MOCK.refused);
@@ -3962,7 +3980,7 @@ const smokes = [
     await settingsPage(page, 'General');
     if (await page.locator('#generalCard .gentile, #generalCard .card').count()) throw new Error('General still has its cards');
     const genHeads = await page.$$eval('#generalCard .boxhead', (h) => h.map((x) => x.textContent));
-    if (genHeads.join('|') !== 'People|Phones|Automatic care|Alerts|Reaching the apps|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
+    if (genHeads.join('|') !== 'People|Devices|Automatic care|Alerts|Reaching the apps|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
     // This Mac: Take off… opens the sheet, Close puts it away again.
     await thisMachinePage(page);
     await page.waitForSelector('#shellNav .shellcrumbs:has-text("This Mac")', { timeout: 5000 });
@@ -3979,12 +3997,12 @@ const smokes = [
     const [line, col, all, box] = [await edges('#oneLine'), await edges('#settings .settingsmain'), await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
     if (Math.abs(line.left - col.left) > 1 || Math.abs(line.right - col.right) > 1) throw new Error(`the line ${JSON.stringify(line)}, the boxes ${JSON.stringify(col)}`);
     if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Show all settings ends at ${all.right}, the box at ${box.right}`);
-    for (const [name, card] of [['Phones', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
+    for (const [name, card] of [['Devices', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
       await settingsPage(page, name);
       const [head, body] = await page.$$eval(`${card} > :is(h2, .row:first-child), ${card} > .cardbody`, (e) => e.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
       if (!body || head.bottom > body.top) throw new Error(`${name}'s title is not over its box`);
     }
-    await settingsPage(page, 'Phones');
+    await settingsPage(page, 'Devices');
     const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
     if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
     const nav = await page.evaluate(() => {
@@ -4698,7 +4716,7 @@ const smokes = [
     // Appearance is the computer's own window.
     const pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
     if (pages.includes('Appearance')) throw new Error("the computer's own Appearance on the phone: " + pages.join(', '));
-    for (const want of ['General', 'People', 'Phones']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
+    for (const want of ['General', 'People', 'Devices']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
     await page.fill('#setting-QUIET_HOURS input', '23-6');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
     await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
@@ -4936,7 +4954,7 @@ const smokes = [
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
     // Setup first, a page of Settings (the owner, Nov 28).
     const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 7));
-    if (order.join() !== 'Setup,General,People,Phones,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
+    if (order.join() !== 'Setup,General,People,Devices,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
     await page.click('#settingsNav .pagebtn[data-page="Automatic care"]');
     await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
     await page.waitForSelector('#setting-AUTO_ROLLBACK');
@@ -5269,6 +5287,83 @@ const smokes = [
     await page.waitForSelector('#finances.active .fx-board .fx-widget', { timeout: 5000 });
     if (await page.locator('#finPrivate .fx-private').count()) throw new Error('offered to make them private');
   } })),
+  // The owner, Dec 3: "A proper accounts page." Accounts, in the sidebar's groups: each account's balance, when it was
+  // updated (in yellow once over a month), and a line of its last 90 days; a click opens its page, under Accounts.
+  // Not Net worth: no What you own there.
+  { name: 'Finances: Accounts lists each account by group, when it was updated and its trend, and opens its page', screen: 'finances',
+    mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'k401' ? { ...a, updated: '2026-09-10' } : a)) } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const list = page.locator('#finRoot .fx-accounts');
+    await list.waitFor({ timeout: 5000 });
+    const heads = (await list.locator('.fx-acctgroup h2').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+    const order = ['Cash', 'Credit cards', 'Investments', 'Home & Car', 'Loans'];
+    if (heads.length !== order.length || heads.some((h, i) => !h.startsWith(order[i]))) throw new Error(`the groups: ${heads.join(' | ')}`);
+    const row = (name) => list.locator(`li:has(strong:text-is("${name}"))`);
+    if ((await row('Chase Checking').locator('.muted').textContent()).trim() !== 'Updated today') throw new Error(`checking: ${await row('Chase Checking').textContent()}`);
+    const old = row('Fidelity 401(k)').locator('.warn');
+    if (!(await old.count()) || (await old.textContent()).trim() !== 'Updated Sep 10') throw new Error(`the old one isn't marked: ${await row('Fidelity 401(k)').textContent()}`);
+    if (!(await row('Chase Checking').locator('svg.spark').count())) throw new Error('no trend line');
+    if (!(await row('Chase Checking').textContent()).includes('$2,512.40')) throw new Error(`checking's balance: ${await row('Chase Checking').textContent()}`);
+    if (await page.locator('#finRoot .fx-ownlist, #finRoot .fx-worthchart').count()) throw new Error('Net worth shows on Accounts');
+    await row('Chase Checking').locator('.rowopen').click();
+    await page.locator('#finRoot .fx-account h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
+    const trail = (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
+    if (trail !== 'Accounts › Chase Checking') throw new Error(`the crumbs: ${trail}`);
+    if ((await finAt(page)) !== 'Accounts') throw new Error(`the menu marks ${await finAt(page)}`);
+    await page.click('#shellNav .crumbs button.crumb:text-is("Accounts")');
+    await list.waitFor({ timeout: 5000 });
+  } },
+  // An account's page: every transaction with the balance after it (newest first, Show more for the rest), what's coming
+  // up from it in the next month, and a card's next payment beside its balance. Its old Latest transactions is gone.
+  { name: 'Finances: an account’s page has a register with the balance after each, and what’s coming up', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .fx-accounts li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
+    const acct = page.locator('#finRoot .fx-account');
+    const reg = acct.locator('.fx-register');
+    await reg.waitFor({ timeout: 5000 });
+    if (!(await reg.locator('h2').textContent()).startsWith('Transactions')) throw new Error(`its title: ${await reg.locator('h2').textContent()}`);
+    if (await acct.locator('h2:text-is("Latest transactions")').count()) throw new Error('Latest transactions is still there');
+    const rows = (await reg.locator('li').allTextContents()).map((t) => t.replace(/\s+/g, ' '));
+    // Newest first: Shell on Oct 28 leaves $2,512.40; the Roth IRA before it $2,560.60; the paycheck $2,810.60; Trader Joe's $410.60.
+    const want = [['Shell', '$2,512.40'], ['Roth IRA', '$2,560.60'], ["Jordan's paycheck", '$2,810.60'], ["Trader Joe's", '$410.60'], ['Verizon', '$474.35']];
+    if (rows.length !== want.length || want.some(([p, b], i) => !rows[i].includes(p) || !rows[i].includes(b))) throw new Error(`the register: ${rows.join(' | ')}`);
+    const coming = acct.locator('.fx-acctcoming');
+    await coming.waitFor({ timeout: 5000 });
+    // The first six, then Show all for the rest of the month.
+    if ((await coming.locator('li').count()) !== 6) throw new Error(`${await coming.locator('li').count()} coming up at first`);
+    await coming.locator('button:has-text("Show all")').click();
+    if (await coming.locator('button:has-text("Show all")').count()) throw new Error('Show all stays');
+    const ahead = (await coming.locator('li').allTextContents()).map((t) => t.replace(/\s+/g, ' '));
+    for (const [n, a] of [['Mortgage', '−$1,845.00'], ['Savings', '−$200.00'], ['Chase Freedom', '−$1,324.65']]) if (!ahead.some((r) => r.includes(n) && r.includes(a))) throw new Error(`no ${n} ${a} coming up: ${ahead.join(' | ')}`);
+    // A card: when it's next paid and how much, beside what it owes; its payoff coming up as money in.
+    await page.click('#shellNav .crumbs button.crumb:text-is("Accounts")');
+    await page.click('#finRoot .fx-accounts li:has(strong:text-is("Chase Freedom")) .rowopen', { timeout: 5000 });
+    await acct.locator('h2:text-is("Chase Freedom")').waitFor({ timeout: 5000 });
+    const due = (await acct.locator('.fx-acctbalance .fx-acctdue').textContent()).replace(/\s+/g, ' ').trim();
+    if (!due.includes('Due Nov 21') || !due.includes('$1,324.65')) throw new Error(`its due: ${due}`);
+    const card = (await acct.locator('.fx-register li').allTextContents()).map((t) => t.replace(/\s+/g, ' '));
+    if (!card[0]?.includes('Costco') || !card[0].includes('$1,240.55') || !card[1]?.includes('$1,154.45')) throw new Error(`the card's register: ${card.join(' | ')}`);
+    if (!(await acct.locator('.fx-acctcoming li:has-text("Chase Freedom")').textContent()).includes('+$1,324.65')) throw new Error('its payoff is not money in');
+  } },
+  { name: 'Finances: a long register shows 25, then more', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: Array.from({ length: 60 }, (_, i) => ({ id: 'n' + i, date: `2026-10-${String(1 + (i % 28)).padStart(2, '0')}`, account: 'chk', amount: -10, payee: 'Costco', category: 'Groceries' })) } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .fx-accounts li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
+    const reg = page.locator('#finRoot .fx-register');
+    await reg.waitFor({ timeout: 5000 });
+    if ((await reg.locator('li').count()) !== 25) throw new Error(`${await reg.locator('li').count()} shown`);
+    await reg.locator('button:text-is("Show more")').click();
+    if ((await reg.locator('li').count()) !== 60) throw new Error(`${await reg.locator('li').count()} after Show more`);
+    if (await reg.locator('button:text-is("Show more")').count()) throw new Error('Show more with all shown');
+  } },
+  // The sidebar: an account opens its own page (a group still opens Net worth on it), and Accounts the Accounts screen.
+  { name: 'The sidebar: an account opens its page, Accounts the list', screen: 'finances', run: async (page) => {
+    await page.click('#finNav .fx-balacct:has-text("Robinhood")', { timeout: 5000 });
+    await page.locator('#finRoot .fx-account h2:text-is("Robinhood")').waitFor({ timeout: 5000 });
+    if (await page.locator('#finRoot .fx-groupcard').count()) throw new Error('Net worth opened on the group');
+    await page.click('#finNav button.fx-balhead', { timeout: 5000 });
+    await page.locator('#finRoot .fx-accounts').waitFor({ timeout: 5000 });
+    if ((await finAt(page)) !== 'Accounts') throw new Error(`the menu marks ${await finAt(page)}`);
+  } },
   // The owner, Nov 12: clicking an account on Net worth opened the form to update its balance and logo. It opens the
   // account's own page: its balance and a chart of it, its latest transactions, and Update balance and Edit as buttons;
   // Back goes back to Net worth.
@@ -5278,12 +5373,13 @@ const smokes = [
     const acct = page.locator('#finRoot .fx-account');
     await acct.locator('h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
     if (await page.locator('#finSheet:not([hidden])').count()) throw new Error('the balance form opened instead of the page');
+    // Under Accounts now (the owner, Dec 3: a proper accounts page), wherever it was opened from.
     const seg = await finAt(page);
-    if (seg !== 'Net worth') throw new Error(`the page marked is ${seg}`);
+    if (seg !== 'Accounts') throw new Error(`the page marked is ${seg}`);
     for (const b of ['Update balance', 'Edit']) if (!(await acct.locator(`button:text-is("${b}")`).count())) throw new Error(`no ${b}`);
     if (!(await acct.locator('figure.fx-area[aria-label*="Chase Checking"]').count())) throw new Error('no chart of its balance');
     const rows = await acct.locator('.fx-acctlatest li').count();
-    if (rows < 3) throw new Error(`${rows} latest transactions`);
+    if (rows < 3) throw new Error(`${rows} transactions`);
     // Edit opens its form, as the row used to.
     await acct.locator('button:text-is("Edit")').click();
     await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
@@ -7449,7 +7545,7 @@ const smokes = [
   // home Wi-Fi and can only look, without Finances, whatever was picked:
   // the pairing says so for this phone, where what was picked would not hold.
   ...[[['http://192.168.1.10:8099/#pair=K7QX4MRA'], true, true], [['http://192.168.1.10:8099/#pair=K7QX4MRA'], false, false], [undefined, true, false]].map(([links, pick, warns]) => ({ name: `Pairing says when a phone will only look: ${links ? 'http only' : 'with https'}, ${pick ? 'changes and Finances picked' : 'nothing picked'}`, screen: 'settings', mock: links ? { pairLinks: links } : {}, run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     if (pick) {
       await page.check('#phoneCanChange');
       await page.selectOption('#phoneFinances', 'edit');
@@ -7461,8 +7557,8 @@ const smokes = [
     if (warns && !/only look/.test(await page.textContent('#pairOnlyLooks'))) throw new Error('the note does not say it will only look');
   } })),
   // Once paired, a screen can be allowed only the money card; a new phone's pick does not offer it (a screen pairs without Finances).
-  { name: 'Settings › Phones: a paired screen may show the money card only', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+  { name: 'Settings › Devices: a paired screen may show the money card only', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     const pick = page.locator('#phonesCard li:has-text("Kitchen iPad") select.finpick');
     await pick.waitFor({ timeout: 5000 });
     await pick.selectOption('card');
@@ -7470,7 +7566,7 @@ const smokes = [
     if (await page.locator('#phoneFinances option[value="card"]').count()) throw new Error('a new phone is offered the money card');
   } },
   { name: 'Pair a phone, then let it make changes and remove it', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 }); 
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 }); 
     await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("Looks only")', { timeout: 5000 });
     await page.click('#pairPhone');
     await page.waitForSelector('#pairing img[src^="data:image/svg"]');
@@ -7485,8 +7581,8 @@ const smokes = [
   // (the wall screen's with kiosk in it, nothing to edit), the link the QR code holds named as the one to use, the
   // home Wi-Fi link behind "If the phone can't open it" saying it only looks; every phone's row has the same
   // controls, and no warning mark nothing explains.
-  { name: 'Settings › Phones: Pair a phone or a wall screen, each with its own QR code and the link to use', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+  { name: 'Settings › Devices: Pair a phone or a wall screen, each with its own QR code and the link to use', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.click('#pairPhone', { timeout: 5000 });
     await page.waitForSelector('#pairing[data-kind="phone"] img', { timeout: 5000 });
     const use = await page.textContent('#pairing .pairuse');
@@ -7510,8 +7606,8 @@ const smokes = [
     const controls = await page.$$eval('#phonesCard li', (rows) => rows.map((r) => [...r.querySelectorAll('select, button')].map((c) => c.className.split(' ')[0] + (c.tagName === 'BUTTON' ? ':' + c.textContent : '')).join(',')));
     if (new Set(controls).size !== 1) throw new Error(`the phones' controls differ: ${controls.join(' | ')}`);
   } },
-  { name: 'Settings › Phones: Finances phone by phone, and for a phone being paired', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+  { name: 'Settings › Devices: Finances phone by phone, and for a phone being paired', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.waitForSelector('#phonesCard li:has-text("Anna’s iPhone"):has-text("changes Finances")', { timeout: 5000 });
     await page.selectOption('#phonesCard select[aria-label="Finances on Kitchen iPad"]', 'view');
     await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("sees Finances")', { timeout: 5000 });
@@ -7524,15 +7620,15 @@ const smokes = [
   } },
   // Phones that expire: a guest's phone keeps changes and Finances for a week, the row says until when, and a phone
   // that only looks (the kitchen screen) has nothing to end.
-  // Devices on your tailnet (Settings › Phones): Tailscale's own list, this machine first; one not seen for a month
+  // Devices on your tailnet (Settings › Devices): Tailscale's own list, this machine first; one not seen for a month
   // is marked; Remove opens it in Tailscale's admin console. Hidden while Tailscale is not running.
-  { name: 'Settings › Phones: the devices on the tailnet, a lost one marked, Remove in the admin console', screen: 'settings', mock: { tailnetDevices: [
+  { name: 'Settings › Devices: the devices on the tailnet, a lost one marked, Remove in the admin console', screen: 'settings', mock: { tailnetDevices: [
     { name: 'homelab', os: 'linux', ip: '100.64.0.1', online: true, self: true, admin: 'https://login.tailscale.com/admin/machines/100.64.0.1' },
     { name: 'bens-macbook-air', os: 'macOS', ip: '100.64.0.3', online: true, admin: 'https://login.tailscale.com/admin/machines/100.64.0.3' },
     { name: 'old-pixel', os: 'android', ip: '100.64.0.4', online: false, lastSeen: hoursAgo(5 * 24), admin: 'https://login.tailscale.com/admin/machines/100.64.0.4' },
     { name: 'annas-iphone', os: 'iOS', ip: '100.64.0.2', online: false, lastSeen: hoursAgo(97 * 24), admin: 'https://login.tailscale.com/admin/machines/100.64.0.2' },
   ] }, run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.waitForSelector('#tailnetCard:has-text("4 devices, 2 online")', { timeout: 5000 });
     const rows = (await page.locator('#tailnetCard li').allInnerTexts()).map((r) => r.replace(/\s+/g, ' '));
     if (!/homelab.*Linux · this machine/.test(rows[0]) || /Remove/.test(rows[0])) throw new Error(`this machine: ${rows[0]}`);
@@ -7541,13 +7637,13 @@ const smokes = [
     await page.click('#tailnetCard button[aria-label="Remove annas-iphone"]');
     await page.waitForFunction(() => window.__MOCK.opened === 'https://login.tailscale.com/admin/machines/100.64.0.2', null, { timeout: 3000 });
   } },
-  { name: 'Settings › Phones without Tailscale: no tailnet card', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+  { name: 'Settings › Devices without Tailscale: no tailnet card', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.waitForSelector('#phonesCard li', { timeout: 5000 });
     if (await page.isVisible('#tailnetCard')) throw new Error('the tailnet card shows without Tailscale');
   } },
-  { name: 'Settings › Phones: access for a week, then it only looks', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Phones"]', { timeout: 5000 });
+  { name: 'Settings › Devices: access for a week, then it only looks', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     const anna = '#phonesCard li:has-text("Anna’s iPhone")';
     await page.waitForSelector(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, { timeout: 5000 });
     // Every phone has the same controls in the same places (usability task 6): one that only looks has the end greyed.
@@ -10109,11 +10205,11 @@ const smokes = [
   // Paycheck; paying the household's own card, and money in from its own savings account, are moves, not spending; a Zelle
   // payment to someone is left for the household to pick. The preview says each before it comes in.
   // Finances' menu in the sidebar (redesign-loop R2; it was four tabs with a second row, the owner's of Nov 10): Dashboard,
-  // Transactions, Bills & paychecks (Recurring and Paychecks under it while it's open), Calendar, Net worth, Collection,
+  // Transactions, Bills & paychecks (Recurring and Paychecks under it while it's open), Calendar, Accounts, Net worth, Collection,
   // Reports. A part with pages opens again on the page it was left on; a way into a page (a Dashboard card) marks it.
   { name: "Finances: its menu in the sidebar, Bills & paychecks with its pages under it", screen: 'finances', run: async (page) => {
     const top = await page.$$eval('#finMenu .finmenu > li > button', (bs) => bs.map((b) => b.textContent.trim()));
-    if (top.join('|') !== 'Dashboard|Transactions|Budgets|Bills & paychecks|Calendar|Net worth|Collection|Reports') throw new Error(`the menu: ${top.join('|')}`);
+    if (top.join('|') !== 'Dashboard|Transactions|Budgets|Bills & paychecks|Calendar|Accounts|Net worth|Collection|Reports') throw new Error(`the menu: ${top.join('|')}`);
     if (await page.isVisible('#finMenu .finsubmenu')) throw new Error("Bills & paychecks' pages show on the Dashboard");
     const sub = () => page.$$eval('#finMenu .finsubmenu button', (bs) => bs.map((b) => `${b.textContent.trim()}${b.getAttribute('aria-current') === 'page' ? '*' : ''}`).join('|'));
     await finTab(page, 'Paychecks');
@@ -11335,12 +11431,12 @@ const smokes = [
     if ((await page.getAttribute('#shellNav .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
     await page.click('#shellNav .crumbs button.crumb:text-is("Home")');
     await page.waitForSelector('#status.active', { timeout: 5000 });
-    // An account's page, under Net worth: the step's link goes up, as the back button does.
+    // An account's page, under Accounts (opened from Net worth): the back button goes back where it came from.
     await page.click('nav button[data-screen="finances"]');
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
     await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
-    if ((await trail()) !== 'Net worth › Chase Checking') throw new Error(`the account's page: ${await trail()}`);
+    if ((await trail()) !== 'Accounts › Chase Checking') throw new Error(`the account's page: ${await trail()}`);
     await page.keyboard.press('Tab');
     await page.focus('#shellNav button.back');
     await page.keyboard.press('Enter');
@@ -12884,7 +12980,7 @@ const smokes = [
     if (await page.locator('button:text-matches("[a-z] [A-Z][a-z]+ [A-Z]")').count()) throw new Error('a button in Title Case');
   } },
   // The sidebar lists each group's accounts under it, each with its round logo and balance; a group's arrow folds them away,
-  // and they stay folded when the app opens again; an account opens Net worth on its group.
+  // and they stay folded when the app opens again; an account opens its own page (the owner, Dec 3: a proper accounts page).
   { name: 'The sidebar lists each account under its group, and a group folds away', screen: 'finances', run: async (page) => {
     await page.waitForSelector('.fx-balances .fx-balgroup:has-text("Cash") .fx-balacct:has-text("Chase Checking") .fmark', { timeout: 5000 });
     if (!(await page.$eval('.fx-balances .fx-balacct:has-text("Chase Checking") .fmark', (e) => getComputedStyle(e).borderRadius === '50%'))) throw new Error('an account\'s logo in the sidebar is not round');
@@ -12903,7 +12999,7 @@ const smokes = [
     await page.waitForSelector('.fx-balances .fx-balacct:has-text("Robinhood")', { timeout: 5000 });
     if (await page.$('.fx-balances .fx-balacct:has-text("Chase Checking")')) throw new Error('Cash opened again by itself');
     await page.click('.fx-balances .fx-balacct:has-text("Robinhood")');
-    await page.waitForSelector('#finances.active .fx-ownlist li:has-text("Robinhood")', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-account h2:text-is("Robinhood")', { timeout: 5000 });
   } },
   // On Finances every mark is round, a logo on a coin: a payment's logo on Recurring, an account's on Net worth, a
   // category's icon on Transactions.
