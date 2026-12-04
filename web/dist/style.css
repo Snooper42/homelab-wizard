@@ -1786,8 +1786,9 @@ button.fx-balance:focus-visible { outline:2px solid var(--fin-accent); outline-o
 .fx-balance.total .fx-legendlabel { padding-left:19px; }
 .fx-balrow { display:flex; align-items:center; }
 .fx-balances .fx-balrow > .fx-balance { flex:1; min-width:0; gap:7px; padding-left:2px; }
-/* A long group or account name takes two lines rather than an ellipsis (the owner, Nov 29: "Chase …", "Credit ca…"). */
-.fx-balrow .fx-legendlabel, .fx-balacct .fx-balname > span:last-child { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; white-space:normal; line-height:1.25; }
+/* A long group or account name takes two lines rather than an ellipsis (the owner, Nov 29: "Chase …", "Credit ca…"), broken
+   between words, never inside one (F14: "Mortgag / e"); a word wider than the whole line is the only one broken. */
+.fx-balrow .fx-legendlabel, .fx-balacct .fx-balname > span:last-child { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:break-word; white-space:normal; line-height:1.25; }
 .fx-balances .fx-balfold { all:unset; box-sizing:border-box; flex:none; width:16px; height:26px; margin-left:2px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; color:var(--nav-muted); cursor:pointer; }
 .fx-balances .fx-balfold svg { flex:none; width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
 .fx-balfold[aria-expanded="true"] svg { transform:rotate(90deg); }
@@ -2954,6 +2955,12 @@ html.os-mac:not(.companion) nav button { border-radius:9px; border:1px solid tra
   html.os-mac:not(.companion) .brand { font-size:14px; margin:0 8px 18px; }
   html.os-mac:not(.companion) nav button { padding:7px 10px; gap:10px; font-size:14px; }
 }
+/* The sidebar's balances keep their own size and room on a Mac: the menu's bigger buttons above (padding, gap, 14px) left
+   an account's name 59px, so "Mortgage" broke mid-word and "2022 Toyota RAV4" was cut (F14). */
+html.os-mac nav .fx-balances button.fx-balacct { padding:3px 10px 3px 6px; gap:8px; font-size:12.5px; }
+html.os-mac nav .fx-balances .fx-balrow > button.fx-balance { padding:6px 10px 6px 2px; gap:7px; font-size:13px; }
+html.os-mac nav .fx-balances button.fx-balfold { padding:0; }
+html.os-mac nav .fx-balances button.fx-balhead { padding:0; font-size:inherit; }
 html.os-mac:not(.companion) nav button .icon { width:18px; height:18px; padding:0; border-radius:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
 html.os-mac:not(.companion) nav button:hover { background:var(--shade-05); }
 html.os-mac:not(.companion) nav button.active, html.os-mac:not(.companion) nav .finmenuitem.on { background:var(--panel); border-color:var(--line); box-shadow:0 1px 2px var(--shade-06); font-weight:500; }
