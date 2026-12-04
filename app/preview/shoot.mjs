@@ -6045,7 +6045,7 @@ const smokes = [
   // A right-click on an app's row opens its own menu where the pointer is: everything its page offers, each item whole on
   // screen. Copy address copies it and says so under the row; Stop asks for a second click; Escape closes it back on what had
   // the focus, and a press elsewhere (as WebKit's, which moves no focus) closes it too.
-  { name: 'Right-click an app’s row: its menu', screen: 'status', run: async (page) => {
+  { name: 'Right-click an app’s tile: its menu', screen: 'status', run: async (page) => {
     await findApp(page, '');
     // Tall enough for the whole menu under the pointer (Send to my phone › made it a row longer); a menu that would not
     // fit moves up, its own case.
@@ -6054,12 +6054,12 @@ const smokes = [
     const row = page.locator('#statusPart .cattile:has(.catname:text-is("Vikunja"))');
     await row.waitFor({ timeout: 5000 });
     await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    const box = await row.locator('td.state').boundingBox();
+    const box = await row.locator('.catline').boundingBox();
     await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
     const menu = page.locator('.rowmenu');
     await menu.waitFor({ timeout: 2000 });
     const labels = (await menu.locator('[role^=menuitem]').allTextContents()).map((t) => t.replace('✓', '').trim());
-    const want = ['Open', 'Open on a phone', 'Copy address', 'Send to my phone ›', 'Restart', 'Stop', 'Stop for a while ›', 'Logs', 'Back up now', 'Tell me if it stops', 'Pin to the top'];
+    const want = ['Open', 'Open on a phone', 'Copy address', 'Send to my phone ›', 'Restart', 'Stop', 'Stop for a while ›', 'Logs', 'Back up now', 'Tell me if it stops', 'Pin'];
     if (labels.join('|') !== want.join('|')) throw new Error(`items: ${labels.join(', ')}`);
     const m = await menu.boundingBox();
     if (Math.abs(m.x - (box.x + 20)) > 2 || Math.abs(m.y - (box.y + box.height / 2)) > 2) throw new Error(`the menu opened at ${m.x},${m.y}, not at the pointer`);
@@ -6074,7 +6074,7 @@ const smokes = [
     if (await page.evaluate(() => window.__MOCK.calls.AppAction)) throw new Error('Escape stopped it');
     await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
     await menu.locator('[role=menuitem]:text-is("Copy address")').click();
-    await row.locator('.rowsaid:text-is("Address copied")').waitFor({ timeout: 2000 });
+    await row.locator('.catline:text-is("Address copied")').waitFor({ timeout: 2000 });
     const copied = await page.evaluate(() => window.__MOCK.clipboard);
     if (copied !== 'https://todo.example.com') throw new Error(`copied ${copied}`);
     if (await page.isVisible('#app.active')) throw new Error('a click in the menu opened the app’s page');
@@ -6095,7 +6095,7 @@ const smokes = [
       const link = row.locator('a[role=button]:has-text("todo.example.com")');
       if ((await link.getAttribute('title')) !== `${alt}click copies it`) throw new Error('the address says: ' + await link.getAttribute('title'));
       await link.click({ modifiers: ['Alt'] });
-      await row.locator('.rowsaid:text-is("Address copied")').waitFor({ timeout: 2000 });
+      await row.locator('.catline:text-is("Address copied")').waitFor({ timeout: 2000 });
       if ((await page.evaluate(() => window.__MOCK.clipboard)) !== 'https://todo.example.com') throw new Error('copied ' + await page.evaluate(() => window.__MOCK.clipboard));
       if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('⌥-click opened it too');
       if (await page.isVisible('#app.active')) throw new Error('⌥-click opened its page');
@@ -6116,7 +6116,7 @@ const smokes = [
       const row = page.locator(`#statusPart .cattile:has(.catname:text-is("${app}"))`);
       await row.waitFor({ timeout: 5000 });
       await row.scrollIntoViewIfNeeded();
-      const box = await row.locator('td.state').boundingBox();
+      const box = await row.locator('.catline').boundingBox();
       await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
       await page.click('.rowmenu button:text-is("Send to my phone ›")', { timeout: 2000 });
       return (await page.locator('.rowmenu [role=menuitem]').allTextContents()).map((t) => t.trim());
@@ -6178,7 +6178,7 @@ const smokes = [
       const row = page.locator(`#statusPart .cattile:has(.catname:text-is("${name}"))`).first();
       await row.waitFor({ timeout: 5000 });
       await row.scrollIntoViewIfNeeded();
-      const box = await row.locator('td.state').boundingBox();
+      const box = await row.locator('.catline').boundingBox();
       await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
       return page.locator('.rowmenu [role=menuitemcheckbox]:has-text("Pin")');
     };
@@ -6268,29 +6268,29 @@ const smokes = [
   // From the keyboard: Shift+F10 (or the context-menu key) on a row's button opens the menu under its name with the first item
   // focused; the arrows move through it and Return runs one. Tell me if it stops turns its alerts off. A stopped app's menu offers
   // Start, not Restart or Stop.
-  { name: 'Right-click an app’s row: from the keyboard, and a stopped app', screen: 'status', run: async (page) => {
+  { name: 'An app’s menu from the keyboard, and a stopped app’s', screen: 'status', run: async (page) => {
     await findApp(page, '');
     // Room under Vikunja, the last row, for the whole menu (near the bottom it opens upward: its own case).
     // Tall enough that the list's last row has room under it, below the Overview's three cards.
     await page.setViewportSize({ width: 1280, height: 2400 });
     const row = page.locator('#statusPart .cattile:has(.catname:text-is("Vikunja"))');
-    await row.locator('button.rowmain').waitFor({ timeout: 5000 });
+    await row.locator('.catbtn button').waitFor({ timeout: 5000 });
     await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    await row.locator('button.rowmain').focus({ timeout: 5000 });
+    await row.locator('.catbtn button').focus({ timeout: 5000 });
     await page.keyboard.press('Shift+F10');
     const menu = page.locator('.rowmenu');
     await menu.waitFor({ timeout: 2000 });
     await page.waitForFunction(() => document.activeElement?.closest('.rowmenu') && document.activeElement.textContent === 'Open', null, { timeout: 2000 });
-    const name = await row.locator('strong').boundingBox(), m = await menu.boundingBox();
+    const name = await row.locator('.catname').boundingBox(), m = await menu.boundingBox();
     if (m.y < name.y + name.height || m.y > name.y + name.height + 12) throw new Error('the menu did not open under the app’s name');
-    // End is Pin to the top; one up, Tell me if it stops.
+    // End is Pin; one up, Tell me if it stops.
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Enter');
     await menu.waitFor({ state: 'detached', timeout: 1000 });
     await page.waitForFunction(() => window.__MOCK.calls.SetAppSetting >= 1, null, { timeout: 3000 });
     if (JSON.stringify(await page.evaluate(() => window.__MOCK.settingsSet?.[0])) !== '["vikunja","alerts",false]') throw new Error('set ' + JSON.stringify(await page.evaluate(() => window.__MOCK.settingsSet)));
-    if (!(await row.locator('button.rowmain').evaluate((b) => b === document.activeElement))) throw new Error('the focus did not come back to the row');
+    if (!(await row.locator('.catbtn button').evaluate((b) => b === document.activeElement))) throw new Error('the focus did not come back to the row');
     await page.keyboard.press('ContextMenu');
     await menu.waitFor({ timeout: 2000 });
     await page.waitForFunction(() => document.activeElement?.closest('.rowmenu') && document.activeElement.textContent === 'Open', null, { timeout: 2000 });
@@ -6302,7 +6302,7 @@ const smokes = [
     if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Restart: it runs on the row now');
     const mealie = page.locator('#statusPart .cattile:has(.catname:text-is("Mealie"))');
     await mealie.scrollIntoViewIfNeeded();
-    const box = await mealie.locator('td.state').boundingBox();
+    const box = await mealie.locator('.catline').boundingBox();
     await page.mouse.click(box.x + 20, box.y + box.height / 2, { button: 'right' });
     await menu.waitFor({ timeout: 2000 });
     const labels = await menu.locator('[role^=menuitem]').allTextContents();

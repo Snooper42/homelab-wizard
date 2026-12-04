@@ -8411,11 +8411,24 @@
       setMenu(null);
       if (refocus && from2?.isConnected) from2.focus();
     };
+    const openAt = (e3) => {
+      if (!menuable || e3.target.closest(".rowmenu")) return;
+      e3.preventDefault();
+      setMenu({ id: a4.id, x: e3.clientX, y: e3.clientY, from: e3.currentTarget });
+    };
+    const openByKey = (e3) => {
+      if (!menuable || !(e3.key === "ContextMenu" || e3.shiftKey && e3.key === "F10") || e3.target.closest(".rowmenu")) return;
+      e3.preventDefault();
+      const r3 = e3.currentTarget.querySelector(".catname").getBoundingClientRect();
+      setMenu({ id: a4.id, x: r3.left, y: r3.bottom + 4, up: r3.top - 4, from: document.activeElement });
+    };
     return /* @__PURE__ */ a3(
       "li",
       {
         class: "cattile" + (menu2?.id === a4.id ? " menued" : ""),
         "data-app": a4.id,
+        onContextMenu: openAt,
+        onKeyDown: openByKey,
         onClick: a4.state !== "missing" ? (e3) => {
           if (!e3.target.closest("button, .rowmenu")) p3.on.page(a4);
         } : void 0,
