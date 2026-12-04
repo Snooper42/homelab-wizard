@@ -33,18 +33,31 @@ var OnTheMirror = []string{
 // what runs in its background, taking the homelab off it or moving it
 // (rule 6: never remotely), the homelab files' upgrade, a setup step's own
 // commands (some ask for the host's password), Finances' print (a page the
-// host's browser prints; Finances is frozen until its section), and Library's Tidy Up (Lane B
-// serves it next).
+// host's browser prints; Finances is frozen until its section), and Library's own on the host's
+// window: its folder pickers, Show in Finder, and what was dropped on it or chosen there, which
+// waits in that window to be organized.
 var OnlyOnHost = []string{
 	"ChooseFolder", "Move", "Uninstall", "UninstallPlan",
 	"StartRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
-	"TidyChooseFiles", "TidyCover", "TidyDrives", "TidyFindAlbums", "TidyFindTitles", "TidyLock",
-	"TidyPickFolder", "TidyPickMediaFolder", "TidyPlace", "TidyReveal", "TidyReview", "TidyRun",
-	"TidySetInbox", "TidySetMediaRoot", "TidySetPace", "TidyStaged", "TidyStop", "TidyStopElsewhere",
-	"TidyUnstage", "TidyUp",
+	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
+}
+
+// OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host
+// (rule 6; the owner, Dec 4): those that remove media (free the space, remove duplicates, throw a
+// download away, delete the backup), every Undo, and organizing what was dropped on the host's
+// window. Every other job runs from the mirror too, shrinking and merging included.
+var OnlyOnHostJobs = []string{
+	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "inbox discard",
+	"music undo", "books undo", "inbox undo", "trash restore",
+	"inbox organize",
+}
+
+// IsHostOnlyJob is whether Library's job kind and action needs someone at the host.
+func IsHostOnlyJob(kind, action string) bool {
+	return slices.Contains(OnlyOnHostJobs, kind+" "+action)
 }
 
 // BonjourType is the Bonjour service homelab serve registers on the home

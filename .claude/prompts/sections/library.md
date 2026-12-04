@@ -90,5 +90,5 @@ Lane A's 0b, the first step of Lane B's task 3. A messy collection (`tools/media
 | Tdarr without its page: gentle or fast | #1038 |
 | L11 (Music says little) | #1040 |
 | L13 (Books says little) | #1041 |
-| L16 (a loose audiobook part touches nothing beside it), the drop audit | this pull request |
+| L16 (a loose audiobook part touches nothing beside it), the drop audit | #1075 |
 | L14, L15 | Audiobooks' PR |
