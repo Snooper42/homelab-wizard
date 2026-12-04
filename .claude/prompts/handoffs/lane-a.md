@@ -16,6 +16,20 @@
 
 (Tasks 1 to 3 of Dec 4 are done: the logos, Subscriptions' logos, the weekly clean and the storage count, in the log below. Their Mac checks are under *Mac checks*.)
 
+Tasks 0a and 0b came from Lane B's queue (the owner, Dec 4, by pop-up), while Lane B builds SimpleFIN in Finances. Stay out of `internal/finance`, `app/finance*.go` and `web/src/finances`. Their Mac checks go under *Mac checks*, and all of them run together at the end of the queue.
+
+### 0a. Library on the mirror
+
+**Owner notice to aim for:** *Library opens and works on Homelab Wizard on the other computer, instead of saying Only on the Mac.*
+
+Every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`). Move each one to a served method, the way `cmd/homelab/serve_mirror.go` does for the others, and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`). `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Anything that deletes stays on the host only (`CLAUDE.md` rule 6). **The owner, Dec 4, by pop-up:** these stay *Only on the Mac*: Free the space (music `free-space`), Remove duplicates (films and TV `dedupe`), Throw away a download (inbox `discard`), Delete the backup (music `delete-backup`), every Undo (music and books `undo`, the inbox's `undo`, `trash restore`), and also the host's file pickers, drag-and-drop and Show in Finder. Everything else is served, shrinking and merging included. Prove each served method from the mirror against a fake host first. The UI Definition of Done applies to Library on the mirror.
+
+### 0b. Audiobooks drop audit (Lane B's task 3, its first step)
+
+**Owner notice to aim for:** *The owner can see, measured, which messy audiobook drops Library names, groups and tags right today, and which it gets wrong.*
+
+First read `lane-b.md` queue task 3 (its vision and *Decided*). Build a messy test collection as fixtures: release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, and parts in different folders. Run `audiobook_organizer.py` and the inbox (`homelab media inbox organize`) against it. Write the measured result into `.claude/prompts/sections/library.md`: what's right and what's wrong, with counts, including whether loose parts dropped from different folders get grouped. Each wrong result gets a test listed as a known gap, never a skipped test. Library's behaviour doesn't change in this task; Lane B's pilot fixes those gaps.
+
 ### 1. Stress the system side's automations
 
 **Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
