@@ -15,12 +15,12 @@ const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFi
 let failed = 0;
 const fail = (why) => { console.error('logos: ' + why); failed++; };
 
-// 1. Every app logo is there, sharp on a Retina screen up to 64 px (128 px), and listed.
+// 1. Every app logo is there, sharp on a Retina screen at the largest it's drawn (512 px, web/logos.py), and listed.
 const png = (f) => { const b = readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 const files = readdirSync(join(root, 'web', 'dist', 'applogos')).filter((f) => f.endsWith('.png'));
 for (const f of files) {
   const [w, h] = png(join(root, 'web', 'dist', 'applogos', f));
-  if (w < 128 || h < 128) fail(`${f} is ${w}×${h}: blurry on a Retina screen`);
+  if (w < 512 || h < 512) fail(`${f} is ${w}×${h}: under the 512 px web/logos.py makes`);
   if (!m.appLogos.has(f.slice(0, -4))) fail(`${f} is not in appLogos.ts`);
 }
 for (const id of m.appLogos) if (!files.includes(id + '.png')) fail(`appLogos.ts lists ${id}, with no file`);
