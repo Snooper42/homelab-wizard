@@ -18,7 +18,7 @@
 
 Tasks 0a and 0b came from Lane B's queue (the owner, Dec 4, by pop-up), while Lane B builds SimpleFIN in Finances. Stay out of `internal/finance`, `app/finance*.go` and `web/src/finances`. Their Mac checks go under *Mac checks*, and all of them run together at the end of the queue.
 
-### 0a. Library on the mirror
+### 0a. Library on the mirror: done (this pull request)
 
 **Owner notice to aim for:** *Library opens and works on Homelab Wizard on the other computer, instead of saying Only on the Mac.*
 
@@ -45,6 +45,10 @@ First read `lane-b.md` queue task 3 (its vision and *Decided*). Build a messy te
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### Library on the other computer (Dec 4, 0a): READY FOR MAC VERIFICATION once merged
+
+With both computers updated, on the other computer's Homelab Wizard (paired with the Mac): Library opens on its Overview with the Mac's libraries; Music › *Scan* (or Movies › *Shrink*) runs, its card showing progress, and *Stop* stops it. *Free it…*, *Remove duplicates* and *Undo the last apply* say *Only on the Mac*, and the lists have no *Trash it*, *Show in Finder* or *Undo*. On the Mac afterwards: `cd ~/Homelab && ./homelab history --limit 5` lists the scan as asked by the other computer.
 
 ### Disk space counted as macOS counts it (Dec 4, #1069): READY FOR MAC VERIFICATION once merged
 
@@ -190,3 +194,4 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 4: **The weekly clean clears installed apps' old versions** (#1068). Proven: `unusedAppImages` cleared only apps not installed. Now an installed app's older tagged image goes once no container uses it by ID or by name, no compose file names it, the newest backup didn't run it, no rollback name keeps it, and its app's update week is over. Gluetun with no container already counted as not installed (the clean merged Dec 2 may not have run when the owner looked); why it was pulled is not proven: the Mac check says whether it goes.
 - Dec 4: **Disk space counted as macOS counts it** (#1069). Proven: `diskspace.Size` and the page's `bytes()` divided by 2^30 (494.38 GB read as 460). Now 1000 to a KB in every disk sentence and figure (memory stays 1024); bytes in thresholds, the runway and `--json` unchanged. macOS's purgeable space (`NSURLVolumeAvailableCapacityForImportantUsageKey`, cgo in the app) is on hover only; read on CI's macOS runner (`TestPurgeableIsReadFromMacOS`).
 - Dec 4: the queue is down to the stress test, which the owner put off (*"I'm unable to hardware test right now"*): said in owner.md under *Waiting on you*.
+- Dec 4: **Library on the mirror (0a).** Proven first: on main, `TidyUp` from the other computer was refused (403) and the page showed only *Only on the Mac* (a smoke, failing on main). Library's engine moved from the app to `internal/library`, shared by the app and `homelab serve` (`cmd/homelab/serve_library.go`); every `Tidy*` is served but the owner's Mac-only list (`companion.OnlyOnHostJobs`: Free the space, Remove duplicates, Throw away, Delete the backup, every Undo, `trash restore`, and the inbox's `organize`), refused by the server (403, `hostOnly`) and by the app before it asks. **Assumptions:** on the mirror, Undo is left out of lists rather than labelled each time, and a lone control says *Only on the Mac*; `inbox organize` is Mac-only (drops belong to the Mac's window); a job started from the other computer runs to its end on the Mac if the link drops, and *Stop* stops it; `TidyStaged`/`TidyUnstage` stay on the host. The full `cmd/homelab` suite under `-race` doesn't finish in the cloud container (50 to 100 times slower per test); without `-race` all 405 pass, and the mirror's and Library's tests pass under it.
