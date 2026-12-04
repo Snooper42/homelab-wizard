@@ -9617,7 +9617,8 @@ const smokes = [
   // A goal added from shares of accounts: what other goals take of one is said, and more than the rest is refused.
   { name: 'Finances: a goal added, and one deleted', screen: 'finances', run: async (page) => {
     await finTab(page, 'Goals', { timeout: 5000 });
-    await page.click('.fx-goals button:text-is("Add a goal")');
+    // Goals' own screen: Add a goal is its main button (F12), not the card's.
+    await finAdd(page, 'Add a goal', { timeout: 5000 });
     await page.waitForSelector('#finSheet h2:text-is("Add a goal")', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Name") input', 'New car');
     await page.fill('#finSheet label:has-text("How much it needs") input', '8000');
