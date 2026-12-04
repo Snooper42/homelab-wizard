@@ -64,7 +64,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | **Check now** (the small reload icon beside Find an app on Home): the watchdog's checks at once, a fixed warning gone | yes | yes (allowed changes) | no (on hold) | no (on hold) | `CheckNow` |
 | Protection (what CrowdSec stopped today) | yes | yes | yes | yes | `Protection` |
 | Savings, and what the apps have saved month by month | yes | yes | yes | yes | `SavingsHistory` |
-| Status › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `SavingsRows` |
+| Status › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
 | Status › Analytics: the processor, memory and drives, the apps' use over a day, a week or a month | yes | yes | coming: the iPhone's Analytics (clearout 2c) reads the `usage` card now, the history next | as the iPhone | `StatusBoard`, `UsageHistory` |
 | Recent alerts | yes | yes | yes | yes | `Alerts` |
 | **Every alert…**: the 90 days the computer kept | yes | yes | yes | yes: **Every Alert** on Recent Alerts opens beside the list, in the app's place | `AlertLog` |
