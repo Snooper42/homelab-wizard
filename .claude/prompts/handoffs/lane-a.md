@@ -16,6 +16,23 @@
 
 (Tasks 1 to 3 of Dec 4 are done: the logos, Subscriptions' logos, the weekly clean and the storage count, in the log below. Their Mac checks are under *Mac checks*.)
 
+Tasks 0a and 0b came from Lane B's queue (the owner, Dec 4, by pop-up), while Lane B builds SimpleFIN in Finances. Stay out of `internal/finance`, `app/finance*.go` and `web/src/finances`. Their Mac checks go under *Mac checks*, and all of them run together at the end of the queue.
+
+### 0a. Library on the mirror
+
+**Owner notice to aim for:** *Library opens and works on Homelab Wizard on the other computer, instead of saying Only on the Mac.*
+
+Every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`). Move each one to a served method, the way `cmd/homelab/serve_mirror.go` does for the others, and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`). `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Anything that deletes stays on the host only (`CLAUDE.md` rule 6). **The owner, Dec 4, by pop-up:** these stay *Only on the Mac*: Free the space (music `free-space`), Remove duplicates (films and TV `dedupe`), Throw away a download (inbox `discard`), Delete the backup (music `delete-backup`), every Undo (music and books `undo`, the inbox's `undo`, `trash restore`), and also the host's file pickers, drag-and-drop and Show in Finder. Everything else is served, shrinking and merging included. Prove each served method from the mirror against a fake host first. The UI Definition of Done applies to Library on the mirror.
+
+### 0b. Audiobooks drop audit (Lane B's task 3, its first step): done, with L16's fix (the owner, Dec 4: "Fix now!!!")
+
+Measured in `sections/library.md` (*Audiobooks drop audit*): 6 of 16 drops right, a library run 6 of 8; loose parts from different folders are **not** grouped. The audit found L16, one loose part merging and trashing its whole folder (Desktop, Downloads); the owner chose to fix it now, so it ships with the audit. 0a waits on the local branch `lane-a-0a-library-mirror` (not pushed: one branch name per lane), ready but for its checks; restart the branch from main and merge that in for its pull request.
+
+
+**Owner notice to aim for:** *The owner can see, measured, which messy audiobook drops Library names, groups and tags right today, and which it gets wrong.*
+
+First read `lane-b.md` queue task 3 (its vision and *Decided*). Build a messy test collection as fixtures: release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, and parts in different folders. Run `audiobook_organizer.py` and the inbox (`homelab media inbox organize`) against it. Write the measured result into `.claude/prompts/sections/library.md`: what's right and what's wrong, with counts, including whether loose parts dropped from different folders get grouped. Each wrong result gets a test listed as a known gap, never a skipped test. Library's behaviour doesn't change in this task; Lane B's pilot fixes those gaps.
+
 ### 1. Stress the system side's automations
 
 **Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
@@ -31,6 +48,10 @@
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### A loose audiobook file touches nothing beside it (Dec 4, L16): READY FOR MAC VERIFICATION once merged
+
+Makes a test folder with one tagged part and a song beside it, drops the part on Audiobooks, and lists what's left: `cd ~/Homelab && mkdir -p ~/Desktop/ab-check/Album && ffmpeg -v error -f lavfi -i anullsrc -t 5 -metadata genre=Audiobook -metadata artist="Test Author" -metadata album="Test Book" ~/Desktop/ab-check/part1.mp3 && ffmpeg -v error -f lavfi -i anullsrc -t 5 ~/Desktop/ab-check/Album/song.mp3 && ./homelab media inbox organize audiobooks ~/Desktop/ab-check/part1.mp3 --apply; ls -R ~/Desktop/ab-check` shows `Album` and `song.mp3` still there (only `part1.mp3` gone), and Audiobookshelf has *Test Book* by *Test Author* with one chapter. Remove the test book and the folder afterwards.
 
 ### Disk space counted as macOS counts it (Dec 4, #1069): READY FOR MAC VERIFICATION once merged
 
@@ -176,3 +197,4 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 4: **The weekly clean clears installed apps' old versions** (#1068). Proven: `unusedAppImages` cleared only apps not installed. Now an installed app's older tagged image goes once no container uses it by ID or by name, no compose file names it, the newest backup didn't run it, no rollback name keeps it, and its app's update week is over. Gluetun with no container already counted as not installed (the clean merged Dec 2 may not have run when the owner looked); why it was pulled is not proven: the Mac check says whether it goes.
 - Dec 4: **Disk space counted as macOS counts it** (#1069). Proven: `diskspace.Size` and the page's `bytes()` divided by 2^30 (494.38 GB read as 460). Now 1000 to a KB in every disk sentence and figure (memory stays 1024); bytes in thresholds, the runway and `--json` unchanged. macOS's purgeable space (`NSURLVolumeAvailableCapacityForImportantUsageKey`, cgo in the app) is on hover only; read on CI's macOS runner (`TestPurgeableIsReadFromMacOS`).
 - Dec 4: the queue is down to the stress test, which the owner put off (*"I'm unable to hardware test right now"*): said in owner.md under *Waiting on you*.
+- Dec 4: **Audiobooks drop audit (0b) and L16 fixed.** A messy collection of 16 drops, a sweep and a library run, through the real inbox and engine (`tools/media/tests/test_audiobook_drops.py`): 6 of 16 drops right, a library run 6 of 8; loose parts from different folders not grouped; the ten wrong ones each a known-gap test, in `sections/library.md`. Proven by the audit: one loose part dropped (or swept from Downloads) merged every audio file in its folder and below into the book, sent them and then the folder itself (Desktop, Downloads) to the Trash. The owner by pop-up, Dec 4: *"Fix now!!!"*. `audiobook_organizer.py file` merges a loose file alone and trashes only a folder that was dropped; `test_nothing_beside_a_drop_is_touched` fails on the old code. Assumption: a loose untagged part keeps today's naming (the pilot's), only its reach changes.

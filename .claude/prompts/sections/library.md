@@ -27,6 +27,38 @@ Library keeps the household's own media tidy without anyone having to think abou
 | L13 | Books | UX | *Genres* not yet counted was a sentence (*See how your books split by genre: each book's first tag in Calibre. Counting only reads Calibre's database.*) in a tall card; and an empty *Recently done* (*Nothing yet.*) took a card. | Done |
 | L14 | Audiobooks | UX | Folder not found: one long sentence (*… could not be found, though its drive is plugged in: moved or renamed? Nothing here runs until it is found.*). The same notice on every tab, and on Overview's row. Now *Audiobooks: folder not found* (or *drive not plugged in*), the folder under it, the why behind ⓘ; the tiles say *Folder not found* / *Drive not plugged in*. | Done |
 | L15 | Overview | Look | An empty *What I did today*, waiting below *Needs your OK* (L8), touched it: no gap between the two boards. | Done |
+| L16 | Audiobooks, the inbox | Data | One loose audiobook part (an .mp3) dropped on Library, or swept from Downloads, merged **every audio file in its folder and below** into the book (a song, an album still downloading), sent them to the Trash, then sent **the folder itself** (Desktop, Downloads) to the Trash; the sweep then stopped. Found by the drop audit below; the owner, Dec 4: "Fix now!!!". A loose file is filed alone; a folder nobody dropped is never sent to the Trash. | Done |
+
+## Audiobooks drop audit (Dec 4)
+
+Lane A's 0b, the first step of Lane B's task 3. A messy collection (`tools/media/tests/test_audiobook_drops.py`), each case dropped on Audiobooks as `homelab media inbox organize audiobooks <paths> --apply` does, through the real inbox and `audiobook_organizer.py`, ffmpeg and ffprobe stood in for (each file's tags and length are the fixture's). Reproduce: `AUDIT=1 python3 -m unittest discover -s tools/media/tests -p 'test_audiobook_drops.py'`. Each wrong case asserts today's result as a known gap: when the pilot fixes one, its test fails until `today` is set to `want`.
+
+**Drops: 6 of 16 right, 10 wrong** (5 of 16 before L16's fix, and 4 of those wrong ones sent what wasn't dropped to the Trash).
+
+| Drop | Right | Library today |
+|---|---|---|
+| Tagged parts in an *Author - Title* folder | yes | Frank Herbert/Dune/Dune.m4b ← 01, 02, 03 |
+| CD1 and CD2 folders | yes | one book, CD1's parts then CD2's |
+| *(1 of 3)* parts, *[MP3 64kbps]* in the album tag, no genre | yes | J.R.R. Tolkien/The Hobbit, in order |
+| *Part N* folders, no tags | yes | Neil Gaiman/American Gods, from the folder's *Author - Title* |
+| *Part 10* after *Part 9* | yes | in order |
+| One part dropped straight from the Desktop | yes (since L16) | Yuval Noah Harari/Sapiens ← that part alone |
+| Release group and codec tags in the folder name (*Andy.Weir.-.Project.Hail.Mary.2021.Unabridged.MP3.64kbps-GRP*), no tags | no | author *Desktop* (the folder above), title *Andy.Weir.-.Project.Hail.Mary.2021...-GRP* |
+| One .m4b named by a release group, no tags | no | author = the account's home folder name, title = the whole file name |
+| Chapters numbered in words | no | One, Three, Two: sorted by letter |
+| Narrator beside the author in the artist tag | no | author *Frank Herbert, Scott Brick* |
+| Bad tags: *Unknown Artist*, album *Audiobook* | no | author *Unknown Artist*; the folder's *Author - Title* not used once a tag is there |
+| Year and narrator in the album tag | no | title *The Pillars of the Earth (1989) [Narrated by John Lee]* |
+| Loose parts from one folder, each dropped | no | three books, *Circe*, *Circe (2)*, *Circe (3)* |
+| **Loose parts from different folders** | no | **not grouped:** three books, one a part |
+| Two parts dropped from a folder that also holds a song | no | two books; the song untouched (since L16; before, it became a chapter and went to the Trash) |
+| Short untagged parts, no hint they're a book | no | *left, no audiobook found*: a drop on Audiobooks is overruled by the guess it's music; Decided says Needs a look |
+
+**The inbox's own sweep** of Downloads holding one loose part beside an album still arriving: right since L16 (the part alone becomes Michelle Obama/Becoming). Before: the album merged into the "book", both to the Trash, then Downloads itself, and the sweep stopped on the missing folder.
+
+**A whole-library run** (`audiobook_organizer.py scan` and `run`, on a library already on the drive): **6 of 8 books found right.** *CD1*, *CD 01*, *Part 1* subfolders fold into their book; *Disc 1 of 2* and *Dune - CD1* don't, so each part reads as a whole book and is never merged. A book's *Bonus* subfolder is merged in as its last chapter.
+
+**For the pilot, in order of harm:** grouping loose parts (one book, wherever they came from); names from release-group folders and file names; the folder's *Author - Title* over generic tags; narrator, year and clutter out of the author and title; chapters in words in order; *Disc N of M* and *Title - CDn* folded; unsure drops to Needs a look.
 
 ## Where it stands (Nov 29)
 
@@ -58,4 +90,5 @@ Library keeps the household's own media tidy without anyone having to think abou
 | Tdarr without its page: gentle or fast | #1038 |
 | L11 (Music says little) | #1040 |
 | L13 (Books says little) | #1041 |
+| L16 (a loose audiobook part touches nothing beside it), the drop audit | this pull request |
 | L14, L15 | Audiobooks' PR |

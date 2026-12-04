@@ -112,9 +112,10 @@ def chapter_titles(files, durations):
     return [t or "Chapter %d" % (i + 1) for i, t in enumerate(titles)]
 
 
-def merge(folder, dest, bitrate):
-    """Merge one book into dest (an .m4b). Returns (bytes before, bytes after)."""
-    files = parts_of(folder)
+def merge(folder, dest, bitrate, files=None):
+    """Merge one book into dest (an .m4b). Returns (bytes before, bytes after). files are its parts when
+    they aren't all of folder's audio: a loose file dropped is a book of its own, never its whole folder."""
+    files = files or parts_of(folder)
     if not files:
         raise RuntimeError("no audio in %s" % folder)
     facts = [mc.media_facts(mc.ffprobe(f)) for f in files]
@@ -199,8 +200,8 @@ def merge(folder, dest, bitrate):
     return before, after, final, len(files)
 
 
-def destination(lib, folder):
-    files = parts_of(folder)
+def destination(lib, folder, files=None):
+    files = files or parts_of(folder)
     tags = book_tags(files, folder)
     title = mc.safe_name(tags["title"])
     return lib / mc.safe_name(tags["author"]) / title / (title + ".m4b")
@@ -291,7 +292,7 @@ class Audiobooks:
             if not files:
                 continue
             if not apply:
-                ui.kv(p.name, "→ %s" % mc.pretty_path(destination(self.lib, folder)))
+                ui.kv(p.name, "→ %s" % mc.pretty_path(destination(self.lib, folder, files)))
                 continue
             if len(files) == 1 and files[0].suffix.lower() in (".m4b", ".m4a"):
                 tags = book_tags(files, folder)
@@ -299,12 +300,15 @@ class Audiobooks:
                 final = mc.unique_path(self.lib / mc.safe_name(tags["author"]) / title / (title + ".m4b"))
                 mc.move_file(files[0], final)
             else:
+                # A loose file is merged alone: the folder it sat in (a Desktop, Downloads) and the rest of
+                # what is in it were never dropped, so none of it is merged or sent to the Trash.
                 try:
-                    _, _, final, _ = merge(folder, destination(self.lib, folder), self.bitrate)
+                    _, _, final, _ = merge(folder, destination(self.lib, folder, files), self.bitrate, files)
                 except RuntimeError as e:
-                    ui.warn("%s: %s; left where it is" % (folder.name, e))
+                    ui.warn("%s: %s; left where it is" % (p.name if single else folder.name, e))
                     continue
-                self.clear_leftovers(folder)
+                if not single:
+                    self.clear_leftovers(folder)
             servers.ping(final, "audiobooks")
             filed.append(str(final))
             ui.ok("Filed %s" % mc.pretty_path(final))
