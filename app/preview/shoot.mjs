@@ -258,6 +258,13 @@ const version = readFileSync(join(root, 'VERSION'), 'utf8').trim();
 const finances = JSON.parse(readFileSync(join(root, 'app', 'preview', 'finance.json'), 'utf8'));
 // What actually happened to it (ledger.json, from the same test): finance.json is read forward with it.
 const ledger = JSON.parse(readFileSync(join(root, 'app', 'preview', 'ledger.json'), 'utf8'));
+// Brought in from a bank's file and not looked over yet: they wait under To review (a guess, none, one in, a transfer).
+const reviewLedger = { ...ledger, transactions: [...ledger.transactions,
+  { id: 'r1', date: '2026-10-29', account: 'chk', amount: -42.1, payee: 'Kroger', category: 'Groceries', note: 'KROGER #123', review: true },
+  { id: 'r2', date: '2026-10-29', account: 'chk', amount: -6.45, payee: 'Corner Bakery', note: 'CORNER BAKERY CAFE', review: true },
+  { id: 'r3', date: '2026-10-30', account: 'visa', amount: -18.2, payee: 'Kroger', category: 'Groceries', review: true },
+  { id: 'r4', date: '2026-10-30', account: 'chk', amount: 25, payee: 'Venmo Sam', review: true },
+  { id: 'r5', date: '2026-10-30', account: 'chk', amount: -100, to: 'sav', payee: 'Transfer to savings', review: true }] };
 // Every logo's key (web/src/finances/logos.ts), for the test sheet: a payment for each.
 const logoKeys = [...readFileSync(join(root, 'web', 'src', 'finances', 'logos.ts'), 'utf8').matchAll(/^  "([a-z0-9]+)": \{/gm)].map((m) => m[1]);
 const logoSheet = { ...finances, plan: { ...finances.plan, payments: [
@@ -943,6 +950,8 @@ const layoutScreens = [
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
+  ['Finances › Dashboard, to review', 'finances', async (page) => { await page.waitForSelector('.fx-dash .fx-review li', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
+  ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.selectOption('.fx-review li:has-text("Corner Bakery") select', 'Eating out'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
   // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
@@ -12606,6 +12615,97 @@ const smokes = [
     // Each payee as a person writes it; the bank's wording kept in the note when it says more than other capitals.
     const sb = txs?.find((t) => t.payee === 'Starbucks'), pay = txs?.find((t) => t.payee === 'Payroll Acme'), tj = txs?.find((t) => t.payee === "Trader Joe's" && t.date === '2026-10-31');
     if (txs?.length !== 10 || sb?.amount !== -6.45 || sb.account !== 'chk' || sb.date !== '2026-10-31' || sb.note !== 'STARBUCKS STORE 123' || pay?.amount !== 2150 || pay.note || tj?.category !== 'Groceries') throw new Error(`brought in ${JSON.stringify(txs?.slice(-3))}, ${txs?.length}`);
+  } },
+  // What a bank's file brings in waits under To review (F11): OK takes its category, another picked fixes it (the row stays,
+  // done, for Always), and Always for this payee makes a Rule; one typed in by hand never waits.
+  { name: 'Finances: what a bank\'s file brings in waits to be reviewed, one click takes or fixes it, Always makes a rule', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    if (await page.locator('.fx-review').count()) throw new Error('To review shows before anything was brought in');
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = 'Date,Description,Amount\n10/29/2026,STARBUCKS STORE 123,-6.45\n10/29/2026,CORNER BAKERY CAFE,-12.30\n10/30/2026,STARBUCKS STORE 123,-4.10\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'chase.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.click('#finSheet button:text-is("Bring in 3")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const fresh = txs.filter((t) => !t.id);
+    if (fresh.length !== 3 || !fresh.every((t) => t.review) || txs.some((t) => t.id && t.review)) throw new Error(`brought in ${JSON.stringify(txs)}`);
+    await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
+    // OK: its guess taken, and it no longer waits.
+    const sb = '.fx-review li:has-text("Starbucks"):has-text("Today")';
+    if (await page.locator(sb + ' select').inputValue() !== 'Eating out') throw new Error('Starbucks does not come in as Eating out');
+    await page.click(sb + ' button:text-is("OK")');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 2, null, { timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const ok = txs.find((t) => t.payee === 'Starbucks' && t.date === '2026-10-30');
+    if (!ok || ok.review || ok.category !== 'Eating out') throw new Error(`OK saved ${JSON.stringify(ok || txs.slice(-4))}`);
+    await page.waitForSelector(sb, { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('.fx-review h2:text-is("2 to review")', { timeout: 5000 });
+    // Another category picked: fixed and taken at once; the row stays, done, with Always.
+    const cb = '.fx-review li:has-text("Corner Bakery")';
+    if (await page.locator(cb + ' button:text-is("Always for this payee")').count()) throw new Error('Always is offered with no category');
+    await page.selectOption(cb + ' select', 'Eating out');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 3, null, { timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const fixed = txs.find((t) => t.amount === -12.3);
+    if (!fixed || fixed.payee !== 'Corner Bakery Cafe' || fixed.review || fixed.category !== 'Eating out') throw new Error(`a fix saved ${JSON.stringify(fixed)}`);
+    await page.waitForSelector(cb + ' .fx-reviewed', { timeout: 5000 });
+    if (await page.locator(cb + ' button:text-is("OK")').count()) throw new Error('a fixed row still offers OK');
+    await page.waitForSelector('.fx-review h2:text-is("1 to review")', { timeout: 5000 });
+    // Always for this payee: a Rule kept in the plan.
+    await page.click(cb + ' button:text-is("Always for this payee")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const rules = await page.evaluate(() => window.__MOCK.financesSaved[0].rules);
+    if (JSON.stringify(rules) !== JSON.stringify([{ match: 'Corner Bakery Cafe', category: 'Eating out' }])) throw new Error(`rules ${JSON.stringify(rules)}`);
+    // The last one through its form: saved, it is looked over.
+    await page.click('.fx-txday li:has-text("Starbucks"):has-text("6.45") .rowopen');
+    await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
+    await page.click('#finSheet button[type=submit]');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.some((t) => t.review)) throw new Error(`saved through its form, still waits ${JSON.stringify(txs.filter((t) => t.review))}`);
+    // One typed in by hand never waits.
+    await page.keyboard.press('n');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    await page.keyboard.type('Corner Bakery');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('7.25');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.some((t) => t.review) || !txs.some((t) => t.amount === -7.25)) throw new Error(`typed ${JSON.stringify(txs.at(-1))}`);
+  } },
+  // The Dashboard shows a few to review and the way to all of them; Transactions takes them all at once, and Undo puts them back.
+  { name: 'Finances: the Dashboard shows a few to review, Transactions takes all at once, Undo puts them back', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
+    await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });
+    if (await page.locator('.fx-dash .fx-review li').count() !== 3) throw new Error('the Dashboard lists more or fewer than three');
+    if (await page.locator('.fx-dash .fx-review button:text-is("All look right")').count()) throw new Error('All look right is on the Dashboard');
+    // A transfer and a split take no category: no menu, no Always.
+    await page.click('.fx-dash .fx-review button[aria-label="Review them on Transactions"]');
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+    const tr = '.fx-review li:has-text("Chase Checking → ")';
+    await page.waitForSelector(tr, { timeout: 5000 });
+    if (await page.locator(`${tr} select, ${tr} button:text-is("Always for this payee")`).count()) throw new Error('a transfer is offered a category');
+    // Money in is offered income categories only.
+    const opts = await page.locator('.fx-review li:has-text("Venmo Sam") select option').allTextContents();
+    if (!opts.includes('Refunds') || opts.includes('Groceries')) throw new Error(`money in offered ${opts}`);
+    // Always for Kroger takes both of Kroger's.
+    await page.click('.fx-review li:has-text("Kroger"):has-text("Today") button:text-is("Always for this payee")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.filter((t) => t.payee === 'Kroger').some((t) => t.review || t.category !== 'Groceries')) throw new Error(`Always left ${JSON.stringify(txs.filter((t) => t.payee === 'Kroger'))}`);
+    await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
+    await page.click('.fx-review button:text-is("All look right")');
+    await page.waitForSelector('.fx-review', { state: 'detached', timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.some((t) => t.review)) throw new Error('All look right left some waiting');
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
+    // The Dashboard's card goes once none waits.
+    await page.click('.fx-review button:text-is("All look right")');
+    await page.waitForSelector('.fx-review', { state: 'detached', timeout: 5000 });
+    await finTab(page, 'Dashboard', { timeout: 5000 });
+    await page.waitForSelector('.fx-dash', { timeout: 5000 });
+    if (await page.locator('.fx-review').count()) throw new Error('the Dashboard still shows To review');
   } },
   // Chase's checking CSV: Details (CREDIT or DEBIT) comes before Description, the payee, and each row ends in an empty cell.
   // A Chase file's bills by their company's name (FPL, Mazda, Apple Cash), a card paid off moving to that card, and a bill

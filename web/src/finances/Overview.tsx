@@ -27,6 +27,7 @@ import { SinceWidget, type SinceState } from './widgets/Ledger';
 import { ComingUpWidget } from './widgets/ComingUp';
 import { GoalsWidget } from './widgets/Goals';
 import { LatestWidget } from './widgets/Latest';
+import { ReviewWidget } from './widgets/Review';
 import { SpentWidget } from './widgets/Spent';
 import { TrendWidget } from './widgets/Trend';
 import { ArrangedBoard } from './Arrange';
@@ -48,6 +49,8 @@ export interface OverviewProps {
   setSince?: (key: string, state: SinceState) => Promise<boolean>;
   /** Keeps the plan (a subscription's new price); left out on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
+  /** Keeps the ledger (a transaction to review taken or fixed); left out on a phone allowed only to look. */
+  saveLedger?: (l: finance.Ledger) => Promise<boolean>;
   /** Shows Net worth. */
   openWorth: () => void;
   /** Shows Recurring's Subscriptions. */
@@ -101,7 +104,7 @@ function TopPeriod({ bar }: { bar: PeriodBarProps | null }) {
   return null;
 }
 
-export function Overview({ v, L, sel, pick, add, edit, setSince, keep, ledger, openWorth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
+export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
   // The period bar: by paycheck (now and the paychecks ahead, the plan's; before now, what happened, from the ledger)
   // or by month (before this one from the ledger, this one so far and then the plan, after it the plan).
   const [by, setByState] = useState<PeriodBy>(readBy);
@@ -171,6 +174,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, ledger, o
         { id: 'networth', title: 'Net worth', width: 'full', node: <NetWorthWidget v={v} open={openWorth} /> },
       ]} />
         : <ArrangedBoard kind="fx-dash" slots={[
+        { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'missing', title: 'Bills not seen', width: 'full', node: <MissingWidget v={v} L={L} open={openTransactions} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },

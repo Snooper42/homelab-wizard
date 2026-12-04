@@ -1035,6 +1035,7 @@ declare namespace finance {
     tags?: string[];
     bank?: string;
     receipt?: string;
+    review?: boolean;
   }
   interface View {
     plan: finance.Plan;

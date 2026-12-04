@@ -933,7 +933,7 @@ function TransactionForm(props: EditProps) {
       : used.some((sp) => !sp.category.trim()) ? 'Give each part a category.' : used.length && Math.abs(used.reduce((sum, sp) => sum + num(sp.amount), 0) - n) >= 0.005 ? `The parts come to ${money(used.reduce((sum, sp) => sum + num(sp.amount), 0))}, not ${money(n)}.` : '';
     setProblem(wrong);
     if (wrong) return;
-    const next: finance.Transaction = { ...(t || {}), id: t?.id || '', date, account, amount: way === 'in' ? n : -n, payee: payee.trim() || undefined, category: category.trim() || undefined,
+    const next: finance.Transaction = { ...(t || {}), review: undefined, id: t?.id || '', date, account, amount: way === 'in' ? n : -n, payee: payee.trim() || undefined, category: category.trim() || undefined,
       note: note.trim() || undefined, payment: linked || undefined, notPlanned: paymentPicked && !payment && (!!t?.notPlanned || !!plannedFor({ date, amount: way === 'in' ? n : -n, payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others))) || undefined, to: way === 'move' ? to : undefined, institution: way === 'move' ? undefined : logo || undefined,
       splits: used.length > 1 ? used.map((sp) => ({ category: sp.category.trim(), amount: way === 'in' ? num(sp.amount) : -num(sp.amount), note: sp.note.trim() || undefined })) : undefined,
       tags: tagText.split(',').map((x) => x.trim().toLowerCase()).filter((x, i, all) => x && all.indexOf(x) === i), receipt };
@@ -1340,7 +1340,7 @@ function ImportForm(props: EditProps) {
     });
     const added: finance.Transaction[] = fresh.map((t, i) => {
       const g = guesses[i];
-      const x: finance.Transaction = { id: '', date: t.date, account, amount: t.amount, payee: t.payee || undefined, category: g.category, institution: (t.payee && lastLogo(t.payee)) || undefined, note: t.raw ? (t.memo ? `${t.memo} (${t.raw})` : t.raw) : t.memo || undefined, bank: t.id, payment: linkOf(i) || undefined };
+      const x: finance.Transaction = { id: '', date: t.date, account, amount: t.amount, payee: t.payee || undefined, category: g.category, institution: (t.payee && lastLogo(t.payee)) || undefined, note: t.raw ? (t.memo ? `${t.memo} (${t.raw})` : t.raw) : t.memo || undefined, bank: t.id, payment: linkOf(i) || undefined, review: true };
       // A move between the household's own accounts: out of this one to it, or out of it into this one (its leaving half kept).
       if (!g.account) return x;
       return t.amount < 0 ? { ...x, to: g.account, category: undefined, payment: undefined } : { ...x, account: g.account, to: account, amount: -t.amount, bank: undefined, toBank: t.id, category: undefined, payment: undefined };
