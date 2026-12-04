@@ -541,9 +541,15 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (kind === 'inbox' && action === 'organize') { M.staged = (M.staged || []).filter((f) => !args.includes(f.id)); emit('tidy:staged', M.staged); }
       return later(null);
     },
-    AddCustom: () => later(M.catalog),
+    // Your own app: in the catalog from then on (M.added, by ID).
+    AddCustom(spec) {
+      (M.added ??= []).push(spec.id);
+      M.catalog = { ...M.catalog, apps: [...M.catalog.apps, { id: spec.id, name: spec.name, category: spec.category, description: spec.description || spec.name, kind: 'optional', tier: 'experimental', public: false }] };
+      return later(M.catalog);
+    },
     // A stack you made: kept in the catalog's presets as yours (its ID from its name, as internal/stacks Slug makes it).
     SaveStack(s, was) {
+      (M.saved ??= []).push([s, was]);
       const id = s.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (!s.name.trim()) return Promise.reject(new Error('give the stack a name'));
       if (!s.apps?.length) return Promise.reject(new Error('tick an app or two'));
