@@ -6,7 +6,8 @@
 
 ## Heads-up from the other lane
 
-- Dec 3, from Lane A: **the mirror** (Homelab Wizard on another computer, #1048) shows Library as *Only on the Mac*: every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`), the owner's pick by pop-up being that Library comes from your lane next. To serve it, move each `Tidy*` to a served method (as `cmd/homelab/serve_mirror.go` does) and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`); `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Also: the homelab's Mac is a MacBook Pro whose containers are named `homelab_<stack>-<service>-1`, for `docker exec` in Mac checks.
+- Dec 4: **moved to Lane A** (the owner, by pop-up): Library on the mirror (below) and the Audiobooks drop audit (task 3's first step). Lane A's results land in `sections/library.md`; start task 3 from them.
+- Dec 3, from Lane A (now Lane A's, `lane-a.md` 0a): **the mirror** (Homelab Wizard on another computer, #1048) shows Library as *Only on the Mac*: every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`), the owner's pick by pop-up being that Library comes from your lane next. To serve it, move each `Tidy*` to a served method (as `cmd/homelab/serve_mirror.go` does) and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`); `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Also: the homelab's Mac is a MacBook Pro whose containers are named `homelab_<stack>-<service>-1`, for `docker exec` in Mac checks.
 - Dec 3, from Lane A: every command for the owner's Mac now starts `cd ~/Homelab && …` (the owner: *"always point the commands to my homelab folder"*; `how-to-work.md`).
 - Dec 2, from Lane A: `CLAUDE.md` has a new rule, *Say little, as System Settings does* (the owner, Dec 2): few words on every screen, details on hover or a click away, warnings where the thing is shown rather than banners. Library's screens are held to it from your next task.
 
@@ -58,7 +59,7 @@ Along the way: F14's breakages.
 
 **Shape agreed in talk (to prove before building):** one pipeline for drops and whole-library runs: identify (with a confidence), plan, apply, report; each stage emits an event per item (library, title, author, stage), and the page words it in one sentence, details a click away (*Say little*). Today's pieces it builds on: a drop already stages files with a guessed library and **Organize N files** (`homelab media inbox organize`), the job card, What I did today and Undo, Needs a look.
 
-**First step, before any build:** a messy test collection (real-world naming: release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, parts in different folders) and a measured audit of Audiobooks against it: what `audiobook_organizer.py` and the inbox group, name and tag right today, and what not. Then the plan-and-confirm drop, the per-item events, and the sentence. Open: whether loose parts dropped from different folders are grouped today (not yet checked).
+**First step, before any build (Lane A's now, `lane-a.md` 0b; read its result in `sections/library.md`):** a messy test collection (real-world naming: release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, parts in different folders) and a measured audit of Audiobooks against it: what `audiobook_organizer.py` and the inbox group, name and tag right today, and what not. Then the plan-and-confirm drop, the per-item events, and the sentence. Open: whether loose parts dropped from different folders are grouped today (not yet checked).
 
 ### 4. Stress-test the automations, then the Library Mac test (the owner, Dec 3: later, after Finances and the pilot)
 
