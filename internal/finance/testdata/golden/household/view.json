@@ -2450,6 +2450,12 @@
    "pace": 10.71
   }
  ],
+ "unbudgeted": {
+  "start": "2026-11-01",
+  "last": "2026-11-30",
+  "spent": 0,
+  "categories": []
+ },
  "goals": [
   {
    "id": "trip",

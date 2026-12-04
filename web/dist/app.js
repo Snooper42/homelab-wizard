@@ -12216,6 +12216,8 @@
   var toWatch = (b) => budgetTone(b) !== "" || b.spent >= b.amount * 0.9;
   function BudgetsWidget({ v: v3, edit, only, open: open5, title = "Budgets", span = "all", show: show3 }) {
     const list = (v3.budgets || []).filter(only || (() => true));
+    const rest = !only && list.length && v3.unbudgeted && v3.unbudgeted.spent > 5e-3 ? v3.unbudgeted : null;
+    const [restOpen, setRestOpen] = d2(false);
     if (only && !list.length) return null;
     return /* @__PURE__ */ a3(
       Widget,
@@ -12226,63 +12228,100 @@
         open: open5,
         openLabel: "Open Budgets",
         actions: edit && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: edit, children: v3.budgets?.length ? "Edit budgets" : "Set budgets" }),
-        children: list.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: list.map((b) => {
-          const tone = budgetTone(b);
-          const share4 = b.amount > 0 ? Math.min(100, b.spent / b.amount * 100) : 100;
-          const pace = b.amount > 0 ? Math.min(100, b.pace / b.amount * 100) : 0;
-          const icon = iconOf(v3.categories, b.category);
-          const hue2 = categoryHue(b.category, v3.categories);
-          const days = Math.max(1, daysBetween(v3.today, b.last) + 1);
-          const daily = b.left > 5e-3 && b.last >= v3.today ? `${money2(b.left / days)} ${days > 1 ? "a day" : "today"}` : "";
-          return /* @__PURE__ */ a3(
+        children: list.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: [
+          list.map((b) => {
+            const tone = budgetTone(b);
+            const share4 = b.amount > 0 ? Math.min(100, b.spent / b.amount * 100) : 100;
+            const pace = b.amount > 0 ? Math.min(100, b.pace / b.amount * 100) : 0;
+            const icon = iconOf(v3.categories, b.category);
+            const hue2 = categoryHue(b.category, v3.categories);
+            const days = Math.max(1, daysBetween(v3.today, b.last) + 1);
+            const daily = b.left > 5e-3 && b.last >= v3.today ? `${money2(b.left / days)} ${days > 1 ? "a day" : "today"}` : "";
+            return /* @__PURE__ */ a3(
+              Row,
+              {
+                lead: /* @__PURE__ */ a3(Mark2, { kind: icon, type: icon, name: b.category, hue: hue2 }),
+                title: b.category,
+                sub: /* @__PURE__ */ a3($2, { children: [
+                  /* @__PURE__ */ a3("span", { class: "fx-keep", children: [
+                    b.per === "paycheck" ? "This pay period" : "This month",
+                    ", to ",
+                    dayShort(b.last)
+                  ] }),
+                  " · ",
+                  /* @__PURE__ */ a3("span", { class: "fx-keep", children: [
+                    money2(b.spent),
+                    " of ",
+                    money2(b.amount)
+                  ] }),
+                  !!b.rolled && /* @__PURE__ */ a3($2, { children: [
+                    " ",
+                    /* @__PURE__ */ a3("span", { class: "fx-keep fx-rolled", children: [
+                      "(",
+                      b.rolled > 0 ? "with" : "less",
+                      " ",
+                      money2(Math.abs(b.rolled)),
+                      " rolled over)"
+                    ] })
+                  ] })
+                ] }),
+                when: /* @__PURE__ */ a3("span", { class: "fx-budgetleft" + (tone ? " fx-" + tone : ""), children: [
+                  b.left < 0 ? /* @__PURE__ */ a3($2, { children: [
+                    money2(-b.left),
+                    " over"
+                  ] }) : /* @__PURE__ */ a3($2, { children: [
+                    /* @__PURE__ */ a3(Amount, { value: b.left, form: "full" }),
+                    " left"
+                  ] }),
+                  daily && /* @__PURE__ */ a3("span", { class: "fx-budgetday", children: daily })
+                ] }),
+                whenPlain: true,
+                onOpen: show3 && (() => show3(b.category, b.per === "paycheck" ? void 0 : b.start.slice(0, 7))),
+                openLabel: show3 ? "see its transactions" : void 0,
+                children: /* @__PURE__ */ a3("span", { class: "fx-budgetbar" + (tone ? " " + tone : ""), role: "img", "aria-label": `${b.category}: ${money2(b.spent)} spent of ${money2(b.amount)}${tone === "warn" ? ", ahead of an even pace" : ""}`, children: [
+                  /* @__PURE__ */ a3("span", { style: { width: `${share4}%` } }),
+                  /* @__PURE__ */ a3("i", { style: { left: `${pace}%` } })
+                ] })
+              },
+              b.category
+            );
+          }),
+          rest && /* @__PURE__ */ a3(
             Row,
             {
-              lead: /* @__PURE__ */ a3(Mark2, { kind: icon, type: icon, name: b.category, hue: hue2 }),
-              title: b.category,
-              sub: /* @__PURE__ */ a3($2, { children: [
-                /* @__PURE__ */ a3("span", { class: "fx-keep", children: [
-                  b.per === "paycheck" ? "This pay period" : "This month",
-                  ", to ",
-                  dayShort(b.last)
-                ] }),
-                " · ",
-                /* @__PURE__ */ a3("span", { class: "fx-keep", children: [
-                  money2(b.spent),
-                  " of ",
-                  money2(b.amount)
-                ] }),
-                !!b.rolled && /* @__PURE__ */ a3($2, { children: [
-                  " ",
-                  /* @__PURE__ */ a3("span", { class: "fx-keep", children: [
-                    "(",
-                    b.rolled > 0 ? "with" : "less",
-                    " ",
-                    money2(Math.abs(b.rolled)),
-                    " from last time)"
-                  ] })
-                ] })
+              lead: /* @__PURE__ */ a3(Mark2, { kind: "other", type: "other", name: "Everything else", hue: categoryHue("Everything else", v3.categories) }),
+              title: "Everything else",
+              sub: /* @__PURE__ */ a3("span", { class: "fx-keep", children: [
+                "This month, to ",
+                dayShort(rest.last)
               ] }),
-              when: /* @__PURE__ */ a3("span", { class: "fx-budgetleft" + (tone ? " fx-" + tone : ""), children: [
-                b.left < 0 ? /* @__PURE__ */ a3($2, { children: [
-                  money2(-b.left),
-                  " over"
-                ] }) : /* @__PURE__ */ a3($2, { children: [
-                  /* @__PURE__ */ a3(Amount, { value: b.left, form: "full" }),
-                  " left"
-                ] }),
-                daily && /* @__PURE__ */ a3("span", { class: "fx-budgetday", children: daily })
+              when: /* @__PURE__ */ a3("span", { class: "fx-budgetleft", children: [
+                /* @__PURE__ */ a3(Amount, { value: rest.spent, form: "full" }),
+                " spent"
               ] }),
               whenPlain: true,
-              onOpen: show3 && (() => show3(b.category, b.per === "paycheck" ? void 0 : b.start.slice(0, 7))),
-              openLabel: show3 ? "see its transactions" : void 0,
-              children: /* @__PURE__ */ a3("span", { class: "fx-budgetbar" + (tone ? " " + tone : ""), role: "img", "aria-label": `${b.category}: ${money2(b.spent)} spent of ${money2(b.amount)}${tone === "warn" ? ", ahead of an even pace" : ""}`, children: [
-                /* @__PURE__ */ a3("span", { style: { width: `${share4}%` } }),
-                /* @__PURE__ */ a3("i", { style: { left: `${pace}%` } })
-              ] })
-            },
-            b.category
-          );
-        }) }) : /* @__PURE__ */ a3(Empty, { children: edit ? "No budgets yet: set how much a category may take a month or a paycheck, and see what is left as you go." : "No budgets yet." })
+              onOpen: () => setRestOpen(!restOpen),
+              pressed: restOpen,
+              openLabel: "its categories"
+            }
+          ),
+          rest && restOpen && rest.categories.map((c4) => {
+            const name = c4.category || "No category";
+            const icon = c4.category ? iconOf(v3.categories, name) : "other";
+            return /* @__PURE__ */ a3(
+              Row,
+              {
+                lead: /* @__PURE__ */ a3("span", { class: "fx-restlead", children: /* @__PURE__ */ a3(Mark2, { kind: icon, type: icon, name, hue: categoryHue(name, v3.categories), size: "sm" }) }),
+                title: name,
+                when: money2(c4.spent),
+                whenPlain: true,
+                onOpen: show3 && c4.category ? () => show3(c4.category, rest.start.slice(0, 7)) : void 0,
+                openLabel: show3 && c4.category ? "see its transactions" : void 0
+              },
+              "rest:" + name
+            );
+          })
+        ] }) : /* @__PURE__ */ a3(Empty, { children: edit ? "No budgets yet: set how much a category may take a month or a paycheck, and see what is left as you go." : "No budgets yet." })
       }
     );
   }
@@ -14549,10 +14588,19 @@
   function BudgetsForm(props) {
     const { plan } = props;
     const names5 = (props.categories || []).map((c4) => c4.name);
-    const [rows, setRows] = d2(() => (plan.budgets || []).map((b) => ({ category: b.category, amount: money22(b.amount), per: b.per || "month", rollover: !!b.rollover })));
+    const groupOf2 = (name) => (props.categories || []).find((c4) => c4.name.toLowerCase() === name.toLowerCase())?.parent?.toLowerCase() || "";
+    const [rows, setRows] = d2(() => (plan.budgets || []).map((b) => ({ category: b.category, amount: money22(b.amount), per: b.per || "month", rollover: !!b.rollover, since: b.since || "" })));
     const { busy: busy2, keep: keep2, touched: touched2, watch: watch2 } = useSaving(props);
     const [problem, setProblem] = d2("");
-    const set2 = (i3, k3, val) => setRows(rows.map((r3, j3) => j3 === i3 ? { ...r3, [k3]: val } : r3));
+    const set2 = (i3, k3, val) => setRows(rows.map((r3, j3) => j3 === i3 ? { ...r3, [k3]: val, ...k3 === "category" ? { since: "" } : {} } : r3));
+    const ideas = (props.budgetIdeas || []).filter((b) => !rows.some((r3) => r3.category && (r3.category.toLowerCase() === b.category.toLowerCase() || groupOf2(r3.category) === b.category.toLowerCase())));
+    const sinceOf = (r3) => {
+      if (!r3.rollover) return void 0;
+      if (r3.since) return r3.since;
+      const before2 = (plan.budgets || []).find((b) => b.rollover && b.category.toLowerCase() === r3.category.toLowerCase());
+      const now2 = before2 && (props.budgetsNow || []).find((b) => b.category.toLowerCase() === r3.category.toLowerCase());
+      return now2 ? dayBefore(now2.start) : props.today || todayISO();
+    };
     const submit = (e3) => {
       e3.preventDefault();
       const used = rows.filter((r3) => r3.category || r3.amount.trim());
@@ -14561,7 +14609,7 @@
       const wrong = used.some((r3) => !r3.category) ? "Pick each budget's category." : used.some((r3) => !(num(r3.amount) > 0)) ? "Type how much each budget may take." : twice ? `${used.find((r3) => r3.category.toLowerCase() === twice).category} has two budgets.` : "";
       setProblem(wrong);
       if (wrong) return;
-      keep2({ ...plan, budgets: used.length ? used.map((r3) => ({ category: r3.category, amount: num(r3.amount), per: r3.per === "paycheck" ? "paycheck" : void 0, rollover: r3.rollover || void 0 })) : void 0 });
+      keep2({ ...plan, budgets: used.length ? used.map((r3) => ({ category: r3.category, amount: num(r3.amount), per: r3.per === "paycheck" ? "paycheck" : void 0, rollover: r3.rollover || void 0, since: sinceOf(r3) })) : void 0 });
     };
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch2, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Budgets" }) }),
@@ -14584,11 +14632,28 @@
         ] }),
         /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Remove budget ${i3 + 1}`, onClick: () => setRows(rows.filter((_3, j3) => j3 !== i3)), children: "Remove" })
       ] }, i3)) }),
-      /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: () => setRows([...rows, { category: "", amount: "", per: "month", rollover: false }]), children: "Add a budget" }) }),
+      /* @__PURE__ */ a3("p", { class: "budgetadd", children: [
+        /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: () => setRows([...rows, { category: "", amount: "", per: "month", rollover: false, since: "" }]), children: "Add a budget" }),
+        !!ideas.length && /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "small",
+            title: ideas.map((b) => `${b.category}: ${money2(b.amount)}`).join("\n"),
+            onClick: () => setRows([...rows.filter((r3) => r3.category || r3.amount.trim()), ...ideas.map((b) => ({ category: b.category, amount: money22(b.amount), per: "month", rollover: false, since: "" }))]),
+            children: "From what was spent"
+          }
+        )
+      ] }),
       /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: false, remove: () => {
       }, close: props.close, problem, touched: touched2 })
     ] });
   }
+  var dayBefore = (d3) => {
+    const t3 = /* @__PURE__ */ new Date(d3 + "T12:00:00");
+    t3.setDate(t3.getDate() - 1);
+    return `${t3.getFullYear()}-${String(t3.getMonth() + 1).padStart(2, "0")}-${String(t3.getDate()).padStart(2, "0")}`;
+  };
   function ImportForm(props) {
     const { plan, checking, ledger } = props;
     const accounts = (plan.accounts || []).filter((a4) => !held2(a4.kind));
@@ -22284,7 +22349,7 @@ ${pays}
     });
     if (v3) readEachMorning(v3);
     if (v3) findLogos();
-    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
+    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
     if (!phone) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
       tab = t3;
       group = "";
@@ -22406,7 +22471,7 @@ ${pays}
     const v3 = financesData.value;
     if (!v3 || v3.readOnly) return;
     editing = { what: what2, id: id2, kind, n: ++opened2 };
-    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
+    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
     $("finSheet").hidden = false;
   }
   function close2() {
