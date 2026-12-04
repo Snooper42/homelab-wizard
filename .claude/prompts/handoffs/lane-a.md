@@ -13,27 +13,7 @@
 
 ## Queue
 
-### 1. Make your own stack
-
-**Owner notice to aim for:** *All apps has* New stack*: name a group of apps (picked, or from a pasted compose file), and it shows and installs like Household or Media automation.*
-
-**Ask (Dec 3):** a way to add stacks again, *"like a media stack or a cloud stack. Certain apps that jell together."* Mockups (screens 1 to 3 of Idea 1): https://claude.ai/artifact/Ko78rgGCbjiWvzGx3FGur5
-
-**Known:**
-- Stacks exist as **Sets** on All apps: `x-homelab-bundles` in `compose.yaml` → `api.Catalog.Presets` (`internal/api/api.go`). `web/src/screens/choose.ts` hides presets whose id starts `stack:` (one per stack folder). *Choose stacks* was renamed *Choose apps* (CHANGELOG).
-- Your own apps: `internal/custom`, `homelab custom add`, `App.AddCustom`, one image per app, written to `stacks/custom/compose.yaml` (git-ignored). Paste a compose file was designed (Nov 21, `arr-loop.md` round 25: `custom.Read`, secrets to `.env`, `privileged`/`cap_add`/devices/host network/Docker socket left out, N30) but never built; its branch is gone.
-- The scope freeze covers new **catalog** apps. A stack the owner makes is theirs, like `stacks/custom`: git-ignored, never in the catalog.
-
-**Build:**
-1. Own stacks kept in a git-ignored file (e.g. `stacks/custom/stacks.yaml`, locked writes as `custom` does), read into `Presets` beside the built-in ones; *Sets* says **Stacks**; a **New stack** card first.
-2. New stack sheet: name, tick apps from the catalog and your own apps. Edit and Remove on the stack's page (removing a stack never removes its apps or data).
-3. *Or paste a compose file*: finish the Nov 21 design (`custom.Read`), several services in one paste, each turned into a `Spec`, never copied as written.
-
-**Rules:** nothing pasted gets more than `homelab custom add` allows (N30). Secrets to `.env` only. Never written into `compose.yaml`.
-
-**Done means:** a test that an own stack shows and installs like a built-in one; that a pasted `privileged`, Docker socket or host network is left out and said; that a typed password lands in `.env`, not the compose file; removing a stack keeps its apps; UI Definition of Done on All apps, the sheet and the stack's page; merged green.
-
-### 2. Big Immich uploads blocked by CrowdSec AppSec
+### 1. Big Immich uploads blocked by CrowdSec AppSec
 
 **Owner notice to aim for:** *A video over 10 MB uploads from the Immich phone app; no more* CrowdSec Ban *in its upload list.*
 
@@ -45,7 +25,7 @@
 
 **Mac check:** upload a video over 10 MB from the Immich phone app, then `cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
 
-### 3. Rich logos on Home and Settings, from Logo.dev
+### 2. Rich logos on Home and Settings, from Logo.dev
 
 **Owner notice to aim for:** *With a Logo.dev key in `.env`, Home's apps, an app's page, Subscriptions and Settings show each app's and service's real logo, kept on the Mac.*
 
@@ -67,6 +47,15 @@
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### Make your own stack (merged Dec 4): READY FOR MAC VERIFICATION
+
+After updating, in the app. Nothing changes unless you press Make stack, Save or Remove stack.
+
+1. Home › Find an app (All apps): the heading says *Stacks*, and *New stack* is its first card.
+2. *New*: name it *Cloud*, tick two apps, *Make stack*. Its page opens, with *Edit* by its name and the plan beside it; back on All apps, *Cloud* is among the stacks.
+3. *Edit* › *Remove stack*: it goes from All apps; its apps are still there, installed or not, as before.
+4. `echo "== your stacks"; cd ~/Homelab && cat stacks/custom/stacks.yaml` after step 2 shows *cloud:* with its apps (after step 3, *No such file* when it was the only one).
 
 ### The owner's five web page items (merged Dec 3, #1048 to #1056): READY FOR MAC VERIFICATION
 
@@ -159,3 +148,4 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 3: **The Mac's app on another computer** merged (#1048). Asked by pop-up: the mirror's key in a private file; Library left to Lane B (*Only on the Mac* until served). Proven first: 5 desktop methods in no list, and the server answered Uninstall and the rest with 404. Built: every desktop method served, on the mirror (`companion.OnTheMirror`) or only on the host (`companion.OnlyOnHost`, refused as *Only on the Mac*), `TestEveryAppMethodIsServedOrHostOnly` keeping it so; `/api/hello`; the Mac's `dns-sd` registering `_homelab-wizard._tcp`; `app/mirror.go` (pairing, `MirrorCall`, `/api/events`); *Open a homelab* (opens by itself only when one is found), the code step, the foot, *Disconnect*. CI caught: the sheet over a first homelab's *Set it up for me*; Windows keeps no mode bits.
 - Dec 3: **The owner's five web page items** (asked ahead of the queue). The bar (#1049): above 700px the web page used the phone's 16px offset and margins while keeping the app's 26/30px padding, so it floated 18px low and 16px short each side; and it was 88% opaque. The tunnel (#1050): a baseline app whose `requires` setting is empty is held back by `up` but was counted missing; `api.NotSetUp`, the watchdog too. CrowdSec (#1051): groups over all of today, five rows, a sheet, Clear in `data/crowdsec-cleared.json` (Clear everywhere and same kind and place: the owner's picks). Tailscale (#1052): the owner picked *everything, away too* after being shown the trade-off; the gate also refused devices at home through a relay. Windows `.env` (#1055): found on #1052's Windows run, a save refused while the relay reads `.env`. Notes for apps not installed (#1053) and Phones → Devices (#1056): open at handoff. Left: the Stop failure (task 0), the owner's Mac checks.
 - Dec 3: **The owner's five web page items** done. #1053, #1056 and #1057 merged (#1056 after taking main in: both sides of `shoot.mjs` kept). The Stop failure from the browser at home on Tailscale: the owner, by pop-up, *Works now* (after #1052, on 0.51.8+); its cause was never proven, closed on the owner's word.
+- Dec 4: **Make your own stack** merged. Built as the owner's mockups (Idea 1, screens 1 to 3): `internal/stacks` keeps your stacks in `stacks/custom/stacks.yaml` (git-ignored, locked writes); `catalog.Load` reads them in after the catalog's sets as `Own` bundles, so `@<id>` installs one through the same selector (`TestOwnStackShowsAndInstallsLikeABuiltInOne`); an app a stack names that's gone is dropped, a stack named as an app or a set is left out and said by validate. `SaveStack`, `RemoveStack`, `ReadCompose` on the app and the web page (changes; `ReadCompose` https only). All apps: *Stacks*, *New stack* first; the sheet (name, ticked apps with Find, *Or paste a compose file* with a category and Read); *Edit* on a stack you made, *Remove stack* in its sheet. Paste: `custom.Read` turns each service into what `custom add` gives any app and says what it left out (privileged, capabilities, devices, host network, pid/ipc, security options, Docker's socket, other ports, host folders, settings naming a variable); a name that's taken gets the next (`paperless-db-2`), said. Found on the way (N80): `custom add` wrote passwords into the 0644 compose file; a password, key or token setting now goes to `.env` as `OWN_<APP>_<SETTING>`. Proven first: the new smokes and tests fail on main (no New stack card; both secrets in the compose file). Assumptions (the conservative choice): own apps added before keep their compose file as it is (no migration of settings already written; a password there stays until the app is added again); a stack's Remove is immediate (it removes a list, never an app or data); a pasted app's category is picked once for the paste (Cloud & Files first); Edit doesn't offer a paste.
