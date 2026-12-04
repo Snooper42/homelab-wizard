@@ -753,6 +753,14 @@
   var clockText = (d3) => d3.toLocaleTimeString(dateLocale, { hour: "numeric", minute: "2-digit", hour12 });
   var dateTimeText = (d3) => d3.toLocaleString(dateLocale, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12 });
   var never = (t3) => !t3 || t3.startsWith("0001-");
+  function diskBytes(n3) {
+    if (!n3 || n3 < 0) return "—";
+    if (n3 >= 1e12) return `${(n3 / 1e12).toFixed(1)} TB`;
+    if (n3 >= 1e10) return `${Math.floor(n3 / 1e9)} GB`;
+    if (n3 >= 1e9) return `${(n3 / 1e9).toFixed(1)} GB`;
+    return `${Math.max(1, Math.round(n3 / 1e6))} MB`;
+  }
+  var purgeableWords = (p3) => p3 && p3 >= 1e9 ? `About ${diskBytes(p3)} more macOS can free` : "";
   function bytes(n3) {
     if (!n3) return "—";
     const units2 = ["B", "KB", "MB", "GB", "TB"];
@@ -1156,7 +1164,7 @@
   }
   function DiskBar({ d: d3 }) {
     const used = d3.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d3.free / d3.total)))) : 0;
-    return /* @__PURE__ */ a3("div", { class: "disk" + (d3.low ? " low" : ""), title: d3.hint || "", children: [
+    return /* @__PURE__ */ a3("div", { class: "disk" + (d3.low ? " low" : ""), title: [d3.hint, purgeableWords(d3.purgeable)].filter(Boolean).join(". "), children: [
       /* @__PURE__ */ a3("div", { class: "dhead", children: [
         /* @__PURE__ */ a3("strong", { children: d3.name || "Internal disk" }),
         /* @__PURE__ */ a3("span", { class: d3.low ? "bad" : "muted", children: d3.space.replace(/\s*\(\d+%\)$/, "") })
@@ -2230,6 +2238,7 @@
         name,
         free: d3?.free || 0,
         total: d3?.total || 0,
+        purgeable: d3?.purgeable,
         low: !!d3?.low,
         filling: !!d3?.filling,
         u: u3,
@@ -2246,7 +2255,7 @@
       }
     );
   }
-  function Machine({ id: id2, name, free, total, low, filling, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
+  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, onPause, extra, memory: memory3, appsMemory, pause }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory3 && appsMemory ? Math.min(1, appsMemory / memory3) : 0;
     const pct2 = Math.round(share4 * 100);
@@ -2255,11 +2264,11 @@
         /* @__PURE__ */ a3("h2", { children: name }),
         u3?.paused ? /* @__PURE__ */ a3("span", { class: "warn", children: "Updates paused" }) : null
       ] }),
-      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : filling ? " warn" : ""), children: total ? /* @__PURE__ */ a3($2, { children: [
-        bytes(free).replace(/ \S+$/, ""),
+      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : filling ? " warn" : ""), title: purgeableWords(purgeable) || void 0, children: total ? /* @__PURE__ */ a3($2, { children: [
+        diskBytes(free).replace(/ \S+$/, ""),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           " ",
-          bytes(free).replace(/^\S+ /, ""),
+          diskBytes(free).replace(/^\S+ /, ""),
           " free"
         ] })
       ] }) : "—" }),
@@ -2272,9 +2281,9 @@
           /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Storage" }),
           /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: [
-            bytes(total - free),
+            diskBytes(total - free),
             " of ",
-            bytes(total),
+            diskBytes(total),
             " used"
           ] })
         ] }) : null,
@@ -8584,26 +8593,26 @@
     if (!m3) return 0;
     return parseFloat(m3[1]) * (units[(m3[2] || "b").toLowerCase()] ?? 0);
   }
-  function formatMem(bytes3) {
-    if (bytes3 >= 1e9) return `${(bytes3 / 1e9).toFixed(bytes3 >= 1e10 ? 0 : 1)} GB`;
-    if (bytes3 >= 1e6) return `${Math.round(bytes3 / 1e6)} MB`;
-    return bytes3 > 0 ? "<1 MB" : "0 MB";
+  function formatMem(bytes5) {
+    if (bytes5 >= 1e9) return `${(bytes5 / 1e9).toFixed(bytes5 >= 1e10 ? 0 : 1)} GB`;
+    if (bytes5 >= 1e6) return `${Math.round(bytes5 / 1e6)} MB`;
+    return bytes5 > 0 ? "<1 MB" : "0 MB";
   }
   function memoryByApp(stats, catalog2) {
-    const bytes3 = new Map(stats.map((s3) => [s3.name, parseMem(s3.mem)]));
+    const bytes5 = new Map(stats.map((s3) => [s3.name, parseMem(s3.mem)]));
     const kind = new Map((catalog2?.apps || []).map((a4) => [a4.id, a4.kind]));
     const out = {};
     const claimed = /* @__PURE__ */ new Set();
     for (const a4 of catalog2?.apps || []) {
       if (a4.kind === "helper") continue;
-      let n3 = bytes3.get(a4.id) || 0;
+      let n3 = bytes5.get(a4.id) || 0;
       for (const d3 of a4.dependsOn || []) {
         if (kind.get(d3) === "helper" && !claimed.has(d3)) {
-          n3 += bytes3.get(d3) || 0;
+          n3 += bytes5.get(d3) || 0;
           claimed.add(d3);
         }
       }
-      if (bytes3.has(a4.id) || n3) out[a4.id] = n3;
+      if (bytes5.has(a4.id) || n3) out[a4.id] = n3;
     }
     return out;
   }
@@ -8639,7 +8648,7 @@
       ] }) }, a4.name)) })
     ] });
   }
-  var formatDisk = (b) => bytes(Math.max(0, b));
+  var formatDisk = (b) => diskBytes(Math.max(0, b));
   var pct = (n3) => n3 >= 10 ? Math.round(n3) : Math.round(n3 * 10) / 10;
   var minutesOf = (t3) => t3.at.length > 1 ? Math.max(1, Math.round((t3.at[t3.at.length - 1] - t3.at[0]) / 6e4)) : 0;
   function Chart({ values, kind, label, mark }) {
@@ -9829,7 +9838,7 @@
         phoneMachine = err ? null : data2;
         if (onPhone() && phoneMachine?.total) {
           const m3 = phoneMachine;
-          drawFoot({ machine: { words: `${bytes(m3.free)} free${m3.power === "battery" ? " · on battery" : m3.power === "plugged" ? " · plugged in" : ""}`, tone: m3.low ? "bad" : m3.power === "battery" ? "warn" : "ok" } });
+          drawFoot({ machine: { words: `${diskBytes(m3.free)} free${m3.power === "battery" ? " · on battery" : m3.power === "plugged" ? " · plugged in" : ""}`, tone: m3.low ? "bad" : m3.power === "battery" ? "warn" : "ok" } });
         }
         if (lastStatus) renderTiles(lastStatus);
         break;
@@ -21255,9 +21264,9 @@ ${pays}
     if (words5.length !== 16 || words5.some((w3) => !index.has(w3))) return null;
     return Uint8Array.from(words5, (w3) => index.get(w3));
   }
-  async function pbkdf2(password, salt, bytes3) {
+  async function pbkdf2(password, salt, bytes5) {
     const key7 = await subtle().importKey("raw", password, "PBKDF2", false, ["deriveBits"]);
-    return new Uint8Array(await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 1 }, key7, bytes3 * 8));
+    return new Uint8Array(await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 1 }, key7, bytes5 * 8));
   }
   function salsa8(b, o4, x2) {
     for (let i3 = 0; i3 < 16; i3++) x2[i3] = b[o4 + i3];
@@ -21308,8 +21317,8 @@ ${pays}
     b.set(y3);
   }
   async function scrypt(password, salt, n3, r3, p3, dkLen) {
-    const bytes3 = await pbkdf2(password, salt, p3 * 128 * r3);
-    const view2 = new DataView(bytes3.buffer);
+    const bytes5 = await pbkdf2(password, salt, p3 * 128 * r3);
+    const view2 = new DataView(bytes5.buffer);
     const words5 = 32 * r3;
     const b = new Uint32Array(words5), y3 = new Uint32Array(words5), v3 = new Uint32Array(words5 * n3), x2 = new Uint32Array(16), t3 = new Uint32Array(16);
     for (let q2 = 0; q2 < p3; q2++) {
@@ -21325,7 +21334,7 @@ ${pays}
       }
       for (let i3 = 0; i3 < words5; i3++) view2.setUint32((q2 * words5 + i3) * 4, b[i3], true);
     }
-    return pbkdf2(password, bytes3, dkLen);
+    return pbkdf2(password, bytes5, dkLen);
   }
   var aes = (raw, use) => subtle().importKey("raw", raw, "AES-GCM", false, use);
   async function seal(key7, data2, ad) {
@@ -21706,7 +21715,7 @@ ${pays}
   }
   var random2 = (n3) => crypto.getRandomValues(new Uint8Array(n3));
   var prfOf = (c4) => c4.getClientExtensionResults().prf;
-  var bytes2 = (b) => new Uint8Array(b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  var bytes4 = (b) => new Uint8Array(b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   async function passkeySecret(credential) {
     const id2 = Uint8Array.from(atob(credential), (c5) => c5.charCodeAt(0));
     const c4 = await navigator.credentials.get({ publicKey: {
@@ -21717,7 +21726,7 @@ ${pays}
     } });
     const first2 = c4 && prfOf(c4)?.results?.first;
     if (!first2) throw new Error("This phone’s passkey can’t open them here. Use your recovery code instead.");
-    return bytes2(first2);
+    return bytes4(first2);
   }
   async function makePasskey() {
     if (!window.PublicKeyCredential || !navigator.credentials?.create) return null;
@@ -21738,7 +21747,7 @@ ${pays}
     const prf = c4 && prfOf(c4);
     if (!c4 || !prf?.enabled) return null;
     const credential = new Uint8Array(c4.rawId);
-    return { secret: prf.results?.first ? bytes2(prf.results.first) : await passkeySecret(btoa(String.fromCharCode(...credential))), credential };
+    return { secret: prf.results?.first ? bytes4(prf.results.first) : await passkeySecret(btoa(String.fromCharCode(...credential))), credential };
   }
   async function turnOn2(ways) {
     const plan = unrev((await real.Finances()).plan);

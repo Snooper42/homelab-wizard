@@ -14,32 +14,15 @@
 
 ## Queue
 
-### 1. Big Immich uploads blocked by CrowdSec AppSec
+(Tasks 1 to 3 of Dec 4 are done: the logos, Subscriptions' logos, the weekly clean and the storage count, in the log below. Their Mac checks are under *Mac checks*.)
 
-**Owner notice to aim for:** *A video over 10 MB uploads from the Immich phone app; no more* CrowdSec Ban *in its upload list.*
+### 1. Stress the system side's automations
 
-**Ask (Dec 3, passed on by the owner's "Immich error" session):** keep AppSec on; for a body over the limit, inspect the first part and let it through, rather than drop it (the owner's pick, by pop-up).
+**Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
 
-**Known (the owner's output, Dec 3):** Immich's upload list showed 88 errors, each CrowdSec's ban page. `cscli decisions list`: no local bans. `cscli alerts list`: about 50 `kind: waf` alerts from `192.168.107.1` (Docker's gateway: a LAN source), *request body exceeded maximum allowed size*. AppSec (`config/crowdsec/appsec.yaml`, `crowdsecurity/virtual-patching`) refuses a body over its maximum (10 MB by default) and the bouncer serves the ban page.
+**Later (the owner, Dec 4: "add the stress test for later. I'm unable to hardware test right now").** **Ask (the owner, Dec 3, via Lane B):** *"stress test if the automations across the suite actually work well."* Lane B does Library's (its task 4); these are ours.
 
-**Build:** a custom AppSec config with an `on_load` hook, `SetBodySizeExceededAction("partial")` (perhaps `SetMaxBodySize(…)`), mounted into `/etc/crowdsec/appsec-configs/` and listed beside `crowdsecurity/virtual-patching` under `appsec_configs:`. Not proven: the hook names against the running image (docs.crowdsec.net is blocked here: read them from the image). Reproduce with real Docker: a body over 10 MB to `:7422` with the `X-Crowdsec-Appsec-*` headers, blocked before and allowed after; other apps' small requests still get the virtual-patching rules.
-
-**Mac check:** upload a video over 10 MB from the Immich phone app, then `cd ~/Homelab && docker exec homelab_security-crowdsec-1 cscli alerts list -l 8` shows no new *request body exceeded*.
-
-### 2. Rich logos on Home and Settings, from Logo.dev
-
-**Owner notice to aim for:** *With a Logo.dev key in `.env`, Home's apps, an app's page, Subscriptions and Settings show each app's and service's real logo, kept on the Mac.*
-
-**Ask (the owner, Dec 3, by pop-up in Lane B's session):** logos *"pushed to the next level across the whole app, using Logo.dev so every logo is rich."* Lane B does Finances first, then Library; this lane does **Home's apps, an app's page, Subscriptions, and Settings**.
-
-**Rules (the owner's):**
-- Each name is looked up on Logo.dev **once** and the logo kept; never fetched live each time.
-- Nothing is looked up unless `LOGO_DEV_TOKEN` is in `.env`. Never ask the owner to paste the key.
-- **Wait until Lane B's Finances logos are merged**, then reuse its lookup-and-keep code; don't build a second one. If it lives in Lane B's code, moving it to a shared place is a small pull request of its own (`how-to-work.md`, *Two lanes*).
-
-**Known (what's there):** `app/financelogo.go` with `sitelogo.FromLogoDev` (`internal/sitelogo/sitelogo.go`); `internal/appicon` for each app's own icon; the plan in `docs/Redesign.md` (*A logo service, off until turned on*: key kept like the other secrets, asked for by the computer, never a page or the phone).
-
-**First:** pictures of what each of the four screens shows today (light and dark, 1280 and 1024), before building anything.
+**How:** run each for real in the cloud container (`sudo dockerd &`), schedules made fast, over hours; count what failed or stalled; prove each cause, fix with a test that fails first; one-line `cd ~/Homelab && …` checks for the owner. Also here: `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` fail under `-race` in the cloud container, on main too (Lane B's heads-up): timing limits too tight for the race detector; widen the time, never loosen what they assert.
 
 ## Mac checks
 
@@ -48,6 +31,38 @@
 **Every session reads this:** the owner will not install the Claude desktop app or use Remote Control, and said *"Don't suggest it."* Never offer it. Mac checks stay one-line commands the owner runs in Termius and pastes back (or something to look at in the app).
 
 **The homelab's Mac (Dec 3):** a MacBook Pro; its containers are named `homelab_<stack>-<service>-1` (`homelab_network-nginx-proxy-manager-1`, `homelab_security-crowdsec-1`), so `docker exec` takes those names.
+
+### Disk space counted as macOS counts it (Dec 4, #1069): READY FOR MAC VERIFICATION once merged
+
+After updating, in the app: Settings › This Mac › Storage shows the same total as macOS's System Settings › General › Storage (494 GB, not 460 GB). Hovering over the free space says *About N GB more macOS can free*; free plus N is about what macOS calls available.
+
+### The weekly clean clears installed apps' old versions (Dec 4, #1068): READY FOR MAC VERIFICATION once merged
+
+After the next weekly clean (with the nightly backup, a week after the last): `echo "== clean"; cd ~/Homelab && cat scripts/logs/selfclean.json; echo "== images"; docker system df; echo "== gluetun"; docker image ls qmcgaw/gluetun` shows when it ran, images' *Reclaimable* near 0, and no Gluetun image unless the VPN is on. Recent activity says what it freed.
+
+### Subscriptions' real logos (Dec 4, #1067): READY FOR MAC VERIFICATION once merged
+
+With `LOGO_DEV_TOKEN` in `.env`, after updating: open Home › Subscriptions; within a minute the services' initials become logos; reopen it and they're there at once. `echo "== kept"; cd ~/Homelab && ls -l data/service-logos.json` shows `-rw-------`.
+
+### Every app's logo the same size (merged Dec 4, #1066): READY FOR MAC VERIFICATION
+
+After updating: Home › All apps, every logo fills the same part of its tile and is sharp; the Docker socket proxy (if shown) has Docker's whale.
+
+### Home's overview is its categories alone (merged Dec 4, #1065): READY FOR MAC VERIFICATION
+
+After updating (`cd ~/Homelab && ./homelab upgrade`), in the app. Nothing changes on its own.
+
+1. Home › Overview: the three cards and *Your apps* (the categories). Narrow the window as far as it goes: still only those, no list of every app under them.
+2. The sidebar: *All apps* under *Overview* (opens on the apps, the stacks and *Goes with your apps*); *Pinned* once an app is pinned (a tile's ⋯ › *Pin*), and that app is no longer counted in its category on the overview.
+3. Type a letter on Home: it goes into *Find an app*.
+
+### Immich uploads over 10 MB (merged Dec 4, #1060): VERIFIED Dec 4
+
+The owner's pasted output, Dec 4: CrowdSec restarted at 05:33:21Z with `appsec_configs: [crowdsecurity/virtual-patching, homelab/big-uploads]`; its log then shows *request body was truncated to 10485760 bytes (partial mode)* four times (00:33 to 00:45 local) and the alert list has no *request body exceeded* after 00:32:48, before the restart.
+
+### Library's trash is not the drive filling (merged Dec 4, #1061): READY FOR MAC VERIFICATION
+
+A few days after updating, while Library shrinks films: `echo "== runway"; cd ~/Homelab && ./homelab watchdog --now --quiet; echo "exit $?"` shows no *disk runway (media)* from the trash alone. Read-only.
 
 ### Make your own stack (merged Dec 4): READY FOR MAC VERIFICATION
 
@@ -150,3 +165,14 @@ After updating, in the homelab folder. Read-only: the checks run, nothing is res
 - Dec 3: **The owner's five web page items** (asked ahead of the queue). The bar (#1049): above 700px the web page used the phone's 16px offset and margins while keeping the app's 26/30px padding, so it floated 18px low and 16px short each side; and it was 88% opaque. The tunnel (#1050): a baseline app whose `requires` setting is empty is held back by `up` but was counted missing; `api.NotSetUp`, the watchdog too. CrowdSec (#1051): groups over all of today, five rows, a sheet, Clear in `data/crowdsec-cleared.json` (Clear everywhere and same kind and place: the owner's picks). Tailscale (#1052): the owner picked *everything, away too* after being shown the trade-off; the gate also refused devices at home through a relay. Windows `.env` (#1055): found on #1052's Windows run, a save refused while the relay reads `.env`. Notes for apps not installed (#1053) and Phones → Devices (#1056): open at handoff. Left: the Stop failure (task 0), the owner's Mac checks.
 - Dec 3: **The owner's five web page items** done. #1053, #1056 and #1057 merged (#1056 after taking main in: both sides of `shoot.mjs` kept). The Stop failure from the browser at home on Tailscale: the owner, by pop-up, *Works now* (after #1052, on 0.51.8+); its cause was never proven, closed on the owner's word.
 - Dec 4: **Make your own stack** merged. Built as the owner's mockups (Idea 1, screens 1 to 3): `internal/stacks` keeps your stacks in `stacks/custom/stacks.yaml` (git-ignored, locked writes); `catalog.Load` reads them in after the catalog's sets as `Own` bundles, so `@<id>` installs one through the same selector (`TestOwnStackShowsAndInstallsLikeABuiltInOne`); an app a stack names that's gone is dropped, a stack named as an app or a set is left out and said by validate. `SaveStack`, `RemoveStack`, `ReadCompose` on the app and the web page (changes; `ReadCompose` https only). All apps: *Stacks*, *New stack* first; the sheet (name, ticked apps with Find, *Or paste a compose file* with a category and Read); *Edit* on a stack you made, *Remove stack* in its sheet. Paste: `custom.Read` turns each service into what `custom add` gives any app and says what it left out (privileged, capabilities, devices, host network, pid/ipc, security options, Docker's socket, other ports, host folders, settings naming a variable); a name that's taken gets the next (`paperless-db-2`), said. Found on the way (N80): `custom add` wrote passwords into the 0644 compose file; a password, key or token setting now goes to `.env` as `OWN_<APP>_<SETTING>`. Proven first: the new smokes and tests fail on main (no New stack card; both secrets in the compose file). Assumptions (the conservative choice): own apps added before keep their compose file as it is (no migration of settings already written; a password there stays until the app is added again); a stack's Remove is immediate (it removes a list, never an app or data); a pasted app's category is picked once for the paste (Cloud & Files first); Edit doesn't offer a paste.
+- Dec 4: **Immich uploads over 10 MB** merged (#1060). Proven first against CrowdSec v1.8.2 offline (the hub and docs are blocked here; a local test rule in virtual-patching's place, requests as the bouncer sends them): an 11 MB body 403 with *request body exceeded maximum allowed size*, as on the owner's Mac. The hook names read from the binary; a config-level `body_size_exceeded_action:` is refused at load. Built: `config/crowdsec/appsec-big-uploads.yaml` (`homelab/big-uploads`, `on_load: SetBodySizeExceededAction("partial")`), listed after `crowdsecurity/virtual-patching` under `appsec_configs:`, mounted into `/etc/crowdsec/appsec-configs/`. With it: 11 MB 200, a rule match 403 at any size. `test/realdocker/proxy_test.go`: an 11 MB upload through the real proxy is never the ban page, no *body exceeded* alert. Trade-off (the owner's pick): past 10 MB the rest of a body isn't inspected.
+- Dec 4: **Library's trash is not the drive filling** merged (#1061), Lane B's heads-up. `diskspace.Reclaimable` counts each external drive's `.tidy-trash` (`media.TidyTrashBytes`) as free in the runway's daily samples only; getting full and low read the drive as it is. `TestLibrarysTrashIsNotTheDriveFilling` fails on main's reading (*15 days at 9.0 GB a day* from a trash growing 9 GB a day) and keeps real growth. Lane B's `mediaRoom` now empties the trash sooner only for real growth.
+- Dec 4: this session couldn't start the next one (the platform's limit on a chain of sessions); the owner starts the next Lane A session by hand with the kickoff prompt above.
+- Dec 4: **Immich uploads over 10 MB VERIFIED** on the owner's Mac (their pasted output: the new config loaded, big bodies passed in partial mode, no new alerts).
+- Dec 4: the owner, standing: *"don't wait up to ask me whether to merge if green. keep working until you run out of usage."* A pull request merges once every CI job is green, without a pop-up first.
+- Dec 4: **Home's overview is its categories alone** (#1065). The owner, Dec 4, with screenshots: narrowing the window showed the whole every-app list under the categories (its hiding rule lost to a narrower-width rule). By pop-up: no hiding rules; remove *Show every app* and the list everywhere (Mac, phone, wall screen); *All apps* a sidebar row under Overview; *Pinned* a sidebar row. Built in `web/src/screens/status.ts` and the status components; the list's markup and CSS removed; about 160 smokes moved to tiles, the panel and app pages. Found on the way: the wall screen showed nothing in the panel (it hides buttons, and the rows were buttons) and no name on the Backups card; both are drawn as words there now. Home's page is no longer rebuilt on every draw (focus and *Find an app* text were lost as apps changed). Gone with the list: the changed-since dot, the *updates held* hover, the uptime badge, ⌥-click copy on a row, the phone's long-press on rows.
+- Dec 4: **Every app's logo the same size** merged (#1066). Measured first: 73 logos at 128 px, drawings 45% (Calibre-Web) to 73% (Vaultwarden) of their squares. `web/logos.py` remakes each from homarr-labs/dashboard-icons (SVG at 1024 px when it is the same picture as the PNG, else the PNG) at 512 px, the drawing 80% of the square, centred; Docker's whale (`docker-engine`) for `docker-socket-proxy`; the companion's rack from `make-app-icon.py`'s masks (read only). `web/logos_test.go` measures each (80% ±3, centred, ≥512 px). Memos is the set's current line drawing. 772 KB to 2.7 MB.
+- Dec 4: **Subscriptions' real logos** (#1067). Found first: about 20 of Subscriptions' 39 services showed initials; Home's apps all ship logos (helpers draw their app's), so Logo.dev adds nothing there, and Home's apps were left as they are (owner.md *Assumptions*). `internal/savings/sites.go` gives each service its website; `internal/servicelogo` keeps found logos and every one asked in `data/service-logos.json` (0600), asks in a round on the computer with the household's key (`sitelogo.LookUp`, unchanged), says *finding* while it does; the page asks again every 5 s for two minutes. Security.md *What leaves this computer* has the row. CI needed `docs/Parity.md` to name `SubscriptionLogos` and the phone contract regenerated (a generated fixture in `apple-client/Tests/Resources`, as #1042 and #1048 did).
+- Dec 4: **The weekly clean clears installed apps' old versions** (#1068). Proven: `unusedAppImages` cleared only apps not installed. Now an installed app's older tagged image goes once no container uses it by ID or by name, no compose file names it, the newest backup didn't run it, no rollback name keeps it, and its app's update week is over. Gluetun with no container already counted as not installed (the clean merged Dec 2 may not have run when the owner looked); why it was pulled is not proven: the Mac check says whether it goes.
+- Dec 4: **Disk space counted as macOS counts it** (#1069). Proven: `diskspace.Size` and the page's `bytes()` divided by 2^30 (494.38 GB read as 460). Now 1000 to a KB in every disk sentence and figure (memory stays 1024); bytes in thresholds, the runway and `--json` unchanged. macOS's purgeable space (`NSURLVolumeAvailableCapacityForImportantUsageKey`, cgo in the app) is on hover only; read on CI's macOS runner (`TestPurgeableIsReadFromMacOS`).
+- Dec 4: the queue is down to the stress test, which the owner put off (*"I'm unable to hardware test right now"*): said in owner.md under *Waiting on you*.

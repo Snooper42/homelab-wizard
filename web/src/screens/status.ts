@@ -1,5 +1,5 @@
 import { sendTo, targetsFor } from '../phone/send';
-import { ago, bytes } from '../format';
+import { ago, bytes, diskBytes } from '../format';
 import { drawFoot, healthData, hostData, loadHost } from './setup';
 import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
@@ -531,7 +531,7 @@ function showCard(c) {
       // The web page's foot says what the computer's does: its free space and power, with how it is.
       if (onPhone() && phoneMachine?.total) {
         const m = phoneMachine;
-        drawFoot({ machine: { words: `${bytes(m.free)} free${m.power === 'battery' ? ' · on battery' : m.power === 'plugged' ? ' · plugged in' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
+        drawFoot({ machine: { words: `${diskBytes(m.free)} free${m.power === 'battery' ? ' · on battery' : m.power === 'plugged' ? ' · plugged in' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
       }
       if (lastStatus) renderTiles(lastStatus);
       break;

@@ -171,6 +171,7 @@ declare namespace app {
     total: number;
     filling?: boolean;
     grew?: string;
+    purgeable?: number;
   }
   interface Download {
     done: number;

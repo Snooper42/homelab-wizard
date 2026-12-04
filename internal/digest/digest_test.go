@@ -80,7 +80,7 @@ func TestSummary(t *testing.T) {
 
 	// Disks: the least free space when all have room; a low one counted
 	// once, though the watchdog also fails it.
-	const gb = 1 << 30
+	const gb = 1_000_000_000 // as the words count it, the Finder's
 	roomy := diskspace.Volume{Names: []string{"homelab folder", "backups"}, Free: 412 * gb, Total: 994 * gb}
 	media := diskspace.Volume{Names: []string{"photos", "media"}, Free: 1600 * gb, Total: 3600 * gb}
 	disks := well

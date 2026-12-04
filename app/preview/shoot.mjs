@@ -151,7 +151,7 @@ const actionLog = {
 
 const host = { os: 'macOS 26.0', machine: 'Mac mini (M4)', runtime: 'OrbStack', scheduler: 'launchd', supported: true, root: '/Users/you/Homelab', rootOK: true, runtimeOK: true, runtimeFound: 'OrbStack, engine 28.4.0', version: readFileSync(join(root, 'VERSION'), 'utf8').trim(),
   disks: [
-    { label: 'homelab folder, backups, Jellyfin data', space: '412 GB free of 994 GB (41%)', low: false, free: 412 * 2 ** 30, total: 994 * 2 ** 30 },
+    { label: 'homelab folder, backups, Jellyfin data', space: '412 GB free of 994 GB (41%)', low: false, free: 412e9, total: 994e9 },
     { label: 'photos, media, downloads', space: '1.6 TB free of 3.6 TB (44%)', low: false, name: 'Hobbies', free: 1.6e12, total: 3.6e12 },
   ] };
 const envFor = { vikunja: ['VIKUNJA_PORT', 'VIKUNJA_SECRET'], grocy: ['GROCY_PORT'], karakeep: ['KARAKEEP_PORT', 'KARAKEEP_NEXTAUTH_SECRET'], 'home-assistant': ['HOME_ASSISTANT_PORT'] };
@@ -867,8 +867,8 @@ async function dnsShot(page, name) {
 }
 // Storage protections (the owner, Dec 2): the Mac and the media drive both at 10% free, said in yellow on Home.
 const fillingDisks = [
-  { ...host.disks[0], space: '48 GB free of 460 GB (10%)', free: 48 * 2 ** 30, total: 460 * 2 ** 30, filling: true, grew: 'Lidarr +2.1 GB' },
-  { ...host.disks[1], space: '97 GB free of 931 GB (10%)', free: 97 * 2 ** 30, total: 931 * 2 ** 30, filling: true, grew: 'TV +12 GB, Music +3.0 GB' },
+  { ...host.disks[0], space: '48 GB free of 460 GB (10%)', free: 48e9, total: 460e9, filling: true, grew: 'Lidarr +2.1 GB' },
+  { ...host.disks[1], space: '97 GB free of 931 GB (10%)', free: 97e9, total: 931e9, filling: true, grew: 'TV +12 GB, Music +3.0 GB' },
 ];
 /** Opens a page of Settings by its name in the list on the left (an app's page in its fold opens with it). */
 async function settingsPage(page, name) {
@@ -1343,7 +1343,7 @@ const smokes = [
     await page.reload();
     await toStatusPart(page, 'overview');
     await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies getting full")', { timeout: 5000 });
-    await page.evaluate((disks) => { window.__MOCK.host = { ...window.__MOCK.host, disks }; }, [fillingDisks[0], { ...fillingDisks[1], space: '300 GB free of 931 GB (32%)', free: 300 * 2 ** 30, filling: false, grew: '' }]);
+    await page.evaluate((disks) => { window.__MOCK.host = { ...window.__MOCK.host, disks }; }, [fillingDisks[0], { ...fillingDisks[1], space: '300 GB free of 931 GB (32%)', free: 300e9, filling: false, grew: '' }]);
     await page.clock.runFor(6 * 60000);
     await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies getting full")', { state: 'detached', timeout: 5000 });
     if (!(await page.locator('#statusMac .diskfull:text-is("Getting full")').count())) throw new Error("this Mac's disk, still at 10%, lost its words");
@@ -1357,7 +1357,25 @@ const smokes = [
     if ((await page.textContent('#tiles')).includes('getting full')) throw new Error('getting full said with room');
   } },
   // Under 5%: the red as before, and no yellow banner beside it.
-  { name: 'Home keeps the red for a disk under 5%, without the yellow', screen: 'status', mock: { host: { ...host, disks: [{ ...fillingDisks[0], space: '6.0 GB free of 460 GB (1%)', free: 6 * 2 ** 30, filling: false, low: true }, host.disks[1]] } }, run: async (page) => {
+  // The owner, Dec 4: Settings said 53 GB free of 460 GB where macOS said 99.22 GB of 494.38 GB. Disks are counted as the
+  // Finder counts them (1000 to a KB), and what macOS could purge besides is said on hover, not on the page.
+  { name: 'Settings and Home count a disk as macOS does, with what macOS can purge on hover', screen: 'settings', mock: {
+    host: { ...host, disks: [{ ...host.disks[0], space: '53 GB free of 494 GB (10%)', free: 53e9, total: 494.38e9, purgeable: 46e9 }, host.disks[1]] } }, run: async (page) => {
+    await settingsPage(page, 'This Mac');
+    const row = page.locator('#diskSpace .disk').first();
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error('the hover: ' + await row.getAttribute('title'));
+    if (!(await row.textContent()).includes('53 GB free of 494 GB')) throw new Error('the row: ' + await row.textContent());
+    if ((await page.locator('#diskSpace .disk').nth(1).getAttribute('title')) !== '') throw new Error('a disk macOS purges nothing on has a hover');
+    if (await page.locator('#settings :text("purge"), #settings :text("more macOS can free")').count()) throw new Error('the purgeable space is said on the page, not on hover');
+    await page.evaluate(() => window.__emit('navigate', 'status'));
+    const fig = page.locator('#statusMac .antfig');
+    await fig.waitFor({ timeout: 5000 });
+    if ((await fig.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error("Home's hover: " + await fig.getAttribute('title'));
+    const used = await page.textContent('#statusMac .diskline');
+    if (!used.includes('of 494 GB used')) throw new Error('This Mac counts 1024 to a KB: ' + used);
+  } },
+  { name: 'Home keeps the red for a disk under 5%, without the yellow', screen: 'status', mock: { host: { ...host, disks: [{ ...fillingDisks[0], space: '6.0 GB free of 460 GB (1%)', free: 6e9, filling: false, low: true }, host.disks[1]] } }, run: async (page) => {
     await toStatusPart(page, 'overview');
     await page.waitForSelector('#statusMac .antfig.bad', { timeout: 5000 });
     if (await page.locator('#statusMac .diskfull').count()) throw new Error('the yellow beside the red');
@@ -3961,7 +3979,7 @@ const smokes = [
     await page.waitForSelector('#statusMachine .antfoot button');
     if (await page.locator('#tiles .tile:has(.label:text-is("Nightly updates"))').count()) throw new Error('the Nightly updates tile is still there');
   } },
-  { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3 * 2 ** 30, total: 994 * 2 ** 30, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {
+  { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3e9, total: 994e9, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig.bad:has-text("3.0 GB")', { timeout: 5000 });
     await page.waitForSelector('#statusMachine .antline .warn:has-text("On battery")');
   } },

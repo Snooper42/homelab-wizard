@@ -16,6 +16,20 @@ export const dateTimeText = (d: Date): string => d.toLocaleString(dateLocale, { 
 /** A time Go left unset ("0001-01-01…"), or none. */
 export const never = (t?: string): boolean => !t || t.startsWith('0001-');
 
+/** A disk's size as the Finder and System Settings count it, 1000 to a KB (the owner, Dec 4: Settings said 460 GB where
+ * macOS said 494.38 GB, the same disk counted 1024 to a KB): "494 GB", "8.5 GB", "1.2 TB"; as the computer's own words
+ * (diskspace.Size). Memory stays in powers of 1024 (bytes), as the machine's spec says it. */
+export function diskBytes(n: number): string {
+  if (!n || n < 0) return '—';
+  if (n >= 1e12) return `${(n / 1e12).toFixed(1)} TB`;
+  if (n >= 10e9) return `${Math.floor(n / 1e9)} GB`;
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(n / 1e6))} MB`;
+}
+
+/** What macOS could purge on a disk beyond what's free (iCloud copies, caches), on hover; none under a GB. */
+export const purgeableWords = (p?: number): string => (p && p >= 1e9 ? `About ${diskBytes(p)} more macOS can free` : '');
+
 /** "1.2 MB", in powers of 1024 as file sizes are; "—" for none. */
 export function bytes(n: number): string {
   if (!n) return '—';

@@ -4,7 +4,7 @@ import { ActionLink } from '../ActionLink';
 import { systemOfHost, trayNote } from '../differs';
 import { CardHead } from '../parts/Card';
 import { Row, Rows } from '../parts/Row';
-import { dateTimeText } from '../format';
+import { dateTimeText, purgeableWords } from '../format';
 
 /** What the update check says beside the version; error when it could not check. */
 export interface UpgradeLine {
@@ -83,7 +83,7 @@ function Flip({ id, on, yes, no, turnOn, turnOff, set }: { id: string; on: boole
 function DiskBar({ d }: { d: app.Disk }) {
   const used = d.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d.free / d.total)))) : 0;
   return (
-    <div class={'disk' + (d.low ? ' low' : '')} title={d.hint || ''}>
+    <div class={'disk' + (d.low ? ' low' : '')} title={[d.hint, purgeableWords(d.purgeable)].filter(Boolean).join('. ')}>
       <div class="dhead"><strong>{d.name || 'Internal disk'}</strong><span class={d.low ? 'bad' : 'muted'}>{d.space.replace(/\s*\(\d+%\)$/, '')}</span></div>
       {!!d.total && <div class="storagebar" role="meter" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} aria-label={`${used}% used`}><span style={`width:${used}%`} /></div>}
       <div class="muted small">{d.label}</div>
