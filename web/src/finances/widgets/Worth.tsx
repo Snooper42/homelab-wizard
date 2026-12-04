@@ -42,7 +42,15 @@ export function NetWorthWidget({ v, open }: { v: finance.View; open: () => void 
 const foldedKey = 'homelab.finances.foldedGroups';
 const readFolded = (): string[] => { try { return JSON.parse(localStorage.getItem(foldedKey) || '[]') || []; } catch { return []; } };
 
-function Balances({ v, open, toggle }: { v: finance.View; open: (group: string) => void; toggle?: () => void }) {
+/** Where the sidebar's balances go: a group to Net worth on it, an account to its page, Accounts to the list. */
+export interface BalancesGo {
+  group: (group: string) => void;
+  account: (id: string) => void;
+  all: () => void;
+}
+
+function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?: () => void }) {
+  const open = go.group;
   const [folded, setFolded] = useState(readFolded);
   const list = grouped(v);
   if (!list.length) return null;
@@ -53,7 +61,7 @@ function Balances({ v, open, toggle }: { v: finance.View; open: (group: string) 
   };
   return (
     <div class="fx-balances" role="group" aria-label="Balances">
-      <div class="fx-caption fx-balhead">Accounts{toggle && <HideAmounts small hidden={!!v.plan.hideAmounts} toggle={toggle} />}</div>
+      <div class="fx-balheadrow"><button type="button" class="fx-caption fx-balhead" title="Open Accounts" onClick={go.all}>Accounts</button>{toggle && <HideAmounts small hidden={!!v.plan.hideAmounts} toggle={toggle} />}</div>
       {list.map((g) => {
         const shut = folded.includes(g.key);
         const stale = (a: finance.Account) => { const d = updatedOn(a); return !!d && daysBetween(d, v.today) > staleDays; };
@@ -68,7 +76,7 @@ function Balances({ v, open, toggle }: { v: finance.View; open: (group: string) 
             {!shut && <ul class="fx-balaccts" aria-label={`${g.name}'s accounts`}>
               {g.accounts.map((a) => (
                 <li key={a.id}>
-                  <button type="button" class="fx-balacct" title={a.name} onClick={() => open(g.key)}>
+                  <button type="button" class="fx-balacct" title={a.name} onClick={() => go.account(a.id)}>
                     <AcctMark a={a} size="sm" />
                     <span class="fx-balname">{stale(a) && <span class="fx-staledot" aria-label="over a month since it was updated" />}<span>{a.name}</span></span>
                     <Amount value={worthOf(v, a)} form="compact" tone={worthOf(v, a) < 0 ? 'out' : ''} />
@@ -85,7 +93,7 @@ function Balances({ v, open, toggle }: { v: finance.View; open: (group: string) 
 }
 
 /** When an account was last typed in: its own date, else its last kept balance's. */
-const updatedOn = (a: finance.Account): string | undefined => a.updated || (a.history || []).at(-1)?.date;
+export const updatedOn = (a: finance.Account): string | undefined => a.updated || (a.history || []).at(-1)?.date;
 
 /** Older than this (days), an account's balance is marked on the hover. */
 export const staleDays = 30;
@@ -128,6 +136,6 @@ function Balance({ v, g, open }: { v: finance.View; g: ReturnType<typeof grouped
   );
 }
 
-export function mountBalances(el: Element, v: finance.View | null, open: (group: string) => void, toggle?: () => void) {
-  render(v ? <Balances v={v} open={open} toggle={toggle} /> : null, el);
+export function mountBalances(el: Element, v: finance.View | null, go: BalancesGo, toggle?: () => void) {
+  render(v ? <Balances v={v} go={go} toggle={toggle} /> : null, el);
 }

@@ -21,7 +21,7 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 | F7 | Collection, empty | — | Two *Add a card* buttons (the top bar's and the card's own). The card's is the only one on a phone, so it stays. | No change |
 | F8 | Dashboard, Budgets, Calendar (light and dark) | — | Nothing cut off and no contrast problem in the pictures; the preview's accessibility pass (axe, in CI's app smoke) checks every Finances screen in both themes. | Looked at |
 | F9 | Add a transaction | UX | Ten fields at once for one coffee (payee, amount, day, account, category, planned payment, note, tags, logo, split), and no way in from the keyboard. Quick add: who and how much, the rest guessed on one line (the payee's last category and now its last account, today), More details for the rest, Enter saves, N opens it. | Done |
-| F10 | An account's page | Feature | Reached only from Net worth (its crumb says so): a balance chart and the last 8 transactions; no register with a running balance, nothing coming up from it, no card's due date or statement balance. | Open: queue task 4, part 2 |
+| F10 | An account's page | Feature | Reached only from Net worth (its crumb says so): a balance chart and the last 8 transactions; no register with a running balance, nothing coming up from it, no card's due date or statement balance. An Accounts tab (grouped, updated when, a 90-day line), the page under it with a register and the balance after each, Coming up, and a card's Due. | Done |
 | F11 | Transactions | Feature | Imported transactions land with nothing to look over; categories learn (the payee's last, Rules) but nothing asks. A *To review* inbox. | Open: part 3 |
 | F12 | Net worth, Recurring, Reports | UX | Repeats itself: Money flow on Recurring and Reports, a typical month three times; Net worth is ~4,600px (investments, owned and owed, loans, goals, independence, the paycheck table). | Open: part 4 |
 | F13 | Budgets | Feature | Three budgets, nothing rolls over, no line for what no budget covers, none made from what was spent. | Open: part 5 |
@@ -44,3 +44,5 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 ## Done
 
 - F1 to F5 (the beautify handoff's PR 2).
+- F9, quick add (#1054).
+- F10, Accounts (#1058).
