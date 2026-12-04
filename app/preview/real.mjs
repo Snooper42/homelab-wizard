@@ -5,7 +5,7 @@
 //
 //   node app/preview/real.mjs <address> <pairing code> <screenshots folder> <app name>...
 //
-// It pairs with the code, then: Status lists every app, Backups shows the
+// It pairs with the code, then: All apps shows every app installed, Backups shows the
 // nightly backup's copies fresh (none stale), and Back up now runs to the
 // end in its job window. A failing step keeps a screenshot.
 import { mkdirSync } from 'node:fs';
@@ -58,10 +58,23 @@ await step('paired with a one-time code', async () => {
   await page.waitForSelector('#status.screen.active', { timeout: 60000 });
 });
 
+// Every app is on All apps since #1065 (Home's list of every app gone): the sidebar's button on a wide window, Status'
+// dropdown on a phone; an installed app's tile is one not offered to add (.toadd).
+async function toAllApps() {
+  await page.waitForFunction(() => [document.querySelector('#statusSide button[data-key="find"]'), document.querySelector('#statusChips .sidedropbtn')].some((e) => e?.checkVisibility()), null, { timeout: 10000 });
+  if (await page.isVisible('#statusSide button[data-key="find"]')) {
+    await page.click('#statusSide button[data-key="find"]');
+  } else {
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sidemenulist button[data-key="find"]');
+  }
+  await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 10000 });
+}
+
 await step('Status lists every app the run installed', async () => {
-  await page.click('#statusAll', { timeout: 10000 });
+  await toAllApps();
   for (const name of names) {
-    await page.waitForSelector(`#statusRows tr:has(strong:text-is(${JSON.stringify(name)}))`, { timeout: 60000 });
+    await page.waitForSelector(`#statusPart .cattile:not(.toadd):has(.catname:text-is(${JSON.stringify(name)}))`, { state: 'attached', timeout: 60000 });
   }
 });
 

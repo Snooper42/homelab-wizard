@@ -6803,10 +6803,10 @@
   function shownNote(note, payee) {
     const s3 = (note || "").trim();
     const fromIt = (x2) => !!payee && cleanPayee(x2).toLowerCase() === payee.toLowerCase() && cleanPayee(x2).toLowerCase() !== x2.toLowerCase();
-    const bank = (x2) => bankWording(x2) || fromIt(x2);
+    const bank2 = (x2) => bankWording(x2) || fromIt(x2);
     const m3 = s3.match(/^(.*\S)\s+\((.+)\)$/);
-    if (m3 && bank(m3[2])) return bank(m3[1]) ? "" : m3[1];
-    return bank(s3) ? "" : s3;
+    if (m3 && bank2(m3[2])) return bank2(m3[1]) ? "" : m3[1];
+    return bank2(s3) ? "" : s3;
   }
 
   // web/src/finances/money.ts
@@ -11891,8 +11891,8 @@
       const cards = others2.filter((a4) => a4.kind === "card");
       const byFour = cards.filter((a4) => (a4.detail || "").includes(card[2]) || a4.name.includes(card[2]));
       if (byFour.length === 1) return byFour[0].id;
-      const bank = brandOf(void 0, card[1]);
-      const byBank = cards.filter((a4) => bank && brandOf(a4.institution, a4.name) === bank);
+      const bank2 = brandOf(void 0, card[1]);
+      const byBank = cards.filter((a4) => bank2 && brandOf(a4.institution, a4.name) === bank2);
       return byBank.length === 1 ? byBank[0].id : void 0;
     }
     if (raw && /\b(?:pmt|pymt|payment|autopay|epay|e payment)\b/i.test(raw.replace(/[-_]/g, " "))) {
@@ -12746,7 +12746,7 @@
   var showTransactions = (f4) => {
     opening = f4;
   };
-  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, keep: keep2, logos, back: back2, summary: summary3 = true }) {
+  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, keep: keep2, logos, bank: bank2, back: back2, summary: summary3 = true }) {
     const [first2] = d2(() => {
       const f4 = opening;
       opening = {};
@@ -13001,6 +13001,7 @@
             kind: "fx-transactions" + (picking ? " fx-txpicking" : ""),
             actions: edit && /* @__PURE__ */ a3($2, { children: [
               saveLedger2 && !!all.length && /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-pressed": picking, onClick: () => picking ? stopPicking() : setPicking(true), children: picking ? "Done" : "Select" }),
+              bank2 && /* @__PURE__ */ a3("button", { type: "button", id: "fromBank", class: "small", onClick: () => edit("bank"), children: "From the bank" }),
               /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => edit("import"), children: "Import a file" }),
               !!v3.plan.rules?.length && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => edit("rules"), children: [
                 "Rules (",
@@ -13174,6 +13175,19 @@
   }
 
   // web/src/finances/Edit.tsx
+  var errorOf = (e3) => String(e3?.message || e3);
+  function bankInto(b, accounts) {
+    const linked = accounts.find((a4) => a4.simplefin === b.id);
+    if (linked) return linked.id;
+    const words5 = (s3) => s3.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w3) => w3.length > 2);
+    const theirs = new Set(words5(b.name));
+    const named7 = accounts.filter((a4) => !a4.simplefin && words5(a4.name).some((w3) => theirs.has(w3)));
+    return named7.length === 1 ? named7[0].id : "";
+  }
+  function withBankBalance(a4, b) {
+    if (!b.balanceDate) return { ...a4, simplefin: b.id };
+    return { ...a4, simplefin: b.id, balance: owed(a4.kind) ? Math.round(-b.balance * 100) / 100 : b.balance, updated: b.balanceDate };
+  }
   var firstDay = "";
   var startOn = (day3) => {
     firstDay = day3;
@@ -14666,6 +14680,40 @@
     const [problem, setProblem] = d2("");
     const [picked, setPicked] = d2({});
     const [flip, setFlip] = d2(null);
+    const fromBank = props.what === "bank" && !!props.bank;
+    const [bankOn, setBankOn] = d2(null);
+    const [bankRead, setBankRead] = d2(null);
+    const [src, setSrc] = d2("");
+    const [done, setDone] = d2([]);
+    const [code2, setCode] = d2("");
+    const pickSrc = (id2, read2 = bankRead) => {
+      const b = read2?.accounts.find((x2) => x2.id === id2);
+      setSrc(id2);
+      setPicked({});
+      setProblem("");
+      if (b) setAccount(bankInto(b, accounts) || account);
+    };
+    const readBank = async () => {
+      setBusy(true);
+      setProblem("");
+      try {
+        const r3 = await props.bank.read();
+        setBankRead(r3);
+        const first2 = r3.accounts.find((b) => !done.includes(b.id)) || r3.accounts[0];
+        if (first2) pickSrc(first2.id, r3);
+      } catch (e3) {
+        setProblem(errorOf(e3));
+      }
+      setBusy(false);
+    };
+    A2(() => {
+      if (!fromBank) return;
+      props.bank.on().then((on2) => {
+        setBankOn(on2);
+        if (on2) readBank();
+      }, () => setBankOn(false));
+    }, []);
+    const bankAcc = bankRead?.accounts.find((b) => b.id === src);
     const ofx = !!text2 && isOfx(text2);
     const rows = text2 && !ofx ? csvRows(text2) : [];
     const header = rows[0] || [];
@@ -14680,7 +14728,7 @@
       const all = isOfx(t3) ? [] : csvRows(t3);
       setCols(isOfx(t3) ? null : guessColumns(all[0] || [], all.slice(1)));
     };
-    const asRead = !text2 ? [] : ofx ? fromOfx(text2) : cols && cols.date >= 0 && (cols.amount >= 0 || cols.debit >= 0 || cols.credit >= 0) ? fromCsv(rows, cols) : [];
+    const asRead = fromBank ? (bankAcc?.transactions || []).map((t3) => ({ date: t3.date, amount: t3.amount, payee: t3.payee, memo: t3.memo, id: t3.id })) : !text2 ? [] : ofx ? fromOfx(text2) : cols && cols.date >= 0 && (cols.amount >= 0 || cols.debit >= 0 || cols.credit >= 0) ? fromCsv(rows, cols) : [];
     const card = accounts.find((a4) => a4.id === account)?.kind === "card";
     const signed2 = !ofx && !!cols && cols.amount >= 0;
     const guessFlip = signed2 && card && chargesPlus(asRead);
@@ -14750,17 +14798,88 @@
       });
       setBusy(true);
       const ok = await props.saveLedger({ ...ledger || { transactions: [] }, transactions: [...kept5, ...added] });
+      if (ok && fromBank && bankAcc) {
+        const saved = await props.save({ ...plan, accounts: (plan.accounts || []).map((a4) => a4.id === account ? withBankBalance(a4, bankAcc) : a4.simplefin === bankAcc.id ? { ...a4, simplefin: void 0 } : a4) });
+        setBusy(false);
+        if (!saved) return;
+        const left = (bankRead?.accounts || []).filter((b) => b.id !== bankAcc.id && !done.includes(b.id));
+        setDone([...done, bankAcc.id]);
+        if (left.length) {
+          pickSrc(left[0].id);
+          return;
+        }
+        props.close();
+        return;
+      }
       setBusy(false);
       if (ok) props.close();
     };
+    const connect = async (e3) => {
+      e3.preventDefault();
+      setBusy(true);
+      setProblem("");
+      try {
+        if (await props.bank.connect(code2.trim())) {
+          setCode("");
+          setBankOn(true);
+          setBusy(false);
+          await readBank();
+          return;
+        }
+      } catch (err) {
+        setProblem(errorOf(err));
+      }
+      setBusy(false);
+    };
+    const turnOff2 = async () => {
+      setBusy(true);
+      try {
+        await props.bank.turnOff();
+        props.close();
+      } catch (err) {
+        setProblem(errorOf(err));
+        setBusy(false);
+      }
+    };
+    if (fromBank && bankOn === false) return /* @__PURE__ */ a3("form", { class: "finform finimport", onSubmit: connect, children: [
+      /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Connect your bank" }) }),
+      /* @__PURE__ */ a3("p", { class: "formsub muted", children: "Through SimpleFIN Bridge, read-only. Transactions pass through SimpleFIN and MX on the way here." }),
+      /* @__PURE__ */ a3("div", { class: "formgrid", children: /* @__PURE__ */ a3(Field, { label: "Setup code", wide: true, children: /* @__PURE__ */ a3("input", { id: "bankCode", value: code2, onInput: input(setCode), autocomplete: "off", spellcheck: false, placeholder: "From simplefin.org" }) }) }),
+      problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
+      /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
+        /* @__PURE__ */ a3("span", { class: "grow" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || !code2.trim(), children: busy2 ? "Connecting…" : "Connect" })
+      ] })
+    ] });
     const colPick = (label, k3) => /* @__PURE__ */ a3(Field, { label, children: /* @__PURE__ */ a3("select", { value: cols?.[k3] ?? -1, onChange: (e3) => setCols({ ...cols, [k3]: Number(e3.target.value) }), children: [
       /* @__PURE__ */ a3("option", { value: -1, children: "None" }),
       header.map((h3, i3) => /* @__PURE__ */ a3("option", { value: i3, children: h3 || `Column ${i3 + 1}` }, i3))
     ] }) });
     return /* @__PURE__ */ a3("form", { class: "finform finimport", onSubmit: bring, children: [
-      /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Import a bank's file" }) }),
-      /* @__PURE__ */ a3("p", { class: "formsub muted", children: "A CSV or OFX/QFX file from your bank. Read on this device only." }),
-      /* @__PURE__ */ a3("div", { class: "formgrid", children: [
+      /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: fromBank ? "From the bank" : "Import a bank's file" }) }),
+      !fromBank && /* @__PURE__ */ a3("p", { class: "formsub muted", children: "A CSV or OFX/QFX file from your bank. Read on this device only." }),
+      fromBank && !bankRead && /* @__PURE__ */ a3("p", { class: "formsub muted", role: "status", children: busy2 || bankOn === null ? "Reading…" : "" }),
+      fromBank && bankRead && !bankRead.accounts.length && /* @__PURE__ */ a3("p", { class: "formsub muted", children: "No accounts at SimpleFIN yet." }),
+      fromBank && !!bankRead?.problems?.length && /* @__PURE__ */ a3("p", { class: "formsub muted importnote", title: bankRead.problems.join("\n"), children: bankRead.problems.length === 1 ? "A bank needs a look at simplefin.org" : `${bankRead.problems.length} banks need a look at simplefin.org` }),
+      fromBank && bankRead && !!bankRead.accounts.length && /* @__PURE__ */ a3("div", { class: "formgrid", children: [
+        /* @__PURE__ */ a3(Field, { label: "From", children: /* @__PURE__ */ a3("select", { id: "bankFrom", value: src, onChange: (e3) => pickSrc(e3.target.value), children: bankRead.accounts.map((b) => /* @__PURE__ */ a3("option", { value: b.id, children: [
+          done.includes(b.id) ? "✓ " : "",
+          b.name,
+          b.bank ? ` · ${b.bank}` : ""
+        ] }, b.id)) }) }),
+        /* @__PURE__ */ a3(AccountSelect, { label: "Into", value: account, set: (a4) => {
+          setAccount(a4);
+          setPicked({});
+        }, accounts, none: "Pick an account" }),
+        bankAcc?.balanceDate && account && /* @__PURE__ */ a3("p", { class: "muted wide importnote", children: [
+          "Balance ",
+          money2(owed(accounts.find((a4) => a4.id === account)?.kind || "") ? -bankAcc.balance : bankAcc.balance),
+          " on ",
+          dayLong(bankAcc.balanceDate)
+        ] })
+      ] }),
+      !fromBank && /* @__PURE__ */ a3("div", { class: "formgrid", children: [
         /* @__PURE__ */ a3(Field, { label: "File", children: /* @__PURE__ */ a3("span", { class: "importfile", children: [
           /* @__PURE__ */ a3("input", { ref: file, type: "file", accept: ".csv,.ofx,.qfx,text/csv", hidden: true, onChange: (e3) => read(e3.currentTarget.files?.[0]) }),
           /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => file.current?.click(), children: name ? "Pick another file" : "Pick a file" }),
@@ -14784,7 +14903,7 @@
           signed2 && flip === null && guessFlip && /* @__PURE__ */ a3("p", { class: "formsub muted wide importnote", children: "Most rows in this card's file are plus amounts, so they're read as charges and its minus amounts as payments to it." })
         ] })
       ] }),
-      !!text2 && /* @__PURE__ */ a3($2, { children: [
+      (fromBank ? !!bankAcc && !!account : !!text2) && /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("h3", { class: "formsub", children: [
           found.length ? `${fresh.length} to bring in` : "Nothing found yet",
           " ",
@@ -14859,9 +14978,10 @@
       ] }),
       problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
       /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
+        fromBank && bankOn && /* @__PURE__ */ a3("button", { type: "button", id: "bankOff", class: "small", onClick: turnOff2, disabled: busy2, children: "Turn off" }),
         /* @__PURE__ */ a3("span", { class: "grow" }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || !fresh.length && !fixes2.size && !renames.size && !recat.size, children: [fresh.length ? `Bring in ${fresh.length}` : "", fixes2.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size ? `${fresh.length ? "fix" : "Fix"} ${fixes2.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size}` : ""].filter(Boolean).join(", ") || "Bring in" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: fromBank && done.length ? "Done" : "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || fromBank && !account || !fresh.length && !fixes2.size && !renames.size && !recat.size, children: [fresh.length ? `Bring in ${fresh.length}` : "", fixes2.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size ? `${fresh.length ? "fix" : "Fix"} ${fixes2.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size}` : ""].filter(Boolean).join(", ") || "Bring in" })
       ] })
     ] });
   }
@@ -15053,7 +15173,7 @@
       edit?.what === "transaction" && /* @__PURE__ */ a3(TransactionForm, { ...edit }, "t" + edit.n),
       edit?.what === "categories" && /* @__PURE__ */ a3(CategoriesForm, { ...edit }, "c" + edit.n),
       edit?.what === "budgets" && /* @__PURE__ */ a3(BudgetsForm, { ...edit }, "g" + edit.n),
-      edit?.what === "import" && /* @__PURE__ */ a3(ImportForm, { ...edit }, "i" + edit.n),
+      (edit?.what === "import" || edit?.what === "bank") && /* @__PURE__ */ a3(ImportForm, { ...edit }, "i" + edit.n),
       edit?.what === "logos" && /* @__PURE__ */ a3(LogosForm, { ...edit }, "l" + edit.n),
       edit?.what === "rules" && /* @__PURE__ */ a3(RulesForm, { ...edit }, "r" + edit.n),
       edit?.what === "goal" && /* @__PURE__ */ a3(GoalForm, { ...edit }, "o" + edit.n),
@@ -20929,7 +21049,7 @@ ${pays}
           fresh();
         } }) }),
         /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2) }, freshAt)
-      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep2, logos: !phone2, back: back2, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
+      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep2, logos: !phone2, bank: !phone2 && !mirrored(), back: back2, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: () => edit("budgets"), show: (category, month3) => toTx({ category, month: month3 }) })
       ] }) }) : tab3 === "reports" ? /* @__PURE__ */ a3($2, { children: [
@@ -22286,6 +22406,12 @@ ${pays}
   var opened2 = 0;
   var editing = null;
   var phone = document.documentElement.classList.contains("companion");
+  var bank = phone || mirrored() ? void 0 : {
+    on: async () => (await go().FinancesBank()).on,
+    connect: async (code2) => (await go().FinancesConnectBank(code2)).on,
+    read: () => go().FinancesReadBank(),
+    turnOff: async () => !(await go().FinancesTurnOffBank()).on
+  };
   function draw5() {
     mountPrivate($("finPrivate"));
     mountShared($("finShared"), sharedData.value);
@@ -22350,7 +22476,7 @@ ${pays}
     });
     if (v3) readEachMorning(v3);
     if (v3) findLogos();
-    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
+    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
     if (!phone) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
       tab = t3;
       group = "";
@@ -22472,7 +22598,7 @@ ${pays}
     const v3 = financesData.value;
     if (!v3 || v3.readOnly) return;
     editing = { what: what2, id: id2, kind, n: ++opened2 };
-    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), close: close2 });
+    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
     $("finSheet").hidden = false;
   }
   function close2() {
