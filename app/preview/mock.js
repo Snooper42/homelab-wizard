@@ -294,6 +294,29 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2a6f4f"/><text x="32" y="41" font-size="22" text-anchor="middle" fill="#fff" font-family="Arial">${host.slice(0, 3)}</text></svg>`;
       return later({ image: 'data:image/svg+xml;base64,' + btoa(svg), from: `https://${host}/apple-touch-icon.png` });
     },
+    // The logo service (Logo.dev, with the household's key): off unless logoService; each round's asks kept in logoRounds;
+    // a key or name in noLogo has none; what is found is drawn here, as Logo.dev's PNGs are, on nothing: its first letters in red.
+    FinancesFindLogos: (asks) => {
+      (M.logoRounds ??= []).push(asks);
+      if (!M.logoService) return later({ on: false });
+      const found = {}, asked = [];
+      for (const a of asks.slice(0, 40)) {
+        asked.push(a.key);
+        if ((M.noLogo || []).includes(a.site || a.name)) continue;
+        const c = document.createElement('canvas');
+        c.width = c.height = 96;
+        const g = c.getContext('2d');
+        g.fillStyle = '#c0392b';
+        g.font = 'bold 56px Arial';
+        g.textAlign = 'center';
+        g.fillText(a.name.slice(0, 2), 48, 68);
+        found[a.key] = c.toDataURL('image/png');
+      }
+      if (!asked.length) return later({ on: true });
+      const plan = { ...M.finances.plan, logos: { ...found, ...(M.finances.plan.logos || {}) }, logosAsked: [...(M.finances.plan.logosAsked || []), ...asked] };
+      M.finances = { ...M.finances, plan };
+      return later({ on: true, view: M.finances });
+    },
     // Investments' Add a holding: a ticker or a name looked up (symbols, or a few funds and companies; findProblem: why not),
     // and a buy or sale put into Ghostfolio (each kept in investAdded; a new account added to the plan; investAddProblem: why not).
     FinancesFindSymbol: (q) => {

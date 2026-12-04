@@ -11,9 +11,8 @@ import { SetAsideWidget } from './widgets/SetAside';
 import { HomelabWidget } from './widgets/Homelab';
 import { WallosWidget } from './widgets/Wallos';
 import { replacedBy, type Running } from './homelab';
-import { MoneyFlowWidget } from './widgets/Flow';
 import { SubscriptionsSummary } from './widgets/Subscriptions';
-import { month, todayOf } from './model';
+import { todayOf } from './model';
 import { allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, perMonth, plural, saving, scheduleText, todayISO, whole } from './money';
 
 export interface ListProps {
@@ -167,8 +166,6 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
   const [order, setOrder] = useState<'next' | 'size'>('next');
   const payments = allPayments(v.plan, v.cardSpend);
   const next = nextOf(v);
-  const m = month(v, L);
-  const share = (n: number) => (m.in ? `${Math.round((n / m.in) * 100)}% of pay` : '');
   const onCard = (x: finance.Payment) => L.account[x.from || '']?.kind === 'card';
   const monthly = (x: finance.Payment) => x.amount * perMonth(x.schedule, v.plan.people || [], v.checking);
   const list = payments.filter((x) => groups[filter](x.kind)).sort((a, b) => (order === 'size' ? monthly(b) - monthly(a) : 0) || (next[a.id]?.date || '9').localeCompare(next[b.id]?.date || '9'));
@@ -197,16 +194,6 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
         <HomelabWidget v={v} replaced={replacedBy(v.plan, running || [])} keep={keep} />
         <FoundWidget v={v} add={keep && ((x) => { keep({ ...v.plan, payments: [...(v.plan.payments || []), x] }); })} />
         {keep && fromWallos && <WallosWidget v={v} read={fromWallos} keep={keep} />}
-        <Widget title="A typical month" span="all" kind="fx-monthsum">
-          <div class="fx-stats">
-            <Stat value={<Amount value={m.in} form="whole" tone="in" />} caption={`In · ${(v.plan.people || []).length === 1 ? '1 paycheck' : (v.plan.people || []).length ? `${(v.plan.people || []).length} paychecks` : 'no paychecks yet'}${m.others.length ? ` and ${m.others.map((o) => o.payer).filter((p, i, a) => a.indexOf(p) === i).join(' and ')}` : ''}`} />
-            <Stat value={<Amount value={m.spent} form="whole" tone="out" />} caption={['Spent', share(m.spent)].filter(Boolean).join(' · ')} />
-            <Stat value={<Amount value={m.saved} form="whole" tone="save" />} caption={<>{['Saved', share(m.saved)].filter(Boolean).join(' · ')}{!!m.viaPay && <span class="fx-capnote">plus {whole(m.viaPay)} before pay</span>}</>} />
-            <Stat value={<Amount value={m.left} form="whole" tone={m.left < 0 ? 'out' : ''} />} caption="Left over" />
-          </div>
-          <SplitBar label="A typical month's pay" parts={[{ label: 'Spent', value: m.spent, color: 'out' }, { label: 'Saved', value: m.saved, color: 'save' }, { label: 'Left', value: Math.max(0, m.left), color: 'in' }]} />
-        </Widget>
-        <MoneyFlowWidget v={v} L={L} />
         <Widget title="Payments" span="all" kind="fx-payments"
           actions={<Segmented label="Show" value={filter} pick={setFilter} options={[['all', `All ${count('all')}`], ['bills', `Bills ${count('bills')}`], ['cards', `Cards ${count('cards')}`], ['subscriptions', `Subscriptions ${count('subscriptions')}`], ['spending', `Spending ${count('spending')}`], ['saving', `Saving ${count('saving')}`]]} />}>
           {filter !== 'subscriptions' && !!list.length && <p class="fx-sub fx-paytotal"><span class="fx-paysum">{plural(list.length, 'payment')}: about <strong><Amount value={outMonth} form="full" /></strong> a month, <Amount value={outMonth * 12} form="whole" /> a year{inMonth > 0.005 && <>; <Amount value={inMonth} form="full" sign tone="in" /> a month comes in</>}{list.some((x) => x.card) && ', with each card\'s balance as it is now'}.</span>

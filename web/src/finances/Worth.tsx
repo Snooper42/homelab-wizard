@@ -8,11 +8,7 @@ import { StackedBars } from './ui/charts';
 import { Dot, type Hue, Legend } from './ui/Legend';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
-import { PostPayWidget } from './widgets/Ledger';
-import { FireWidget } from './widgets/Fire';
-import { GoalsWidget } from './widgets/Goals';
 import { LoansWidget } from './widgets/Loans';
-import { InvestmentsWidget, type InvestmentsProps } from './widgets/Investments';
 import { firstKept, grouped, groups, netWorth, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
 import { compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
 
@@ -21,20 +17,13 @@ export interface NetWorthProps {
   L: Lookup;
   /** Opens the form for one, or a new one; none on a phone allowed only to look. */
   edit?: (what: 'account' | 'person' | 'payment' | 'goal', id?: string) => void;
-  /** The pay period picked, for every account paycheck by paycheck; its columns pick one. */
-  sel: number;
-  pick: (i: number) => void;
   /** Opens an account's own page (its row's click; Edit is a button there). */
   open?: (id: string) => void;
-  /** Opens Update balances; none on a phone allowed only to look. */
-  update?: () => void;
   /** Keeps the plan as it is given (the FIRE estimate's assumptions); none on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   /** One group of accounts shown on its own (a sidebar balance opens it): its accounts month by month, and only them listed. */
   group?: string;
   setGroup?: (group: string) => void;
-  /** Investments' Read now and what it said: on the computer only. */
-  invest?: Omit<InvestmentsProps, 'v' | 'keep'>;
 }
 
 /** How far back the chart goes: months. */
@@ -48,7 +37,7 @@ export function ago(day: string | undefined, today: string): string {
 
 const month = (day: string) => monthName(day).slice(0, 3);
 
-export function NetWorth({ v, L, edit, open, sel, pick, update, keep, group, setGroup, invest }: NetWorthProps) {
+export function NetWorth({ v, L, edit, open, keep, group, setGroup }: NetWorthProps) {
   const [range, setRange] = useState('3');
   const [counted, setCounted] = useState('all');
   const accounts = v.plan.accounts || [];
@@ -118,7 +107,11 @@ export function NetWorth({ v, L, edit, open, sel, pick, update, keep, group, set
           <Stat size="lg" value={<Amount value={now - start.net} sign tone="auto" />} aside={<Delta value={now - start.net} base={start.net} shareOnly />} />
         </Widget>
         <Widget title="What's owed" kind="fx-figurecard">
-          {owes < 0.005 && !loans.length ? <p class="fx-say">Nothing owed: no card balance, no loan.</p> : <p class="fx-say">You owe <Amount value={owes} form="full" tone="out" />{loans.length ? <>{onLoans > owes / 2 ? ', most of it on loans. They are' : '. Your loans are'} <Amount value={Math.abs(loanDrop)} form="whole" /> {loanDrop >= 0 ? 'smaller' : 'larger'} than on {dayShort(start.date)}.</> : '.'}</p>}
+          {/* A figure, as its neighbours are; how the loans moved is on hover (Say little). */}
+          {owes < 0.005 && !loans.length ? <p class="fx-say">Nothing owed: no card balance, no loan.</p>
+            : <Stat size="lg" value={<Amount value={owes} />}
+              aside={<span class="fx-owedmove" title={loans.length ? `${onLoans > owes / 2 ? 'Most of it on loans, ' : 'Loans '}${whole(Math.abs(loanDrop))} ${loanDrop >= 0 ? 'smaller' : 'larger'} than on ${dayShort(start.date)}` : undefined}>
+                <Delta value={owes - start.owes} base={start.owes} downIsGood shareOnly /></span>} />}
         </Widget>
         </div>
 
@@ -158,7 +151,6 @@ export function NetWorth({ v, L, edit, open, sel, pick, update, keep, group, set
           {!focus && <TrackFrom v={v} L={L} keep={keep} />}
         </Widget>
 
-        {(!focus || focus.key === 'investments') && <InvestmentsWidget v={v} keep={keep} {...invest} />}
         {(!focus || focus.accounts.some((a) => !owed(a.kind))) && (
           <Widget title={<>What you own <span class="fx-sub"><Amount value={owned.filter(inFocus).reduce((t, a) => t + worthOf(v, a), 0)} form="whole" /></span></>} kind="fx-ownlist" span={focus && !focus.accounts.some((a) => owed(a.kind)) ? 'all' : 2}>
             <Rows kind="fx-rows">{sorted(owned.filter(inFocus)).map(row)}</Rows>
@@ -170,9 +162,6 @@ export function NetWorth({ v, L, edit, open, sel, pick, update, keep, group, set
           </Widget>
         )}
         <LoansWidget v={v} L={L} edit={edit} />
-        <GoalsWidget v={v} L={L} edit={edit} />
-        <FireWidget v={v} L={L} keep={keep} />
-        <PostPayWidget v={v} L={L} sel={Math.min(sel, v.periods.length - 1)} pick={pick} update={update} />
       </div>
     </div>
   );

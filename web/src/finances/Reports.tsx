@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -14,7 +15,9 @@ import { currencyCode, dayShort, money, monthName, parseDay, plural, tick } from
 import { byCategory, byMonth, byTag, categoryTrend, csvName, ranges, tagsOf, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
-export function Reports({ v, ledger, exportFile, open }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
+export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
+  /** Money flow, under the stretch's figures (the one place it is on the computer). */
+  flow?: ComponentChildren;
   /** Opens Transactions filtered to a row's category or payee (and the month, for this month or last). */
   open?: (f: Parameters<typeof showTransactions>[0]) => void; }) {
   const [key, setKey] = useState('month');
@@ -71,6 +74,7 @@ export function Reports({ v, ledger, exportFile, open }: { v: finance.View; ledg
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
         </Widget>
+        {flow}
         {!txs.length ? <Widget title="Nothing yet" span="all"><Empty>No transactions yet.</Empty></Widget> : <>
           <Widget title="Spending by category" kind="fx-bycat">
             {groups.length ? <Rows kind="fx-rows">

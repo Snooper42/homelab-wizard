@@ -6,7 +6,12 @@
 # with the collection installed below (COLLECTIONS), unlike
 # appsec-default, which upstream changed to also need the generic and
 # experimental rules: without them CrowdSec stopped at startup.
-appsec_config: crowdsecurity/virtual-patching
+# homelab/big-uploads (appsec-big-uploads.yaml) lets a body over AppSec's
+# 10 MB limit through, its first part checked: a phone's photo and video
+# uploads are bigger than that.
+appsec_configs:
+  - crowdsecurity/virtual-patching
+  - homelab/big-uploads
 labels:
   type: appsec
 listen_addr: 0.0.0.0:7422

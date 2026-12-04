@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/finance"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/sitelogo"
@@ -37,3 +39,29 @@ func (a *App) FinancesFetchLogo(site string) (AppLogo, error) {
 
 // fromLogoDev is sitelogo.FromLogoDev; the tests answer for it.
 var fromLogoDev = sitelogo.FromLogoDev
+
+// FoundLogos is a round of the logo service: whether it is on (the
+// household added LOGO_DEV_TOKEN), Finances as kept after it (none when
+// nothing was asked), and why it stopped early, if it did.
+type FoundLogos struct {
+	On      bool          `json:"on"`
+	View    *finance.View `json:"view,omitempty"`
+	Stopped string        `json:"stopped,omitempty"`
+}
+
+// FinancesFindLogos asks Logo.dev, once each, for the logos Finances has
+// none of yet (each payee, account, subscription and bill the page names,
+// by its website when known, else its name), and keeps each found in the
+// plan, as an image of one's own is; every one asked, found or not, is
+// never asked again (Plan.LogosAsked). Without the household's key nothing
+// is asked of anyone.
+func (a *App) FinancesFindLogos(asks []sitelogo.Ask) (FoundLogos, error) {
+	token := core.Env(a.root)["LOGO_DEV_TOKEN"]
+	if strings.TrimSpace(token) == "" {
+		return FoundLogos{}, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	v, stopped, err := finance.FindLogos(ctx, a.root, token, asks)
+	return FoundLogos{On: true, View: v, Stopped: stopped}, err
+}
