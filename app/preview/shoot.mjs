@@ -5703,8 +5703,8 @@ const smokes = [
     await page.waitForSelector('#cliActions button:has-text("Turn them off")');
   } },
   { name: 'Paused on battery', screen: 'status', mock: { status: { ...status, batteryPaused: ['navidrome'], apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
-    await findApp(page, '');
     await page.waitForSelector('#statusNote:has-text("On battery: 1 app paused")', { timeout: 5000 });
+    await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Paused on battery")');
   } },
   // An app stopped on purpose says so, and Start them leaves it (its own row has Start); one stopped for a while
@@ -6580,19 +6580,19 @@ const smokes = [
     await note.waitFor({ state: 'detached', timeout: 11000 });
   } },
   { name: 'Waiting for a drive', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, state: 'stopped', health: '', waitingFor: '/Volumes/Hobbies' } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#statusNote:has-text("Plug in Hobbies")', { timeout: 5000 });
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
-    await page.waitForSelector('#statusNote:has-text("Plug in Hobbies")');
   } },
   { name: 'A running app that does not answer needs a look', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, notAnswering: 'HTTP 502' } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#statusApps .antline:has-text("Vikunja"):has-text("not answering")', { timeout: 5000 });
+    await page.waitForSelector('#fixIt:not([hidden])');
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Not answering: HTTP 502")', { timeout: 5000 });
-    await page.waitForSelector('#statusApps .antline:has-text("Vikunja"):has-text("not answering")');
-    await page.waitForSelector('#fixIt:not([hidden])');
   } },
   { name: 'Status follows the engine', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Running")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .dot.ok', { timeout: 5000 });
     await page.evaluate(() => {
       const M = window.__MOCK;
       M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === 'navidrome' ? { ...a, state: 'stopped', health: '' } : a)) };
@@ -6606,7 +6606,7 @@ const smokes = [
   // another screen is shown.
   { name: 'Status read aloud: a row’s change, a job’s step, and two apps at once', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Running")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .dot.ok', { timeout: 5000 });
     await page.evaluate(() => {
       window.__said = [];
       const el = document.getElementById('statusAloud');
@@ -6645,7 +6645,7 @@ const smokes = [
   } },
   { name: "The agent's change carries Status: drawn on any screen, nothing asked", screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Running")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .dot.ok', { timeout: 5000 });
     await page.click('nav button[data-screen="settings"]');
     const before = await backendCalls(page);
     await page.evaluate(() => {
@@ -6661,9 +6661,9 @@ const smokes = [
   // One request when Status opens: what it shows comes with it, each part drawn as it is read.
   { name: 'Status opens in one request', screen: 'status',
     mock: { status: { ...status, checking: true }, answers: { vikunja: 'HTTP 502' }, cardDelay: { week: 1500 } }, run: async (page) => {
-    await findApp(page, '');
     await toStatusPart(page, 'analytics');
-      // The pages' answers came in the same request: an app's row says it, shown or folded away behind Show every app.
+      // The pages' answers came in the same request: an app's tile on All apps says it, with nothing read again.
+      await findApp(page, '');
       await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Not answering: HTTP 502")', { state: 'attached', timeout: 2000 });
       const reads = ['Status', 'StatusBoard', 'Watchdog', 'LastCrash', 'SavingsHistory', 'Alerts', 'Storage', 'Usage', 'Weekly', 'Protection', 'Answers'];
       const asked = Object.entries(await backendCalls(page)).filter(([k]) => reads.includes(k)).map(([k, n]) => `${k} ×${n}`);
@@ -6696,8 +6696,8 @@ const smokes = [
     if (asked.length) throw new Error('going back asked the backend: ' + asked.join(', '));
   } },
   { name: "The engine's change reads Status on Status, and marks it on another screen", screen: 'status', run: async (page) => {
-    await findApp(page, '');
     await page.waitForSelector(homeRows, { timeout: 5000 });
+    await findApp(page, '');
     await page.waitForTimeout(300);
     const reads = () => page.evaluate(() => window.__MOCK.calls.StatusBoard || 0);
     let n = await reads();
@@ -6727,18 +6727,18 @@ const smokes = [
   // while a slow engine reads a fresh one; then the fresh one replaces it.
   { name: 'Status draws the last reading at once, then the fresh one', screen: 'status',
     mock: { statusDelay: 3000, lastStatus: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
-    await findApp(page, '');
-      await page.waitForSelector('#status.active #statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Stopped")', { timeout: 1500 });
-      await page.waitForSelector('#statusAge:not([hidden]):has-text("As it was a few seconds ago; checking now")', { timeout: 500 });
+      await page.waitForSelector('#statusAge:not([hidden]):has-text("As it was a few seconds ago; checking now")', { timeout: 1500 });
+      await findApp(page, '');
+      await page.waitForSelector('#status.active #statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Stopped")', { timeout: 1000 });
       if (await page.evaluate(() => window.__MOCK.statusAnswered)) throw new Error('the engine answered before the check: not slow enough');
-      await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Running")', { timeout: 5000 });
+      await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .dot.ok', { timeout: 5000 });
       await page.waitForSelector('#statusAge', { state: 'hidden', timeout: 1000 });
       if (await page.evaluate(() => window.__MOCK.calls.StatusBoard) !== 1) throw new Error(`Status read ${await page.evaluate(() => window.__MOCK.calls.StatusBoard)} times`);
     } },
   { name: 'With no last reading, Status waits for the engine', screen: 'status', mock: { statusDelay: 1500 }, run: async (page) => {
     await findApp(page, '');
     if (await page.isVisible('#statusAge')) throw new Error('an age with nothing kept');
-    await page.waitForSelector('#status.active #statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Running")', { timeout: 4000 });
+    await page.waitForSelector('#status.active #statusPart .cattile:has(.catname:text-is("Vikunja")) .dot.ok', { timeout: 4000 });
     if (await page.isVisible('#statusAge')) throw new Error('an age on a fresh reading');
   } },
   { name: 'The plan in a few lines, asking for what an app needs', screen: 'status', run: async (page) => {
