@@ -88,7 +88,7 @@ func TestTheServerRefusesWhatIsOnlyOnTheHost(t *testing.T) {
 	}
 	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.servedMethods()}).Handler())
 	defer srv.Close()
-	for _, name := range []string{"Uninstall", "Move", "ChooseFolder", "UpgradeCheck", "TidyRun"} {
+	for _, name := range []string{"Uninstall", "Move", "ChooseFolder", "UpgradeCheck", "TidyReveal"} {
 		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/call/"+name, strings.NewReader(`[]`))
 		req.Header.Set("Authorization", "Bearer "+token)
 		res, err := http.DefaultClient.Do(req)

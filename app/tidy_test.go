@@ -18,6 +18,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -43,18 +44,18 @@ func TestTidyUpReadsTheRecordWithoutPython(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(home, ".homelab-media", "movies.json"), []byte(`{"files":{"/a":{"status":"lean"},"/b":{"status":"bloated"},"/c":{"status":"queued"}},"pending":{"/s":{}}}`), 0o644)
 	_ = os.WriteFile(media.SizesPath(home), []byte(`{"music":{"bytes":520000000000,"at":"2026-11-03T10:00:00Z"}}`), 0o644)
 	measured := map[string]string{}
-	refreshSizes = func(_ string, folders map[string]string, _ time.Duration, _ func() time.Time) bool {
+	library.RefreshSizes = func(_ string, folders map[string]string, _ time.Duration, _ func() time.Time) bool {
 		for k, v := range folders {
 			measured[k] = v
 		}
 		return true
 	}
-	defer func() { refreshSizes = media.RefreshSizes }()
+	defer func() { library.RefreshSizes = media.RefreshSizes }()
 	got, err := a.TidyUp()
 	if err != nil {
 		t.Fatal(err)
 	}
-	by := map[string]TidyLibrary{}
+	by := map[string]library.TidyLibrary{}
 	for _, l := range got.Libraries {
 		by[l.Kind] = l
 	}
@@ -78,34 +79,6 @@ func TestTidyUpReadsTheRecordWithoutPython(t *testing.T) {
 	}
 	if len(got.Activity) != 4 {
 		t.Errorf("activity: %+v", got.Activity)
-	}
-}
-
-func TestTidyStage(t *testing.T) {
-	at := func(h int) time.Time { return time.Date(2026, 11, 3, h, 0, 0, 0, time.UTC) }
-	ok := func(h int) media.Run { return media.Run{OK: true, At: at(h)} }
-	for _, c := range []struct {
-		last map[string]media.Run
-		want string
-	}{
-		{nil, "new"},
-		{map[string]media.Run{"scan": ok(1)}, "scanned"},
-		{map[string]media.Run{"scan": ok(1), "run": ok(2)}, "built"},
-		{map[string]media.Run{"run": ok(2), "finalize": ok(3)}, "swapped"},
-		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "undo": ok(4)}, "built"},
-		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4)}, "verified"},
-		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4), "free-space": ok(5)}, "freed"},
-		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": {OK: false, At: at(4)}}, "swapped"},
-		// Owner, Nov 29: "finalize stopped: It's already swapped in" kept Swap in on screen.
-		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "It's already swapped in."}}, "swapped"},
-		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "The cleaned library isn't built yet."}}, "built"},
-	} {
-		if got := stage("music", c.last); got != c.want {
-			t.Errorf("%v: %s, want %s", c.last, got, c.want)
-		}
-	}
-	if stage("books", map[string]media.Run{"review": ok(1), "apply": ok(2)}) != "applied" || stage("books", map[string]media.Run{"review": ok(3), "apply": ok(2)}) != "reviewed" {
-		t.Error("books")
 	}
 }
 
@@ -247,19 +220,6 @@ func TestTidyRunSaysWhyItStopped(t *testing.T) {
 	}
 }
 
-func TestReadEventsAndTail(t *testing.T) {
-	var got []map[string]any
-	readEvents(strings.NewReader("{\"type\":\"ok\",\"text\":\"Done\"}\n  ✓ Sonarr stops renaming files\n\n{not json\n"), func(e map[string]any) { got = append(got, e) })
-	if len(got) != 3 || got[0]["text"] != "Done" || got[1]["text"] != "Sonarr stops renaming files" || got[2]["type"] != "info" {
-		t.Errorf("%v", got)
-	}
-	var tl tailLines
-	tl.Write([]byte("✗ Tdarr isn't answering at http://localhost:8265\nexit status 1\n"))
-	if tl.last() != "Tdarr isn't answering at http://localhost:8265" {
-		t.Errorf("%q", tl.last())
-	}
-}
-
 func TestTidyReviewAndCovers(t *testing.T) {
 	a, _ := testApp(t)
 	dir := media.ReportsDir(a.root)
@@ -299,26 +259,6 @@ func TestTidyRevealOnlyItsOwnFolders(t *testing.T) {
 	}
 	if err := a.TidyReveal(filepath.Join(media.ReportsDir(a.root), "gone.csv")); err == nil {
 		t.Error("a report that isn't there")
-	}
-}
-
-func TestDriveName(t *testing.T) {
-	cases := []struct{ path, user, want string }{
-		{"/Volumes/Hobbies/music", "you", "Hobbies"},
-		{"/media/you/Hobbies/Movies", "you", "Hobbies"},
-		{"/media/Hobbies/Movies", "you", "Hobbies"},
-		{"/run/media/deck/Hobbies/tv", "deck", "Hobbies"},
-		{"/mnt/media/Music", "you", "media"},
-		{"/Users/you/Music", "you", ""},
-		{"/home/you/Music", "you", ""},
-	}
-	if goruntime.GOOS == "windows" {
-		cases = append(cases, struct{ path, user, want string }{`M:\Music`, "you", "M:"})
-	}
-	for _, c := range cases {
-		if got := driveName(c.path, c.user); got != c.want {
-			t.Errorf("driveName(%q) = %q, want %q", c.path, got, c.want)
-		}
 	}
 }
 
@@ -415,9 +355,9 @@ func TestTidyUpBooksWithNoCalibreLibrary(t *testing.T) {
 	f, _ := os.OpenFile(filepath.Join(a.root, ".env"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	f.WriteString("MEDIA_ROOT=" + mediaRoot + "\n")
 	f.Close()
-	refreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
-	defer func() { refreshSizes = media.RefreshSizes }()
-	book := func() TidyLibrary {
+	library.RefreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
+	defer func() { library.RefreshSizes = media.RefreshSizes }()
+	book := func() library.TidyLibrary {
 		got, err := a.TidyUp()
 		if err != nil {
 			t.Fatal(err)
@@ -428,7 +368,7 @@ func TestTidyUpBooksWithNoCalibreLibrary(t *testing.T) {
 			}
 		}
 		t.Fatal("no books")
-		return TidyLibrary{}
+		return library.TidyLibrary{}
 	}
 	if l := book(); !l.Found || !l.NoCalibre || l.Loose != 3 {
 		t.Errorf("no library: %+v", l)
@@ -443,8 +383,8 @@ func TestTidyUpBooksWithNoCalibreLibrary(t *testing.T) {
 // back in the screen's settings; anything else is refused and nothing kept.
 func TestTidySetPace(t *testing.T) {
 	a, _ := testApp(t)
-	refreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
-	defer func() { refreshSizes = media.RefreshSizes }()
+	library.RefreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
+	defer func() { library.RefreshSizes = media.RefreshSizes }()
 	got, err := a.TidySetPace("fast")
 	if err != nil {
 		t.Fatal(err)
@@ -474,8 +414,8 @@ func TestTidySetInbox(t *testing.T) {
 	home, _ := os.UserHomeDir()
 	downloads, inbox := filepath.Join(home, "Downloads"), filepath.Join(home, "Hobbies", "Inbox")
 	_ = os.MkdirAll(downloads, 0o755)
-	refreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
-	defer func() { refreshSizes = media.RefreshSizes }()
+	library.RefreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
+	defer func() { library.RefreshSizes = media.RefreshSizes }()
 	got, err := a.TidyUp()
 	if err != nil || got.Inbox.When != "arrive" {
 		t.Fatalf("before: %+v %v", got.Inbox, err)
@@ -502,7 +442,7 @@ func TestTidySetInbox(t *testing.T) {
 	if got, _ := a.TidyUp(); len(got.Needs) != 1 || got.Needs[0].Kind != "movies" {
 		t.Errorf("needs: %+v", got.Needs)
 	}
-	if !needsListed(a.root, stuck) || needsListed(a.root, filepath.Join(home, ".ssh", "id_ed25519")) {
+	if !library.NeedsListed(a.root, stuck) || library.NeedsListed(a.root, filepath.Join(home, ".ssh", "id_ed25519")) {
 		t.Error("only what Needs a look lists")
 	}
 	// Trash it and Keep both take only a download Needs a look lists: never another file of this computer's.
@@ -551,9 +491,9 @@ func TestTidyPicksWhereTheLibrariesLive(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(hobbies, "Books", "metadata.db"), nil, 0o644)
 	_ = os.MkdirAll(filepath.Join(backup, "duplicati"), 0o755)
 	_ = os.MkdirAll(fresh, 0o755)
-	saved := listDrives
-	defer func() { listDrives = saved }()
-	listDrives = func() []diskspace.Drive {
+	saved := library.ListDrives
+	defer func() { library.ListDrives = saved }()
+	library.ListDrives = func() []diskspace.Drive {
 		return []diskspace.Drive{{Path: "/", Internal: true, Free: 100, Total: 500},
 			{Path: backup, Name: "Backup", Free: 1, Total: 2}, {Path: hobbies, Name: "Hobbies", Free: 3, Total: 4}, {Path: fresh, Name: "New", Free: 5, Total: 6}}
 	}
@@ -574,7 +514,7 @@ func TestTidyPicksWhereTheLibrariesLive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	shelf := map[string]TidyPlaceShelf{}
+	shelf := map[string]library.TidyPlaceShelf{}
 	for _, s := range place.Libraries {
 		shelf[s.Kind] = s
 	}
@@ -732,51 +672,6 @@ func TestTidyStopElsewhereSignalsOnlyTheJobShown(t *testing.T) {
 	// Gone now: nothing to stop, and nothing to say.
 	if err := a.TidyStopElsewhere(pid, shown); err != nil {
 		t.Errorf("an ended job: %v", err)
-	}
-}
-
-// Movies and TV show what Tdarr is shrinking, as Collect last saw it (the
-// engine's "shrinking", read from a real Tdarr's workers, Dec 3); never a
-// look too old to be true, nor one for a library with nothing left.
-func TestEngineShrinking(t *testing.T) {
-	home := t.TempDir()
-	_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
-	now := time.Unix(2_000_000_000, 0)
-	write := func(kind, body string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(home, ".homelab-media", kind+".json"), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("tv", `{"files":{},"shrinking":{"at":1999999700,"left":431,"each":14040,"done_at":2006000000,
-		"on":[{"name":"Show - S01E01","percent":40,"done_at":2000014040},{"name":"Odd","percent":140,"done_at":null}]}}`)
-	got := engineShrinking(home, "tv", now)
-	if got == nil || got.Left != 431 || got.DoneAt == nil || *got.DoneAt != 2006000000 || got.Each == nil || *got.Each != 14040 {
-		t.Fatalf("tv: %+v", got)
-	}
-	if len(got.On) != 2 || got.On[0].Name != "Show - S01E01" || got.On[0].Percent != 40 || got.On[0].DoneAt == nil || *got.On[0].DoneAt != 2000014040 {
-		t.Errorf("on: %+v", got.On)
-	}
-	if got.On[1].Percent != 100 || got.On[1].DoneAt != nil {
-		t.Errorf("a percent past 100 is 100, and no ETA says none: %+v", got.On[1])
-	}
-	if got := engineShrinking(home, "tv", now.Add(shrinkingFresh+time.Minute)); got != nil {
-		t.Errorf("a look over half an hour old is not shown: %+v", got)
-	}
-	write("movies", `{"files":{},"shrinking":{"at":1999999700,"left":0,"on":[]}}`)
-	if got := engineShrinking(home, "movies", now); got != nil {
-		t.Errorf("nothing left: %+v", got)
-	}
-	write("movies", `{"files":{}}`)
-	if got := engineShrinking(home, "movies", now); got != nil {
-		t.Errorf("never looked: %+v", got)
-	}
-	write("movies", `{"files":{},"shrinking":{"at":1999999700,"left":2,"each":null,"done_at":null,"on":[]}}`)
-	if got := engineShrinking(home, "movies", now); got == nil || got.DoneAt != nil || got.Each != nil || got.On == nil || len(got.On) != 0 {
-		t.Errorf("between videos, pace unknown: %+v", got)
-	}
-	if got := engineShrinking(home, "music", now); got != nil {
-		t.Errorf("music: %+v", got)
 	}
 }
 

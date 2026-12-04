@@ -128,7 +128,7 @@ func (a *App) startup(ctx context.Context) {
 	followAppImage()
 	startTray()
 	// Files dropped on Library wait to be organized (tidydrop.go).
-	onFileDrop(ctx, func(_, _ int, paths []string) { a.stage(paths) })
+	onFileDrop(ctx, func(_, _ int, paths []string) { a.dropped(paths) })
 	go a.watchUpdates()
 	go a.moveToAgent()
 	// Status follows the engine (the agent's, or the runtime here when the

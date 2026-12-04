@@ -158,10 +158,18 @@ func TestTheMirrorNeverAsksTheMacForWhatIsItsOwn(t *testing.T) {
 	a, _ := mirrorTestApp(t)
 	pairTestMirror(t, a, h, true, "")
 	before := h.calls.Load()
-	for _, m := range []string{"Uninstall", "Move", "ChooseFolder", "TidyRun"} {
+	for _, m := range []string{"Uninstall", "Move", "ChooseFolder", "TidyReveal"} {
 		_, err := a.MirrorCall(m, nil)
 		if err == nil || err.Error() != "[HostOnly] "+companion.HostOnly {
 			t.Errorf("%s from the mirror: %v", m, err)
+		}
+	}
+	// Library's jobs that remove media, and every Undo (the owner, Dec 4), stay here too.
+	for _, job := range companion.OnlyOnHostJobs {
+		kind, action, _ := strings.Cut(job, " ")
+		args := []json.RawMessage{json.RawMessage(`"` + kind + `"`), json.RawMessage(`"` + action + `"`), json.RawMessage(`[]`), json.RawMessage(`true`)}
+		if _, err := a.MirrorCall("TidyRun", args); err == nil || err.Error() != "[HostOnly] "+companion.HostOnly {
+			t.Errorf("TidyRun %s from the mirror: %v", job, err)
 		}
 	}
 	if _, err := a.MirrorCall("Appearance", nil); err == nil {
@@ -289,4 +297,27 @@ func (r rewriteTo) RoundTrip(req *http.Request) (*http.Response, error) {
 	req = req.Clone(req.Context())
 	req.URL.Scheme, req.URL.Host = "http", r.to
 	return http.DefaultTransport.RoundTrip(req)
+}
+
+// Open a homelab lists each homelab once, those on this Wi-Fi first, then by name: a Mac found both by
+// Bonjour and on the tailnet at the same address is one line.
+func TestOpenAHomelabListsEachOnceWiFiFirst(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	prevWiFi, prevPeers, prevHTTP := lookOnWiFi, tailnetPeers, hostMirror.http
+	t.Cleanup(func() { lookOnWiFi, tailnetPeers, hostMirror.http = prevWiFi, prevPeers, prevHTTP })
+	hostMirror.http = &http.Client{Transport: rewriteTo{to: strings.TrimPrefix(h.srv.URL, "http://")}}
+	tailnetPeers = func(context.Context) []string { return []string{"homelab.tail0000.ts.net", "printer.tail0000.ts.net"} }
+	lookOnWiFi = func(_ context.Context, _ *http.Client, add func(MirrorFound)) {
+		add(MirrorFound{Name: "Studio", URL: "http://192.168.1.11:8099", Via: "wifi"})
+		add(MirrorFound{Name: "attic", URL: "http://192.168.1.10:8099", Via: "wifi"})
+		add(MirrorFound{Name: "Studio again", URL: "http://192.168.1.11:8099", Via: "wifi"})
+	}
+	var got []string
+	for _, f := range a.MirrorFind() {
+		got = append(got, f.Name+" "+f.Via)
+	}
+	if want := []string{"attic wifi", "Studio wifi", "Mac mini tailscale"}; strings.Join(got, ", ") != strings.Join(want, ", ") {
+		t.Errorf("Open a homelab lists %v, want %v", got, want)
+	}
 }

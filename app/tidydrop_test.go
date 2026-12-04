@@ -114,3 +114,23 @@ func TestChooseFilesStagesThem(t *testing.T) {
 		t.Fatalf("the window was told %d times", len(told))
 	}
 }
+
+// On a mirror (Homelab Wizard on another computer), a drop is this computer's files, which the
+// host can't organize: nothing waits, and Library says nothing of them (only on the Mac).
+func TestADropOnTheMirrorWaitsForNothing(t *testing.T) {
+	t.Cleanup(func() { (&App{}).TidyUnstage(""); hostMirror.set(nil) })
+	(&App{}).TidyUnstage("")
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "Book.m4b"), 5)
+	hostMirror.set(&mirrorConf{URL: "https://x", Token: "t", Host: "Mac mini", OS: "darwin"})
+	a := &App{}
+	a.dropped([]string{filepath.Join(dir, "Book.m4b")})
+	if got := a.TidyStaged(); len(got) != 0 {
+		t.Fatalf("a drop on the mirror waits: %+v, want nothing", got)
+	}
+	hostMirror.set(nil)
+	a.dropped([]string{filepath.Join(dir, "Book.m4b")})
+	if got := a.TidyStaged(); len(got) != 1 {
+		t.Fatalf("a drop on the host's own window: %+v, want it waiting", got)
+	}
+}

@@ -101,25 +101,23 @@
         "FinancesReadBank",
         "FinancesTurnOffBank",
         "TidyChooseFiles",
-        "TidyCover",
-        "TidyDrives",
-        "TidyFindAlbums",
-        "TidyFindTitles",
-        "TidyLock",
         "TidyPickFolder",
         "TidyPickMediaFolder",
-        "TidyPlace",
         "TidyReveal",
-        "TidyReview",
-        "TidyRun",
-        "TidySetInbox",
-        "TidySetMediaRoot",
-        "TidySetPace",
         "TidyStaged",
-        "TidyStop",
-        "TidyStopElsewhere",
-        "TidyUnstage",
-        "TidyUp"
+        "TidyUnstage"
+      ],
+      "hostOnlyJobs": [
+        "music free-space",
+        "music delete-backup",
+        "movies dedupe",
+        "tv dedupe",
+        "inbox discard",
+        "music undo",
+        "books undo",
+        "inbox undo",
+        "trash restore",
+        "inbox organize"
       ]
     }
   },

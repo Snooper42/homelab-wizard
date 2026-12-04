@@ -725,7 +725,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   {
     const host = { ...app };
     app.MirrorState = () => later({ connected: !!M.mirror, host: M.mirror?.host || '', via: M.mirror?.via || '', reachable: !!M.mirror,
-      onTheMirror: M.onTheMirror || [], hostOnly: M.hostOnly || [] });
+      onTheMirror: M.onTheMirror || [], hostOnly: M.hostOnly || [], hostOnlyJobs: M.hostOnlyJobs || [] });
     app.MirrorFind = () => later(M.mirrorFound || [], M.mirrorFindMs ?? 300);
     app.MirrorPair = (url, code, via) => {
       M.paired = { url, code, via };

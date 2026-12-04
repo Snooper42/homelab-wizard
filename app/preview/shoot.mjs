@@ -36,8 +36,10 @@ const mirrorLists = (() => {
   const src = readFileSync(join(root, 'internal', 'companion', 'mirror.go'), 'utf8');
   const list = (name) => [...src.slice(src.indexOf(`var ${name} = []string{`)).split('\n}\n')[0].matchAll(/"([A-Z][A-Za-z]+)"/g)].map((m) => m[1]);
   const onTheMirror = list('OnTheMirror'), hostOnly = list('OnlyOnHost');
-  if (!onTheMirror.includes('Appearance') || !hostOnly.includes('Uninstall')) throw new Error('could not read the mirror\'s lists from mirror.go');
-  return { onTheMirror, hostOnly };
+  // Library's jobs only someone at the host runs ("kind action").
+  const hostOnlyJobs = [...src.slice(src.indexOf('var OnlyOnHostJobs = []string{')).split('\n}\n')[0].matchAll(/"([a-z]+ [a-z-]+)"/g)].map((m) => m[1]);
+  if (!onTheMirror.includes('Appearance') || !hostOnly.includes('Uninstall') || !hostOnlyJobs.includes('music free-space')) throw new Error('could not read the mirror\'s lists from mirror.go');
+  return { onTheMirror, hostOnly, hostOnlyJobs };
 })();
 const require = createRequire(import.meta.url);
 let chromium;
@@ -446,6 +448,12 @@ const tidyReview = [
   { id: 40, title: 'Project Hail Mary (Unabridged)', changes: [{ field: 'title', old: 'Project Hail Mary (Unabridged)', new: 'Project Hail Mary', reason: 'junk' }], cover: false, held: false },
   { id: 77, title: 'Untitled scan', changes: [{ field: 'tags', old: 'Misc', new: 'Fiction', reason: 'online' }], cover: false, held: true },
 ];
+// Library on the mirror with what's Mac-only in each list: a download filed today (Undo), a song already in the library
+// (Trash it, Show in Finder), and a books review applied (Undo the last apply).
+const mirrorTidyBusy = { mirror: { host: 'Mac mini', os: 'darwin' }, tidy: { ...tidy,
+  libraries: tidy.libraries.map((l) => (l.kind === 'books' ? { ...l, stage: 'applied', last: { ...l.last, apply: tidyRun('apply', 0.5, { changed: 2 }) } } : l)),
+  today: [{ id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: ['renamed and filed'], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) }],
+  needs: [{ path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' }] } };
 // What was done (internal/history), oldest first by id.
 const history = [
   { id: 1, at: hoursAgo(50), kind: 'update', app: 'vikunja', who: 'the nightly update', text: 'Updated Vikunja' },
@@ -932,7 +940,10 @@ const layoutScreens = [
   ['The mirror › Settings › General', 'settings', async (page) => { await settingsPage(page, 'General'); await page.waitForSelector('#genMirror', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
-  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#mirrorTidy', { state: 'visible', timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
+  ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
+  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
@@ -1117,14 +1128,77 @@ const mirrorSmokes = [
     if (await page.locator('#moveOut, #moveIn').count()) throw new Error('Move out or Move in still on the mirror');
     if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
   } },
-  { name: 'The mirror: Library says Only on the Mac; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
-    await page.waitForSelector('#mirrorTidy', { state: 'visible', timeout: 5000 });
-    if (await page.isVisible('#tidyRoot')) throw new Error('Library\'s own screen on the mirror');
+  // Library on the mirror (the owner, Dec 4): the Mac's own screen, each read and job asked of the Mac; what removes media,
+  // every Undo, and the Mac window's own (its pickers, Show in Finder, drops) say Only on the Mac in place, or are left out of a list.
+  { name: 'The mirror: Library is the Mac\'s, its jobs run there, its removals and Undo stay there; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
+    await page.waitForSelector('#tidyRoot h1:text-is("Library")', { timeout: 5000 });
+    if (await page.locator('#mirrorTidy').count()) throw new Error('the Only on the Mac stand-in is still there');
+    await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 });
+    // Free the old music library removes the old one: Only on the Mac where Free it… was.
+    const free = page.locator('#tidyRoot .tidytodo li', { hasText: 'Free the old music library' });
+    if ((await free.locator('.hostonly').textContent()) !== 'Only on the Mac') throw new Error('Free the old music library on the mirror: ' + await free.textContent());
+    if (await page.locator('#tidyRoot button:text-is("Free it…")').count()) throw new Error('Free it… is on the mirror');
+    // Recently done keeps its lines, without Undo.
+    await page.waitForSelector('#tidyRoot .tidydone li', { timeout: 3000 });
+    if (await page.locator('#tidyRoot .tidydone button:text-is("Undo")').count()) throw new Error('Undo on the mirror');
+    if (await page.locator('#tidy button:text-is("Choose files…")').count()) throw new Error('Choose files… on the mirror');
+    await page.click('#tidy .tidyfoldersbtn');
+    const add = page.locator('#tidy .tidyinbox li', { hasText: 'Add a folder…' });
+    await add.waitFor({ timeout: 3000 });
+    if ((await add.locator('.hostonly').textContent()) !== 'Only on the Mac' || await add.locator('button').count()) throw new Error('Add a folder… on the mirror: ' + await add.textContent());
+    // A job the mirror may run: asked of the Mac, its card shown here.
+    await page.click('#tidy .tidyfoldersbtn');
+    await page.click('#tidy button:text-is("Tidy up now")');
+    await page.waitForSelector('#tidy .tidyinboxbar, #tidyJob', { timeout: 5000 });
+    const M = await page.evaluate(() => ({ calls: window.__MOCK.mirrorCalls || [], hostOnly: window.__MOCK.hostOnly }));
+    for (const c of ['TidyUp', 'TidyRun']) if (!M.calls.includes(c)) throw new Error(`${c} was not asked of the Mac: ${M.calls.join(', ')}`);
+    const leaked = M.calls.filter((c) => M.hostOnly.includes(c));
+    if (leaked.length) throw new Error('asked the Mac for what only someone at it may do: ' + leaked.join(', '));
+    if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
     await page.click('nav button[data-screen="settings"]');
     await settingsPage(page, 'General');
     await page.click('#mirrorForget');
     await page.waitForFunction(() => window.__MOCK.forgot, null, { timeout: 3000 });
     if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
+  } },
+  // A figure and its unit on one line in each library's tile (12 GB, never 12 / GB), at the window's narrowest size.
+  { name: 'Library\'s tiles keep each figure with its unit at 1024', screen: 'tidy', run: async (page) => {
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await page.waitForSelector('#tidyRoot .tidytilefacts', { timeout: 5000 });
+    const split = await page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('#tidyRoot .tidytilefacts')) {
+        const node = el.firstChild;
+        if (!node || node.nodeType !== 3) continue;
+        for (const m of node.data.matchAll(/(\d[\d.,]*)[\s\u00a0]+([A-Za-z]+)/g)) {
+          const top = (a, b) => { const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b); return r.getClientRects()[0]?.top; };
+          const at = m.index, unit = at + m[0].length - m[2].length;
+          if (top(at, at + m[1].length) !== top(unit, unit + m[2].length)) out.push(m[0]);
+        }
+      }
+      return out;
+    });
+    if (split.length) throw new Error('a unit on a line of its own: ' + split.join(', '));
+  } },
+  { name: 'The mirror: Library\'s lists leave out Trash it, Show in Finder and Undo; Books says Only on the Mac for its Undo', screen: 'tidy', mock: mirrorTidyBusy, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneedslook li:has(strong:text-is("01. Mustard - Intro.mp3"))';
+    await page.waitForSelector(`${row} button:text-is("Keep both")`, { timeout: 5000 });
+    if (await page.locator(`${row} button:text-is("Trash it"), ${row} button:has-text("Show in")`).count()) throw new Error('Trash it or Show in Finder on the mirror: ' + await page.textContent(row));
+    await page.waitForSelector('#tidy .tidytoday li:has(strong:text-is("Heat (1995)"))', { timeout: 3000 });
+    if (await page.locator('#tidy .tidytoday button:text-is("Undo")').count()) throw new Error('What I did today has Undo on the mirror');
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidyReview .hostonly:text-is("Undo the last apply · Only on the Mac")', { timeout: 5000 });
+    if (await page.locator('#tidyReview button:text-is("Undo the last apply")').count()) throw new Error('Undo the last apply on the mirror');
+  } },
+  { name: 'Library on the Mac itself keeps Free it…, Undo, Add… and Choose files…', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 });
+    if (!(await page.locator('#tidyRoot button:text-is("Free it…")').count())) throw new Error('Free it… is gone on the Mac');
+    if (!(await page.locator('#tidyRoot .tidydone button:text-is("Undo")').count())) throw new Error('Undo is gone on the Mac');
+    if (!(await page.locator('#tidy button:text-is("Choose files…")').count())) throw new Error('Choose files… is gone on the Mac');
+    if (await page.locator('#tidy .hostonly').count()) throw new Error('Only on the Mac on the Mac itself');
+    await page.click('#tidy .tidyfoldersbtn');
+    await page.waitForSelector('#tidy .tidyinbox button:text-is("Add…")', { timeout: 3000 });
   } },
   { name: 'The mirror: the foot says not connected when the Mac stops answering', screen: 'status', mock: { mirror: { ...mirrorMock.mirror, reachable: false } }, run: async (page) => {
     await page.waitForFunction(() => document.querySelector('#footMirror')?.textContent === 'Mac mini · not connected', null, { timeout: 3000 });
