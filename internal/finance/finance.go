@@ -95,6 +95,10 @@ type Plan struct {
 	// lower case: a small PNG, JPEG, or WebP as a data URL, made on the
 	// device from a file picked there, so no logo is ever fetched.
 	Logos map[string]string `json:"logos,omitempty"`
+	// LogosAsked are the keys (as Logos') already asked of the logo
+	// service (Logo.dev, opt-in), found or not: each is asked once, so a
+	// logo taken away, or one the service hasn't, is never asked again.
+	LogosAsked []string `json:"logosAsked,omitempty"`
 	// Watch is the tickers followed without owning them (Investments'
 	// Watchlist): priced by Ghostfolio, in no account and no worth.
 	Watch []Watched `json:"watch,omitempty"`
@@ -709,6 +713,7 @@ func Clean(p Plan) (Plan, error) {
 		p.Cushion = 0
 	}
 	p.Logos = keptLogos(p.Logos)
+	p.LogosAsked = keptAsked(p.LogosAsked)
 	p.Watch = cleanWatch(p.Watch)
 	cats, err := cleanCategories(p.Categories)
 	if err != nil {

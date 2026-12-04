@@ -216,12 +216,12 @@ A logo takes three steps, and the app is good only at the last:
 
 1. **The bank's text to a merchant** ("SQ *BLUE BOTTLE 0423 OAKLAND CA" to Blue Bottle Coffee): `cleanPayee` and `shopOf` in `payees.ts` (and their Swift port), extended to the card processors' prefixes and a merchant list's spellings.
 2. **The merchant to its website** (bluebottlecoffee.com): today 337 brands and a guess of the name plus .com (`sites.ts`).
-3. **The website to its logo:** today **Get the real logo** (`internal/sitelogo`), only when clicked.
+3. **The website to its logo:** **Get the real logo** (`internal/sitelogo`) on a click; with the household's Logo.dev key, each one asked once by itself (Dec 2026, below).
 
 What the owner picked:
 
 - **Built in, always:** every brand in the simple-icons package (about 3,300, not 337), and a list of common merchants with how banks spell them and their websites. Nothing leaves the computer for these.
-- **A logo service, off until turned on** (logo.dev, which MoneyMatter uses, or Brandfetch: picked when it's built). When on, a payee the app doesn't know is looked up by name for its website and logo, **once**, and the logo kept in the plan from then on. One plain line before it's on: the service sees which shops you use, never an amount. Its key is kept like the other secrets and asked for by the computer, never by a page or the phone, so the key stays home. Per person, like SimpleFIN: a partner's Finances use it only if she turns it on. The security session reviews the new host.
+- **A logo service, off until turned on** (built Dec 2026 on Logo.dev, `LOGO_DEV_TOKEN`: `FinancesFindLogos`, `internal/sitelogo.LookUp`, `web/src/finances/logoService.ts`). When on, a payee the app doesn't know is looked up by name for its website and logo, **once**, and the logo kept in the plan from then on. One plain line before it's on: the service sees which shops you use, never an amount. Its key is kept like the other secrets and asked for by the computer, never by a page or the phone, so the key stays home. Per person, like SimpleFIN: a partner's Finances use it only if she turns it on. The security session reviews the new host.
 - **Fix one by hand:** a payee's website, and a logo search ("blue bottle", then pick), as MoneyMatter's.
 - **Nothing found** (a person, an HOA, a loan): the category's icon or a monogram in the category's colour, never a grey letter.
 
