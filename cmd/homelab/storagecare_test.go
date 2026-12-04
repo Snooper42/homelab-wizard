@@ -171,10 +171,10 @@ func TestSundaySummarySaysWhatGrew(t *testing.T) {
 		}
 		root, _ := repoCopy(t, env...)
 		g := diskspace.GrowthPath(root)
-		if err := diskspace.RecordGrowth(g, time.Now().AddDate(0, 0, -7), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 400 << 30}, {Name: "Music", Path: root, Bytes: 90 << 30}}); err != nil {
+		if err := diskspace.RecordGrowth(g, time.Now().AddDate(0, 0, -7), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 400e9}, {Name: "Music", Path: root, Bytes: 90e9}}); err != nil {
 			t.Fatal(err)
 		}
-		if err := diskspace.RecordGrowth(g, time.Now(), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 412 << 30}, {Name: "Music", Path: root, Bytes: 93 << 30}}); err != nil {
+		if err := diskspace.RecordGrowth(g, time.Now(), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 412e9}, {Name: "Music", Path: root, Bytes: 93e9}}); err != nil {
 			t.Fatal(err)
 		}
 		out, _ := homelabCmd(t, root, "", "digest", "--no-money")
