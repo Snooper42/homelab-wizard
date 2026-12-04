@@ -9770,6 +9770,37 @@ const smokes = [
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
     if (await page.locator('#fromBank').count() !== 0) throw new Error('From the bank on a phone');
   } },
+  // F14 (the owner's pictures): the sidebar's *Mortgag / e* broke mid-word and *2022 Toyota…* was cut; Coming up's dates
+  // wrapped (*In 2 days, Sun, Nov / 1*). Each name whole, no word split across lines; each date on one line.
+  ...[[1280, 800], [1024, 720], [1440, 900]].map(([w, h]) => ({ name: `Finances F14: whole names in the sidebar, dates on one line in Coming up at ${w}×${h}`, screen: 'finances', run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#finRoot .fx-comingrows', { timeout: 5000 });
+    await page.waitForSelector('.fx-balances .fx-balacct', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const out = [];
+      // Each word's own boxes: more than one is a word broken across lines.
+      const split = (el, re) => {
+        const t = el.firstChild?.nodeType === 3 ? el.firstChild : [...el.childNodes].find((n) => n.nodeType === 3);
+        if (!t) return [];
+        const found = [];
+        for (const m of t.textContent.matchAll(re)) {
+          const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+          const tops = new Set([...r.getClientRects()].filter((b) => b.width > 0).map((b) => Math.round(b.top)));
+          if (tops.size > 1) found.push(m[0]);
+        }
+        return found;
+      };
+      for (const el of document.querySelectorAll('.fx-balrow .fx-legendlabel, .fx-balacct .fx-balname > span:last-child')) {
+        if (el.scrollHeight > el.clientHeight + 1) out.push(`cut: ${el.textContent}`);
+        for (const word of split(el, /\S+/g)) out.push(`split: ${word} in ${el.textContent}`);
+      }
+      for (const el of document.querySelectorAll('#finRoot .fx-comingrows .grow > :not(strong)')) {
+        for (const d of split(el, /[A-Z][a-z]{2}[\s\u00a0]\d{1,2}/g)) out.push(`date wrapped: ${d} in ${el.textContent}`);
+      }
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join(' | '));
+  } })),
   // A direct debit or deposit loses its codes (PPD or WEB ID, its entry wording, a long reference); Zelle says who, in
   // ordinary capitals; a card paid from checking says which; Comcast's wording is Xfinity, Apple's savings transfer Apple Savings.
   { name: "Finances: a Chase CSV's direct debits, Zelle, and card payments come in by the names a person would write", screen: 'finances', run: async (page) => {
@@ -11608,7 +11639,8 @@ const smokes = [
     const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 2).map((e) => e.querySelector('h2')?.textContent));
     if (first.join() !== 'Coming up,Goals') throw new Error('the Dashboard opens with ' + first.join(', '));
     // A paycheck is a line of its own (its person's initial leading), before the first bill after its day; the rest are bills.
-    const all = await page.$$eval('.fx-comingup li', (ls) => ls.map((l) => ({ pay: !!l.querySelector('.fwhos'), text: l.textContent })));
+    // A day's spaces are non-breaking (F14: kept on one line); read as plain spaces.
+    const all = await page.$$eval('.fx-comingup li', (ls) => ls.map((l) => ({ pay: !!l.querySelector('.fwhos'), text: l.textContent.replace(/\u00a0/g, ' ') })));
     const at = all.findIndex((r) => r.pay);
     if (at < 0 || !all[at].text.includes("Alex's paycheck") || !all[at].text.includes('In 7 days, Fri, Nov 6') || !all[at].text.includes('+$2,150.00')
       || !all[at - 1].text.includes('Thu, Nov 5') || !all[at + 1].text.includes('Sat, Nov 7')) throw new Error('the paycheck is not between Nov 5 and Nov 7: ' + all.map((r) => r.text).join(' | '));

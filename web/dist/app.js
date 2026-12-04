@@ -17331,6 +17331,7 @@
 
   // web/src/finances/widgets/ComingUp.tsx
   var comingDays = 14;
+  var oneLine = (s3) => s3.replace(/ /g, " ");
   function billsAhead(v3, L2) {
     const out = [];
     const seen2 = /* @__PURE__ */ new Set();
@@ -17367,7 +17368,7 @@
       {
         lead: /* @__PURE__ */ a3("span", { class: "fwhos", children: p3.people.map((id2) => /* @__PURE__ */ a3(Who, { name: L2.person[id2]?.name, n: L2.order[id2] ?? 0 }, id2)) }),
         title: `${who(p3)}'s paycheck`,
-        sub: `${soon(v3.today, p3.date)}, ${dayLong(p3.date)}`,
+        sub: `${soon(v3.today, p3.date)}, ${oneLine(dayLong(p3.date))}`,
         when: /* @__PURE__ */ a3(Amount, { value: p3.total, sign: true, tone: "in", form: "full" }),
         whenPlain: true
       },
@@ -17388,7 +17389,7 @@
               {
                 lead: /* @__PURE__ */ a3(PayMark, { x: x2 }),
                 title: x2?.name || b.e.payment,
-                sub: `${soon(v3.today, b.date)}, ${dayLong(b.date)}` + (b.charge ? ` · ${onCard(b.e, L2)}` : ""),
+                sub: `${soon(v3.today, b.date)}, ${oneLine(dayLong(b.date))}` + (b.charge ? ` · ${onCard(b.e, L2)}` : ""),
                 subTone: near2 ? "warn" : "",
                 when: /* @__PURE__ */ a3(Amount, { value: -b.e.amount, form: "full", tone: b.charge ? "muted" : "" }),
                 whenPlain: true

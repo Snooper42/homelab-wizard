@@ -19,6 +19,9 @@ export interface Bill {
 }
 
 /** The bills from today to comingDays on, in order (a day's checking bills before its card charges, each the larger first). */
+/** A day kept on one line (F14: "Sun, Nov / 1"): its spaces don't break. */
+const oneLine = (s: string) => s.replace(/ /g, '\u00a0');
+
 export function billsAhead(v: finance.View, L: Lookup): Bill[] {
   const out: Bill[] = [];
   const seen = new Set<string>();
@@ -53,7 +56,7 @@ export function ComingUpWidget({ v, L, calendar }: { v: finance.View; L: Lookup;
   const first = pays[0];
   const before = first ? bills.filter((b) => !b.charge && b.date < first.date).reduce((t, b) => t - b.e.amount, 0) : 0;
   const payLine = (p: finance.Payday) => <Row key={'pay' + p.date} lead={<span class="fwhos">{p.people.map((id) => <Who key={id} name={L.person[id]?.name} n={L.order[id] ?? 0} />)}</span>}
-    title={`${who(p)}'s paycheck`} sub={`${soon(v.today, p.date)}, ${dayLong(p.date)}`}
+    title={`${who(p)}'s paycheck`} sub={`${soon(v.today, p.date)}, ${oneLine(dayLong(p.date))}`}
     when={<Amount value={p.total} sign tone="in" form="full" />} whenPlain />;
   return (
     <Widget title="Coming up" kind="fx-comingup" actions={calendar && <button type="button" class="small" onClick={() => calendar()}>Calendar</button>}>
@@ -68,7 +71,7 @@ export function ComingUpWidget({ v, L, calendar }: { v: finance.View; L: Lookup;
             // A paycheck comes before the first bill on or after its day.
             const landing = pays.filter((p) => p.date <= b.date && (i === 0 || bills[i - 1].date < p.date));
             return <Fragment key={b.date + i}>{landing.map(payLine)}<Row lead={<PayMark x={x} />} title={x?.name || b.e.payment}
-              sub={`${soon(v.today, b.date)}, ${dayLong(b.date)}` + (b.charge ? ` · ${onCard(b.e, L)}` : '')} subTone={near ? 'warn' : ''}
+              sub={`${soon(v.today, b.date)}, ${oneLine(dayLong(b.date))}` + (b.charge ? ` · ${onCard(b.e, L)}` : '')} subTone={near ? 'warn' : ''}
               when={<Amount value={-b.e.amount} form="full" tone={b.charge ? 'muted' : ''} />} whenPlain /></Fragment>;
           })}
           {pays.filter((p) => !bills.length || p.date > bills[bills.length - 1].date).map(payLine)}
