@@ -304,7 +304,7 @@ func TestRunwayChecks(t *testing.T) {
 	if len(rs) != 3 {
 		t.Fatalf("%+v", rs)
 	}
-	if rs[0].Err == nil || !strings.Contains(rs[0].Err.Error(), "homelab folder, backups is filling by about 5.0 GB a day") {
+	if rs[0].Err == nil || !strings.Contains(rs[0].Err.Error(), "homelab folder, backups is filling by about 5.4 GB a day") {
 		t.Errorf("filling: %v", rs[0].Err)
 	}
 	if rs[1].Err != nil || rs[2].Err != nil {

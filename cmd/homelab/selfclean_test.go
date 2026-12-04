@@ -244,7 +244,7 @@ func TestWeeklyCleanOnceAWeekAndItsSwitch(t *testing.T) {
 	h.weeklyClean(context.Background(), client, report, containers, now)
 	entries, _ := history.List(h.root, history.Filter{})
 	i := slices.IndexFunc(entries, func(e history.Entry) bool { return e.Kind == "cleanup" })
-	if i < 0 || entries[i].Text != "Cleared the homelab's leftovers: 4.7 GB freed (1 image of apps no longer installed, Docker's build cache and untagged images)" {
+	if i < 0 || entries[i].Text != "Cleared the homelab's leftovers: 5.1 GB freed (1 image of apps no longer installed, Docker's build cache and untagged images)" {
 		t.Fatalf("Recent activity: %+v", entries)
 	}
 	calls := len(r.Calls)
@@ -287,7 +287,7 @@ func TestCleanHelpers(t *testing.T) {
 	if got := commaInt(11184); got != "11,184" {
 		t.Errorf("commaInt: %s", got)
 	}
-	if got := cleanWords(cleaned{Freed: 2 << 30, Logs: 11184}); got != "Cleared the homelab's leftovers: 2.0 GB freed (Docker's build cache and untagged images), and 11,184 of Library's logs of runs that changed nothing" {
+	if got := cleanWords(cleaned{Freed: 2_000_000_000, Logs: 11184}); got != "Cleared the homelab's leftovers: 2.0 GB freed (Docker's build cache and untagged images), and 11,184 of Library's logs of runs that changed nothing" {
 		t.Errorf("words: %s", got)
 	}
 }

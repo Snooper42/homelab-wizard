@@ -53,11 +53,11 @@ func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(media, "tv"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	free := uint64(97 << 30)
+	free := uint64(97_000_000_000)
 	checkDisks = func([]diskspace.Location) []diskspace.Volume {
 		return []diskspace.Volume{
 			{Names: []string{"homelab folder"}, Path: root, Free: 300 << 30, Total: 460 << 30},
-			{Names: []string{"media"}, Path: media, Free: free, Total: 931 << 30},
+			{Names: []string{"media"}, Path: media, Free: free, Total: 931_000_000_000},
 		}
 	}
 	t.Cleanup(func() { checkDisks = diskspace.Check })
@@ -94,7 +94,7 @@ func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
 	// Room again, then full again: said again.
 	free = 400 << 30
 	homelabCmd(t, root, "", "watchdog")
-	free = 97 << 30
+	free = 97_000_000_000
 	homelabCmd(t, root, "", "watchdog")
 	if n := countPrefix(alertTitles(t, root), want); n != 2 {
 		t.Errorf("after room and full again: %d alerts, want 2", n)

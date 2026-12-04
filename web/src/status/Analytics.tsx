@@ -4,7 +4,7 @@ import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { Row, Rows } from '../parts/Row';
-import { ago, bytes } from '../format';
+import { ago, bytes, diskBytes } from '../format';
 import { Spark } from '../Spark';
 import { formatMem, memoryByApp } from './memory';
 import type { History } from './Usage';
@@ -70,7 +70,7 @@ function Pressure({ m, stop }: { m: health.Memory; stop?: (id: string) => void }
 
 /** Bytes on a drive, short: "3.4 TB", "412 GB". */
 /** A drive's or a folder's size in 1024s, as This Mac, the sidebar and the CLI give it. */
-export const formatDisk = (b: number): string => bytes(Math.max(0, b));
+export const formatDisk = (b: number): string => diskBytes(Math.max(0, b));
 
 const pct = (n: number) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 const minutesOf = (t: Totals) => (t.at.length > 1 ? Math.max(1, Math.round((t.at[t.at.length - 1] - t.at[0]) / 60000)) : 0);
