@@ -32,15 +32,7 @@
 
 **Mac check:** with the key in Settings, open Home and Subscriptions: within a minute, marks that were letters show real logos, and they're there at once next time.
 
-### 2. Stress the system side's automations
-
-**Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
-
-**Ask (the owner, Dec 3, via Lane B):** *"stress test if the automations across the suite actually work well."* Lane B does Library's (its task 4); these are ours.
-
-**How:** run each for real in the cloud container (`sudo dockerd &`), schedules made fast, over hours; count what failed or stalled; prove each cause, fix with a test that fails first; one-line `cd ~/Homelab && …` checks for the owner. Also here: `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` fail under `-race` in the cloud container, on main too (Lane B's heads-up): timing limits too tight for the race detector; widen the time, never loosen what they assert.
-
-### 3. The weekly clean leaves the old versions of apps still installed
+### 2. The weekly clean leaves the old versions of apps still installed
 
 **Owner notice to aim for:** *After an app updates, its old image goes by itself a week later; `docker system df` no longer shows gigabytes of reclaimable images.*
 
@@ -52,7 +44,7 @@
 
 **Mac check:** `docker system df` a week after an update: images' *Reclaimable* near 0.
 
-### 4. Settings' storage counts the way macOS does
+### 3. Settings' storage counts the way macOS does
 
 **Owner notice to aim for:** *Settings' Internal disk shows the same total and free as macOS's Storage, with what macOS can purge on hover.*
 
@@ -63,6 +55,14 @@
 **Build:** decimal GB for what's shown, as Finder and System Settings do; free stays `Bavail` (what the homelab can write now), with *about N GB more macOS can purge* on hover, from `NSURLVolumeAvailableCapacityForImportantUsageKey` (the app is cgo on macOS) or `diskutil info -plist /`'s `APFSContainerFree`, whichever is proven against the real numbers. The warnings, the runway and the `--json` outputs keep their bytes (rule 4); only the words change.
 
 **Mac check:** Settings and macOS's Storage show the same total, and the same free once the purgeable part is added.
+
+### 4. Stress the system side's automations
+
+**Owner notice to aim for:** *Each automation on the system side (the watchdog's restarts and alerts, backups and their restore test, the nightly update and its rollback, the disk warnings) was run for real at volume; what failed or stalled is fixed, and the owner has a one-line check for each.*
+
+**Later (the owner, Dec 4: "add the stress test for later. I'm unable to hardware test right now").** **Ask (the owner, Dec 3, via Lane B):** *"stress test if the automations across the suite actually work well."* Lane B does Library's (its task 4); these are ours.
+
+**How:** run each for real in the cloud container (`sudo dockerd &`), schedules made fast, over hours; count what failed or stalled; prove each cause, fix with a test that fails first; one-line `cd ~/Homelab && …` checks for the owner. Also here: `TestAChangeWaitsForAnotherProcesssTurn` and `TestUpWaitsForTheDriveBeforeItsTurn` fail under `-race` in the cloud container, on main too (Lane B's heads-up): timing limits too tight for the race detector; widen the time, never loosen what they assert.
 
 ## Mac checks
 
