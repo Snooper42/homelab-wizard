@@ -1109,6 +1109,7 @@ const smokes = [
       await page.waitForTimeout(250);
       if (await page.locator('#status table.grouped, #statusRows').count()) throw new Error(`the app list is on the overview at ${w}`);
       if (await page.locator('#status :text-is("Show every app"), #statusAllBox').count()) throw new Error('Show every app is still there');
+      if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
     } })),
   // The owner, Dec 4: "im not abel to find all apps to see the new stacks screen": All apps opened only from what was
   // typed in Find an app. It is a row of Home's sidebar now, under Overview, opening with Stacks and New stack.
