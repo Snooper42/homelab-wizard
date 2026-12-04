@@ -11220,8 +11220,9 @@ const smokes = [
     }
     const names = await card.locator('.fx-rows li .grow').allTextContents();
     if (names.map((n) => n.trim()).join() !== 'Fidelity 401(k),Roth IRA,Robinhood') throw new Error(`rows: ${names}`);
-    await card.locator('button[aria-label="Open Net worth\'s investments"]').click();
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
+    await card.locator('button[aria-label="Open Investments"]').click();
+    await page.waitForSelector('#finRoot .fx-invest', { timeout: 5000 });
+    if ((await finAt(page)) !== 'Investments') throw new Error(`its ↗ opened ${await finAt(page)}`);
   } },
   // Budgets, a page of its own on the computer (redesign-loop R4, as the picture's menu): This month and the budgets, a
   // category opening its transactions; Transactions opens on its table. The phone keeps them over its Transactions.
@@ -12201,7 +12202,8 @@ const smokes = [
     await page.click('#finNav .fx-balance:has-text("Cash")');
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
     await page.click('#finNav .fx-balance:has-text("Investments")');
-    await page.waitForSelector('#finMenu [aria-current="page"]:text-is("Investments")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-invest', { timeout: 5000 });
+    if ((await finAt(page)) !== 'Investments') throw new Error(`the sidebar's Investments opened ${await finAt(page)}`);
   } },
   // Resting on a group in the sidebar (or Tab to it) shows its accounts beside it: each balance, how long since it was
   // updated, and a dot on one older than a month; the click still opens Net worth, and hidden amounts stay hidden there.
