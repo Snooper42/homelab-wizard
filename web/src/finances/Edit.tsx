@@ -174,10 +174,15 @@ async function shrinkPhoto(f: File): Promise<string> {
 /** A file as a data URL. */
 const asDataURL = (b: Blob) => new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => bad(r.error); r.readAsDataURL(b); });
 
+/** The least a website's icon may be (pixels on its longer side) to be kept: anything smaller only blurs. */
+const minLogo = 48;
+
 async function keptLogo(src: string): Promise<string> {
   const img = new Image();
   img.src = src;
   try { await img.decode(); } catch { throw new Error('The website gave an image this can\'t read: use your own image instead.'); }
+  // A site's tiny icon (a 16 px favicon) would only be blown up into a blur: refused, so your own image can go in its place.
+  if (img.naturalWidth && img.naturalHeight && Math.max(img.naturalWidth, img.naturalHeight) < minLogo) throw new Error('The website\'s icon is too small to look sharp: use your own image instead.');
   const n = 96, w0 = img.naturalWidth || n, h0 = img.naturalHeight || n, scale = Math.min(n / w0, n / h0);
   const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
   const c = new OffscreenCanvas(n, n);

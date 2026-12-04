@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'preact/hooks';
 import { cleanPayee } from './payees';
+import { isTile, knownTile } from './logoShape';
 import { alike } from './importData';
 import { brands } from './logos';
 import { kindHueOf } from './hues';
@@ -110,13 +112,26 @@ export const setOwnLogos = (logos?: Record<string, string>) => { own = logos || 
 /** Where an image of one's own is kept: under its brand, else under its name. */
 export const ownKey = (brand: string | undefined, name: string | undefined): string => (brand && brand !== 'none' ? brand : 'name:' + words(name || '').trim());
 
+/** A logo of one's own: a solid square tile fills its circle; one on clear or white is inset on white (logoShape.ts). */
+function OwnLogo({ cls, src }: { cls: string; src: string }) {
+  const [tile, setTile] = useState<{ src: string; is?: boolean }>({ src, is: knownTile(src) });
+  const is = tile.src === src ? tile.is : knownTile(src);
+  useEffect(() => {
+    if (knownTile(src) !== undefined) return;
+    let live = true;
+    isTile(src).then((t) => { if (live) setTile({ src, is: t }); });
+    return () => { live = false; };
+  }, [src]);
+  return <span class={cls + ' logo art own' + (is ? ' full' : '')} aria-hidden="true"><img src={src} alt="" /></span>;
+}
+
 export function Mark({ brand, kind, name, type, size, img, auto, hue }: MarkProps) {
   const b = brand ? brands[brand] : undefined;
   const cls = 'fmark' + (size ? ' ' + size : '');
   const tint = hue ? ` tint t${hue}` : '';
   // The household's own image for it, before any other.
   const mine = img ?? own[ownKey(brand, name)];
-  if (mine) return <span class={cls + ' logo art own'} aria-hidden="true"><img src={mine} alt="" /></span>;
+  if (mine) return <OwnLogo cls={cls} src={mine} />;
   if (b?.art) return <span class={cls + ' logo art'} aria-hidden="true"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.art)} alt="" /></span>;
   if (b?.letters) return <span class={cls + ' logo mono' + (b.letters.length > 2 ? ' three' : b.letters.length > 1 ? ' two' : '')} style={{ backgroundColor: b.bg, color: b.ink }} aria-hidden="true">{b.letters}</span>;
   if (b) {
