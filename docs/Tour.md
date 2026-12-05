@@ -98,11 +98,11 @@ More: [Backups](<Backups.md>), [Disaster Recovery](<Disaster Recovery.md>).
 
 ## Finances
 
-A screen of the app itself, not a separate app: the household's money, typed in by hand and kept on this computer, with no bank connection. The Dashboard takes one paycheck at a time. It leads with what's left in checking after that paycheck's bills, against the paycheck before, with checking through the paycheck as a chart and, under it, checking now, after payday, and the bills left; beside it the latest transactions; then net worth, cash flow, where the money went, what's coming up, the budgets to watch, and the investments with this month's change. Each paycheck's accounts and bills are on Paychecks.
+A screen of the app itself, not a separate app: the household's money, typed in by hand or read from a bank's file, and kept on this computer. A bank connection (**From the bank**, through SimpleFIN) is there only when it's turned on, at the computer. Its pages are in the sidebar: Dashboard, Transactions, Budgets, Bills & paychecks, Calendar, Goals, Accounts, Net worth, Investments, Collection and Reports. The Dashboard takes one paycheck at a time. It leads with what's left in checking after that paycheck's bills, against the paycheck before, with checking through the paycheck as a chart and, under it, checking now, after payday, and the bills left; beside it the latest transactions; then net worth, cash flow, where the money went, what's coming up, the budgets to watch, and the investments with this month's change. Each paycheck's accounts and bills are under Bills & paychecks.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-finances-dark.png">
-  <img alt="Finances' Dashboard: Alex's paycheck from Nov 6 to Nov 19, what's left after its bills with checking through it, and every account after its bills" src="images/app-finances.png">
+  <img alt="Finances' Dashboard: Alex's paycheck from Nov 6 to Nov 19, what's left after its bills with checking through it, the latest transactions, net worth and cash flow" src="images/app-finances.png">
 </picture>
 
 **Net worth** draws it month by month, with a home's and a car's equity beside what's still owed on them.
@@ -112,18 +112,18 @@ A screen of the app itself, not a separate app: the household's money, typed in 
   <img alt="Net worth: the total, its change since July, what's owed, and a bar for each month" src="images/app-finances-worth.png">
 </picture>
 
-**Plan** holds the calendar, the payments that repeat, and each person's paycheck: take-home, the deductions, and where it goes.
+**Bills & paychecks** holds the payments that repeat and each person's paycheck: take-home, the deductions, and where it goes.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-finances-pay-dark.png">
-  <img alt="Paychecks: Alex's and Jordan's take-home pay, what comes out of each, and the next paychecks" src="images/app-finances-pay.png">
+  <img alt="Paychecks: this paycheck's accounts after its bills, what's left in checking, and each payment in the paycheck" src="images/app-finances-pay.png">
 </picture>
 
-**Spending** keeps what actually happened (transactions with receipts, budgets, and reports by category, payee, and month). Phones you allow can see or change Finances too, and the file goes off-site with the nightly backup, encrypted. More: [the phone companion](<../services/system/Phone companion.md>).
+**Transactions**, **Budgets** and **Reports** keep what actually happened: transactions with receipts, budgets, and reports by category, payee, and month. Phones you allow can see or change Finances too, and the file goes off-site with the nightly backup, encrypted. More: [the phone companion](<../services/system/Phone companion.md>).
 
 ## Library
 
-Also a screen of the app itself. It keeps the music, films, shows, books, and audiobooks on the media drive sorted, tagged, and lean. Drop a download into a folder it watches and it works out what it is, cleans it up, and files it in the right library, as things arrive, once a day, or when you press **Tidy up now**.
+Also a screen of the app itself. It keeps the music, films, shows, books, and audiobooks on the media drive sorted, tagged, and lean. Drop a download into a folder it watches and it works out what it is, cleans it up, and files it in the right library, as things arrive, once a day, or when you click **Tidy up now**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-dark.png">
