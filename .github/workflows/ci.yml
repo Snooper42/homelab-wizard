@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # By hand, or from the history workflow: every check on a branch or on
+  # main as it is.
+  workflow_dispatch:
 
 permissions:
   contents: read

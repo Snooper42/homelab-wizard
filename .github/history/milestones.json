@@ -1,0 +1,52 @@
+[
+  {
+    "tag": "v0.2.0",
+    "title": "0.2.0: The first install",
+    "notes": "A homelab on one Mac, set up with one command.\n\n- 17 apps started by `./homelab up` (photos, passwords, media, documents and more), and more to add with `./homelab install`.\n- Each app at an https address on your tailnet, with no domain needed.\n- A nightly backup, and a watchdog every 15 minutes.\n- The first desktop app: Status, Choose stacks, Setup, Backups and Settings."
+  },
+  {
+    "tag": "v0.3.0",
+    "title": "0.3.0: The desktop app",
+    "notes": "The Mac app becomes the way to run the homelab.\n\n- A menu bar item, and one background agent instead of six login items.\n- One-click update: the app replaces itself with the newest build, after checking its checksum.\n- People in Settings, a QR code to open any app on a phone, and a move to a new machine from Backups."
+  },
+  {
+    "tag": "v0.4.0",
+    "title": "0.4.0: Windows and Linux",
+    "notes": "The app, its installers and self-update on Windows and Linux, not just the Mac.\n\n- Windows and Linux builds of the app for every change.\n- One-line installs: `install.sh` on the Mac and Linux, `install.ps1` on Windows."
+  },
+  {
+    "tag": "v0.9.0-beta",
+    "title": "0.9.0 beta: The beta",
+    "notes": "Built for macOS, Windows and Linux, and tested on real machines, starting with a Windows PC.\n\n- Move a homelab between a Mac, Windows and Linux from Backups.\n- A security review of the app's own code, with govulncheck, gosec and npm audit in CI.\n- Apps that heal themselves, and a first run a newcomer can finish."
+  },
+  {
+    "tag": "v0.11.0",
+    "title": "0.11.0: Backups and restore",
+    "notes": "Every night CI installs a real homelab, fills it, backs it up, wipes it and restores it, updates and rolls back, and lets the watchdog heal it.\n\n- A recovery kit that names the backup folder and every backup job, with none of the secrets.\n- The watchdog rebuilds an app whose container was removed.\n- Every build has its own version number and release notes."
+  },
+  {
+    "tag": "v0.16.0",
+    "title": "0.16.0: Finances",
+    "notes": "The household's money, typed in by hand and kept on this machine.\n\n- Paydays, accounts, cards and bills; checking after each paycheck; net worth over time.\n- Finances on your phones, phone by phone: to look, or to change.\n- Rebuild a lost machine from its backups with one command: `./homelab rebuild`."
+  },
+  {
+    "tag": "v0.17.7",
+    "title": "0.17.7: Library",
+    "notes": "The media drive's libraries, put in order.\n\n- Music, books, films, TV and audiobooks matched, tagged and laid out on a copy, swapped in only once it checks out, with the old library put in the Trash.\n- New downloads filed into their library by themselves."
+  },
+  {
+    "tag": "v0.25.0",
+    "title": "0.25.0: The web page and phones",
+    "notes": "The homelab away from the computer.\n\n- A native app for iPhone, iPad and Mac: Status, Backups, Finances, Setup and Settings, locked with Face ID or Touch ID.\n- It pairs with the computer as the phone's web page does."
+  },
+  {
+    "tag": "v0.48.1",
+    "title": "0.48.1: The reliability work",
+    "notes": "New features paused to make what was there dependable on the real Mac.\n\n- No wipe from a phone or a web page: only someone at the machine can.\n- Rollbacks that check what they put back, and a nightly backup that notices an unplugged drive.\n- Putting data back reads the whole copy first, and the restore test takes each backup job in turn.\n- One command checks the real machine, and a warning comes weeks before a disk fills."
+  },
+  {
+    "tag": "v0.54.0",
+    "title": "0.54.0: One section at a time",
+    "notes": "Home, Settings, Library and Finances, each made clearer and quieter in turn.\n\n- Home: the overview is its categories; storage that looks after itself, with a weekly clean and downloads that stop before the drive fills.\n- Settings laid out like a Mac's System Settings.\n- Library served to the other computer, with its trash that never fills a drive.\n- Finances: accounts with their own pages, budgets that roll over, and a bank's file to review."
+  }
+]
