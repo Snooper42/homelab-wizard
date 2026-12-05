@@ -51,7 +51,7 @@ Any of these can be kept **home only** (`data/home-only.json`): an app's page �
 
 Test it with the ban runbook in [Runbooks](<Runbooks.md>).
 
-Bans only hold while the proxy's bouncer pulls them, so `./homelab doctor` says when it last did, and the watchdog alerts when it stops (missing, revoked, or no pull for 5 minutes). The app's Status screen shows **Protection**: bans enforced or not, and what CrowdSec caught this week.
+Bans only hold while the proxy's bouncer pulls them, so `./homelab doctor` says when it last did, and the watchdog alerts when it stops (missing, revoked, or no pull for 5 minutes). CrowdSec's page in the app shows **What CrowdSec stopped today**: bans enforced or not, and what CrowdSec caught this week.
 
 ## Accounts and secrets
 
@@ -322,7 +322,7 @@ Every request the homelab's own code makes to the internet, what it carries, and
 | Subscriptions' logos (`internal/servicelogo`) | Logo.dev (`img.logo.dev`), only with the household's key (`LOGO_DEV_TOKEN`) | The website of a paid service `docs/Savings.md` names (`hulu.com`), with the key: nothing of the household's | By itself on the computer when Home › Subscriptions opens, once per service (`data/service-logos.json` keeps what was asked), at most 40 a round; the key never leaves the computer, and a phone gets only the images kept |
 | Bank sync (`internal/simplefin`) | SimpleFIN Bridge (`*.simplefin.org`, https only), only after the owner connects it with a setup code | Claiming: a POST to the claim address the setup code names, nothing else. Reading: a GET of `/accounts` from 90 days back with the access link's user and password; SimpleFIN answers with accounts, balances and transactions. Nothing of the plan is sent | Only on the computer (`companion.OnlyOnHost`), on **From the bank** in Finances › Transactions; the access link lives in `.env` (0600) and is in no error, log or page |
 | Card prices (`internal/cardprice`) | TCGdex (`api.tcgdex.net`, `assets.tcgdex.net`) | A card's name, then TCGdex's own id for it | Only on **Update prices**; see the next section |
-| An app's release notes (`internal/releases`) | GitHub's API (`api.github.com`) | The app's GitHub project, to list its releases newer than the version it runs | When the household looks at an update (Status' **Update apps**, an app's page, `homelab updates notes`); cached 6 hours |
+| An app's release notes (`internal/releases`) | GitHub's API (`api.github.com`) | The app's GitHub project, to list its releases newer than the version it runs | When the household looks at an update (Home's **Update apps**, an app's page, `homelab updates notes`); cached 6 hours |
 | The homelab's own update (`internal/upgrade`, `internal/selfupdate`) | GitHub (`api.github.com`, the release files, `git fetch` of this repository) | Nothing of the household's: which build to fetch, and the download | The app looks every 15 minutes, the folder at most every 10; installing waits for **Update now**, or for the app to quit when Settings › This Mac says so |
 | DNS records (`internal/domain`) | Cloudflare's API (`api.cloudflare.com`), with the household's token | The app names and the home address the records point at | When the household sets up a domain, adds an app with an address, or the home address changes (the watchdog) |
 | Explain (`internal/explain`) | Ollama, on this computer or another machine of the household's | An app's recent log, every value from `.env` taken out first | Only on **Explain this** on an app's page |

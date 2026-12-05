@@ -64,17 +64,18 @@ async function moveTo(sel) {
   await page.mouse.move(x, y, { steps: 18 });
   mx = x; my = y;
 }
-async function click(sel, after = 1800) { await moveTo(sel); await wait(250); await page.mouse.down(); await wait(90); await page.mouse.up(); await page.locator(sel).first().click({ trial: true }).catch(() => {}); await wait(after); }
+async function click(sel, after = 1800) { await moveTo(sel); await wait(250); await page.mouse.down(); await wait(90); await page.mouse.up(); await page.locator(sel).first().click({ trial: true, timeout: 1000 }).catch(() => {}); await wait(after); }
 const marks = [];
 const captions = {
-  status: 'Status: every app on the computer, live, and what needs a look',
+  status: 'Home: every app on the computer, live, and what needs a look',
   page: "An app's page: restart it, read its log in plain words, undo an update",
   finances: 'Finances: what each paycheck leaves once the bills are paid',
   worth: 'Net worth, month by month, typed in by you and kept at home',
-  tidy: "Tidy Up: drop in a download, and it's filed in the right library",
+  tidy: "Library: drop in a download, and it's filed in the right place",
   music: 'Each library tidied step by step, with Undo for every change',
   backups: 'Backups: a copy of everything every night, and proof it restores',
   choose: 'Adding an app: its own page, and the plan says what it installs',
+  settings: 'Settings: the everyday ones first, each a few clicks away',
 };
 const caption = (text) => page.evaluate(([t, d]) => {
   let c = document.getElementById('tourcap');
@@ -87,25 +88,37 @@ await page.mouse.move(mx, my);
 await wait(1200);
 await mark('status');
 await wait(2600);
-// An app's page: Vikunja's row.
-await click('#statusRows tr:has(strong:text-is("Vikunja")) td:first-child', 0);
-await page.locator('#statusRows tr:has(strong:text-is("Vikunja")) td:first-child').first().click();
+// An app's page: Vikunja, in Household.
+const side = (key) => `#statusSide button[data-key="${key}"]`;
+const vikunja = '#statusPart .cattile[data-app="vikunja"] .catname';
+await click(side('household'), 0); await page.click(side('household'));
+await wait(1200);
+await click(vikunja, 0); // the cursor's click opens its page
 await mark('page'); await wait(3000);
 // Finances.
 await click('nav button[data-screen=finances]', 0); await page.click('nav button[data-screen=finances]');
 await mark('finances'); await wait(3000);
-await click('#finRoot button:text-is("Net worth")', 0); await page.click('#finRoot button:text-is("Net worth")');
+const worth = '#finMenu .finmenu > li > button:has(span:text-is("Net worth"))';
+await click(worth, 0); await page.click(worth);
 await mark('worth'); await wait(2800);
-// Tidy Up.
+// Library.
 await click('nav button[data-screen=tidy]', 0); await page.click('nav button[data-screen=tidy]');
 await mark('tidy'); await wait(2800);
-await click('#tidy button:text-is("Music")', 0); await page.click('#tidy button:text-is("Music")');
+const music = '#tidyMenu .tidymenuitem[data-tab="music"]';
+await click(music, 0); await page.click(music);
 await mark('music'); await wait(2800);
-// Backups, then Choose apps.
-await click('nav button[data-screen=backups]', 0); await page.click('nav button[data-screen=backups]');
+// Backups and adding an app, both in Home's menu, then Settings.
+await click('nav button[data-screen=status]', 0); await page.click('nav button[data-screen=status]');
+await wait(800);
+await click(side('backups'), 0); await page.click(side('backups'));
 await mark('backups'); await wait(2800);
-await click('nav button[data-screen=choose]', 0); await page.click('nav button[data-screen=choose]');
+await click(side('find'), 0); await page.click(side('find'));
+await wait(1200);
+const household = '#statusPart .cattile.set[data-set="household"] .catname';
+await click(household, 0); await page.click(household);
 await mark('choose'); await wait(3000);
+await click('nav button[data-screen=settings]', 0); await page.click('nav button[data-screen=settings]');
+await mark('settings'); await wait(2800);
 await click('nav button[data-screen=status]', 0); await page.click('nav button[data-screen=status]');
 await wait(1500);
 const video = page.video();
