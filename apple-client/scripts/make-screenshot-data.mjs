@@ -16,9 +16,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const preview = join(root, 'app', 'preview');
 
-// shoot.mjs's example state: everything up to its `const mock = …` line,
+// The preview's example state (fixtures.mjs): everything up to its `const mock = …` line,
 // without Playwright, run as a module beside it so its paths still work.
-const shoot = readFileSync(join(preview, 'shoot.mjs'), 'utf8');
+const shoot = readFileSync(join(preview, 'fixtures.mjs'), 'utf8');
 const end = shoot.indexOf('\n', shoot.indexOf('\nconst mock = {') + 1);
 let prefix = shoot.slice(0, end).replace(/let chromium;\ntry \{[\s\S]*?\n\}\n/, '');
 prefix += '\nexport { mock, watchdog, protection, alerts, savingsHistory, ledgerMonths, usage };\n';

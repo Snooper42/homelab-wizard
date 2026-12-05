@@ -1,0 +1,584 @@
+// The shell's smokes: first run and setup, the mirror on another computer, and checks that cross the app's parts.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { apps, assertCleanLayout, backups, finTab, finances, health, host, keptInPage, ledger, longWeek, makePrivate, mirrorSmokes, mock, open, pageMock, popupsWhole, root, settings, setup, since, status, tidy, tidyAt, tidyRun, tidyTab, tidyYesterday, usage } from '../fixtures.mjs';
+
+export const shellSmokes = [
+  ...mirrorSmokes,
+  // On a device that only looks, and a wall screen, no Check now: it runs on the computer, as a change does.
+  ...[['a device that only looks', ['companion']], ['a wall screen', ['companion', 'can-change', 'kiosk']]].map(([who, phone]) => ({ name: `Check now is not on ${who}`, screen: 'status', phone, run: async (page) => {
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    if (await page.locator('#checkNow:visible').count()) throw new Error('Check now on ' + who);
+  } })),
+
+  // The owner, 0.49.2: Pause updates sat in This machine, stretched past the card's edge. On the computer it is in More…
+  // beside Update apps, and never in the machine card, whichever card shows (This Mac, or This machine before Setup's
+  // facts are read); the card holds the free space and its bars. A phone, without More…, keeps it in its card.
+  ...[['with Setup read', {}, '#statusMac'], ['before Setup is read', { healthFails: true, machine: { free: 52e9, total: 494e9, memory: 17179869184, power: 'plugged', keptAwake: true } }, '#statusMachine']].map(([when, mock, card]) => ({
+    name: `Home: Pause updates is in More…, not in the machine card (${when})`, screen: 'status', mock: { statusOpen: '', ...mock }, run: async (page) => {
+      await page.waitForSelector(card, { timeout: 5000 });
+      const inCard = await page.locator('#statusMac button, #statusMachine button').filter({ hasText: /Pause updates|Resume updates/ }).count();
+      if (inCard !== 0) throw new Error(`${inCard} Pause updates in the machine card`);
+      if ((await page.textContent('#pauseUpdates')).trim() !== 'Pause updates') throw new Error('More… has no Pause updates');
+      await assertCleanLayout(page);
+    } })),
+  ...[['the computer', undefined], ['a phone', ['companion', 'can-change']]].map(([on, phone]) => ({ name: `Status: no category's line is cut short, on ${on}`, screen: 'status', phone, mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 5000 });
+    const cut = await page.$$eval('#statusPanelCard .ovname .muted', (ls) => ls.filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent));
+    if (cut.length) throw new Error('cut short: ' + cut.join(' | '));
+  } })),
+  ...[['the computer', undefined], ['a phone', ['companion', 'can-change']]].map(([on, phone]) => ({ name: `All apps: what each app to add does is said whole or not at all, on ${on}`, screen: 'status', phone, run: async (page) => {
+    await page.evaluate(() => window.__emit('navigate', 'choose'));
+    await page.waitForSelector('#statusPart .cattile.toadd .catname', { timeout: 5000 });
+    const cut = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1).map((l) => l.textContent));
+    if (cut.length) throw new Error(`${cut.length} cut short: ` + cut.slice(0, 3).join(' | '));
+    // On the computer each says it; on a phone's narrow page a tile is its logo, its name and Install, and its page says it.
+    const shown = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.checkVisibility()).length);
+    if (phone ? shown : !shown) throw new Error(`${shown} descriptions shown on ${on}`);
+  } })),
+  // Every pop-up whole, in sight and on top (the owner, Nov 25: "hunt for this across the application"): every menu behind
+  // a button, every hover card and the right-click menus, on each screen, at 1280×800 and in a small window at text size
+  // 1.5 (html's zoom once put every hover card 150px off), and on the phone: each item hit-tested where it shows.
+  ...['status', 'app:vikunja', 'backups', 'settings', 'setup', 'finances', 'tidy'].flatMap((screen) => [[1280, 800, '1'], [860, 560, '1.5']].map(([w, h, z]) => ({ name: `Every pop-up on ${screen} opens whole, in sight and on top, ${w}×${h} at text size ${z}`, screen, run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), z);
+    await page.waitForTimeout(300);
+    const out = await page.evaluate(popupsWhole);
+    if (out.length) throw new Error([...new Set(out)].join(' | '));
+  } }))),
+  ...['status', 'finances', 'app:vikunja'].map((screen) => ({ name: `Every pop-up on ${screen} opens whole, in sight and on top, on the phone`, screen, phone: ['companion', 'finances'], run: async (page) => {
+    const out = await page.evaluate(popupsWhole);
+    if (out.length) throw new Error([...new Set(out)].join(' | '));
+  } })),
+  // Undo is found by what a line was (its action), not its words (tidy-loop.md's queue, item 4): a swap and a books apply
+  // worded differently still offer theirs, and run the right Undo.
+  ...[
+    ['the swap', { kind: 'music', action: 'finalize', text: 'Your cleaned library is in' }, (t) => t, 'Put the old library back?', 'Put it back', ['music', 'undo', [], true]],
+    ['a books apply', { kind: 'books', action: 'apply', text: 'Your books were tidied' },
+      (t) => ({ ...t, libraries: t.libraries.map((l) => (l.kind === 'books' ? { ...l, last: { ...l.last, apply: tidyRun('apply', 0.5, { changed: 2, covers: 1 }) } } : l)) }),
+      'Undo the last apply?', 'Undo', ['books', 'undo', [], true]],
+  ].map(([what, line, lib, title, yes, runs]) => ({ name: `Tidy Up: Undo is offered on ${what} whose line is worded differently`, screen: 'tidy',
+    mock: { tidy: lib({ ...tidy, activity: [{ at: tidyAt(0.5), sub: '', ...line }] }) }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.click(`#tidy .tidydone li:has-text("${line.text}") button:text-is("Undo")`, { timeout: 5000 });
+    await page.waitForSelector(`#tidySheet:not([hidden]) h2:text-is("${title}")`, { timeout: 5000 });
+    await page.click(`#tidySheet button:text-is("${yes}")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const ran = await page.evaluate(() => window.__MOCK.tidyRuns[0]);
+    if (JSON.stringify(ran) !== JSON.stringify(runs)) throw new Error(`ran: ${JSON.stringify(ran)}`);
+  } })),
+  // A job started yesterday says so (tidy-loop.md's queue, item 7): "Started yesterday at 3:04 AM", never a bare "Started
+  // at 3:04 AM" that reads as this morning; and one that stopped part-way says when it started, which it never did.
+  ...[
+    ['a job started elsewhere yesterday says yesterday', { lock: { pid: 4242, kind: 'movies', action: 'collect', start: tidyYesterday(), flags: [] } }, '#tidyRunning', 'Movies'],
+    ['a job that stopped part-way says when it started', { stale: { pid: 4242, kind: 'music', action: 'finalize', start: tidyYesterday() } }, '#tidyStale', ''],
+  ].map(([what, extra, card, tab]) => ({ name: `Tidy Up: ${what}`, screen: 'tidy', mock: { tidy: { ...tidy, ...extra } }, run: async (page) => {
+    if (tab) await tidyTab(page, tab);
+    await page.waitForSelector(card, { timeout: 5000 });
+    const text = await page.textContent(card);
+    if (!/Started yesterday at 3:04(\s| )?AM/i.test(text) && !/Started yesterday at 03:04/.test(text)) throw new Error(`it says: ${text}`);
+  } })),
+  // Everything done but a step that can wait: the count says so, not just "18 of 18 done" under Finish setting up
+  // (the owner's screenshot, Nov 12).
+  { name: 'Setup: all done but one that can wait says it can wait', screen: 'setup', mock: { setup: setup.map((s) => (s.id === 'backups' ? { ...s, state: 'todo', later: true } : { ...s, state: 'done' })) }, run: async (page) => {
+    await page.waitForSelector('#checkCount:not(:empty)', { timeout: 5000 });
+    const count = (await page.textContent('#checkCount')).trim();
+    if (!/^\d+ of \d+ done · 1 can wait$/.test(count)) throw new Error(`the count: ${count}`);
+  } },
+  { name: 'Backups: pick where they go', screen: 'setup', mock: { setup: setup.map((s) => (s.id === 'backups' ? { ...s, state: 'todo', run: undefined, choices: [{ label: 'Use Proton Drive', run: [['duplicati', 'destination', '/p', '--apply']] }, { label: 'Use the Backup drive', run: [['duplicati', 'destination', '/Volumes/Backup/Homelab Backups', '--apply']] }] } : s)) }, run: async (page) => {
+    // Backups leave this machine can wait: its choices show under Can wait › Show.
+    if (await page.isVisible('#toggleLater')) await page.click('#toggleLater');
+    await page.waitForSelector('#checklist button.choice:has-text("Use the Backup drive")', { timeout: 5000 });
+    await page.click('#checklist button.choice:has-text("Use the Backup drive")');
+    await page.waitForFunction(() => !document.querySelector('#checklist button.choice'), null, { timeout: 5000 });
+  } },
+  { name: 'Install OrbStack, then open it', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, runtimeDownload: 'https://orbstack.dev/download', runtimeHint: 'brew install --cask orbstack' } }, run: async (page) => {
+    await page.waitForSelector('#runtimeCard:has-text("Install OrbStack")', { timeout: 5000 });
+    await page.waitForSelector('#getRuntime');
+  } },
+  { name: 'Open OrbStack when it is installed', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: true } }, run: async (page) => {
+    await page.click('#startRuntime');
+    await page.waitForSelector('#runtimeCard', { state: 'hidden', timeout: 9000 });
+  } },
+  // No container runtime yet, as each system has it: the card says how in
+  // that system's own way. Dragging to Applications is the Mac's alone, and
+  // SteamOS, whose system takes no install, is pointed to Set up Docker for
+  // me (a step of the checklist, once the homelab is made).
+  ...[['MacIntel', 'macOS', 'OrbStack', 'brew install --cask orbstack', 'https://orbstack.dev/download'], ['Win32', 'Windows', 'Docker Desktop', 'install Docker Desktop with the WSL 2 backend (winget install Docker.DockerDesktop)', 'https://www.docker.com/products/docker-desktop/'], ['Linux x86_64', 'Linux', 'Docker Engine', 'install Docker Engine and the compose plugin (https://docs.docker.com/engine/install/), then add yourself to the docker group', 'https://docs.docker.com/engine/install/'], ['Linux x86_64', 'SteamOS', 'Docker', 'Setup › Set up Docker for me (homelab runtime install --apply): Docker in your home folder, run as you, kept across SteamOS updates', '']].map(([platform, os, runtime, hint, download]) => ({ name: `First run on ${os} with no ${runtime}: the card says how there`, screen: 'setup', mock: { platform, host: { ...host, os, runtime, runtimeOK: false, runtimeInstalled: false, runtimeHint: hint, runtimeDownload: download, rootOK: false, root: '', disks: [], kit: true, newRoot: '/home/you/Homelab' } }, run: async (page) => {
+    await page.waitForSelector('#runtimeCard:not([hidden])', { timeout: 5000 });
+    const text = await page.textContent('#runtimeCard');
+    if (/undefined/.test(text)) throw new Error('the card says "undefined": ' + text);
+    if (os !== 'macOS' && /Applications/.test(text)) throw new Error(`${os} is told to drag it to Applications: ${text}`);
+    if (os === 'SteamOS' && !/Set up Docker for me/.test(text)) throw new Error('SteamOS is not pointed to Set up Docker for me: ' + text);
+  } })),
+  // Before the homelab's folder exists nothing on the checklist can run
+  // (its steps are read from a .env that is not there yet), so none of it
+  // shows, nor a count in the sidebar: the first thing to do is the folder.
+  // Once it is made, the checklist comes.
+  { name: 'First run: no checklist before the homelab is made', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: true, rootOK: false, root: '', disks: [], kit: true, newRoot: '/Users/you/Homelab' } }, run: async (page) => {
+    await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });
+    await page.waitForTimeout(500); // the steps are in by now
+    const shown = await page.evaluate(() => ['checklist', 'checkTitle', 'runAll'].filter((id) => {
+      const e = document.getElementById(id);
+      return e && !e.closest('[hidden]') && e.getClientRects().length > 0;
+    }));
+    if (shown.length) throw new Error('shown before the homelab is made: ' + shown.join(', '));
+    const count = (await page.textContent('#setupCount')).trim();
+    if (count) throw new Error(`the sidebar counts ${count} steps before the homelab is made`);
+    if (!(await page.isVisible('#checkWait'))) throw new Error('nothing says the steps come once the homelab is made');
+    await page.click('#createHomelab');
+    await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#checkWait')) throw new Error('the wait note stays once the homelab is made');
+  } },
+  // A step that fails: why it failed, and what to do now, stay on the
+  // screen after the red bar has gone (it goes after 6 seconds), beside
+  // the step, not only in a log folded under Show details.
+  { name: 'First run: a failed step still says why, and what next', screen: 'setup', mock: {
+    setup: [{ id: 'backups', title: 'Back up to a drive', why: 'A copy of everything on a drive of its own.', state: 'todo', run: [['backup', 'setup', '--apply']], runLabel: 'Set up backups' }],
+    runFails: { backups: 'the backup drive /Volumes/Backup is not plugged in' },
+  }, run: async (page) => {
+    await page.click('#checklist button:has-text("Set up backups")', { timeout: 5000 });
+    await page.waitForSelector('#error:not([hidden])', { timeout: 5000 });
+    await page.waitForTimeout(6500); // the red bar has gone
+    const row = (await page.textContent('#checklist li:has-text("Back up to a drive")')).replace(/\s+/g, ' ');
+    if (!row.includes('the backup drive /Volumes/Backup is not plugged in')) throw new Error('once the red bar has gone, the step does not say why it failed: ' + row);
+    if (!/Set up backups again/.test(row)) throw new Error('the step does not say what to do next: ' + row);
+    await page.click('#checklist button:has-text("Set up backups")');
+    await page.waitForSelector('#checklist li:has-text("Back up to a drive") .failed', { state: 'detached', timeout: 2000 });
+  } },
+  // What a step gives you, and why it failed and what next, are read in full: before, each was cut to one line with
+  // "…" (in an 860px window, every step's), and what to press next after a failure went with it. In a normal window,
+  // and in a narrow one with big text.
+  { name: 'First run: a failed step says why in full, not cut off', screen: 'setup', mock: {
+    setup: [{ id: 'backups', title: 'Back up to a drive', why: 'A copy of everything on a drive of its own, made every night while you sleep, and checked each week.', state: 'todo', run: [['backup', 'setup', '--apply']], runLabel: 'Set up backups' }],
+    runFails: { backups: 'the backup drive /Volumes/Backup is not plugged in, or is formatted for Windows (NTFS) and this computer can only read it' },
+  }, run: async (page) => {
+    await page.click('#checklist button:has-text("Set up backups")', { timeout: 5000 });
+    const line = page.locator('#checklist li:has-text("Back up to a drive") .failed');
+    await line.waitFor({ timeout: 5000 });
+    for (const [w, zoom] of [[1280, '1'], [860, '1.5']]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+      const cut = await page.$$eval('#checklist li .body > .sub', (es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim()));
+      if (cut.length) throw new Error(`at ${w}px, text ${zoom}×, cut off: ${cut.join(' | ')}`);
+    }
+  } },
+  // Once the homelab is made with no apps yet, Setup says the next thing
+  // is picking them, and takes you there; with apps, it says nothing.
+  { name: 'First run: once the homelab is made, Setup points to the first apps', screen: 'setup', mock: { status: { ...status, apps: [] }, host: { ...host, rootOK: false, root: '', disks: [], kit: true, newRoot: '/Users/you/Homelab' } }, run: async (page) => {
+    await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });
+    if (await page.isVisible('#firstApps')) throw new Error('the first apps are offered before the homelab is made');
+    await page.click('#createHomelab');
+    await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(500);
+    const said = await page.evaluate(() => document.querySelector('#setup').innerText);
+    if (!/Find an app/.test(said)) throw new Error('once the homelab is made, nothing on Setup points to picking the first apps');
+    await page.click('#firstApps button:has-text("Find an app")');
+    await page.waitForSelector('#status.active #statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+  } },
+  { name: 'Setup says nothing of first apps once there are apps', screen: 'setup', run: async (page) => {
+    await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(500);
+    if (await page.isVisible('#firstApps')) throw new Error('first apps offered with apps already running');
+  } },
+  { name: 'Set it up for me on a new machine', screen: 'setup', mock: { host: { ...host, rootOK: false, root: '', disks: [], kit: true, newRoot: '/Users/you/Homelab' } }, run: async (page) => {
+    await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });
+    await page.click('#createHomelab');
+    await page.waitForSelector('#newHomelab', { state: 'hidden', timeout: 5000 });
+    await page.click('nav button[data-screen="settings"]');
+    await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
+    await page.waitForSelector('#hostInfo:has-text("/Users/you/Homelab")', { timeout: 5000 });
+  } },
+  { name: 'Do the steps I can', screen: 'setup', mock: { runMarksDone: true, setup: [
+    { id: 'a', title: 'Step A', why: 'x', state: 'todo', run: [['a']] },
+    { id: 'b', title: 'Step B', why: 'x', state: 'todo', run: [['b']] },
+    { id: 'c', title: 'Step C', why: 'x', state: 'waiting', run: [['c']] },
+    { id: 'd', title: 'Step D', why: 'x', state: 'todo', settings: ['X'] }] }, run: async (page) => {
+    await page.click('#runAll:has-text("Do the 2 I can do for you")', { timeout: 5000 });
+    await page.waitForSelector('#setupLog:has-text("What is left needs you")', { state: 'attached', timeout: 8000 });
+    const ran = await page.evaluate(() => window.__MOCK.ran);
+    if (ran.join() !== 'a,b') throw new Error(`ran ${ran}`);
+    // The owner, Nov 20: finished, its log folds away and Done takes the job off the screen.
+    await page.waitForSelector('#setupClear:not([hidden]):text-is("Done")', { timeout: 5000 });
+    if (await page.evaluate(() => document.querySelector('#setupDetails').open)) throw new Error('the log of steps that went fine stays open');
+    if (await page.isVisible('#runAll')) throw new Error('nothing is left to run');
+  } },
+  { name: "Setup's tiles: a stopped agent says so, and Start it starts it", screen: 'setup', mock: { health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'battery', keptAwake: true } }, run: async (page) => {
+    await page.waitForSelector('#health-agent:has-text("Stopped")', { timeout: 5000 });
+    await page.waitForSelector('#health-power:has-text("On battery")');
+    await page.waitForSelector('#health-runtime:has-text("OrbStack")');
+    await page.waitForSelector('#health-disk:has-text("free")');
+    await page.click('#startAgent');
+    await page.waitForSelector('#health-agent:has-text("Running")', { timeout: 5000 });
+    if (!(await page.evaluate(() => window.__MOCK.agentStarted))) throw new Error('Start it did not start the agent');
+  } },
+  // Opening the app (the owner, Nov 26: after each update it "jumps around and then lands in the setup page"): Setup
+  // only while the homelab has no app yet; once it has, Status, with Setup's steps left where they always are.
+  { name: 'Opening the app with apps and a Setup step left: it stays on Status', screen: '', mock: { setup: [{ id: 'a', title: 'Step A', why: 'x', state: 'todo', run: [['a']] }] }, run: async (page) => {
+    await page.waitForSelector('#status.active', { timeout: 5000 });
+    await page.waitForTimeout(1500);
+    if (await page.isVisible('#setup.active')) throw new Error('it opened Setup');
+  } },
+  { name: 'Opening the app with no app yet: Setup first', screen: '', mock: { status: { ...status, apps: [] }, setup: [{ id: 'a', title: 'Step A', why: 'x', state: 'todo', run: [['a']] }] }, run: async (page) => {
+    await page.waitForSelector('#setup.active', { timeout: 5000 });
+  } },
+  // The machine card's bar: the apps' memory of the machine's. No uptime, no schedule.
+  ...[['computer', '#statusMac', undefined], ['phone', '#statusMachine', ['companion']]].map(([who, card, phone]) => ({
+    name: `The ${who}'s machine card: its memory under a bar, nothing more`, screen: 'status', phone,
+    mock: { machine: { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true, memory: 32 * 2 ** 30, booted: new Date(Date.now() - 23.5 * 86400000).toISOString() },
+      usage: [{ name: 'immich-server', cpu: 3, mem: '9GiB' }, { name: 'jellyfin', cpu: 1, mem: '2GiB' }] },
+    run: async (page) => {
+      // Its own row since Nov 29: the label "Memory", its bar, then "11 of 32 GB" (beside Storage's row, not in its place).
+      await page.waitForSelector(`${card} .memline:has(.barlabel:text-is("Memory")):has-text("11 of 32 GB")`, { timeout: 8000 });
+      if (!(await page.locator(`${card} .diskline:has(.barlabel:text-is("Storage")):has-text("used")`).count())) throw new Error("the drive's bar is gone beside the memory's");
+      if (await page.getAttribute(`${card} .memline .antbar`, 'aria-valuenow') !== '34') throw new Error('the bar is not at 34%');
+      if (/Up 23 days|daily at|Updates /.test(await page.textContent(card))) throw new Error(`the card says more than its figure: ${await page.textContent(card)}`);
+    } })),
+  { name: 'Finish setting up: what can wait folds, and a step opens for the rest', screen: 'setup', mock: { setup: [
+    { id: 'a', title: 'Step A', why: 'Why A matters, at some length so that it would not fit on one line beside its buttons at all.', detail: 'Right now: something to know about A.', state: 'todo', run: [['a']] },
+    { id: 'b', title: 'Step B', why: 'x', state: 'todo', later: true },
+    { id: 'c', title: 'Step C', why: 'x', state: 'done' }] }, run: async (page) => {
+    await page.waitForSelector('#checklist li.grouphead:text-is("To do · 1")', { timeout: 5000 });
+    if (await page.isVisible('#checklist li:has-text("Right now: something to know about A")')) throw new Error("a step's detail shows before it is opened");
+    await page.click('#checklist li.todo .more');
+    await page.waitForSelector('#checklist li.open .detail:has-text("Right now: something to know about A")');
+    if (await page.isVisible('#checklist li.todo:has(.title:text-is("Step B"))')) throw new Error('what can wait shows before Show');
+    await page.click('#toggleLater');
+    await page.waitForSelector('#checklist li:has(.title:text-is("Step B"))');
+    await page.click('#toggleDone');
+    await page.waitForSelector('#checklist li.done:has(.title:text-is("Step C"))');
+  } },
+  { name: 'SteamOS: Set up Docker for me moves its bar through the download', screen: 'setup', mock: {
+    host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde', runtimeOK: false },
+    setup: [{ id: 'runtime', title: 'Docker', why: 'The apps run in Docker.', state: 'todo', run: [['runtime', 'install', '--apply']], runLabel: 'Set up Docker for me' }],
+    runSteps: { runtime: [{ n: 1, total: 3, text: 'Downloading Docker', percent: 40 }, { n: 1, total: 3, text: 'Downloading Docker', percent: 90 }] },
+  }, run: async (page) => {
+    await page.click('button:has-text("Set up Docker for me")', { timeout: 5000 });
+    await page.waitForSelector('#setupProgress:not([hidden]) .step:has-text("Downloading Docker · 90% · 1 of 3")', { timeout: 5000 });
+    const width = await page.evaluate(() => document.querySelector('#setupProgress .fill').style.width);
+    if (width !== '30%') throw new Error(`the bar is at ${width}, not 30% (90% of the first of three steps)`);
+  } },
+  // The foot says the machine's free space and power; the system and version are its tooltip, whole.
+  { name: 'The footer keeps the version whole on Windows', screen: 'setup', mock: { host: { ...host, os: 'Windows 11 Pro 24H2' } }, run: async (page) => {
+    await page.waitForSelector('#foot .machine[title*="Windows 11 Pro 24H2 · "]', { timeout: 5000 });
+    const lines = await page.evaluate(() => [...document.querySelectorAll('#foot .part')].map((e) => e.getClientRects().length));
+    if (lines.some((n) => n !== 1)) throw new Error(`a footer part wraps: ${lines}`);
+  } },
+  { name: 'Keyboard: Ctrl+2 opens Status on Windows', screen: 'setup', mock: { platform: 'Win32' }, run: async (page) => {
+    await page.keyboard.press('Control+2');
+    await page.waitForSelector('#status.screen.active', { timeout: 5000 });
+    if (!(await page.$('html.os-windows'))) throw new Error('no os-windows class');
+  } },
+  { name: 'Keyboard: ⌘2 opens Status on a Mac', screen: 'setup', run: async (page) => {
+    await page.keyboard.press('Meta+2');
+    await page.waitForSelector('#status.screen.active', { timeout: 5000 });
+  } },
+  // A household member's private Finances on her phone's page (private-finances.md, step 3; mock.js's M.person):
+  // turned on with Face ID's passkey, her recovery code shown once and two of its words typed back; then the
+  // computer keeps only what it can't open, her Finances drawn from the phone's own projection, Lock drops them,
+  // and Face ID or the recovery code opens them again. Nothing plain is left in the page's storage.
+  ...[['with Face ID', { passkey: true }], ['with a passphrase, where the passkey can’t lock them', { passkey: 'noprf' }]].map(([how, extra]) => ({ name: `Private Finances on a member’s phone: made private ${how}, locked, opened again`, screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', ...extra }, run: async (page) => {
+    const words = await makePrivate(page, extra.passkey === 'noprf' ? 'correct horse battery' : '');
+    const m = await page.evaluate(() => ({ sealed: JSON.stringify(window.__MOCK.sealed || null), removed: window.__MOCK.plainRemoved, made: window.__MOCK.passkeyMade }));
+    if (!m.removed || m.sealed === 'null' || /Chase|Checking|cushion/.test(m.sealed)) throw new Error('the computer was given her plain Finances, or kept them: ' + m.sealed.slice(0, 200));
+    if (extra.passkey === true && m.made !== 1) throw new Error('no passkey was made for Face ID');
+    // Her Finances, from the phone's projection, while the plain calls are refused.
+    await page.waitForSelector('#finances.active #finRoot:not([hidden]) .fx-board .fx-widget', { timeout: 5000 });
+    if (await page.locator('#finRoot :text("are private: they open")').count()) throw new Error('the plain refusal is shown');
+    await page.click('#finPrivateOpen button:text-is("Lock")');
+    await page.waitForSelector('#finPrivateLocked', { timeout: 3000 });
+    if (await page.locator('#finRoot').isVisible()) throw new Error('locked, but Finances still show');
+    const kept = await keptInPage(page);
+    if (/Chase|cushion|anna|"plan"/.test(kept.all) || kept.dbs.some((d) => d !== 'homelab-private') || /Chase|cushion|"plan"|Made-up/.test(kept.sealed)) throw new Error('something plain is kept in the page: ' + JSON.stringify(kept).slice(0, 300));
+    if (!/"envelope"/.test(kept.sealed) || JSON.parse(kept.sealed).key) throw new Error('the sealed copy for offline is not kept, or a key is kept with it: ' + kept.sealed.slice(0, 200));
+    if (extra.passkey === true) {
+      await page.click('#finPrivateLocked button:text-is("Unlock with Face ID")');
+    } else {
+      await page.fill('#finPrivateLocked input[type=password]', 'correct horse batter');
+      await page.click('#finPrivateLocked button:text-is("Unlock")');
+      await page.waitForSelector('#finPrivateLocked [role=alert]:has-text("That passphrase doesn’t open")', { timeout: 8000 });
+      await page.fill('#finPrivateLocked input[type=password]', 'correct horse battery');
+      await page.click('#finPrivateLocked button:text-is("Unlock")');
+    }
+    await page.waitForSelector('#finPrivateOpen', { timeout: 8000 });
+    await page.waitForSelector('#finRoot:not([hidden]) .fx-board .fx-widget', { timeout: 5000 });
+    // Another screen picked locks them; the recovery code opens them too, and a wrong one is refused in plain words.
+    await page.click('nav button[data-screen="status"]');
+    await page.click('nav button[data-screen="finances"]');
+    await page.waitForSelector('#finPrivateLocked', { timeout: 3000 });
+    await page.click('#finPrivateLocked button:text-is("Use your recovery code")');
+    await page.fill('#finPrivateWords', [...words.slice(1), words[0]].join(' '));
+    await page.click('#finPrivateLocked button:text-is("Unlock")');
+    await page.waitForSelector('#finPrivateLocked [role=alert]:has-text("That recovery code doesn’t open these Finances")', { timeout: 8000 });
+    await page.fill('#finPrivateWords', words.join(' ').toUpperCase());
+    await page.click('#finPrivateLocked button:text-is("Unlock")');
+    await page.waitForSelector('#finPrivateOpen', { timeout: 8000 });
+  } })),
+  // Her own phone that may only look gets no offer to make them private; the owner's phone neither.
+  ...[['a member’s phone that only looks', { person: 'anna', phoneFinances: 'view' }], ['the owner’s phone', {}]].map(([who, m]) => ({ name: `Private Finances: no offer on ${who}`, screen: 'finances', phone: ['companion', 'finances'], mock: m, run: async (page) => {
+    await page.waitForSelector('#finances.active .fx-board .fx-widget', { timeout: 5000 });
+    if (await page.locator('#finPrivate .fx-private').count()) throw new Error('offered to make them private');
+  } })),
+  // Account 3's tester, task 2: a stopped app's page says what to do, whatever stopped it, under its name.
+  ...[
+    ['stopped by you', { stopped: { mealie: { since: new Date().toISOString() } } }, {}, 'You stopped it, so nothing starts it by itself. Start starts it again.'],
+    ['kept restarting', { stopped: { mealie: { since: new Date().toISOString(), why: 'restarting', restarts: 5 } } }, {}, 'The watchdog stopped it after Docker restarted it again and again; its log below says why. Once that is put right, Start tries again.'],
+    ['out of memory', {}, { stoppedWhy: 'it ran out of memory' }, "If it runs out again, stop an app you aren't using, or give Docker more memory. Start tries again."],
+    ['its port taken', {}, { stoppedWhy: 'another program is using its port 9925' }, 'Another program has port 9925. Quit it, then Start.'],
+    ['stopped outside the homelab', {}, {}, 'It was stopped outside the homelab (by Docker, or a shutdown). Start starts it again.'],
+  ].map(([what, extra, app, words]) => ({ name: `A stopped app's page says what to do: ${what}`, screen: 'app:mealie',
+    mock: { ...pageMock, status: { ...status, ...extra, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, ...app } : a)) } }, run: async (page) => {
+    await page.waitForSelector(`.pagehead .stopnext:has-text("${words.replace(/"/g, '\\"')}")`, { timeout: 5000 });
+    if (await page.isVisible('.pagehead .stopnext .lookonly')) throw new Error('the computer says a phone can only look');
+  } })),
+  // A stale copy says why in a word when its app isn't running, and nothing more when it runs.
+  ...[['its app is stopped', status, 'Stopped'],
+    ['its app runs', { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'running', health: 'healthy' } : a)) }, ''],
+  ].map(([what, st, words]) => ({ name: `A stale copy says why: ${what}`, screen: 'backups', mock: { status: st }, run: async (page) => {
+    await page.waitForSelector('tr.copy.stale:has-text("Mealie")', { timeout: 5000 });
+    const note = await page.locator('tr.copy.stale:has-text("Mealie") .note').allTextContents();
+    if (note.join('') !== words) throw new Error(`its note: ${note.join(' | ')}`);
+  } })),
+  // A right-click on a screen in the sidebar opens its own menu at the pointer, without picking the screen: each item opens
+  // its screen and does what its button there does (Update all shows its list first). From the keyboard too; Escape closes
+  // it back on the sidebar, and a press elsewhere (as WebKit's) closes it.
+  { name: 'Right-click the sidebar: each screen’s own menu', screen: 'setup', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+    const menu = page.locator('#contextMenu .rowmenu');
+    const items = async () => (await menu.locator('[role=menuitem]').allTextContents()).map((t) => t.trim());
+    const rightClick = async (screen) => {
+      const b = await page.locator(`nav button[data-screen=${screen}]`).boundingBox();
+      await page.mouse.click(b.x + 30, b.y + b.height / 2, { button: 'right' });
+      await menu.waitFor({ timeout: 2000 });
+      return b;
+    };
+    const b = await rightClick('status');
+    if ((await items()).join('|') !== 'Check again|Update all apps…|Back up now') throw new Error('Status: ' + (await items()).join(', '));
+    if ((await menu.getAttribute('aria-label')) !== 'Home') throw new Error('the menu is named ' + await menu.getAttribute('aria-label'));
+    const m = await menu.boundingBox();
+    if (Math.abs(m.x - (b.x + 30)) > 2 || Math.abs(m.y - (b.y + b.height / 2)) > 2) throw new Error(`the menu opened at ${m.x},${m.y}, not at the pointer`);
+    const missed = await page.$$eval('#contextMenu [role=menuitem]', (bs) => bs.filter((x) => { const r = x.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !at || !x.contains(at); }).map((x) => x.textContent.trim()));
+    if (missed.length) throw new Error(`cut off: ${missed.join(', ')}`);
+    if (!(await page.isVisible('#setup.active'))) throw new Error('the right-click picked the screen');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached', timeout: 1000 });
+    // Backups: Back up now and Test a restore.
+    await page.locator('#tiles').dispatchEvent('mousedown', { detail: 1 });
+    await menu.waitFor({ state: 'detached', timeout: 1000 });
+    // Finances, from the keyboard: Shift+F10 on its button, the first item focused, the arrows, Return.
+    await page.focus('nav button[data-screen=finances]');
+    await page.keyboard.press('Shift+F10');
+    await menu.waitFor({ timeout: 2000 });
+    if ((await items()).join('|') !== 'Check again|Add a transaction|Update balances|Hide amounts') throw new Error('Finances: ' + (await items()).join(', '));
+    if ((await page.evaluate(() => document.activeElement.textContent.trim())) !== 'Check again') throw new Error('the first item is not focused');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached', timeout: 1000 });
+    if ((await page.evaluate(() => document.activeElement.dataset.screen)) !== 'finances') throw new Error('Escape did not go back to the sidebar');
+    await page.keyboard.press('Shift+F10');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#finances.active', { timeout: 3000 });
+    await page.waitForSelector('#finSheet:not([hidden])', { timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 });
+    // Update all opens Status and its list, as its button does (a sheet that owns the window): nothing is updated yet.
+    await rightClick('status');
+    await menu.locator('[role=menuitem]:text-is("Update all apps…")').click();
+    await page.waitForSelector('#status.active', { timeout: 3000 });
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update all apps now")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:text-is("Update them")', { timeout: 5000 });
+    const ran = await page.evaluate(() => window.__MOCK.homelabRan || []);
+    if (ran.join() !== 'update-all') throw new Error('ran: ' + ran.join());
+  } },
+  ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }], ['KDE', { platform: 'Linux x86_64', host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde' } }]]
+    .flatMap(([sys, m]) => ['status', 'backups', 'setup', 'settings', 'finances', 'tidy', 'app:vikunja'].map((screen) => ({ name: `Nothing scrolls sideways in the smallest window, ${screen.replace('app:vikunja', 'an app’s page')}, ${sys}`, screen, mock: { ...m, weekly: longWeek,
+      status: { ...status, apps: status.apps.map((a, i) => ({ ...a, address: a.address && a.address.replace('example.com', 'our-family-homelab.com'), ...(i % 5 === 2 ? { state: 'stopped', waitingFor: '/Volumes/Hobbies' } : {}), ...(i % 7 === 1 ? { restarts: 3, held: true, settingsChanged: true } : {}) })) } }, run: async (page) => {
+      await page.setViewportSize({ width: 860, height: 560 });
+      await page.waitForTimeout(300);
+      for (const zoom of ['1', '1.2', '1.5', '2']) {
+        await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+        await page.waitForTimeout(100);
+        const wide = await page.evaluate(() => {
+          const m = document.querySelector('main'), screen = document.querySelector('.screen.active').getBoundingClientRect();
+          if (m.scrollWidth > m.clientWidth + 1) return `${m.scrollWidth}px of content in ${m.clientWidth}px`;
+          // Nor does anything stick out of the screen, or get cut off by its card.
+          const out = [...document.querySelectorAll('.screen.active .header .toolbar, .screen.active .tile .sub > *, #copiesCard table')].filter((e) => e.checkVisibility())
+            .find((e) => e.getBoundingClientRect().right > Math.min(screen.right, e.parentElement.getBoundingClientRect().right) + 1);
+          if (out) return `${out.id || out.className || out.tagName} sticks out: "${out.textContent.trim().slice(0, 40)}"`;
+          const cut = [...document.querySelectorAll('.screen.active .tile .sub .trend')].find((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1);
+          return cut ? `"${cut.textContent.trim()}" is cut off` : '';
+        });
+        if (wide) throw new Error(`at text size ${zoom}, the screen scrolls sideways: ${wide}`);
+      }
+    } }))),
+  ...[['an app’s page', 'app:vikunja', '#app .pagecols']].map(([label, screen, sel]) => ({ name: `${label}: two columns only when there is room for both at the text size`, screen, mock: pageMock, run: async (page) => {
+    for (const [w, h, zoom, want] of [[1280, 800, '1', 2], [1440, 900, '2', 1], [1280, 800, '1.5', 1]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+      await page.waitForSelector(sel, { state: 'attached', timeout: 5000 });
+      await page.waitForTimeout(100);
+      const n = await page.$eval(sel, (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+      if (n !== want) throw new Error(`in a ${w}×${h} window at text size ${zoom}: ${n} columns, not ${want}`);
+    }
+  } })),
+  // A big monitor: every screen sits in the middle of the space beside the sidebar, not against it.
+  ...['status', 'backups', 'settings', 'setup', 'finances', 'app:vikunja'].map((screen) => ({ name: `A big monitor centers ${screen === 'app:vikunja' ? 'an app\'s page' : 'the ' + screen[0].toUpperCase() + screen.slice(1) + ' screen'}`, screen, mock: screen === 'app:vikunja' ? pageMock : undefined, run: async (page) => {
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.waitForTimeout(300);
+    const gaps = await page.evaluate(() => {
+      const m = document.querySelector('main'), s = document.querySelector('main > .screen.active');
+      const mr = m.getBoundingClientRect(), sr = s.getBoundingClientRect(), cs = getComputedStyle(m);
+      return { left: sr.left - mr.left - parseFloat(cs.paddingLeft), right: mr.right - parseFloat(cs.paddingRight) - (mr.width - m.clientWidth) - sr.right };
+    });
+    if (gaps.left < 100 || Math.abs(gaps.left - gaps.right) > 2) throw new Error(`${Math.round(gaps.left)}px on the left and ${Math.round(gaps.right)}px on the right`);
+  } })),
+  { name: 'A Setup step’s buttons go under its words in a narrow window', screen: 'setup', run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 560 });
+    await page.waitForSelector('.checklist > li > .actions button', { timeout: 5000 });
+    const bad = await page.$$eval('.checklist > li:not(.fold, .alldone):has(> .actions button)', (li) => li.map((l) => {
+      const t = l.querySelector('.title').getBoundingClientRect(), a = l.querySelector(':scope > .actions').getBoundingClientRect();
+      return a.top < t.bottom ? l.querySelector('.title').textContent : '';
+    }).filter(Boolean));
+    if (bad.length) throw new Error(`buttons beside the words of: ${bad.join(', ')}`);
+  } },
+  // The phone zoomed in by its browser: 390 px at 150% is a 260 px page, at 175% about 213 px.
+  ...[['status', 260], ['backups', 260], ['app:vikunja', 213], ['status', 213], ['backups', 213]].map(([screen, w]) => ({ name: `The phone zoomed in, ${w}px: ${screen === 'app:vikunja' ? 'an app’s page' : screen[0].toUpperCase() + screen.slice(1)} cuts nothing off and does not slide sideways`, screen, phone: ['companion', 'can-change'], mock: screen === 'app:vikunja' ? pageMock : undefined, run: async (page) => {
+    await page.setViewportSize({ width: w, height: 600 });
+    await page.waitForTimeout(400);
+    const out = await page.evaluate(() => {
+      const m = document.querySelector('main'), edge = m.getBoundingClientRect().right - parseFloat(getComputedStyle(m).paddingRight) + 1, found = [];
+      if (m.scrollWidth > m.clientWidth + 1) found.push(`the page slides sideways (${m.scrollWidth} px in ${m.clientWidth})`);
+      for (const e of m.querySelectorAll('.screen.active *')) {
+        if (!e.checkVisibility() || !e.getBoundingClientRect().width) continue;
+        const cs = getComputedStyle(e), text = e.textContent.trim().slice(0, 30);
+        if (e.children.length < 3 && cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 2) found.push(`"${text}" is cut off`);
+        else if (!e.children.length && e.getBoundingClientRect().right > edge && !e.closest('table')) found.push(`"${text}" sticks out`);
+        else if (e.matches('table.grouped th') && e.getBoundingClientRect().right > edge) found.push(`the heading "${text}" sticks out`);
+      }
+      return [...new Set(found)];
+    });
+    if (out.length) throw new Error(out.slice(0, 6).join('; '));
+  } })),
+  // Each Dashboard card that sums something up opens what is behind it from its title (a click or a tap; the keyboard
+  // has the ↗ or See all beside it): Spent this month its month's transactions, Cash flow and Where it goes Recurring,
+  // Renewing soon the subscriptions, Budgets to watch and Latest transactions Transactions, Checking ahead the calendar,
+  // This paycheck Paychecks, Net worth its tab. On the phone's page too, a phone allowed only to look included.
+  ...[['the computer', undefined, {}], ['a phone allowed only to look', ['companion', 'finances'], { finances: { ...finances, readOnly: true } }]].map(([where, phone, mock]) => ({ name: `Finances: a Dashboard card's title opens what it sums up, ${where}`, screen: 'finances', phone, mock, run: async (page) => {
+    const page2 = (name) => `#finMenu [aria-current="page"]:has-text("${name}"), #finRoot .seg button[aria-checked="true"]:text-is("${name}")`;
+    // The computer's Dashboard has the picture's cards (redesign-loop R3); the phone's keeps the rest until R10.
+    const cards = phone ? [
+      ['.fx-spentmonth', page2('Transactions'), async () => { if ((await page.inputValue('.fx-txfilters select[aria-label="Month"]')) !== '2026-10') throw new Error('Spent this month: not October'); }],
+      ['.fx-flow', page2('Recurring')],
+      ['.fx-spend', page2('Recurring')],
+      ['.fx-renewing', page2('Recurring')],
+      ['.fx-budgets', page2('Transactions')],
+      ['.fx-latest', page2('Transactions')],
+      ['.fx-checking', page2('Calendar')],
+      ['.fx-paycheck', page2('Paychecks')],
+      ['.fx-worthmini', page2('Net worth')],
+      ['.fx-trend', '#finRoot .fx-account'],
+    ] : [
+      ['.fx-lead', page2('Paychecks')],
+      ['.fx-latest', page2('Transactions')],
+      ['.fx-worthmini', page2('Net worth')],
+      ['.fx-flow', page2('Recurring')],
+      ['.fx-spentmonth', page2('Transactions'), async () => { if ((await page.inputValue('.fx-txfilters select[aria-label="Month"]')) !== '2026-10') throw new Error('Where the money went: not October'); }],
+      ['.fx-budgets', page2('Budgets')],
+    ];
+    for (const [card, there, more] of cards) {
+      await finTab(page, 'Dashboard', { timeout: 5000 });
+      const title = page.locator(`#finRoot ${card} button.fx-titleopen`);
+      if (!(await title.count())) { if (phone && (card === '.fx-latest')) continue; throw new Error(`${card}: its title opens nothing`); }
+      await title.scrollIntoViewIfNeeded();
+      await title.click({ timeout: 5000 });
+      await page.waitForSelector(there, { timeout: 5000 }).catch(() => { throw new Error(`${card}: did not open ${there}`); });
+      if (more) await more();
+    }
+  } })),
+  // Budgets with long names, at half width on the Dashboard and on a phone: a line under a name breaks only between its
+  // parts (the period, what is spent of what it may take, what came from last time), never inside an amount or "of";
+  // what is left and its day's allowance keep one line each; and every bar is as wide as the others, so they line up.
+  ...[['the Dashboard at 1100px', undefined], ['a phone', ['companion', 'finances']]].map(([where, phone]) => ({ name: `Finances: budgets with long names keep their figures whole and their bars in line, ${where}`, screen: 'finances', phone, mock: { finances: { ...finances, budgets: [
+    { category: 'Restaurants and takeout', per: 'month', start: '2026-10-01', last: '2026-10-31', amount: 600, spent: 570, left: 30, pace: 580.65 },
+    { category: 'Streaming and subscriptions', per: 'month', start: '2026-10-01', last: '2026-10-31', amount: 150, spent: 200, left: -50, pace: 145.16 },
+    { category: 'Groceries', per: 'month', start: '2026-10-01', last: '2026-10-31', amount: 1200, spent: 1150.5, left: 49.5, pace: 1100, rolled: 125.4 },
+    { category: "Kids' activities and school", per: 'paycheck', start: '2026-10-23', last: '2026-11-05', amount: 250, spent: 240, left: 10, pace: 200 },
+  ] } }, run: async (page) => {
+    if (!phone) await page.setViewportSize({ width: 1100, height: 900 });
+    await page.waitForSelector('.fx-budgets .fx-budgetbar', { timeout: 5000 });
+    const bad = await page.$$eval('.fx-budgets li', (rows) => {
+      const lines = (range) => new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+      const out = [];
+      for (const li of rows) {
+        const name = li.querySelector('.grow > strong')?.textContent;
+        const sub = li.querySelector('.grow > .muted');
+        // Each amount with the words that join it to the next ("$200.00 of $150.00", "with $125.40 from last time").
+        const text = [];
+        const walk = document.createTreeWalker(sub, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) text.push(n);
+        const all = text.map((n) => n.data).join('');
+        for (const m of all.matchAll(/\$[\d,.]+ of \$[\d,.]+|\(with \$[\d,.]+ from last time\)|This (month|pay period), to \w+ \d+/g)) {
+          const r = document.createRange();
+          let at = 0;
+          for (const n of text) {
+            const end = at + n.data.length;
+            if (m.index >= at && m.index < end) r.setStart(n, m.index - at);
+            if (m.index + m[0].length > at && m.index + m[0].length <= end) r.setEnd(n, m.index + m[0].length - at);
+            at = end;
+          }
+          if (lines(r) > 1) out.push(`${name}: "${m[0]}" breaks`);
+        }
+        for (const part of li.querySelectorAll('.fx-budgetday')) {
+          const r = document.createRange();
+          r.selectNodeContents(part);
+          if (lines(r) > 1) out.push(`${name}: "${part.textContent}" breaks`);
+        }
+      }
+      const bars = [...document.querySelectorAll('.fx-budgets .fx-budgetbar')].map((b) => Math.round(b.getBoundingClientRect().width));
+      if (Math.max(...bars) - Math.min(...bars) > 1) out.push(`bars ${bars}`);
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  } })),
+  // The logo service (the owner, Dec 3: rich logos, each name looked up once and kept). On (the household's key on the
+  // computer): every payee, account and bill drawn as a glyph or letters is asked by its website, a payee with no brand by
+  // its name, and each is drawn with what came back; nothing is asked twice, nor what the household has had asked before,
+  // a person's name, or a kind of bill.
+  ...[['off', false], ['on', true]].map(([state, on]) => ({ name: `Finances: the logo service ${state}`, screen: 'finances', mock: { logoService: on, noLogo: ['Blue Bottle Coffee'],
+    finances: { ...finances, plan: { ...finances.plan, logosAsked: ['name:joes pizza'] } },
+    ledger: { rev: 'r1', transactions: [...ledger.transactions,
+      { id: 'u1', date: '2026-10-29', account: 'chk', amount: -42.18, payee: 'Publix', category: 'Groceries' },
+      { id: 'u2', date: '2026-10-29', account: 'visa', amount: -6.5, payee: 'Blue Bottle Coffee' },
+      { id: 'u3', date: '2026-10-25', account: 'visa', amount: -31, payee: "Joe's Pizza", category: 'Dining' },
+      { id: 'u6', date: '2026-10-26', account: 'visa', amount: -18.4, payee: 'Sunset Diner' },
+      { id: 'u4', date: '2026-10-25', account: 'chk', amount: -50, payee: "Jordan's lunch money" },
+      { id: 'u5', date: '2026-10-24', account: 'chk', amount: -60, payee: 'Water bill' },
+    ] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const row = (payee) => page.locator(`.fx-txday li:has(:text-is("${payee}"))`).first();
+    if (!on) {
+      await page.waitForTimeout(500);
+      if (!(await row('Blue Bottle Coffee').locator('.fx-txlead .fmark.auto').count()) || await page.locator('.fx-txday .fx-txlead .fmark.own').count()) throw new Error('with the service off a payee\'s mark changed');
+      await finTab(page, 'Dashboard');
+      await finTab(page, 'Transactions');
+      const rounds = await page.evaluate(() => window.__MOCK.logoRounds || []);
+      if (rounds.length > 1) throw new Error(`asked ${rounds.length} times with the service off`);
+      return;
+    }
+    await page.waitForSelector('.fx-txday li:has(:text-is("Sunset Diner")) .fx-txlead .fmark.own img', { timeout: 5000 });
+    for (const payee of ['Costco', 'Shell', 'Publix']) if (!(await row(payee).locator('.fx-txlead .fmark.own img').count())) throw new Error(`${payee}'s logo was not drawn`);
+    for (const payee of ['Blue Bottle Coffee', "Joe's Pizza", "Jordan's lunch money"]) if (!(await row(payee).locator('.fx-txlead .fmark.auto').count())) throw new Error(`${payee} lost its own mark`);
+    if (await row('Water bill').locator('.fx-txlead .fmark.own').count()) throw new Error('a kind of bill was asked by name');
+    await finTab(page, 'Dashboard');
+    await finTab(page, 'Transactions');
+    await page.waitForTimeout(400);
+    const asks = (await page.evaluate(() => window.__MOCK.logoRounds)).flat();
+    const keys = asks.map((a) => a.key);
+    for (const k of ['name:sunset diner', 'costco', 'shell', 'publix', 'chase', 'name:blue bottle coffee']) if (!keys.includes(k)) throw new Error(`${k} not asked: ${keys}`);
+    for (const k of ['name:joes pizza', 'name:jordans lunch money', 'name:water bill']) if (keys.includes(k)) throw new Error(`${k} asked`);
+    if (new Set(keys).size !== keys.length) throw new Error(`asked twice: ${keys}`);
+    if (asks.find((a) => a.key === 'costco')?.site !== 'costco.com' || asks.find((a) => a.key === 'name:sunset diner')?.site) throw new Error(`asked ${JSON.stringify(asks.slice(0, 5))}`);
+    if (asks.some((a) => /\d/.test(a.name) && /\./.test(a.name))) throw new Error('an amount went with a name');
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-transactions').screenshot({ path: join(process.env.SMOKE_SHOTS, `logo-service-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
+  } })),
+];

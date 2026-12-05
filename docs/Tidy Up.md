@@ -76,7 +76,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 | `scrubber.py` | The nightly sweep of leftovers |
 | `tdarr_setup.py` | Tidy Up's two libraries in Tdarr, with the space-saving plugins |
 
-`media_common.py` holds what they share: the Trash on each system, ffprobe, Tdarr's API, and the media servers' refreshes. The vendored scripts are otherwise never edited: `tools/media/tests` fails if either changes. The owner agreed to two fixes on Nov 3, 2026: on Windows, Docker Desktop's names for a mounted folder (`/run/desktop/mnt/host/m/music` for `M:\music`) are read as drive letters, so Navidrome and Calibre-Web are paused while files move; and beets runs on this machine there, since its container can't open Windows folders.
+`media_common.py` holds what they share, with a file a job beside it: the Trash on each system (`media_trash.py`), ffprobe (`media_probe.py`), Tdarr's API (`media_tdarr.py`), and the media servers' refreshes (`media_servers.py`). The vendored scripts are otherwise never edited: `tools/media/tests` fails if either changes. The owner agreed to two fixes on Nov 3, 2026: on Windows, Docker Desktop's names for a mounted folder (`/run/desktop/mnt/host/m/music` for `M:\music`) are read as drive letters, so Navidrome and Calibre-Web are paused while files move; and beets runs on this machine there, since its container can't open Windows folders.
 
 ## Settings
 

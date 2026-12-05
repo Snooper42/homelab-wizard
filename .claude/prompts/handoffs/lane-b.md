@@ -6,12 +6,14 @@
 
 ## Heads-up from the other lane
 
-- Dec 4: **moved to Lane A** (the owner, by pop-up): Library on the mirror (below) and the Audiobooks drop audit (task 3's first step). Lane A's results land in `sections/library.md`; start task 3 from them.
+- Dec 4: **moved to Lane A** (the owner, by pop-up): Library on the mirror (below) and the Audiobooks drop audit (task 3's first step). Lane A's results land in `sections/library.md`. (Task 3 was cleared Dec 5.)
 - Dec 3, from Lane A (now Lane A's, `lane-a.md` 0a): **the mirror** (Homelab Wizard on another computer, #1048) shows Library as *Only on the Mac*: every `Tidy*` method is in `companion.OnlyOnHost` (`internal/companion/mirror.go`), the owner's pick by pop-up being that Library comes from your lane next. To serve it, move each `Tidy*` to a served method (as `cmd/homelab/serve_mirror.go` does) and drop the `#mirrorTidy` stand-in (`web/dist/index.html`, `style.css`); `TestEveryAppMethodIsServedOrHostOnly` keeps the lists honest. Also: the homelab's Mac is a MacBook Pro whose containers are named `homelab_<stack>-<service>-1`, for `docker exec` in Mac checks.
 - Dec 3, from Lane A: every command for the owner's Mac now starts `cd ~/Homelab && …` (the owner: *"always point the commands to my homelab folder"*; `how-to-work.md`).
 - Dec 2, from Lane A: `CLAUDE.md` has a new rule, *Say little, as System Settings does* (the owner, Dec 2): few words on every screen, details on hover or a click away, warnings where the thing is shown rather than banners. Library's screens are held to it from your next task.
 
 ## Queue
+
+**Cleared (the owner, Dec 5): Lane B has no queue.** Taken off: the Audiobooks drop-and-fix pilot (and with it the wait on Lane A's audit, its task 0b) and the stress test of Library's automations. A new Lane B session starts only when the owner gives it work. What's below is done, kept for its notes.
 
 ### 0. Library's trash never fills a drive (the owner, Dec 3): merged, #1046
 
@@ -51,26 +53,6 @@
 7. **SimpleFIN for the owner:** done (Dec 4, see the log). Left for later, only if asked: reading each morning by itself (today it reads on From the bank), and Plaid's Trial for a bank SimpleFIN can't read.
 Along the way: F14's breakages: done (Dec 4, see the log).
 
-### 3. Drop-and-fix, piloted on Audiobooks (the owner, Dec 3; after Finances)
-
-**The owner's vision:** Library is the one place to run a large, messy library (15,000 items from many sources: inconsistent names, ugly tags, codec and release-group clutter). Drop files on a tab (an audiobook in *Part 1*, *Part 2*, *Part 3*; a book) and Library works out what they are, organizes, tags and fixes them, and says so in a plain sentence (*Tidying up* Dune *by Frank Herbert in Books*): the work in the background, never a black box. Pilot one tab, then roll the pattern across Library.
-
-**Decided (Dec 3, by pop-up):** pilot on **Audiobooks**, Books next. A drop **shows the plan, then one confirm** (what each file will become, one button), not start-at-once. Unsure items go to Needs a look, never guessed.
-
-**Shape agreed in talk (to prove before building):** one pipeline for drops and whole-library runs: identify (with a confidence), plan, apply, report; each stage emits an event per item (library, title, author, stage), and the page words it in one sentence, details a click away (*Say little*). Today's pieces it builds on: a drop already stages files with a guessed library and **Organize N files** (`homelab media inbox organize`), the job card, What I did today and Undo, Needs a look.
-
-**First step, before any build (Lane A's now, `lane-a.md` 0b; read its result in `sections/library.md`):** a messy test collection (real-world naming: release groups, codec tags, *Part N*, *CD1*, *(2 of 3)*, bad tags, parts in different folders) and a measured audit of Audiobooks against it: what `audiobook_organizer.py` and the inbox group, name and tag right today, and what not. Then the plan-and-confirm drop, the per-item events, and the sentence. Open: whether loose parts dropped from different folders are grouped today (not yet checked).
-
-### 4. Stress-test the automations, then the Library Mac test (the owner, Dec 3: later, after Finances and the pilot)
-
-**Every Mac check waits for here (the owner, Dec 4: "make sure mac checks were pushed to the end of the queue"):** all of *Mac checks* below, Finances' and Library's alike, are run by the owner together as the queue's last step, after this stress test. No session asks the owner to run one when its task merges; each merged task only adds its check below.
-
-**The owner's words:** "queue the library tests for later as i'd like to also work to stress test if the automations across the suite actually work well." The Library Mac checks (*Mac checks* below) wait for this, and are run with it.
-
-**What to prove (Library's, this lane):** the inbox filing downloads as they land; Tdarr's shrink, accept and collect; the podcasts tended; the trash kept a week and making room; the nightly scrubber. Run for real in the cloud container (a real Tdarr and Audiobookshelf, a messy downloads folder at volume, a drive near full, apps stopped and back), with the schedules run fast, over hours, counting what failed, stalled or was left behind. Each failure proved, fixed with a test, then a one-line `~/Homelab` run for the owner's Mac with what it should show.
-
-**The suite's other automations** (the watchdog, backups, the nightly update, the disk warnings) are Lane A's: ask it, in its file, to stress them the same way.
-
 ### 5. Library's media tabs (done)
 
 **The owner's ask (Dec 2):** "fix the individual media tabs": Music, Movies, TV, Books, Audiobooks. Library's log: `.claude/prompts/sections/library.md` (read its Vision and *Approved*).
@@ -98,7 +80,7 @@ Along the way: F14's breakages: done (Dec 4, see the log).
 
 ## Mac checks
 
-(Each merged task adds its check here: one-line commands, and what they should show. They are run all together at the end of the queue, after task 4, not as each task merges.)
+(Each merged task adds its check here: one-line commands, and what they should show. With the queue cleared (Dec 5), the owner runs them when they choose, all together.)
 
 **Logos (F15, Dec 4):** once the app has the update, open Finances › Transactions: a payee whose logo came from Logo.dev or Get the real logo shows it filling its circle, not as a small square inside a white one.
 
@@ -193,3 +175,4 @@ Once the app has the update: Library › **Audiobooks** has a **Podcasts** card:
 - Dec 4: SimpleFIN for the owner (#1073). `internal/simplefin` claims a setup code once (https on `*.simplefin.org` only) and reads `/accounts` 90 days back, posted rows oldest first; the access link in `.env` as `SIMPLEFIN_ACCESS_SECRET`, in no error. `FinancesBank`/`ConnectBank`/`ReadBank`/`TurnOffBank` are host-only (`companion.OnlyOnHost`: not the phone, the web page or the mirror). Finances › Transactions › **From the bank** is the import sheet reading the bank instead of a file (same duplicates, rules, planned bills, To review); each bank account matched once (`Account.simplefin`, `bankInto`) and its balance set on the bank's day (`withBankBalance`, a card's or loan's owed). SimpleFIN's published demo code is dead (bridge redirects it, beta-bridge says claimed), so only a fake server proved it; the Mac check is the first real try.
 - Dec 4: F14. Proven in the preview first (a smoke measuring each word's lines failed: *Mortgage* split, *2022 Toyota RAV4* cut, five dates wrapped): on a Mac, `html.os-mac … nav button` (the menu's 14px, 7px 10px, gap 10) also reached the sidebar's balance buttons, leaving a name 59px. The balances keep their own size (`html.os-mac nav .fx-balances …`), `overflow-wrap:break-word` (not `anywhere`) breaks only a word wider than the line, and Coming up's days use non-breaking spaces (`oneLine`).
 - Dec 4: F15, logos (the owner: "some insert a mini square that looks low res and ugly ... assuming we fix this it can be fixed everywhere else"). Proven in the preview first with three made logos (a solid tile, one on clear, one on white): the tile was drawn at 70% with square corners in a white circle (`#finances .fmark.own img`). Now `logoShape.ts` looks at each image's corners once (opaque and not white is a tile) and `OwnLogo` (`Mark.tsx`) marks it `.full`, which fills the circle; `keptLogo` refuses an icon under 48 px. `.tile` was taken (Home's cards), hence `.full`. Any other screen that shows a logo of one's own should reuse `isTile`/`OwnLogo`'s rule. Library's logos were then dropped (the owner, by pop-up): Lane B's next is task 3, once Lane A's audit lands.
+- Dec 5: the queue cleared (the owner: "Let's skip that. and clear the entire queue"). Off it: task 3 (the Audiobooks pilot) and task 4 (the Library stress test). Lane A's 0b (the Audiobooks drop audit) was only for the pilot: Lane A's to drop or keep. The Mac checks above stay, for the owner to run.
