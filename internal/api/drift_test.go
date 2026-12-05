@@ -53,6 +53,11 @@ func TestChanged(t *testing.T) {
 	if f.asked != 1 {
 		t.Error("asked again with the files unchanged")
 	}
+	// The same compose file with another .env (another homelab folder) is asked for afresh.
+	Changed(context.Background(), c, f, filepath.Join(t.TempDir(), ".env"), containers)
+	if f.asked != 2 {
+		t.Errorf("asked Compose %d times in all: another .env got the first one's hashes", f.asked)
+	}
 	st := Status{Apps: []AppStatus{{ID: "ntfy"}, {ID: "vaultwarden"}}}
 	st.MarkChanged(got)
 	if !st.Apps[0].SettingsChanged || st.Apps[1].SettingsChanged {

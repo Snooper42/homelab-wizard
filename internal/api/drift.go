@@ -19,7 +19,9 @@ type Hasher interface {
 }
 
 // hashCache keeps each project's hashes while its compose file and .env
-// are unchanged: asking Compose takes a tenth of a second a project.
+// are unchanged: asking Compose takes a tenth of a second a project. Kept
+// by both paths: the same compose file read with another .env (another
+// homelab folder, a test's) has other hashes.
 var hashCache = struct {
 	sync.Mutex
 	seen map[string]hashes
@@ -89,7 +91,8 @@ func Changed(ctx context.Context, c *catalog.Catalog, h Hasher, envFile string, 
 func projectHashes(ctx context.Context, h Hasher, p docker.Project) map[string]string {
 	file, env := modTime(p.ComposeFile), modTime(p.EnvFile)
 	hashCache.Lock()
-	kept, ok := hashCache.seen[p.ComposeFile]
+	key := p.ComposeFile + "\x00" + p.EnvFile
+	kept, ok := hashCache.seen[key]
 	hashCache.Unlock()
 	if ok && kept.file.Equal(file) && kept.env.Equal(env) {
 		return kept.bySvc
@@ -99,7 +102,7 @@ func projectHashes(ctx context.Context, h Hasher, p docker.Project) map[string]s
 		return nil
 	}
 	hashCache.Lock()
-	hashCache.seen[p.ComposeFile] = hashes{file: file, env: env, bySvc: bySvc}
+	hashCache.seen[key] = hashes{file: file, env: env, bySvc: bySvc}
 	hashCache.Unlock()
 	return bySvc
 }
