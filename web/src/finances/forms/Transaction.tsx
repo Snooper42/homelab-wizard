@@ -1,0 +1,265 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Segmented } from '../../parts/Segmented';
+import { Mark, ownKey, payeeBrand } from '../Mark';
+import { allPayments, currencySign, dayShort, money, signOf, todayISO } from '../money';
+import { siteFor } from '../sites';
+import { paysBill } from '../guessCategory';
+import { paidDays, plannedFor, ruleMatches, withLearned } from '../importData';
+import { ReceiptView, TxMark } from '../Transactions';
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, tick, useSaving, withLogo } from './shared';
+
+/** The most a receipt may hold (internal/finance's MaxReceipt). */
+const maxReceipt = 2 << 20;
+
+async function receiptOf(f: File): Promise<string> {
+  if (f.type === 'application/pdf') {
+    if (f.size > maxReceipt) throw new Error('That PDF is over 2 MB: keep the page with the receipt on it.');
+    return asDataURL(f);
+  }
+  let bmp: ImageBitmap;
+  try { bmp = await createImageBitmap(f); } catch { throw new Error('That file is not a picture this can read: try a photo, a PNG, or a PDF.'); }
+  const scale = Math.min(1600 / Math.max(bmp.width, bmp.height), 1);
+  const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * scale)), Math.max(1, Math.round(bmp.height * scale)));
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+  for (const quality of [0.82, 0.6, 0.4]) {
+    const b = await c.convertToBlob({ type: 'image/jpeg', quality });
+    if (b.size <= maxReceipt) return asDataURL(b);
+  }
+  throw new Error('That picture is too large even made smaller.');
+}
+
+function Receipt({ name, set, receipts }: { name?: string; set: (name: string | undefined) => void; receipts: NonNullable<EditProps['receipts']> }) {
+  const file = useRef<HTMLInputElement>(null);
+  const [shown, setShown] = useState<{ name: string; url: string } | null>(null);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!name || shown?.name === name) return;
+    let live = true;
+    receipts.read(name).then((url) => { if (live) setShown({ name, url }); }, (e) => { if (live) setProblem(String(e?.message || e)); });
+    return () => { live = false; };
+  }, [name]);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      const url = await receiptOf(f);
+      const kept = await receipts.save(url);
+      setShown({ name: kept, url });
+      set(kept);
+    } catch (e) { setProblem(String((e as Error)?.message || e)); }
+    setBusy(false);
+  };
+  const url = shown && shown.name === name ? shown.url : '';
+  return (
+    <div class="receipt">
+      <input ref={file} type="file" accept="image/*,application/pdf" hidden aria-label="A receipt: a photo or a PDF" onChange={(e) => { pick(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
+      {name && url && <ReceiptView url={url} />}
+      <div class="receiptbuttons">
+        <button type="button" class="small" disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Keeping the receipt…' : name ? 'Use another receipt' : 'Add a receipt'}</button>
+        {name && <button type="button" class="small" disabled={busy} onClick={() => { set(undefined); setProblem(''); }}>Remove the receipt</button>}
+      </div>
+      {problem && <span class="formerr bad" role="alert">{problem}</span>}
+    </div>
+  );
+}
+
+/** +$487.60, −$12.00. */
+
+export function TransactionForm(props: EditProps) {
+  const { plan, checking, ledger } = props;
+  const t = (ledger?.transactions || []).find((q) => q.id === props.id);
+  const accounts = (plan.accounts || []).filter((a) => !held(a.kind));
+  const payments = allPayments(plan);
+  const [way, setWay] = useState(t?.to ? 'move' : t && t.amount > 0 ? 'in' : 'out');
+  const [payee, setPayee] = useState(t?.payee || '');
+  const [amount, setAmount] = useState(t ? cents(Math.abs(t.amount)) : '');
+  const [date, setDate] = useState(() => t?.date || takeDay() || todayISO());
+  const [account, setAccount] = useState(t?.account || checking || accounts[0]?.id || '');
+  // Quick add (the owner, Dec 3: "less cumbersome adding new transactions"): a new one asks only who and how much, with what
+  // it guessed on one line and the rest a click away (More details). Editing one shows it all.
+  const [more, setMore] = useState(!!t);
+  const acctPicked = useRef(!!t);
+  const [to, setTo] = useState(t?.to || '');
+  const [category, setCategory] = useState(t?.category || '');
+  const [payment, setPayment] = useState(t?.payment || '');
+  // Picked by hand (None too); until then, the planned payment it plainly pays, as it is typed.
+  const [paymentPicked, setPaymentPicked] = useState(!!t?.payment || !!t?.notPlanned);
+  const [note, setNote] = useState(t?.note || '');
+  // Parts across categories, as typed (amounts without a sign: the whole's way), and tags, comma between.
+  const [parts, setParts] = useState((t?.splits || []).map((sp) => ({ category: sp.category, amount: money2(Math.abs(sp.amount)), note: sp.note || '' })));
+  const [tagText, setTagText] = useState((t?.tags || []).join(', '));
+  const [receipt, setReceipt] = useState(t?.receipt);
+  const setPart = (i: number, k: string, val: string) => setParts(parts.map((sp, j) => (j === i ? { ...sp, [k]: val } : sp)));
+  const placed = parts.reduce((sum, sp) => sum + num(sp.amount), 0);
+  const split = () => setParts(parts.length ? [...parts, { category: '', amount: '', note: '' }] : [{ category: category.trim(), amount: amount.trim(), note: '' }, { category: '', amount: '', note: '' }]);
+  const { busy, touched, watch } = useSaving(props);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  // What was typed before: payees and categories to pick from as they are typed.
+  const past = (f: (q: finance.Transaction) => string | undefined) => [...new Set((ledger?.transactions || []).map(f).filter(Boolean) as string[])].sort();
+  // The household's categories first (each under its group's name), then any typed before that is not one of them.
+  const named = (props.categories || []).map((c) => c.name);
+  const categoryList = [...named, ...past((q) => q.category).filter((c) => !named.some((n) => n.toLowerCase() === c.toLowerCase()))];
+  // A new one's category is what its payee had last, until one is typed.
+  const catTyped = useRef(!!t);
+  const lastFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => q.payee && q.payee.toLowerCase() === who.trim().toLowerCase() && q.category)?.category;
+  // Its logo: picked by hand ("none" for none), else the one its payee had last, else found in its name.
+  const logoFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => q.institution && q.payee && q.payee.toLowerCase() === who.trim().toLowerCase())?.institution;
+  const [logo, setLogo] = useState(t?.institution || '');
+  const logoPicked = useRef(!!t?.institution);
+  const [picking, setPicking] = useState(false);
+  // The payee's own image (a file, or its real logo from its website): kept in the plan, under its brand or its name.
+  const imgKey = () => ownKey(logo && logo !== 'none' ? logo : payeeBrand(undefined, payee.trim()), payee.trim());
+  const openedKey = useRef(ownKey(t?.institution && t.institution !== 'none' ? t.institution : payeeBrand(undefined, t?.payee), t?.payee || ''));
+  const hadImg = plan.logos?.[openedKey.current];
+  const [img, setImg] = useState(hadImg);
+  // The account its payee was paid from last time, until one is picked: Costco on the card, the rent from checking.
+  const acctFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => !q.to && q.payee && q.payee.toLowerCase() === who.trim().toLowerCase() && accounts.some((a) => a.id === q.account))?.account;
+  const typePayee = (who: string) => {
+    setPayee(who);
+    if (!catTyped.current) setCategory(lastFor(who) || '');
+    if (!logoPicked.current) setLogo(logoFor(who) || '');
+    if (!acctPicked.current) setAccount(acctFor(who) || checking || accounts[0]?.id || '');
+  };
+  // A payee renamed (Sunset Palms Eas Sunset Pal to HOA): every other transaction by the old name takes the new one too, unless unticked,
+  // and an import of the same bank wording later comes in by it (importData's renameMemory).
+  const oldPayee = (t?.payee || '').trim();
+  const byOld = (q: finance.Transaction) => !q.to && q.id !== t?.id && !!q.payee && q.payee.trim().toLowerCase() === oldPayee.toLowerCase();
+  const renamesToo = oldPayee && payee.trim() && payee.trim().toLowerCase() !== oldPayee.toLowerCase() ? (ledger?.transactions || []).filter(byOld).length : 0;
+  const [renameAll, setRenameAll] = useState(true);
+  // Always do this for its name as it came in: a rule (Plan.Rules) its next imports follow, and its other transactions
+  // take the name, and the category where they had none. Offered once it is renamed or given a category.
+  const [always, setAlways] = useState(false);
+  const canAlways = !!t && !!oldPayee && way !== 'move' && !parts.length && (payee.trim().toLowerCase() !== oldPayee.toLowerCase() || !!category.trim());
+  // For that name only, or every name starting with some words: starting with the new name when it starts the old one
+  // (Pine Pest Control 80 renamed Pine Pest Control), until picked.
+  const startsOld = (n: string) => !!n && oldPayee.toLowerCase().startsWith(n.toLowerCase() + ' ');
+  const [scope, setScope] = useState<'' | 'only' | 'start'>('');
+  const [start, setStart] = useState<string | null>(null);
+  const scopeNow = scope || (startsOld(payee.trim()) ? 'start' : 'only');
+  const startNow = start ?? (startsOld(payee.trim()) ? payee.trim() : oldPayee);
+  const ruleNow = { match: scopeNow === 'start' ? startNow.trim() : oldPayee, prefix: scopeNow === 'start' || undefined };
+  // The ones already in that it is for, changed too unless unticked: the name, and the category, whatever it was.
+  const [applyIn, setApplyIn] = useState(true);
+  const ruled = (q: finance.Transaction) => !q.to && q.id !== t?.id && !!q.payee && ruleMatches(ruleNow, q.payee);
+  const inCount = always && canAlways ? (ledger?.transactions || []).filter(ruled).length : 0;
+  // What it looks like it pays: payee, amount, day and account as typed, a day the ledger has not paid already.
+  const others = (ledger?.transactions || []).filter((q) => q.id !== t?.id);
+  const guess = !paymentPicked && way !== 'move' && num(amount) > 0
+    ? plannedFor({ date, amount: way === 'in' ? num(amount) : -num(amount), payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others)) : undefined;
+  const linked = paymentPicked ? payment : guess?.payment || '';
+  const guessed = guess && payments.find((x) => x.id === guess.payment);
+  const choose = (id: string) => {
+    setPaymentPicked(true);
+    setPayment(id);
+    const x = payments.find((q) => q.id === id);
+    if (!x) return;
+    if (!payee.trim()) setPayee(x.name);
+    if (!amount.trim() && x.amount) setAmount(cents(x.amount));
+    if (!category.trim()) setCategory(categories.find(([k]) => k === x.kind)?.[1] || '');
+    if (x.card && way !== 'move') setWay('out');
+  };
+  const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[]) => {
+    setSaving(true);
+    // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
+    let next = rules ? { ...plan, rules } : plan;
+    if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, logos: withLogo(next, imgKey(), img, openedKey.current, hadImg) };
+    if (next !== plan && !(await props.save(next))) { setSaving(false); return; }
+    const ok = await props.saveLedger!({ ...(ledger || { transactions: [] }), transactions: list });
+    setSaving(false);
+    if (ok) props.close();
+  };
+  const submit = (e: Event) => {
+    e.preventDefault();
+    const n = num(amount);
+    const used = way === 'move' ? [] : parts.filter((sp) => sp.category.trim() || num(sp.amount));
+    const wrong = !(n > 0) ? 'Type how much it was.' : way === 'move' && !to ? 'Pick the account it went into.' : way === 'move' && to === account ? 'It went into another account: pick that one.' : way !== 'move' && !payee.trim() ? 'Who was paid, or who paid?' : !date ? 'Pick the day.'
+      : used.some((sp) => !sp.category.trim()) ? 'Give each part a category.' : used.length && Math.abs(used.reduce((sum, sp) => sum + num(sp.amount), 0) - n) >= 0.005 ? `The parts come to ${money(used.reduce((sum, sp) => sum + num(sp.amount), 0))}, not ${money(n)}.` : '';
+    setProblem(wrong);
+    if (wrong) return;
+    const next: finance.Transaction = { ...(t || {}), review: undefined, id: t?.id || '', date, account, amount: way === 'in' ? n : -n, payee: payee.trim() || undefined, category: category.trim() || undefined,
+      note: note.trim() || undefined, payment: linked || undefined, notPlanned: paymentPicked && !payment && (!!t?.notPlanned || !!plannedFor({ date, amount: way === 'in' ? n : -n, payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others))) || undefined, to: way === 'move' ? to : undefined, institution: way === 'move' ? undefined : logo || undefined,
+      splits: used.length > 1 ? used.map((sp) => ({ category: sp.category.trim(), amount: way === 'in' ? num(sp.amount) : -num(sp.amount), note: sp.note.trim() || undefined })) : undefined,
+      tags: tagText.split(',').map((x) => x.trim().toLowerCase()).filter((x, i, all) => x && all.indexOf(x) === i), receipt };
+    // One part alone is the whole: its category is the transaction's. Split, the categories are the parts'.
+    if (used.length === 1) next.category = used[0].category.trim();
+    if (used.length > 1) next.category = undefined;
+    if (!next.tags!.length) next.tags = undefined;
+    // A logo picked by hand is its payee's: every transaction to it takes it, past and to come.
+    const same = (q: finance.Transaction) => !q.to && !!q.payee && q.payee.toLowerCase() === (next.payee || '').toLowerCase();
+    if (always && canAlways && !ruleNow.match) { setProblem('Type the words the names start with.'); return; }
+    const rule: finance.Rule | undefined = always && canAlways ? { ...ruleNow, payee: next.payee && next.payee.toLowerCase() !== oldPayee.toLowerCase() ? next.payee : undefined, category: next.category || undefined } : undefined;
+    if (rule && !rule.prefix) delete rule.prefix;
+    const list = (ledger?.transactions || [])
+      .map((q) => (rule && applyIn && ruled(q) ? { ...q, payee: rule.payee || q.payee, category: q.splits?.length ? q.category : rule.category || q.category } : q))
+      .map((q) => (!(rule && applyIn) && renameAll && renamesToo && next.payee && byOld(q) ? { ...q, payee: next.payee } : q))
+      .map((q) => (logoPicked.current && next.payee && same(q) ? { ...q, institution: next.institution } : q));
+    const at = list.findIndex((q) => q.id === t?.id);
+    if (at >= 0) list[at] = next; else list.push(next);
+    const kind = (r: finance.Rule) => r.match.trim().toLowerCase() + (r.prefix ? ' …' : '');
+    keepLedger(list, rule ? [...(plan.rules || []).filter((r) => kind(r) !== kind(rule)), rule] : undefined);
+  };
+  const remove = () => keepLedger((ledger?.transactions || []).filter((q) => q.id !== t?.id));
+  return (
+    <form class="finform" onSubmit={submit} {...watch}>
+      <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
+      <div class="kindswap"><Segmented label="What it was" value={way} pick={setWay} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Between my accounts']]} /></div>
+      <div class="formgrid">
+        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} autoFocus={!t} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
+        <MoneyField label="Amount" value={amount} set={setAmount} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
+        {!more && <p class="wide fx-quickline">
+          <span>{[way !== 'move' && (category.trim() || 'No category'), accounts.find((a) => a.id === account)?.name, date === todayISO() ? 'Today' : dayShort(date)].filter(Boolean).join(' · ')}</span>
+          {guessed && <span class="muted"> · pays {guessed.name}</span>}
+          <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
+        </p>}
+        {more && <>
+        <Field label="Day"><input type="date" value={date} onInput={input(setDate)} required /></Field>
+        <AccountSelect label={way === 'in' ? 'Into' : way === 'move' ? 'Out of' : 'Out of, or charged to'} value={account} set={(a) => { acctPicked.current = true; setAccount(a); }} accounts={accounts} />
+        {way === 'move' && <AccountSelect label="Into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== account)} none="Pick one" />}
+        {way !== 'move' && !parts.length && <Field label="Category"><input value={category} onInput={input((c) => { catTyped.current = true; setCategory(c); })} list="finCategories" placeholder="Groceries" /></Field>}
+        <Field label="Pays a planned payment"><select value={linked} onChange={input(choose)}>
+          <option value="">None</option>
+          {payments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>{guessed && <small class="muted fx-looks">Looks like {guessed.name}, planned {money(guessed.amount)}</small>}</Field>
+        <Field label="Note" wide><input value={note} onInput={input(setNote)} /></Field>
+        <Field label="Tags (a comma between)" wide><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax-deductible" /></Field>
+        </>}
+      </div>
+      {canAlways && <label class="fcheckbox always"><input type="checkbox" checked={always} onClick={tick(setAlways)} /> Always do this for “{oldPayee}”, and for every import from now on</label>}
+      {canAlways && always && <div class="ruleopts wide">
+        <label class="fcheckbox"><input type="radio" name="rulescope" checked={scopeNow === 'only'} onClick={() => setScope('only')} /> Only “{oldPayee}”</label>
+        <label class="fcheckbox"><input type="radio" name="rulescope" checked={scopeNow === 'start'} onClick={() => setScope('start')} /> Any name starting with</label>
+        <input aria-label="Names starting with" value={startNow} disabled={scopeNow !== 'start'} onInput={(e) => { setStart((e.target as HTMLInputElement).value); setScope('start'); }} />
+        {inCount > 0 && <label class="fcheckbox"><input type="checkbox" checked={applyIn} onClick={tick(setApplyIn)} /> Also change the {inCount === 1 ? 'one' : inCount} already in</label>}
+      </div>}
+      {renamesToo > 0 && !(always && canAlways) && <label class="fcheckbox renameall"><input type="checkbox" checked={renameAll} onClick={tick(setRenameAll)} /> Rename {renamesToo === 1 ? 'the other transaction' : `the ${renamesToo} other transactions`} from “{oldPayee}” too, and ones imported later</label>}
+      {more && way !== 'move' && <div class="txlogo">
+        <button type="button" class="small" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? 'Done with the logo' : 'Change logo'}</button>
+        {!picking && logoPicked.current && payee.trim() && <span class="muted">Every transaction to {payee.trim()} shows it.</span>}
+        {picking && <BrandPick kind="" value={logo === 'none' ? '' : logo} set={(k) => { logoPicked.current = true; setLogo(k || 'none'); }} payment />}
+        {picking && payee.trim() && <OwnLogo value={img} set={setImg} what={payee.trim()} fetchLogo={props.fetchLogo} guess={siteFor(logo && logo !== 'none' ? logo : payeeBrand(undefined, payee.trim()), payee.trim())} />}
+      </div>}
+      {more && way !== 'move' && <>
+        <h3 class="formsub">Split across categories <span class="muted">{parts.length ? (Math.abs(placed - num(amount)) < 0.005 ? 'all of it placed' : `${money(num(amount) - placed)} left to place`) : ''}</span></h3>
+        {parts.map((sp, i) => (
+          <div class="dedrow" key={i}>
+            <input aria-label={`Part ${i + 1} category`} value={sp.category} placeholder="Groceries" list="finCategories" onInput={(ev) => setPart(i, 'category', (ev.target as HTMLInputElement).value)} />
+            <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input aria-label={`Part ${i + 1} amount`} inputmode="decimal" value={sp.amount} onInput={(ev) => setPart(i, 'amount', (ev.target as HTMLInputElement).value)} /></span>
+            <input aria-label={`Part ${i + 1} note`} value={sp.note} placeholder="Note" onInput={(ev) => setPart(i, 'note', (ev.target as HTMLInputElement).value)} />
+            <button type="button" class="small" aria-label={`Remove part ${i + 1}`} onClick={() => setParts(parts.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        ))}
+        <p><button type="button" class="small addded" onClick={split}>{parts.length ? 'Add a part' : 'Split it'}</button></p>
+      </>}
+      {more && props.receipts && <>
+        <h3 class="formsub">Receipt</h3>
+        <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />
+      </>}
+      <datalist id="finPayees">{past((q) => q.payee).map((x) => <option key={x} value={x} />)}</datalist>
+      <datalist id="finCategories">{categoryList.map((x) => <option key={x} value={x} />)}</datalist>
+      <Actions busy={busy || saving} exists={!!t} remove={remove} close={props.close} problem={problem} touched={touched} />
+    </form>
+  );
+}
