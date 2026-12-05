@@ -9116,12 +9116,12 @@
     if (!el3 || !text3 || !btn) return;
     const on2 = document.querySelector(".screen.active")?.id;
     const said2 = trouble();
-    el3.hidden = !apps || on2 === "status" || on2 === "app" || on2 === "backups";
+    el3.hidden = !said2 || on2 === "status" || on2 === "app" || on2 === "backups";
     const mild = !!said2 && !!apps?.length && apps.every((a4) => /^Stopped/.test(a4.words));
     el3.classList.toggle("trouble", !!said2);
     el3.classList.toggle("mild", mild);
-    text3.className = said2 ? mild ? "warn" : "bad" : "ok";
-    text3.textContent = said2 || "✓ All well";
+    text3.className = mild ? "warn" : "bad";
+    text3.textContent = said2;
     btn.hidden = !said2;
     btn.onclick = () => open2?.();
   }

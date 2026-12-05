@@ -26,8 +26,9 @@ function trouble(): string {
   return '';
 }
 
-/** Draws the line for the screen showing: none on Home, an app's page, or Backups, a page of Home (the owner, Nov 28:
- * it said All well above Backups' breadcrumbs, where no other page of Home has it). */
+/** Draws the line for the screen showing: only when something needs a look, and never on Home, an app's page, or
+ * Backups, a page of Home (the owner, Nov 28). All well says nothing (the owner, Dec 5: a "✓ All well" on every screen
+ * said nothing a person needed), so a fixed problem's line goes as the next reading comes in. */
 export function drawHealth() {
   const el = document.getElementById('oneLine');
   const text = document.getElementById('oneText');
@@ -35,13 +36,13 @@ export function drawHealth() {
   if (!el || !text || !btn) return;
   const on = document.querySelector('.screen.active')?.id;
   const said = trouble();
-  el.hidden = !apps || on === 'status' || on === 'app' || on === 'backups';
+  el.hidden = !said || on === 'status' || on === 'app' || on === 'backups';
   // Stopped apps alone are amber, as their dots are; an app down, unwell or not answering, or a failing check, red.
   const mild = !!said && !!apps?.length && apps.every((a) => /^Stopped/.test(a.words));
   el.classList.toggle('trouble', !!said);
   el.classList.toggle('mild', mild);
-  text.className = said ? (mild ? 'warn' : 'bad') : 'ok';
-  text.textContent = said || '✓ All well';
+  text.className = mild ? 'warn' : 'bad';
+  text.textContent = said;
   btn.hidden = !said;
   btn.onclick = () => open?.();
 }
