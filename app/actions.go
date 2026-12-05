@@ -1,0 +1,557 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/custom"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/domain"
+	"github.com/Snooper42/homelab-wizard/internal/install"
+	"github.com/Snooper42/homelab-wizard/internal/ports"
+	"github.com/Snooper42/homelab-wizard/internal/releases"
+	"github.com/Snooper42/homelab-wizard/internal/selector"
+	"github.com/Snooper42/homelab-wizard/internal/stacks"
+	"github.com/Snooper42/homelab-wizard/internal/sysmem"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+// Catalog lists categories, apps, and presets.
+func (a *App) Catalog() (api.Catalog, error) {
+	c, err := a.catalog()
+	if err != nil {
+		return api.Catalog{}, err
+	}
+	return api.CatalogOf(c), nil
+}
+
+// Plan previews installing the selection (app IDs or preset tokens) with
+// the settings entered in the form. Nothing changes.
+func (a *App) Plan(tokens []string, settings map[string]string) (api.Plan, error) {
+	_, _, p, err := a.plan(tokens, settings)
+	if err != nil {
+		return api.Plan{}, err
+	}
+	return api.PlanOf(p), nil
+}
+
+// Install applies the plan, sending "progress" events (install.Event) as
+// each step begins and ends.
+func (a *App) Install(tokens []string, settings map[string]string) ([]api.Started, error) {
+	if !a.install.TryLock() {
+		return nil, errors.New("an install is already running")
+	}
+	defer a.install.Unlock()
+	// Its turn behind any other change, from a phone or the nightly jobs
+	// (internal/turn); the commands it runs after have it too.
+	release, err := turn.Take(a.ctx, a.root, "installing apps", func(ahead turn.Ticket) {
+		emitEvent(a.ctx, "install:log", "Waiting for “"+ahead.What+"” to finish first…")
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	c, client, p, err := a.plan(tokens, settings)
+	if err != nil {
+		return nil, err
+	}
+	if !p.Ready() {
+		return nil, errors.New("the plan has problems; fix them first")
+	}
+	if len(p.Start) == 0 {
+		return []api.Started{}, p.Env.Save()
+	}
+	progress := func(ev install.Event) { emitEvent(a.ctx, "progress", ev) }
+	// Compose's own output (image pulls, container starts) goes to the
+	// screen too; from Finder the app has no terminal to show it.
+	w := &lineWriter{emit: func(line string) { emitEvent(a.ctx, "install:log", line) }}
+	a.trackApps(w)
+	client.Runner = docker.ExecRunner{Stdout: w, Stderr: w}
+	if client.JSONProgress(a.ctx) {
+		client.Progress = "json"
+	}
+	err = install.ApplyWithProgress(a.ctx, p, client, c, filepath.Join(a.root, ".env"), progress)
+	w.Flush()
+	if err != nil {
+		if tail := w.Tail(); tail != "" {
+			return nil, fmt.Errorf("%w\n%s", err, tail)
+		}
+		return nil, err
+	}
+	// Their https addresses, as Set up the domain would (once it has run).
+	var ids []string
+	for _, app := range p.Start {
+		ids = append(ids, app.ID)
+	}
+	emitEvent(a.ctx, "install:log", "$ homelab domain setup --auto")
+	if err := a.stream(core.CLI(a.root, "domain", "setup", "--auto", "--apps", strings.Join(ids, ",")), "install:log"); err != nil {
+		emitEvent(a.ctx, "install:log", "could not give the new apps their addresses: "+err.Error()+" (Setup › Set up the domain tries again)")
+	}
+	return api.StartedOf(p), nil
+}
+
+// Homelab runs one of the commands the Status, Setup, and Backups screens
+// offer, sending its output as "cli:log" events. Without apply it only
+// shows the plan: moving an app in (adopt), removing old containers
+// (cleanup, with their volumes when target is "volumes"). Closing
+// Vaultwarden sign-ups, writing a diagnostics report, backing up now, a
+// restore test, and getting the newest homelab files run straight away.
+func (a *App) Homelab(action, target string, apply bool) error {
+	var args []string
+	lock, locked := false, false
+	switch action {
+	case "adopt":
+		c, err := a.catalog()
+		if err != nil {
+			return err
+		}
+		if _, ok := c.Get(target); !ok {
+			return fmt.Errorf("unknown app %q", target)
+		}
+		args = []string{"adopt", target}
+	case "cleanup":
+		args = []string{"cleanup"}
+		if target == "volumes" {
+			args = append(args, "--volumes")
+		}
+	case "signups-close":
+		// Closing never waits: an open sign-up window holds the install lock.
+		args, apply = []string{"signups", "close"}, false
+	case "jobs-remove":
+		// Turn the scheduled jobs off (Setup › Runs in the background);
+		// Setup's own step installs them again.
+		args = []string{"schedule", "remove"}
+	case "report":
+		// A diagnostics file with every secret removed, to share for help.
+		args, apply = []string{"report"}, false
+	case "backup":
+		// Back up now: dumps, archives, and the .env copy, as the nightly job.
+		args, apply = []string{"backup"}, true
+	case "remove":
+		// Remove an app from its page: its container goes, its data stays
+		// on disk. On apply, a backup of its data comes first.
+		if err := a.container(target); err != nil {
+			return err
+		}
+		args = []string{"remove", target}
+		if apply {
+			if !a.install.TryLock() {
+				return errors.New("another install or setup step is running")
+			}
+			defer a.install.Unlock()
+			locked = true
+			emitEvent(a.ctx, "cli:log", "$ homelab backup --apps "+target+" --apply")
+			if err := a.stream(core.CLI(a.root, "backup", "--apps", target, "--apply"), "cli:log"); err != nil {
+				return fmt.Errorf("the backup before removing it failed, so it was not removed: %w", err)
+			}
+			emitEvent(a.ctx, "cli:log", "")
+		}
+	case "dns-relay-on", "dns-relay-off":
+		// AdGuard Home's page: the house's DNS answered by this machine
+		// itself (homelab adguard relay on|off). It starts AdGuard Home again
+		// on its new address, so one at a time with an install.
+		args, apply, lock = []string{"adguard", "relay", strings.TrimPrefix(action, "dns-relay-")}, false, true
+	case "duplicati-setup":
+		// Create the Duplicati backup jobs (Backups › Off-site jobs).
+		args, apply = []string{"duplicati", "setup"}, true
+	case "upgrade-back":
+		// Back to the version before the last upgrade, then up.
+		args, apply = []string{"upgrade", "--back"}, true
+		defer func() {
+			a.upgradeMu.Lock()
+			a.lastUpgrade = nil
+			a.upgradeMu.Unlock()
+		}()
+	case "upgrade":
+		// Get the newest homelab files (fast-forward only), then up.
+		args, apply = []string{"upgrade"}, true
+		defer func() {
+			a.upgradeMu.Lock()
+			a.lastUpgrade = nil
+			a.upgradeMu.Unlock()
+		}()
+	case "fix":
+		// Repair what usually goes wrong (homelab fix): the plan first,
+		// then, on apply, one at a time with installs and backups.
+		args, lock = []string{"fix"}, apply
+	case "update-all":
+		// Update every app the nightly update would, now (homelab update
+		// --all): the list first, then, on apply, one at a time with installs.
+		args, lock = []string{"update", "--all"}, apply
+	case "restore-test":
+		// Duplicati restores a sample of files, which are checked against the
+		// live ones. One at a time with a backup or an install.
+		args, apply, lock = []string{"restore-test", "--auto"}, false, true
+	case "restore-test-kopia":
+		// The same, from Kopia's newest snapshot (the second engine).
+		args, apply, lock = []string{"restore-test", "--auto", "--engine", "kopia"}, false, true
+	default:
+		return fmt.Errorf("unknown action %q", action)
+	}
+	if (apply || lock) && !locked {
+		if !a.install.TryLock() {
+			return errors.New("another install or setup step is running")
+		}
+		defer a.install.Unlock()
+	}
+	if apply {
+		args = append(args, "--apply")
+	}
+	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
+	return a.stream(core.CLI(a.root, args...), "cli:log")
+}
+
+// Move moves the homelab to another machine, as homelab move does: "out"
+// asks where to save the move file and packs it (a backup first, then
+// every app stopped); "in" asks for the file and unpacks it here. It
+// returns "" when the dialog was cancelled, else the file.
+func (a *App) Move(direction string) (string, error) {
+	home, _ := os.UserHomeDir()
+	var file string
+	var err error
+	switch direction {
+	case "out":
+		file, err = saveDialog(a.ctx, runtime.SaveDialogOptions{Title: "Save the move file (outside the homelab folder)", DefaultDirectory: home,
+			DefaultFilename: "homelab-move-" + time.Now().Format("2006-01-02") + ".tar", CanCreateDirectories: true})
+	case "in":
+		file, err = fileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose the move file from the old machine", DefaultDirectory: home,
+			Filters: []runtime.FileFilter{{DisplayName: "Homelab move file (*.tar)", Pattern: "*.tar"}}})
+	default:
+		return "", fmt.Errorf("unknown direction %q", direction)
+	}
+	if err != nil || file == "" {
+		return "", err
+	}
+	args := []string{"move", direction, file, "--apply"}
+	if direction == "out" {
+		args = []string{"move", "out", "--to", file, "--apply"}
+	}
+	if !a.install.TryLock() {
+		return "", errors.New("another install or setup step is running")
+	}
+	defer a.install.Unlock()
+	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
+	return file, a.stream(core.CLI(a.root, args...), "cli:log")
+}
+
+// Weekly is the week's summary (homelab digest): what was updated, backed
+// up, and caught, in the words the Sunday alert uses.
+type Weekly struct {
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	Problems int    `json:"problems"`
+}
+
+// Weekly reads this week's summary.
+func (a *App) Weekly() (Weekly, error) {
+	var w Weekly
+	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
+	defer cancel()
+	out, err := core.CLIContext(ctx, a.root, "--json", "digest").Output()
+	if err != nil {
+		return w, fmt.Errorf("the weekly summary: %w", err)
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		var l struct {
+			Type string `json:"type"`
+			Data Weekly `json:"data"`
+		}
+		if json.Unmarshal([]byte(line), &l) == nil && l.Type == "digest" {
+			return l.Data, nil
+		}
+	}
+	return w, errors.New("the weekly summary was empty")
+}
+
+// RecoveryKit writes the printable recovery kit (homelab recovery-kit)
+// and opens it in the browser to print.
+func (a *App) RecoveryKit() error {
+	if err := a.stream(core.CLI(a.root, "recovery-kit"), "cli:log"); err != nil {
+		return err
+	}
+	return core.OpenFile(filepath.Join(a.root, "recovery-kit.html"))
+}
+
+// AppAction starts, stops, restarts, updates, or rolls back one app
+// (homelab start|stop|restart|update|rollback), sending its output as
+// "cli:log" events.
+func (a *App) AppAction(id, action string) error {
+	args := []string{action, id}
+	switch action {
+	case "start", "stop", "restart", "update":
+	case "rollback":
+		args = append(args, "--apply")
+	default:
+		return fmt.Errorf("unknown action %q", action)
+	}
+	if err := a.container(id); err != nil {
+		return err
+	}
+	if !a.install.TryLock() {
+		return errors.New("another install or setup step is running")
+	}
+	defer a.install.Unlock()
+	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
+	return a.stream(core.CLI(a.root, args...), "cli:log")
+}
+
+// StopUntil stops one app for a while (homelab stop id --until until):
+// until is a time the window picked (an hour from now, 9 PM tonight), and
+// the awake job starts it again then. Sends its output as "cli:log".
+func (a *App) StopUntil(id, until string) error {
+	if until == "" {
+		return errors.New("say until when")
+	}
+	if err := a.container(id); err != nil {
+		return err
+	}
+	if !a.install.TryLock() {
+		return errors.New("another install or setup step is running")
+	}
+	defer a.install.Unlock()
+	args := []string{"stop", id, "--until", until}
+	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
+	return a.stream(core.CLI(a.root, args...), "cli:log")
+}
+
+// SetAppSetting turns one of an app's own settings on or off, from its
+// page: "updates" (the nightly update; off holds it, homelab updates
+// hold|release), "sundays" (its update window: Sundays only, or every
+// night, homelab updates days), "alerts" (the watchdog's alerts about it, homelab
+// notify on|off), "pinned" (at the top of Status and the menu bar's
+// Open an app, homelab pin|unpin), or "away" (a public app reached away
+// from home through the tunnel, or home only, homelab away on|off).
+// Status says the new state.
+func (a *App) SetAppSetting(id, setting string, on bool) error {
+	c, err := a.catalog()
+	if err != nil {
+		return err
+	}
+	if _, ok := c.Get(id); !ok {
+		return fmt.Errorf("unknown app %q", id)
+	}
+	var args []string
+	switch setting {
+	case "updates":
+		if err := a.container(id); err != nil {
+			return err
+		}
+		args = []string{"updates", "hold", id}
+		if on {
+			args[1] = "release"
+		}
+	case "sundays":
+		// Its update window: the nightly update takes it on Sundays only, or every night.
+		if err := a.container(id); err != nil {
+			return err
+		}
+		args = []string{"updates", "days", id, "every"}
+		if on {
+			args[3] = "sun"
+		}
+	case "alerts":
+		args = []string{"notify", "off", id}
+		if on {
+			args[1] = "on"
+		}
+	case "pinned":
+		args = []string{"unpin", id}
+		if on {
+			args[0] = "pin"
+		}
+	case "away":
+		args = []string{"away", "off", id}
+		if on {
+			args[1] = "on"
+		}
+	default:
+		return fmt.Errorf("unknown setting %q", setting)
+	}
+	if !a.install.TryLock() {
+		return errors.New("another install or setup step is running")
+	}
+	defer a.install.Unlock()
+	ctx, cancel := a.timed()
+	defer cancel()
+	if out, err := core.CLIContext(ctx, a.root, args...).CombinedOutput(); err != nil {
+		if tail := lastLine(string(out)); tail != "" {
+			return errors.New(tail)
+		}
+		return err
+	}
+	return nil
+}
+
+// lastLine is the last line of a command's output that says something.
+func lastLine(out string) string {
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	return strings.TrimSpace(strings.TrimLeft(lines[len(lines)-1], "✗! "))
+}
+
+// ReleaseNotes is what updating an app brings: its project's releases
+// newer than the version it runs, shown before Update goes ahead.
+func (a *App) ReleaseNotes(id string) (releases.Preview, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
+	defer cancel()
+	return core.ReleaseNotes(ctx, a.root, id)
+}
+
+// container checks that id is an app the homelab runs in a container.
+func (a *App) container(id string) error {
+	c, err := a.catalog()
+	if err != nil {
+		return err
+	}
+	app, ok := c.Get(id)
+	if !ok {
+		return fmt.Errorf("unknown app %q", id)
+	}
+	if app.Native() != nil {
+		return fmt.Errorf("%s runs natively; manage it in its own app", app.Name())
+	}
+	return nil
+}
+
+// AddCustom adds your own app (homelab custom add), sending its output as
+// "cli:log" events, and returns the refreshed catalog. The ID comes from the
+// name when it is empty.
+func (a *App) AddCustom(spec custom.Spec) (api.Catalog, error) {
+	c, err := a.catalog()
+	if err != nil {
+		return api.Catalog{}, err
+	}
+	if spec.ID == "" {
+		spec.ID = custom.Slug(spec.Name)
+	}
+	if err := spec.Check(c); err != nil {
+		return api.Catalog{}, err
+	}
+	// Its settings go on the command's input, never its command line, where
+	// anyone on the machine could read them in the process list.
+	args, stdin, err := spec.AddArgs()
+	if err != nil {
+		return api.Catalog{}, err
+	}
+	if !a.install.TryLock() {
+		return api.Catalog{}, errors.New("an install or setup step is running")
+	}
+	defer a.install.Unlock()
+	emitEvent(a.ctx, "cli:log", "$ homelab custom add "+spec.ID)
+	cmd := core.CLI(a.root, args...)
+	cmd.Stdin = strings.NewReader(stdin)
+	if err := a.stream(cmd, "cli:log"); err != nil {
+		return api.Catalog{}, err
+	}
+	return a.Catalog()
+}
+
+// SaveStack keeps a stack you made (All apps › New stack, or its page's
+// Edit): was is its ID before, empty for a new one. It returns the catalog
+// with it.
+func (a *App) SaveStack(s stacks.Stack, was string) (api.Catalog, error) {
+	return api.SaveStack(a.root, s, was)
+}
+
+// ReadCompose reads a pasted compose file as your own apps (New stack's
+// Or paste a compose file), adding nothing yet: AddCustom adds each.
+func (a *App) ReadCompose(text, category string) (api.Pasted, error) {
+	return api.ReadCompose(a.root, text, category)
+}
+
+// RemoveStack takes a stack you made away. Its apps, and their data, stay.
+func (a *App) RemoveStack(id string) (api.Catalog, error) {
+	return api.RemoveStack(a.root, id)
+}
+
+// Wire connects the running apps to each other, sending a "link" event
+// (wiring.Link) as each connection finishes.
+func (a *App) Wire() ([]wiring.Link, error) {
+	c, err := a.catalog()
+	if err != nil {
+		return nil, err
+	}
+	_, containers, err := core.Containers(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	home, _ := os.UserHomeDir()
+	w := wiring.New(c, containers, core.Env(a.root), home)
+	return w.Apply(a.ctx, func(l wiring.Link) { emitEvent(a.ctx, "link", l) }), nil
+}
+
+// FixQbitPassword gives a qBittorrent made before the homelab made its
+// login the one in Settings (Connect apps' "Give qBittorrent the password
+// in Settings", homelab wire --qbit-password): it stops for a moment. Sends
+// its output as "cli:log"; the screen connects again afterwards.
+func (a *App) FixQbitPassword() error {
+	if !a.install.TryLock() {
+		return errors.New("another install or setup step is running")
+	}
+	defer a.install.Unlock()
+	emitEvent(a.ctx, "cli:log", "$ homelab wire --qbit-password")
+	return a.stream(core.CLI(a.root, "wire", "--qbit-password"), "cli:log")
+}
+
+// WireSeerr connects the apps as Wire does, making Seerr's first sign-in
+// with a Jellyfin administrator's name and password (Connect apps' Sign
+// Seerr in). They go to Seerr on this computer for that one run and are
+// kept nowhere: not in .env, a log or a link.
+func (a *App) WireSeerr(user, password string) ([]wiring.Link, error) {
+	c, err := a.catalog()
+	if err != nil {
+		return nil, err
+	}
+	_, containers, err := core.Containers(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	home, _ := os.UserHomeDir()
+	w := wiring.New(c, containers, core.Env(a.root), home)
+	if user = strings.TrimSpace(user); user != "" {
+		w.JellyfinAdmin = &wiring.JellyfinAdmin{User: user, Password: password}
+	}
+	return w.Apply(a.ctx, func(l wiring.Link) { emitEvent(a.ctx, "link", l) }), nil
+}
+
+func (a *App) catalog() (*catalog.Catalog, error) { return core.Catalog(a.root) }
+
+func (a *App) plan(tokens []string, settings map[string]string) (*catalog.Catalog, *docker.Client, *install.Plan, error) {
+	c, err := a.catalog()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	ctx, cancel := a.timed()
+	defer cancel()
+	client, containers, err := core.Containers(ctx)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	sel, err := selector.Resolve(c, tokens, nil)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	home, _ := os.UserHomeDir()
+	p, err := install.Build(install.Inputs{
+		Catalog:    c,
+		EnvFile:    filepath.Join(a.root, ".env"),
+		EnvExample: filepath.Join(a.root, ".env.example"),
+		Containers: containers,
+		Prober:     ports.NewHostProber(),
+		Identity:   domain.HostIdentity(),
+		Home:       home,
+		Set:        settings,
+		MemoryMB:   sysmem.TotalMB(),
+	}, sel)
+	return c, client, p, err
+}

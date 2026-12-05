@@ -3120,7 +3120,7 @@ export const homeSmokes = [
     }
     if (small.length) throw new Error(small.join('; '));
   } },
-  // A paired phone asks only what homelab serve answers (serve.go's
+  // A paired phone asks only what homelab serve answers (serve_phone_*.go's
   // phoneMethods; the mock refuses the rest as the companion does), and
   // Status shows no red error for it: neither the error bar nor Status's
   // own note. On an older computer's serve, without StatusBoard and
