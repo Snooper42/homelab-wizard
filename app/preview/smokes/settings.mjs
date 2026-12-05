@@ -705,10 +705,17 @@ export const settingsSmokes = [
     await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Copy")');
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { timeout: 5000 });
   } },
-  { name: 'Health in one line: All well, and several apps in one line', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
-    await page.waitForSelector('#oneLine:not(.trouble):has-text("All well")', { timeout: 5000 });
+  // All well says nothing (the owner, Dec 5): no line, and no "All well" anywhere; a problem's line goes when it's fixed.
+  { name: 'Health in one line: nothing when all is well, several apps in one line, and gone once they are well', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
+    await page.waitForSelector('#settings.active .setgroup:visible', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#oneLine')) throw new Error('the line shows with every app well: ' + await page.textContent('#oneLine'));
+    if (await page.locator('text=/All well/i').count()) throw new Error('"All well" is on the page');
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));
     await page.waitForSelector('#oneLine.trouble:has-text("4 apps need a look:"):has-text("and 2 more")', { timeout: 5000 });
+    await page.evaluate(() => window.__emit('status:changed', { status: window.__MOCK.status }));
+    await page.waitForSelector('#oneLine', { state: 'hidden', timeout: 5000 });
+    if (await page.locator('text=/All well/i').count()) throw new Error('"All well" took the problem\'s place');
   } },
   { name: 'Health in one line: a failing check that is no app’s', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
     await page.waitForSelector('#oneLine.trouble:has-text("The watchdog’s check of crowdsec bouncer is failing"), #oneLine.trouble:has-text("check of crowdsec bouncer is failing")', { timeout: 5000 });
