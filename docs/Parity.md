@@ -1,5 +1,5 @@
 ---
-version: 0.17.0
+version: 0.54.0
 ---
 
 # What each device can do

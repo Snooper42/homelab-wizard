@@ -1,12 +1,12 @@
 ---
-version: 0.17.0
+version: 0.54.0
 ---
 
 # Releasing
 
 `.github/workflows/release.yml` builds the desktop app and the CLI for macOS, Windows, and Linux, signs what it has certificates for, and drafts a GitHub release for each `v*` tag. Every change to main that touches the app or the engine also publishes a numbered release with the builds for every system as the latest build (Releases › Latest).
 
-**Changing (the owner, Nov 28, 2026):** merges are to stop publishing releases, and versions are to be cut by hand instead: [Release process](<Release Process.md>). Until the workflow changes, this page describes how releases work today.
+**The pace until 1.0 (the owner, Dec 3, 2026):** every build of main stays a release of its own, as this page describes, until 1.0. Cutting versions by hand ([Release process](<Release Process.md>)) waits until then.
 
 ## Version numbers
 
@@ -28,7 +28,7 @@ Each minor after its `.10` starts by itself; set one by hand only to jump ahead 
 
 New lines go under `[Unreleased]`, and a version's section is cut afterwards, a minor version at a time, once its builds are done (its `.10`): `## [0.46.0] - <the date v0.46.0 was built>`, a bold line saying which builds it covers, when, and its first headlines, then its **New**, **Improved** and **Fixed**. An entry goes to the minor of the first release whose commit contains the commit that last changed its line (`git blame` on `CHANGELOG.md`, then the first `v*` tag on main at or after that commit). Entries keep their wording and their order. Under `[Unreleased]` stay the two marker comments, the lines no release contains yet, the lines of the minor still being built, and the line just below each marker: another open pull request adds its line there, and with that line unchanged on both sides it merges cleanly. Moving an entry changes neither the notes of the next build (the `publish` job lists only entries the release before didn't have) nor what the app shows before an update (`internal/upgrade`'s notes skip entries the installed CHANGELOG already has). A pull request that changes only `CHANGELOG.md` skips CI's long checks, so a cut is quick to merge.
 
-The versions before numbered releases (0.2.0 to 0.9.0-beta) were tagged afterwards at the commit where each ended, and their releases published by hand from their CHANGELOG sections. They have notes and no builds, so the stable channel skips them. A workflow could not publish them: its token may not tag a commit whose `.github/workflows` differ from main's.
+The releases page keeps one release per milestone, each on its commit with the builds it had (0.2.0 The first install, 0.3.0 The desktop app, 0.4.0 Windows and Linux, 0.9.0 beta, 0.11.0 Backups and restore, 0.16.0 Finances, 0.17.7 Library, 0.25.0 The web page and phones, 0.48.1 The reliability work, 0.54.0 One section at a time), the builds made since, and `nightly`. The other build releases and their tags were removed in December 2026. The versions before numbered releases (0.2.0 to 0.9.0-beta) have notes and no builds, so the stable channel skips them. A workflow's token may not create a tag on a commit whose `.github/workflows` differ from main's.
 
 A tag made with your own login (`gh release create`, `git push --tags`) starts a tag build of that commit, as a tag pushed by hand does. For a notes-only release of an old commit, cancel those runs in Actions: one that finishes attaches its build to the release, and the stable channel would then offer that old build.
 
