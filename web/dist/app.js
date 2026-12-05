@@ -20939,7 +20939,21 @@ ${pays}
   }
 
   // web/src/finances/Finances.tsx
-  var tabs = [["overview", "Dashboard"], ["calendar", "Calendar"], ["transactions", "Transactions"], ["budgets", "Budgets"], ["reports", "Reports"], ["recurring", "Recurring"], ["pay", "Paychecks"], ["goals", "Goals"], ["accounts", "Accounts"], ["worth", "Net worth"], ["investments", "Investments"], ["collection", "Collection"]];
+  var pageList = [
+    ["overview", "Dashboard", ["transaction", "Add a transaction"]],
+    ["calendar", "Calendar", ["payment", "Add a payment"]],
+    ["transactions", "Transactions", ["transaction", "Add a transaction"]],
+    ["budgets", "Budgets", ["transaction", "Add a transaction"]],
+    ["reports", "Reports", ["transaction", "Add a transaction"]],
+    ["recurring", "Recurring", ["payment", "Add a payment"]],
+    ["pay", "Paychecks", ["person", "Add a paycheck"]],
+    ["goals", "Goals", ["goal", "Add a goal"]],
+    ["accounts", "Accounts", ["account", "Add an account"]],
+    ["worth", "Net worth", ["account", "Add an account"]],
+    ["investments", "Investments", ["account", "Add an account"]],
+    ["collection", "Collection", ["card", "Add a card"]]
+  ];
+  var tabs = pageList.map(([k3, label]) => [k3, label]);
   var groups3 = [
     ["overview", "Dashboard", ["overview"]],
     ["spending", "Spending", ["transactions", "reports"]],
@@ -20951,7 +20965,7 @@ ${pays}
   var leftOn = {};
   var pageOf = (group2) => leftOn[group2] || groups3.find(([k3]) => k3 === group2)[2][0];
   var addAll = [["transaction", "Add a transaction"], ["payment", "Add a payment"], ["person", "Add a paycheck"], ["account", "Add an account"], ["goal", "Add a goal"], ["card", "Add a card"]];
-  var adds = { overview: ["transaction", "Add a transaction"], calendar: ["payment", "Add a payment"], transactions: ["transaction", "Add a transaction"], budgets: ["transaction", "Add a transaction"], reports: ["transaction", "Add a transaction"], recurring: ["payment", "Add a payment"], pay: ["person", "Add a paycheck"], accounts: ["account", "Add an account"], worth: ["account", "Add an account"], investments: ["account", "Add an account"], goals: ["goal", "Add a goal"], collection: ["card", "Add a card"] };
+  var adds = Object.fromEntries(pageList.map(([k3, , add]) => [k3, add]));
   function useExport(v3, exportFile2, printMonth) {
     const [said2, setSaid] = d2("");
     if (!v3) return { said: said2, items: [] };
@@ -21025,6 +21039,111 @@ ${pays}
     const ro = !!v3?.readOnly;
     const age = v3?.typed ? daysBetween(v3.typed, v3.today) : -1;
     const lead2 = (age < 0 ? phone2 ? "Typed in by you, kept on your homelab" : "Typed in by you, kept on this machine" : age === 0 ? "Balances from today" : `Balances from ${dayShort(v3.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? "" : ", bring them up to date with Update balances"}` : "")) + (ro ? " · view only" : "");
+    const may = (x2) => ro ? void 0 : x2;
+    const editAs = (w3, id2) => edit(w3, id2);
+    const openRecurring = (f4) => {
+      if (f4) openOn(f4);
+      setTab("recurring");
+    };
+    const openCalendar = (day3) => {
+      if (day3) showDay(day3);
+      setTab("calendar");
+    };
+    const openAccount = (id2) => setTab(`account:${id2}`);
+    const page = (v4, L3) => {
+      const id2 = tab3.slice(tab3.indexOf(":") + 1);
+      const pages2 = {
+        calendar: {
+          cards: /* @__PURE__ */ a3(CheckingWidget, { v: v4, L: L3, sel: Math.max(0, sel2), openDay: (day3) => {
+            showDay(day3);
+            fresh();
+          } }),
+          page: /* @__PURE__ */ a3(Calendar, { v: v4, L: L3, ledger, edit: may(editAs) }, may(freshAt))
+        },
+        transactions: { page: /* @__PURE__ */ a3(Transactions, { v: v4, L: L3, ledger, edit: may(editAs), readReceipt: ro ? readReceipt : void 0, saveLedger: may(saveLedger2), keep: may(keep2), logos: may(!phone2), bank: may(!phone2 && !mirrored()), back: back2, summary: may(phone2) }) },
+        budgets: { look: false, page: /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
+          /* @__PURE__ */ a3(ThisMonthWidget, { v: v4, ledger }),
+          /* @__PURE__ */ a3(BudgetsWidget, { v: v4, edit: () => edit("budgets"), show: (category, month3) => toTx({ category, month: month3 }) })
+        ] }) }) },
+        reports: {
+          cards: /* @__PURE__ */ a3(TrendWidget, { v: v4, ledger, openDay: (day3) => {
+            showDay(day3);
+            setTab("calendar");
+          }, openAccount }),
+          page: /* @__PURE__ */ a3(Reports, { v: v4, ledger, exportFile: exportFile2, open: toTx, flow: !phone2 && /* @__PURE__ */ a3(MoneyFlowWidget, { v: v4, L: L3, ledger, edit: may(editAs) }) })
+        },
+        recurring: {
+          cards: /* @__PURE__ */ a3($2, { children: [
+            /* @__PURE__ */ a3(RenewingWidget, { v: v4, L: L3, edit: editAs, all: () => {
+              openOn("subscriptions");
+              fresh();
+            } }),
+            /* @__PURE__ */ a3(SpendingWidget, { v: v4, L: L3, openKind: (f4) => {
+              openOn(f4);
+              fresh();
+            } })
+          ] }),
+          page: /* @__PURE__ */ a3(Recurring, { v: v4, L: L3, edit: may(edit), keep: may(keep2), running: running5, fromWallos: may(fromWallos) }, may(freshAt))
+        },
+        pay: {
+          cards: /* @__PURE__ */ a3(PaycheckWidget, { v: v4, L: L3, sel: Math.max(0, sel2), edit: editAs }),
+          page: /* @__PURE__ */ a3(Pay, { v: v4, L: L3, edit: may(edit), saveSettings: may(saveSettings), keep: may(keep2), calendar: may(calendar) })
+        },
+        account: { page: /* @__PURE__ */ a3(AccountPage, { v: v4, L: L3, ledger, id: id2, done: () => setTab("accounts"), edit: may(() => edit("account", id2)), update: may(() => edit("balances")), toTx, editTx: may(editAs), saveLedger: may(saveLedger2), keep: may(keep2) }) },
+        accounts: { page: /* @__PURE__ */ a3(
+          AccountsPage,
+          {
+            v: v4,
+            L: L3,
+            ledger,
+            open: (id3) => setTab("account:" + id3),
+            add: may(() => edit("account")),
+            ahead: /* @__PURE__ */ a3(PostPayWidget, { v: v4, L: L3, sel: Math.min(Math.max(0, sel2), v4.periods.length - 1), pick, update: may(() => edit("balances")) })
+          }
+        ) },
+        worth: { page: /* @__PURE__ */ a3(NetWorth, { v: v4, L: L3, edit: may(edit), open: (id3) => setTab("account:" + id3), keep: may(keep2), group: group2, setGroup }) },
+        investments: { page: /* @__PURE__ */ a3(InvestmentsPage, { v: v4, ledger, keep: may(keep2), invest: may(investments), open: (id3) => setTab("account:" + id3), add: may(() => edit("account")) }) },
+        goals: { page: /* @__PURE__ */ a3(GoalsPage, { v: v4, L: L3, edit: may(editAs), keep: may(keep2) }) },
+        collection: { page: /* @__PURE__ */ a3(CollectionPage, { v: v4, open: (id3) => setTab("card:" + id3), edit: may((id3) => edit("card", id3)), read: readCardPicture, update: may(updatePrices) }) },
+        card: { page: /* @__PURE__ */ a3(CardPage, { v: v4, id: id2, done: () => setTab("collection"), edit: may(() => edit("card", id2)), read: readCardPicture, prices: readCardPrices }) },
+        overview: { page: /* @__PURE__ */ a3(
+          Overview,
+          {
+            v: v4,
+            L: L3,
+            ledger,
+            sel: sel2,
+            pick,
+            setSince: may(setSince2),
+            keep: may(keep2),
+            saveLedger: may(saveLedger2),
+            add: may((w3, k3) => edit(w3, void 0, k3)),
+            edit: may(editAs),
+            openWorth: () => setTab("worth"),
+            openInvestments: () => setTab("investments"),
+            openGoals: () => setTab("goals"),
+            openSubscriptions: () => {
+              openOn("subscriptions");
+              setTab("recurring");
+            },
+            openRecurring,
+            openTransactions: () => toTx({}),
+            openBudgets: may(phone2 ? void 0 : () => setTab("budgets")),
+            showIn: toTx,
+            openCalendar,
+            openPay: () => setTab("pay"),
+            openAccount,
+            phone: phone2
+          }
+        ) }
+      };
+      const at2 = pages2[tab3.startsWith("account:") ? "account" : tab3.startsWith("card:") ? "card" : tab3];
+      const p3 = at2 && !(ro && at2.look === false) ? at2 : pages2.overview;
+      return /* @__PURE__ */ a3($2, { children: [
+        !phone2 && !ro && p3.cards && /* @__PURE__ */ a3(PageCards, { children: p3.cards }),
+        p3.page
+      ] });
+    };
     const addBtn = /* @__PURE__ */ a3("button", { class: "btn fx-primary", onClick: () => edit(what2), disabled: !v3, title: what2 === "transaction" ? "Add a transaction (N)" : void 0, children: [
       /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M12 5v14M5 12h14" }) }),
       label
@@ -21093,59 +21212,8 @@ ${pays}
         error,
         " ",
         /* @__PURE__ */ a3("button", { class: "small", onClick: retry, children: "Try again" })
-      ] }) : !v3 ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : ro ? /* @__PURE__ */ a3(View, { v: v3, L: L2, phone: phone2, ledger, setTab, toTx, back: back2, exportFile: exportFile2, readReceipt, readCardPicture, readCardPrices, running: running5, tab: tab3, sel: sel2, pick, openWorth: () => setTab("worth"), openSubscriptions: () => {
-        openOn("subscriptions");
-        setTab("recurring");
-      }, openRecurring: (f4) => {
-        if (f4) openOn(f4);
-        setTab("recurring");
-      }, openTransactions: () => toTx({}), showIn: toTx, openCalendar: (day3) => {
-        if (day3) showDay(day3);
-        setTab("calendar");
-      }, openPay: () => setTab("pay"), openAccount: (id2) => setTab(`account:${id2}`), group: group2, setGroup }) : tab3 === "calendar" ? /* @__PURE__ */ a3($2, { children: [
-        !phone2 && /* @__PURE__ */ a3(PageCards, { children: /* @__PURE__ */ a3(CheckingWidget, { v: v3, L: L2, sel: Math.max(0, sel2), openDay: (day3) => {
-          showDay(day3);
-          fresh();
-        } }) }),
-        /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2) }, freshAt)
-      ] }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep2, logos: !phone2, bank: !phone2 && !mirrored(), back: back2, summary: phone2 }) : tab3 === "budgets" ? /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-        /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
-        /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: () => edit("budgets"), show: (category, month3) => toTx({ category, month: month3 }) })
-      ] }) }) : tab3 === "reports" ? /* @__PURE__ */ a3($2, { children: [
-        !phone2 && /* @__PURE__ */ a3(PageCards, { children: /* @__PURE__ */ a3(TrendWidget, { v: v3, ledger, openDay: (day3) => {
-          showDay(day3);
-          setTab("calendar");
-        }, openAccount: (id2) => setTab(`account:${id2}`) }) }),
-        /* @__PURE__ */ a3(Reports, { v: v3, ledger, exportFile: exportFile2, open: toTx, flow: !phone2 && /* @__PURE__ */ a3(MoneyFlowWidget, { v: v3, L: L2, ledger, edit: (w3, id2) => edit(w3, id2) }) })
-      ] }) : tab3 === "recurring" ? /* @__PURE__ */ a3($2, { children: [
-        !phone2 && /* @__PURE__ */ a3(PageCards, { children: [
-          /* @__PURE__ */ a3(RenewingWidget, { v: v3, L: L2, edit: (w3, id2) => edit(w3, id2), all: () => {
-            openOn("subscriptions");
-            fresh();
-          } }),
-          /* @__PURE__ */ a3(SpendingWidget, { v: v3, L: L2, openKind: (f4) => {
-            openOn(f4);
-            fresh();
-          } })
-        ] }),
-        /* @__PURE__ */ a3(Recurring, { v: v3, L: L2, edit, keep: keep2, running: running5, fromWallos }, freshAt)
-      ] }) : tab3 === "pay" ? /* @__PURE__ */ a3($2, { children: [
-        !phone2 && /* @__PURE__ */ a3(PageCards, { children: /* @__PURE__ */ a3(PaycheckWidget, { v: v3, L: L2, sel: Math.max(0, sel2), edit: (w3, id2) => edit(w3, id2) }) }),
-        /* @__PURE__ */ a3(Pay, { v: v3, L: L2, edit, saveSettings, keep: keep2, calendar })
-      ] }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("accounts"), edit: () => edit("account", tab3.slice(8)), update: () => edit("balances"), toTx, editTx: (w3, id2) => edit(w3, id2), saveLedger: saveLedger2, keep: keep2 }) : tab3 === "accounts" ? /* @__PURE__ */ a3(AccountsPage, { v: v3, L: L2, ledger, open: (id2) => setTab("account:" + id2), add: () => edit("account"), ahead: /* @__PURE__ */ a3(PostPayWidget, { v: v3, L: L2, sel: Math.min(Math.max(0, sel2), v3.periods.length - 1), pick, update: () => edit("balances") }) }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, edit, open: (id2) => setTab("account:" + id2), keep: keep2, group: group2, setGroup }) : tab3 === "investments" ? /* @__PURE__ */ a3(InvestmentsPage, { v: v3, ledger, keep: keep2, invest: investments, open: (id2) => setTab("account:" + id2), add: () => edit("account") }) : tab3 === "goals" ? /* @__PURE__ */ a3(GoalsPage, { v: v3, L: L2, edit: (w3, id2) => edit(w3, id2), keep: keep2 }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), edit: (id2) => edit("card", id2), read: readCardPicture, update: updatePrices }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), edit: () => edit("card", tab3.slice(5)), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, setSince: ro ? void 0 : setSince2, keep: ro ? void 0 : keep2, saveLedger: ro ? void 0 : saveLedger2, add: (w3, k3) => edit(w3, void 0, k3), edit: (w3, id2) => edit(w3, id2), openWorth: () => setTab("worth"), openInvestments: () => setTab("investments"), openGoals: () => setTab("goals"), openSubscriptions: () => {
-        openOn("subscriptions");
-        setTab("recurring");
-      }, openRecurring: (f4) => {
-        if (f4) openOn(f4);
-        setTab("recurring");
-      }, openTransactions: () => toTx({}), openBudgets: phone2 ? void 0 : () => setTab("budgets"), showIn: toTx, openCalendar: (day3) => {
-        if (day3) showDay(day3);
-        setTab("calendar");
-      }, openPay: () => setTab("pay"), openAccount: (id2) => setTab(`account:${id2}`), phone: phone2 }) })
+      ] }) : !v3 ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : page(v3, L2) })
     ] });
-  }
-  function View({ v: v3, L: L2, phone: phone2, ledger, setTab, toTx, back: back2, tab: tab3, sel: sel2, pick, openWorth, openSubscriptions, openRecurring, openTransactions, showIn: showIn2, openCalendar, openPay, openAccount, exportFile: exportFile2, readReceipt, readCardPicture, readCardPrices, running: running5, group: group2, setGroup }) {
-    return tab3 === "calendar" ? /* @__PURE__ */ a3(Calendar, { v: v3, L: L2, ledger }) : tab3 === "transactions" ? /* @__PURE__ */ a3(Transactions, { v: v3, L: L2, ledger, readReceipt, back: back2 }) : tab3 === "reports" ? /* @__PURE__ */ a3(Reports, { v: v3, ledger, exportFile: exportFile2, open: toTx, flow: !phone2 && /* @__PURE__ */ a3(MoneyFlowWidget, { v: v3, L: L2, ledger }) }) : tab3 === "recurring" ? /* @__PURE__ */ a3(Recurring, { v: v3, L: L2, running: running5 }) : tab3 === "pay" ? /* @__PURE__ */ a3(Pay, { v: v3, L: L2 }) : tab3.startsWith("account:") ? /* @__PURE__ */ a3(AccountPage, { v: v3, L: L2, ledger, id: tab3.slice(8), done: () => setTab("accounts"), toTx }) : tab3 === "accounts" ? /* @__PURE__ */ a3(AccountsPage, { v: v3, L: L2, ledger, open: (id2) => setTab("account:" + id2), ahead: /* @__PURE__ */ a3(PostPayWidget, { v: v3, L: L2, sel: Math.min(Math.max(0, sel2), v3.periods.length - 1), pick }) }) : tab3 === "worth" ? /* @__PURE__ */ a3(NetWorth, { v: v3, L: L2, open: (id2) => setTab("account:" + id2), group: group2, setGroup }) : tab3 === "investments" ? /* @__PURE__ */ a3(InvestmentsPage, { v: v3, ledger, open: (id2) => setTab("account:" + id2) }) : tab3 === "goals" ? /* @__PURE__ */ a3(GoalsPage, { v: v3, L: L2 }) : tab3 === "collection" ? /* @__PURE__ */ a3(CollectionPage, { v: v3, open: (id2) => setTab("card:" + id2), read: readCardPicture }) : tab3.startsWith("card:") ? /* @__PURE__ */ a3(CardPage, { v: v3, id: tab3.slice(5), done: () => setTab("collection"), read: readCardPicture, prices: readCardPrices }) : /* @__PURE__ */ a3(Overview, { v: v3, L: L2, ledger, sel: sel2, pick, openWorth, openInvestments: () => setTab("investments"), openGoals: () => setTab("goals"), openSubscriptions, openRecurring, openTransactions, showIn: showIn2, openCalendar, openPay, openAccount, phone: phone2 });
   }
   function PageCards({ children }) {
     return /* @__PURE__ */ a3("div", { class: "fin fx-pagecards", children: /* @__PURE__ */ a3("div", { class: "fx-board", children }) });
