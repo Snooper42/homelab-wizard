@@ -30,8 +30,11 @@ var Answers = func(ctx context.Context, urls []string) map[string]string {
 	var wg sync.WaitGroup
 	for _, u := range urls {
 		if why, ok := answerCache.get(u); ok {
+			// Under the lock too: a page asked earlier in the loop may be writing its answer now.
 			if why != "" {
+				mu.Lock()
 				out[u] = why
+				mu.Unlock()
 			}
 			continue
 		}

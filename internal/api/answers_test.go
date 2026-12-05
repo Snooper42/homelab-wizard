@@ -94,3 +94,19 @@ func TestAnswersForgetOldPages(t *testing.T) {
 		t.Error("the fresh answer was not kept")
 	}
 }
+
+// A page remembered beside one still to be asked: both land in the answers. The remembered one's is written while the
+// other's lookup runs, so both writes take the lock (the race detector failed this, and a map written from two
+// goroutines at once stops the whole program: Status, fix, up and the nightly backup all ask).
+func TestAnswersRememberedBesideAsked(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer srv.Close()
+	asked, kept := srv.URL+"/asked", srv.URL+"/kept"
+	answerCache.put(kept, "HTTP 503")
+	got := Answers(context.Background(), []string{asked, kept})
+	if len(got) != 2 || got[asked] != "HTTP 502" || got[kept] != "HTTP 503" {
+		t.Errorf("answers: %q", got)
+	}
+}
