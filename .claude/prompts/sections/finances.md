@@ -26,6 +26,7 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 | F12 | Net worth, Recurring, Reports | UX | Repeats itself: Money flow on Recurring and Reports, a typical month three times; Net worth is ~4,600px (investments, owned and owed, loans, goals, independence, the paycheck table). | MERGED (part 4: Investments and Goals screens, Net worth 4,600 to 2,421px) |
 | F13 | Budgets | Feature | Three budgets, nothing rolls over, no line for what no budget covers, none made from what was spent. Rollover adds up from the day it was turned on (it carried last time's only), **Everything else** under the budgets, **From what was spent** in Budgets' form. | MERGED (part 5) |
 | F14 | The sidebar's accounts, Dashboard's Coming up | Look | *Mortgag / e* broken mid-word and *2022 Toyota…* cut (F1 back); Coming up's dates wrap (*In 2 days, Sun, Nov / 1*). | Done (Dec 4): the Mac's bigger menu buttons reached the balances (14px, more padding); now kept to their own size, words never broken inside; a day's spaces don't break |
+| F15 | Every logo of one's own | Look | The owner, Dec 4: some logos show "a mini square that looks low res and ugly". A solid square tile (Logo.dev's, a site's phone icon) was drawn at 70% with square corners inside a white circle; a site's 16 px favicon was blown up to 96. | Done (Dec 4): a tile fills its circle (`logoShape.ts`, `.fmark.own.full`); one on clear or white stays inset; Get the real logo refuses an icon under 48 px |
 
 ## Where it stands (Nov 29)
 
@@ -47,5 +48,6 @@ Finances answers one question first: **what's left after this paycheck's bills, 
 - F9, quick add (#1054).
 - F10, Accounts (#1058).
 - F14, the sidebar's whole names and Coming up's dates (Dec 4).
+- F15, logos that are square tiles fill their circle (Dec 4).
 - F11, To review (#1063).
 - F12, the structure tidied: Investments and Goals screens of their own, Net worth about net worth, Money flow and a typical month each in one place.
