@@ -11,17 +11,17 @@ What you do with the homelab once it runs: each in the app, then the same from a
 | To… | In the app | In a terminal | More |
 |---|---|---|---|
 | Add an app | Choose apps › tick it › **Install** | `./homelab install <app>` | [Services](<Services.md>) |
-| Open an app on a phone | Status › the app's page › **Open on a phone** (a QR code) | `./homelab status` lists the addresses | [Inventory](<Inventory.md>) |
-| Put right what is down | Status › **Fix it** (the plan first) | `./homelab fix` | [Troubleshooting](<Troubleshooting.md>) |
-| Read an app's log, in plain words | Status › the app's page › its log › **Explain this** | `./homelab logs <app> --explain` | [Monitoring](<Monitoring.md>) |
+| Open an app on a phone | Home › the app's page › **Open on a phone** (a QR code) | `./homelab status` lists the addresses | [Inventory](<Inventory.md>) |
+| Put right what is down | Home › **Fix it** (the plan first) | `./homelab fix` | [Troubleshooting](<Troubleshooting.md>) |
+| Read an app's log, in plain words | Home › the app's page › its log › **Explain this** | `./homelab logs <app> --explain` | [Monitoring](<Monitoring.md>) |
 | Update an app now, or undo an update | The app's page › **Check for an update**, or **Roll back** | `./homelab update <app>`, `./homelab rollback <app>` | [Automation](<Automation.md#nightly-updates-the-background-agent>) |
-| Pause the nightly updates | Status › *Nightly updates* › **Pause** | `./homelab updates pause` (and `resume`) | [Automation](<Automation.md>) |
+| Pause the nightly updates | Home › More… › **Pause updates** | `./homelab updates pause` (and `resume`) | [Automation](<Automation.md>) |
 | See what's left after each paycheck | **Finances** in the sidebar (on a phone too, once allowed in Settings › Devices) | — | [Phone companion](<../services/system/Phone companion.md>) |
-| File a download into the right library, or free space | **Tidy Up** › Inbox › **Tidy up now**, or a library's tab | `./homelab media inbox --apply`, `./homelab media <library> scan` | [Tidy Up](<Tidy Up.md>) |
+| File a download into the right library, or free space | **Library** › **Tidy up now**, or a library's tab | `./homelab media inbox --apply`, `./homelab media <library> scan` | [Tidy Up](<Tidy Up.md>) |
 | Back up now, or prove a restore works | Backups › **Back up now**, **Test a restore** | `./homelab backup --apply`, `./homelab restore-test --auto` | [Backups](<Backups.md>) |
 | Update Homelab Wizard and the homelab | **Update now** on the line at the top of the window | `./homelab upgrade` | [Upgrading](<Upgrading.md>) |
 | Add someone in the household | Settings › **People** › **Add a person** | `./homelab person add "Anna Smith" --email anna@example.com` | [Pocket ID](<../services/security/Pocket ID.md>) |
-| Pair a phone (the Homelab app, or its browser) | Settings › **Phones** › **Pair a phone**, then scan the QR code from the Homelab app | `./homelab phone pair` | [Phone companion](<../services/system/Phone companion.md>) |
+| Pair a phone (the Homelab app, or its browser) | Settings › **Devices** › **Pair a phone**, then scan the QR code from the Homelab app | `./homelab phone pair` | [Phone companion](<../services/system/Phone companion.md>) |
 | Use a domain of your own | Settings › `HOMELAB_DOMAIN`, then the new steps on Setup | `./homelab domain setup` | [Getting Started](<Getting Started.md#later-a-domain-of-your-own>) |
 | Move to a new computer | Backups › **Moving to a new machine** › **Move out…** | `./homelab move out --to <file>`, then `move in` there | [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) |
 | Rebuild a lost computer from the backups | Install the app on the new one, then in a terminal | `./homelab rebuild <backup folder>` | [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) |
@@ -84,8 +84,8 @@ Multi-container apps get their own `stacks/<name>/` folder. The full guide and c
 ./homelab domain resolver       # with a domain: this machine finds every app by name
 ./homelab backup                # database dumps, volume archives, .env copy
 ./homelab watchdog              # every app and address checked, a hung app restarted, ntfy alerts
-./homelab digest                # this week's summary, as on Status
-./homelab media                 # Tidy Up: each library, and the engines (music, books, movies, tv, audiobooks)
+./homelab digest                # this week's summary
+./homelab media                 # Library: each library, and the engines (music, books, movies, tv, audiobooks)
 ./homelab schedule install      # the background agent (launchd, systemd, or the Windows Run key)
 ./homelab person add "Anna Smith" --email anna@example.com   # an account, a welcome page, a start-page tab
 ./homelab sso setup             # the apps sign in with Pocket ID

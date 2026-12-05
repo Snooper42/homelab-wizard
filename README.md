@@ -20,11 +20,10 @@
 
 <p align="center">
   <a href="#what-it-is">What it is</a> ·
-  <a href="#take-the-tour">Tour</a> ·
+  <a href="#what-it-looks-like">What it looks like</a> ·
+  <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="#what-it-replaces">What it replaces</a> ·
-  <a href="#everyday-tasks">Everyday tasks</a> ·
+  <a href="#where-things-stand">Where things stand</a> ·
   <a href="#questions">Questions</a> ·
   <a href="#what-runs">Apps</a> ·
   <a href="#documentation">Docs</a> ·
@@ -34,12 +33,12 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tour-dark.gif">
-  <img alt="A walk through Homelab Wizard: Status, an app's page, Finances, Tidy Up, Backups, and adding an app, each with a caption saying what it is for" src="docs/images/tour.gif" width="960">
+  <img alt="A walk through Homelab Wizard: Home, an app's page, Finances, Library, Backups, adding an app, and Settings, each with a caption saying what it is for" src="docs/images/tour.gif" width="960">
 </picture>
 </p>
 
 > [!NOTE]
-> **Beta.** Supported: **macOS**. Experimental: **Windows, Linux, and SteamOS** (built and tested in CI every night, not yet run on real machines). The iPhone and iPad app is on hold. Homelab Wizard runs a real household on a Mac every day. The last full pass of its Mac checklist was on Nov 3, 2026 (13 of 18 steps). The releases since then have passed their tests against stand-ins and a nightly run on real Docker, but haven't yet been tried on a Windows PC or a Steam Machine. Until the core flows (backups and restore, the jobs at boot, updates and rollback) are checked on the Mac again, the work goes into making them reliable, not new features. [Where things stand](docs/Where%20Things%20Stand.md) has the detail. The builds are not signed yet (no Apple Developer ID or Windows code-signing certificate), so each system asks once whether to trust them. Open problems are in [Known Issues](docs/Known%20Issues.md); what changed in each version is in the [CHANGELOG](CHANGELOG.md).
+> **Beta.** It runs a real household on a Mac every day. Windows, Linux, and SteamOS are built and tested in CI every night but not yet proven on real machines. The builds are not signed yet, so each system asks once whether to trust them. [Where things stand](#where-things-stand) has the detail.
 
 ## What it is
 
@@ -50,15 +49,17 @@ Homelab Wizard turns a computer you already own (a Mac mini, a desktop PC, a Ste
 - **A watchdog every 15 minutes** that restarts what hangs, and an alert on your phone when something needs you.
 - **Nothing published to the internet.** Your phones and computers reach the apps over Tailscale's private network, at home and away.
 
-Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Tidy Up**, which keeps the music, films, and books you download sorted. No command line is needed: install the app, click **Set it up for me**, tick what you want, and it does the rest.
+Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Library**, which keeps the music, films, and books you download sorted. No command line is needed: install the app, click **Set it up for me**, tick what you want, and it does the rest.
 
-## Take the tour
+## What it looks like
+
+The pictures are the real app on made-up data, in light or dark to match your GitHub theme.
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/Tour.md#status"><strong>Status</strong></a><br>Every app on the computer, live: what runs, what needs a look, and one button to open or start each.<br><br><picture>
+<td width="50%" valign="top"><a href="docs/Tour.md#home"><strong>Home</strong></a><br>Every app on the computer, live, with last night's backups and the free space beside them.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-status-dark.png">
-  <img alt="Status: all 22 apps running, nothing that needs a look, and each category folded into one line" src="docs/images/app-status.png">
+  <img alt="Home: 22 apps running, 12 of 12 copied last night, 412 GB free, and each category of apps with how many run" src="docs/images/app-status.png">
 </picture></td>
 <td width="50%" valign="top"><a href="docs/Tour.md#an-apps-page"><strong>An app's page</strong></a><br>Restart it, read its log in plain words (explained by the AI on this computer), and undo an update.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-page-dark.png">
@@ -66,88 +67,30 @@ Two parts are its own: **Finances**, the household's money paycheck by paycheck,
 </picture></td>
 </tr>
 <tr>
-<td valign="top"><a href="docs/Tour.md#adding-an-app"><strong>Adding an app</strong></a><br>Every app has a page: what it does and which subscription it can replace. The plan beside it says what it will install before anything happens.<br><br><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-choose-dark.png">
-  <img alt="The Household set's page: its apps, and the plan with Install beside them" src="docs/images/app-choose.png">
+<td valign="top"><a href="docs/Tour.md#library"><strong>Library</strong></a><br>Drop in a download and it's filed in the right place: music, films, shows, books, audiobooks. Undo for every change.<br><br><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-tidy-dark.png">
+  <img alt="Library: what needs your OK, the space each library could win back, and the drive's free space" src="docs/images/app-tidy.png">
 </picture></td>
-<td valign="top"><a href="docs/Tour.md#backups"><strong>Backups</strong></a><br>Each app's newest copy, the encrypted off-site jobs, the last restore test, and a printable recovery kit.<br><br><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-backups-dark.png">
-  <img alt="Backups: last backup, destination, restore test, and each app's newest copy" src="docs/images/app-backups.png">
-</picture></td>
-</tr>
-<tr>
 <td valign="top"><a href="docs/Tour.md#finances"><strong>Finances</strong></a><br>What each paycheck leaves once the bills are paid, and net worth month by month. Typed in by you, kept at home, no bank connection.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-finances-dark.png">
-  <img alt="Finances' Dashboard: what's left in checking after this paycheck's bills, the latest transactions, net worth and cash flow" src="docs/images/app-finances.png">
-</picture></td>
-<td valign="top"><a href="docs/Tour.md#library"><strong>Library</strong></a><br>Drop in a download and it's filed in the right library: music, films, shows, books, audiobooks. Undo for every change.<br><br><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-tidy-dark.png">
-  <img alt="Library's Overview: Needs your OK, led by the next thing to do, and what each library takes on the drive" src="docs/images/app-tidy.png">
+  <img alt="Finances: what's left after this paycheck's bills, checking through the paycheck, and the latest transactions" src="docs/images/app-finances.png">
 </picture></td>
 </tr>
 <tr>
-<td valign="top"><a href="docs/Tour.md#setup"><strong>Setup</strong></a><br>The checklist for finishing up, checked live. <strong>Do the N I can do for you</strong> runs every step that's ready.<br><br><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-setup-dark.png">
-  <img alt="Setup: this machine, then the first-time checklist with progress" src="docs/images/app-setup.png">
+<td valign="top"><a href="docs/Tour.md#backups"><strong>Backups</strong></a><br>Each app's newest copy, the encrypted off-site job, the last restore test, and a printable recovery kit.<br><br><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-backups-dark.png">
+  <img alt="Backups: last night's copy, the restore test, the off-site job, and each app's newest copy" src="docs/images/app-backups.png">
 </picture></td>
-<td valign="top"><a href="docs/Tour.md#on-your-iphone"><strong>On your iPhone</strong></a> <em>(on hold)</em><br>The Homelab app: Status, each app's page, Backups, and Finances in your pocket, at home or away, behind Face ID.<br><br><p align="center"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-status-dark.png">
-  <img alt="The Homelab app on an iPhone: Status, with Mealie needing a look and each category of apps below" src="docs/images/iphone-status.png" width="210">
-</picture></p></td>
+<td valign="top"><a href="docs/Tour.md#settings"><strong>Settings</strong></a><br>Every setting as a form, the everyday ones first. Passwords and tokens are tested, never shown.<br><br><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-settings-dark.png">
+  <img alt="Settings › Reaching the apps: the domain, and a Cloudflare token that tested well" src="docs/images/app-settings.png">
+</picture></td>
 </tr>
 </table>
 
-### On your iPhone
+Every screen, with what each button does: **[the tour](docs/Tour.md)**.
 
-> [!IMPORTANT]
-> **On hold (the owner, Nov 29, 2026).** The native iPhone and iPad app gets no new work, and no fixes beyond a critical security or data-loss bug, until the desktop app's sections are finished and the platforms are tested. It still builds, but its screens and words can lag the computer's. Any phone can use the phone's page in its browser instead: Settings › **Phones** › **Pair a phone**, then scan the QR code with the camera.
-
-The **Homelab app** for iPhone and iPad keeps the homelab in your pocket: Status with **Start** and **Logs**, each app's page, Backups, the household's Finances, alerts, and a widget, behind Face ID. A phone only looks until you let it make changes, and sees Finances only if you allow it. It's built with Xcode on your own Mac for now, not from the App Store ([apple-client](apple-client/README.md)).
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-status-dark.png">
-    <img alt="The Homelab app on an iPhone. Status: the app that needs a look first, with Start and Logs, then each category" src="docs/images/iphone-status.png" width="160">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-app-dark.png">
-    <img alt="The Homelab app on an iPhone. An app's page: Vikunja running, with Open, Restart, Stop, and Logs" src="docs/images/iphone-app.png" width="160">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-backups-dark.png">
-    <img alt="The Homelab app on an iPhone. Backups: the last backup, the restore test, and what needs a look" src="docs/images/iphone-backups.png" width="160">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-finances-dark.png">
-    <img alt="The Homelab app on an iPhone. Finances: checking now, after the next paycheck, and net worth over three months" src="docs/images/iphone-finances.png" width="160">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-spending-dark.png">
-    <img alt="The Homelab app on an iPhone. Spending: where the month went, by category, with each budget" src="docs/images/iphone-spending.png" width="160">
-  </picture>
-</p>
-
-Every screen in more detail, with what each button does: **[the full tour](docs/Tour.md)**.
-
-## How it works
-
-```mermaid
-flowchart TB
-  you(["<b>Your phones and computers</b><br/>at home and away"])
-  subgraph home["The computer at home"]
-    direction LR
-    wizard["<b>Homelab Wizard</b><br/>the app, and its agent<br/>in the background"]
-    apps["<b>Your apps</b><br/>Photos · Passwords · Documents<br/>Films · Music · Books · …<br/>each in its own container"]
-    wizard -- "installs, connects,<br/>updates, restarts" --> apps
-  end
-  backup[("<b>Your backups</b><br/>a cloud drive's folder,<br/>or an external drive")]
-  you -- "Tailscale: private,<br/>nothing on the internet" --> apps
-  wizard -- "every night,<br/>an encrypted copy" --> backup
-```
-
-The apps are free, open-source projects (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, and 60-odd more), each running in its own container through Docker, or OrbStack on a Mac. Homelab Wizard is the part that picks them, sets them up with a strong password each, connects them to each other, and keeps them running, with an alert on your phone when something needs you. The traffic paths, the engine, and a night of jobs, drawn out: [Architecture](docs/Architecture.md).
-
-## Get started
+## Install
 
 You need a computer that stays on (a Mac, a Windows 10 or 11 PC, a Linux machine, or a Steam Machine; 8 GB of memory runs the *Start here* apps, 16 GB is comfortable), its container runtime ([OrbStack](https://orbstack.dev) on a Mac, Docker Desktop on Windows, Docker Engine on Linux), and a free [Tailscale](https://tailscale.com) account. Within the first week, add somewhere for backups: a cloud drive's synced folder or an external drive. No domain and no router changes. [Getting Started](docs/Getting%20Started.md) walks through every step with pictures.
 
@@ -165,10 +108,10 @@ You need a computer that stays on (a Mac, a Windows 10 or 11 PC, a Linux machine
 
    Both download the newest build from [Releases](https://github.com/Snooper42/homelab-wizard/releases/latest), check it against GitHub's SHA-256 checksum, install it, and open it. The line is there because the builds aren't signed yet: a browser download gets blocked, a download from Terminal or PowerShell doesn't. Both scripts are short enough to read first ([install.sh](install.sh), [install.ps1](install.ps1)).
 2. **Open it and choose Set it up for me.** It makes the homelab folder (`~/Homelab`), with a strong password for every app, and starts the essentials (updates, backups, alerts).
-3. **Pick what you want** with **Find an app** on Status (Photos, Passwords, Movies and TV, Music, Files, or anything from the full list) and click **Install** on its page.
-4. **Finish on Setup.** **Do the N I can do for you** runs every step that is ready; the rest say in one line what they give you. Signing in to Tailscale and installing it on your phones is the part only you can do.
+3. **Pick what you want** with **Find an app** on Home (Photos, Passwords, Movies and TV, Music, Files, or anything from the full list) and click **Install** on its page.
+4. **Finish in Settings › Setup.** **Do the N I can do for you** runs every step that is ready; the rest say in one line what they give you. Signing in to Tailscale and installing it on your phones is the part only you can do.
 
-You are done when Setup leaves the sidebar (it comes back by itself if a step comes undone) and every app on **Status** has a green dot. Then put Tailscale, the Homelab app, and the apps' own phone apps on each phone ([Getting Started › Set up each person's phone](docs/Getting%20Started.md#4-set-up-each-persons-phone)).
+You are done when every step of Setup is ticked and every app on **Home** is running. Then put Tailscale and the apps' own phone apps on each phone ([Getting Started › Set up each person's phone](docs/Getting%20Started.md#4-set-up-each-persons-phone)).
 
 <details>
 <summary><strong>Every download, and the command line</strong></summary>
@@ -191,12 +134,49 @@ git clone https://github.com/Snooper42/homelab-wizard.git ~/Homelab
 cd ~/Homelab
 ./homelab doctor                 # checks the machine, the runtime, and the settings
 ./homelab up                     # makes .env with generated passwords, starts the essentials
-./homelab setup                  # the same checklist as the app's Setup screen
+./homelab setup                  # the same checklist as the app's Setup page
 ```
 
 The [runbook](docs/Runbooks.md#first-time-bring-up) has every setup step as commands.
 
 </details>
+
+## How it works
+
+```mermaid
+flowchart TB
+  you(["<b>Your phones and computers</b><br/>at home and away"])
+  subgraph home["The computer at home"]
+    direction LR
+    wizard["<b>Homelab Wizard</b><br/>the app, and its agent<br/>in the background"]
+    apps["<b>Your apps</b><br/>Photos · Passwords · Documents<br/>Films · Music · Books · …<br/>each in its own container"]
+    wizard -- "installs, connects,<br/>updates, restarts" --> apps
+  end
+  backup[("<b>Your backups</b><br/>a cloud drive's folder,<br/>or an external drive")]
+  you -- "Tailscale: private,<br/>nothing on the internet" --> apps
+  wizard -- "every night,<br/>an encrypted copy" --> backup
+```
+
+The apps are free, open-source projects (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, and 60-odd more), each running in its own container through Docker, or OrbStack on a Mac. Homelab Wizard is the part that picks them, sets them up with a strong password each, connects them to each other, and keeps them running. The traffic paths, the engine, and a night of jobs, drawn out: [Architecture](docs/Architecture.md).
+
+The code, in three parts:
+
+| Part | Where | What it is |
+|---|---|---|
+| The `homelab` CLI | [`cmd/homelab`](cmd/homelab), [`internal/`](internal) | One Go binary that does the work: install, back up, update, the watchdog, and the scheduled jobs the background agent runs |
+| The desktop app | [`app/`](app) (Go, [Wails](https://wails.io)), [`web/src`](web/src) (TypeScript, Preact) | The window and the menu bar icon; it calls the same Go code as the CLI |
+| The catalog | [`compose/`](compose), [`stacks/`](stacks), [`services/`](services) | Each app's container definition, its defaults, and its own page |
+
+Each change is tested in CI on macOS, Windows, and Linux against stand-ins for Docker and the system's scheduler, with the race detector on, and the app's screens are clicked through in a browser against a fake backend, in light and dark. Every night a separate job runs the homelab on a real Docker. [CONTRIBUTING](CONTRIBUTING.md) says what to run for each kind of change.
+
+## Where things stand
+
+- **Proven on a Mac.** It runs a real household every day. The last full pass of the Mac's checklist passed 13 of its 18 steps; the rest are in [Testing](docs/Testing.md).
+- **Built and tested, not yet tried on real machines:** Windows, Linux, and SteamOS. [Host › The same on every system](docs/Host.md#the-same-on-every-system) shows what each system has shown so far.
+- **On hold:** the native iPhone and iPad app ([`apple-client/`](apple-client)). Any phone can use the phone's page in its browser instead: Settings › **Devices** › **Pair a phone**.
+- **Releases** come out with each change to main, and the app updates itself from GitHub's Latest release ([Releasing](docs/Releasing.md)).
+
+What works today, in detail: [Where things stand](docs/Where%20Things%20Stand.md). Open problems: [Known Issues](docs/Known%20Issues.md). What changed in each version: [CHANGELOG](CHANGELOG.md).
 
 ## What it replaces
 
@@ -207,8 +187,8 @@ A small private cloud on a computer at home. It does the jobs you would otherwis
 | Back up phone photos and find them by face, place, or thing | Immich | iCloud+ 2 TB |
 | Keep everyone's passwords | Vaultwarden (with the Bitwarden apps) | 1Password Families |
 | Scan and search receipts, letters, and paperwork | Paperless-ngx | Evernote |
-| See what each paycheck leaves after the bills, and your net worth | Finances, a screen of Homelab Wizard itself | a spreadsheet, or a budgeting app |
-| Sort and tag the music, films, shows, books, and audiobooks you download, and free the space they waste | Tidy Up, a screen of Homelab Wizard itself | a music tagger, a file-renaming app |
+| See what each paycheck leaves after the bills, and your net worth | Finances, in Homelab Wizard itself | a spreadsheet, or a budgeting app |
+| Sort and tag the music, films, shows, books, and audiobooks you download, and free the space they waste | Library, in Homelab Wizard itself | a music tagger, a file-renaming app |
 | Plan the budget, and track investments | MoneyMatter or Actual Budget, Ghostfolio | YNAB, a portfolio tracker |
 | Watch your movies and shows | Jellyfin | Netflix and others, for what you own |
 | Listen to your music, audiobooks, and podcasts | Navidrome, Audiobookshelf | Spotify Family, Audible |
@@ -216,11 +196,7 @@ A small private cloud on a computer at home. It does the jobs you would otherwis
 | Run the lights, locks, sensors, and cameras | Home Assistant, Frigate | each device's own cloud app |
 | Reach everything while away, with ads blocked | Tailscale, AdGuard Home | a VPN, NextDNS |
 
-…and [60-odd more](#what-runs). The apps are free; Homelab Wizard is the part that sets them up, connects them, backs them up every night (and proves a restore works), updates them overnight with a one-click undo, restarts what hangs, alerts your phone, and gives each person in the household one sign-in. Used to the full, it can replace about **$4,487 a year** in subscriptions ([what it saves](docs/Savings.md)).
-
-## Everyday tasks
-
-Adding an app, opening one on a phone, fixing what's down, updating or undoing an update, backing up and testing a restore, adding a person, moving to a new computer: each one in the app and the same from a terminal, in [Everyday tasks](docs/Everyday%20Tasks.md). Adding your own app, every command, and taking the homelab off a machine are there too.
+…and [60-odd more](#what-runs). Used to the full, it can replace about **$4,487 a year** in subscriptions ([what it saves](docs/Savings.md)). Adding an app, fixing what's down, undoing an update, testing a restore, adding a person, moving to a new computer: each in the app and from a terminal, in [Everyday tasks](docs/Everyday%20Tasks.md).
 
 ## Questions
 
@@ -269,20 +245,13 @@ From Homelab Wizard itself: the backups (encrypted, to the place you pick), the 
 <details>
 <summary><strong>I already run some of these apps in Docker.</strong></summary>
 
-`./homelab detect` finds them, and `./homelab adopt <app>` (Status › **Move in**) moves each into the homelab with its data; `./homelab cleanup` removes the old containers once all is well ([Commands](docs/Commands.md)).
-
-</details>
-
-<details>
-<summary><strong>Which systems are proven?</strong></summary>
-
-It runs a real household on a Mac. Windows, Linux, and SteamOS are built, tested in CI every night, and being tried on real machines: [Host › The same on every system](docs/Host.md#the-same-on-every-system) shows what each system has shown so far, and [Known Issues](docs/Known%20Issues.md) what is open.
+`./homelab detect` finds them, and `./homelab adopt <app>` moves each into the homelab with its data; `./homelab cleanup` (Home › More… › **Clean up old containers**) removes the old containers once all is well ([Commands](docs/Commands.md)).
 
 </details>
 
 ## What runs
 
-Over 70 apps in nine categories: the baseline ones start with the homelab, the rest are an **Install** on their page in Status (or `./homelab install <app>`) away. Each name links to the app's own page: ports, data folders, everyday use, useful commands, its API, and how it is backed up and fixed.
+Over 70 apps in nine categories: the baseline ones start with the homelab, the rest are an **Install** on their page (Home › **Find an app**, or `./homelab install <app>`) away. Each name links to the app's own page: ports, data folders, everyday use, useful commands, its API, and how it is backed up and fixed.
 
 <details>
 <summary><strong>Every app, by category: what it does, how it starts, its address, and what it replaces</strong></summary>
@@ -413,7 +382,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 
 ## Getting help
 
-**Fix it** on Status (or `./homelab fix`) puts right what usually goes wrong. Otherwise see [Troubleshooting](docs/Troubleshooting.md) and [Known Issues](docs/Known%20Issues.md), then make a diagnostics report (Settings › This Mac › **Make a diagnostics report**, or `./homelab report`; passwords and tokens are removed), read it, and attach it to a [bug report](https://github.com/Snooper42/homelab-wizard/issues/new/choose). Never paste `.env`, a token, or a password. A security problem goes privately instead ([SECURITY.md](SECURITY.md)).
+**Fix it** on Home (or `./homelab fix`) puts right what usually goes wrong. Otherwise see [Troubleshooting](docs/Troubleshooting.md) and [Known Issues](docs/Known%20Issues.md), then make a diagnostics report (Settings › This Mac › **Make a diagnostics report**, or `./homelab report`; passwords and tokens are removed), read it, and attach it to a [bug report](https://github.com/Snooper42/homelab-wizard/issues/new/choose). Never paste `.env`, a token, or a password. A security problem goes privately instead ([SECURITY.md](SECURITY.md)).
 
 ## Documentation
 
@@ -422,11 +391,11 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | Set it up, step by step, without code | [Getting Started](docs/Getting%20Started.md) |
 | See what works today, and what has been tried on a real machine | [Where things stand](docs/Where%20Things%20Stand.md) |
 | Fix something | [Troubleshooting](docs/Troubleshooting.md), [Known Issues](docs/Known%20Issues.md) |
-| Run it day to day | [Everyday tasks](docs/Everyday%20Tasks.md), [Runbooks](docs/Runbooks.md), [Backups](docs/Backups.md), [Monitoring](docs/Monitoring.md), [Automation](docs/Automation.md), [Tidy Up](docs/Tidy%20Up.md) |
+| Run it day to day | [Everyday tasks](docs/Everyday%20Tasks.md), [Runbooks](docs/Runbooks.md), [Backups](docs/Backups.md), [Monitoring](docs/Monitoring.md), [Automation](docs/Automation.md), [Library](docs/Tidy%20Up.md) |
 | Recover from a lost machine, or move to a new one | [Disaster Recovery](docs/Disaster%20Recovery.md) |
 | Look up an app, an address, or a setting | [Services](docs/Services.md), [Inventory](docs/Inventory.md), [Environment](docs/Environment.md), [Commands](docs/Commands.md) |
 | Understand how it works | [Architecture](docs/Architecture.md), [Networking](docs/Networking.md), [Security](docs/Security.md), [Storage](docs/Storage.md), [Host](docs/Host.md) |
-| See what works on a phone, an iPhone, or an iPad | [What each device can do](docs/Parity.md), [apple-client](apple-client/README.md) |
+| See what works on a phone | [What each device can do](docs/Parity.md) |
 | Try a new build on a real machine | [Testing](docs/Testing.md), [Upgrading](docs/Upgrading.md) |
 | Change the code or add an app | [CONTRIBUTING](CONTRIBUTING.md), [Contributing (services)](docs/Contributing.md), [Maintainer Guide](docs/Maintainer%20Guide.md), [Decisions](docs/Decisions.md) |
 

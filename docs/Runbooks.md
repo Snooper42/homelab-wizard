@@ -15,7 +15,7 @@ The same order as the app's Setup screen and `./homelab setup`, which check each
 3. **Homelab folder:** Setup › **Set it up for me** makes `~/Homelab` from the files inside the app. Or `git clone <repo> ~/Homelab && cd ~/Homelab` (needs `brew install go`). Then `./homelab doctor`.
 4. **Start:** **Start the homelab** (`./homelab up`). It creates `.env` with generated secrets and starts the baseline. Copy the generated secrets into Vaultwarden once it exists.
 5. **Addresses on your tailnet:** **Set up the addresses** installs Tailscale and opens its sign-in page in the browser (no auth key needed; `./homelab tailnet login` does the same), then writes every app's https address (`./homelab tailnet setup`). In the Tailscale admin console › DNS, turn on HTTPS Certificates.
-6. **Password manager:** once Vaultwarden is installed, **Open sign-ups for 10 minutes** (`./homelab signups open`), create the accounts at its address from Status, and they close on their own (or `./homelab signups close`). Then **Two-step sign-in** for each account.
+6. **Password manager:** once Vaultwarden is installed, **Open sign-ups for 10 minutes** (`./homelab signups open`), create the accounts at its address from Home, and they close on their own (or `./homelab signups close`). Then **Two-step sign-in** for each account.
 7. **Backups:** pick where they go (a cloud drive's folder or an external drive; `./homelab duplicati destination`), then **Create the backup jobs** (`./homelab duplicati setup`, [Automation](<Automation.md>)). Copy `DUPLICATI_SECRETS_PASSPHRASE` (Settings › **Copy**) into Vaultwarden and onto the recovery kit (Backups › **Recovery kit**).
 8. **Alerts:** **Set up the alert token** (`./homelab notify setup`; it also makes the phone's login, `phone` with `NTFY_PHONE_PASSWORD`; see [Monitoring](<Monitoring.md>)), sign the phone's ntfy app in and subscribe, then `./homelab notify test`.
 9. **Jobs:** **Install the jobs** (`./homelab schedule install`), then `./homelab schedule status`.
@@ -38,7 +38,7 @@ The same order as the app's Setup screen and `./homelab setup`, which check each
 
 ## Add an optional app
 
-1. In the app, **Find an app** on Status, open the app's page, and **Install**; the plan beside it shows what will start. In Terminal, `./homelab plan <app>`, then `./homelab install <app>`.
+1. In the app, **Find an app** on Home, open the app's page, and **Install**; the plan beside it shows what will start. In Terminal, `./homelab plan <app>`, then `./homelab install <app>`.
 2. Its address comes by itself: on the tailnet in Home mode; *with a domain*, a proxy host once **Set up the domain** has run once (a public app's hostname still needs `./homelab domain setup`).
 3. Sign in, set a password, and store it in Vaultwarden.
 4. Optionally, add an Uptime Kuma monitor.
@@ -71,7 +71,7 @@ Follow [Contributing](<Contributing.md>): add the compose block, `./homelab docs
 
 ## Test the CrowdSec ban
 
-*With a domain* and the tunnel. Use a phone on mobile data, so the request comes through the tunnel with a public address. First check Status › Protection says bans are enforced; if not, click **Fix** (`./homelab fix`).
+*With a domain* and the tunnel. Use a phone on mobile data, so the request comes through the tunnel with a public address. First check that CrowdSec's page says bans are enforced; if not, click **Fix** (`./homelab fix`).
 
 1. Find the phone's public address (for example at https://ifconfig.me on the phone).
 2. Ban it for five minutes:
