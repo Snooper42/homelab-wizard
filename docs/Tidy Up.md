@@ -55,7 +55,7 @@ Each library has its own tab: what could be tidier, its space, and its history. 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-movies-dark.png">
-  <img alt="The Movies tab: the next films to shrink with Tdarr, genres from Jellyfin, and the space they take" src="images/app-tidy-movies.png">
+  <img alt="The Movies tab: what Tdarr is shrinking and when it will be done, genres from Jellyfin, and the space the films take" src="images/app-tidy-movies.png">
 </picture>
 
 ### Sizes
