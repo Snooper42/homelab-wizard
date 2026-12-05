@@ -86,7 +86,13 @@ export interface FinancesProps {
   investments?: Omit<InvestmentsProps, 'v' | 'keep'>;
 }
 
-const tabs: [string, string][] = [['overview', 'Dashboard'], ['calendar', 'Calendar'], ['transactions', 'Transactions'], ['budgets', 'Budgets'], ['reports', 'Reports'], ['recurring', 'Recurring'], ['pay', 'Paychecks'], ['goals', 'Goals'], ['accounts', 'Accounts'], ['worth', 'Net worth'], ['investments', 'Investments'], ['collection', 'Collection']];
+/** Every page, in the phone's order: its name, and what its main button adds. */
+const pageList: [string, string, [What, string]][] = [['overview', 'Dashboard', ['transaction', 'Add a transaction']], ['calendar', 'Calendar', ['payment', 'Add a payment']],
+  ['transactions', 'Transactions', ['transaction', 'Add a transaction']], ['budgets', 'Budgets', ['transaction', 'Add a transaction']], ['reports', 'Reports', ['transaction', 'Add a transaction']],
+  ['recurring', 'Recurring', ['payment', 'Add a payment']], ['pay', 'Paychecks', ['person', 'Add a paycheck']], ['goals', 'Goals', ['goal', 'Add a goal']],
+  ['accounts', 'Accounts', ['account', 'Add an account']], ['worth', 'Net worth', ['account', 'Add an account']], ['investments', 'Investments', ['account', 'Add an account']],
+  ['collection', 'Collection', ['card', 'Add a card']]];
+const tabs: [string, string][] = pageList.map(([k, label]) => [k, label]);
 
 const groups: [string, string, string[]][] = [['overview', 'Dashboard', ['overview']], ['spending', 'Spending', ['transactions', 'reports']],
   ['plan', 'Plan', ['calendar', 'recurring', 'pay', 'goals']], ['worth', 'Net worth', ['worth', 'accounts', 'investments', 'collection']]];
@@ -98,7 +104,7 @@ const leftOn: Record<string, string> = {};
 const pageOf = (group: string) => leftOn[group] || groups.find(([k]) => k === group)![2][0];
 /** Everything the ▾ beside the main action can add, in this order (the page's own main action left out). */
 const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['goal', 'Add a goal'], ['card', 'Add a card']];
-const adds: Record<string, [What, string]> = { overview: ['transaction', 'Add a transaction'], calendar: ['payment', 'Add a payment'], transactions: ['transaction', 'Add a transaction'], budgets: ['transaction', 'Add a transaction'], reports: ['transaction', 'Add a transaction'], recurring: ['payment', 'Add a payment'], pay: ['person', 'Add a paycheck'], accounts: ['account', 'Add an account'], worth: ['account', 'Add an account'], investments: ['account', 'Add an account'], goals: ['goal', 'Add a goal'], collection: ['card', 'Add a card'] };
+const adds: Record<string, [What, string]> = Object.fromEntries(pageList.map(([k, , add]) => [k, add]));
 
 /** The export choices and what the last one said ("Saved to …"), for the phone's Export menu and the computer's ▾. */
 function useExport(v: finance.View | null, exportFile: FinancesProps['exportFile'], printMonth: FinancesProps['printMonth']) {
@@ -173,6 +179,43 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
   const lead = (age < 0 ? (phone ? 'Typed in by you, kept on your homelab' : 'Typed in by you, kept on this machine')
     : age === 0 ? 'Balances from today' : `Balances from ${dayShort(v.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? '' : ', bring them up to date with Update balances'}` : ''))
     + (ro ? ' · view only' : '');
+  // Every page, once. On a phone allowed only to look, what changes anything is left out (may) and the cards beside a page
+  // aren't drawn; a page it doesn't show (look: false) is the Dashboard.
+  const may = <T,>(x: T): T | undefined => (ro ? undefined : x);
+  const editAs = (w: What, id?: string) => edit(w, id);
+  const openRecurring = (f?: string) => { if (f) openOn(f); setTab('recurring'); };
+  const openCalendar = (day?: string) => { if (day) showDay(day); setTab('calendar'); };
+  const openAccount = (id: string) => setTab(`account:${id}`);
+  // Drawn by a call, not as a component of its own: one made afresh each time would start each page over.
+  const page = (v: finance.View, L: Lookup) => {
+    const id = tab.slice(tab.indexOf(':') + 1);
+    const pages: Record<string, { cards?: ComponentChildren; page: ComponentChildren; look?: false }> = {
+      calendar: { cards: <CheckingWidget v={v} L={L} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} />,
+        page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
+      transactions: { page: <Transactions v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} back={back} summary={may(phone)} /> },
+      budgets: { look: false, page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={() => edit('budgets')} show={(category, month) => toTx({ category, month })} /></div></div> },
+      reports: { cards: <TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />,
+        page: <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!phone && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
+      recurring: { cards: <><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
+        page: <Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /> },
+      pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} />,
+        page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} /> },
+      account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances'))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
+      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))}
+        ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
+      worth: { page: <NetWorth v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
+      investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
+      goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} /> },
+      collection: { page: <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={may((id: string) => edit('card', id))} read={readCardPicture} update={may(updatePrices)} /> },
+      card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
+      overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
+        openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
+        openTransactions={() => toTx({})} openBudgets={may(phone ? undefined : () => setTab('budgets'))} showIn={toTx} openCalendar={openCalendar} openPay={() => setTab('pay')} openAccount={openAccount} phone={phone} /> },
+    };
+    const at = pages[tab.startsWith('account:') ? 'account' : tab.startsWith('card:') ? 'card' : tab];
+    const p = at && !(ro && at.look === false) ? at : pages.overview;
+    return <>{!phone && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
+  };
   const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
   const updateBtn = !!v?.plan.accounts?.length && <button class="btn" onClick={() => edit('balances')}>Update balances</button>;
   const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!phone} />;
@@ -215,41 +258,10 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
       <div class="finbody">
         {!v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
-          : ro ? <View v={v} L={L} phone={phone} ledger={ledger} setTab={setTab} toTx={toTx} back={back} exportFile={exportFile} readReceipt={readReceipt} readCardPicture={readCardPicture} readCardPrices={readCardPrices} running={running} tab={tab} sel={sel} pick={pick} openWorth={() => setTab('worth')} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={(f?: string) => { if (f) openOn(f); setTab('recurring'); }} openTransactions={() => toTx({})} showIn={toTx} openCalendar={(day?: string) => { if (day) showDay(day); setTab('calendar'); }} openPay={() => setTab('pay')} openAccount={(id: string) => setTab(`account:${id}`)} group={group} setGroup={setGroup} />
-          : tab === 'calendar' ? <>{!phone && <PageCards><CheckingWidget v={v} L={L!} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} /></PageCards>}<Calendar key={freshAt} v={v} L={L} ledger={ledger} edit={(w, id) => edit(w, id)} /></>
-          : tab === 'transactions' ? <Transactions v={v} L={L} ledger={ledger} edit={(w, id) => edit(w, id)} saveLedger={saveLedger} keep={keep} logos={!phone} bank={!phone && !mirrored()} back={back} summary={phone} />
-          : tab === 'budgets' ? <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={() => edit('budgets')} show={(category, month) => toTx({ category, month })} /></div></div>
-          : tab === 'reports' ? <>{!phone && <PageCards><TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={(id) => setTab(`account:${id}`)} /></PageCards>}<Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!phone && <MoneyFlowWidget v={v} L={L!} ledger={ledger} edit={(w, id) => edit(w, id)} />} /></>
-          : tab === 'recurring' ? <>{!phone && <PageCards><RenewingWidget v={v} L={L!} edit={(w, id) => edit(w, id)} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L!} openKind={(f) => { openOn(f); fresh(); }} /></PageCards>}<Recurring key={freshAt} v={v} L={L} edit={edit} keep={keep} running={running} fromWallos={fromWallos} /></>
-          : tab === 'pay' ? <>{!phone && <PageCards><PaycheckWidget v={v} L={L!} sel={Math.max(0, sel)} edit={(w, id) => edit(w, id)} /></PageCards>}<Pay v={v} L={L} edit={edit} saveSettings={saveSettings} keep={keep} calendar={calendar} /></>
-          : tab.startsWith('account:') ? <AccountPage v={v} L={L} ledger={ledger} id={tab.slice(8)} done={() => setTab('accounts')} edit={() => edit('account', tab.slice(8))} update={() => edit('balances')} toTx={toTx} editTx={(w, id) => edit(w, id)} saveLedger={saveLedger} keep={keep} />
-          : tab === 'accounts' ? <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={() => edit('account')} ahead={<PostPayWidget v={v} L={L!} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={() => edit('balances')} />} />
-          : tab === 'worth' ? <NetWorth v={v} L={L} edit={edit} open={(id) => setTab('account:' + id)} keep={keep} group={group} setGroup={setGroup} />
-          : tab === 'investments' ? <InvestmentsPage v={v} ledger={ledger} keep={keep} invest={investments} open={(id) => setTab('account:' + id)} add={() => edit('account')} />
-          : tab === 'goals' ? <GoalsPage v={v} L={L!} edit={(w, id) => edit(w, id)} keep={keep} />
-          : tab === 'collection' ? <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={(id) => edit('card', id)} read={readCardPicture} update={updatePrices} />
-          : tab.startsWith('card:') ? <CardPage v={v} id={tab.slice(5)} done={() => setTab('collection')} edit={() => edit('card', tab.slice(5))} read={readCardPicture} prices={readCardPrices} />
-          : <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={ro ? undefined : setSince} keep={ro ? undefined : keep} saveLedger={ro ? undefined : saveLedger} add={(w, k) => edit(w, undefined, k)} edit={(w, id) => edit(w, id)} openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={(f?: string) => { if (f) openOn(f); setTab('recurring'); }} openTransactions={() => toTx({})} openBudgets={phone ? undefined : () => setTab('budgets')} showIn={toTx} openCalendar={(day?: string) => { if (day) showDay(day); setTab('calendar'); }} openPay={() => setTab('pay')} openAccount={(id: string) => setTab(`account:${id}`)} phone={phone} />}
+          : page(v, L!)}
       </div>
     </>
   );
-}
-
-/** A view as a phone allowed only to look draws it: the same, without a way to change anything (an export changes nothing). */
-function View({ v, L, phone, ledger, setTab, toTx, back, tab, sel, pick, openWorth, openSubscriptions, openRecurring, openTransactions, showIn, openCalendar, openPay, openAccount, exportFile, readReceipt, readCardPicture, readCardPrices, running, group, setGroup }: { v: finance.View; L: Lookup; phone?: boolean; ledger: finance.Ledger | null; setTab: (tab: string) => void; toTx: (f: Parameters<typeof showTransactions>[0]) => void; back?: { label: string; go: () => void }; exportFile: FinancesProps['exportFile']; readReceipt: FinancesProps['readReceipt']; readCardPicture?: FinancesProps['readCardPicture']; readCardPrices?: FinancesProps['readCardPrices']; running?: Running[]; tab: string; sel: number; pick: (i: number) => void; openWorth: () => void; openSubscriptions: () => void; openRecurring: (filter?: string) => void; openTransactions: () => void; showIn: (f: Parameters<typeof showTransactions>[0]) => void; openCalendar: (day?: string) => void; openPay: () => void; openAccount: (id: string) => void; group?: string; setGroup?: (group: string) => void }) {
-  return tab === 'calendar' ? <Calendar v={v} L={L} ledger={ledger} />
-    : tab === 'transactions' ? <Transactions v={v} L={L} ledger={ledger} readReceipt={readReceipt} back={back} />
-    : tab === 'reports' ? <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!phone && <MoneyFlowWidget v={v} L={L} ledger={ledger} />} />
-    : tab === 'recurring' ? <Recurring v={v} L={L} running={running} />
-    : tab === 'pay' ? <Pay v={v} L={L} />
-    : tab.startsWith('account:') ? <AccountPage v={v} L={L} ledger={ledger} id={tab.slice(8)} done={() => setTab('accounts')} toTx={toTx} />
-    : tab === 'accounts' ? <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} />} />
-    : tab === 'worth' ? <NetWorth v={v} L={L} open={(id) => setTab('account:' + id)} group={group} setGroup={setGroup} />
-    : tab === 'investments' ? <InvestmentsPage v={v} ledger={ledger} open={(id) => setTab('account:' + id)} />
-    : tab === 'goals' ? <GoalsPage v={v} L={L} />
-    : tab === 'collection' ? <CollectionPage v={v} open={(id) => setTab('card:' + id)} read={readCardPicture} />
-    : tab.startsWith('card:') ? <CardPage v={v} id={tab.slice(5)} done={() => setTab('collection')} read={readCardPicture} prices={readCardPrices} />
-    : <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} openWorth={openWorth} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openSubscriptions={openSubscriptions} openRecurring={openRecurring} openTransactions={openTransactions} showIn={showIn} openCalendar={openCalendar} openPay={openPay} openAccount={openAccount} phone={phone} />;
 }
 
 function PageCards({ children }: { children: ComponentChildren }) {
