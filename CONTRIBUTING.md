@@ -2,6 +2,12 @@
 
 How to change the code and the compose files. For operating the homelab and adding a service, see [docs/Contributing](docs/Contributing.md).
 
+## Start here
+
+1. **Run it.** `brew install go node` (or your system's packages), then `npm ci` and `make check`. The desktop app: [app/README.md](app/README.md#run-and-build).
+2. **Check a change.** `make check` before every push; the table below adds what a change to the app, the screens or a compose file also needs.
+3. **Merge.** Branch from `main`, open a pull request, and it is squash-merged once every CI check is green. Nothing goes to `main` directly.
+
 ## Setup
 
 ```bash
