@@ -122,21 +122,6 @@ const macWords = ['menu bar', 'Finder', 'this Mac', 'This Mac', 'OrbStack', 'Doc
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-// What moves on the page now: running animations and transitions, and any
-// element (or ::before, ::after) still given a transition or an animation.
-const movingNow = () => {
-  const out = document.getAnimations().map((a) => `running ${a.animationName || a.transitionProperty || 'animation'}`);
-  for (const e of document.querySelectorAll('*')) {
-    for (const pseudo of [null, '::before', '::after']) {
-      const cs = getComputedStyle(e, pseudo);
-      const t = cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
-      const a = cs.animationName !== 'none' && cs.animationDuration.split(',').some((d) => parseFloat(d) > 0);
-      if (t || a) out.push(`${e.id || e.className || e.tagName}${pseudo || ''}: ${t ? 'transition ' + cs.transitionProperty : 'animation ' + cs.animationName}`);
-    }
-  }
-  return out;
-};
-
 // The screenshot of a failing check, kept for CI (app/preview/failures).
 const failures = join(here, 'failures');
 async function keep(page, label) {

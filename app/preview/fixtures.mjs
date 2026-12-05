@@ -1222,9 +1222,24 @@ async function open(browser, s, look = {}) {
   return { ctx, page, errors };
 }
 
+// What moves on the page now: running animations and transitions, and any
+// element (or ::before, ::after) still given a transition or an animation.
+const movingNow = () => {
+  const out = document.getAnimations().map((a) => `running ${a.animationName || a.transitionProperty || 'animation'}`);
+  for (const e of document.querySelectorAll('*')) {
+    for (const pseudo of [null, '::before', '::after']) {
+      const cs = getComputedStyle(e, pseudo);
+      const t = cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+      const a = cs.animationName !== 'none' && cs.animationDuration.split(',').some((d) => parseFloat(d) > 0);
+      if (t || a) out.push(`${e.id || e.className || e.tagName}${pseudo || ''}: ${t ? 'transition ' + cs.transitionProperty : 'animation ' + cs.animationName}`);
+    }
+  }
+  return out;
+};
+
 // The fake backend's calls so far, by method; and what was called more
 // since, leaving out Usage, which the power card samples on a timer.
 const backendCalls = (page) => page.evaluate(() => ({ ...window.__MOCK.calls }));
 const diffCalls = (before, after) => Object.entries(after).filter(([k, n]) => k !== 'Usage' && n !== (before[k] || 0)).map(([k, n]) => `${k} ×${n - (before[k] || 0)}`);
 
-export { LOGO_FX, acctForm, actionLog, addresses, alertLog, alerts, appTile, apps, assertCleanLayout, backendCalls, backups, blocked, byName, catalog, chromium, cliLog, cliPreview, cliSteps, closeSheet, collected, crashed, dayAt, dayKey, diffCalls, dnsReached, dnsShot, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, finAdd, finAt, finCardPage, finGroups, finMore, finTab, finances, findApp, flowTypical, guides, health, help, here, history, homeRows, host, hoursAgo, householdShared, installSheet, installed, keptInPage, layoutAllow, layoutScreens, layoutSmokes, ledger, ledgerMonths, logoKeys, logoSheet, logs, longWeek, makePrivate, memoryHigh, mirrorFound, mirrorLists, mirrorMock, mirrorSmokes, mirrorTidyBusy, mock, moneyIn, movedIn, movedTo, navidromeLog, newStack, noHomelab, open, openAppPage, ownStack, pageMock, paidCards, papersMock, pastedRead, people, phoneMethods, phoneMock, phoneSize, phones, pick, pickScreen, podTidy, podsBehind, podsDown, podsUp, popupsWhole, protection, qbit, ratedLoans, receiptPicture, redDot, require, reviewLedger, root, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, settingsPage, setup, shots, shrinkShot, shrinking, since, stackPage, status, stoppedByItself, tests, thisMachinePage, tidy, tidyAt, tidyAway, tidyItem, tidyKeys, tidyNow, tidyReview, tidyRun, tidyTab, tidyYesterday, tileWords, tinyIcon, toBackups, toSetup, toStacks, toStatusPart, update, upgrade, urls, usage, usageSeries, version, wallosSubs, watchdog, webLayoutScreens, webLayoutSmokes, webSettingsPage, withOwnStack, withWallos };
+export { LOGO_FX, acctForm, actionLog, addresses, alertLog, alerts, appTile, apps, assertCleanLayout, backendCalls, backups, blocked, byName, catalog, chromium, cliLog, cliPreview, cliSteps, closeSheet, collected, crashed, dayAt, dayKey, diffCalls, dnsReached, dnsShot, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, finAdd, finAt, finCardPage, finGroups, finMore, finTab, finances, findApp, flowTypical, guides, health, help, here, history, homeRows, host, hoursAgo, householdShared, installSheet, installed, keptInPage, layoutAllow, layoutScreens, layoutSmokes, ledger, ledgerMonths, logoKeys, logoSheet, logs, longWeek, makePrivate, memoryHigh, mirrorFound, mirrorLists, mirrorMock, mirrorSmokes, mirrorTidyBusy, mock, moneyIn, movedIn, movedTo, movingNow, navidromeLog, newStack, noHomelab, open, openAppPage, ownStack, pageMock, paidCards, papersMock, pastedRead, people, phoneMethods, phoneMock, phoneSize, phones, pick, pickScreen, podTidy, podsBehind, podsDown, podsUp, popupsWhole, protection, qbit, ratedLoans, receiptPicture, redDot, require, reviewLedger, root, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, settingsPage, setup, shots, shrinkShot, shrinking, since, stackPage, status, stoppedByItself, tests, thisMachinePage, tidy, tidyAt, tidyAway, tidyItem, tidyKeys, tidyNow, tidyReview, tidyRun, tidyTab, tidyYesterday, tileWords, tinyIcon, toBackups, toSetup, toStacks, toStatusPart, update, upgrade, urls, usage, usageSeries, version, wallosSubs, watchdog, webLayoutScreens, webLayoutSmokes, webSettingsPage, withOwnStack, withWallos };
