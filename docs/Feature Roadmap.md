@@ -13,7 +13,7 @@ Each item has a size and a status:
 
 **Paused (Nov 27, 2026):** nothing new is built from this page during the reliability reset (`CLAUDE.md`). The work goes into making backups, restores, the jobs at boot, updates and rollbacks reliable on the real Mac first. The statuses below are as of Nov 27.
 
-The Finances screen's history and rules are in [the Finances loop's file](<../.claude/prompts/finances-loop.md>); its unfinished items are under **Finances** below.
+The Finances screen's unfinished items are under **Finances** below.
 
 ## Built in November 2026
 
@@ -76,7 +76,7 @@ What started this page: small features asked for one by one, each now in the app
 
 ## Next
 
-The first batch, chosen because each makes the group menu safer or quicker, all four built in November 2026. The loop that built them (`.claude/prompts/features-loop.md`) is history, and nothing comes next until the reset ends (above):
+The first batch, chosen because each makes the group menu safer or quicker, all four built in November 2026. Nothing comes next until the reset ends (above):
 
 1. Right-click an app's row (Everyday control): *Built*
 2. Stopped on purpose (Everyday control): *Built*

@@ -14,7 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// Explain these logs from a phone (item 4 of apple-loop.md): never on a wall
+// Explain these logs from a phone: never on a wall
 // screen, which anyone walking past could set the computer's model working
 // with; only for an app the homelab runs in a container; not for a household
 // member's phone (member_test.go). Each is refused before the log is read or

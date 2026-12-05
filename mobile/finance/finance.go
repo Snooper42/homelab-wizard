@@ -1,5 +1,5 @@
 // Package finance is Finances' projection for a phone that keeps a
-// household member's Finances sealed (.claude/prompts/private-finances.md):
+// household member's Finances sealed (docs/Private Finances.md):
 // the computer can't read them, so it can't project them, and the phone
 // runs the same Go the computer does (internal/finance) instead of a second
 // copy of the model. The phone's web page loads it as WebAssembly

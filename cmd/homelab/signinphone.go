@@ -14,7 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
-// Sign-in details on the phone (arr-loop.md item 1c; the owner, Nov 19,
+// Sign-in details on the phone (the owner, Nov 19,
 // 2026: yes, behind Face ID). The phone lists each app's passwords and keys
 // by label, never by value, and copies one at a time into the password
 // manager. Only what the computer's ⚙ sheet shows is offered (core.Secrets:

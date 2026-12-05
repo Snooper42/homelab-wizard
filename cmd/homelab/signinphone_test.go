@@ -13,7 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// Sign-in details on the phone (arr-loop.md 1c): the list carries labels and
+// Sign-in details on the phone: the list carries labels and
 // whether each is saved, never a value; one value is copied only by a phone
 // allowed to change things, over https, and only a row the ⚙ sheet shows
 // (never a database password); every copy is kept in the app's history with

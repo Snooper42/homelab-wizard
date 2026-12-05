@@ -10,8 +10,7 @@ import (
 	"strings"
 )
 
-// The login Prowlarr, Sonarr, Radarr and Lidarr ask for (item 1d of
-// arr-loop.md): ARR_PASSWORD is made at install like every other secret
+// The login Prowlarr, Sonarr, Radarr and Lidarr ask for: ARR_PASSWORD is made at install like every other secret
 // (__REPLACE_ME__ in .env.example), and wire sets it in each app through
 // its API key, so the app's "Authentication required" window never shows.
 // The app's ⚙ Sign-in details show it to copy into a password manager.

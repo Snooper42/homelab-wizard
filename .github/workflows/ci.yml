@@ -166,7 +166,7 @@ jobs:
         run: go test -tags forreal -run BadgeArrivesForReal -count=1 -v .
 
   # Finances' projection for a phone that keeps a member's Finances sealed
-  # (.claude/prompts/private-finances.md 3.2): the same Go the computer
+  # (docs/Private Finances.md): the same Go the computer
   # runs, built as the web page's WebAssembly and as the iPhone app's
   # framework, each with its size on the run's summary. The page's build
   # must give the golden plans' saved views (internal/finance/testdata)

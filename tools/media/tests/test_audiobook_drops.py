@@ -10,8 +10,7 @@ Each case says what is right (want) and what Library does today (today). Where t
 known gap: its test asserts today's result, so the gap stays measured, and the day a fix lands,
 the test fails until its `today` is set to its `want`. Nothing is skipped.
 
-AUDIT=1 python3 -m unittest discover -s tools/media/tests -p 'test_audiobook_drops.py' prints the table
-that .claude/prompts/sections/library.md quotes."""
+AUDIT=1 python3 -m unittest discover -s tools/media/tests -p 'test_audiobook_drops.py' prints the table."""
 import json
 import os
 import re

@@ -10,7 +10,7 @@ Each version says what it is for, then its items. An item is done when its **Don
 
 ## Now (Nov 27, 2026)
 
-The work is on making the core flows reliable on the real Mac before anything new: backups and a restore from nothing, the jobs starting at boot, updates and rolling back, and the apps' wiring against live Docker. Each one is checked on the Mac, not only in CI. The rules are in `CLAUDE.md` and the steps in `.claude/prompts/reset-progress.md` (from pull request #961). [Where things stand](<Where Things Stand.md>) says what has been tried on a real machine and what has only passed tests. It's the same ground as *Still open from the first months* below, and the 1.0 bar's first line.
+The work is on making the core flows reliable on the real Mac before anything new: backups and a restore from nothing, the jobs starting at boot, updates and rolling back, and the apps' wiring against live Docker. Each one is checked on the Mac, not only in CI. The rules are in `CLAUDE.md`. [Where things stand](<Where Things Stand.md>) says what has been tried on a real machine and what has only passed tests. It's the same ground as *Still open from the first months* below, and the 1.0 bar's first line.
 
 ## The releases
 

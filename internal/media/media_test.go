@@ -538,7 +538,7 @@ func TestLockKeepsTheJobsFlags(t *testing.T) {
 }
 
 // A line says what it was (its job's action) when the job did what it set out to, so Recently done finds its Undo by
-// that, never by its words (tidy-loop.md's queue, item 4). A run that stopped makes a line of its own, with none: it
+// that, never by its words. A run that stopped makes a line of its own, with none: it
 // did nothing to undo.
 func TestActivityKeepsWhatItWas(t *testing.T) {
 	var r Record
