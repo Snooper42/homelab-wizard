@@ -7,7 +7,7 @@ version: 0.17.0
 How a version of Homelab Wizard gets cut and published. The owner adopted it on Nov 28, 2026.
 
 > [!IMPORTANT]
-> **Not in effect yet.** Until `.github/workflows/release.yml` is changed, every merge to main that touches the app still builds and publishes a numbered release, as [Releasing](<Releasing.md#version-numbers>) describes. That change waits for the reliability reset to finish (`.claude/prompts/hygiene-progress.md`, *Deferred until Account 1 finishes*). This page is the process it switches to.
+> **Not in effect yet.** Until `.github/workflows/release.yml` is changed, every merge to main that touches the app still builds and publishes a numbered release, as [Releasing](<Releasing.md#version-numbers>) describes. This page is the process it switches to.
 
 ## The rules
 

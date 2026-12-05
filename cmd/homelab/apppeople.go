@@ -6,7 +6,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
-// Who uses an app, on a phone (apple-loop.md; the owner's yes, Nov 20, on
+// Who uses an app, on a phone (the owner's yes, Nov 20, on
 // the canvas's *Idea: Who uses it*), as the computer's app page shows it:
 // the household members who sign in to it. Only each one's name goes to the
 // phone, never an email, a username or a sign-in id.

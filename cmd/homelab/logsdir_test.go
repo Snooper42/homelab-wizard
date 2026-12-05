@@ -11,7 +11,7 @@ import (
 
 // The jobs' logs are this account's only: scripts/logs is 0700, one an
 // older version made 0755 included, and a job's log and its older half
-// are 0600 (Account 3's note in audit-loop.md).
+// are 0600.
 func TestJobLogsAreThisAccountsOnly(t *testing.T) {
 	h := &homelab{root: t.TempDir()}
 	if err := os.MkdirAll(h.logsDir(), 0o755); err != nil { // as an older version made it

@@ -159,7 +159,7 @@ Fine as they are: the engine's socket (yours only, read-only); another website p
 
 ## Threat review (November 2026)
 
-What was added since the [0.6.0 review](#threat-review-of-the-app-october-2026), read against the code by the security audit loop (`.claude/prompts/audit-loop.md`), one way in per round. Each finding is fixed in its own commit, with a test that fails without the fix, and ticked here when merged.
+What was added since the [0.6.0 review](#threat-review-of-the-app-october-2026), read against the code one way in per round. Each finding is fixed in its own commit, with a test that fails without the fix, and ticked here when merged.
 
 ### Findings
 

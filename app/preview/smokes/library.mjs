@@ -563,7 +563,7 @@ export const librarySmokes = [
     const main = await page.$$eval('#tidy .tidyneeds button.primary', (b) => b.map((x) => x.textContent));
     if (main.length !== 1 || main[0] !== 'Add lyrics') throw new Error(`main buttons: ${JSON.stringify(main)}`);
   } },
-  // Music's space is its header's (tidy-loop.md's look, L3): no card that is one figure the header already shows, and
+  // Music's space is its header's: no card that is one figure the header already shows, and
   // Genres takes the whole row rather than leave half of it empty. Tdarr's row says what it holds, not that it has
   // finished it.
   { name: 'Tidy Up: Music’s space is in its header, Genres takes the row, and Tdarr’s row says what it is shrinking', screen: 'tidy', run: async (page) => {
@@ -1179,7 +1179,7 @@ export const librarySmokes = [
     await tidyTab(page, 'Books');
     await page.waitForSelector('#tidyReview button:text-is("Apply to 2 books…")', { timeout: 5000 });
   } },
-  // Stop on a job started elsewhere (tidy-loop.md's queue, item 3): it asks the computer to stop that job (the one shown:
+  // Stop on a job started elsewhere: it asks the computer to stop that job (the one shown:
   // its process and start), says Stopping… until it has, and can't be asked twice; then the card goes.
   { name: 'Tidy Up: a job started elsewhere can be stopped, and says Stopping…', screen: 'tidy', mock: (() => {
     const lock = { pid: 4242, kind: 'movies', action: 'collect', start: tidyAt(0.1), flags: [] };
@@ -1193,7 +1193,7 @@ export const librarySmokes = [
     if (!asked || asked[0] !== 4242 || asked[1] !== start) throw new Error(`asked to stop ${JSON.stringify(asked)}`);
     await page.waitForSelector('#tidyRunning', { state: 'detached', timeout: 12000 });
   } },
-  // Following a job started elsewhere carries on after a read that fails once (tidy-loop.md's queue, item 6): the next
+  // Following a job started elsewhere carries on after a read that fails once: the next
   // ask finds it done, and the card goes, with no click.
   { name: 'Tidy Up: following a job started elsewhere tries again after a read fails', screen: 'tidy', mock: (() => {
     const lock = { pid: 4242, kind: 'movies', action: 'collect', start: tidyAt(0.1), flags: [] };
@@ -1237,7 +1237,7 @@ export const librarySmokes = [
     const ran = await page.evaluate(() => window.__MOCK.tidyRuns[0]);
     if (JSON.stringify(ran) !== JSON.stringify(['music', 'finalize', [], true])) throw new Error(`ran: ${JSON.stringify(ran)}`);
   } },
-  // A job that stopped part-way carries on as itself, with the flags its lock kept (tidy-loop.md's queue, item 2): Tidy
+  // A job that stopped part-way carries on as itself, with the flags its lock kept: Tidy
   // lyrics as Tidy lyrics (never Add lyrics, which asks LRCLIB about every song), Set up Tdarr and Check Downloads with
   // --apply (without it, a preview that takes no lock, and the card stays). A lock from before flags were kept: Tdarr
   // and Downloads lock only with --apply, so that is what they had; lyrics can't tell, so it says to start it again.

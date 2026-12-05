@@ -51,7 +51,7 @@ export const shellSmokes = [
     const out = await page.evaluate(popupsWhole);
     if (out.length) throw new Error([...new Set(out)].join(' | '));
   } })),
-  // Undo is found by what a line was (its action), not its words (tidy-loop.md's queue, item 4): a swap and a books apply
+  // Undo is found by what a line was (its action), not its words: a swap and a books apply
   // worded differently still offer theirs, and run the right Undo.
   ...[
     ['the swap', { kind: 'music', action: 'finalize', text: 'Your cleaned library is in' }, (t) => t, 'Put the old library back?', 'Put it back', ['music', 'undo', [], true]],
@@ -68,7 +68,7 @@ export const shellSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.tidyRuns[0]);
     if (JSON.stringify(ran) !== JSON.stringify(runs)) throw new Error(`ran: ${JSON.stringify(ran)}`);
   } })),
-  // A job started yesterday says so (tidy-loop.md's queue, item 7): "Started yesterday at 3:04 AM", never a bare "Started
+  // A job started yesterday says so: "Started yesterday at 3:04 AM", never a bare "Started
   // at 3:04 AM" that reads as this morning; and one that stopped part-way says when it started, which it never did.
   ...[
     ['a job started elsewhere yesterday says yesterday', { lock: { pid: 4242, kind: 'movies', action: 'collect', start: tidyYesterday(), flags: [] } }, '#tidyRunning', 'Movies'],

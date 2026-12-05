@@ -6,7 +6,7 @@ version: 0.17.0
 
 Open issues, risks, and items to verify on the Mac. Close an issue by moving it to Resolved with the date and what fixed it.
 
-**How an item's status reads (the reliability reset, Nov 27, 2026):** a fix can be `MERGED` (on main, CI green against fakes: it proves the logic, not the machine), then `READY FOR MAC VERIFICATION` (the owner has the exact commands and expected output in `.claude/prompts/owner.md`), then `VERIFIED` (the owner ran it on the real machine and pasted the output back). Only the owner's pasted output makes an item `VERIFIED`; CI passing never does. "To verify" in the table below means none of these yet.
+**How an item's status reads (the reliability reset, Nov 27, 2026):** a fix can be `MERGED` (on main, CI green against fakes: it proves the logic, not the machine), then `READY FOR MAC VERIFICATION` (the owner has the exact commands and expected output, in the item's **Verify** line), then `VERIFIED` (the owner ran it on the real machine and pasted the output back). Only the owner's pasted output makes an item `VERIFIED`; CI passing never does. "To verify" in the table below means none of these yet.
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 
 **Fixed (Nov 30, 2026; `MERGED`, not `VERIFIED`):** with nothing recorded, AdGuard Home answering on the Mac and not at its home address is a problem of its own (`internal/dnsguard` `Problem`): Home, the watchdog and `homelab adguard check` say so, say to leave the devices on Automatic, name OrbStack's Local Network switch on OrbStack, and give the way round it, ad blocking on the tailnet. With ad blocking on the tailnet running it is no alarm. AdGuard Home's page says which address to give the devices, and never one that doesn't answer.
 
-**Open:** the cause on the owner's Mac. **The way round it (the owner's yes, Nov 30; `lanes.md` rule 6):** `homelab adguard relay on` has the homelab answer DNS on the Mac's own address, as a plain program on the Mac, which the house already reaches, and pass each lookup to AdGuard Home on `127.0.0.1` (`internal/dnsrelay`, [AdGuard Home](<../services/network/AdGuard Home.md#the-dns-relay>)). `READY FOR MAC VERIFICATION` once merged: whether macOS lets the homelab take port 53 without an administrator, and asks *Allow it to find devices on your local network?* for it, is for the Mac to show.
+**Open:** the cause on the owner's Mac. **The way round it (the owner's yes, Nov 30):** `homelab adguard relay on` has the homelab answer DNS on the Mac's own address, as a plain program on the Mac, which the house already reaches, and pass each lookup to AdGuard Home on `127.0.0.1` (`internal/dnsrelay`, [AdGuard Home](<../services/network/AdGuard Home.md#the-dns-relay>)). `READY FOR MAC VERIFICATION` once merged: whether macOS lets the homelab take port 53 without an administrator, and asks *Allow it to find devices on your local network?* for it, is for the Mac to show.
 
 **Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
 
@@ -89,7 +89,7 @@ Found on the owner's machine (Dec 1, 2026): with the tailnet's DNS on the homela
 
 **Fixed (Dec 1, 2026; `MERGED` once merged, not `VERIFIED`):** the homelab reads the Mac's own Tailscale (`internal/tailnet` `HostCLI`, `cmd/homelab/hosttailnet.go`). AdGuard Home's page and `homelab adguard check` give its address for the tailnet's DNS when AdGuard Home listens on every address. `homelab adguard names tailnet` points the rewrite at it (`NAMES_ON_TAILNET`), domain setup and the watchdog keep it there, and `homelab doctor` warns when the Mac itself uses Tailscale's DNS. Set by hand on the owner's Mac the same evening, it worked at home and on mobile data.
 
-**Verify:** `.claude/prompts/owner.md`, *Check Tailscale On Your Mac*.
+**Verify:** in the homelab folder, `./homelab adguard names tailnet` says `AdGuard Home: *.example.com → <the Mac's Tailscale address> (unchanged)` with no warning about this machine's own DNS; `./homelab adguard check | tail -6` gives the same address under *Devices with Tailscale on*; `./homelab doctor | grep -i -E 'tailscale|home dns'` has no *uses Tailscale's DNS for itself* warning. On the phone, on mobile data, the passwords address opens and a news site has no ads.
 
 ## ISSUE-0028: AdGuard Home's one upstream dropped lookups (`unexpected EOF`)
 
@@ -101,7 +101,7 @@ Found on the owner's machine (Nov 29, 2026): AdGuard Home's log repeated `unexpe
 - `homelab adguard setup` replaces AdGuard's first-run default with two providers over TLS (`tls://1dot1dot1dot1.cloudflare-dns.com`, `tls://dns.quad9.net`), asked in parallel, with bootstrap `1.1.1.1` and `9.9.9.9`; it keeps a copy of the settings first and never touches upstreams the household chose (`cmd/homelab/adguard.go`, `internal/domain/dns.go`).
 - `homelab doctor` warns when AdGuard Home has one upstream, or logged five or more upstream failures (`unexpected EOF`, 502) in the last hour (`internal/dnsguard`, `cmd/homelab/dnsguard.go`).
 
-**Verify:** `.claude/prompts/owner.md`, *Check The Look Pass On Your Mac*, item 7.
+**Verify:** `./homelab doctor` says nothing about AdGuard's upstream. If it warns *asks one upstream DNS server* and no upstream was chosen by hand, `./homelab adguard setup` gives it Cloudflare and Quad9 over TLS, asked in parallel (keeping a copy of the settings first).
 
 ## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
 
@@ -114,11 +114,11 @@ Found on the owner's machine (Nov 29, 2026): every device in the house was point
 - A copy of `AdGuardHome.yaml` is kept (`conf/homelab-copies`, the last 10, 0600) whenever its DNS settings change, and before the homelab changes the rewrite; the change alerts with what changed. `homelab adguard restore --apply` puts the copy from before back.
 - `homelab adguard check` prints it all, changing nothing.
 
-**Verify:** `.claude/prompts/owner.md`, *Check AdGuard DNS On Your Mac*. After the update, `./homelab watchdog | grep 'home dns'` prints `✓ home dns`, and `cat data/adguard-dns.json` names the address your devices use.
+**Verify:** `./homelab adguard check` prints the Mac's addresses, AdGuard Home's port 53 and its DNS settings, changing nothing, and says what moved. Then `./homelab watchdog | grep 'home dns'` prints `✓ home dns`, and `cat data/adguard-dns.json` names the address your devices use.
 
 ## ISSUE-0025: A home-only app could stay on the internet, unnoticed
 
-Found on the owner's machine (Nov 28, 2026; `.claude/prompts/hygiene-progress.md`): Vaultwarden and Paperless-ngx were reachable from the internet, though `domain status` listed them *home only*. Cloudflare's tunnel still had their public hostnames (`passwords`, `docs`) from before they were kept home only, and Set up the domain hadn't run since. The owner's `domain setup --apply` took them off; `dig @1.1.1.1` then gave the home record's private address for both.
+Found on the owner's machine (Nov 28, 2026): Vaultwarden and Paperless-ngx were reachable from the internet, though `domain status` listed them *home only*. Cloudflare's tunnel still had their public hostnames (`passwords`, `docs`) from before they were kept home only, and Set up the domain hadn't run since. The owner's `domain setup --apply` took them off; `dig @1.1.1.1` then gave the home record's private address for both.
 
 **Why nothing noticed:** every screen said *home only* from the household's list, never from what the internet sees. And `homelab away off <app>` without `CLOUDFLARE_API_TOKEN` said *it isn't on the internet now* without being able to change, or read, the tunnel.
 

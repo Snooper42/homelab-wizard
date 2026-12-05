@@ -172,7 +172,7 @@ The owner, Nov 25: click a category in Status' menu (Network, Media, …) and ge
 - **No widgets on a category's page** (the owner, Nov 25: the machine's numbers *"need[s] its own dedicated analytics screen"*): only the title, *3 on this server · 2 running · 9 more to add*, and the apps. Processor, memory, drives and what each app uses live on **Analytics**, under Overview in Status' menu (its picture is being mocked on another account; lay it out from that, in this pattern).
 - **On this server**, then **Add to <category>**: **every** app of that category not installed (the owner, Nov 25: no *More* tile, show them all), faded with a dashed edge, each with **Install**, in the catalog's order. A long category simply scrolls; Find an app narrows it.
 - **The backdrop:** the page's own colour with two soft glows (violet top left, teal bottom right; lighter by day); tiles and widgets are translucent with a blur, a hairline edge, radius 20.
-- **Every app has a logo** (owner, Nov 25: *"add logos everywhere"*): the catalog's, or for your own apps the app's own icon (below, and `web-loop.md` W17); letters only while none is found.
+- **Every app has a logo** (owner, Nov 25: *"add logos everywhere"*): the catalog's, or for your own apps the app's own icon (below); letters only while none is found.
 - **Three across** on a tablet, a wide window and the iPhone Duo unfolded; **two** on a phone.
 - **Install** on the phone's page waits for the owner's yes for Choose apps on the phone (W13).
 
