@@ -56,4 +56,4 @@ Her locked file is in the nightly backup of the homelab's records (the encrypted
 
 ## For the curious
 
-How it's built: the format and the steps are in `.claude/prompts/private-finances.md`. In short, a random key locks her Finances with AES-256-GCM on her phone; that key is itself locked by her recovery code (stretched with scrypt) and by her passkey or passphrase. The computer stores only what's locked (`internal/finance/sealed.go`) and checks its shape and size, never what's in it. The security review is in [Security](<Security.md>).
+How it's built: a random key locks her Finances with AES-256-GCM on her phone; that key is itself locked by her recovery code (stretched with scrypt) and by her passkey or passphrase. The computer stores only what's locked (`internal/finance/sealed.go`) and checks its shape and size, never what's in it. The security review is in [Security](<Security.md>).
