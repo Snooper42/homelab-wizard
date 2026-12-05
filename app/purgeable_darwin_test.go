@@ -23,7 +23,8 @@ func TestPurgeableIsReadFromMacOS(t *testing.T) {
 	}
 	// Told nothing is free, all of macOS's available is said: it reads the volume.
 	if all := purgeable(home, 0); all == 0 || all < free/2 {
-		t.Fatalf("macOS's available read as %d, with %d free", all, free)
+		n, why := importantFree(home) // what macOS says, for a failure on CI's Mac (once in December 2026)
+		t.Fatalf("macOS's available read as %d, with %d free (asked again: %d, %q)", all, free, n, why)
 	}
 	if purgeable("/no/such/folder/here", 0) != 0 {
 		t.Fatal("a folder that isn't there has purgeable space")

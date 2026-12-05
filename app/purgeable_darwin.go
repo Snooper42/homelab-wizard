@@ -3,17 +3,23 @@ package main
 /*
 #cgo CFLAGS: -x objective-c
 #cgo LDFLAGS: -framework Foundation
+#include <stdio.h>
 #include <stdlib.h>
 #import <Foundation/Foundation.h>
 
 // importantFree is what macOS's Storage counts as available on the volume
 // holding path: the free space and what it can purge for something the
-// person asked for (iCloud copies, caches). -1 when it can't say.
-static long long importantFree(const char *path) {
+// person asked for (iCloud copies, caches). -1 when it can't say, with
+// macOS's reason in why.
+static long long importantFree(const char *path, char *why, int size) {
 	@autoreleasepool {
 		NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
 		NSNumber *n = nil;
-		if (![url getResourceValue:&n forKey:NSURLVolumeAvailableCapacityForImportantUsageKey error:nil] || n == nil) return -1;
+		NSError *err = nil;
+		if (![url getResourceValue:&n forKey:NSURLVolumeAvailableCapacityForImportantUsageKey error:&err] || n == nil) {
+			if (err != nil) snprintf(why, size, "%s", [[err description] UTF8String]);
+			return -1;
+		}
 		return [n longLongValue];
 	}
 }
@@ -27,11 +33,19 @@ import "unsafe"
 // macOS's own "available" it purges when asked. 0 when it says none, or
 // can't say.
 func purgeable(path string, free uint64) uint64 {
-	p := C.CString(path)
-	defer C.free(unsafe.Pointer(p))
-	n := int64(C.importantFree(p))
+	n, _ := importantFree(path)
 	if n <= 0 || uint64(n) <= free { // #nosec G115 -- positive
 		return 0
 	}
 	return uint64(n) - free // #nosec G115 -- positive
+}
+
+// importantFree is macOS's available for important use on the volume
+// holding path, and when it can't say (-1), its reason.
+func importantFree(path string) (int64, string) {
+	p := C.CString(path)
+	defer C.free(unsafe.Pointer(p))
+	why := (*C.char)(C.calloc(512, 1))
+	defer C.free(unsafe.Pointer(why))
+	return int64(C.importantFree(p, why, 512)), C.GoString(why)
 }
