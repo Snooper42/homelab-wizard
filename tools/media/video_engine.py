@@ -407,7 +407,7 @@ class VideoEngine:
         self.load()
         mc.stop_if_on_battery()
         ui.title("%s library" % self.kind.title(), "shrinking through Tdarr")
-        mc.make_room(self.lib)  # before shrinking: Library's trash never fills the drive (the owner, Dec 3)
+        mc.make_room(self.lib)  # before shrinking: Library's trash never fills the drive
         td = self.tdarr()
         lib_id = self.tdarr_library()
         if not td or not lib_id:
@@ -610,8 +610,8 @@ class VideoEngine:
 
     def accept_staged(self, td):
         """Accepts one of the videos Tdarr holds in its Staging for this library, as its page's Accept
-        does, and none while one is being put in place: the owner's 191, accepted at once on Tdarr's
-        page, failed to copy; one at a time, retried, they went (Dec 2). A Copy failed whose copy is
+        does, and none while one is being put in place: 191 accepted at once on Tdarr's
+        page failed to copy; one at a time, retried, they went. A Copy failed whose copy is
         still there is tried again RETRY_COPY_AFTER after the last try, for as long as it is staged;
         one whose copy is gone is Collect's to shrink again (lost_copies). Turning on Tdarr's own
         accepting leaves the ones staged before as they were (tried on 3.11, Dec 3), so they are

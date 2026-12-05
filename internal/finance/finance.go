@@ -57,7 +57,7 @@ type Plan struct {
 	// Cushion is the least checking should hold; a paycheck that leaves less is flagged.
 	Cushion float64 `json:"cushion"`
 	// TrackFrom is the day the household tracks its money from
-	// (YYYY-MM-DD, "Track from"; the owner, Nov 16: Jan 1, 2026, so the
+	// (YYYY-MM-DD, "Track from", so the
 	// spending charts don't start with months of card spending and no
 	// pay). No chart, total, average or report counts a transaction dated
 	// before it, though the ledger keeps them all and Transactions lists

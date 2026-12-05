@@ -715,7 +715,7 @@ def album_key(files):
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 MBID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 UNNAMED = "These songs don't say which artist or album they are."
-# The owner, Nov 29: one song of an album was filed, then the album's zip was compared with that one song alone and
+# One song of an album was filed, then the album's zip was compared with that one song alone and
 # went to the Trash as "the library's copy is as good". Songs are counted first now.
 DUPE = "Already in your library: %s. Keep both, or Trash it."
 # How far apart two copies' lengths may be and still be the one song (a second or two of silence either end).
@@ -760,8 +760,8 @@ def beets_seconds(text):
 def songs_already_here(beet, files):
     """When every song of a download is in the library already (the same artist and title, the same length within
     SAME_SONG_SECONDS, on any album), the first one as "Title (Album)"; else "". A song without an artist, a title or
-    a length is never called a copy: it's filed. The owner, Nov 29: "do we have dupe detection if the song were to
-    already exist in my library?" Only album against album, until this."""
+    a length is never called a copy: it's filed. Before this, only album was checked
+    against album."""
     first = ""
     for f in files:
         artist, title, length = song_facts(f)

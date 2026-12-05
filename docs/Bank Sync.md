@@ -4,7 +4,7 @@ version: 0.17.0
 
 # Bank sync: the choices
 
-Researched Dec 4, 2026, for Finances (Lane B, queue task 2, part 6). **Nothing is connected yet.** The owner picked SimpleFIN Bridge first, for the owner only, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below). **Built Dec 4:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`).
+Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`).
 
 Every choice below means an outside service reads the bank. None of them can be self-hosted for US banks: the banks only hand data to registered aggregators, so the homelab can at most hold the read-only key and do the rest at home.
 
@@ -20,7 +20,7 @@ Every choice below means an outside service reads the bank. None of them can be 
 | **Read-only** | Yes, by its protocol | Yes for what we'd ask | Yes for what we'd ask | Yes |
 | **How fresh** | Once a day, the last 90 days | On request | Several times a day | Not stated |
 | **How it reaches the homelab** | A one-time setup code the homelab swaps for an access link, kept as a secret | A certificate and an access token per bank, kept as secrets | Keys, a sign-in widget to host, and a token per bank | An API key (or a SimpleFIN-style code) |
-| **Work to build** | Least: one plain web call, already planned (`handoff.md`, 2I) | More: client certificate, a bank sign-in page | Most: a hosted sign-in widget, Plaid's review | Little, but it's a paid middleman for the others |
+| **Work to build** | Least: one plain web call | More: client certificate, a bank sign-in page | Most: a hosted sign-in widget, Plaid's review | Little, but it's a paid middleman for the others |
 
 ## What each one means for the household
 
@@ -29,12 +29,12 @@ Every choice below means an outside service reads the bank. None of them can be 
 - **Plaid:** the widest coverage and the freshest data. Its Trial plan (new teams since Apr 15, 2026, US and Canada) is free with no end date found, for **10 bank logins ever**: removing one doesn't free its slot, so re-adding or switching banks uses one up. It includes Transactions and Balance. Banks that sign in through their own site (Chase and the like) need an HTTPS page on the homelab's domain registered with Plaid. Leaving the Trial for a paid plan can't be undone.
 - **Lunch Flow:** wraps the others, costs twice what SimpleFIN does, and adds one more company that sees the money. Worth it only for a bank SimpleFIN can't reach.
 
-## Decided (the owner, Dec 4, by pop-up)
+## Decided
 
-- **Both, SimpleFIN first** (asked again Dec 4, once Plaid's Trial was read): SimpleFIN is built now; Plaid's Trial is added later only for a bank SimpleFIN can't read.
-- **SimpleFIN Bridge, for the owner only, off by default.** The design already planned (`handoff.md`, 2I, part 2; `money-loop.md`, M1): paste a setup code once in Settings, transactions and balances come in each morning through the same path a bank file takes (duplicates skipped, rules applied, matched to planned bills), *Turn off* forgets the link.
+- **Both, SimpleFIN first**: SimpleFIN is built now; Plaid's Trial is added later only for a bank SimpleFIN can't read.
+- **SimpleFIN Bridge, off by default.** Paste a setup code once in Finances › Transactions › **From the bank**, on the computer. Each read brings transactions and balances in through the same path a bank file takes (duplicates skipped, rules applied, matched to planned bills). *Turn off* forgets the link.
 - **No watched folder.** Bank files stay imported by hand from Transactions, with the duplicate check the import already has (`importData.ts`).
-- When it's built: `Decisions.md`'s *no bank connection* is rewritten, and the new host is reviewed for security (`Security.md`).
+- `Decisions.md` and `Security.md` describe the bank connection and its new host.
 
 ## Sources
 

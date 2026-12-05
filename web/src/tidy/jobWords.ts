@@ -1,4 +1,4 @@
-// What a finished job's card says (the owner, Nov 29), apart from its drawing so it can be checked under Node
+// What a finished job's card says, apart from its drawing so it can be checked under Node
 // (app/preview/jobwords.mjs): one headline of what changed, its figures as chips, the real problems in plain words with
 // the button each asks for, and never the wrapper a failure arrives in ("stopped with an error: the log says why").
 

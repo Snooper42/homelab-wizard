@@ -211,7 +211,7 @@ function Gone({ l, d, act }: { l: library.TidyLibrary; d: library.TidyUp; act: T
   );
 }
 
-/** Tidy up now, as one line (the owner, Nov 29: the log box took over every tab). While it runs: what it checks, how
+/** Tidy up now, as one line (a log box took over every tab). While it runs: what it checks, how
  * far, and Stop. When done: a dot (green all filed, amber something waits, red it failed), what it did, Review N
  * waiting, Show details for each download's fate, and the raw log behind Technical log. */
 export function InboxBar({ job, stop, done, review, copy }: { job: TidyJob; stop: () => void; done: () => void; review: () => void; copy?: (text: string) => void }) {
@@ -301,7 +301,7 @@ function Bar({ title, p, idle }: { title: string; p?: TidyJob['progress']; idle:
   );
 }
 
-/** The job card, in its four states (the owner, Nov 29). Running: one row (what, how far, Stop), the bar, and the file
+/** The job card, in its four states. Running: one row (what, how far, Stop), the bar, and the file
  * in hand. Done: a headline of what changed, its figures as chips, and a panel only for a real problem, with the
  * button it asks for. Didn't finish: the cause, once. Stopped: a calm pause, with Resume. The raw output stays in the
  * technical log, closed on each new run. */
@@ -829,7 +829,7 @@ export function about(secs: number): string {
 /** How fast Tdarr shrinks (TIDY_TDARR_PACE): gentle, one video at a time, or fast, two; Library sets Tdarr's nodes to it. */
 const PACES: [string, string][] = [['gentle', 'Gentle'], ['fast', 'Fast']];
 
-/** A film or TV library's videos with Tdarr (the owner, Dec 2: "i actually just don't understand how to use tdarr"): how
+/** A film or TV library's videos with Tdarr: how
  * many are left, the one it is on and how far, and roughly when all are done, as Collect last read Tdarr's workers. The
  * pace behind the estimate is on hover. */
 function ShrinkWidget({ l, job, act, pace }: { l: library.TidyLibrary; job: TidyJob | null; act: TidyActions; pace?: string }) {
@@ -881,7 +881,7 @@ function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.TidyUp; jo
   const swapIdx = was('music', 'finalize', 'Cleaned library swapped in');
   const applyIdx = was('books', 'apply', 'Books tidied');
   const undo = (i: number) => {
-    // Every Undo is the host's (rule 6; the owner, Dec 4): on the mirror the lines show, without it.
+    // Every Undo is the host's (rule 6): on the mirror the lines show, without it.
     if (mirrored()) return null;
     if (i === swapIdx && (music.stage === 'swapped' || music.stage === 'verified')) {
       return () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) });
@@ -1442,7 +1442,7 @@ export interface TidyProps {
 /** A tab kept from before (New downloads, Lyrics) opens where those things are now. */
 export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', ...LIBRARIES] as string[]).includes(t) ? t as TidyTab : 'overview'));
 
-/** The library a job is about (the owner, Nov 29: Adding lyrics never on TV): its own kind, or for Organize the
+/** The library a job is about (Adding lyrics is never on TV): its own kind, or for Organize the
  * library it files into; the inbox's are Overview's. */
 export function mediaTypeOf(job: { kind: string; action: string; args?: string[] }): string {
   if ((LIBRARIES as readonly string[]).includes(job.kind)) return job.kind;
@@ -1515,7 +1515,7 @@ export function TidyScreen(p: TidyProps) {
   const other = job && !job.ended ? null : (p.running ? p.running.lock : d?.lock) || null;
   const say = !d ? '' : (d.freed ? `${size(d.freed)} won back so far · ` : '') + (waiting ? `${count(waiting, 'thing')} ${waiting === 1 ? 'needs' : 'need'} your OK` : 'Everything is tidy');
   const staged = p.staged || [];
-  // One main button on the page (the owner, Nov 29): Organize N files while files wait, else the tab's next step.
+  // One main button on the page: Organize N files while files wait, else the tab's next step.
   // Tidy up now, the screen's standing action, is a secondary button beside Folders and when….
   const organizing = staged.length > 0;
   const jobHere = !!job && (tab === 'overview' || tab === mediaTypeOf(job));

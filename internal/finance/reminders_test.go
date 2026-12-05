@@ -25,7 +25,7 @@ func TestReminders(t *testing.T) {
 	plan := func() Plan {
 		p := household()
 		p.Updated = "2026-10-27"
-		p.Payments = append(p.Payments, Payment{ID: "claude", Name: "Claude Pro", Amount: 200, Kind: "subscriptions", Schedule: Schedule{Every: Yearly, Start: "2025-11-10"}})
+		p.Payments = append(p.Payments, Payment{ID: "lumora", Name: "Lumora Pro", Amount: 200, Kind: "subscriptions", Schedule: Schedule{Every: Yearly, Start: "2025-11-10"}})
 		return p
 	}
 	at := func(p Plan, day string) []Reminder {
@@ -44,14 +44,14 @@ func TestReminders(t *testing.T) {
 	if rs := at(p, "2026-10-31"); len(rs) != 1 || rs[0].Title != "2 payments due tomorrow, $2155.00" || rs[0].Body != "Mortgage $1845.00, HOA $310.00." {
 		t.Errorf("two due: %+v", rs)
 	}
-	// Nov 3: balances a week old, Claude Pro renews Nov 10, and Alex's Nov 6 paycheck leaves checking under a high cushion.
+	// Nov 3: balances a week old, Lumora Pro renews Nov 10, and Alex's Nov 6 paycheck leaves checking under a high cushion.
 	p = plan()
 	p.Cushion = 1e6
 	rs = at(p, "2026-11-03")
 	if sent(rs) != "cushion,renewal,balances" {
 		t.Fatalf("Nov 3: %+v", rs)
 	}
-	if !strings.Contains(rs[0].Body, "After the paycheck on Fri, Nov 6 and its bills, checking is $") || rs[1].Title != "Renewing in a week: Claude Pro ($200.00)" || rs[2].Title != "Balances last updated 7 days ago" {
+	if !strings.Contains(rs[0].Body, "After the paycheck on Fri, Nov 6 and its bills, checking is $") || rs[1].Title != "Renewing in a week: Lumora Pro ($200.00)" || rs[2].Title != "Balances last updated 7 days ago" {
 		t.Errorf("Nov 3 says %+v", rs)
 	}
 	// Under a cushion it stays above: no warning.

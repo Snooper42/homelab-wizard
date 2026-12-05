@@ -131,7 +131,7 @@ export const librarySmokes = [
     if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs without online lyrics yet')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Add lyrics")`);
     await page.waitForSelector('#tidyJob h2:text-is("Lyrics added to 3,348 songs; 1,181 plain ones replaced by time-synced")', { timeout: 5000 });
-    // Each line, with its dot, in the technical log (the card says what changed, the owner, Nov 29).
+    // Each line, with its dot, in the technical log (the card says what changed).
     await page.click('#tidyJob .joblog summary');
     await page.waitForSelector('#tidyJob .tidylines li', { timeout: 3000 });
     const lines = await page.$$eval('#tidyJob .tidylines li', (ls) => ls.map((l) => [l.querySelector('.dot')?.className.trim(), l.textContent.trim()]));
@@ -156,7 +156,7 @@ export const librarySmokes = [
     // Set right on this computer: never a wait on LRCLIB.
     if (!ran.some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--tidy'))) throw new Error('ran ' + JSON.stringify(ran));
   } },
-  // Thousands of songs with no lyrics yet, and some with two languages on one line (Nov 6, the owner): setting those
+  // Thousands of songs with no lyrics yet, and some with two languages on one line: setting those
   // apart is offered on its own, not only inside Add lyrics, which asks LRCLIB about every song first.
   { name: 'Tidy Up: two languages on one line are tidied even with songs still to ask LRCLIB about', screen: 'tidy', mock: {
     tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, none: 2402, to_clean: 3150 }) } } : l)) } }, run: async (page) => {
@@ -262,7 +262,7 @@ export const librarySmokes = [
         const li = page.locator(`#tidy .tidyneeds li:has(strong:text-is("${r}")), #tidy .tidyneeds li:has(strong:has-text("${r}"))`).first();
         await li.waitFor({ timeout: 5000 });
         const lines = await li.evaluate((l) => { const e = l.querySelector('.grow > .muted, .grow > .line'); if (!e) return -1; return Math.round(e.getBoundingClientRect().height / (parseFloat(getComputedStyle(e).lineHeight) || 20)); });
-        // A row may have no caption now (the owner, Nov 24: no lines that only explain); one that has one keeps it to one line.
+        // A row may have no caption now (no lines that only explain); one that has one keeps it to one line.
         if (lines > 1) wraps.push(`${tab} › ${r}: ${lines} lines`);
       }
     }
@@ -552,7 +552,7 @@ export const librarySmokes = [
   } },
   // A record that can't be read says nothing changed, with Try again.
   { name: 'Tidy Up: a record that can’t be read has Try again', screen: 'tidy', mock: { tidyUpFails: 1 }, run: async (page) => {
-    await page.waitForSelector('#tidyError strong:text-is("Library\'s record couldn\'t be read")', { timeout: 5000 }); // Tidy Up is Library (the owner, Nov 28)
+    await page.waitForSelector('#tidyError strong:text-is("Library\'s record couldn\'t be read")', { timeout: 5000 }); // Tidy Up is Library
     await page.click('#tidyError button:text-is("Try again")');
     await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
     if (await page.locator('#tidyError').count()) throw new Error('the error stayed');
@@ -579,7 +579,7 @@ export const librarySmokes = [
     const gaps = await page.$$eval('#tidy .tidyspace > p.fx-sub', (ps) => ps.map((p) => parseFloat(getComputedStyle(p).marginTop) + parseFloat(getComputedStyle(p).marginBottom)));
     if (gaps.some((g) => g > 0)) throw new Error(`margins on the Space card's notes: ${gaps}`);
   } },
-  // Nov 8, the owner: Books said "isn't a Calibre library": a folder of books with no metadata.db. Books offers Make a
+  // Books said "isn't a Calibre library": a folder of books with no metadata.db. Books offers Make a
   // Calibre library (and no review, which can't read them yet), asks first, then runs it with its yes.
   { name: 'Tidy Up: books with no Calibre library offer to make one, after asking', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'books' ? { ...l, last: {}, noCalibre: true, loose: 301 } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Books');
@@ -615,7 +615,7 @@ export const librarySmokes = [
     if (await page.locator('#tidy .tidyshrink :text("All done in")').count()) throw new Error('a time is given while Tdarr is away');
     await shrinkShot(page, 'away');
   } },
-  // Lane B, task 1, item 2 (library.md, Approved, Tdarr without its page): Movies has a card of what Tdarr is shrinking,
+  // Movies has a card of what Tdarr is shrinking,
   // in plain words (how many left, the film it is on and how far, roughly when all are done), the pace on hover; the
   // row that said it on the tab is gone from Can be tidier (Overview keeps it, with the film and when).
   { name: 'Tidy Up: the Shrinking card says how many are left, the film on, and when all are done', screen: 'tidy', run: async (page) => {
@@ -639,8 +639,8 @@ export const librarySmokes = [
     await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
     if (await page.locator(card).count()) throw new Error('a Shrinking card with nothing with Tdarr');
   } },
-  // Lane B, task 1, item 3 (library.md, Approved, Tdarr without its page): Gentle or Fast on the Shrinking card in place of
-  // Tdarr's worker numbers. Fast until chosen (the owner, Dec 3: two workers); Gentle is kept (TidySetPace) and shown at
+  // Gentle or Fast on the Shrinking card in place of
+  // Tdarr's worker numbers. Fast until chosen (two workers); Gentle is kept (TidySetPace) and shown at
   // once; what each means on hover.
   { name: 'Tidy Up: the Shrinking card chooses gentle or fast', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Movies');
@@ -664,8 +664,7 @@ export const librarySmokes = [
     if (await page.locator('#tidy .tidyshrink .tidyon, #tidy .tidyshrink .fx-caption').count()) throw new Error('a film or a time made up between videos');
     await shrinkShot(page, 'between');
   } },
-  // Nov 8, the owner: "drop a bunch of files … and this app will be able to pick that up … once a day maybe, or maybe even
-  // manually". Drop anything here, behind Folders and when… in the header since the redesign (redesign-loop R9): the folders
+  // Drop a bunch of files, and Library picks them up, once a day or by hand. Drop anything here, behind Folders and when… in the header: the folders
   // watched (one gone with its drive said), Add… from the folder picker, Remove while another is left, when it tidies (kept
   // at once); and the header's Tidy up now.
   { name: 'Tidy Up: the Inbox card keeps its folders and when, and Tidy up now files what is waiting', screen: 'tidy', mock: { pickFolder: '/Volumes/Hobbies/Inbox', tidy: { ...tidy, inbox: { ...tidy.inbox, folders: ['/Users/you/Downloads'], gone: [] } } }, run: async (page) => {
@@ -690,7 +689,7 @@ export const librarySmokes = [
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'scan', ['--apply']])) throw new Error(JSON.stringify(runs));
   } },
-  // The owner, Nov 29: Tidy up now's log box was clunky and took over every library's tab. One line on the Inbox tab:
+  // Tidy up now's log box was clunky and took over every library's tab. One line on the Inbox tab:
   // running, then what it did with a dot, Review N waiting, Show/Hide details (the label follows), each download's
   // fate, the raw log behind Technical log, and × to close it.
   { name: 'Tidy Up: Tidy up now is one line, with its details on demand', screen: 'tidy', mock: { tidyEvents: { 'inbox scan': [
@@ -754,10 +753,10 @@ export const librarySmokes = [
     const [today, ok] = await Promise.all([page.locator('#tidy .tidytoday').first().boundingBox(), page.locator('#tidy .tidyneeds').first().boundingBox()]);
     if (!(today.y > ok.y)) throw new Error('Nothing yet today sits above Needs your OK');
   } },
-  // Needs a look (the owner's Nov 8 mockup; beside What I did today since the redesign, R9): what Tidy Up couldn't place,
+  // Needs a look (beside What I did today): what Tidy Up couldn't place,
   // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
   // digits only), anything can be shown in the file manager or left be; with nothing waiting, the card isn't there.
-  // The owner, Nov 29: songs already in the library wait in Needs a look with Keep both and Trash it, not Name these songs.
+  // Songs already in the library wait in Needs a look with Keep both and Trash it, not Name these songs.
   { name: 'Tidy Up: a song already in the library offers Keep both and Trash it', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' },
   ] } }, run: async (page) => {
@@ -828,7 +827,7 @@ export const librarySmokes = [
     runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[2].slice(0, 3)) !== JSON.stringify(['inbox', 'leave', ['/Users/you/Downloads/track01.mp3']])) throw new Error(JSON.stringify(runs));
   } },
-  // Nov 8, the owner's Inbox plan, item 5: songs with no names. Name these songs asks the album (and the artist, if
+  // Songs with no names. Name these songs asks the album (and the artist, if
   // known), looks it up on MusicBrainz, and files the songs as the one picked: File them waits for a pick, typing again
   // asks to look again, and finding nothing, or not reaching MusicBrainz, says so in the sheet.
   { name: 'Tidy Up: Name these songs looks the album up, and files the songs as the one picked', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
@@ -889,7 +888,7 @@ export const librarySmokes = [
     await page.click(`${sheet} button:text-is("Cancel")`);
     if ((await page.evaluate(() => window.__MOCK.tidyRuns)).length !== 1) throw new Error('filed with nothing picked');
   } },
-  // Nov 8, the owner's Inbox plan, item 6: It's a film… and It's an episode… look what's typed up (Radarr, Sonarr, or
+  // It's a film… and It's an episode… look what's typed up (Radarr, Sonarr, or
   // Jellyfin), so a person picks The Big Lebowski (1998) rather than typing the year. Picking is a help, not a must:
   // with nothing here to ask, the sheet says so and files what's typed. Typing the season keeps the show picked.
   { name: "Tidy Up: It's a film… and It's an episode… look the name up, and file the one picked", screen: 'tidy', mock: { tidy: { ...tidy, needs: [
@@ -953,7 +952,7 @@ export const librarySmokes = [
     await page.waitForSelector('#tidy .tidytoday', { timeout: 5000 });
     if (await page.$('#tidy .tidyneedslook')) throw new Error('an empty Needs a look');
   } },
-  // Nov 9, the owner: piece 4, Where should your libraries live?, "completely okay": the first time it comes first;
+  // Piece 4, Where should your libraries live?: the first time it comes first;
   // after, the Inbox's Change where your libraries live… opens it. Each drive with its space and what's on it (the
   // backup drive can't be picked), each library's folder on the one picked, Another folder…, and Use it: kept, then
   // homelab fix lists the apps to restart and asks.
@@ -1001,7 +1000,7 @@ export const librarySmokes = [
     ];
   })(),
   // A window as narrow as a phone: the six sections are the sidebar's strip of icons, one under another (the tabs were
-  // two rows of three before the menu, redesign-loop R9).
+  // two rows of three before the menu).
   { name: 'Tidy Up: in a window as narrow as a phone, the six sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.waitForSelector(tidyItem('Audiobooks'), { timeout: 5000 });
@@ -1026,7 +1025,7 @@ export const librarySmokes = [
   } },
   // A check that found songs missing isn't asked for again as if it never ran: it says how many and whose, and offers
   // putting the old library back (asked first) or checking again; Free it… isn't offered.
-  // The owner's job card (Nov 29), in its four states: Running, Paused, Done, and a step it needs first. Each case keeps
+  // Running, Paused, Done, and a step it needs first. Each case keeps
   // a picture of its card in light and dark (SMOKE_SHOTS).
   ...(() => {
     const lyricsTidy = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { synced: 9120, none: 40, not_found: 2362 }) } } : l)) };
@@ -1126,7 +1125,7 @@ export const librarySmokes = [
       } },
     ];
   })(),
-  // Drag and drop (the owner, Nov 29): files dropped on another library's tab say so, with Switch to; Organize N files
+  // Drag and drop: files dropped on another library's tab say so, with Switch to; Organize N files
   // is the page's one main button while they wait (Tidy up now steps back); Organize files the IDs, × takes one off.
   { name: 'Library: dropped files wait with their sizes, Switch to their library, and Organize is the one main button', screen: 'tidy', mock: {
     staged: [{ id: 's1', name: 'Heat.1995.mkv', size: 4.2e9, dir: false, kind: 'movies' }, { id: 's2', name: 'Ronin.1998.mkv', size: 3.1e9, dir: false, kind: 'movies' }, { id: 's3', name: 'notes.txt', size: 2048, dir: false, kind: '' }] }, run: async (page) => {
@@ -1279,7 +1278,7 @@ export const librarySmokes = [
     await page.waitForSelector('#tidyJob .jobnow:has-text("Stopping at the next safe point")', { timeout: 2000 });
     await page.waitForSelector('#tidyJob .jobclose', { timeout: 5000 });
   } },
-  // Take 2 (Nov 7, the owner's ask): the thing to do next leads Needs your OK, above a step that throws things away;
+  // Take 2: the thing to do next leads Needs your OK, above a step that throws things away;
   // the libraries sit on a shelf, each with what it holds, how far along it is (only what the record can say), and
   // what it waits on; a tile opens its tab, which opens on that library.
   { name: 'Tidy Up: Overview leads with the next thing to do, and the shelf opens each library', screen: 'tidy', run: async (page) => {
@@ -1302,7 +1301,7 @@ export const librarySmokes = [
     const facts = (await page.textContent('#tidy .tidyhero .tidyfacts')).replace(/\s+/g, '');
     if (!facts.includes('Songs13,932') || !facts.includes('Onthedrive520GB') || !facts.includes('Withlyrics83%')) throw new Error(`the facts: ${facts}`);
   } },
-  // The owner, Nov 6: a new Mac with the media drive unplugged and no Python, ffmpeg, or Calibre had nine rows under
+  // A new Mac with the media drive unplugged and no Python, ffmpeg, or Calibre had nine rows under
   // Needs your OK. Now two: plug in the drive (the libraries on it named, Choose another… for media elsewhere), and the
   // tools a library here needs, in one row (Python only, while every library is away). Once the drive is back, the
   // tools row names all three; Calibre's also sits on Books' tab.
@@ -1341,7 +1340,7 @@ export const librarySmokes = [
       } },
     ];
   })(),
-  // The owner, Nov 7: "I don't see the lyrics option". Never checked: Overview offers the check (it was on the Music tab
+  // The lyrics option was hard to find. Never checked: Overview offers the check (it was on the Music tab
   // only). Checked, with nothing to tidy or add: the Music tab still has a Lyrics row, what the check found, and Check
   // again (before, no lyrics option was left anywhere).
   ...(() => {
@@ -1430,8 +1429,7 @@ export const librarySmokes = [
     await choose.click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
   } },
-  // Podcasts (the owner, Dec 3: "every time i configure these podcasts they always start to drift and will eventually
-  // stall"): where podcasts show, a few words while all keep up; each that can't, with why, in amber; the how behind ⓘ.
+  // Podcasts (left alone, they drift and stall): where podcasts show, a few words while all keep up; each that can't, with why, in amber; the how behind ⓘ.
   { name: 'Podcasts: all keeping up in a few words', screen: 'tidy', mock: { tidy: podsUp }, run: async (page) => {
     await tidyTab(page, 'Audiobooks');
     const card = page.locator('#tidy .tidypodcasts');
@@ -1475,7 +1473,7 @@ export const librarySmokes = [
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .notice:has(strong:has-text("Movies: drive not plugged in")) .muted:text-is("/Volumes/Hobbies/movies")', { timeout: 5000 });
   } },
-  // Library and Finances keep to their own: no health line across Library's top (the owner, Nov 29); on Settings, stopped
+  // Library and Finances keep to their own: no health line across Library's top; on Settings, stopped
   // apps alone are amber, as their dots are, and an unwell one red.
   { name: 'Health in one line: none on Library, amber for a stopped app, red for an unwell one', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });

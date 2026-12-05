@@ -5,8 +5,8 @@ import (
 )
 
 // Net worth before the first balance typed in, worked back from it day by
-// day through the ledger (the owner, Nov 16: transactions from Jan 1, the
-// chart to go back to it without "getting all broken"): each account less
+// day through the ledger, so the chart goes back to the first transaction
+// whole: each account less
 // what came in that day and plus what went out; one with no transactions
 // held where it is. Made-up accounts.
 func TestWorthBack(t *testing.T) {
@@ -94,7 +94,7 @@ func TestWorthBackOnlyWhenAsked(t *testing.T) {
 	}
 }
 
-// Track from (the owner, Nov 16: Jan 1, 2026): nothing dated before it
+// Track from (here Jan 1, 2026): nothing dated before it
 // counts in what Finances reads from the ledger (here, a payment found
 // recurring), though the ledger keeps every row. Made-up figures.
 func TestTrackFrom(t *testing.T) {

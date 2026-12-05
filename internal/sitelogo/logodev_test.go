@@ -13,7 +13,7 @@ import (
 // A 1×1 PNG.
 var onePixel = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82")
 
-// Logo.dev, opt-in (the owner, Nov 29): only the website's name goes, with
+// Logo.dev, opt-in: only the website's name goes, with
 // the household's key; the key is never in what comes back, nor in an error.
 func TestFromLogoDev(t *testing.T) {
 	const key = "pk_secret123"
@@ -61,7 +61,7 @@ func TestFromLogoDev(t *testing.T) {
 	}
 }
 
-// A round of asking (the owner, Dec 3: each name looked up once and kept):
+// A round of asking (each name looked up once and kept):
 // a logo or Logo.dev's none is asked for good; no answer, a stand-in while
 // Logo.dev fetches, or a 500 waits for the next round; a refused key or a
 // request to wait stops the round. Only a website's or a shop's name goes.

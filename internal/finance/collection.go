@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// The Collection (the owner, Nov 12: "a mini Collectr" for their Pokémon
-// cards; the mockup a yes, Nov 13): each card the household keeps, in a
+// The Collection (trading cards, Pokémon and the like): each card the household keeps, in a
 // collectible account whose balance is what they are worth now, so Net
 // worth, its history and the account's own page count them as any
 // account. A price is typed in, or (later) read on a click from a card

@@ -1,13 +1,13 @@
-"""The Audiobooks drop audit (Lane A's 0b, Dec 4, 2026; Lane B's task 3 starts from it).
+"""The Audiobooks drop audit.
 
 A messy collection, as real downloads come: release groups and codec tags in names, Part N, CD1, (2 of 3),
-bad tags, and parts in different folders. Each case is dropped on Library's Audiobooks as the owner would
+bad tags, and parts in different folders. Each case is dropped on Library's Audiobooks as a person would
 (homelab media inbox organize audiobooks <paths> --apply), through the real inbox and audiobook_organizer.py,
 with only ffmpeg and ffprobe stood in for (each file's tags and length are the fixture's). A whole-library
 run (audiobook_organizer.py scan and run) is measured the same way on a messy library.
 
 Each case says what is right (want) and what Library does today (today). Where they differ, the case is a
-known gap: its test asserts today's result, so the gap stays measured, and the day Lane B's pilot fixes it,
+known gap: its test asserts today's result, so the gap stays measured, and the day a fix lands,
 the test fails until its `today` is set to its `want`. Nothing is skipped.
 
 AUDIT=1 python3 -m unittest discover -s tools/media/tests -p 'test_audiobook_drops.py' prints the table
@@ -180,7 +180,7 @@ DROPS = [
         "name": "Short untagged parts with no hint they are a book",
         "files": parts("Dark Matter/01.mp3", "Dark Matter/02.mp3", "Dark Matter/03.mp3", each=600),
         "drop": ["Dark Matter"],
-        # Unsure goes to Needs a look, never guessed (Decided, Dec 3).
+        # Unsure goes to Needs a look, never guessed.
         "want": ["needs a look: Dark Matter"],
         "today": ["left, no audiobook found: Dark Matter"],
     },

@@ -32,10 +32,9 @@ import music_tidy  # noqa: E402
 import books_tidy  # noqa: E402
 import trash_restore  # noqa: E402
 
-# The two vendored engines are the owner's, unchanged: any edit shows here first.
-# The owner's two organizers, as they gave them, with the two Windows fixes they agreed to on
-# Nov 3, 2026 (pausing the apps under Docker Desktop, beets on this machine), and N28's pinned beets
-# setup they approved on Nov 6 (Python 3.10 or newer, requirements/): change them only so.
+# The two vendored engines are unchanged: any edit shows here first.
+# The two organizers, as they came, with their two Windows fixes (pausing the apps under Docker Desktop, beets on this machine), and N28's pinned beets
+# setup (Python 3.10 or newer, requirements/): change them only so.
 VENDORED = {
     "music_organizer.py": "c472548f14921dfa1b51b0335e7447359a64a090ac0313f11bda86316cabc195",
     "books_organizer.py": "6ca72b3a2a411b7099305a3dcfd4e219190718484bc75643536d01292ef6a79e",
@@ -425,7 +424,7 @@ class Trash(Base):
         self.trash.start()
 
     def test_a_mac_drive_whose_trash_macos_refuses_keeps_what_goes_on_that_drive(self):
-        # The owner's TV dedupe (Dec 2): "[Errno 1] Operation not permitted: '/Volumes/Hobbies/.Trashes/501'",
+        # A TV dedupe on a Mac: "[Errno 1] Operation not permitted: '/Volumes/Hobbies/.Trashes/501'",
         # and the run stopped. macOS keeps a drive's .Trashes from a program without Full Disk Access; what
         # goes is kept in Library's own .tidy-trash at the top of that same drive, Undo's log says where.
         self.trash.stop()
@@ -579,8 +578,8 @@ class Which(Base):
 
 class TidyTrashEmptied(Base):
     """On a drive with no Recycle Bin (a USB drive, an SD card, a share, a Mac drive whose .Trashes macOS
-    refuses), what Library threw into its own .tidy-trash goes for good after a week (the owner, Dec 3; it was
-    30 days, Nov 12), past Undo's reach; a day Undo still points into stays. The scrubber's nightly run does it."""
+    refuses), what Library threw into its own .tidy-trash goes for good after a week (it was
+    30 days), past Undo's reach; a day Undo still points into stays. The scrubber's nightly run does it."""
 
     def test_old_days_go_and_what_undo_reaches_stays(self):
         drive = self.tmp / "usb"
@@ -615,8 +614,8 @@ class TidyTrashEmptied(Base):
 
 
 class TrashMakesRoom(Base):
-    """Library's trash must never fill a drive (the owner, Dec 3: shrinking put 72 GB of originals in .tidy-trash in
-    two days, Dec 2 and 3, with 71 GB free left). While the drive is getting full (the watchdog's percent) or
+    """Library's trash must never fill a drive (shrinking once put 72 GB of originals in .tidy-trash in
+    two days, with 71 GB free left). While the drive is getting full (the watchdog's percent) or
     filling fast (its runway), Library empties its own trash there, oldest day first, until there's room."""
 
     def setUp(self):
@@ -684,7 +683,7 @@ class TrashMakesRoom(Base):
         self.assertEqual(len(self.left()), 3)
 
     def test_each_thing_put_in_the_trash_makes_room(self):
-        self.trash.stop()  # the real trash, into .tidy-trash, as on the owner's drive
+        self.trash.stop()  # the real trash, into .tidy-trash, as on a real drive
         mock.patch.object(mc, "IS_WINDOWS", False).start()
         film = self.touch(self.drive / "movies" / "Heat (1995)" / "Heat (1995).mkv")
         made = mock.patch.object(mc, "make_room", wraps=mc.make_room).start()
@@ -1212,7 +1211,7 @@ class Movies(Base):
         self.assertEqual([p.name for p in have.parent.iterdir()], ["Heat (1995).mkv"], "no .tidy-new left")
 
     def test_a_replacement_that_cannot_be_moved_in_leaves_the_library_copy(self):
-        # The owner's audit, Nov 29: the library's copy went to the Trash first, so a move that failed (the media
+        # The library's copy went to the Trash first, so a move that failed (the media
         # drive full, or unplugged) left the library with neither copy.
         import errno
         have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
@@ -1391,7 +1390,7 @@ class Inbox(Base):
         self.assertTrue((d / "setup.dmg").exists(), "not media: left alone")
 
     def test_organize_files_what_was_dropped_into_the_library_asked_for(self):
-        # Dropped on Library (the owner, Nov 29): no wait for it to settle, each through its engine, with Undo; a
+        # Dropped on Library: no wait for it to settle, each through its engine, with Undo; a
         # file with none of the library asked for is left where it is, said, and not a failure of the rest.
         desk = self.tmp / "Desktop"
         self.touch(desk / "Artist - Album" / "01 Song.mp3")  # just made: a download would wait 5 minutes
@@ -1503,7 +1502,7 @@ class Inbox(Base):
         self.assertEqual(self.trashed, [str(zp)])
 
     def test_an_album_filed_from_a_zip_can_be_undone(self):
-        # The owner's Perfect Ten (2019).zip, Nov 29: filed with no What I did today entry, so no Undo.
+        # A film's .zip was filed with no What I did today entry, so no Undo.
         d = self.tmp / "Downloads"
         zp = d / "Mustard - Perfect Ten (2019).zip"
         with zipfile.ZipFile(str(zp), "w") as z:
@@ -1876,7 +1875,7 @@ class Lyrics(Base):
         self.assertEqual((res["upgraded"], res["synced"]), (1, 1))
 
     def test_lyrics_are_tidied_when_lrclib_does_not_answer(self):
-        # Nov 6, the owner: thousands of songs kept two languages on one line. Each was asked about first, and
+        # Thousands of songs kept two languages on one line. Each was asked about first, and
         # when LRCLIB didn't answer (blocked, slow, down) the song was skipped and never set apart.
         song = self.touch(self.lib["music"] / "A" / "B" / "01 Song.mp3")
         writes = []
@@ -2258,7 +2257,7 @@ class TdarrHanding(Base):
         self.assertEqual(mc.ffprobe.call_count, 1, "a film read before isn't read again")
 
     def test_collect_has_tdarr_accept_what_it_finishes(self):
-        # Weeks of "618 still with Tdarr" (the owner's Mac, Dec 2): every finished video was in Tdarr's
+        # Weeks of "618 still with Tdarr" on a real Mac: every finished video was in Tdarr's
         # Staging section, waiting to be accepted. Collect turns that on, once, and says what to do with
         # the ones held already.
         f = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
@@ -2275,7 +2274,7 @@ class TdarrHanding(Base):
         self.assertNotIn("accepts them by itself", self.out.getvalue(), "said once, when it was off")
 
     def test_the_films_handed_are_the_ones_tdarr_has(self):
-        # Nov 6, the owner: Shrink said "Tdarr has 4 videos in its queue", and Tdarr had none. Each film
+        # Shrink said "Tdarr has 4 videos in its queue", and Tdarr had none. Each film
         # handed is in Tdarr's own record after, as its folder watcher hands them.
         films = [self.touch(self.lib["movies"] / n / (n + ".mkv")) for n in ("Heat (1995)", "Dune (2021)")]
         movies_organizer.Movies().run()
@@ -2359,7 +2358,7 @@ class TdarrHanding(Base):
         return row
 
     def test_a_video_whose_shrunk_copy_was_lost_is_shrunk_again(self):
-        # The owner's Mac (Dec 2): about 180 rows of Tdarr's Staging said "Copy failed", their copies
+        # On a real Mac, about 180 rows of Tdarr's Staging said "Copy failed", their copies
         # cleared by Library's old leftover clearing. Tdarr's record of each says Queued, so Library
         # counted them "still with Tdarr" forever. Each goes back to Tdarr's queue as its page's
         # Requeue does, which takes its dead row out of Staging.
@@ -2425,7 +2424,7 @@ class TdarrHanding(Base):
         self.touch(lib_dir / ".tdarr-output" / rel.parent / (rel.stem + ".mkv"), size=5)
 
     def test_library_accepts_what_tdarr_staged_one_at_a_time(self):
-        # The owner's Mac (Dec 2): 191 finished videos held in Tdarr's Staging; accepted all at once on
+        # On a real Mac, 191 finished videos held in Tdarr's Staging; accepted all at once on
         # its page, their copies failed. Library accepts them itself, one at a time (read from a real
         # Tdarr 3.11, Dec 3: an accepted row is "accepted" while its copy is put in place, then leaves).
         eps = [self.touch(self.lib["tv"] / "Show" / "Season 01" / ("Show - S01E0%d.mkv" % i), size=100) for i in (1, 2)]
@@ -2446,7 +2445,7 @@ class TdarrHanding(Base):
         self.assertEqual(self.results()[-1]["accepted"], 1)
 
     def test_a_copy_failed_is_tried_again_later_not_dropped(self):
-        # One at a time, retried, worked where 191 at once failed (the owner's drive, Dec 2).
+        # One at a time, retried, worked where 191 at once failed on a real drive.
         ep = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
         path = "/media/tv/Show/Season 01/Show - S01E01.mkv"
         mc.save_state("tv", {"files": {str(ep): {"status": "queued", "size": 10, "queued_at": time.time()}}, "pending": {}})
@@ -2506,7 +2505,7 @@ class TdarrHanding(Base):
                 "percentage": percent, "fps": 9, "ETA": eta, "status": "Processing", "startTime": int(started * 1000)}
 
     def test_collect_says_what_tdarr_is_shrinking_and_roughly_when_all_are_done(self):
-        # The owner's Tdarr (Dec 2): 431 queued, one worker, "next finishes in 3h 54m" on its page alone.
+        # A real Tdarr: 431 queued, one worker, "next finishes in 3h 54m" on its page alone.
         eps = [self.touch(self.lib["tv"] / "Show" / "Season 01" / ("Show - S01E0%d.mkv" % i)) for i in (1, 2, 3)]
         mc.save_state("tv", {"files": {str(e): {"status": "queued", "size": 10, "queued_at": 1e9} for e in eps}, "pending": {}})
         now = 2e9
@@ -2662,8 +2661,7 @@ class TdarrSignIn(unittest.TestCase):
         self.assertEqual(len(calls), 1, "a preview changes nothing")
 
     def test_fast_raises_each_node_to_two(self):
-        # Gentle or fast in place of Tdarr's worker numbers (the owner, Dec 2: "i actually just don't
-        # understand how to use tdarr"): fast is two videos at a time, on every node.
+        # Gentle or fast in place of Tdarr's worker numbers, which mean little to a person: fast is two videos at a time, on every node.
         nodes = {"n1": {"nodeName": "homelab", "workerLimits": {"transcodecpu": 1, "transcodegpu": 0}},
                  "n2": {"nodeName": "spare", "workerLimits": {"transcodecpu": 0}}}
         td, calls = self.tdarr([nodes, None, None, None], user="", password="")
@@ -2688,7 +2686,7 @@ class TdarrSignIn(unittest.TestCase):
         self.assertEqual(mc.PACES, {"gentle": 1, "fast": 2})
 
     def test_finished_videos_are_accepted_by_tdarr_itself(self):
-        # The owner's Mac (Dec 2): Tdarr held 191 finished videos for someone to accept (Auto accept
+        # On a real Mac, Tdarr held 191 finished videos for someone to accept (Auto accept
         # successful transcodes, off in a new Tdarr), so Tidy Up never got them back.
         td, calls = self.tdarr([{"_id": "globalsettings", "autoAcceptTranscodes": False}, {}], user="", password="")
         self.assertTrue(td.accept_transcodes())
@@ -2720,7 +2718,7 @@ if __name__ == "__main__":
 
 
 class TdarrLeftovers(Base):
-    """Nov 8, the owner: 81 GB in Tdarr's cache, 33 work folders from jobs that never finished (Tdarr
+    """81 GB in Tdarr's cache, 33 work folders from jobs that never finished (Tdarr
     was stopped mid-video, each time leaving its copy). Tidy Up clears Tdarr's own work folders that
     nothing has touched for a while, and only when Tdarr isn't working on anything; nothing else in
     the cache, and nothing through a link."""
@@ -2803,7 +2801,7 @@ class TdarrLeftovers(Base):
         self.kept_safe()
 
     def test_nothing_is_cleared_while_tdarr_holds_a_finished_video_to_accept(self):
-        # The owner's Mac (Dec 2): Library cleared the work folders of videos waiting in Tdarr's Staging,
+        # On a real Mac, Library cleared the work folders of videos waiting in Tdarr's Staging,
         # and each, accepted, said "Copy failed": shrunk for nothing.
         self.staged = [{"_id": "/media/tv/Show/S01E01.mkv"}]
         before = self.left()
@@ -2815,7 +2813,7 @@ class TdarrLeftovers(Base):
         self.assertIn("Cleared 2 of Tdarr's unfinished work folders", self.out.getvalue())
 
     def test_a_copy_failed_row_does_not_hold_clearing_for_good(self):
-        # About 180 "Copy failed" rows on the owner's Mac (Dec 2): their copies are gone, so accepting
+        # About 180 "Copy failed" rows on a real Mac: their copies are gone, so accepting
         # them brings nothing back. They don't keep the leftovers from going; a live row does.
         gone = "/temp/tdarr-workDir2-N7E38r5/S01E02-TdarrCacheFile-rxKE6nO.mkv"
         self.staged = [{"_id": "/media/tv/Show/S01E02.mkv", "status": "copyFailed", "lastCompletedCacheFile": {"file": gone}},
@@ -2899,7 +2897,7 @@ class TdarrOnBattery(Base):
 
 
 class BooksIntoCalibre(Base):
-    """Nov 8, the owner: Books said the folder "isn't a Calibre library (no metadata.db)": it holds each
+    """Books said the folder "isn't a Calibre library (no metadata.db)": it holds each
     book as Calibre exports them (Author/Title/Title.epub, .azw3, metadata.opf, cover.jpg) with no
     library database. Make a Calibre library moves those aside on the same drive, adds each folder as
     one book (its formats together, its metadata.opf read), checks every one came in, and keeps the
@@ -3007,7 +3005,7 @@ class BooksIntoCalibre(Base):
 
 
 class AudiobooksAlreadyWhole(Base):
-    """Nov 8, the owner: Audiobooks "doesn't really work": its scan said 0 books, of 177 that are one
+    """Audiobooks' scan said 0 books, of 177 that are one
     .m4b each already (Author/Title/Title.m4b, as Audiobookshelf keeps them). The scan counts those as
     whole, so the screen can say there's nothing to merge rather than a bare 0."""
 
@@ -3024,7 +3022,7 @@ class AudiobooksAlreadyWhole(Base):
 
 
 class InboxToday(Base):
-    """Nov 8, the owner: "What I did today", a plain line for each thing the inbox filed, with Undo. Each
+    """What I did today: a plain line for each thing the inbox filed, with Undo. Each
     download filed leaves one record: what it is, where it went, what was done; Undo puts its files back
     where they came from (a folder as a folder), and the sweep leaves them there until they change."""
 
@@ -3119,7 +3117,7 @@ class InboxToday(Base):
 
 
 class InboxNeeds(Base):
-    """Nov 8, the owner: downloads Tidy Up couldn't place wait in Needs a look, with why, until a person says
+    """Downloads Tidy Up couldn't place wait in Needs a look, with why, until a person says
     what each one is (a film, an episode) or leaves it; what Undo put back shows there too."""
 
     def setUp(self):
@@ -3252,7 +3250,7 @@ def rumours(tracks=(("Second Hand News", 163000), ("Dreams", 257000), ("Never Go
 
 
 class NameTheseSongs(Base):
-    """Nov 8, the owner's Inbox plan, item 5: music with no names waits in Needs a look; a person says the
+    """Music with no names waits in Needs a look; a person says the
     artist and album, picks the album MusicBrainz finds, and the songs are named as it and filed."""
 
     def setUp(self):
@@ -3393,7 +3391,7 @@ class NameTheseSongs(Base):
         return have
 
     def test_a_whole_album_is_not_thrown_away_for_one_song_of_it_in_the_library(self):
-        # The owner, Nov 29: Intro.mp3 was filed, then the album's zip (every song) went to the Trash as "the
+        # Intro.mp3 was filed, then the album's zip (every song) went to the Trash as "the
         # library's copy is leaner or as good", judged by its first song alone.
         calls = self.beets()
         have = self.library_has(1, calls)
@@ -3446,7 +3444,7 @@ class NameTheseSongs(Base):
         mock.patch.object(music_tidy, "lyrics").start()
 
     def test_a_song_already_in_the_library_on_another_album_waits_saying_so(self):
-        # The owner, Nov 29: "do we have dupe detection if the song were to already exist in my library?"
+        # A song already in the library is found as a copy, not filed again.
         calls = self.beets()
         self.songs_in_library(calls)
         res = self.file()
@@ -3515,7 +3513,7 @@ class NameTheseSongs(Base):
         return calls, shrunk
 
     def test_with_acoustid_songs_with_no_names_go_to_beets_first(self):
-        # The owner, Nov 9: "yes": with AcoustID, beets tries them by their sound before Needs a look asks.
+        # With AcoustID, beets tries them by their sound before Needs a look asks.
         calls, shrunk = self.by_sound(matched=True)
         res = self.file()
         imports = [c for c in calls if "import" in c]
@@ -3631,7 +3629,7 @@ class NameTheseSongs(Base):
 
 
 class InboxArchives(Base):
-    """Nov 8, the owner's Inbox plan, item 7: a .rar or .7z in a watched folder isn't passed over in silence: Needs a
+    """A .rar or .7z in a watched folder isn't passed over in silence: Needs a
     look says it's packed and what to do (open it; what's inside is filed next time), once, until it changes."""
 
     def setUp(self):
@@ -3687,7 +3685,7 @@ class InboxArchives(Base):
 
 
 class InboxUndoOfAReplacement(Base):
-    """Owner's audit, Nov 29: Undo of a download that took the place of the library's copy put the download
+    """Undo of a download that took the place of the library's copy put the download
     back and left the old copy in the Trash, so the library had neither."""
 
     def setUp(self):
@@ -3724,7 +3722,7 @@ class InboxUndoOfAReplacement(Base):
 
 
 class InboxWaitingIsShown(Base):
-    """Owner, Nov 29: "Filed 0 from the inbox; 2 waiting", and neither was in Needs your OK."""
+    """It said "Filed 0 from the inbox; 2 waiting", and neither was in Needs your OK."""
 
     def setUp(self):
         super().setUp()
@@ -3846,8 +3844,8 @@ class FakeShelf:
 
 
 class Podcasts(Base):
-    """Podcasts keep getting their new episodes untouched (the owner, Dec 3: "they always start to drift and will
-    eventually stall")."""
+    """Podcasts keep getting their new episodes untouched (left alone, they drift and
+    stall)."""
 
     def setUp(self):
         super().setUp()

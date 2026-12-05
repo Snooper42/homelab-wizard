@@ -163,7 +163,7 @@ const aliases: Record<string, string> = {
   'comcast': 'xfinity', 'youtube tv': 'youtube', 'youtube premium': 'youtube', 'amc theatres': 'amc', 'a list': 'amc',
   'fid bkg': 'fidelity', 'fidelity investments': 'fidelity', 'florida power': 'fpl', 'florida power and light': 'fpl', 'applecard': 'apple', 'gs bank': 'goldmansachs', 'gsbank': 'goldmansachs', 'royal caribbean international': 'royalcaribbean',
   'plex pass': 'plex', 'mullvad': 'mullvad', 'aws': 'aws', 'digital ocean': 'digitalocean', 'nitro': 'discord', 'docker hub': 'docker',
-  // The owner's list (Nov 29): a bank as its card or statement names it.
+  // A bank as its card or statement names it.
   'citibank': 'citi', 'schwab': 'schwab', 'marcus by goldman sachs': 'marcus', 'apple wallet': 'apple', 'apple cash': 'apple',
 };
 

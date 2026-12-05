@@ -16,7 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/sitelogo"
 )
 
-// The logo service (the owner, Dec 3: each name looked up once and kept):
+// The logo service (each name looked up once and kept):
 // with the household's key, Finances' payees without a logo are asked of
 // Logo.dev, what it has kept in the plan as an image of one's own, and
 // nothing asked twice; without the key nothing is asked of anyone.

@@ -9,7 +9,7 @@ export function PaymentForm(props: EditProps) {
   const { plan, id, checking } = props;
   const x = (plan.payments || []).find((p) => p.id === id);
   const [name, setName] = useState(x?.name || '');
-  // The logo: the one picked, else the brand in its name ("Claude Pro"), until one is picked by hand.
+  // The logo: the one picked, else the brand in its name ("AMC A-List"), until one is picked by hand.
   const [brand, setBrand] = useState(brandOf(x?.institution, x?.name) || '');
   const picked = useRef(!!x?.institution);
   // A new payment's category follows its logo (Netflix a subscription) until one is picked by hand.

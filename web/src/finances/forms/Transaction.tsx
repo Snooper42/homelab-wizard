@@ -77,7 +77,7 @@ export function TransactionForm(props: EditProps) {
   const [amount, setAmount] = useState(t ? cents(Math.abs(t.amount)) : '');
   const [date, setDate] = useState(() => t?.date || takeDay() || todayISO());
   const [account, setAccount] = useState(t?.account || checking || accounts[0]?.id || '');
-  // Quick add (the owner, Dec 3: "less cumbersome adding new transactions"): a new one asks only who and how much, with what
+  // Quick add: a new one asks only who and how much, with what
   // it guessed on one line and the rest a click away (More details). Editing one shows it all.
   const [more, setMore] = useState(!!t);
   const acctPicked = useRef(!!t);
