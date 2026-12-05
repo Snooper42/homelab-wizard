@@ -79,7 +79,7 @@ func (h *homelab) mirrorMethods() map[string]companion.Method {
 	}
 }
 
-// phoneWeekly is App.Weekly's answer (app/app.go's Weekly).
+// phoneWeekly is App.Weekly's answer (app/actions.go's Weekly).
 type phoneWeekly struct {
 	Title    string `json:"title"`
 	Body     string `json:"body"`
