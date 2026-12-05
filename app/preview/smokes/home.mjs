@@ -1689,7 +1689,7 @@ export const homeSmokes = [
     const [cursor, select, field] = await page.evaluate(() => [getComputedStyle(document.querySelector('nav button')).cursor, getComputedStyle(document.querySelector('h1')).userSelect, getComputedStyle(document.querySelector('pre') || document.body).userSelect]);
     if (cursor !== 'default' || select !== 'none' || field !== 'text') throw new Error(`cursor ${cursor}, h1 ${select}, pre ${field}`);
   } },
-  // Health in one line: at the top of every screen but Status, the one thing that needs you, or All well.
+  // Health in one line: at the top of every screen but Status, the one thing that needs you; nothing when all is well.
   // On every screen but Home and its pages (Backups among them, the owner, Nov 28): on Settings, the one app that needs a look.
   { name: 'Health in one line: on Settings the one app that needs a look, and Open Home; none on Backups', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
