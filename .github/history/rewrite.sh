@@ -103,22 +103,24 @@ apply) ;;
 *) die "MODE is check or apply, not $mode" ;;
 esac
 
-# 1. main.
+# 1. The new history, on history/rewritten until the tags have moved.
 if [ "$head" = "${EXPECT_REWRITTEN:?}" ]; then
 	say "main is already the new history (\`$head\`)."
 	new="$head"
 elif [ "$head" = "${EXPECT_HEAD:?}" ]; then
 	rewrite
 	[ "$new" = "$EXPECT_REWRITTEN" ] || die "the rewrite made $new, not $EXPECT_REWRITTEN as check did"
-	git push --force-with-lease="refs/heads/main:$head" origin "$new:refs/heads/main"
-	say "main force-pushed: \`$head\` → \`$new\`."
+	git push -q --force origin "$new:refs/heads/history/rewritten"
 else
 	die "main is $head: neither expect_head nor expect_rewritten, so something merged since check; run check again"
 fi
 git log --format='%H %T %ct' "$new" >"$tmp/index"
 
 # 2. The milestones: each tag to the same commit in the new history, and its
-# release retitled. A tag moved by this token starts no release build.
+# release retitled. First, so a refusal (this token may not point a new tag at
+# a commit whose workflows differ from main's, docs/Releasing.md) stops the
+# run before main changes. A moved tag keeps its files, and one moved by this
+# token starts no release build.
 python3 - "$here/milestones.json" "$tmp" <<'EOF'
 import json, sys
 for i, m in enumerate(json.load(open(sys.argv[1]))):
@@ -134,7 +136,7 @@ while [ -f "$tmp/m$i.head" ]; do
 	else
 		to="$(awk -v k="$(git log -1 --format='%T %ct' "$old")" '$2 " " $3 == k { print $1 }' "$tmp/index")"
 		[ "$(grep -c . <<<"$to")" = 1 ] || die "$tag: no single commit in the new history matches $old"
-		git push -q --force origin "$to:refs/tags/$tag"
+		git push -q --force origin "$to:refs/tags/$tag" || die "$tag could not be moved; main is unchanged"
 		git tag -f "$tag" "$to" >/dev/null
 	fi
 	id="$(gh api "repos/$repo/releases/tags/$tag" --jq .id)"
@@ -143,7 +145,13 @@ while [ -f "$tmp/m$i.head" ]; do
 	i=$((i + 1))
 done
 
-# 3. Every other release, slowly enough for GitHub's limit on changes per hour.
+# 3. main.
+if [ "$head" != "$new" ]; then
+	git push --force-with-lease="refs/heads/main:$head" origin "$new:refs/heads/main"
+	say "main force-pushed: \`$head\` → \`$new\`."
+fi
+
+# 4. Every other release, slowly enough for GitHub's limit on changes per hour.
 failed=0
 while read -r id tag; do
 	[ -n "$id" ] || continue
@@ -157,12 +165,12 @@ while read -r id tag; do
 	sleep 7
 done <<<"$del_rel"
 
-# 4. Their tags, a hundred to a push.
+# 5. Their tags, a hundred to a push.
 if [ -n "$del_tag" ]; then
 	xargs -n 100 sh -c 'git push -q origin $(printf ":refs/tags/%s " "$@")' sh <<<"$del_tag"
 fi
 
-# 5. Stale branches.
+# 6. Stale branches.
 if [ -n "$stale" ]; then
 	# shellcheck disable=SC2086
 	git push -q origin --delete $stale

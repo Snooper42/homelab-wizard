@@ -11,7 +11,8 @@ once it has run.
   stay.
 
 `check` rewrites a copy, compares it with main and pushes it to
-`history/rewritten` for CI. `apply` does the same, force-pushes main, retitles
-the milestone releases, deletes every other release and tag except the two
+`history/rewritten` for CI. `apply` does the same, moves the milestone tags and
+retitles their releases (first, so a refused tag stops it before main changes),
+force-pushes main, deletes every other release and tag except the two
 newest numbered ones and `nightly`, and deletes every branch but `main`,
 `gh-pages`, `iphone-screenshots` and those of open pull requests.
