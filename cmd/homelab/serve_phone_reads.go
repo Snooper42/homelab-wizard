@@ -1,0 +1,406 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/appicon"
+	"github.com/Snooper42/homelab-wizard/internal/board"
+	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/explain"
+	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/servicelogo"
+	"github.com/Snooper42/homelab-wizard/internal/setup"
+	usagehistory "github.com/Snooper42/homelab-wizard/internal/usage"
+)
+
+// phoneReads are the phone methods for what every paired phone may read: Home, the logs, the history.
+func (h *homelab) phoneReads() map[string]companion.Method {
+	root, read, member, run := h.root, phoneRead, phoneMember, h.phoneRun
+	return map[string]companion.Method{
+		"Host": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			p := host.Current()
+			_, _, err := core.Containers(ctx)
+			return phoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: version}, nil
+		}),
+		"Screen": member(read(func(context.Context, []json.RawMessage) (any, error) { return "status", nil })),
+		// The agent's last reading, drawn at once while Status reads a fresh one.
+		"LastStatus": member(read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			if r, ok := core.LastStatus(ctx, root); ok {
+				st, err := h.forCaller(ctx, r.Status)
+				r.Status = st
+				return &r, err
+			}
+			return nil, nil
+		})),
+		"Catalog": member(read(func(context.Context, []json.RawMessage) (any, error) {
+			c, err := core.Catalog(root)
+			if err != nil {
+				return nil, err
+			}
+			return api.CatalogOf(c), nil
+		})),
+		// A household member's phone gets only the apps they use (member.go).
+		"Status": member(read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			st, err := core.Status(ctx, root)
+			if err != nil {
+				return st, err
+			}
+			return h.forCaller(ctx, st)
+		})),
+		// Status with the cards beside it in one request, each sent as it
+		// is read; the cards the phone does not show say so.
+		"StatusBoard": {Member: true, Stream: func(ctx context.Context, args []json.RawMessage, result func(any, error), event func(string, any)) {
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			var n int
+			var want []string
+			if len(args) == 2 {
+				_ = json.Unmarshal(args[0], &n)
+				_ = json.Unmarshal(args[1], &want)
+			}
+			st, err := core.Status(ctx, root)
+			if err == nil {
+				st, err = h.forCaller(ctx, st)
+			}
+			result(st, err)
+			if err != nil {
+				return
+			}
+			// A member's phone: their apps, and none of the homelab's cards.
+			if _, isMember, _ := h.member(ctx); isMember {
+				for _, name := range want {
+					event("status:card", board.Card{Board: n, Name: name, Error: board.NotHere})
+				}
+				return
+			}
+			// The phone's cards, from the agent when it serves them; the
+			// others say they are not read here.
+			all, phone := core.Cards(root), board.Readers{}
+			// usage and storage: each app's memory, processor and folder (item 4 of apple-loop.md).
+			// downloads: the Downloads card in the computer's words (arr item 6).
+			// machine: the room on the homelab folder's disk and the power, for Status' This Mac card.
+			for _, name := range []string{"watchdog", "savings", "protection", "alerts", "usage", "storage", "downloads", "machine"} {
+				phone[name] = all[name]
+			}
+			send := func(c board.Card) {
+				// Read here or by the agent, the storage card goes without the household's names and addresses.
+				if c.Name == "storage" && c.Error == "" {
+					c.Data = phoneStorage(c.Data)
+				}
+				// On a wall screen, the Downloads card goes without what's being downloaded.
+				if c.Name == "downloads" && c.Error == "" && kiosk(ctx) {
+					c.Data = phoneDownloads(c.Data)
+				}
+				event("status:card", c)
+			}
+			var shown []string
+			for _, name := range want {
+				if _, ok := phone[name]; ok {
+					shown = append(shown, name)
+				} else {
+					send(board.Card{Board: n, Name: name, Error: board.NotHere})
+				}
+			}
+			core.ReadCards(ctx, root, n, shown, phone, send)
+		}},
+		// Status's Downloads card on its own (arr item 6): its lines in the
+		// computer's words and the drive's warning. The owner's phones and a
+		// wall screen, which gets it without what's being downloaded.
+		"Downloads": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			c, err := core.Downloads(ctx, root)
+			if kiosk(ctx) {
+				c = c.WithoutNames()
+			}
+			return c, err
+		}),
+		"Backups":       read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Backups(ctx, root) }),
+		"DuplicatiJobs": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DuplicatiJobs(ctx, root) }),
+		"Alerts":        read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.RecentAlerts(ctx, root) }),
+		// Every alert the computer kept (internal/history), with when each cleared and who snoozed it, every
+		// line through phoneLog's redaction; a wall screen, which anyone walking past can read, isn't shown
+		// which phone snoozed one.
+		"AlertLog": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			list, err := history.AlertsIn(root, 0)
+			kiosk := false
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				kiosk = true
+			}
+			for i := range list {
+				list[i].Title, list[i].Body, list[i].SnoozedBy = h.phoneLog(list[i].Title), h.phoneLog(list[i].Body), h.phoneLog(list[i].SnoozedBy)
+				if kiosk {
+					list[i].SnoozedBy = ""
+				}
+			}
+			return list, err
+		}),
+		// Each app's processor and memory now, as the usage card gives it, for Analytics and Status' lines on the web
+		// page every 10 seconds (the owner, Nov 26: Analytics "breaks on the web page" without it). The owner's phones
+		// and wall screens, as the card; not a household member's, which gets none of the homelab's cards.
+		"Usage":      read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Usage(ctx) }),
+		"Protection": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Protection(ctx, root) }),
+		"Watchdog": read(func(context.Context, []json.RawMessage) (any, error) {
+			return health.LoadState(health.StatePath(root)).Summary(), nil
+		}),
+		// Home's Check now from the web page (the owner, Dec 3: on the iPad too): the watchdog's checks at once, as the
+		// computer's own App.CheckNow, and Home's summary back. Only a device that may make changes; it restarts nothing
+		// and alerts nothing new, but it runs on the computer.
+		"CheckNow": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			start := time.Now().Add(-time.Second) // the state keeps times to the second's fraction
+			lines, err := h.runSelfFor(ctx, 5*time.Minute, "watchdog", "--now", "--quiet")
+			if s := health.LoadState(health.StatePath(root)); !s.Checked.Before(start) || !s.LastRun.Before(start) {
+				return s.Summary(), nil, nil // a failing check exits 1 too: the summary says which
+			}
+			if ctx.Err() != nil {
+				return nil, lines, errors.New("the checks took too long: try again")
+			}
+			said := "the checks did not run"
+			if err != nil && len(lines) > 0 {
+				said = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(lines[len(lines)-1]), "!✗×"))
+			}
+			return nil, lines, errors.New(said)
+		}},
+		// An app's icon for its page, as the app on this machine kept it; a
+		// phone never makes it ask the app.
+		"AppIcon": member(read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			if p, isMember, err := h.member(ctx); err != nil || (isMember && !p.Uses(id)) {
+				return nil, err
+			}
+			return appicon.Kept(root, id), nil
+		})),
+		"SavingsHistory": read(func(context.Context, []json.RawMessage) (any, error) {
+			return savings.LoadHistory(savings.HistoryPath(root)), nil
+		}),
+		// Status › Subscriptions on a phone: each subscription the apps replace, at its price (docs/Savings.md), as
+		// the computer's SavingsRows. Public prices, nothing of the household's; not a member's phone.
+		"SavingsRows": read(func(context.Context, []json.RawMessage) (any, error) {
+			c, err := core.Catalog(root)
+			if err != nil {
+				return nil, err
+			}
+			return savings.Offers(c)
+		}),
+		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
+		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.
+		"SubscriptionLogos": read(func(context.Context, []json.RawMessage) (any, error) {
+			return servicelogo.Get(root, h.envMap()["LOGO_DEV_TOKEN"]), nil
+		}),
+		// Status › Analytics on a phone: the apps' processor and memory over the last days (1 to 31, usage.Read
+		// keeps it in range), as the computer's UsageHistory, for Day, Week and Month. Not a member's phone.
+		"UsageHistory": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			days := 1
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &days)
+			}
+			return usagehistory.Read(usagehistory.Path(root), time.Now(), days)
+		}),
+		// What was done (internal/history), to look at: [app, search, before],
+		// each optional. The owner's phones only (a member's isn't one of
+		// them), every line through phoneLog's redaction.
+		"History": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			// It names the household's phones and what each did: not for a
+			// wall screen, which anyone walking past can read.
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, errors.New("a wall screen does not show what was done: use a phone, or Homelab Wizard on the computer")
+			}
+			var f history.Filter
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &f.App)
+			}
+			if len(args) > 1 {
+				_ = json.Unmarshal(args[1], &f.Search)
+			}
+			if len(args) > 2 {
+				_ = json.Unmarshal(args[2], &f.Before)
+			}
+			entries, err := history.List(root, f)
+			for i := range entries {
+				entries[i].Text = h.phoneLog(entries[i].Text)
+				entries[i].Who = h.phoneLog(entries[i].Who)
+			}
+			return entries, err
+		}),
+		"Logs": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id string
+			lines := 200
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			if len(args) > 1 {
+				_ = json.Unmarshal(args[1], &lines)
+			}
+			if err := h.containerApp(id); err != nil {
+				return nil, err
+			}
+			if lines <= 0 || lines > 5000 {
+				lines = 200
+			}
+			out, err := h.runSelf(ctx, "logs", id, "--tail", strconv.Itoa(lines))
+			return h.phoneLog(strings.Join(out, "\n")), err
+		}),
+		// What an app's last lines of log say, in plain words, from the Ollama the computer uses (Explain these
+		// logs, as on the computer, app.go's ExplainLogs): the log goes through phoneLog's redaction (every .env
+		// secret, then anything shaped like a password or token) and stays on the homelab. Not on a wall screen,
+		// which anyone walking past could set the model working with, nor a household member's phone (as Logs).
+		// When Homelab Wizard itself last stopped unexpectedly (the crash note
+		// on Status): who and when, nothing from the log. Not a member's phone
+		// (the homelab's, not their apps'), and nothing to a wall screen,
+		// where Share the Report isn't offered. Nil when there's none, or the
+		// computer's Status was told to leave it.
+		"LastCrash": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, nil
+			}
+			c := core.LastCrash(root)
+			if c == nil {
+				return nil, nil
+			}
+			return phoneCrash{Who: c.Who, When: c.When}, nil
+		}),
+		// The paired phones, for Settings › Phones on the owner's phone (the owner's yes, Nov 19):
+		// only a phone that can make changes (Change), never a household member's (not Member) or a
+		// wall screen (it can't make changes), over an encrypted connection only (Private: phone names).
+		"Phones": {Change: true, Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			d, _ := companion.Caller(ctx)
+			return phonePhones(companion.NewStore(companion.StorePath(root)), d.ID, time.Now()), nil, nil
+		}},
+		// A phone given less from Settings › Phones: looks only from now, less of Finances, or
+		// removed. Never more: pairing a phone or giving one more stays on the computer, as a phone
+		// can't give itself more. Not the phone asking: its own This Device unpairs it.
+		"LowerPhone": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id, what string
+			if len(args) < 2 || json.Unmarshal(args[0], &id) != nil || json.Unmarshal(args[1], &what) != nil {
+				return nil, nil, errors.New("which phone, and what to take away")
+			}
+			d, _ := companion.Caller(ctx)
+			store := companion.NewStore(companion.StorePath(root))
+			err := lowerPhone(store, d.ID, id, what)
+			return phonePhones(store, d.ID, time.Now()), nil, err
+		}},
+		// Setup's checklist on the owner's phone (the owner's yes, Nov 19): each step's title, why and
+		// state, and which the phone may do. Not a member's phone (the homelab's), nothing to a wall
+		// screen, over an encrypted connection only (a step can name this machine).
+		"Setup": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, nil, nil
+			}
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			return phoneSetup(core.Setup(ctx, root)), nil, nil
+		}},
+		// Do one of the steps a phone may (phoneSetupRuns) with its own commands, as the computer's
+		// Setup does it; the phone sends only which step. Each command waits its turn (run).
+		"RunSetupStep": {Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			var step *setup.Step
+			for _, s := range core.Setup(ctx, root) {
+				if s.ID == id {
+					step = &s
+					break
+				}
+			}
+			if step == nil || !phoneSetupRuns[id] || step.State != "todo" || len(step.Run) == 0 {
+				return nil, nil, fmt.Errorf("%s is not a step the phone can do: use Setup on the computer", id)
+			}
+			var log []string
+			for _, cmd := range step.Run {
+				lines, err := run(ctx, cmd...)
+				log = append(log, lines...)
+				if err != nil {
+					return phoneSetup(core.Setup(ctx, root)), log, err
+				}
+			}
+			return phoneSetup(core.Setup(ctx, root)), log, nil
+		}},
+		// Who uses an app (its page's card): the household members who sign in
+		// to it, by name only. Private: the owner's phones, over https, never a
+		// wall screen; not a member's phone.
+		"AppPeople": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			if len(args) == 0 || json.Unmarshal(args[0], &id) != nil || id == "" {
+				return nil, nil, errors.New("AppPeople takes an app")
+			}
+			p, err := h.appPeople(id)
+			if err != nil {
+				return nil, nil, err
+			}
+			return p, nil, nil
+		}},
+		// What updating an app brings, before a phone updates it (AppAction "update"): its
+		// project's releases newer than the version it runs, as the computer's Update shows
+		// them first (core.ReleaseNotes). Not on a wall screen, not a member's phone, and only
+		// for an app the homelab runs in a container; each is refused before anything is read.
+		"ReleaseNotes": {Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, nil, fmt.Errorf("%s was paired as a wall screen: read what an update brings from a phone", d.Name)
+			}
+			if err := h.containerApp(id); err != nil {
+				return nil, nil, err
+			}
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			p, err := core.ReleaseNotes(ctx, root, id)
+			return p, nil, err
+		}},
+		"ExplainLogs": {Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, nil, fmt.Errorf("%s was paired as a wall screen: explain an app's log from a phone", d.Name)
+			}
+			if err := h.containerApp(id); err != nil {
+				return nil, nil, err
+			}
+			ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			defer cancel()
+			model, err := explain.Model(ctx, h.envMap()["OLLAMA_MODEL"])
+			if err != nil {
+				return nil, nil, err
+			}
+			out, err := h.runSelf(ctx, "logs", id, "--tail", "200")
+			if err != nil {
+				return nil, nil, err
+			}
+			name := id
+			if a, ok := h.catalog.Get(id); ok {
+				name = a.Name()
+			}
+			text, err := explain.Explain(ctx, model, name, h.phoneLog(strings.Join(out, "\n")))
+			return map[string]string{"text": text, "model": model}, nil, err
+		}},
+		// A diagnostics report with every secret removed, for the phone to
+		// share with a helper (as Make a diagnostics report on the Mac).
+		"Report": {Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			lines, err := h.runSelf(ctx, "report", "--stdout")
+			if err != nil {
+				return nil, nil, fmt.Errorf("making the report: %w", err)
+			}
+			return map[string]string{"text": strings.Join(lines, "\n") + "\n", "helper": strings.TrimSpace(h.envMap()["HELPER_EMAIL"])}, nil, nil
+		}},
+	}
+}

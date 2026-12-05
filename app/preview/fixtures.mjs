@@ -12,14 +12,12 @@ const LOGO_FX = {"tile": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABg
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
-// What a paired phone may call: the keys of serve.go's phoneMethods, as
-// homelab serve answers them; anything else is refused ("not on the
-// phone"). A phone shot's mock (phoneMock) refuses the rest the same way.
+// What a paired phone may call: the keys of phoneMethods, in its three groups (serve_phone_reads.go,
+// serve_phone_finances.go, serve_phone_changes.go), as homelab serve answers them; anything else is refused ("not on
+// the phone"). A phone shot's mock (phoneMock) refuses the rest the same way.
 const phoneMethods = (() => {
-  const src = readFileSync(join(root, 'cmd', 'homelab', 'serve.go'), 'utf8');
-  const body = src.slice(src.indexOf('func (h *homelab) phoneMethods('));
-  const names = [...body.slice(0, body.indexOf('\n}\n')).matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]);
-  if (!names.includes('StatusBoard') || !names.includes('Host')) throw new Error('could not read the phone\'s methods from serve.go: ' + names);
+  const names = ['reads', 'finances', 'changes'].flatMap((g) => [...readFileSync(join(root, 'cmd', 'homelab', `serve_phone_${g}.go`), 'utf8').matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]));
+  if (!names.includes('StatusBoard') || !names.includes('Host')) throw new Error('could not read the phone\'s methods from serve_phone_*.go: ' + names);
   // The web page's, beside them (serve_web.go, the owner's parity, Nov 26).
   const web = ['serve_web.go', 'serve_web_install.go', 'serve_web_settings.go', 'serve_web_finances.go', 'serve_mirror.go'].map((f) => readFileSync(join(root, 'cmd', 'homelab', f), 'utf8')).join('\n');
   const more = [...web.matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]);
@@ -475,7 +473,7 @@ const mock = { ...mirrorLists, savingsRows, guides, platform: 'MacIntel', tidy, 
 /** The Finances page open, as the sidebar's menu marks it on the computer ("Recurring", "Net worth"). */
 const finAt = (page) => page.evaluate(() => document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() || '');
 const finGroups = { Transactions: 'Spending', Reports: 'Spending', Calendar: 'Plan', Recurring: 'Plan', Pay: 'Plan', Paychecks: 'Plan', Goals: 'Plan', Collection: 'Net worth', Accounts: 'Net worth', Investments: 'Net worth' };
-// What the household shares with a member (serve.go's memberShared), made up.
+// What the household shares with a member (member.go's memberShared), made up.
 const householdShared = { currency: 'USD', shares: ['bills', 'subscriptions', 'budgets'], bills: [{ name: 'Made-up Power', kind: 'utility', amount: 120, date: '2026-11-20', every: 'month' }], subscriptions: [{ name: 'Made-up Stream', amount: 15.99, every: 'month' }], budgets: [{ category: 'Groceries', amount: 600, spent: 200, left: 400 }] };
 
 // What the phone's page keeps: localStorage, the IndexedDB databases, and private Finances' one record (privacy.ts).
