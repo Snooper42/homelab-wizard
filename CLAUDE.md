@@ -1,6 +1,8 @@
 # CLAUDE.md: the rules for every agent session in this repository
 
-Read this first, every session. Each session's task and any handoff come from the owner; they are never committed to the repository.
+Read this first, every session. The owner gives the task. A session hands off to the next by starting it (`create_session`) with the whole hand-off in its prompt, never in the repository.
+
+**People work here too.** Collaborators (Javi, jferrer-go on GitHub, and others the owner invites) may work on anything. Before a session starts, it lists the open pull requests from people and doesn't edit the files they change.
 
 At most two sessions work at once, each in its own part of the code: **Lane A**, the system side (storage, Home, Settings, the watchdog, backups), and **Lane B**, Library and Finances. Anything both need goes in a small pull request of its own. No session creates a scheduled task that starts new sessions. If another session is working in your lane, stop and tell the owner.
 
