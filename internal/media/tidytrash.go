@@ -9,7 +9,7 @@ import (
 // replaced or threw away when the drive's own Trash can't be used (a Mac
 // drive whose .Trashes macOS refuses, a Windows USB drive or share): a
 // folder a day, kept TrashKeepDays, emptied sooner while the drive is
-// getting full (tools/media/media_common.py, make_room).
+// getting full (tools/media/media_trash.py, make_room).
 func TidyTrash(drive string) string { return filepath.Join(drive, ".tidy-trash") }
 
 // TidyTrashBytes is how much Library's trash holds on the drive whose top is
