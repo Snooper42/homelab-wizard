@@ -461,12 +461,12 @@ jobs:
           # A re-run of the same build replaces it.
           gh release delete "v$VERSION" --yes --cleanup-tag 2>/dev/null || true
           gh release create "v$VERSION" dist/* --latest --target "$GITHUB_SHA" \
-            --title "Homelab Wizard $VERSION" --notes-file notes.md
+            --title "$VERSION" --notes-file notes.md
       - name: Replace the nightly release, for apps from before numbered releases
         run: |
           gh release delete nightly --yes --cleanup-tag || true
           gh release create nightly dist/* --latest=false --prerelease --target "$GITHUB_SHA" \
-            --title "Homelab Wizard (latest build, for older apps)" \
+            --title "$VERSION for older apps" \
             --notes "Built from $GITHUB_SHA. The same build as v$VERSION, for apps from before numbered releases; install v$VERSION instead."
 
   release:
