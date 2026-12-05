@@ -140,7 +140,10 @@ while [ -f "$tmp/m$i.head" ]; do
 		git tag -f "$tag" "$to" >/dev/null
 	fi
 	id="$(gh api "repos/$repo/releases/tags/$tag" --jq .id)"
-	gh api -X PATCH "repos/$repo/releases/$id" -f name="$title" -F body=@"$tmp/m$i.notes" -f target_commitish="$to" -f make_latest=false >/dev/null
+	# No target_commitish: the tag already names the commit, and pointing the
+	# release at one whose workflows differ from main's is refused (403).
+	gh api -X PATCH "repos/$repo/releases/$id" -f name="$title" -F body=@"$tmp/m$i.notes" -f make_latest=false >/dev/null 2>"$tmp/err" ||
+		die "$tag's release could not be retitled ($(cat "$tmp/err")); main is unchanged"
 	say "- $tag: $title (\`${old:0:8}\` → \`${to:0:8}\`)"
 	i=$((i + 1))
 done
