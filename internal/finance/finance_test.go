@@ -715,12 +715,12 @@ func TestCleanSettings(t *testing.T) {
 func TestProjectNext(t *testing.T) {
 	p := household()
 	p.Payments = append(p.Payments,
-		Payment{ID: "claude", Name: "Claude Pro", Amount: 200, Schedule: Schedule{Every: Yearly, Start: "2025-10-23"}},
+		Payment{ID: "lumora", Name: "Lumora Pro", Amount: 200, Schedule: Schedule{Every: Yearly, Start: "2025-10-23"}},
 		Payment{ID: "done", Name: "Couch", Amount: 600, Schedule: Schedule{Every: Once, Start: "2026-03-01"}},
 		Payment{ID: "gym", Name: "Gym", Amount: 30, Schedule: Schedule{Every: Paycheck, Person: "alex"}},
 	)
 	v := Project(p, date("2026-10-31"), 4)
-	for id, want := range map[string]string{"claude": "2027-10-23", "mortgage": "2026-11-01", "food": "2026-10-31", "gym": "2026-11-06"} {
+	for id, want := range map[string]string{"lumora": "2027-10-23", "mortgage": "2026-11-01", "food": "2026-10-31", "gym": "2026-11-06"} {
 		if got := v.Next[id]; got != want {
 			t.Errorf("next %s = %q, want %s", id, got, want)
 		}
@@ -730,14 +730,14 @@ func TestProjectNext(t *testing.T) {
 	}
 	// The last day before today: a yearly one eight days back, a monthly one this month, one once and gone its day;
 	// none for one that starts today, or with pay that starts after it.
-	for id, want := range map[string]string{"claude": "2026-10-23", "mortgage": "2026-10-01", "done": "2026-03-01", "food": "", "gym": ""} {
+	for id, want := range map[string]string{"lumora": "2026-10-23", "mortgage": "2026-10-01", "done": "2026-03-01", "food": "", "gym": ""} {
 		if got := v.Last[id]; got != want {
 			t.Errorf("last %s = %q, want %q", id, got, want)
 		}
 	}
 	for _, per := range v.Periods {
 		for _, r := range per.Rows {
-			if r.Payment == "claude" {
+			if r.Payment == "lumora" {
 				t.Fatalf("the yearly payment is in the paychecks read ahead: %s", r.Date)
 			}
 		}
@@ -1165,7 +1165,7 @@ func TestSaveWaitsForAnotherProcess(t *testing.T) {
 	}
 }
 
-// Rules ("Always do this for <payee>", the owner's yes Nov 11): a payee's name as it comes in, and the name and
+// Rules ("Always do this for <payee>"): a payee's name as it comes in, and the name and
 // category to give it. Kept trimmed, each name once (the newer replaces the older, whatever its capitals); one with no
 // name to match, or nothing to do, is refused; a plan from before rules still reads.
 func TestRulesAreCleaned(t *testing.T) {

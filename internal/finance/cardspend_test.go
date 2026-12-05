@@ -6,8 +6,8 @@ import (
 )
 
 // A card paid off with each paycheck and no spending typed in: what goes on
-// it between paychecks is read from the ledger (the owner, Nov 20: later
-// payoffs on Bills read the typed guess, not what was spent): three
+// it between paychecks is read from the ledger (later payoffs on Bills
+// read the typed guess, not what was spent): three
 // months of its charges less refunds, a day at a time, times the days
 // between paychecks. A planned payment's charge, a payment into it and a
 // day ahead don't count; one typed in still wins.

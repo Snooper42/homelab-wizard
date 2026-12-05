@@ -14,9 +14,9 @@
    "date": "2026-10-23",
    "account": "visa",
    "amount": -200,
-   "payee": "Claude Pro",
+   "payee": "Lumora Pro",
    "category": "Subscriptions",
-   "payment": "claude"
+   "payment": "lumora"
   },
   {
    "id": "t3",

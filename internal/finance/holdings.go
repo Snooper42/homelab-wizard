@@ -218,7 +218,7 @@ func cleanHoldings(a *Account) error {
 }
 
 // Watched is a ticker the household follows without owning it (Investments'
-// Watchlist, the owner's ask, Nov 12): what Ghostfolio calls it and where
+// Watchlist): what Ghostfolio calls it and where
 // it prices it, the day it was followed and its price then, its latest
 // price, and a point a day since. It is in no account and in no worth.
 type Watched struct {

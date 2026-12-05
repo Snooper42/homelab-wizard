@@ -7,8 +7,7 @@ import (
 	"testing"
 )
 
-// The Collection (the owner, Nov 12: "a mini Collectr"; mocked and yes,
-// Nov 13): cards kept in a collectible account, whose balance is what they
+// The Collection: cards kept in a collectible account, whose balance is what they
 // are worth now, so Net worth and its history count them as any account.
 func TestCollectionCountsInItsAccount(t *testing.T) {
 	p := Plan{Accounts: []Account{{ID: "pokemon", Name: "Pokémon cards", Kind: Collectible}},

@@ -153,7 +153,7 @@ export const financesSmokes = [
     const kept = await keptInPage(page);
     if (kept.sealed !== 'null') throw new Error('the sealed copy is still kept: ' + kept.sealed.slice(0, 100));
   } },
-  // The owner, Dec 3: "A proper accounts page." Accounts, in the sidebar's groups: each account's balance, when it was
+  // Accounts, a page of its own, in the sidebar's groups: each account's balance, when it was
   // updated (in yellow once over a month), and a line of its last 90 days; a click opens its page, under Accounts.
   // Not Net worth: no What you own there.
   { name: 'Finances: Accounts lists each account by group, when it was updated and its trend, and opens its page', screen: 'finances',
@@ -179,7 +179,7 @@ export const financesSmokes = [
     await page.click('#shellNav .crumbs button.crumb:text-is("Accounts")');
     await list.waitFor({ timeout: 5000 });
   } },
-  // F12, Tidy the structure (the owner, Dec 3): Investments and Goals are screens of their own; Net worth is about net
+  // F12, Tidy the structure: Investments and Goals are screens of their own; Net worth is about net
   // worth (its figures, its chart, what's owned and owed, the loans); the accounts paycheck by paycheck are on Accounts.
   { name: 'Finances: Investments and Goals are screens of their own, and Net worth is about net worth', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
@@ -291,7 +291,7 @@ export const financesSmokes = [
     await page.locator('#finRoot .fx-accounts').waitFor({ timeout: 5000 });
     if ((await finAt(page)) !== 'Accounts') throw new Error(`the menu marks ${await finAt(page)}`);
   } },
-  // The owner, Nov 12: clicking an account on Net worth opened the form to update its balance and logo. It opens the
+  // Clicking an account on Net worth opened the form to update its balance and logo. It opens the
   // account's own page: its balance and a chart of it, its latest transactions, and Update balance and Edit as buttons;
   // Back goes back to Net worth.
   { name: 'Finances: an account opens its own page, with its chart and latest transactions', screen: 'finances', run: async (page) => {
@@ -300,7 +300,7 @@ export const financesSmokes = [
     const acct = page.locator('#finRoot .fx-account');
     await acct.locator('h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
     if (await page.locator('#finSheet:not([hidden])').count()) throw new Error('the balance form opened instead of the page');
-    // Under Accounts now (the owner, Dec 3: a proper accounts page), wherever it was opened from.
+    // Under Accounts now, wherever it was opened from.
     const seg = await finAt(page);
     if (seg !== 'Accounts') throw new Error(`the page marked is ${seg}`);
     for (const b of ['Update balance', 'Edit']) if (!(await acct.locator(`button:text-is("${b}")`).count())) throw new Error(`no ${b}`);
@@ -322,10 +322,10 @@ export const financesSmokes = [
     await page.keyboard.press('Meta+BracketLeft');
     await page.waitForSelector('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 3000 });
   } },
-  // The owner, Nov 12: their share of the mortgage goes as a Zelle payment to the person they share it with, and the
+  // Their share of the mortgage goes as a Zelle payment to the person they share it with, and the
   // loan's page should say what's left, and link those payments to it. A loan's page: its share still owed, its
   // payment each month, rate and payoff; the payments linked to it; one over the plan's payment asked about each
-  // time (the owner's pick); Link a payment… links another, and the same payee's next ones are offered by themselves.
+  // time; Link a payment… links another, and the same payee's next ones are offered by themselves.
   { name: 'Finances: a loan’s page lists the payments linked to it, and links another', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions,
     { id: 'z1', date: '2026-10-01', account: 'chk', amount: -1845, payee: 'Zelle to Sam', category: 'Housing', payment: 'mortgagepay' },
     { id: 'z2', date: '2026-09-01', account: 'chk', amount: -1945, payee: 'Zelle to Sam', category: 'Housing', payment: 'mortgagepay' },
@@ -474,7 +474,7 @@ export const financesSmokes = [
       if (bad.length) throw new Error(`${view}: ${bad.join('; ')}`);
     }
   } })),
-  // Quick add (the owner, Dec 3: "I want it to feel less cumbersome adding new transactions"): N from anywhere in
+  // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
   { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
@@ -553,7 +553,7 @@ export const financesSmokes = [
     if (await page.$('#finRoot .fx-amount.fx-out, #finRoot .fx-amount.fx-in')) throw new Error('a hidden amount still says which way it went');
     const saved = await page.evaluate(() => window.__MOCK.financesSaved || []);
     if (!saved.length || !saved[saved.length - 1].hideAmounts) throw new Error('hidden amounts were not kept in the plan');
-    // The sidebar's eye by the accounts (on Finances only, redesign-loop R2) shows them again.
+    // The sidebar's eye by the accounts (on Finances only) shows them again.
     await page.click('#finNav .fx-eye');
     await page.waitForFunction(() => !(window.__MOCK.financesSaved.at(-1).hideAmounts), null, { timeout: 3000 });
     if (!(await page.textContent('#finNav')).match(/\$\d/)) throw new Error('the sidebar did not show its amounts again');
@@ -600,7 +600,7 @@ export const financesSmokes = [
     const box = await page.$eval('.fx-clear .hovercard:has(.fx-working)', (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
     if (box.l < 0 || box.r > box.w) throw new Error(`the card leaves the screen: ${JSON.stringify(box)}`);
   } },
-  // Finances takes the sidebar over (docs/Redesign.md, The computer's sidebar; redesign-loop R2): the homelab's five screens
+  // Finances takes the sidebar over (docs/Redesign.md, The computer's sidebar): the homelab's five screens
   // as icons, Finances' own menu in place of its tabs, then the accounts, which no other screen's sidebar shows.
   { name: "Finances: its own menu in the sidebar, the homelab's screens as icons, and the accounts only here", screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finMenu .finmenu', { timeout: 5000 });
@@ -629,7 +629,7 @@ export const financesSmokes = [
     if (await page.isVisible('#finNav') || await page.isVisible('#finMenu')) throw new Error("Status's sidebar shows Finances' menu or the balances");
     if (!(await page.isVisible('nav > button[data-screen="settings"]'))) throw new Error('Settings left the sidebar off Finances');
   } },
-  // A menu opens whole, in sight and on top (the owner, Nov 25: Finances' ▾ ran behind the sidebar): every item of the
+  // A menu opens whole, in sight and on top (Finances' ▾ ran behind the sidebar): every item of the
   // Add ▾ menu can be clicked where it shows, and the button's tooltip is gone while the menu is open.
   { name: 'Finances: the Add ▾ menu opens whole, every item on top and in sight', screen: 'finances', run: async (page) => {
     await page.click('.fx-addsplit .fx-addmore', { timeout: 5000 });
@@ -661,7 +661,7 @@ export const financesSmokes = [
     await page.waitForSelector('#finances.active #finPeriod h2', { timeout: 5000 });
     const first = await page.$eval('#finPeriod', (e) => !!(e.compareDocumentPosition(document.querySelector('#finRoot .fx-board')) & Node.DOCUMENT_POSITION_FOLLOWING) && !e.closest('.fx-board'));
     if (!first) throw new Error('the period bar is not above the cards');
-    // The lead card follows the bar (redesign-loop R3): checking on the period's last day, after its bills.
+    // The lead card follows the bar: checking on the period's last day, after its bills.
     const label = () => page.textContent('.fx-lead .card-figurelabel');
     const dates = await label(), days = await page.textContent('#finPeriod .fx-dates');
     await page.click('#finPeriod button[aria-label="The pay period after"]');
@@ -681,7 +681,7 @@ export const financesSmokes = [
   // Step 4, PR 2: ‹ from now steps back to the paychecks that happened (View.before, from the plan's schedules run back),
   // each read from the ledger, not the plan: what came in and went out (a transfer to the Roth is neither), its
   // transactions in the paycheck card's place, and where it went; Latest transactions steps aside. The example's ledger:
-  // Jordan's paycheck on Oct 26 ($2,400) and Shell on the 28th ($48.20); Claude Pro and Trader Joe's on Alex's Oct 23.
+  // Jordan's paycheck on Oct 26 ($2,400) and Shell on the 28th ($48.20); Lumora Pro and Trader Joe's on Alex's Oct 23.
   { name: 'Finances: the period bar steps back to what happened, from the transactions', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finances.active #finPeriod h2', { timeout: 5000 });
     await page.click('#finPeriod button:text-is("Today")');
@@ -701,7 +701,7 @@ export const financesSmokes = [
     await page.click('#finPeriod button[aria-label="The pay period before"]');
     await page.waitForSelector('#finPeriod:has(h2:text-is("Alex\'s paycheck")):has(.fx-dates:text-matches("^Fri, Oct 23 "))', { timeout: 5000 });
     await page.waitForSelector('.fx-past li:has-text("Trader Joe")', { timeout: 5000 });
-    await page.waitForSelector('.fx-past li:has-text("Claude Pro")', { timeout: 5000 });
+    await page.waitForSelector('.fx-past li:has-text("Lumora Pro")', { timeout: 5000 });
     if (!(await sum('Went out')).startsWith('$263')) throw new Error(`went out: ${await sum('Went out')}`);
     // Today: the plan's again.
     await page.click('#finPeriod button:text-is("Today")');
@@ -888,7 +888,7 @@ export const financesSmokes = [
     await finTab(page, 'Pay', { timeout: 5000 });
     await page.waitForSelector('.fx-setaside .fx-setasidesays:text-is("$18.47 from each paycheck covers them as they come.")', { timeout: 5000 });
     await page.waitForSelector('.fx-setaside li:has-text("Water and sewer"):has-text("$480.00 a year · next Jan 10, 2027"):has-text("$13.03 a paycheck")', { timeout: 5000 });
-    await page.waitForSelector('.fx-setaside li:has-text("Claude Pro"):has-text("$200.00 a year · next Oct 23, 2027"):has-text("$5.43 a paycheck")', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside li:has-text("Lumora Pro"):has-text("$200.00 a year · next Oct 23, 2027"):has-text("$5.43 a paycheck")', { timeout: 5000 });
     await page.click('.fx-setaside button:text-is("Set it aside with each paycheck")');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     let x = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.find((q) => q.name === 'Set aside for bills'));
@@ -1163,7 +1163,7 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-homelab', { timeout: 5000 });
     if (await page.$('.fx-wallos')) throw new Error('From Wallos with Wallos not running');
   } },
-  // Parity, part 4 (the owner, Nov 26): the web page adds from Wallos as the computer does, nothing refused.
+  // Parity, part 4: the web page adds from Wallos as the computer does, nothing refused.
   { name: 'The phone: From Wallos adds every one not in the plan, as on the computer', screen: 'finances', phone: ['companion', 'finances'], mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
@@ -1212,7 +1212,7 @@ export const financesSmokes = [
     // Add a holding is there whether or not Status reports Ghostfolio running: it may not see the one that answers.
     await page.waitForSelector(`${card} button:text-is("Add a holding")`, { timeout: 2000 });
   } },
-  // The owner, Nov 12: no bar of what each account holds ("I like the look when they're all separated out"); a
+  // No bar of what each account holds (each kept apart reads better); a
   // traditional list: each holding's price and its trend over the year beside its worth and gain, and the total's
   // worth over time on top.
   { name: 'Finances: Investments list each holding with its price and trend, and no share bar', screen: 'finances', run: async (page) => {
@@ -1228,7 +1228,7 @@ export const financesSmokes = [
     if (!(await vti.locator('.fx-holdtrend svg').count())) throw new Error('no trend for VTI');
     if (!(await page.locator(`${card} figure.fx-area[aria-label*="Investments"]`).count())) throw new Error("no chart of the investments' worth");
   } },
-  // The Watchlist (the owner, Nov 12): tickers followed without owning them, priced at each read, never in the worth.
+  // The Watchlist: tickers followed without owning them, priced at each read, never in the worth.
   // Follow a ticker looks one up and follows it; Unfollow takes it off; one Ghostfolio has no price for says so.
   { name: 'Finances: the Watchlist follows a ticker, says its change since, and unfollows', screen: 'finances', mock: { status: runningToo('ghostfolio'), quotes: { VOO: 556.25 },
     finances: { ...finances, plan: { ...finances.plan, watch: [{ symbol: 'GLBX', name: 'Globex Energy', dataSource: 'YAHOO', currency: 'USD', since: '2026-10-02', from: 45.4, price: 48.12, history: [{ date: '2026-10-02', amount: 45.4 }, { date: '2026-10-20', amount: 46.9 }, { date: '2026-10-30', amount: 48.12 }] }] } } }, run: async (page) => {
@@ -1511,7 +1511,7 @@ export const financesSmokes = [
     await page.click(`${card} button.fx-holdbtn:has(strong:text-is("AAPL"))`);
     await page.waitForSelector(`${card} .fx-holddetail svg`, { timeout: 2000 });
   } },
-  // From the bank (SimpleFIN, the owner's own, opt-in): off, the sheet asks for a setup code; connected, each bank account
+  // From the bank (SimpleFIN, opt-in): off, the sheet asks for a setup code; connected, each bank account
   // comes in as a bank's file does, into the account named alike, and the account takes the bank's balance and is matched.
   { name: 'Finances: From the bank connects with a setup code and brings each account in', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -1561,7 +1561,7 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
     if (await page.locator('#fromBank').count() !== 0) throw new Error('From the bank on a phone');
   } },
-  // F14 (the owner's pictures): the sidebar's *Mortgag / e* broke mid-word and *2022 Toyota…* was cut; Coming up's dates
+  // F14: the sidebar's *Mortgag / e* broke mid-word and *2022 Toyota…* was cut; Coming up's dates
   // wrapped (*In 2 days, Sun, Nov / 1*). Each name whole, no word split across lines; each date on one line.
   ...[[1280, 800], [1024, 720], [1440, 900]].map(([w, h]) => ({ name: `Finances F14: whole names in the sidebar, dates on one line in Coming up at ${w}×${h}`, screen: 'finances', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
@@ -1817,7 +1817,7 @@ export const financesSmokes = [
   // Imported rows take what they are plainly for: a known company's category, a planned payment's, a payroll deposit a
   // Paycheck; paying the household's own card, and money in from its own savings account, are moves, not spending; a Zelle
   // payment to someone is left for the household to pick. The preview says each before it comes in.
-  // Finances' menu in the sidebar (redesign-loop R2; it was four tabs with a second row, the owner's of Nov 10): Dashboard,
+  // Finances' menu in the sidebar (it was four tabs with a second row): Dashboard,
   // Transactions, Bills & paychecks (Recurring and Paychecks under it while it's open), Calendar, Accounts, Net worth, Collection,
   // Reports. A part with pages opens again on the page it was left on; a way into a page (a Dashboard card) marks it.
   { name: "Finances: its menu in the sidebar, Bills & paychecks with its pages under it", screen: 'finances', run: async (page) => {
@@ -2422,8 +2422,10 @@ export const financesSmokes = [
   } },
   { name: 'Finances: a payment with no logo picked shows the brand in its name, and a yearly one its next day', screen: 'finances', run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
-    for (const name of ['AMC A-List', 'Claude Pro']) await page.waitForSelector(`.fx-payments li:has-text("${name}") .fmark.logo`, { timeout: 5000 });
-    await page.waitForSelector('.fx-payments li:has-text("Claude Pro") .fx-next:has-text("Oct 23, 2027"):has-text("in 12 months")', { timeout: 5000 });
+    await page.waitForSelector('.fx-payments li:has-text("AMC A-List") .fmark.logo', { timeout: 5000 });
+    // A made-up name holds no brand: Lumora Pro shows no logo, as HOA doesn't.
+    if (await page.$('.fx-payments li:has-text("Lumora Pro") .fmark.logo')) throw new Error('Lumora Pro has a logo: no brand is in its name');
+    await page.waitForSelector('.fx-payments li:has-text("Lumora Pro") .fx-next:has-text("Oct 23, 2027"):has-text("in 12 months")', { timeout: 5000 });
     if (await page.$('.fx-payments li:has-text("HOA") .fmark.logo')) throw new Error('HOA has a logo: no brand is in its name');
   } },
   // A bill with no brand shows what it is for, read from its name; the checking line's day card shows each mark.
@@ -2491,7 +2493,7 @@ export const financesSmokes = [
     await page.click('.fx-dayone li:has-text("Netflix") button');
     await page.waitForSelector('#finSheet:not([hidden]) h2:has-text("Netflix")', { timeout: 5000 });
   } },
-  // Further ahead: past the chart's days, a year of what is planned, with no balance; Claude Pro, yearly on Oct 23, shows
+  // Further ahead: past the chart's days, a year of what is planned, with no balance; Lumora Pro, yearly on Oct 23, shows
   // in October 2027, and the calendar goes no further.
   { name: 'Finances: the calendar reads a year ahead, a yearly renewal in its month', screen: 'finances', run: async (page) => {
     await finTab(page, 'Calendar', { timeout: 5000 });
@@ -2502,11 +2504,11 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-calendar .fx-lead:has-text("What is planned this month")');
     if (await page.$('.fx-month .fx-daybal')) throw new Error('a balance shows past where checking is read');
     await page.click('.fx-month button[data-day="2027-10-23"]');
-    await page.waitForSelector('.fx-dayone li:has-text("Claude Pro"):has-text("$200.00")', { timeout: 5000 });
+    await page.waitForSelector('.fx-dayone li:has-text("Lumora Pro"):has-text("$200.00")', { timeout: 5000 });
     await page.waitForSelector('.fx-dayone .fx-daynote:has-text("its balance is not shown")');
     if (await page.$('.fx-dayone .fx-stat')) throw new Error('the day card shows a balance it did not read');
     const label = await page.textContent('.fx-month button[data-day="2027-10-23"] .fx-hidden');
-    if (!label.includes('Claude Pro') || label.includes('checking $')) throw new Error(`Oct 23 reads out as: ${label}`);
+    if (!label.includes('Lumora Pro') || label.includes('checking $')) throw new Error(`Oct 23 reads out as: ${label}`);
     // A month in between: the mortgage on the 1st, and the July 4th holiday on its day.
     for (let i = 0; i < 3; i++) await page.click('.fx-calendar button[aria-label="The month before"]');
     await page.waitForSelector('.fx-calendar h2:has-text("July 2027")', { timeout: 5000 });
@@ -2570,7 +2572,7 @@ export const financesSmokes = [
   { name: 'Finances: no card sits alone with half its row empty', screen: 'finances', run: async (page) => {
     const box = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; });
     const row = async (sel) => page.$eval(sel, (e) => { const b = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return Math.round(r.right - r.left) / Math.round(b.width); });
-    // The Dashboard's grid (redesign-loop R3): Latest transactions beside the lead card, on its row; Net worth starts the next.
+    // The Dashboard's grid: Latest transactions beside the lead card, on its row; Net worth starts the next.
     await page.waitForSelector('.fx-worthmini', { timeout: 5000 });
     const lead = await box('.fx-lead'), latest = await box('.fx-latest'), worth = await box('.fx-worthmini');
     if (latest.y !== lead.y || latest.x <= lead.x + lead.w - 1) throw new Error(`lead ${JSON.stringify(lead)}, latest ${JSON.stringify(latest)}`);
@@ -2628,7 +2630,7 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-transactions h2:text-is("Transactions")', { timeout: 5000 });
   } },
   // The Dashboard's Cash flow and Where it goes each open Recurring, where the typical month is, payment by payment.
-  // Where it goes lives on Recurring now (redesign-loop R3): Cash flow is the Dashboard's card that opens it.
+  // Where it goes lives on Recurring now: Cash flow is the Dashboard's card that opens it.
   { name: 'Finances: Cash flow opens Recurring', screen: 'finances', run: async (page) => {
     for (const card of ['.fx-flow']) {
       await finTab(page, 'Dashboard', { timeout: 5000 });
@@ -2734,9 +2736,9 @@ export const financesSmokes = [
     await page.waitForSelector('#finSheet:not([hidden]) h2', { timeout: 5000 });
     if (await page.$('#finSheet .paidlately')) throw new Error('a payment never paid lists what it was paid');
   } },
-  // The Dashboard's latest transactions: the five newest (today's Costco first, Claude Pro on Oct 23 left out), each opening its form; See all opens
+  // The Dashboard's latest transactions: the five newest (today's Costco first, Lumora Pro on Oct 23 left out), each opening its form; See all opens
   // Transactions. With no ledger, no card; on a phone allowed only to look, the rows open nothing.
-  // The Dashboard's Investments card (redesign-loop R3, the owner's ask of Nov 23 for its "+3.1% this month"): what the
+  // The Dashboard's Investments card (with its "+3.1% this month"): what the
   // brokerage, the IRA and the 401(k) hold together, the change since the 1st as a chip, and each account largest first
   // with its own change; the card opens Net worth.
   { name: "Finances: the Dashboard's Investments, with this month's change", screen: 'finances', run: async (page) => {
@@ -2756,7 +2758,7 @@ export const financesSmokes = [
     await page.waitForSelector('#finRoot .fx-invest', { timeout: 5000 });
     if ((await finAt(page)) !== 'Investments') throw new Error(`its ↗ opened ${await finAt(page)}`);
   } },
-  // Budgets, a page of its own on the computer (redesign-loop R4, as the picture's menu): This month and the budgets, a
+  // Budgets, a page of its own on the computer (as the picture's menu): This month and the budgets, a
   // category opening its transactions; Transactions opens on its table. The phone keeps them over its Transactions.
   { name: 'Finances: Budgets is a page of its own, and Transactions opens on its table', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -2775,7 +2777,7 @@ export const financesSmokes = [
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Budgets")', { timeout: 5000 });
   } },
   // A category with no colour (income) has no dot, and no room kept for one: its word starts where the others' dots do,
-  // in Transactions' table and in the Dashboard's and an account's one-line rows (the owner, Nov 24: off-centre names).
+  // in Transactions' table and in the Dashboard's and an account's one-line rows (off-centre names).
   { name: 'Finances: income has no dot and no gap where one would be, in the table and the one-line rows', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     const pay = '.fx-transactions li:has-text("Jordan\'s paycheck") .fx-cattag';
@@ -2788,7 +2790,7 @@ export const financesSmokes = [
     if (await page.locator(`${row} .fx-dot`).count()) throw new Error('income has a dot on the Dashboard');
     if (!(await page.locator('.fx-latest li:has-text("Costco") .fx-txcat .fx-dot').count())) throw new Error('Groceries lost its dot on the Dashboard');
   } },
-  // The picture's line over the table, and its dates as pay periods (redesign-loop R4): how many are shown with what came
+  // The picture's line over the table, and its dates as pay periods: how many are shown with what came
   // in and went out; This paycheck and Last paycheck in the date picker, each with its days, filtering to them.
   { name: "Finances: Transactions says how many with in and out, and picks this paycheck's days", screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -2801,7 +2803,7 @@ export const financesSmokes = [
     await page.waitForFunction((n) => { const s = document.querySelector('.fx-transactions .fx-txsummary strong'); return s && Number(s.textContent.replace(/,/g, '')) < n; }, all, { timeout: 5000 });
     await page.waitForSelector(`${line} .fx-txtotal:has-text("Together")`);
   } },
-  // Transactions' table as the picture (redesign-loop R4): the category a tag in its colour, the account with its mark,
+  // Transactions' table as the picture: the category a tag in its colour, the account with its mark,
   // Linked to the planned bill or paycheck a row paid, and each day's total, one row or more.
   { name: "Finances: Transactions' table has the category's tag, the account's mark, Linked to, and each day's total", screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -2818,8 +2820,8 @@ export const financesSmokes = [
   { name: 'Finances: the Dashboard lists the latest transactions', screen: 'finances', run: async (page) => {
     await page.waitForSelector('.fx-latest li', { timeout: 5000 });
     const rows = await page.$$eval('.fx-latest li .grow', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    // One line each (redesign-loop R3): the payee over its category; the day under the amount.
-    if (JSON.stringify(rows) !== JSON.stringify(['CostcoGroceries', 'ShellGas', 'Roth IRATransfer', "Jordan's paycheckIncome", "Trader Joe'sGroceries", 'Claude ProSubscriptions', 'VerizonUtilities'])) throw new Error(`rows: ${JSON.stringify(rows)}`);
+    // One line each: the payee over its category; the day under the amount.
+    if (JSON.stringify(rows) !== JSON.stringify(['CostcoGroceries', 'ShellGas', 'Roth IRATransfer', "Jordan's paycheckIncome", "Trader Joe'sGroceries", 'Lumora ProSubscriptions', 'VerizonUtilities'])) throw new Error(`rows: ${JSON.stringify(rows)}`);
     const days = await page.$$eval('.fx-latest li .fx-whenstack .fx-sub', (l) => l.map((x) => x.textContent));
     if (days.join() !== 'Today,Oct 28,Oct 27,Oct 26,Oct 24,Oct 23,Oct 22') throw new Error(`days: ${days}`);
     await page.click('.fx-latest li:has-text("Shell") button');
@@ -2857,7 +2859,7 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-spentmonth .fx-stat:has-text("$493.05")', { timeout: 5000 });
     const rows = await page.$$eval('.fx-spentmonth li .grow', (l) => l.map((x) => x.textContent.trim()));
     if (JSON.stringify(rows) !== JSON.stringify(['Subscriptions', 'Food', 'Utilities', 'Car'])) throw new Error(`rows: ${rows}`);
-    // On the computer's Dashboard it's the picture's Where the money went (redesign-loop R3).
+    // On the computer's Dashboard it's the picture's Where the money went.
     if ((await page.textContent('.fx-spentmonth h2')).trim() !== 'Where the money went') throw new Error(`its title: ${await page.textContent('.fx-spentmonth h2')}`);
     await page.click('.fx-spentmonth li:has-text("Food") button');
     await page.waitForSelector('.fx-transactions h2:text-is("2 transactions of 7")', { timeout: 5000 });
@@ -2943,7 +2945,7 @@ export const financesSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     const sum = (await page.textContent('.fx-txday[aria-label="Wed, Oct 28"] .fx-txdaysum', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
     if (sum !== '−$60.70 in all that day') throw new Error(`Oct 28: ${sum}`);
-    // A day of one has its total too, as the picture's table (redesign-loop R4).
+    // A day of one has its total too, as the picture's table.
     if (!(await page.$('.fx-txday[aria-label="Thu, Oct 22"] .fx-txdaysum'))) throw new Error('a day of one has no total');
   } },
   // Where it goes: every kind its own colour (Cards was Spending's purple, Loans Car's yellow).
@@ -2954,11 +2956,10 @@ export const financesSmokes = [
     const seen = new Map();
     for (const [label, hue] of hues) { if (seen.has(hue)) throw new Error(`${label} and ${seen.get(hue)} are both ${hue}`); seen.set(hue, label); }
   } },
-  // A narrow Dashboard card puts its ring above the names, so no name breaks mid-word ("Utilitie / s", the owner's
-  // screenshot, Nov 12): the ring and its list side by side only where the card, not the window, has the room.
+  // A narrow Dashboard card puts its ring above the names, so no name breaks mid-word ("Utilitie / s"): the ring and its list side by side only where the card, not the window, has the room.
   ...[1000, 1180, 1440].map((w) => ({ name: `Finances: Where it goes and Spent this month break no name mid-word, at ${w}px`, screen: 'finances', run: async (page) => {
     await page.setViewportSize({ width: w, height: 900 });
-    // Each card where it lives on the computer (redesign-loop R3): Where it goes on Recurring, Where the money went on the Dashboard.
+    // Each card where it lives on the computer: Where it goes on Recurring, Where the money went on the Dashboard.
     const midWord = (els) => els.flatMap((el) => {
       const text = el.firstChild;
       if (!text || text.nodeType !== 3) return [];
@@ -2995,7 +2996,7 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
     if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== 'Subscriptions') throw new Error('not Subscriptions');
     await page.click('.fx-transactions button:text-is("Show all")');
-    // The budgets are on Budgets on the computer (redesign-loop R4).
+    // The budgets are on Budgets on the computer.
     await finTab(page, 'Budgets');
     await page.click('.fx-budgets li:has(.grow > strong:text-is("Food")) button', { timeout: 5000 });
     await page.waitForSelector('.fx-transactions h2:text-is("2 transactions of 7")', { timeout: 5000 });
@@ -3009,7 +3010,7 @@ export const financesSmokes = [
     if ((await names())[0] !== 'Groceries and gas') throw new Error(`soonest: ${await names()}`);
     // A payment not monthly says what it comes to a month; a monthly one does not.
     const sub = (name) => page.textContent(`.fx-payments li:has(.grow > strong:text-is("${name}")) .grow`).then((t) => t.replace(/\s+/g, ' '));
-    if (!(await sub('Groceries and gas')).includes('Every Saturday · $866.67 a month') || !(await sub('Claude Pro')).includes('Yearly on Oct 23 · $16.67 a month')) throw new Error(`${await sub('Groceries and gas')} | ${await sub('Claude Pro')}`);
+    if (!(await sub('Groceries and gas')).includes('Every Saturday · $866.67 a month') || !(await sub('Lumora Pro')).includes('Yearly on Oct 23 · $16.67 a month')) throw new Error(`${await sub('Groceries and gas')} | ${await sub('Lumora Pro')}`);
     if ((await sub('Netflix')).includes('a month')) throw new Error(await sub('Netflix'));
     await page.selectOption('.fx-payments select[aria-label="Order"]', 'size');
     const big = await names();
@@ -3062,7 +3063,7 @@ export const financesSmokes = [
     const bars = await page.$$eval('.fx-budgets .fx-budgetbar', (b) => b.map((x) => Math.round(x.getBoundingClientRect().width)), { timeout: 5000 });
     if (bars.length !== 3 || Math.min(...bars) < 150 || Math.max(...bars) - Math.min(...bars) > 1) throw new Error(`bars ${bars}`);
   } },
-  // The Collection (the owner's yes to the mockup, Nov 13): made-up cards in a collectible account worth what they are.
+  // The Collection: made-up cards in a collectible account worth what they are.
   ...(() => {
     const pokemon = { id: 'pokemon-cards', name: 'Pokémon cards', kind: 'collectible', balance: 417.55, updated: '2026-10-29', history: [{ date: '2026-06-01', amount: 260 }, { date: '2026-10-29', amount: 417.55 }] };
     const collection = [
@@ -3145,7 +3146,7 @@ export const financesSmokes = [
       } },
     ];
   })(),
-  // Step 6 (the owner's yes, Nov 12): Transactions in columns on a wide screen (Payee, Category, Account, Amount, each
+  // Step 6: Transactions in columns on a wide screen (Payee, Category, Account, Amount, each
   // in line down the rows), sorted by any column from the header above them: Amount most out first, again for most in;
   // Payee A to Z; Date again gives the days back. Narrow (800px, a phone) it is the list as before, no header.
   { name: 'Finances: Transactions in columns, sorted by any of them; the list again when narrow', screen: 'finances', run: async (page) => {
@@ -3181,7 +3182,7 @@ export const financesSmokes = [
     await page.waitForSelector('.fx-transactions .fx-txday', { timeout: 5000 });
     if (await page.isVisible('.fx-txhead')) throw new Error('a header over the list on a phone');
   } },
-  // Step 5 (the owner's yes, Nov 12): the Dashboard looks back as well as ahead. Checking, last 90 days, from the balance
+  // Step 5: the Dashboard looks back as well as ahead. Checking, last 90 days, from the balance
   // typed in through its transactions (the same line as the account's own page): 30 days or a year instead, another
   // account picked, and a day clicked opens it on the calendar. The title opens the account's page.
   { name: 'Finances: Reports looks back at an account, and a day opens on the calendar', screen: 'finances', run: async (page) => {
@@ -3240,7 +3241,7 @@ export const financesSmokes = [
   { name: 'Finances: the pay period says checking on payday, once its own payments are out', screen: 'finances', run: async (page) => {
     const want = (day) => page.evaluate((d) => '$' + window.__MOCK.finances.days.find((x) => x.date === d).balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), day);
     const said = () => page.textContent('.fx-paycheck .fx-onpayday', { timeout: 5000 }).then((t) => t.replace(/\s+/g, ' ').trim());
-    // This paycheck on Paychecks (redesign-loop R3) follows the period the Dashboard's bar picked.
+    // This paycheck on Paychecks follows the period the Dashboard's bar picked.
     await finCardPage(page, '.fx-paycheck');
     if ((await said()) !== `On payday, Nov 6, once its own payments are out: ${await want('2026-11-06')}`) throw new Error(await said());
     await finTab(page, 'Dashboard');
@@ -3342,16 +3343,16 @@ export const financesSmokes = [
   { name: 'Finances: subscriptions, what they cost and when each renews', screen: 'finances', mock: { finances: { ...finances, last: { ...finances.last, spotify: '2026-10-29' } } }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.click('#finRoot .fx-payments .seg button:has-text("Subscriptions")');
-    // Netflix $15.49, Peloton $44, AMC $29.95, and Spotify $11.99 a month; Claude Pro $200 a year.
+    // Netflix $15.49, Peloton $44, AMC $29.95, and Spotify $11.99 a month; Lumora Pro $200 a year.
     for (const [stat, want] of [['A month', '$118'], ['A year', '$1,417'], ['Renewing in 7 days', '$59'], ['In 30 days', '$101']]) {
       const text = (await page.textContent(`.fx-subs .fx-stat:has(.fx-caption:has-text("${stat}"))`, { timeout: 5000 })).replace(/\s+/g, ' ');
       if (!text.includes(want)) throw new Error(`${stat}: ${text}`);
     }
     await page.waitForSelector('.fx-subsplit:has-text("Paid yearly: 1 subscription, $200 a year. Paid more often: 4, $1,217 a year.")', { timeout: 5000 });
     const names = await page.$$eval('.fx-subs .fx-rows > li', (lis) => lis.map((li) => li.querySelector('.grow > strong')?.textContent));
-    if (names.join() !== 'Peloton,AMC A-List,Claude Pro,Netflix,Spotify') throw new Error(`in order: ${names}`);
-    for (const [name, due] of [['Netflix', 'In 4 days'], ['Claude Pro', 'Oct 23, 2027'], ['Spotify', 'Just paid']]) await page.waitForSelector(`.fx-subs li:has-text("${name}") .fx-due:has-text("${due}")`, { timeout: 5000 });
-    await page.waitForSelector('.fx-subs li:has-text("Claude Pro"):has-text("$17 a month")', { timeout: 5000 });
+    if (names.join() !== 'Peloton,AMC A-List,Lumora Pro,Netflix,Spotify') throw new Error(`in order: ${names}`);
+    for (const [name, due] of [['Netflix', 'In 4 days'], ['Lumora Pro', 'Oct 23, 2027'], ['Spotify', 'Just paid']]) await page.waitForSelector(`.fx-subs li:has-text("${name}") .fx-due:has-text("${due}")`, { timeout: 5000 });
+    await page.waitForSelector('.fx-subs li:has-text("Lumora Pro"):has-text("$17 a month")', { timeout: 5000 });
     await page.click('.fx-subs li:has-text("Peloton") button');
     await page.waitForSelector('#finSheet:not([hidden]) h2:has-text("Peloton")', { timeout: 5000 });
   } },
@@ -3360,9 +3361,9 @@ export const financesSmokes = [
     await finTab(page, 'Recurring', { timeout: 5000 });
     if ((await page.getAttribute('.fx-payments li:has(.grow > strong:text-is("Questlog")) .fmark.icon', 'data-icon', { timeout: 5000 })) !== 'gaming') throw new Error('a gaming subscription with no brand does not show the gaming glyph');
     await page.click('#finRoot .fx-payments .seg button:has-text("Subscriptions")');
-    // Netflix, AMC, and Spotify are streaming ($689 a year), Peloton fitness ($528), Claude software ($200), Questlog gaming ($48).
+    // Netflix, AMC, and Spotify are streaming ($689 a year), Peloton fitness ($528), Lumora Pro software by hand ($200), Questlog gaming ($48).
     for (const [type, year] of [['Streaming and music', '$689'], ['Fitness', '$528'], ['Software and apps', '$200'], ['Gaming', '$48']]) await page.waitForSelector(`.fx-subtypes li:has-text("${type}"):has-text("${year}")`, { timeout: 5000 });
-    await page.waitForSelector('.fx-subs li:has-text("Claude Pro"):has-text("Software and apps · Yearly")', { timeout: 5000 });
+    await page.waitForSelector('.fx-subs li:has-text("Lumora Pro"):has-text("Software and apps · Yearly")', { timeout: 5000 });
     await finAdd(page, 'Add a payment');
     await page.selectOption('#finSheet label:has-text("Category") select', 'subscriptions');
     await page.fill('#finSheet label:has-text("Name") input', 'Hetzner Cloud');
@@ -3382,7 +3383,7 @@ export const financesSmokes = [
   { name: 'Finances: one pay period card steps through the paychecks, its accounts side by side', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finPeriod:has(h2:text-is("Alex\'s paycheck")):has(.fx-dates:text-matches("^Fri, Nov 6 "))', { timeout: 5000 });
     if (await page.$('#finRoot .finpost, .fx-flow .fx-barcol')) throw new Error('the dashboard still has the grid or the paycheck bars');
-    // This paycheck, on Paychecks (redesign-loop R3), follows the bar.
+    // This paycheck, on Paychecks, follows the bar.
     await finCardPage(page, '.fx-paycheck');
     // The paycheck's row (a person) and its payments' rows (logos) start their titles at one place.
     const lefts = await page.$$eval('.fx-paycheck .fx-rows > li .grow', (gs) => [...new Set(gs.map((g) => Math.round(g.getBoundingClientRect().left)))]);
@@ -3690,7 +3691,7 @@ export const financesSmokes = [
     await page.waitForSelector('#finRoot .fx-payments .seg button[aria-checked=true]:has-text("All")', { timeout: 5000 });
   } },
   { name: 'Finances: with nothing renewing this week, no Renewing soon', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: finances.plan.payments.filter((x) => x.kind !== 'subscriptions') } } }, run: async (page) => {
-    // Renewing soon lives on Recurring on the computer (redesign-loop R3), on the Dashboard on the phone.
+    // Renewing soon lives on Recurring on the computer, on the Dashboard on the phone.
     await page.waitForSelector('.fx-lead', { timeout: 5000 });
     if (await page.locator('#finMenu .finmenu').isVisible()) { await finTab(page, 'Recurring'); await page.waitForSelector('.fx-payments', { timeout: 5000 }); }
     if (await page.$('.fx-renewing')) throw new Error('Renewing soon with nothing renewing');
@@ -3763,7 +3764,7 @@ export const financesSmokes = [
     if ((await names()) !== "Jordan's paycheck") throw new Error(`money in: ${await names()}`);
     await page.selectOption('.fx-txfilters select[aria-label="In or out"]', 'out');
     await page.selectOption('.fx-txfilters select[aria-label="Category"]', 'Subscriptions');
-    if ((await names()) !== 'Claude Pro') throw new Error(`subscriptions out: ${await names()}`);
+    if ((await names()) !== 'Lumora Pro') throw new Error(`subscriptions out: ${await names()}`);
     await page.fill('.fx-txsearch', 'nothing like this');
     await page.waitForSelector('.fx-transactions :text("None match")', { timeout: 5000 });
     await page.click('.fx-txfilters button:text-is("Show all")');
@@ -3840,7 +3841,7 @@ export const financesSmokes = [
   // Export (F18): the plan as JSON (finance.json's own shape), the year ahead as a CSV (each payday and payment with
   // checking after), and this month or the next on a page that prints itself; each says where it went.
   { name: 'Finances: Export the plan, the year ahead, and a month to print', screen: 'finances', run: async (page) => {
-    // In the ▾ beside the main action (Finances' top bar, redesign-loop R2).
+    // In the ▾ beside the main action (Finances' top bar).
     const menu = async (item) => {
       await page.click('#finRoot .fx-addsplit .fx-addmore', { timeout: 5000 });
       await page.click(`#finRoot .fx-addsplit [role=menuitem]:has-text("${item}")`, { timeout: 3000 });
@@ -3870,7 +3871,7 @@ export const financesSmokes = [
     if (!/^finances-\d{4}-\d\d\.html$/.test(p.name) || !p.html.includes('<body onload="print()">') || !p.html.includes('<h1>Finances: ')) throw new Error('the page: ' + p.name);
     if (/<script|https?:\/\//.test(p.html)) throw new Error('the printed page loads something from elsewhere');
   } },
-  // Finances' top bar on each system (redesign-loop R2): the main action, its ▾, the eye and the customise button sit
+  // Finances' top bar on each system: the main action, its ▾, the eye and the customise button sit
   // level, their middles within half a pixel, on one row.
   ...[['Mac', 'MacIntel', 'macOS 26.0'], ['Windows', 'Win32', 'Windows 11'], ['Linux', 'Linux x86_64', 'Ubuntu 24.04']].map(([sys, platform, os]) => ({
     name: `Finances: the top bar's buttons sit level on ${sys}`, screen: 'finances', mock: { platform, host: { ...host, os } }, run: async (page) => {
@@ -3936,7 +3937,7 @@ export const financesSmokes = [
   // Paid, from the ledger: a planned payment a transaction paid says so on its row, and by how much it differed.
   { name: 'Finances: Recurring says what the ledger paid, and by how much it differed', screen: 'finances', run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
-    for (const [name, said] of [['Verizon', 'Paid Oct 22'], ['Claude Pro', 'Paid Oct 23'], ['Roth IRA', 'Paid Oct 27']]) await page.waitForSelector(`.fx-payments li:has(.grow > strong:text-is("${name}")) .fx-paidline:text-is("${said}")`, { timeout: 5000 });
+    for (const [name, said] of [['Verizon', 'Paid Oct 22'], ['Lumora Pro', 'Paid Oct 23'], ['Roth IRA', 'Paid Oct 27']]) await page.waitForSelector(`.fx-payments li:has(.grow > strong:text-is("${name}")) .fx-paidline:text-is("${said}")`, { timeout: 5000 });
     if (await page.$('.fx-payments li:has(.grow > strong:text-is("Netflix")) .fx-paidline')) throw new Error('Netflix says paid with nothing in the ledger for it');
   } },
   { name: 'Finances: a payment paid late and for more says both', screen: 'finances', mock: { finances: { ...finances, paid: [{ payment: 'phones', due: '2026-10-22', date: '2026-10-24', amount: 110, planned: 95, transaction: 't1' }] } }, run: async (page) => {
@@ -4116,7 +4117,7 @@ export const financesSmokes = [
     if (!(await stat('Money in')).includes('$7,225') || !(await stat('Money out')).includes('$813')) throw new Error(`3 months: ${await stat('Money in')} ${await stat('Money out')}`);
     await page.waitForSelector('.fx-bycat li:has-text("Food"):has-text("$444.85"):has-text("Groceries $384.85 · Eating out $60.00")', { timeout: 5000 });
     const payees = await page.$$eval('.fx-payees .fx-rows > li', (ls) => ls.map((l) => `${l.querySelector('.grow > strong').textContent} ${l.querySelector('.when').textContent.trim()}`).join(', '));
-    if (payees !== "Costco $226.10, Claude Pro $200.00, Trader Joe's $183.75, Verizon $95.00, Chipotle $60.00") throw new Error(`payees: ${payees}`);
+    if (payees !== "Costco $226.10, Lumora Pro $200.00, Trader Joe's $183.75, Verizon $95.00, Chipotle $60.00") throw new Error(`payees: ${payees}`);
     await page.waitForSelector('.fx-payees li:has-text("Costco"):has-text("2 times")', { timeout: 5000 });
     const rows = await page.$$eval('.fx-inout table.sr tbody tr', (rs) => rs.map((r) => r.textContent).join(' | '));
     if (rows !== 'Aug 2026$2,400.00$120.00 | Sep 2026$2,425.00$200.00 | Oct 2026$2,400.00$493.05') throw new Error(`months: ${rows}`);
@@ -4305,7 +4306,7 @@ export const financesSmokes = [
     const by = (p) => txs.find((t) => t.payee === p);
     if (by('FPL')?.payment !== 'electric' || by('Mazda')?.payment !== 'carpay' || by('Costco')?.payment) throw new Error(`linked ${JSON.stringify(txs.slice(-3))}`);
   } },
-  // Rules (the owner's yes, Nov 11): a transaction renamed to the start of its name (Pine Pest Control 80 to Pine Pest
+  // Rules: a transaction renamed to the start of its name (Pine Pest Control 80 to Pine Pest
   // Control) and given a category, with Always ticked, makes a rule for every name starting so: the ones already in
   // take the name and the category (one picked before too), and the next import of another branch comes in so. The
   // Rules sheet lists it; its category changed there is kept; Remove takes it away.
@@ -4426,7 +4427,7 @@ export const financesSmokes = [
     const asked = await page.evaluate(() => window.__MOCK.logosFetched);
     if (!asked.includes('costco.com') || asked.some((s) => /local|192\.168|127\./.test(s))) throw new Error(`asked ${asked}`);
   } },
-  // The owner, Dec 4: some logos showed as "a mini square that looks low res and ugly". A logo that is a solid square tile (as
+  // Some logos showed as a small, blurry square. A logo that is a solid square tile (as
   // Logo.dev's and a site's phone icon are) fills its circle; one on clear or white keeps its inset on white; a site's tiny
   // icon is refused rather than blown up.
   { name: 'Finances: a square-tile logo fills its circle, a clear one stays inset', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, logos: { costco: LOGO_FX.tile, shell: LOGO_FX.white, 'name:trader joes': LOGO_FX.clear, traderjoes: LOGO_FX.clear } } } }, run: async (page) => {
@@ -4534,7 +4535,7 @@ export const financesSmokes = [
     const rows = '.fx-transactions .fx-txday li.opens';
     const ids = await page.evaluate(() => window.__MOCK.ledger?.transactions?.length);
     await page.click('.fx-transactions button:text-is("Select")');
-    // The fifth to the seventh rows shown (Trader Joe's, Claude Pro, Verizon): none a transfer.
+    // The fifth to the seventh rows shown (Trader Joe's, Lumora Pro, Verizon): none a transfer.
     await page.click(`${rows} >> nth=4`);
     await page.click(`${rows} >> nth=6`, { modifiers: ['Shift'] });
     await page.waitForSelector('.fx-txpick :text("3 transactions selected")', { timeout: 5000 });
@@ -4606,7 +4607,7 @@ export const financesSmokes = [
       if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('Keep saved the plan');
     }
   } })),
-  // The owner, Nov 29: the sidebar cut names to "Chase …" and "Credit ca…". Each name is whole now, on two lines at most,
+  // The sidebar cut names to "Chase …" and "Credit ca…". Each name is whole now, on two lines at most,
   // its balance beside it, and the accounts sit half as far in under their group (11px).
   { name: 'Finances: the sidebar shows long account and group names whole, on two lines', screen: 'finances', run: async (page) => {
     await page.waitForSelector('.fx-balances .fx-balacct:has-text("Chase Checking")', { timeout: 5000 });
@@ -4630,7 +4631,7 @@ export const financesSmokes = [
     }));
     if (!level) throw new Error('a balance is not at its row\'s right');
   } },
-  // The owner, Nov 29: Transactions' filters wrapped into a ragged second row. The search has the top row, Show all at its
+  // Transactions' filters wrapped into a ragged second row. The search has the top row, Show all at its
   // end; the pickers share the next row in equal widths, at a narrow window as at a wide one.
   ...[1024, 1280, 1600].map((w) => ({ name: `Finances: Transactions' filters are two even rows at ${w}px`, screen: 'finances', run: async (page) => {
     await page.setViewportSize({ width: w, height: 800 });
@@ -4648,14 +4649,14 @@ export const financesSmokes = [
     const [s2, all] = await Promise.all([page.locator('.fx-txsearch').boundingBox(), page.locator('.fx-txfind button:text-is("Show all")').boundingBox()]);
     if (Math.abs(s2.y - all.y) > s2.height || all.x < s2.x + s2.width) throw new Error('Show all is not at the search\'s end');
   } })),
-  // Sentence case on Finances' buttons, as everywhere (the owner, Nov 29: "Track From Then").
+  // Sentence case on Finances' buttons, as everywhere ("Track From Then").
   { name: 'Finances: Net worth\'s Track from then says it in sentence case', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth');
     await page.waitForSelector('.fx-goesbackform button:text-is("Track from then")', { timeout: 5000 });
     if (await page.locator('button:text-matches("[a-z] [A-Z][a-z]+ [A-Z]")').count()) throw new Error('a button in Title Case');
   } },
   // The sidebar lists each group's accounts under it, each with its round logo and balance; a group's arrow folds them away,
-  // and they stay folded when the app opens again; an account opens its own page (the owner, Dec 3: a proper accounts page).
+  // and they stay folded when the app opens again; an account opens its own page.
   { name: 'The sidebar lists each account under its group, and a group folds away', screen: 'finances', run: async (page) => {
     await page.waitForSelector('.fx-balances .fx-balgroup:has-text("Cash") .fx-balacct:has-text("Chase Checking") .fmark', { timeout: 5000 });
     if (!(await page.$eval('.fx-balances .fx-balacct:has-text("Chase Checking") .fmark', (e) => getComputedStyle(e).borderRadius === '50%'))) throw new Error('an account\'s logo in the sidebar is not round');

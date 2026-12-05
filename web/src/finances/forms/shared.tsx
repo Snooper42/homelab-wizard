@@ -41,7 +41,7 @@ export interface EditProps {
   cardPictures?: { save: (dataURL: string) => Promise<string>; read: (name: string) => Promise<string> };
   /** Finds a company's real logo on its website (FinancesFetchLogo, internal/sitelogo), on the computer and the web page. */
   fetchLogo?: (site: string) => Promise<{ image: string; from: string }>;
-  /** The bank through SimpleFIN Bridge (opt-in, the owner's own), on the computer only: whether it's connected, connecting with
+  /** The bank through SimpleFIN Bridge (opt-in), on the computer only: whether it's connected, connecting with
    *  a setup code, reading it, and turning it off (app/financebank.go). */
   bank?: BankOps;
   close: () => void;

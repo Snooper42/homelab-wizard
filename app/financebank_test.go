@@ -13,7 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/simplefin"
 )
 
-// Bank sync (the owner, Dec 4: SimpleFIN, the owner's own, off by default):
+// Bank sync (SimpleFIN, off by default):
 // a setup code is claimed once and its access link kept in .env only (0600);
 // reading asks 90 days back through it; Turn off forgets it; and nothing is
 // asked of SimpleFIN without one.

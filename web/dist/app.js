@@ -7773,7 +7773,7 @@
     "digital ocean": "digitalocean",
     "nitro": "discord",
     "docker hub": "docker",
-    // The owner's list (Nov 29): a bank as its card or statement names it.
+    // A bank as its card or statement names it.
     "citibank": "citi",
     "schwab": "schwab",
     "marcus by goldman sachs": "marcus",
@@ -22618,7 +22618,7 @@ ${pays}
       saveLedger,
       running: runningApps(),
       calendar: () => go().FinancesCalendar(),
-      // Wallos's subscriptions while Wallos runs, on the computer and the web page alike (the owner, Nov 26: parity).
+      // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
       fromWallos: !wallosRunning() ? void 0 : () => go().FinancesFromWallos(),
       phone,
       // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden

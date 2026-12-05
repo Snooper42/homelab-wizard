@@ -81,7 +81,7 @@ def aside_for(lib):
 
 
 def build():
-    """A Calibre library from a folder of books with no metadata.db (Nov 8, the owner's: Books said
+    """A Calibre library from a folder of books with no metadata.db (Books said
     "isn't a Calibre library"). The folders holding books, and Calibre's old notes, move aside on the
     same drive (no copy); Calibre adds each as one book, its formats together and its metadata.opf and
     cover read; then every book is counted in. The copy aside is kept, for the person to look over."""

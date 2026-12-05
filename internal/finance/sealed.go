@@ -18,7 +18,7 @@ import (
 )
 
 // A household member's Finances, sealed on her own phone so only she can
-// read them, the owner included (.claude/prompts/private-finances.md): her
+// read them, the homelab's owner included: her
 // phone makes a random data key, seals her plan and ledger with it
 // (AES-256-GCM), and wraps the key by her passkey (or a passphrase) and by a
 // recovery code. The computer keeps the one envelope it can't open, beside

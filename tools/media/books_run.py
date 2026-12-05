@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Books: books_organizer.py (the owner's engine, vendored and never edited) run with a time limit on
+Books: books_organizer.py (vendored and never edited) run with a time limit on
 each tool it starts. A cover read with sips or a book written by calibredb could hang on a file someone
 else made and hold Tidy Up's lock for good; here each call that has no limit of its own gets one, and
-the engine says the step failed as it does for any other error. The owner chose this on Nov 12.
+the engine says the step failed as it does for any other error.
 
   python3 books_run.py <the same arguments as books_organizer.py>
 """

@@ -21,7 +21,7 @@ const bankKey = "SIMPLEFIN_ACCESS_SECRET"
 const bankDays = 90
 
 // BankState is whether the household's bank is connected through
-// SimpleFIN Bridge (opt-in, the owner's own; docs/Bank Sync.md).
+// SimpleFIN Bridge (opt-in; docs/Bank Sync.md).
 type BankState struct {
 	On bool `json:"on"`
 }

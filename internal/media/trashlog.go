@@ -49,7 +49,7 @@ func undoable(kind, action string) bool {
 
 // TrashKeepDays is how long Library keeps what it replaced or threw away in
 // its own .tidy-trash, and the trash log a line whose run no screen offers
-// Undo for any more: a week (the owner, Dec 3: shrinking put 72 GB of
+// Undo for any more: a week (shrinking once put 72 GB of
 // originals there in two days, with 71 GB free left). The engines read it
 // from the settings (trash.keep_days).
 const TrashKeepDays = 7

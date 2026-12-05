@@ -82,9 +82,9 @@ func example() Plan {
 		{ID: "save", Name: "Savings", Amount: 200, Kind: "savings", Institution: "bankofamerica", To: "sav", Schedule: Schedule{Every: Biweekly, Start: "2026-11-06"}},
 		// No logo picked: each shows the brand in its name, and the yearly one its day a year on.
 		{ID: "amc", Name: "AMC A-List", Amount: 29.95, Kind: "subscriptions", Schedule: Schedule{Every: Monthly, Start: "2026-01-11"}},
-		{ID: "claude", Name: "Claude Pro", Amount: 200, Kind: "subscriptions", Schedule: Schedule{Every: Yearly, Start: "2025-10-23"}},
+		{ID: "lumora", Name: "Lumora Pro", Amount: 200, Kind: "subscriptions", Type: "software", Schedule: Schedule{Every: Yearly, Start: "2025-10-23"}},
 	}
-	// Budgets this month, from the ledger: Claude Pro's $200 puts Subscriptions over.
+	// Budgets this month, from the ledger: Lumora Pro's $200 puts Subscriptions over.
 	p.Budgets = []Budget{{Category: "Food", Amount: 600}, {Category: "Car", Amount: 300}, {Category: "Subscriptions", Amount: 150}}
 	// Goals: an emergency fund, all of savings, on pace; a trip from a quarter of the brokerage, behind.
 	p.Goals = []Goal{
@@ -123,12 +123,12 @@ func moneyInExample() Plan {
 
 // exampleLedger is a week of what actually happened to the example
 // household (app/preview/ledger.json): three planned payments paid (Verizon,
-// Claude Pro, the Roth IRA), groceries, gas, a paycheck, and Costco on the
+// Lumora Pro, the Roth IRA), groceries, gas, a paycheck, and Costco on the
 // card the day the balances were typed in.
 func exampleLedger() Ledger {
 	return Ledger{Transactions: []Transaction{
 		{ID: "t1", Date: "2026-10-22", Account: "chk", Amount: -95, Payee: "Verizon", Category: "Utilities", Payment: "phones"},
-		{ID: "t2", Date: "2026-10-23", Account: "visa", Amount: -200, Payee: "Claude Pro", Category: "Subscriptions", Payment: "claude"},
+		{ID: "t2", Date: "2026-10-23", Account: "visa", Amount: -200, Payee: "Lumora Pro", Category: "Subscriptions", Payment: "lumora"},
 		{ID: "t3", Date: "2026-10-24", Account: "chk", Amount: -63.75, Payee: "Trader Joe's", Category: "Groceries"},
 		{ID: "t4", Date: "2026-10-26", Account: "chk", Amount: 2400, Payee: "Jordan's paycheck", Category: "Income"},
 		{ID: "t5", Date: "2026-10-27", Account: "chk", Amount: -250, To: "roth", Payee: "Roth IRA", Payment: "rothpay"},

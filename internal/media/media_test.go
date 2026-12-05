@@ -557,7 +557,7 @@ func TestActivityKeepsWhatItWas(t *testing.T) {
 	}
 }
 
-// The owner chose (Nov 12): the books engine runs through books_run.py, which
+// The books engine runs through books_run.py, which
 // gives each tool it starts a time limit, and books_organizer.py stays as it
 // is (tools/media/tests: test_vendored_engines_are_unchanged).
 func TestBooksEngineRunsWithLimits(t *testing.T) {

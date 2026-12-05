@@ -93,7 +93,7 @@ func TestOldRunLogsGo(t *testing.T) {
 	}
 }
 
-// A week, not 30 days (the owner, Dec 3): a line no screen offers Undo for
+// A week, not 30 days: a line no screen offers Undo for
 // goes after TrashKeepDays, so the day folder it pointed into is emptied then
 // too; one Undo still offers stays however old.
 func TestTrashKeptAWeek(t *testing.T) {
