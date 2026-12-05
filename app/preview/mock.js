@@ -644,11 +644,11 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   };
   // A paired phone (shoot.mjs's phone shots): the page is marked before any
   // script runs, as homelab serve marks it (companion.Page), and a method
-  // the companion does not serve (serve.go's phoneMethods, or M.phoneMethods
+  // the companion does not serve (phoneMethods in serve_phone*.go, or M.phoneMethods
   // for an older one) is refused as it refuses it (M.refused lists them).
   // Open stays the phone's own: companion.js opens the link itself.
   if (M.phoneMethods) {
-    // The form as a phone gets it (serve.go's listPhoneSettings): every setting, and the ones it may not change.
+    // The form as a phone gets it (serve_phone.go's listPhoneSettings): every setting, and the ones it may not change.
     const desk = app.Settings, deskSave = app.SaveSettings;
     const phoneForm = (list) => ({ settings: list, computerOnly: (list || []).filter((x) => x.secret || ['PHONE_COMPANION', 'BIND_IP'].includes(x.key) || x.key.startsWith('TAILSCALE_')).map((x) => x.key) });
     app.Settings = () => desk().then(phoneForm);
@@ -665,7 +665,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   }
   // A household member's phone (M.person, her username): whose phone it is,
   // as companion.js reads it, and her private Finances as the computer keeps
-  // them (serve.go's sealed methods): M.sealed is the envelope it can't open,
+  // them (serve_phone_finances.go's sealed methods): M.sealed is the envelope it can't open,
   // M.sealedRev its rev; once sealed, the plain Finances calls are refused.
   // M.sealedConflict: the next sealed save is refused as if another of her
   // devices had saved first. The projection stands in for finance.wasm (the
