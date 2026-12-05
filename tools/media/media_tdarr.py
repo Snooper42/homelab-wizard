@@ -19,13 +19,12 @@ def tdarr(url):
 
 
 # How many videos Tdarr shrinks at once, by Library's pace (TIDY_TDARR_PACE): gentle, one, which leaves the
-# computer for everything else; fast, two (a 16GB Mac's memory, the owner, Nov 9).
+# computer for everything else; fast, two (a 16GB Mac's memory).
 PACES = {"gentle": 1, "fast": 2}
 
 
 def tdarr_pace():
-    """Library's pace for Tdarr (settings: tdarr.pace): fast, unless gentle (the owner, Dec 3: "make it faster,
-    give tdarr more workers": two)."""
+    """Library's pace for Tdarr (settings: tdarr.pace): fast, unless gentle (two)."""
     return "gentle" if str(mc.cfg("tdarr", "pace") or "").strip().lower() == "gentle" else "fast"
 
 
@@ -178,8 +177,8 @@ class Tdarr:
     def accept_transcodes(self, apply=True):
         """Tdarr keeps each finished video in its Staging section until someone accepts it on its page
         (Auto accept successful transcodes, off in a new Tdarr: autoAcceptTranscodes, checked against
-        3.11). Tidy Up waits for Tdarr's verdict, which a staged video never gets: the owner's Mac had
-        191 staged and 618 waiting for weeks (Dec 2). Turned on; whether it was off."""
+        3.11). Tidy Up waits for Tdarr's verdict, which a staged video never gets: a real Mac had
+        191 staged and 618 waiting for weeks. Turned on; whether it was off."""
         doc = self._post("/api/v2/cruddb", {"collection": "SettingsGlobalJSONDB", "mode": "getById",
                                             "docID": "globalsettings"})
         if not isinstance(doc, dict) or doc.get("autoAcceptTranscodes") is True:
@@ -210,7 +209,7 @@ class Tdarr:
 
 # Tdarr's own work folders in its cache: one a job, holding the copy being made. Tdarr removes one when
 # its job ends, but not when Tdarr is stopped mid-video (by the battery saver, an update, a restart): each
-# such job leaves a copy as large as the video behind (Nov 8, the owner: 33 of them, 81 GB).
+# such job leaves a copy as large as the video behind (33 of them, 81 GB, on one Mac).
 TDARR_WORKDIR = "tdarr-workDir"
 # A work folder nothing has written to for this long belongs to no running job: a transcode writes its
 # copy all the time.
@@ -286,10 +285,10 @@ def clear_tdarr_leftovers(td, cache=None, now=None):
     else in the cache, nothing through a link. How many were removed, and the bytes they held.
 
     A finished video waiting in Tdarr's Staging section to be accepted lies in a work folder nothing
-    writes to either: removed, it left "Copy failed" when accepted (the owner's Mac, Dec 2: Oldboy,
-    The Furious, and episodes, each shrunk for nothing). So none is removed while Tdarr has anything
+    writes to either: removed, it left "Copy failed" when accepted (films and
+    episodes, each shrunk for nothing). So none is removed while Tdarr has anything
     staged, nor when it can't say (it doesn't answer): they go once its Staging holds none whose copy is
-    still there. A row whose copy is gone (Copy failed, about 180 on the owner's Mac, Dec 2) holds
+    still there. A row whose copy is gone (Copy failed, about 180 on one Mac) holds
     nothing to keep, so it doesn't hold the clearing for good."""
     cache = mc.cfg("tdarr", "cache") if cache is None else cache
     root = Path(cache) if cache else None

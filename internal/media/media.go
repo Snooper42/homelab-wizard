@@ -1,5 +1,5 @@
 // Package media is Tidy Up: the homelab's side of the media engines in
-// tools/media (the owner's music and books organizers, vendored unchanged,
+// tools/media (the music and books organizers, vendored unchanged,
 // and the movies, TV, audiobooks, inbox, and scrubber engines beside them).
 // It writes their settings from .env, finds Python, holds the one media
 // lock while files move, reads their JSON events, and keeps what each run
@@ -48,8 +48,8 @@ var actions = map[string]map[string]Action{
 		"file":              {Script: "music_tidy.py", Lock: true},
 	},
 	"books": {
-		// books_run.py starts books_organizer.py (the owner's, never edited)
-		// with a time limit on each tool it runs (the owner, Nov 12).
+		// books_run.py starts books_organizer.py (vendored, never edited)
+		// with a time limit on each tool it runs.
 		"init":   {Script: "books_run.py"},
 		"status": {Script: "books_run.py"},
 		"review": {Script: "books_run.py"},

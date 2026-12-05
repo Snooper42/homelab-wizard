@@ -162,7 +162,7 @@ function draw() {
     saveLedger,
     running: runningApps(),
     calendar: () => go().FinancesCalendar(),
-    // Wallos's subscriptions while Wallos runs, on the computer and the web page alike (the owner, Nov 26: parity).
+    // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden

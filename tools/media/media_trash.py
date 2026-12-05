@@ -161,7 +161,7 @@ def _beside_root(p):
 def _trash_beside(p):
     """A drive whose Trash can't be used: Tidy Up's own hidden trash at the top of that drive, a dated
     folder a day, so nothing is ever deleted outright. (Still a rename: nothing is copied.) On Windows, a
-    drive with no Recycle Bin; on a Mac, a drive whose .Trashes macOS refuses (the owner's, Dec 2)."""
+    drive with no Recycle Bin; on a Mac, a drive whose .Trashes macOS refuses."""
     top = mc._beside_root(p) / ".tidy-trash"
     day = top / mc.datetime.now().strftime("%Y-%m-%d")
     day.mkdir(parents=True, exist_ok=True)
@@ -181,7 +181,7 @@ def _trash_beside(p):
     return dest
 
 
-# How long a day's folder in .tidy-trash is kept: a week (the owner, Dec 3; it was 30 days, and shrinking put 72 GB
+# How long a day's folder in .tidy-trash is kept: a week (it was 30 days, and shrinking once put 72 GB
 # of originals there in two days on a drive with 71 GB free). The settings carry it (trash.keep_days, from
 # internal/media's TrashKeepDays), as long as the trash log keeps Undo's lines.
 TIDY_TRASH_DAYS = 7
@@ -275,7 +275,7 @@ def free_percent(p):
 
 
 def make_room(path, now=None):
-    """Library's trash must never fill a drive (the owner, Dec 3). While the drive path is on is getting full
+    """Library's trash must never fill a drive. While the drive path is on is getting full
     (free under the watchdog's percent, trash.room_percent) or filling fast (its runway, trash.filling), its
     .tidy-trash is emptied oldest day first: the days Undo can't reach first (a shrunk film's original), then
     the rest, until the drive is ROOM_MARGIN points above getting full. Filling fast with room enough, every
@@ -367,7 +367,7 @@ def _trash(p):
             return mc._trash_mac_volume(p, files)
         except PermissionError as e:
             # macOS keeps a drive's .Trashes from a program without Full Disk Access ("Operation not
-            # permitted": the owner's TV dedupe, Dec 2): Library's own trash on the same drive instead.
+            # permitted"): Library's own trash on the same drive instead.
             ui.to_log("NOTE   %s refused (%s): kept in .tidy-trash on the same drive" % (files, e))
             return mc._trash_beside(p)
     files.mkdir(parents=True, exist_ok=True)

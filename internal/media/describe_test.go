@@ -55,7 +55,7 @@ func TestUndoFromTheTrash(t *testing.T) {
 	}
 }
 
-// Nov 8, the owner: Recent said "Movies: collect stopped · The log says
+// Recent said "Movies: collect stopped · The log says
 // why" every five minutes while Tdarr was paused on battery. A run that
 // fails keeps the engine's own reason, and Recent shows it; the background
 // collect that fails makes no line at all (the Movies and TV tabs say
@@ -139,7 +139,7 @@ func TestNeedsLook(t *testing.T) {
 	if len(got) != 1 || got[0].Name != "vid_0042.mkv" || got[0].Kind != "movies" || got[0].Why == "" {
 		t.Errorf("needs: %+v", got)
 	}
-	// What the sweep waits on comes with its reason and the waiting mark (owner, Nov 29: "2 waiting", unseen).
+	// What the sweep waits on comes with its reason and the waiting mark ("2 waiting" went unseen).
 	song := filepath.Join(root, "Song.mp3")
 	_ = os.WriteFile(song, []byte("x"), 0o644)
 	list = `[{"path":` + strconv.Quote(song) + `,"name":"Song.mp3","kind":"music","why":"It still looks unfinished.","waiting":true}]`

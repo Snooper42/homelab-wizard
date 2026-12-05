@@ -52,7 +52,7 @@ type Record struct {
 	TdarrUsed    time.Time `json:"tdarrUsed,omitzero"`
 	TdarrResting bool      `json:"tdarrResting,omitempty"`
 	TdarrLeftUp  bool      `json:"tdarrLeftUp,omitempty"`
-	// The *arr apps rest too (the owner, Nov 9). ArrResting: Tidy Up stopped
+	// The *arr apps rest too. ArrResting: Tidy Up stopped
 	// ArrStopped (data/stopped.json says "tidy") at ArrRested. ArrWoke: when
 	// it last started them (every 12 hours, for a request, or for a job).
 	// ArrBusy: when something was last pending, as they rest only a while

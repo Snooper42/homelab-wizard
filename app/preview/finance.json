@@ -1064,14 +1064,15 @@
     "kind": "subscriptions"
    },
    {
-    "id": "claude",
-    "name": "Claude Pro",
+    "id": "lumora",
+    "name": "Lumora Pro",
     "amount": 200,
     "schedule": {
      "every": "year",
      "start": "2025-10-23"
     },
-    "kind": "subscriptions"
+    "kind": "subscriptions",
+    "type": "software"
    }
   ],
   "cushion": 500,
@@ -4997,7 +4998,7 @@
      "amount": -200
     },
     {
-     "payment": "claude",
+     "payment": "lumora",
      "amount": -200
     }
    ]
@@ -5409,12 +5410,12 @@
   "amc": "2026-11-11",
   "amexpay": "2026-11-09",
   "carpay": "2026-11-15",
-  "claude": "2027-10-23",
   "electric": "2026-11-18",
   "food": "2026-10-31",
   "hoa": "2026-11-28",
   "insurance": "2026-11-12",
   "internet": "2026-11-09",
+  "lumora": "2027-10-23",
   "mortgagepay": "2026-11-01",
   "netflix": "2026-11-03",
   "peloton": "2026-11-05",
@@ -5429,11 +5430,11 @@
   "amc": "2026-10-11",
   "amexpay": "2026-10-09",
   "carpay": "2026-10-15",
-  "claude": "2026-10-23",
   "electric": "2026-10-18",
   "hoa": "2026-10-28",
   "insurance": "2026-10-12",
   "internet": "2026-10-09",
+  "lumora": "2026-10-23",
   "mortgagepay": "2026-10-01",
   "netflix": "2026-10-03",
   "peloton": "2026-10-05",
@@ -5457,9 +5458,6 @@
    "2026-09-15",
    "2026-10-15",
    "2026-11-15"
-  ],
-  "claude": [
-   "2026-10-23"
   ],
   "electric": [
    "2026-07-18",
@@ -5508,6 +5506,9 @@
    "2026-09-09",
    "2026-10-09",
    "2026-11-09"
+  ],
+  "lumora": [
+   "2026-10-23"
   ],
   "mortgagepay": [
    "2026-08-01",
@@ -5575,7 +5576,7 @@
    "transaction": "t1"
   },
   {
-   "payment": "claude",
+   "payment": "lumora",
    "due": "2026-10-23",
    "date": "2026-10-23",
    "amount": 200,

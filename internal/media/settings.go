@@ -87,7 +87,7 @@ func InboxFolders(env map[string]string, home string) []string {
 var TdarrPaces = []string{"gentle", "fast"}
 
 // TdarrPace is TIDY_TDARR_PACE as the engines take it: fast, unless gentle
-// (the owner, Dec 3: "make it faster, give tdarr more workers"; two).
+// (two videos at a time, the default).
 func TdarrPace(v string) string {
 	if strings.EqualFold(strings.TrimSpace(v), "gentle") {
 		return "gentle"

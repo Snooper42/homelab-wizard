@@ -21,7 +21,7 @@ func writeFile(t *testing.T, p string, size int) {
 	}
 }
 
-// Dropped on Library (the owner, Nov 29): each file or folder waits by an ID,
+// Dropped on Library: each file or folder waits by an ID,
 // with its name, its size and the library it looks like it belongs in; a
 // path dropped twice waits once; × takes one off.
 func TestDroppedFilesWaitByID(t *testing.T) {

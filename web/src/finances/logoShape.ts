@@ -1,6 +1,6 @@
 // A logo of one's own is one of two shapes. A solid square tile (Logo.dev's logos, a site's phone icon) is already a whole
-// icon: it fills its circle. A mark on clear or white is inset on white, so it doesn't touch the edge. The owner, Dec 4:
-// tiles drawn inset showed as "a mini square that looks low res and ugly".
+// icon: it fills its circle. A mark on clear or white is inset on white, so it doesn't touch the edge. A tile drawn
+// inset shows as a small, blurry square.
 
 /** What each image was found to be, by its data URL. */
 const found = new Map<string, boolean>();
