@@ -78,11 +78,11 @@ Two parts are its own: **Finances**, the household's money paycheck by paycheck,
 <tr>
 <td valign="top"><a href="docs/Tour.md#finances"><strong>Finances</strong></a><br>What each paycheck leaves once the bills are paid, and net worth month by month. Typed in by you, kept at home, no bank connection.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-finances-dark.png">
-  <img alt="Finances: checking now and after the next paycheck, and every account after its bills" src="docs/images/app-finances.png">
+  <img alt="Finances' Dashboard: what's left in checking after this paycheck's bills, the latest transactions, net worth and cash flow" src="docs/images/app-finances.png">
 </picture></td>
-<td valign="top"><a href="docs/Tour.md#tidy-up"><strong>Tidy Up</strong></a><br>Drop in a download and it's filed in the right library: music, films, shows, books, audiobooks. Undo for every change.<br><br><picture>
+<td valign="top"><a href="docs/Tour.md#library"><strong>Library</strong></a><br>Drop in a download and it's filed in the right library: music, films, shows, books, audiobooks. Undo for every change.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-tidy-dark.png">
-  <img alt="Tidy Up's Inbox: the watched folders, when to tidy up, and Tidy up now" src="docs/images/app-tidy.png">
+  <img alt="Library's Overview: Needs your OK, led by the next thing to do, and what each library takes on the drive" src="docs/images/app-tidy.png">
 </picture></td>
 </tr>
 <tr>
