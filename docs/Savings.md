@@ -84,7 +84,7 @@ Not counted: Kopia (a second copy beside Duplicati: the backup service it resemb
 |---|---|---|---|---:|---:|---|
 | [File Browser](<../services/cloud and files/File Browser.md>) | Optional | Dropbox Plus | Equivalent | $11.99 | $119.88 | Files are shared from the media drive instead of cloud storage |
 | [Immich](<../services/cloud and files/Immich.md>) | Baseline | iCloud+ 2 TB | Direct | $9.99 | $119.88 | Phones back up photos to Immich instead of iCloud Photos; no annual plan exists |
-| [Nextcloud](<../services/cloud and files/Nextcloud.md>) | Optional | Dropbox Plus | Equivalent | $11.99 | $119.88 | The family's files sync to their phones and computers through Nextcloud instead of Dropbox; with File Browser too, Dropbox Plus is counted once, here and on Status |
+| [Nextcloud](<../services/cloud and files/Nextcloud.md>) | Optional | Dropbox Plus | Equivalent | $11.99 | $119.88 | The family's files sync to their phones and computers through Nextcloud instead of Dropbox; with File Browser too, Dropbox Plus is counted once, here and on Home |
 | [PsiTransfer](<../services/cloud and files/PsiTransfer.md>) | Optional | WeTransfer Starter | Equivalent | $8.00 | $84.00 | Large files are sent from the homelab instead of a transfer service ($7 a month billed yearly) |
 | **Subtotal** | | | | **$29.98** | **$323.76** | |
 | Baseline apps only | | | | $9.99 | $119.88 | |
@@ -101,7 +101,7 @@ Not counted: Syncthing (the paid sync services it resembles are counted once, ag
 | [Stirling PDF](<../services/documents/Stirling PDF.md>) | Optional | Adobe Acrobat Pro | Direct | $29.99 | $239.88 | OCR, redaction, comparing, and signing are done in Stirling PDF |
 | [FreshRSS](<../services/documents/FreshRSS.md>) | Optional | Feedly Pro | Direct | $8.00 | $72.00 | Feeds are read through FreshRSS |
 | [Karakeep](<../services/documents/Karakeep.md>) | Optional | Raindrop.io Pro | Direct | $3.00 | $28.00 | Bookmarks and read-later live in Karakeep, with its full-text search and page archives |
-| [Linkwarden](<../services/documents/Linkwarden.md>) | Optional | Raindrop.io Pro | Direct | $3.00 | $28.00 | Shared bookmark collections live in Linkwarden, each page kept; with Karakeep too, Raindrop.io is counted once, here and on Status |
+| [Linkwarden](<../services/documents/Linkwarden.md>) | Optional | Raindrop.io Pro | Direct | $3.00 | $28.00 | Shared bookmark collections live in Linkwarden, each page kept; with Karakeep too, Raindrop.io is counted once, here and on Home |
 | [Changedetection.io](<../services/documents/Changedetection.io.md>) | Optional | changedetection.io (hosted) | Direct | $8.99 | $107.88 | Pages are watched by your own copy instead of the hosted service; no annual plan exists |
 | **Subtotal** | | | | **$74.97** | **$697.75** | |
 | Baseline apps only | | | | $24.99 | $249.99 | |
@@ -115,7 +115,7 @@ Not counted: Kiwix (Wikipedia and the other libraries are free online; it keeps 
 | App | Runs | Replaces | Kind | Monthly | Annual plan | Condition |
 |---|---|---|---|---:|---:|---|
 | [MoneyMatter](<../services/finance/MoneyMatter.md>) | Baseline | YNAB | Direct | $14.99 | $109.00 | The budget lives in MoneyMatter |
-| [Actual Budget](<../services/finance/Actual Budget.md>) | Optional | YNAB | Direct | $14.99 | $109.00 | The budget lives in Actual Budget, an envelope budget like YNAB's; with MoneyMatter too, YNAB is counted once, here and on Status |
+| [Actual Budget](<../services/finance/Actual Budget.md>) | Optional | YNAB | Direct | $14.99 | $109.00 | The budget lives in Actual Budget, an envelope budget like YNAB's; with MoneyMatter too, YNAB is counted once, here and on Home |
 | [Firefly III](<../services/finance/Firefly III.md>) | Optional | Monarch Money Core | Equivalent | $14.99 | $99.99 | The household's accounts and budgets are kept in Firefly III instead of a hosted tracker (bank files come in through its importer, not a live bank sync) |
 | [Ghostfolio](<../services/finance/Ghostfolio.md>) | Optional | Ghostfolio Premium | Direct | $3.33 † | $40.00 | Investments are tracked in your own copy instead of the hosted one (market data comes from free sources) |
 | **Subtotal** | | | | **$33.31** | **$248.99** | |
@@ -165,7 +165,7 @@ Not counted: Prowlarr, Lidarr, Bazarr, LazyLibrarian, qBittorrent, and FlareSolv
 | App | Runs | Replaces | Kind | Monthly | Annual plan | Condition |
 |---|---|---|---|---:|---:|---|
 | [Mealie](<../services/household/Mealie.md>) | Optional | Plan to Eat | Direct | $5.95 | $49.00 | Recipes and meal plans live in Mealie |
-| [Tandoor](<../services/household/Tandoor.md>) | Optional | Plan to Eat | Direct | $5.95 | $49.00 | Recipes, meal plans, and shopping lists live in Tandoor; with Mealie too, Plan to Eat is counted once, here and on Status |
+| [Tandoor](<../services/household/Tandoor.md>) | Optional | Plan to Eat | Direct | $5.95 | $49.00 | Recipes, meal plans, and shopping lists live in Tandoor; with Mealie too, Plan to Eat is counted once, here and on Home |
 | [Vikunja](<../services/household/Vikunja.md>) | Optional | Todoist Pro | Direct | $7.00 | $60.00 | To-dos and projects live in Vikunja |
 | [Grocy](<../services/household/Grocy.md>) | Optional | AnyList Complete (household) | Equivalent | $1.25 † | $14.99 | Shopping lists and what is in the cupboards are kept in Grocy |
 | [Home Assistant](<../services/household/Home Assistant.md>) | Optional | Homey Premium | Equivalent | $2.99 | $35.88 | Devices and automations run in Home Assistant instead of a hosted smart-home platform (Homey's free tier stops at 5 devices); no annual plan exists |
