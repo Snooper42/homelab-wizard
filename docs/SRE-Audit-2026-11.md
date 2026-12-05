@@ -115,7 +115,7 @@ Sound: a stopped database fails the night (`jobs.go`, `NotRunningLine`), dumps a
 4. Add Setup's step and the Backups screen's engine line.
 5. Run both engines side by side for a month, then retire Duplicati.
 
-The household's existing Duplicati history is kept read-only, for its retention year. **Recommendation:** promote Kopia, which already exists, rather than add Restic. The go/no-go is the owner's (`.claude/prompts/owner.md`).
+The household's existing Duplicati history is kept read-only, for its retention year. **Recommendation:** promote Kopia, which already exists, rather than add Restic. The go/no-go is the owner's.
 
 ### 2. Stateful updates and rollback
 

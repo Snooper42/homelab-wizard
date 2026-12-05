@@ -416,7 +416,7 @@ jobs:
           done
           ls "$out" | wc -l
           # Every picture, iPhone and iPad, at half size, for a session here to look at after each change
-          # (.claude/prompts/apple-loop.md: git fetch origin iphone-screenshots), in review/ beside docs/,
+          # (git fetch origin iphone-screenshots), in review/ beside docs/,
           # so taking the docs' pictures (CONTRIBUTING) never brings these in.
           review="$RUNNER_TEMP/docs-pictures/review"
           mkdir -p "$review"

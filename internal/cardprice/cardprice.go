@@ -1,6 +1,6 @@
 // Package cardprice reads the Collection's prices and pictures from TCGdex
 // (api.tcgdex.net), on a click only: the owner's yes, Nov 13, the one
-// outside source Finances asks (finances-loop.md rule 1 otherwise holds).
+// outside source Finances asks.
 // Only a card's name is sent, to find it, and then the id TCGdex gives it;
 // never what was paid, how many, its grade or anything else of the plan.
 // A price is TCGplayer's market price in US dollars; a picture is saved on

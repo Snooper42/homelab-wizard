@@ -87,7 +87,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			// The phone's cards, from the agent when it serves them; the
 			// others say they are not read here.
 			all, phone := core.Cards(root), board.Readers{}
-			// usage and storage: each app's memory, processor and folder (item 4 of apple-loop.md).
+			// usage and storage: each app's memory, processor and folder.
 			// downloads: the Downloads card in the computer's words (arr item 6).
 			// machine: the room on the homelab folder's disk and the power, for Status' This Mac card.
 			for _, name := range []string{"watchdog", "savings", "protection", "alerts", "usage", "storage", "downloads", "machine"} {

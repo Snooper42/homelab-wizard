@@ -106,7 +106,7 @@ func (h *homelab) phoneChanges() map[string]companion.Method {
 			}
 			return nil, nil, companion.Ask(root, companion.Asked{Link: link, From: whoAsked(ctx)})
 		}},
-		// Sign-in details (arr-loop.md 1c): the rows, labels only, for any
+		// Sign-in details: the rows, labels only, for any
 		// of the owner's phones over https; one value, for a phone allowed
 		// to change things (Face ID first, on the phone), kept in history.
 		"SignInDetails": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {

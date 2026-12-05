@@ -612,7 +612,7 @@ func TestTidyUpStaleCarriesTheJobsFlags(t *testing.T) {
 	}
 }
 
-// Stop on a job another process runs (tidy-loop.md's queue, item 3): only the job the screen showed, only while that
+// Stop on a job another process runs: only the job the screen showed, only while that
 // process still holds the lock, asked as Stop asks the window's own. A job other than the one shown is refused, and a
 // process ID another program has since (it started after the lock was written) is never signalled; a job that has
 // ended is nothing to stop.

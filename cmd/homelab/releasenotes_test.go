@@ -11,7 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// What an update brings, on a phone (apple-loop.md round 33): never on a wall
+// What an update brings, on a phone: never on a wall
 // screen, never a household member's phone, and only for an app the homelab
 // runs in a container. Each is refused before anything is read.
 func TestPhoneReleaseNotesChecksTheDevice(t *testing.T) {

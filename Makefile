@@ -28,7 +28,7 @@ check: lint test
 	go run ./cmd/homelab --root . validate
 
 # Finances' projection on a phone that keeps a member's Finances sealed
-# (mobile/finance, .claude/prompts/private-finances.md 3.2): the same Go the
+# (mobile/finance, docs/Private Finances.md): the same Go the
 # computer runs, built for the phone. phone-finance-wasm builds the web
 # page's finance.wasm, says its size (over 4 MB compressed is the owner's
 # call), and runs the golden views under it with Node; the environment is

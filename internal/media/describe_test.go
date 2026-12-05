@@ -173,7 +173,7 @@ func TestNeedsLook(t *testing.T) {
 	}
 }
 
-// A books review leaves a line in Books' Recently done (tidy-loop.md's queue, item 5): how many it read and how many
+// A books review leaves a line in Books' Recently done: how many it read and how many
 // could look tidier, or that none could. It puts nothing in the Trash, so it offers no Undo.
 func TestDescribeBooksReview(t *testing.T) {
 	text, sub := Describe("books", Run{Action: "review", OK: true, Result: map[string]any{"books": float64(412), "changes": float64(3)}})
