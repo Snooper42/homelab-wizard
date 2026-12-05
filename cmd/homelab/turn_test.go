@@ -35,10 +35,9 @@ func TestAChangeWaitsForAnotherProcesssTurn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A preview goes straight away, beside it. A preview that waited would wait until this test removes the other
-	// ticket, below: the bound is only for a slow machine (the race detector takes 7s here), never a wait.
+	// A preview goes straight away, beside it.
 	start := time.Now()
-	if out, code := homelabCmd(t, root, "", "update", "--all"); code != 0 || strings.Contains(out, "Waiting for") || time.Since(start) > 30*time.Second {
+	if out, code := homelabCmd(t, root, "", "update", "--all"); code != 0 || strings.Contains(out, "Waiting for") || time.Since(start) > 5*time.Second {
 		t.Fatalf("a preview waited (exit %d, %v):\n%s", code, time.Since(start), out)
 	}
 
@@ -186,9 +185,7 @@ func TestUpWaitsForTheDriveBeforeItsTurn(t *testing.T) {
 		if r.code != 0 {
 			t.Fatalf("up (exit %d):\n%s", r.code, r.out)
 		}
-	// Up gives up on the drive after its 30s (--wait-media), which fails the exit code above: this bound is only
-	// for a slow machine (over 20s under the race detector), never a pass for an up that stopped waiting.
-	case <-time.After(2 * time.Minute):
+	case <-time.After(20 * time.Second):
 		t.Fatal("up did not go on once the drive was there")
 	}
 	if q := turn.Queue(root); len(q) != 0 {
