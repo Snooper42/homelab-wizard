@@ -61,6 +61,10 @@ func TestMain(m *testing.M) {
 	// The tests' stand-in docker answers every read, never a real engine's
 	// socket (a CI runner has one); the commands they start inherit it.
 	os.Setenv("DOCKER_API", "off")
+	// The stand-ins this binary starts (docker, the CLI) are this test binary again. Under -race each one waits a
+	// second as it exits, the race runtime's default (atexit_sleep_ms), which was most of the package's time (an
+	// hour and more, at about a second a docker call). A race in one is still reported as it happens.
+	os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0"))
 	// A command that runs another through this binary (upgrade's up, the
 	// phone's actions) gets the test binary: with this set, it answers as
 	// the CLI.
