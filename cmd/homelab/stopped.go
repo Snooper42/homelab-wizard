@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -44,9 +45,9 @@ func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, conta
 		apps = append(apps, a)
 	}
 	var started []*catalog.App
-	for _, pa := range h.byProject(apps) {
-		for _, id := range pa.ids {
-			if err := h.startApps(ctx, client, h.Project(pa.file), pa.profiles, "start", []string{id}); err != nil {
+	for _, pa := range h.ByProject(apps) {
+		for _, id := range pa.IDs {
+			if err := h.startApps(ctx, client, h.Project(pa.File), pa.Profiles, "start", []string{id}); err != nil {
 				h.UI.Warn("start %s again: %v", id, err)
 				continue
 			}
@@ -57,7 +58,7 @@ func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, conta
 		}
 	}
 	if len(started) > 0 {
-		h.UI.Info("started %s again, as asked when it was stopped", names(started))
+		h.UI.Info("started %s again, as asked when it was stopped", cli.Names(started))
 	}
 	if len(forget) == 0 {
 		return

@@ -155,7 +155,7 @@ func (f *fixRun) find(ctx context.Context) error {
 	// bouncer that stopped after CrowdSec restarted).
 	if client, err := f.h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			checked, ok, _ := crowdsecBouncer(ctx, client, detect.Analyze(f.h.Catalog, containers), time.Now())
+			checked, ok, _ := cli.CrowdsecBouncer(ctx, client, detect.Analyze(f.h.Catalog, containers), time.Now())
 			f.bouncer = checked && !ok
 		}
 	}
@@ -165,13 +165,13 @@ func (f *fixRun) find(ctx context.Context) error {
 // makePlan says what will be fixed; false when nothing needs it.
 func (f *fixRun) makePlan() bool {
 	if len(f.down) > 0 {
-		f.plan = append(f.plan, "start the homelab's own apps that are down: "+names(f.down))
+		f.plan = append(f.plan, "start the homelab's own apps that are down: "+cli.Names(f.down))
 	}
 	if len(f.unwell) > 0 {
-		f.plan = append(f.plan, "restart the apps that are unwell, and recreate any that stay unwell: "+names(f.unwell))
+		f.plan = append(f.plan, "restart the apps that are unwell, and recreate any that stay unwell: "+cli.Names(f.unwell))
 	}
 	if len(f.changed) > 0 {
-		f.plan = append(f.plan, "recreate the apps whose settings changed since they started, so they use them: "+names(f.changed))
+		f.plan = append(f.plan, "recreate the apps whose settings changed since they started, so they use them: "+cli.Names(f.changed))
 	}
 	if f.bouncer {
 		f.plan = append(f.plan, "reconnect the proxy to CrowdSec, so its bans are enforced again (CrowdSec and Nginx Proxy Manager restart)")
@@ -200,27 +200,27 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 	if len(f.unwell) > 0 {
 		f.step("Restarting the apps that are unwell")
 	}
-	for _, pa := range f.h.byProject(f.unwell) {
-		p := f.h.Project(pa.file)
-		if err := f.client.Compose(ctx, p, pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
-			f.warn("restart %s: %v", strings.Join(pa.ids, ", "), err)
+	for _, pa := range f.h.ByProject(f.unwell) {
+		p := f.h.Project(pa.File)
+		if err := f.client.Compose(ctx, p, pa.Profiles, append([]string{"restart"}, pa.IDs...)...); err != nil {
+			f.warn("restart %s: %v", strings.Join(pa.IDs, ", "), err)
 		} else {
-			f.h.noteStarted(started.Fix, pa.ids...)
+			f.h.noteStarted(started.Fix, pa.IDs...)
 		}
 	}
 	if len(f.unwell) > 0 {
 		still := f.h.stillUnwell(ctx, f.unwell)
-		for _, pa := range f.h.byProject(still) {
-			p := f.h.Project(pa.file)
-			f.u.Info("still unwell after a restart, recreating: %s", strings.Join(pa.ids, ", "))
-			if err := f.client.Compose(ctx, p, pa.profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.ids...)...); err != nil {
-				f.warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
+		for _, pa := range f.h.ByProject(still) {
+			p := f.h.Project(pa.File)
+			f.u.Info("still unwell after a restart, recreating: %s", strings.Join(pa.IDs, ", "))
+			if err := f.client.Compose(ctx, p, pa.Profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.IDs...)...); err != nil {
+				f.warn("recreate %s: %v", strings.Join(pa.IDs, ", "), err)
 			} else {
-				f.h.noteStarted(started.Fix, pa.ids...)
+				f.h.noteStarted(started.Fix, pa.IDs...)
 			}
 		}
 		if still = f.h.stillUnwell(ctx, still); len(still) > 0 {
-			f.warn("still unwell: %s. Its log usually says why (homelab logs %s); make a report (homelab report) to ask for help", names(still), still[0].ID)
+			f.warn("still unwell: %s. Its log usually says why (homelab logs %s); make a report (homelab report) to ask for help", cli.Names(still), still[0].ID)
 		}
 	}
 }
@@ -233,9 +233,9 @@ func (f *fixRun) recreateChanged(ctx context.Context) {
 			f.warn("%v", err)
 			f.changed = nil
 		}
-		for _, pa := range f.h.byProject(f.changed) {
-			if err := f.client.Compose(ctx, f.h.Project(pa.file), pa.profiles, append([]string{"up", "--detach", "--no-deps"}, pa.ids...)...); err != nil {
-				f.warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
+		for _, pa := range f.h.ByProject(f.changed) {
+			if err := f.client.Compose(ctx, f.h.Project(pa.File), pa.Profiles, append([]string{"up", "--detach", "--no-deps"}, pa.IDs...)...); err != nil {
+				f.warn("recreate %s: %v", strings.Join(pa.IDs, ", "), err)
 			}
 		}
 	}
@@ -287,8 +287,8 @@ func (h *homelab) reconnectBouncer(ctx context.Context, client *docker.Client) {
 		if !ok {
 			continue
 		}
-		for _, pa := range h.byProject([]*catalog.App{a}) {
-			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
+		for _, pa := range h.ByProject([]*catalog.App{a}) {
+			if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, append([]string{"restart"}, pa.IDs...)...); err != nil {
 				u.Warn("restart %s: %v", id, err)
 			}
 		}
@@ -341,14 +341,6 @@ func (h *homelab) waitRuntime(ctx context.Context) bool {
 		}
 	}
 	return false
-}
-
-func names(apps []*catalog.App) string {
-	var n []string
-	for _, a := range apps {
-		n = append(n, a.Name())
-	}
-	return strings.Join(n, ", ")
 }
 
 func lastLine(s string) string {

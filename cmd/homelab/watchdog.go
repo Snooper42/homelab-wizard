@@ -271,7 +271,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.mem, w.memOK = memoryNow(ctx, client, report)
 	w.results = append(w.results, h.dumpAgeChecks(report, time.Now())...)
 	w.results = append(w.results, h.duplicatiChecks(ctx, report, env, time.Now())...)
-	if checked, ok, msg := crowdsecBouncer(ctx, client, report, time.Now()); checked {
+	if checked, ok, msg := cli.CrowdsecBouncer(ctx, client, report, time.Now()); checked {
 		r := health.Result{Name: "crowdsec bouncer", Status: 200}
 		if !ok {
 			r.Err = errors.New(msg)
