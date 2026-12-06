@@ -1,0 +1,336 @@
+// Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { homeRows, memoryHigh, redDot, toStatusPart, usageSeries, watchdog } from '../fixtures.mjs';
+
+export const homeAnalyticsSmokes = [
+  // Memory nearly full, from the watchdog: on Analytics, how much of what Docker has, and the biggest apps, each with Stop
+  // (none on a container the catalog doesn't know, none on a phone that only looks); nothing when memory is fine.
+  { name: 'Analytics: memory nearly full, the biggest apps each with Stop', screen: 'status', mock: { watchdog: { ...watchdog, memory: memoryHigh } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#memoryPressure:has-text("The apps use 94% of the 8.0 GB Docker has")', { timeout: 5000 });
+    const rows = await page.locator('#memoryPressure li').allInnerTexts();
+    if (rows.length !== 3 || !/Immich/.test(rows[0]) || !/2\.5 GB/.test(rows[0]) || !/900 MB/.test(rows[2])) throw new Error(`rows: ${JSON.stringify(rows)}`);
+    if (await page.locator('#memoryPressure li:has-text("someones-own") button').count()) throw new Error('Stop on a container the catalog does not know');
+    await page.click('#memoryPressure button[aria-label="Stop Immich"]');
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } },
+  { name: 'Analytics: memory nearly full on a phone that only looks, no Stop', screen: 'status', phone: ['companion'], mock: { watchdog: { ...watchdog, memory: memoryHigh } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#memoryPressure li:has-text("Immich")', { timeout: 5000 });
+    if (await page.isVisible('#memoryPressure button.memstop')) throw new Error('a phone that only looks may stop an app');
+  } },
+  { name: 'Status: This Mac and the sidebar give the same free space', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector('#statusMac .antfig', { timeout: 5000 });
+    await page.waitForSelector('#foot .machine .part', { timeout: 5000 });
+    const card = (await page.locator('#statusMac .antfig').innerText()).replace(/\s+/g, ' ').trim();
+    const foot = (await page.locator('#foot .machine .part').innerText()).split(' · ')[0];
+    if (card !== foot) throw new Error(`This Mac says ${card}, the sidebar ${foot}`);
+  } },
+  { name: 'Analytics: Drives and the sidebar give the same free space', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antDisk .antfig', { timeout: 5000 });
+    await page.waitForSelector('#foot .machine .part', { timeout: 5000 });
+    const card = (await page.locator('#antDisk .antfig').innerText()).replace(/\s+/g, ' ').trim();
+    const foot = (await page.locator('#foot .machine .part').innerText()).split(' · ')[0];
+    if (card !== foot) throw new Error(`Analytics says ${card}, the sidebar ${foot}`);
+  } },
+  { name: 'Analytics: no app uses more of the processor than all of them together', screen: 'status', clock: true, mock: { usageSeries }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antCpu .antwho .antfigs', { timeout: 5000 });
+    const num = (t) => Number((t.match(/(\d+(?:\.\d+)?)%/) || [])[1]);
+    const total = num(await page.textContent('#antCpu .antfig'));
+    const busiest = num(await page.textContent('#antCpu .antwho .antfigs'));
+    const cells = await page.$$eval('#antApps tbody td', (ts) => ts.map((t) => t.textContent || '').filter((t) => /^\s*\d+(\.\d+)?%\s*$/.test(t)));
+    const each = cells.map(num);
+    if (!each.length) throw new Error('no processor figures in the list');
+    if (!(busiest <= total) || each.some((n) => n > total)) throw new Error(`the machine ${total}%, the busiest app ${busiest}%, the list ${each.join(', ')}`);
+  } },
+  // The owner, Dec 3: "pushing the logos, all across the app ... logodev". With the household's key the computer finds
+  // each service's real logo once (SubscriptionLogos says finding while it asks); the page asks again and draws them in
+  // place of letters. A service with none keeps its mark. Without the key: nothing drawn, nothing asked again.
+  { name: 'Subscriptions: real logos found on the computer show in place of letters as they come', screen: 'status', mock: {
+    subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    const hulu = '#subNow .subtile:has(.subsvcname strong:text-is("Hulu"))';
+    await page.waitForSelector(hulu, { timeout: 5000 });
+    if (await page.locator(hulu + ' .fmark.own img').count()) throw new Error('a logo before the computer found one');
+    await page.waitForSelector(hulu + ' .fmark.own img', { timeout: 9000 });
+    const ynab = '#subNow .subtile:has(.subsvcname strong:text-is("YNAB")) .fmark';
+    if (await page.locator(ynab + '.own').count() || !(await page.locator(ynab).count())) throw new Error('YNAB has none found: it keeps its own mark');
+  } },
+  { name: 'Subscriptions: without the Logo.dev key, no logo drawn and nothing asked again', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    await page.waitForTimeout(6000);
+    if (await page.locator('#statusPart .fmark.own').count()) throw new Error('a found logo without the key');
+    const asked = await page.evaluate(() => window.__MOCK.subLogosAsked);
+    if (asked !== 1) throw new Error(`asked ${asked} times, want once`);
+  } },
+  { name: 'Subscriptions: every card’s heading sits the same way at its top', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    const heads = await page.$$eval('#statusPart .subcard', (cs) => cs.map((c) => { const h = c.querySelector('h2'); return { id: c.id, gap: Math.round(h.getBoundingClientRect().top - c.getBoundingClientRect().top), size: getComputedStyle(h).fontSize }; }));
+    if (new Set(heads.map((h) => `${h.gap} ${h.size}`)).size > 1) throw new Error(JSON.stringify(heads));
+  } },
+  { name: 'Subscriptions: each year’s sum in whole dollars, a month’s price with its cents', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    const years = await page.$$eval('#statusPart .sublegend strong, #subCould .subprice strong, #statusPart .subsave, #subHero .subheroyear', (es) => es.map((e) => e.textContent.trim()));
+    const cents = years.filter((t) => /\.\d\d/.test(t));
+    if (!years.length || cents.length) throw new Error('with cents: ' + cents.join(', '));
+    if (!(await page.$$eval('#statusPart .subbig', (es) => es.some((e) => /\.\d\d$/.test(e.textContent.trim()))))) throw new Error('no month with its cents');
+  } },
+  { name: 'Analytics: no memory warning while memory is fine', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antMem', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    if (await page.locator('#memoryPressure').count()) throw new Error('a memory warning with memory fine');
+  } },
+  // The web page on an iPad upright, where the page is narrower than the computer's window ever is (860px): each list
+  // whole, none broken across lines (the owner, Dec 3: "Lists break apart").
+  ...[[768, 1024], [820, 1180]].map(([w, h]) => ({ name: `The web page's lists hold together on an iPad upright, at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    // Home's categories: each row's name on one line, its count on the row (the overview is its categories alone, the
+    // owner, Dec 4).
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    const rows = await page.$$eval('#statusPanelCard .ovrow', (rs) => rs.filter((r) => r.checkVisibility()).map((r) => {
+      const name = r.querySelector('.ovname strong').getBoundingClientRect(), pill = r.querySelector('.pill').getBoundingClientRect(), row = r.getBoundingClientRect();
+      return { row: r.textContent.trim().slice(0, 24), oneLine: name.height < 26, pillIn: pill.right <= row.right + 1 && pill.top >= row.top - 1 };
+    }));
+    const bad = rows.filter((r) => !r.oneLine || !r.pillIn);
+    if (!rows.length || bad.length) throw new Error("categories' rows broken: " + JSON.stringify(bad.slice(0, 3)));
+    // Subscriptions: one card across, each app's name on one line.
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    const cols = await page.$eval('#subNow .subtiles', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+    if (cols !== 1) throw new Error(`Replaced now has ${cols} cards across`);
+    const tall = await page.$$eval('#subNow .subappname', (es) => es.filter((e) => e.getBoundingClientRect().height > 30).map((e) => e.textContent.trim()));
+    if (tall.length) throw new Error('an app’s name on two lines: ' + tall.join(', '));
+    // Backups › Each app: each row's when on the line of its name, as the computer's table.
+    await toStatusPart(page, 'backups');
+    await page.waitForSelector('#backupRows tr.copy td.when', { timeout: 5000 });
+    const split = await page.$$eval('#backupRows tr.copy', (trs) => trs.filter((tr) => tr.checkVisibility()).filter((tr) => tr.querySelector('td.when').getBoundingClientRect().top > tr.querySelector('td.name').getBoundingClientRect().top + 12).map((tr) => tr.querySelector('td.name').textContent.trim()));
+    if (split.length) throw new Error('Each app rows broken onto a second line: ' + split.slice(0, 4).join(', '));
+  } })),
+  // The web page's sidebar on an iPad or a browser: the computer's box of sections, a name under each icon, and no
+  // empty column (it had two columns for Home alone); with Finances allowed, two.
+  ...[[['companion', 'can-change'], 1], [['companion', 'can-change', 'finances'], 2]].map(([phone, n]) => ({ name: `The web page's sidebar: ${n === 1 ? 'Home' : 'Home and Finances'} named, no empty column`, screen: 'status', phone, run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    const strip = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Screens"]');
+      const shown = [...nav.querySelectorAll(':scope > button:is([data-screen="status"], [data-screen="finances"], [data-screen="tidy"], [data-screen="choose"], [data-screen="backups"], [data-screen="setup"])')].filter((b) => b.checkVisibility());
+      return { cols: getComputedStyle(nav).gridTemplateColumns.split(' ').length, shown: shown.length, names: shown.map((b) => { const s = b.querySelector('span:not(.count)'); return s && s.getBoundingClientRect().width > 8 ? s.textContent.trim() : ''; }) };
+    });
+    if (strip.shown !== n || strip.cols !== n) throw new Error(`the strip: ${JSON.stringify(strip)}`);
+    if (strip.names.some((x) => !x)) throw new Error('a section with no name under its icon: ' + JSON.stringify(strip));
+  } })),
+  // The bar: on an iPhone, iOS's ‹ and where Back goes, with no › beside it and nothing dimmed at Home; on an iPad,
+  // the computer's ‹ › and the page's name.
+  ...[[390, 844], [820, 1180]].map(([w, h]) => ({ name: `The web page's bar at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    const bar = () => page.evaluate(() => ({ back: !!document.querySelector('.shellcrumbs .back')?.checkVisibility(), fwd: !!document.querySelector('.shellcrumbs .fwd')?.checkVisibility(), here: [...document.querySelectorAll('.shellcrumbs .crumb.here')].find((e) => e.checkVisibility())?.textContent.trim() || '' }));
+    const home = await bar();
+    if (w <= 700 ? home.back || home.fwd : !home.back || !home.fwd || home.here !== 'Home') throw new Error('at Home: ' + JSON.stringify(home));
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
+    const set = await bar();
+    if (w <= 700 ? !set.back || set.fwd : set.here !== 'General') throw new Error('on Settings: ' + JSON.stringify(set));
+  } })),
+  // A backup's contents: hover (or Tab to) an off-site job's time for its last run, how long it took, what it holds, the
+  // versions kept, its folders, and its next run; a job Duplicati says little about says only that.
+  // Savings over time: the year's figure on Status, hovered (or reached with Tab), says what has been saved since the
+  // first record, month by month, newest first, and the card is not cut off.
+  { name: 'Subscriptions has no old Instead of subscriptions tile under it', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#statusPart .subpage', { timeout: 5000 });
+    if (await page.$('#savingsCard, #subscriptionsMore')) throw new Error('the old savings tile is still there');
+  } },
+  // The phone's Status beside Backups: This machine from the computer's machine card (core.Machine), as the iPhone app's,
+  // in place of the Nightly updates tile; the updates and Pause under it. On battery is amber; little room is red.
+  { name: "The phone's Status: This machine beside Backups, its free space and power", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#statusMachine .antfig:has-text("412 GB")', { timeout: 5000 });
+    if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This machine') throw new Error('not named This machine');
+    // A machine that's fine says nothing on its line.
+    if (/Plugged in/.test(await page.textContent('#statusMachine'))) throw new Error('the card says Plugged in');
+    await page.waitForSelector('#statusMachine .antfoot button');
+    if (await page.locator('#tiles .tile:has(.label:text-is("Nightly updates"))').count()) throw new Error('the Nightly updates tile is still there');
+  } },
+  { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3e9, total: 994e9, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {
+    await page.waitForSelector('#statusMachine .antfig.bad:has-text("3.0 GB")', { timeout: 5000 });
+    await page.waitForSelector('#statusMachine .antline .warn:has-text("On battery")');
+  } },
+  { name: "The machine card from a computer that doesn't send its memory: no bar, no Up", screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.waitForSelector('#statusMachine .antfig:has-text("412")', { timeout: 5000 });
+    if (await page.locator('#statusMachine .memline').count()) throw new Error('a memory line without the memory');
+    if (!(await page.locator('#statusMachine .ovbar:has-text("used")').count())) throw new Error("the drive's bar is gone");
+    if (/\bUp (\d|a |an )/.test(await page.textContent('#statusMachine'))) throw new Error('Up without a boot time');
+  } },
+  // The machine's line moved into Status' This Mac card and the sidebar's foot (the redesign): what's wrong in its tone,
+  // once, and the foot's dot as the worst; the system and version in the foot's tooltip.
+  { name: "Status' This Mac card and the sidebar's foot say how the machine is", screen: 'status', mock: { health: { agent: 'running', lastCheck: new Date().toISOString(), power: 'battery', keptAwake: true } }, run: async (page) => {
+    await page.waitForSelector('#statusMac .antline .warn:has-text("On battery")', { timeout: 5000 });
+    if (await page.locator('#statusMac .warn:text-is("On battery")').count() !== 1) throw new Error('On battery said twice');
+    await page.waitForSelector('#foot .machine .dot.warn', { timeout: 5000 });
+    const said = (await page.textContent('#foot .machine')).trim();
+    if (!/^\d[\d.,]* [KMGT]B free · on battery$/.test(said)) throw new Error('the foot says: ' + said);
+    if (!/\S · \S/.test(await page.getAttribute('#foot .machine', 'title') || '')) throw new Error('no system and version in its tooltip');
+    if (await page.locator('#healthLine').count()) throw new Error('the old line is back');
+  } },
+  // Subscriptions takes each service's price and kind from the row the computer counts (lane D, D1: `counted`), so the
+  // page and Status' yearly figure agree: here a service two apps replace at different prices, the cheaper one counted.
+  { name: 'Subscriptions: a service two apps replace shows the counted row', screen: 'status', mock: {
+    savingsRows: [
+      { apps: ['vaultwarden'], replaces: 'Test Vault', kind: 'Equivalent', monthly: 9, annual: 90, condition: 'a', counted: false },
+      { apps: ['ntfy'], replaces: 'Test Vault', kind: 'Direct', monthly: 5, annual: 50, condition: 'b', counted: true },
+    ],
+  }, run: async (page) => {
+    await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
+    const tile = '#subNow .subtile:has-text("Test Vault")';
+    await page.waitForSelector(tile, { timeout: 5000 });
+    if (await page.locator('#subNow .subtile:has-text("Test Vault")').count() !== 1) throw new Error('the service shows twice');
+    const said = (await page.textContent(tile)).replace(/\s+/g, ' ');
+    if (!/\$5\.00 a month/.test(said) || !/Direct/.test(said) || !/\$50 a year/.test(said)) throw new Error('not the counted row: ' + said);
+    if (!/Vaultwarden/.test(said) || !/ntfy/.test(said)) throw new Error('not both apps: ' + said);
+  } },
+  // Subscriptions' pills say what they mean, on hover and to the keyboard (Home audit S1: Direct, Equivalent and Your own
+  // media were nowhere explained).
+  // The owner, Nov 29: "$1,544 a year · $163 a month" didn't agree, and the Your own media cards sat beside a total that left
+  // them out. The year leads the page; its month is a twelfth of it; the kinds' shares add up to it, your own media counted
+  // or not; each card left out says so; and the toggle puts them in.
+  { name: 'Subscriptions: the headline, its month and where it comes from add up', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    const num = (t) => Number(t.replace(/[^0-9.]/g, ''));
+    const read = async () => {
+      const year = num(await page.textContent('#subHero .subheroyear'));
+      const month = num((await page.textContent('#subHero .subheromonth')).split(' a month')[0]);
+      const parts = await page.$$eval('#subWhere .sublegend strong', (es) => es.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
+      const out = await page.$$eval('#subNow .subtile.outoftotal .subsave', (es) => es.map((e) => Number(e.textContent.replace(/ a year/, '').replace(/[^0-9.]/g, ''))));
+      return { year, month, parts, out };
+    };
+    const check = (r, what) => {
+      const sum = r.parts.reduce((t, n) => t + n, 0);
+      if (Math.abs(sum - r.year) > r.parts.length / 2 + 0.5) throw new Error(`${what}: the shares come to $${sum}, the headline $${r.year}`);
+      if (Math.abs(r.month - r.year / 12) > 1) throw new Error(`${what}: $${r.month} a month beside $${r.year} a year`);
+    };
+    const off = await read();
+    check(off, 'own media left out');
+    if (!off.out.length) throw new Error('no card says Not in total');
+    if (await page.locator('#subNow .subtile[data-kind="Library"]:not(.outoftotal)').count()) throw new Error('an own-media card without Not in total');
+    await page.click('#subWhere .subown input');
+    await page.waitForFunction(() => !document.querySelector('#subNow .subtile.outoftotal'), null, { timeout: 3000 });
+    const on = await read();
+    check(on, 'own media counted');
+    const added = off.out.reduce((t, n) => t + n, 0);
+    if (Math.abs(on.year - off.year - added) > off.out.length / 2 + 0.5) throw new Error(`counting own media added $${on.year - off.year}, its cards $${added}`);
+    if (!(await page.locator('#subWhere .sublegendbtn:has-text("Your own media")').count())) throw new Error('own media is not a share once counted');
+    await page.click('#subWhere .subown input'); // left as it was found
+  } },
+  // Where it comes from picks Replaced now's cards: a share (the bar's or the legend's) shows that kind of app only, with
+  // a chip to undo it; the kind filters (All, Direct, Equivalent, Your own media) show one kind.
+  { name: 'Subscriptions: a share of the bar and the kind filters pick the cards', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    const all = await page.locator('#subNow .subtile').count();
+    const label = (await page.textContent('#subWhere .sublegendbtn >> nth=0')).replace(/\$[\d,]+$/, '').trim();
+    await page.click('#subWhere .subbar .subseg >> nth=0');
+    await page.waitForSelector(`#subNow .subcatchip:has-text("${label}")`, { timeout: 3000 });
+    const some = await page.locator('#subNow .subtile').count();
+    if (!(some > 0 && some < all)) throw new Error(`${label}: ${some} of ${all} cards`);
+    if ((await page.getAttribute('#subWhere .sublegendbtn >> nth=0', 'aria-pressed')) !== 'true') throw new Error('the legend does not show the share picked');
+    await page.click('#subNow .subcatchip');
+    await page.waitForFunction((n) => document.querySelectorAll('#subNow .subtile').length === n, all, { timeout: 3000 });
+    for (const [word, kind] of [['Direct', 'Direct'], ['Equivalent', 'Equivalent'], ['Your own media', 'Library']]) {
+      await page.click(`#subNow .subfilter:has-text("${word}")`);
+      const kinds = await page.$$eval('#subNow .subtile', (ts) => ts.map((t) => t.dataset.kind));
+      const said = Number((await page.textContent(`#subNow .subfilter:has-text("${word}") .n`)).trim());
+      if (!kinds.length || kinds.some((k) => k !== kind) || kinds.length !== said) throw new Error(`${word}: ${kinds.join(', ')} (says ${said})`);
+    }
+    await page.click('#subNow .subfilter:has-text("All")');
+    // The three kinds' pills are one shape.
+    const shapes = await page.$$eval('#subNow .pill.subkind:not(.out)', (ps) => [...new Set(ps.map((p) => { const c = getComputedStyle(p); return `${c.borderRadius} ${c.fontSize} ${c.paddingTop}`; }))]);
+    if (shapes.length !== 1) throw new Error('kind pills of different shapes: ' + shapes.join(' | '));
+  } },
+  // Could save: every app in the same framed tile, a way on to it, a short name for a long one, and See all for the rest.
+  { name: 'Subscriptions: Could save frames every app, shortens long names, and sees all', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subCould .subnext li', { timeout: 5000 });
+    const frames = await page.$$eval('#subCould .sublogos .appmark', (ms) => ms.map((m) => getComputedStyle(m).borderTopWidth));
+    if (frames.some((w) => w !== '1px')) throw new Error('an app without its frame: ' + frames.join(', '));
+    if ((await page.locator('#subCould .subnext li .subgo').count()) !== (await page.locator('#subCould .subnext li').count())) throw new Error('a row without its arrow');
+    const names = await page.$$eval('#subCould .subnames .muted', (es) => es.map((e) => e.textContent));
+    if (names.some((n) => /\(|\.io\b/.test(n))) throw new Error('a long name or web address: ' + names.join(', '));
+    const more = await page.locator('#subMore .subtile').count();
+    await page.click(`#subCould .subseeall:text-is("See all ${more} apps →")`);
+    await page.waitForFunction(() => { const r = document.getElementById('subMore').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; }, null, { timeout: 3000 });
+  } },
+  { name: 'Subscriptions: each kind of pill says what it means on hover', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
+    for (const [word, want] of [['Direct', 'replaces the service outright'], ['Equivalent', 'Does the same job its own way'], ['Your own media', 'Your own files']]) {
+      const pill = page.locator(`.subsvcname .pill:has-text("${word}")`).first();
+      await pill.focus();
+      const id = await pill.getAttribute('aria-describedby');
+      await page.waitForSelector(`#${id}:visible:has-text("${want}")`, { timeout: 3000 });
+      await pill.blur();
+    }
+  } },
+  // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
+  // has its line. An app using no memory has no sliver of a bar (A3).
+  { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    // The page's clock, from a fresh load: Home samples every 10 seconds.
+    await page.clock.install();
+    await page.reload();
+    await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 });
+    await page.waitForSelector('#antApps .anttable tbody tr', { timeout: 5000 });
+    const heads = () => page.$$eval('#antApps thead th', (ths) => ths.map((t) => t.textContent));
+    if ((await heads()).includes('Recent')) throw new Error('Recent shows before any reading to draw: ' + (await heads()).join(', '));
+    const zero = await page.$$eval('#antApps tbody tr', (rs) => rs.filter((r) => /\b0 MB\b/.test(r.textContent)).map((r) => r.querySelector('.antbar span').style.width));
+    if (zero.some((w) => w !== '0%')) throw new Error('a bar for no memory: ' + zero.join(', '));
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    if (!(await heads()).includes('Recent')) throw new Error('no Recent once there are readings');
+    if (!(await page.locator('#antApps td.antspark svg').count())) throw new Error('no line in Recent');
+  } },
+  // Analytics (the owner, Nov 25): second in Status' menu; Processor, Memory and Drives drawn in every state (a dash before
+  // the first read), the timeline once samples come, and each app's use heaviest first, 8 then Show all.
+  { name: 'Status: Analytics has its three cards before and after a read, and each app heaviest first', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    // The page's clock, from a fresh load: Status samples every 10 seconds.
+    await page.clock.install();
+    await page.reload();
+    await page.waitForSelector('#statusSide button[data-key="analytics"]', { timeout: 5000 });
+    const keys = await page.$$eval('#statusSide .finmenuitem', (bs) => bs.map((b) => b.dataset.key));
+    if (keys[2] !== 'analytics') throw new Error('the menu: ' + keys.join(', '));
+    await page.click('#statusSide button[data-key="analytics"]');
+    await page.waitForSelector('#statusPart .antpage h1:text-is("Analytics")', { timeout: 5000 });
+    for (const id of ['antCpu', 'antMem', 'antDisk', 'antApps']) if (!(await page.isVisible('#' + id))) throw new Error(`no ${id}`);
+    // The timeline once samples come: no card for it before.
+    if (await page.locator('#antTime').count()) throw new Error('a timeline card before any samples');
+    const tops = await page.$$eval('.anttiles > .card', (cs) => cs.map((c) => [Math.round(c.getBoundingClientRect().top), Math.round(c.getBoundingClientRect().height)]));
+    if (new Set(tops.map((t) => t.join())).size !== 1) throw new Error('the three cards differ in place or height: ' + JSON.stringify(tops));
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    const mem = await page.$$eval('#antApps tbody tr', (rs) => rs.map((r) => r.querySelector('.antmem').textContent));
+    const bytes = (t) => parseFloat(t) * (/GB/.test(t) ? 1e3 : 1);
+    for (let i = 1; i < mem.length; i++) if (bytes(mem[i]) > bytes(mem[i - 1])) throw new Error('not heaviest first: ' + mem.join(', '));
+    if (!/\d/.test(await page.textContent('#antCpu .antfig'))) throw new Error('no processor figure after a read');
+    await page.click('#statusSide button[data-key="overview"]');
+    await page.waitForSelector(homeRows, { state: 'visible', timeout: 5000 });
+  } },
+  // Analytics on the web page (the owner, Nov 26: it "breaks on the web page"): Usage is a phone call, so the figures
+  // and each app's use come every 10 seconds as on the computer, not a dash between Status' minutely reads.
+  { name: "The web page's Analytics: the processor and each app's use, read every 10 seconds", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await page.clock.install();
+    await page.reload();
+    await page.waitForSelector('#statusSide button[data-key="analytics"]', { state: 'visible', timeout: 5000 });
+    await page.click('#statusSide button[data-key="analytics"]');
+    await page.waitForSelector('#statusPart .antpage h1:text-is("Analytics")', { timeout: 5000 });
+    await page.clock.runFor(35000);
+    await page.waitForSelector('#antApps tbody tr', { timeout: 5000 });
+    if (!/\d/.test(await page.textContent('#antCpu .antfig'))) throw new Error('no processor figure');
+    const refused = await page.evaluate(() => window.__MOCK.refused || []);
+    if (refused.includes('Usage')) throw new Error('the phone was refused Usage');
+  } },
+];

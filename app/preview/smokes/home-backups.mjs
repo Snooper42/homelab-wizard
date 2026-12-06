@@ -1,0 +1,323 @@
+// Home's smokes: Backups: the copies, the nights, restore tests, Kopia and Duplicati.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { backups, dayAt, duplicatiJobs, findApp, hoursAgo, pageMock, status, watchdog } from '../fixtures.mjs';
+
+export const homeBackupsSmokes = [
+  { name: 'Backups on a phone: each skipped app’s name beside its logo, and the cards padded', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#needsYou .bkneedlist li', { timeout: 5000 });
+    const rows = await page.$$eval('#needsYou .bkneedlist li', (ls) => ls.map((l) => { const m = l.querySelector('.appmark').getBoundingClientRect(); const n = l.querySelector('.grow strong').getBoundingClientRect(); return { name: l.querySelector('.grow strong').textContent, beside: n.top < m.bottom && n.left > m.right }; }));
+    if (rows.some((r) => !r.beside)) throw new Error('names below their logos: ' + rows.filter((r) => !r.beside).map((r) => r.name).join(', '));
+    const pads = await page.$$eval('#backupTiles > .bkcard', (cs) => cs.map((c) => [c.id, Math.round(c.querySelector('h2, .row').getBoundingClientRect().left - c.getBoundingClientRect().left)]));
+    if (pads.some(([, p]) => p < 8)) throw new Error('a card without padding: ' + JSON.stringify(pads));
+  } },
+  { name: 'Backups: every copy of an app shows its logo, MoneyMatter’s attachments too', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#backupTiles', { timeout: 5000 });
+    await page.evaluate(() => document.querySelectorAll('tr.copygroup:not(.open)').forEach((r) => r.click()));
+    await page.waitForSelector('td.name:has-text("MoneyMatter (attachments)")', { timeout: 5000 });
+    const letters = await page.$$eval('td.name', (ts) => ts.filter((t) => t.querySelector('.appmark') && !t.querySelector('.appmark img')).map((t) => t.textContent.trim()));
+    if (letters.length) throw new Error('a letter for a logo: ' + letters.join(', '));
+  } },
+  // What changed since last night: a copy's size beside the night before's, said when it moved by a tenth, and a
+  // copy less than half the night before's warned about on its row.
+  { name: 'Backups: a copy beside the night before’s, and one that shrank', screen: 'backups', mock: { backups: { ...backups, shrank: 1, copies: backups.copies.map((c) =>
+    c.id === 'immich-database' ? { ...c, size: 9e6, before: 61e6, shrank: true }
+    : c.id === 'navidrome' ? { ...c, before: 6.1e6 }
+    : c.id === 'vikunja' ? { ...c, before: 405e3 } : c) } }, run: async (page) => {
+    const row = (name) => page.locator(`#copiesCard tr.copy:has(td.name:has-text("${name}"))`).first();
+    await row('Immich database').locator('.note.bad').getByText('Under half the night before\'s 58 MB').waitFor({ timeout: 5000 });
+    if (!(await row('Immich database').locator('.dot.bad').count())) throw new Error('the shrunk copy has no red dot');
+    // Grown by a third: both sizes shown. Within a tenth: its own size only, the night before's on hover.
+    await row('Navidrome').locator('td.size .was').getByText('(was 5.8 MB)').waitFor({ timeout: 3000 });
+    if (await row('Vikunja').locator('td.size .was').count()) throw new Error('a copy within a tenth of the night before\'s says was');
+    if ((await row('Vikunja').locator('td.size').getAttribute('title')) !== 'The night before: 396 KB') throw new Error(`Vikunja's hover: ${await row('Vikunja').locator('td.size').getAttribute('title')}`);
+  } },
+  { name: 'Backups: hover a job’s time for its last run, what it holds, and how long it took', screen: 'backups', run: async (page) => {
+    const when = '#dupCard li:has-text("Homelab Photos") .when .hovers';
+    await page.waitForSelector(when, { timeout: 5000 });
+    await page.hover(when);
+    const card = await page.waitForSelector(`${when} [role=tooltip]`, { state: 'visible', timeout: 3000 });
+    const said = (await card.innerText()).replace(/\s+/g, ' ');
+    for (const want of [/^Last ran .+, in 41 minutes/, /Holds 301\.2 GB of yours, 48,211 files/, /286 GB where it is kept, 9 versions to go back to/, /Copies library, upload/, /Next run /]) {
+      if (!want.test(said)) throw new Error(`no ${want} in: ${said}`);
+    }
+    const inside = await card.evaluate((c) => { const r = c.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && c.contains(hit); });
+    if (!inside) throw new Error('the card is cut off or covered');
+    await page.mouse.move(5, 5);
+    await page.waitForSelector(`${when} [role=tooltip]`, { state: 'hidden', timeout: 2000 });
+    // Tab reaches another; one Duplicati says little about says only what it knows.
+    const secrets = '#dupCard li:has-text("Homelab Secrets") .when .hovers';
+    await page.focus(secrets);
+    const small = (await (await page.waitForSelector(`${secrets} [role=tooltip]`, { state: 'visible', timeout: 2000 })).innerText()).replace(/\s+/g, ' ');
+    if (!/^Last ran /.test(small) || /, in |Holds|versions|Copies/.test(small)) throw new Error('Secrets says: ' + small);
+  } },
+  // The weekly integrity check (homelab backup-check): a job whose check found a damaged file says so in red and
+  // counts as needing a look; one that passed says when on its hover.
+  { name: 'Backups: the weekly check, a damaged file in red and a passed one on hover', screen: 'backups', mock: { duplicatiJobs: duplicatiJobs.map((j) => (j.name === 'Homelab Photos' ? { ...j, checked: hoursAgo(30), checkProblem: 'Hash mismatch on file "duplicati-b9e2.dblock.zip.aes"' } : j.name === 'Homelab AppData' ? { ...j, checked: hoursAgo(30) } : j)) }, run: async (page) => {
+    await page.waitForSelector('#dupCard h2 + * .warn:text-is("1 need a look"), #dupCard .warn:text-is("1 need a look")', { timeout: 5000 });
+    const photos = page.locator('#dupCard li:has-text("Homelab Photos")');
+    const sub = (await photos.innerText()).replace(/\s+/g, ' ');
+    if (!/Failed its check .+: Hash mismatch on file "duplicati-b9e2\.dblock\.zip\.aes"\. A version may not restore/.test(sub)) throw new Error(`Photos says: ${sub}`);
+    if (!(await photos.locator('.dot.bad, [class*="bad"]').count())) throw new Error('the damaged job is not marked bad');
+    const when = '#dupCard li:has-text("Homelab AppData") .when .hovers';
+    await page.hover(when);
+    const said = (await (await page.waitForSelector(`${when} [role=tooltip]`, { state: 'visible', timeout: 3000 })).innerText()).replace(/\s+/g, ' ');
+    if (!/Checked .+: a sample of its files matched/.test(said)) throw new Error(`AppData's hover: ${said}`);
+  } },
+  // One problem, one badge (docs/Redesign.md): a stale copy of a running app is Backups' to badge; of a stopped app,
+  // Status's alone.
+  { name: 'One problem, one badge: a running app\'s stale copy badges Backups, a stopped one\'s only Status', screen: 'backups', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'running' } : a)) } }, run: async (page) => {
+    await page.waitForSelector('tr.copy.stale:has-text("Mealie")', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#statusSide button[data-key="backups"] .count')?.textContent.trim() === '1', null, { timeout: 5000 });
+    if ((await page.textContent('#statusCount')).trim() !== '') throw new Error(`Status badges a running app: ${await page.textContent('#statusCount')}`);
+  } },
+  // Backups as the redesign's picture (redesign-loop R7): Last night says what was skipped, and Skipped lists it with its
+  // fix: Mealie's copy is out of date because Mealie is stopped, so Start, which starts it; the paused ones wait for their drive.
+  { name: 'Backups: Skipped lists a skipped copy with Start, and the paused ones waiting for their drive', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.map((c) => (c.id === 'mealie' ? { ...c, state: 'stale', newest: new Date(Date.now() - 80 * 3600e3).toISOString() } : c)) } }, run: async (page) => {
+    await page.waitForSelector('#copiesTile .bkskipped:text-is("Mealie skipped")', { timeout: 5000 });
+    await page.waitForSelector('#needsYou li:has-text("Mealie"):has-text("stopped")', { timeout: 5000 });
+    await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")');
+    if (await page.locator('#needsYou li:has-text("Komga") button').count()) throw new Error('a paused copy offers a button');
+    // The count beside Skipped is the rows under it, the paused ones too.
+    const [count, rows] = await page.evaluate(() => [document.querySelector('#needsYou .bkcount')?.textContent.trim(), document.querySelectorAll('#needsYou .bkneedlist li').length]);
+    if (count !== String(rows)) throw new Error(`Skipped says ${count} over ${rows} rows`);
+    await page.click('#needsYou li:has-text("Mealie") button:text-is("Start")');
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
+  } },
+  { name: 'Backups: nothing skipped, the card says every copy is up to date', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh') } }, run: async (page) => {
+    await page.waitForSelector('#needsYou:has-text("Every copy is up to date")', { timeout: 5000 });
+    if (/needs you/i.test(await page.textContent('#backups'))) throw new Error('Backups says "needs you"');
+    const v = (await page.textContent('#copiesTile .value')).replace(/\s+/g, ' ').trim();
+    if (!/^(\d+) of \1 copied$/.test(v)) throw new Error(`Last night: ${v}`);
+  } },
+  { name: 'Backups: copies paused while their apps wait for a drive, the place named, one line a copy', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
+    const value = await page.textContent('#copiesTile .value');
+    if (value.replace(/\s+/g, ' ').trim() !== '11 of 12 copied') throw new Error(`copies up to date: ${value}`);
+    await page.waitForSelector('#offsiteTile .value:text-is("Proton Drive")', { timeout: 5000 });
+    await page.waitForSelector('#offsiteTile:has-text("homelab-backups")');
+    // Paused is folded, with its names and why; stale and up to date are open.
+    await page.waitForSelector('tr.copygroup.paused:not(.open) .names:text-is("Komga, Kavita wait for the Hobbies drive")');
+    if (await page.isVisible('tr.copy.paused')) throw new Error('the paused copies show before their group is opened');
+    await page.waitForSelector('tr.copygroup.stale.open + tr.copy.stale:has-text("Mealie")');
+    await page.click('tr.copygroup.paused .foldbtn');
+    await page.waitForSelector('tr.copy.paused:has-text("Komga")');
+    if (await page.isVisible('tr.copy:has-text("Komga") .dot.bad')) throw new Error('a paused copy shows red');
+    // Mealie's copy is stale because Mealie is stopped: Status's badge, not Backups' (one problem, one badge); and the
+    // paused copies are no problem at all.
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
+    if (await page.$('#statusSide button[data-key="backups"] .count')) throw new Error(`Backups' badge: ${await page.textContent('#statusSide button[data-key="backups"]')} (a paused copy, or a stopped app's, counted)`);
+    // One line a copy: no cell wraps, nor says "database" under the name. A copy with a note under its name (why it is
+    // stale, or that it shrank) is that one line and the note: its other cells stay on one line each.
+    const tall = await page.$$eval('tr.copy', (rows) => rows.filter((r) => (r.querySelector('.note')
+      ? [...r.querySelectorAll('td:not(.name)')].some((td) => { const g = document.createRange(); g.selectNodeContents(td); return new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size > 1; })
+      : r.getBoundingClientRect().height > 44)).map((r) => r.textContent));
+    if (tall.length) throw new Error(`copies on more than one line: ${tall.join(' | ')}`);
+    if (await page.isVisible('#copiesCard .local')) throw new Error('"database" under each name');
+    // Off-site sizes as the app's other sizes: 3.311 GiB → 3.3 GB.
+    await page.waitForSelector('#dupCard .size:text-is("3.3 GB")');
+    await page.waitForSelector('#dupCard h2:text-is("Encrypted to Proton Drive")');
+  } },
+  { name: "Backups: Duplicati waiting for its drive, in words, not Go's error", screen: 'backups', mock: { duplicatiError: 'Post "http://127.0.0.1:8200/api/v1/auth/login": dial tcp 127.0.0.1:8200: connect: connection refused', status: { ...status, apps: [...status.apps, { id: 'duplicati', name: 'Duplicati', state: 'stopped', health: '', waitingFor: '/Volumes/Hobbies' }] } }, run: async (page) => {
+    await page.waitForSelector('#dupCard:has-text("Duplicati waits for the Hobbies drive: the jobs show here once it is plugged in.")', { timeout: 5000 });
+    if (await page.isVisible('#dupCard:has-text("dial tcp")')) throw new Error("Go's error shows");
+  } },
+  { name: 'The vault export, moving, and how the backups work: one line each, opening for the rest', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#vaultCard .morerow:not([open]) summary:has-text("Password vault export")', { timeout: 5000 });
+    if (await page.isVisible('#vaultCard p')) throw new Error('the vault how-to shows before How');
+    await page.click('#vaultCard summary');
+    await page.waitForSelector('#vaultCard p:has-text("Tools › Export vault")');
+    if (await page.isVisible('#moveOut')) throw new Error('Move out shows before its row is opened');
+  } },
+  { name: 'Test a restore', screen: 'backups', run: async (page) => {
+    await page.click('#restoreTest');
+    await page.waitForSelector('#backupTitle:has-text("Restore test passed")', { timeout: 5000 });
+  } },
+  { name: 'Create the backup jobs', screen: 'backups', mock: { duplicatiJobs: [] }, run: async (page) => {
+    await page.click('#dupCard button:has-text("Create the backup jobs")');
+    await page.waitForSelector('#backupTitle:has-text("Backup jobs created")', { timeout: 5000 });
+  } },
+  // Quality-loop D1: Not in any backup lists the folders no job copies, where they are and why; Add for the synced Files
+  // makes the job (duplicati setup), and the media library, left out on purpose, has no Add.
+  { name: 'Backups: Not in any backup, with Add for the synced Files', screen: 'backups', mock: { backupGaps: [
+    { name: 'The synced Files (Syncthing)', path: '/Users/you/Homelab/data/sync', job: 'Homelab Files', why: 'No backup job yet' },
+    { name: 'Films, shows and music', path: '/Volumes/Hobbies/media', why: 'Too big for a nightly copy: keep a copy of your own' },
+  ] }, run: async (page) => {
+    // In Backups' top, a card of its own after Needs you, across the whole width (R7).
+    const card = page.locator('#backupTiles #gapsTile');
+    await card.locator('li:has-text("The synced Files (Syncthing)"):has-text("No backup job yet")').waitFor({ timeout: 5000 });
+    const [gap, board, needs] = await page.evaluate(() => ['gapsTile', 'backupTiles', 'needsYou'].map((id) => document.getElementById(id)?.getBoundingClientRect()));
+    if (Math.abs(gap.width - board.width) > 2) throw new Error(`Not in any backup is ${gap.width} wide in a board ${board.width} wide`);
+    if (needs && gap.top < needs.bottom) throw new Error('Not in any backup comes before Needs you');
+    if (await card.locator('li:has-text("Films, shows and music") button').count()) throw new Error('the media library offers Add');
+    if (!(await card.locator('li:has-text("Films, shows and music")').textContent()).includes('Too big')) throw new Error('the media library says no why');
+    await card.locator('li:has-text("The synced Files") button:text-is("Add")').click();
+    await page.waitForSelector('#backupTitle:has-text("Backup job added")', { timeout: 5000 });
+    if (!(await page.evaluate(() => (window.__MOCK.homelabRan || []).includes('duplicati-setup')))) {
+      const ran = await page.evaluate(() => JSON.stringify(window.__MOCK.homelabRan));
+      throw new Error('Add ran no duplicati setup: ' + ran);
+    }
+  } },
+  // R7 with quality-loop Q4 (a): the last fourteen nights as squares under Last night, the last three amber (Mealie
+  // stopped) and the rest green, each its weekday's letter; each app's last seven as dots, Mealie's last three amber.
+  { name: 'Backups: the last fourteen nights as squares, each app\'s seven as dots', screen: 'backups', run: async (page) => {
+    const nights = page.locator('#copiesTile .bknights');
+    await nights.waitFor({ timeout: 5000 });
+    const tones = await nights.locator('.bknight').evaluateAll((es) => es.map((e) => e.className.replace('bknight', '').trim()));
+    if (tones.length !== 14 || tones.slice(0, 11).some((t) => t !== 'ok') || tones.slice(11).some((t) => t !== 'warn')) throw new Error(`the nights: ${tones}`);
+    const last = await nights.locator('.bknight').last().getAttribute('aria-label');
+    if (!last.includes('copied') || !last.includes('Mealie stopped')) throw new Error(`last night says: ${last}`);
+    const mealie = page.locator('#backupRows tr.copy:has-text("Mealie") td.nights .dot');
+    if ((await mealie.count()) !== 7) throw new Error(`Mealie has ${await mealie.count()} nights`);
+    const mealieTones = await mealie.evaluateAll((es) => es.map((e) => e.className));
+    if (mealieTones.slice(4).some((c) => !c.includes('warn')) || mealieTones.slice(0, 4).some((c) => !c.includes('ok'))) throw new Error(`Mealie's nights: ${mealieTones}`);
+    const vault = page.locator('#backupRows tr.copy:has-text("Vaultwarden") td.nights .dot.ok');
+    if ((await vault.count()) !== 7) throw new Error('Vaultwarden\'s seven nights aren\'t all copied');
+  } },
+  { name: 'Backups: no nights kept yet, no squares and no dots', screen: 'backups', mock: { backups: { ...backups, nights: undefined } }, run: async (page) => {
+    await page.waitForSelector('#copiesTile', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.locator('.bknights, td.nights').count()) throw new Error('nights drawn with none kept');
+  } },
+  { name: 'Backups: Not in any backup hides while nothing is left out', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#copiesTile', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#gapsTile')) throw new Error('an empty Not in any backup shows');
+    // The restore test and off-site keep half the row each.
+    const [r, o] = await page.evaluate(() => ['restoreTile', 'offsiteTile'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().width)));
+    if (Math.abs(r - o) > 2) throw new Error(`restore test ${r} and off-site ${o} differ`);
+  } },
+  { name: 'Restore drills: timing and record', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#restoreTile .value:text-is("Passed")', { timeout: 5000 });
+    const title = await page.getAttribute('#restoreTile', 'title');
+    if (!title || !title.includes('(2)') || !title.includes('passed in 4 minutes')) throw new Error(`record: ${title}`);
+  } },
+  { name: 'A failed restore test shows', screen: 'backups', mock: { backups: { ...backups, restoreTest: { ...backups.restoreTest, history: [...backups.restoreTest.history, { when: hoursAgo(20), seconds: 40, passed: false, summary: '2 of 12 sampled files differ' }] } } }, run: async (page) => {
+    await page.waitForSelector('#restoreTile .bad:has-text("2 of 12 sampled files differ")', { timeout: 5000 });
+  } },
+  { name: 'No Kopia line without Kopia', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#dupCard .next', { timeout: 5000 });
+    if (!(await page.isHidden('#kopiaCard'))) throw new Error('the Kopia line shows without Kopia');
+  } },
+  { name: "Kopia's line on Backups, and its restore test", screen: 'backups', mock: { backups: { ...backups, kopia: { repository: '/Volumes/Spare/Homelab Kopia', lastTest: hoursAgo(5 * 24), due: false } } }, run: async (page) => {
+    await page.waitForSelector('#kopiaCard:not([hidden]) .ok:has-text("Restore proven")', { timeout: 5000 });
+    await page.waitForSelector('#kopiaCard:has-text("…/Spare/Homelab Kopia")', { timeout: 5000 });
+    await page.click('#kopiaCard button:has-text("Test Kopia\'s restore")');
+    await page.waitForSelector('#backupTitle:has-text("Kopia\'s restore test passed")', { timeout: 5000 });
+  } },
+  { name: "Kopia's failed restore test shows", screen: 'backups', mock: { backups: { ...backups, kopia: { repository: './backups-kopia', lastTest: hoursAgo(40 * 24), failed: '3 of 12 sampled files differ', due: true } } }, run: async (page) => {
+    await page.waitForSelector('#kopiaCard .bad:has-text("Restore test failed")', { timeout: 5000 });
+    await page.waitForSelector('#kopiaCard:has-text("3 of 12 sampled files differ")', { timeout: 5000 });
+  } },
+  { name: 'Next Duplicati runs', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#dupCard .next:has-text("next in")', { timeout: 5000 });
+  } },
+  { name: 'Back up now', screen: 'backups', run: async (page) => {
+    await page.click('#backupNow');
+    await page.waitForSelector('#backupTitle:has-text("Backup done")', { timeout: 5000 });
+    await page.waitForSelector('#backupProgress:not([hidden]) .step:text-is("Done")', { timeout: 5000 });
+    if (await page.isVisible('#cliProgress')) throw new Error('the command sheet took the backup steps');
+    // The owner, Nov 20: a finished job doesn't just sit there. Its log folds away, and Done takes the panel off.
+    if (await page.evaluate(() => document.querySelector('#backupDetails').open)) throw new Error('the log of a backup that went fine stays open');
+    await page.click('#backupDone');
+    await page.waitForSelector('#backupPanel', { state: 'hidden', timeout: 2000 });
+  } },
+  { name: 'Backups before the first night: no 0 of 0, and no restore test said to be proven', screen: 'backups', mock: { backups: { ...backups, lastRun: undefined, envCopied: undefined, stale: 0, paused: 0, copies: [], restoreTest: { history: [] } } }, run: async (page) => {
+    await page.waitForSelector('#copiesTile .value:text-is("None yet")', { timeout: 5000 });
+    await page.waitForSelector('#restoreTile .value:text-is("Never")');
+    if (await page.isVisible('#restoreTile:has-text("Proven")')) throw new Error('a restore test that never ran is called proven');
+  } },
+  // An app's week says when it was last down, for how long, and why (the watchdog's outages), not "Missed checks on
+  // Thursday": with two, how many times; with misses but no outage, that each passed the next time; from an older agent
+  // with no outages, how many checks it didn't answer.
+  ...[
+    // The owner, Dec 1, "way less words": when, on the tile; why (the raw error), on hover.
+    ['its last outage, and why', { vikunja: [{ from: dayAt(5, 14, 0), to: dayAt(5, 14, 30), problem: 'nothing answers on its port' }, { from: dayAt(3, 3, 10), to: dayAt(3, 3, 55), problem: 'HTTP 502' }] },
+      (d) => `Down ${d} at 3:10 AM for 45 minutes · 2 outages`, 'HTTP 502'],
+    // Misses that each passed the next time: nothing to say under Up 99%.
+    ['misses that passed the next time', {}, () => '', ''],
+    ['from an older agent', undefined, (d, long) => `It didn't answer 3 of its checks on ${long}`, ''],
+  ].map(([what, outages, want, why]) => ({ name: `An app's week says ${what}`, screen: 'app:vikunja', mock: { ...pageMock, watchdog: { ...watchdog, ...(outages ? { outages } : {}) } }, run: async (page) => {
+    const d = new Date(); d.setDate(d.getDate() - 3);
+    const words = want(d.toLocaleDateString('en-US', { weekday: 'short' }), d.toLocaleDateString('en-US', { weekday: 'long' }));
+    const tile = '.tile:has-text("This week")';
+    await page.waitForSelector(`${tile} .value:has-text("Up")`, { timeout: 5000 });
+    if (words) await page.waitForSelector(`${tile}:has-text("${words}")`, { timeout: 5000 });
+    const text = await page.textContent(tile);
+    for (const w of ['Last down', 'Each check it missed passed the next time', 'HTTP 502', 'Every check passed']) if (text.includes(w)) throw new Error(`the tile still says "${w}": ${text}`);
+    if (why && !(await page.locator(`${tile} [title*="${why}"]`).count())) throw new Error(`"${why}" is not on hover`);
+  } })),
+  // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
+  // hatched outline saying so; a night that failed after it is still red.
+  { name: 'Home: the nights before backups were set up are not failed nights', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
+    const strip = '#statusBackups .ovdays i';
+    await page.waitForSelector(strip, { timeout: 8000 });
+    const tones = await page.$$eval(strip, (es) => es.map((e) => e.className));
+    // The card shows the last 7 or 14 of the 14 nights: those from before the 11th are before the first copy.
+    const pre = 10 - (14 - tones.length);
+    if (tones.slice(0, pre).some((t) => t !== 'pre') || tones.slice(pre).includes('pre') || tones[tones.length - 2] !== 'bad') throw new Error('the nights: ' + tones.join(' '));
+  } },
+  // The phone's Backups: a copy's when, size, and how many are kept on one line under its name, not three lines with
+  // the size alone at the far right.
+  { name: "The phone's Backups: each copy on two lines", screen: 'backups', phone: ['companion'], run: async (page) => {
+    const row = page.locator('tr.copy:has-text("Vaultwarden")');
+    await row.waitFor({ timeout: 5000 });
+    const tops = await row.evaluate((r) => ['td.name', 'td.when', 'td.size', 'td.kept'].map((q) => Math.round(r.querySelector(q).getBoundingClientRect().top)));
+    if (!(tops[1] > tops[0] && tops[1] === tops[2] && tops[2] === tops[3])) throw new Error(`the lines' tops: ${tops.join(', ')}`);
+    if (!(await row.innerText()).includes('7 kept')) throw new Error('how many are kept is hidden');
+  } },
+  { name: 'Waiting for a drive', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, state: 'stopped', health: '', waitingFor: '/Volumes/Hobbies' } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#statusNote:has-text("Plug in Hobbies")', { timeout: 5000 });
+    await findApp(page, '');
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
+  } },
+  // Usability task 5, item 23: Backups in plain words: a copy days old says how old, not "Stale"; the restore test
+  // says what it checked, not "sampled"; the engine's page is Browse the backups, not Open Duplicati.
+  { name: 'Backups in plain words: out of date by how old, files checked, Browse the backups', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#copiesTile', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const text = await page.$eval('#backups', (e) => e.innerText);
+    const bad = text.match(/\bStale\b|sampled|Open Duplicati/i);
+    if (bad) throw new Error(`Backups says "${bad[0]}"`);
+    if (!/Mealie\s+Stopped/.test(text)) throw new Error('the skipped copy doesn’t say why');
+    if (/files checked|Encrypted before it leaves|Out of date:/.test(text)) throw new Error('Backups explains itself in sentences');
+  } },
+  // Last night's count leaves out the apps waiting for a drive; it says so under it, so the count and Skipped's add up
+  // (Home audit B2: "11 of 12 copied · Mealie skipped" above "Skipped 3").
+  { name: "Backups: last night's count says who waits for a drive, so it and Skipped add up", screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#needsYou .bkcount', { timeout: 5000 });
+    const waiting = (await page.textContent('#copiesTile .bkwaiting')).trim();
+    if (waiting !== '2 wait for the Hobbies drive') throw new Error('it says: ' + waiting);
+    const skipped = Number(await page.textContent('#needsYou .bkcount'));
+    const chip = (await page.textContent('#copiesTile .bkskipped')).trim();
+    const stale = /^(\d+) skipped$/.test(chip) ? Number(chip.match(/^(\d+)/)[1]) : 1;
+    if (stale + 2 !== skipped) throw new Error(`${chip} and 2 waiting, beside Skipped ${skipped}`);
+  } },
+  // The owner's Home, Nov 28 ("this still looks a bit like shit"): with backups and checks stopped, the worst news leads
+  // the page with its Start, not small words in This Mac's card; the Backups card says none runs tonight.
+  { name: 'Home: stopped backups and checks lead the page, with Start, said once', screen: 'status', mock: { statusOpen: '', health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'plugged', keptAwake: true } }, run: async (page) => {
+    const banner = page.locator('#statusAgentDown');
+    await banner.waitFor({ timeout: 5000 });
+    const top = await page.$$eval('#tiles > .card', (cs) => cs.map((c) => c.id));
+    if (top[0] !== 'statusAgentDown') throw new Error('the banner is not first: ' + top.join(', '));
+    const [b, apps] = await Promise.all([banner.boundingBox(), page.locator('#statusApps').boundingBox()]);
+    if (b.y + b.height > apps.y || b.width < apps.width * 2) throw new Error('the banner is not across the top');
+    if (await page.locator('#statusMac :text("Backups and checks stopped")').count()) throw new Error("This Mac's card still says it");
+    await page.waitForSelector('#statusBackups .antline .bad:has-text("None tonight")', { timeout: 5000 });
+    await banner.locator('button:has-text("Start them")').click();
+    await page.waitForFunction(() => window.__MOCK.agentStarted, null, { timeout: 5000 });
+  } },
+  // Backups' squares and the Apps card's are one size: three nights so far are three squares after four outlines, with
+  // what the strip spans under it (the owner's picture, Nov 28: three wide bars).
+  { name: 'Home: three nights of backups are squares the size of the days, after outlines, with what they span', screen: 'status', mock: { statusOpen: '',
+    status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) },
+    backups: { ...backups, nights: backups.nights.slice(-3) } }, run: async (page) => {
+    await page.waitForSelector('#statusBackups .ovdays i', { timeout: 5000 });
+    const strip = (id) => page.$$eval(`#${id} .ovdays i`, (is) => is.map((i) => [i.classList.contains('slot'), Math.round(i.getBoundingClientRect().width)]));
+    const [apps, nights] = await Promise.all([strip('statusApps'), strip('statusBackups')]);
+    if (nights.length !== apps.length) throw new Error(`${nights.length} night squares beside ${apps.length} days`);
+    if (nights.filter(([slot]) => slot).length !== apps.length - 3 || nights.slice(0, apps.length - 3).some(([slot]) => !slot)) throw new Error('not outlines first, then the three nights');
+    if (new Set([...apps, ...nights].map(([, w]) => w)).size !== 1) throw new Error('squares of different sizes: ' + JSON.stringify({ apps, nights }));
+    const cap = (await page.textContent('#statusBackups .ovcap')).replace(/\s+/g, ' ');
+    if (!/nights ago.*Last night/.test(cap)) throw new Error('the strip says: ' + cap);
+  } },
+];
