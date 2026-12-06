@@ -28,7 +28,11 @@ import tv_organizer  # noqa: E402
 import audiobook_organizer  # noqa: E402
 import scrubber  # noqa: E402
 import inbox  # noqa: E402
-import music_tidy  # noqa: E402
+import music_tidy_album  # noqa: E402
+import music_tidy_common  # noqa: E402
+import music_tidy_file  # noqa: E402
+import music_tidy_genres  # noqa: E402
+import music_tidy_lyrics  # noqa: E402
 import books_tidy  # noqa: E402
 import trash_restore  # noqa: E402
 import music_setup  # noqa: E402
@@ -36,7 +40,8 @@ import music_setup  # noqa: E402
 # The two organizers came from outside, and change only on purpose: any edit shows here first. They carry their
 # Windows fixes (pausing the apps under Docker Desktop, beets on this machine) and N28's pinned beets setup (Python
 # 3.10 or newer, requirements/). Each is split by job (the owner's choice, Dec 6): music_organizer.py and the music_*
-# files beside it, books_organizer.py and the books_* ones (not books_run.py or books_tidy.py, which are Tidy Up's own).
+# files beside it (not music_tidy.py or the music_tidy_* ones, which are Tidy Up's own), books_organizer.py and the books_*
+# ones (not books_run.py or books_tidy.py).
 # Each file is pinned here; an edit that means to change one updates its hash.
 VENDORED = {
     "music_organizer.py": "acc904af3be72092fc8937f4357a9a16ddc57a89ffd8cd2bba9607640d9918cb",
@@ -521,15 +526,15 @@ class ParsersHaveATimeout(Base):
         def fake(cmd, *a, **k):
             seen.append(k)
             return mock.Mock(returncode=0, stdout="", stderr="")
-        with mock.patch.object(music_tidy.subprocess, "run", side_effect=fake):
-            music_tidy.Beet(self.tmp)("import", str(self.tmp))
+        with mock.patch.object(music_tidy_file.subprocess, "run", side_effect=fake):
+            music_tidy_file.Beet(self.tmp)("import", str(self.tmp))
         self.assertTrue(seen and seen[0].get("timeout"), "beet runs with no timeout")
 
         def hang(cmd, *a, **k):
-            raise music_tidy.subprocess.TimeoutExpired(cmd, k.get("timeout"))
-        with mock.patch.object(music_tidy.subprocess, "run", side_effect=hang):
+            raise music_tidy_file.subprocess.TimeoutExpired(cmd, k.get("timeout"))
+        with mock.patch.object(music_tidy_file.subprocess, "run", side_effect=hang):
             with self.assertRaises(RuntimeError) as e:
-                music_tidy.Beet(self.tmp)("import", str(self.tmp))
+                music_tidy_file.Beet(self.tmp)("import", str(self.tmp))
         self.assertIn("longer than an hour", str(e.exception), "said plainly, as the Inbox's other failures are")
 
 
@@ -1623,7 +1628,7 @@ class Inbox(Base):
 class Playlists(Base):
     def test_one_smart_playlist_per_genre(self):
         args = mock.Mock(library=None)
-        music_tidy.playlists(args)
+        music_tidy_genres.playlists(args)
         folder = self.lib["music"] / "Playlists"
         files = sorted(folder.glob("*.nsp"))
         self.assertEqual(len(files), 14)
@@ -1638,7 +1643,7 @@ class NeedVenv(Base):
     def test_a_broken_venv_is_made_again(self):
         if os.name == "nt":
             self.skipTest("a venv's Python is a link only off Windows")
-        py = music_tidy.venv_python()
+        py = music_tidy_common.venv_python()
         py.parent.mkdir(parents=True)
         os.symlink(str(self.tmp / "gone" / "python3.13"), str(py))
         keep = self.home / ".music-cleanup" / "library.db"
@@ -1651,30 +1656,32 @@ class NeedVenv(Base):
             py.write_text("#!/bin/sh\nexit 0\n")
             py.chmod(0o755)
 
-        with mock.patch.object(music_tidy.mo, "bootstrap", side_effect=bootstrap), \
+        with mock.patch.object(music_tidy_common.mo, "bootstrap", side_effect=bootstrap), \
                 mock.patch.dict(sys.modules, {"no_such_module_here": None}), \
-                mock.patch.object(music_tidy.subprocess, "call", return_value=0) as call, \
+                mock.patch.object(music_tidy_common.subprocess, "call", return_value=0) as call, \
                 mock.patch.dict(os.environ, {"MUSIC_TIDY_CHILD": ""}):
             with self.assertRaises(SystemExit) as done:
-                music_tidy.need(["no_such_module_here"])
+                music_tidy_common.need(["no_such_module_here"])
         self.assertEqual(done.exception.code, 0)
         self.assertEqual(made, [False], "the broken venv went before the setup ran")
         self.assertEqual(call.call_args[0][0][0], str(py))
+        self.assertEqual(Path(call.call_args[0][0][1]).resolve(), (HERE / "music_tidy.py").resolve(),
+                         "the entry the app runs restarts, not the module need() is in")
         self.assertTrue(keep.exists(), "beets' own files stay")
 
     def test_a_working_venv_is_kept(self):
         if os.name == "nt":
             self.skipTest("a shell script stands in for Python only off Windows")
-        py = music_tidy.venv_python()
+        py = music_tidy_common.venv_python()
         py.parent.mkdir(parents=True)
         py.write_text("#!/bin/sh\nexit 0\n")
         py.chmod(0o755)
-        with mock.patch.object(music_tidy.mo, "bootstrap") as bootstrap, \
+        with mock.patch.object(music_tidy_common.mo, "bootstrap") as bootstrap, \
                 mock.patch.dict(sys.modules, {"no_such_module_here": None}), \
-                mock.patch.object(music_tidy.subprocess, "call", return_value=0), \
+                mock.patch.object(music_tidy_common.subprocess, "call", return_value=0), \
                 mock.patch.dict(os.environ, {"MUSIC_TIDY_CHILD": ""}):
             with self.assertRaises(SystemExit):
-                music_tidy.need(["no_such_module_here"])
+                music_tidy_common.need(["no_such_module_here"])
         bootstrap.assert_not_called()
         self.assertTrue(py.exists())
 
@@ -1770,15 +1777,15 @@ class GenreCounts(Base):
         for name in songs:
             self.touch(lib / "Artist" / "Album" / name)
         self.touch(lib / "Artist" / "Album" / "cover.jpg")
-        with mock.patch.object(music_tidy, "need"), mock.patch.object(music_tidy, "music_lib", return_value=lib), \
-                mock.patch.object(music_tidy.mo, "read_genre_fields", side_effect=lambda p: songs[Path(p).name]), \
-                mock.patch.object(music_tidy.ui, "result") as result:
-            music_tidy.genre_counts(mock.Mock(library=None))
+        with mock.patch.object(music_tidy_genres, "need"), mock.patch.object(music_tidy_genres, "music_lib", return_value=lib), \
+                mock.patch.object(music_tidy_genres.mo, "read_genre_fields", side_effect=lambda p: songs[Path(p).name]), \
+                mock.patch.object(music_tidy_genres.ui, "result") as result:
+            music_tidy_genres.genre_counts(mock.Mock(library=None))
         r = result.call_args[1]
         self.assertEqual(r["action"], "genre-counts")
         self.assertEqual(r["songs"], 5, "songs only, not the cover")
-        rock = music_tidy.mo.map_genre(["Rock"])
-        self.assertEqual(r["genres"][rock], 3 if music_tidy.mo.map_genre(["Alt-Rock"]) == rock else 2)
+        rock = music_tidy_genres.mo.map_genre(["Rock"])
+        self.assertEqual(r["genres"][rock], 3 if music_tidy_genres.mo.map_genre(["Alt-Rock"]) == rock else 2)
         self.assertEqual(r["unplaced"], 1, "a song with no genre is counted apart")
         self.assertNotIn(0, r["genres"].values(), "genres with no songs are left out")
         self.assertEqual(list(r["genres"].values()), sorted(r["genres"].values(), reverse=True), "biggest first")
@@ -1788,13 +1795,13 @@ class Lyrics(Base):
     def run_lyrics(self, have, found, title="Song"):
         song = self.touch(self.lib["music"] / "A" / "B" / "01 Song.mp3")
         writes = []
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "song_info", return_value={"title": title, "artist": "A", "album": "B", "duration": 200}).start()
-        mock.patch.object(music_tidy, "read_lyrics", return_value=have).start()
-        mock.patch.object(music_tidy, "lrclib", return_value=found).start()
-        mock.patch.object(music_tidy, "write_lyrics", side_effect=lambda p, t, w: writes.append((p, t, w))).start()
-        mock.patch.object(music_tidy.time, "sleep").start()
-        music_tidy.lyrics(mock.Mock(library=None, check=False), files=[song])
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", return_value={"title": title, "artist": "A", "album": "B", "duration": 200}).start()
+        mock.patch.object(music_tidy_lyrics, "read_lyrics", return_value=have).start()
+        mock.patch.object(music_tidy_lyrics, "lrclib", return_value=found).start()
+        mock.patch.object(music_tidy_lyrics, "write_lyrics", side_effect=lambda p, t, w: writes.append((p, t, w))).start()
+        mock.patch.object(music_tidy_lyrics.time, "sleep").start()
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=False), files=[song])
         return writes, self.results()[-1]
 
     def test_plain_lyrics_are_replaced_by_synced(self):
@@ -1825,28 +1832,28 @@ class Lyrics(Base):
             song = self.lib["music"] / "A" / "B" / "01 Song.mp3"
             if not song.exists():
                 self.touch(song)
-            mock.patch.object(music_tidy, "need").start()
-            mock.patch.object(music_tidy, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
-            mock.patch.object(music_tidy, "read_lyrics", return_value=("", False)).start()
-            mock.patch.object(music_tidy, "lrclib", side_effect=lambda info: asked.append(info) or None).start()
-            mock.patch.object(music_tidy.time, "sleep").start()
-            music_tidy.lyrics(mock.Mock(library=None, check=False), files=[song])
+            mock.patch.object(music_tidy_lyrics, "need").start()
+            mock.patch.object(music_tidy_lyrics, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
+            mock.patch.object(music_tidy_lyrics, "read_lyrics", return_value=("", False)).start()
+            mock.patch.object(music_tidy_lyrics, "lrclib", side_effect=lambda info: asked.append(info) or None).start()
+            mock.patch.object(music_tidy_lyrics.time, "sleep").start()
+            music_tidy_lyrics.lyrics(mock.Mock(library=None, check=False), files=[song])
             return self.results()[-1]
         res = run()
         self.assertEqual((res["not_found"], res["none"], len(asked)), (1, 0, 1), "asked once, and it is not counted as still to ask")
         self.assertIn("aren't on LRCLIB yet: asked again in a month", self.out.getvalue())
         res = run()
         self.assertEqual((res["not_found"], len(asked)), (1, 1), "a second run doesn't ask again")
-        later = music_tidy.time.time() + 31 * 86400
-        with mock.patch.object(music_tidy.time, "time", return_value=later):
+        later = music_tidy_lyrics.time.time() + 31 * 86400
+        with mock.patch.object(music_tidy_lyrics.time, "time", return_value=later):
             run()
         self.assertEqual(len(asked), 2, "after a month it is asked again")
 
     def test_untagged_songs_are_counted_apart(self):
         song = self.touch(self.lib["music"] / "x.mp3")
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "song_info", return_value=None).start()
-        music_tidy.lyrics(mock.Mock(library=None, check=False), files=[song])
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", return_value=None).start()
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=False), files=[song])
         res = self.results()[-1]
         self.assertEqual((res["untagged"], res["none"]), (1, 0), "no title to ask with: not a song that could get lyrics")
 
@@ -1860,7 +1867,7 @@ class Lyrics(Base):
         fake.File.side_effect = lambda p: order.append("write") or None
         with mock.patch.dict(sys.modules, {"mutagen": fake}):
             with self.assertRaises(RuntimeError):
-                music_tidy.write_lyrics(song, "[00:01.00] x", "embed")
+                music_tidy_lyrics.write_lyrics(song, "[00:01.00] x", "embed")
         self.assertEqual(order, ["ape", "write"])
 
     def test_a_translation_after_each_caret_gets_a_line_of_its_own(self):
@@ -1876,11 +1883,11 @@ class Lyrics(Base):
         have = "[00:01.00]¡NUEVAYoL!^NEW YORK!\n[00:04.50]Si te quieres divertir^If you want to have fun\n"
         song = self.touch(self.lib["music"] / "A" / "B" / "01 Song.mp3")
         writes = []
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
-        mock.patch.object(music_tidy, "read_lyrics", return_value=(have, True)).start()
-        mock.patch.object(music_tidy, "write_lyrics", side_effect=lambda p, t, w: writes.append(p)).start()
-        music_tidy.lyrics(mock.Mock(library=None, check=True), files=[song])
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
+        mock.patch.object(music_tidy_lyrics, "read_lyrics", return_value=(have, True)).start()
+        mock.patch.object(music_tidy_lyrics, "write_lyrics", side_effect=lambda p, t, w: writes.append(p)).start()
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=True), files=[song])
         res = self.results()[-1]
         self.assertEqual(writes, [], "a check writes nothing")
         self.assertEqual((res["synced"], res["to_clean"], res["cleaned"]), (1, 1, 0))
@@ -1901,13 +1908,13 @@ class Lyrics(Base):
         # when LRCLIB didn't answer (blocked, slow, down) the song was skipped and never set apart.
         song = self.touch(self.lib["music"] / "A" / "B" / "01 Song.mp3")
         writes = []
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
-        mock.patch.object(music_tidy, "read_lyrics", return_value=("¡NUEVAYoL!^NEW YORK!\nSi te quieres divertir^If you want to have fun", False)).start()
-        mock.patch.object(music_tidy, "lrclib", side_effect=RuntimeError("GET https://lrclib.net/api/get: timed out")).start()
-        mock.patch.object(music_tidy, "write_lyrics", side_effect=lambda p, t, w: writes.append(t)).start()
-        mock.patch.object(music_tidy.time, "sleep").start()
-        music_tidy.lyrics(mock.Mock(library=None, check=False, tidy=False), files=[song])
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
+        mock.patch.object(music_tidy_lyrics, "read_lyrics", return_value=("¡NUEVAYoL!^NEW YORK!\nSi te quieres divertir^If you want to have fun", False)).start()
+        mock.patch.object(music_tidy_lyrics, "lrclib", side_effect=RuntimeError("GET https://lrclib.net/api/get: timed out")).start()
+        mock.patch.object(music_tidy_lyrics, "write_lyrics", side_effect=lambda p, t, w: writes.append(t)).start()
+        mock.patch.object(music_tidy_lyrics.time, "sleep").start()
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=False, tidy=False), files=[song])
         res = self.results()[-1]
         self.assertEqual(len(writes), 1, "set apart though LRCLIB didn't answer")
         self.assertEqual((res["cleaned"], res["failed"]), (1, 1))
@@ -1918,12 +1925,12 @@ class Lyrics(Base):
         songs = [self.touch(self.lib["music"] / "A" / "B" / ("%02d Song.mp3" % i)) for i in (1, 2)]
         have = {str(songs[0]): ("¡NUEVAYoL!^NEW YORK!\nSi te quieres divertir^If you want to have fun", False), str(songs[1]): ("", False)}
         writes, asked = [], []
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
-        mock.patch.object(music_tidy, "read_lyrics", side_effect=lambda p: have[str(p)]).start()
-        mock.patch.object(music_tidy, "lrclib", side_effect=lambda info: asked.append(info) or None).start()
-        mock.patch.object(music_tidy, "write_lyrics", side_effect=lambda p, t, w: writes.append(p)).start()
-        music_tidy.lyrics(mock.Mock(library=None, check=False, tidy=True), files=songs)
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
+        mock.patch.object(music_tidy_lyrics, "read_lyrics", side_effect=lambda p: have[str(p)]).start()
+        mock.patch.object(music_tidy_lyrics, "lrclib", side_effect=lambda info: asked.append(info) or None).start()
+        mock.patch.object(music_tidy_lyrics, "write_lyrics", side_effect=lambda p, t, w: writes.append(p)).start()
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=False, tidy=True), files=songs)
         res = self.results()[-1]
         self.assertEqual((asked, writes), ([], [songs[0]]))
         self.assertEqual((res["cleaned"], res["none"], res["tidy"]), (1, 1, True))
@@ -1932,60 +1939,60 @@ class Lyrics(Base):
     def test_songs_remembered_by_the_older_lookup_are_asked_again(self):
         song = self.touch(self.lib["music"] / "A" / "B" / "01 Song.mp3")
         mc.mo.state_dir().mkdir(parents=True, exist_ok=True)
-        music_tidy._not_found_path().write_text(json.dumps({str(song): time.time()}), encoding="utf-8")
+        music_tidy_lyrics._not_found_path().write_text(json.dumps({str(song): time.time()}), encoding="utf-8")
         asked = []
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
-        mock.patch.object(music_tidy, "read_lyrics", return_value=("words", False)).start()
-        mock.patch.object(music_tidy, "lrclib", side_effect=lambda info: asked.append(info) or None).start()
-        mock.patch.object(music_tidy.time, "sleep").start()
-        music_tidy.lyrics(mock.Mock(library=None, check=False), files=[song])
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", return_value={"title": "Song", "artist": "A", "album": "B", "duration": 200}).start()
+        mock.patch.object(music_tidy_lyrics, "read_lyrics", return_value=("words", False)).start()
+        mock.patch.object(music_tidy_lyrics, "lrclib", side_effect=lambda info: asked.append(info) or None).start()
+        mock.patch.object(music_tidy_lyrics.time, "sleep").start()
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=False), files=[song])
         self.assertEqual(len(asked), 1)
-        saved = json.loads(music_tidy._not_found_path().read_text(encoding="utf-8"))
-        self.assertEqual((saved["version"], list(saved["songs"])), (music_tidy.NOT_FOUND_VERSION, [str(song)]))
+        saved = json.loads(music_tidy_lyrics._not_found_path().read_text(encoding="utf-8"))
+        self.assertEqual((saved["version"], list(saved["songs"])), (music_tidy_lyrics.NOT_FOUND_VERSION, [str(song)]))
 
 
 class LyricsText(Base):
     def test_lyrics_from_outside_are_plain_text_of_a_sensible_size(self):
         # LRCLIB's text goes into every song's tags, which Navidrome, Jellyfin and each player show: no control
         # characters (a NUL ends some players' reading, an escape sequence drives a terminal), and nothing huge.
-        got = music_tidy.normalize_lyrics("[00:01.00]one\x00\x1b[31m red\x07\n\ttwo\x7f")
+        got = music_tidy_lyrics.normalize_lyrics("[00:01.00]one\x00\x1b[31m red\x07\n\ttwo\x7f")
         self.assertEqual(got, "[00:01.00]one[31m red\n\ttwo")
         song = self.touch(self.lib["music"] / "A" / "01.mp3")
         with self.assertRaises(RuntimeError):
-            music_tidy.write_lyrics(song, "la " * 50000, "lrc")
+            music_tidy_lyrics.write_lyrics(song, "la " * 50000, "lrc")
         self.assertFalse(song.with_suffix(".lrc").exists(), "nothing written")
 
     def test_synced_is_read_through_a_byte_order_mark_and_old_line_endings(self):
-        self.assertTrue(music_tidy.is_synced("\ufeff[00:01.00]one"))
-        self.assertTrue(music_tidy.is_synced("[ti:x]\r[00:01.00]one\r[00:02.00]two"))
-        self.assertTrue(music_tidy.is_synced("[00:01,50]one"))
-        self.assertFalse(music_tidy.is_synced("one\ntwo [00:01] three"))
+        self.assertTrue(music_tidy_lyrics.is_synced("\ufeff[00:01.00]one"))
+        self.assertTrue(music_tidy_lyrics.is_synced("[ti:x]\r[00:01.00]one\r[00:02.00]two"))
+        self.assertTrue(music_tidy_lyrics.is_synced("[00:01,50]one"))
+        self.assertFalse(music_tidy_lyrics.is_synced("one\ntwo [00:01] three"))
 
     def test_normalize_keeps_times_and_tags(self):
-        got = music_tidy.normalize_lyrics("\ufeff[ar:A]\r\n[00:01.00]Hola^Hello\r\n[00:02.00]\r\n[00:03.00]Adiós^Bye")
+        got = music_tidy_lyrics.normalize_lyrics("\ufeff[ar:A]\r\n[00:01.00]Hola^Hello\r\n[00:02.00]\r\n[00:03.00]Adiós^Bye")
         self.assertEqual(got, "[ar:A]\n[00:01.00]Hola\n[00:01.00]Hello\n[00:02.00]\n[00:03.00]Adiós\n[00:03.00]Bye",
                          "both languages, the translation under its original at the same time")
-        self.assertEqual(music_tidy.normalize_lyrics("Hola^Hello\nAdiós^Bye"), "Hola\nHello\nAdiós\nBye")
-        self.assertEqual(music_tidy.normalize_lyrics("[00:01.00][00:09.00]Hola^Hello\n[00:02.00]Sí^"),
+        self.assertEqual(music_tidy_lyrics.normalize_lyrics("Hola^Hello\nAdiós^Bye"), "Hola\nHello\nAdiós\nBye")
+        self.assertEqual(music_tidy_lyrics.normalize_lyrics("[00:01.00][00:09.00]Hola^Hello\n[00:02.00]Sí^"),
                          "[00:01.00][00:09.00]Hola\n[00:01.00][00:09.00]Hello\n[00:02.00]Sí", "a line's every time; no empty translation")
 
     def test_a_lyrics_file_beside_the_song_comes_first_as_in_navidrome(self):
         song = self.touch(self.lib["music"] / "A" / "B" / "01 NUEVAYoL.m4a")
         song.with_suffix(".txt").write_text("¡NUEVAYoL!^NEW YORK!\n", encoding="utf-8")
-        self.assertEqual(music_tidy.read_lyrics(song), ("¡NUEVAYoL!^NEW YORK!\n", False))
+        self.assertEqual(music_tidy_lyrics.read_lyrics(song), ("¡NUEVAYoL!^NEW YORK!\n", False))
         song.with_suffix(".lrc").write_text("[00:01.00]¡NUEVAYoL!\n", encoding="utf-8")
-        self.assertEqual(music_tidy.read_lyrics(song)[1], True, ".lrc before .txt")
+        self.assertEqual(music_tidy_lyrics.read_lyrics(song)[1], True, ".lrc before .txt")
 
     def test_lyrics_go_beside_the_song_when_a_file_there_would_hide_the_tags(self):
         song = self.touch(self.lib["music"] / "A" / "B" / "01 NUEVAYoL.m4a")
         song.with_suffix(".txt").write_text("¡NUEVAYoL!^NEW YORK!\n", encoding="utf-8")
         fake = mock.MagicMock()
         with mock.patch.dict(sys.modules, {"mutagen": fake}):
-            music_tidy.write_lyrics(song, "[00:01.00]¡NUEVAYoL!^NEW YORK!\r\n[00:02.00]Si^If", "embed")
+            music_tidy_lyrics.write_lyrics(song, "[00:01.00]¡NUEVAYoL!^NEW YORK!\r\n[00:02.00]Si^If", "embed")
         fake.File.assert_not_called()
         self.assertEqual(song.with_suffix(".lrc").read_text(encoding="utf-8"), "[00:01.00]¡NUEVAYoL!\n[00:01.00]NEW YORK!\n[00:02.00]Si\n[00:02.00]If")
-        self.assertTrue(music_tidy.read_lyrics(song)[1])
+        self.assertTrue(music_tidy_lyrics.read_lyrics(song)[1])
 
 
 
@@ -2003,13 +2010,13 @@ class LrclibLookup(unittest.TestCase):
                     return ans
             raise AssertionError(url)
         mock.patch.object(mc, "http_json", side_effect=http_json).start()
-        mock.patch.object(music_tidy.time, "sleep").start()
+        mock.patch.object(music_tidy_lyrics.time, "sleep").start()
         self.addCleanup(mock.patch.stopall)
         return calls
 
     def test_exact_record_first(self):
         calls = self.answer({"get": {"syncedLyrics": "[00:01.00] x"}})
-        got = music_tidy.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200})
+        got = music_tidy_lyrics.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200})
         self.assertEqual(got["syncedLyrics"], "[00:01.00] x")
         self.assertEqual(len(calls), 1)
 
@@ -2021,13 +2028,13 @@ class LrclibLookup(unittest.TestCase):
             {"trackName": "Paranoid Android", "artistName": "Someone Else", "duration": 383, "syncedLyrics": "[00:01.00] cover"},
         ]
         calls = self.answer({"get": RuntimeError("GET https://lrclib.net/api/get answered 404"), "search": hits})
-        got = music_tidy.lrclib({"title": "Paranoid Android", "artist": "Radiohead", "album": "OK Computer OKNOTOK", "duration": 383})
+        got = music_tidy_lyrics.lrclib({"title": "Paranoid Android", "artist": "Radiohead", "album": "OK Computer OKNOTOK", "duration": 383})
         self.assertEqual(got["syncedLyrics"], "[00:01.00] near", "the same title and artist, within 3 seconds, time-synced first")
         self.assertEqual(len(calls), 2)
 
     def test_no_album_or_length_goes_straight_to_search(self):
         calls = self.answer({"search": [{"trackName": "Hey Jude", "artistName": "The Beatles", "duration": 431, "plainLyrics": "Hey Jude"}]})
-        got = music_tidy.lrclib({"title": "Hey Jude", "artist": "The Beatles", "album": "", "duration": 0})
+        got = music_tidy_lyrics.lrclib({"title": "Hey Jude", "artist": "The Beatles", "album": "", "duration": 0})
         self.assertEqual(got["plainLyrics"], "Hey Jude")
         self.assertTrue(all("/api/search?" in c for c in calls), "/api/get needs all four: never asked without them")
 
@@ -2036,23 +2043,23 @@ class LrclibLookup(unittest.TestCase):
         hits = [{"trackName": "NUEVAYoL", "artistName": "Bad Bunny", "duration": 183, "syncedLyrics": "[00:01.00]¡NUEVAYoL!^NEW YORK!"},
                 {"trackName": "NUEVAYoL", "artistName": "Bad Bunny", "duration": 184, "syncedLyrics": "[00:01.00]¡NUEVAYoL!"}]
         calls = self.answer({"get": exact, "search": hits})
-        got = music_tidy.lrclib({"title": "NUEVAYoL", "artist": "Bad Bunny", "album": "DeBÍ TiRAR MáS FOToS", "duration": 183})
+        got = music_tidy_lyrics.lrclib({"title": "NUEVAYoL", "artist": "Bad Bunny", "album": "DeBÍ TiRAR MáS FOToS", "duration": 183})
         self.assertEqual(got["syncedLyrics"], "[00:01.00]¡NUEVAYoL!^NEW YORK!", "synced, the closest length; a translation is kept")
         self.assertEqual(len(calls), 2)
 
     def test_an_exact_record_with_plain_lyrics_is_kept_when_none_are_synced(self):
         exact = {"plainLyrics": "words", "syncedLyrics": None}
         self.answer({"get": exact, "search": [{"trackName": "Song", "artistName": "A", "duration": 200, "plainLyrics": "other"}]})
-        self.assertEqual(music_tidy.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200}), exact)
+        self.assertEqual(music_tidy_lyrics.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200}), exact)
 
     def test_nothing_close_is_nothing(self):
         self.answer({"get": RuntimeError("GET https://lrclib.net/api/get answered 404"),
                      "search": [{"trackName": "Song", "artistName": "A", "duration": 290, "syncedLyrics": "x"}]})
-        self.assertIsNone(music_tidy.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200}))
+        self.assertIsNone(music_tidy_lyrics.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200}))
 
     def test_slow_down_is_answered_once(self):
         calls = self.answer({"get": (RuntimeError("GET https://lrclib.net/api/get answered 429"), {"syncedLyrics": "[00:01.00] x"})})
-        self.assertEqual(music_tidy.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200})["syncedLyrics"], "[00:01.00] x")
+        self.assertEqual(music_tidy_lyrics.lrclib({"title": "Song", "artist": "A", "album": "B", "duration": 200})["syncedLyrics"], "[00:01.00] x")
         self.assertEqual(len(calls), 2)
 
 
@@ -2183,8 +2190,8 @@ class KeysOnARedirect(unittest.TestCase):
         self.assertIn("too large", str(e.exception))
         self.assertEqual(mc.http_json("GET", url + "/x", max_bytes=8 * 1024 * 1024), {}, "under its cap, read whole")
         self.assertTrue(0 < mc.MAX_ANSWER <= 256 * 1024 * 1024, "every call has a cap")
-        for name in ("_lrclib_get", "mb_release"):
-            src = __import__("inspect").getsource(getattr(music_tidy, name))
+        for module, name in ((music_tidy_lyrics, "_lrclib_get"), (music_tidy_album, "mb_release")):
+            src = __import__("inspect").getsource(getattr(module, name))
             self.assertIn("max_bytes=", src, "%s, an outside service, asks for a small cap" % name)
 
     def test_a_redirect_within_the_same_host_keeps_the_key(self):
@@ -3288,47 +3295,47 @@ class NameTheseSongs(Base):
 
     def test_place_on_album_reads_the_number_and_disc(self):
         root = self.album
-        self.assertEqual(music_tidy.place_on_album(root / "03 Song.mp3", root), (1, 3))
-        self.assertEqual(music_tidy.place_on_album(root / "1-07 Song.flac", root), (1, 7))
-        self.assertEqual(music_tidy.place_on_album(root / "CD2" / "03 Song.mp3", root), (2, 3))
-        self.assertEqual(music_tidy.place_on_album(root / "Track 7.m4a", root), (1, 7))
-        self.assertIsNone(music_tidy.place_on_album(root / "Dreams.mp3", root))
-        self.assertIsNone(music_tidy.place_on_album(root / "1977 Dreams.mp3", root), "a year isn't a track number")
+        self.assertEqual(music_tidy_album.place_on_album(root / "03 Song.mp3", root), (1, 3))
+        self.assertEqual(music_tidy_album.place_on_album(root / "1-07 Song.flac", root), (1, 7))
+        self.assertEqual(music_tidy_album.place_on_album(root / "CD2" / "03 Song.mp3", root), (2, 3))
+        self.assertEqual(music_tidy_album.place_on_album(root / "Track 7.m4a", root), (1, 7))
+        self.assertIsNone(music_tidy_album.place_on_album(root / "Dreams.mp3", root))
+        self.assertIsNone(music_tidy_album.place_on_album(root / "1977 Dreams.mp3", root), "a year isn't a track number")
 
     def test_the_albums_songs_in_order(self):
-        got = music_tidy.album_tracks(rumours(discs=2))
+        got = music_tidy_album.album_tracks(rumours(discs=2))
         self.assertEqual([(t["disc"], t["number"], t["title"]) for t in got][:4],
                          [(1, 1, "Second Hand News"), (1, 2, "Dreams"), (1, 3, "Never Going Back Again"), (2, 1, "Second Hand News")])
         self.assertEqual(got[1]["artist"], "Fleetwood Mac", "a song without its own credit is the album's artist's")
         self.assertEqual((got[1]["length"], got[1]["of"], got[1]["recording_id"]), (257.0, 3, "r1-2"))
 
     def test_matched_by_number_then_by_order(self):
-        tracks = music_tidy.album_tracks(rumours())
+        tracks = music_tidy_album.album_tracks(rumours())
         files = [self.album / "03 track.mp3", self.album / "01 track.mp3"]
-        got = music_tidy.match_tracks(files, tracks, self.album, lambda f: None)
+        got = music_tidy_album.match_tracks(files, tracks, self.album, lambda f: None)
         self.assertEqual([(f.name, t["title"]) for f, t in got], [("03 track.mp3", "Never Going Back Again"), ("01 track.mp3", "Second Hand News")])
         files = [self.album / "a.mp3", self.album / "b.mp3", self.album / "c.mp3"]
-        got = music_tidy.match_tracks(files, tracks, self.album, lambda f: None)
+        got = music_tidy_album.match_tracks(files, tracks, self.album, lambda f: None)
         self.assertEqual([t["number"] for _, t in got], [1, 2, 3], "no numbers, the same count: in order")
 
     def test_a_count_that_doesnt_agree_says_so(self):
-        tracks = music_tidy.album_tracks(rumours())
+        tracks = music_tidy_album.album_tracks(rumours())
         with self.assertRaises(RuntimeError) as e:
-            music_tidy.match_tracks([self.album / "a.mp3", self.album / "b.mp3"], tracks, self.album, lambda f: None)
+            music_tidy_album.match_tracks([self.album / "a.mp3", self.album / "b.mp3"], tracks, self.album, lambda f: None)
         self.assertIn("That album has 3 songs and this has 2", str(e.exception))
 
     def test_another_edition_is_caught_by_the_songs_lengths(self):
-        tracks = music_tidy.album_tracks(rumours())
+        tracks = music_tidy_album.album_tracks(rumours())
         files = sorted(self.album.iterdir())
         lengths = {files[0]: 163.5, files[1]: 400.0, files[2]: 134.0}
         with self.assertRaises(RuntimeError) as e:
-            music_tidy.match_tracks(files, tracks, self.album, lengths.get)
+            music_tidy_album.match_tracks(files, tracks, self.album, lengths.get)
         self.assertIn("02 track.mp3 is 6:40 long, but that album's song 2, “Dreams”, is 4:17", str(e.exception))
 
     def test_musicbrainz_is_asked_once_more_when_busy(self):
         self.http_mock.side_effect = [RuntimeError("GET https://musicbrainz.org/ws/2/release/x answered 503"), rumours()]
-        mock.patch.object(music_tidy.time, "sleep").start()
-        self.assertEqual(music_tidy.mb_release(RUMOURS)["title"], "Rumours")
+        mock.patch.object(music_tidy_album.time, "sleep").start()
+        self.assertEqual(music_tidy_album.mb_release(RUMOURS)["title"], "Rumours")
         url = self.http_mock.call_args[0][1]
         self.assertIn("/release/%s?inc=recordings+artist-credits" % RUMOURS, url)
         self.assertIn("Homelab Wizard", self.http_mock.call_args[1]["headers"]["User-Agent"])
@@ -3336,7 +3343,7 @@ class NameTheseSongs(Base):
     def test_an_album_musicbrainz_doesnt_have_says_so(self):
         self.http_mock.side_effect = RuntimeError("GET https://musicbrainz.org/ws/2/release/x answered 404")
         with self.assertRaises(SystemExit):
-            music_tidy.mb_release(RUMOURS)
+            music_tidy_album.mb_release(RUMOURS)
 
     def beets(self):
         """music_tidy's file with beets stubbed: what it was asked, and nothing imported."""
@@ -3349,17 +3356,17 @@ class NameTheseSongs(Base):
             def __call__(self, *a):
                 calls.append(a)
                 return []
-        mock.patch.object(music_tidy, "need").start()
-        mock.patch.object(music_tidy, "write_inbox_beets_config", return_value=self.tmp).start()
-        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
-        mock.patch.object(music_tidy, "shrink_lossless", side_effect=lambda f: f).start()
+        mock.patch.object(music_tidy_file, "need").start()
+        mock.patch.object(music_tidy_file, "write_inbox_beets_config", return_value=self.tmp).start()
+        mock.patch.object(music_tidy_file, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy_file, "shrink_lossless", side_effect=lambda f: f).start()
         mock.patch.object(mc, "ffprobe", return_value={}).start()
         return calls
 
     def file(self, album=None):
         import argparse
         args = argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=album)
-        music_tidy.file_music(args)
+        music_tidy_file.file_music(args)
         return self.results()[-1]
 
     def test_a_replaced_album_is_found_and_removed_by_its_exact_names(self):
@@ -3376,12 +3383,12 @@ class NameTheseSongs(Base):
             def __call__(self, *a):
                 calls.append(a)
                 return [":.\t:.\t%s" % old] if a[0] == "ls" else []
-        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
-        mock.patch.object(music_tidy, "album_key", return_value=(":.", ":.")).start()
+        mock.patch.object(music_tidy_file, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy_file, "album_key", return_value=(":.", ":.")).start()
         mock.patch.object(mc, "media_facts", return_value={"codec": "flac"}).start()
         mock.patch.object(mc, "audio_more_efficient", return_value=True).start()
-        mock.patch.object(music_tidy, "lyrics").start()
-        mock.patch.object(music_tidy.mo, "read_genre_fields", return_value=[]).start()
+        mock.patch.object(music_tidy_file, "lyrics").start()
+        mock.patch.object(music_tidy_file.mo, "read_genre_fields", return_value=[]).start()
         self.file()
         queries = [c for c in calls if c[0] in ("ls", "rm") and any(t.startswith("albumartist:") for t in c)]
         self.assertEqual([c[0] for c in queries], ["ls", "rm"], "found, then taken out of beets")
@@ -3405,11 +3412,11 @@ class NameTheseSongs(Base):
                     for f in Path(a[-1]).glob("*.mp3"):
                         shutil.move(str(f), str(lib / "Mustard" / ("new " + f.name)))
                 return ["Mustard\tPerfect Ten\t%s" % h for h in have] if a[0] == "ls" and "-a" not in a and "added:" not in " ".join(a) else []
-        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
-        mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Perfect Ten")).start()
+        mock.patch.object(music_tidy_file, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy_file, "album_key", return_value=("Mustard", "Perfect Ten")).start()
         mock.patch.object(mc, "media_facts", return_value={"codec": "mp3"}).start()
         mock.patch.object(mc, "audio_more_efficient", return_value=False).start()
-        mock.patch.object(music_tidy, "lyrics").start()
+        mock.patch.object(music_tidy_file, "lyrics").start()
         return have
 
     def test_a_whole_album_is_not_thrown_away_for_one_song_of_it_in_the_library(self):
@@ -3460,10 +3467,10 @@ class NameTheseSongs(Base):
                 if a[0] == "ls" and "title:=~Intro" in a:
                     return ["%s\tPerfect Ten\t%s" % (length, song)]
                 return []
-        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
-        mock.patch.object(music_tidy, "album_key", return_value=("Mustard", "Intro - Single")).start()
+        mock.patch.object(music_tidy_file, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy_file, "album_key", return_value=("Mustard", "Intro - Single")).start()
         mock.patch.object(mc, "media_facts", return_value={"tags": {"artist": "Mustard", "title": "Intro"}, "duration": 221.4}).start()
-        mock.patch.object(music_tidy, "lyrics").start()
+        mock.patch.object(music_tidy_file, "lyrics").start()
 
     def test_a_song_already_in_the_library_on_another_album_waits_saying_so(self):
         # A song already in the library is found as a copy, not filed again.
@@ -3480,7 +3487,7 @@ class NameTheseSongs(Base):
         calls = self.beets()
         self.songs_in_library(calls)
         import argparse
-        music_tidy.file_music(argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=None, keep_both=True))
+        music_tidy_file.file_music(argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=None, keep_both=True))
         self.assertIn("import", [c[0] for c in calls])
 
     def test_another_length_is_not_a_copy(self):
@@ -3496,15 +3503,15 @@ class NameTheseSongs(Base):
         self.assertIn("import", [c[0] for c in calls])
 
     def test_beets_lengths_are_read_as_seconds(self):
-        self.assertEqual([music_tidy.beets_seconds(t) for t in ("3:41", "1:02:03", "221.5", "", "n/a")], [221.0, 3723.0, 221.5, None, None])
+        self.assertEqual([music_tidy_file.beets_seconds(t) for t in ("3:41", "1:02:03", "221.5", "", "n/a")], [221.0, 3723.0, 221.5, None, None])
 
     def test_songs_with_no_names_are_not_filed_as_they_are(self):
         calls = self.beets()
-        mock.patch.object(music_tidy, "can_fingerprint", return_value=False).start()
-        mock.patch.object(music_tidy, "album_key", return_value=("", "")).start()
+        mock.patch.object(music_tidy_file, "can_fingerprint", return_value=False).start()
+        mock.patch.object(music_tidy_file, "album_key", return_value=("", "")).start()
         res = self.file()
         self.assertFalse(res["ok"])
-        self.assertEqual(res["why"], music_tidy.UNNAMED)
+        self.assertEqual(res["why"], music_tidy_file.UNNAMED)
         self.assertFalse([c for c in calls if c[0] == "import"], "imported as they are, into a folder with no name")
         self.assertTrue(self.album.exists())
 
@@ -3526,12 +3533,12 @@ class NameTheseSongs(Base):
                 if a[0] == "ls" and matched:
                     return ["%d\t%s" % (i, p) for i, p in enumerate(sorted(lib.iterdir()))]
                 return []
-        mock.patch.object(music_tidy, "Beet", FakeBeet).start()
-        mock.patch.object(music_tidy, "can_fingerprint", return_value=True).start()
-        mock.patch.object(music_tidy, "album_key", return_value=("", "")).start()
-        mock.patch.object(music_tidy, "lyrics").start()
-        mock.patch.object(music_tidy.mo, "read_genre_fields", return_value=[]).start()
-        shrunk = mock.patch.object(music_tidy, "shrink_lossless", side_effect=lambda f: f).start()
+        mock.patch.object(music_tidy_file, "Beet", FakeBeet).start()
+        mock.patch.object(music_tidy_file, "can_fingerprint", return_value=True).start()
+        mock.patch.object(music_tidy_file, "album_key", return_value=("", "")).start()
+        mock.patch.object(music_tidy_file, "lyrics").start()
+        mock.patch.object(music_tidy_file.mo, "read_genre_fields", return_value=[]).start()
+        shrunk = mock.patch.object(music_tidy_file, "shrink_lossless", side_effect=lambda f: f).start()
         return calls, shrunk
 
     def test_with_acoustid_songs_with_no_names_go_to_beets_first(self):
@@ -3550,14 +3557,14 @@ class NameTheseSongs(Base):
         self.by_sound(matched=False)
         res = self.file()
         self.assertFalse(res["ok"])
-        self.assertEqual(res["why"], music_tidy.UNNAMED)
+        self.assertEqual(res["why"], music_tidy_file.UNNAMED)
         self.assertEqual(len(list(self.album.iterdir())), 3, "left where they were")
 
     def test_named_songs_are_filed_as_the_album_picked(self):
         calls = self.beets()
         named = []
-        mock.patch.object(music_tidy, "name_album", side_effect=lambda *a: named.append(a)).start()
-        mock.patch.object(music_tidy, "album_key", return_value=("", "")).start()
+        mock.patch.object(music_tidy_file, "name_album", side_effect=lambda *a: named.append(a)).start()
+        mock.patch.object(music_tidy_file, "album_key", return_value=("", "")).start()
         self.file(album=RUMOURS)
         self.assertEqual(named[0][2:], (RUMOURS, True))
         self.assertIn(("import", "--search-id", RUMOURS, str(self.album)), calls)
@@ -3590,9 +3597,9 @@ class NameTheseSongs(Base):
         fake = mock.MagicMock()
         fake.File.side_effect = lambda p, easy=False: Song(p)
         mock.patch.dict(sys.modules, {"mutagen": fake}).start()
-        tracks = music_tidy.album_tracks(rumours())
+        tracks = music_tidy_album.album_tracks(rumours())
         pairs = list(zip(sorted(self.album.iterdir()), tracks))
-        music_tidy.tag_as_album(pairs, rumours())
+        music_tidy_album.tag_as_album(pairs, rumours())
         self.assertEqual(written["02 track.mp3"], {
             "title": "Dreams", "artist": "Fleetwood Mac", "album": "Rumours", "albumartist": "Fleetwood Mac",
             "tracknumber": "2/3", "discnumber": "1/1", "date": "1977", "musicbrainz_albumid": RUMOURS,
@@ -3616,14 +3623,14 @@ class NameTheseSongs(Base):
         return calls
 
     def test_the_sweep_leaves_them_in_needs_a_look_with_why(self):
-        mock.patch.object(inbox, "engine", return_value=(False, {"filed": [], "why": music_tidy.UNNAMED})).start()
+        mock.patch.object(inbox, "engine", return_value=(False, {"filed": [], "why": music_tidy_file.UNNAMED})).start()
         mock.patch.object(mc, "ffprobe", return_value=facts_info(codec=None, audio=("mp3",), duration=200)).start()
         try:
             inbox.sweep(apply=True)
         except SystemExit:
             pass
         got = json.loads(self.needs.read_text())
-        self.assertEqual([(n["name"], n["kind"], n["why"]) for n in got], [("new stuff", "music", music_tidy.UNNAMED)])
+        self.assertEqual([(n["name"], n["kind"], n["why"]) for n in got], [("new stuff", "music", music_tidy_file.UNNAMED)])
 
     def test_name_these_songs_files_them_as_the_album(self):
         calls = self.inbox_engine()
