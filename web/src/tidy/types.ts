@@ -1,0 +1,150 @@
+// What the Library screen's parts share: the tabs, a job as its events said, what a click asks for, and the question sheet's shape.
+import { type Tone } from '../parts/Row';
+
+export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks';
+
+/** A running (or just finished) job, as its events said. */
+export interface TidyJob {
+  kind: string;
+  action: string;
+  /** What it was run with, for Try again. */
+  args?: string[];
+  yes?: boolean;
+  title: string;
+  started: number;
+  /** The step at hand: "Build", 2 of 5. */
+  step?: { n: number; total: number; text: string };
+  /** The bar: done of total, and what it's on now. */
+  progress?: { done: number; total: number; label: string; note?: string; eta?: number };
+  /** The lines worth showing: done, notes, failures. */
+  lines: { tone: Tone; text: string }[];
+  log: string[];
+  result?: Record<string, any>;
+  /** Set once it ended: ok, or why not. */
+  ended?: { ok: boolean; why?: string };
+  /** Stop was pressed: it stops at its next safe point, which can take a while. */
+  stopping?: boolean;
+  /** It was Pause, not Stop: the card stays, with Resume. */
+  pause?: boolean;
+}
+
+/** What a click asks for. */
+export interface TidyActions {
+  run: (kind: string, action: string, args?: string[], yes?: boolean) => void;
+  /** Stops the job at its next safe point: pause keeps its card, with Resume. */
+  stop: (pause?: boolean) => void;
+  /** Choose files…: the system's picker, what it chose staged to organize. */
+  choose?: () => void;
+  /** Takes one staged file off (its ×). */
+  unstage?: (id: string) => void;
+  /** Organize N files: files the staged IDs into a library (inbox.py organize). */
+  organize?: (kind: string, ids: string[]) => void;
+  /** Stop on a job this window didn't start: asks the computer to stop that one (its process, and when it took the lock). */
+  stopElsewhere: (lock: { pid: number; start: string }) => void;
+  ask: (c: TidyConfirm) => void;
+  /** Shows a folder or report in the file manager; none on the mirror (the host's own window). */
+  reveal?: (path: string) => void;
+  /** The text on the clipboard (Tidy up now's Technical log). */
+  copy?: (text: string) => void;
+  /** Settings; with keys, opened at those settings (Jellyfin's API key). */
+  settings: (keys?: string[]) => void;
+  review: () => void;
+  cover: (id: number, which: 'current' | 'new') => Promise<string>;
+  /** Fetches ffmpeg (the check's Install); after: the job to run again once it's in. */
+  install: (after?: { kind: string; action: string }) => void;
+  /** Keeps the folders Tidy Up watches and when it files what's in them (arrive, daily, manual). */
+  inbox: (folders: string[], when: string) => void;
+  /** Keeps how fast Tdarr shrinks films and episodes: gentle (one at a time) or fast (two). */
+  pace: (pace: string) => void;
+  /** The system's folder picker, for a folder to watch: '' when cancelled; none on the mirror. */
+  pickFolder?: () => Promise<string>;
+  /** Opens a page in the browser (Calibre's download). */
+  open: (url: string) => void;
+  /** Where should your libraries live?: opens it (Change where your libraries live…) or closes it. */
+  places: (open: boolean) => void;
+  /** This computer's disk and the drives plugged in, for the libraries. */
+  drives: () => Promise<library.TidyDriveChoice[]>;
+  /** Where each library would be, were the libraries at root. */
+  place: (root: string) => Promise<library.TidyPlace>;
+  /** Keeps where the libraries live, then recreates the apps that read them (homelab fix, which lists them and asks). */
+  useMediaRoot: (root: string, name: string) => void;
+  /** The system's folder picker, for Another folder…: '' when cancelled; none on the mirror. */
+  pickMediaFolder?: () => Promise<string>;
+  /** Name these songs' Look it up: the albums MusicBrainz has by that name (and artist, if typed). */
+  albums: (artist: string, album: string) => Promise<media.Album[]>;
+  /** It's a film…'s and It's an episode…'s Look it up: what Radarr, Sonarr, or Jellyfin find for a typed name. */
+  titles: (kind: 'movie' | 'show', name: string) => Promise<media.Title[]>;
+}
+
+/** A question before a step that changes something. */
+export interface TidyConfirm {
+  title: string;
+  lead: string;
+  steps?: string[];
+  keep?: string[];
+  action: string;
+  /** Asks for a second click, for what can't be undone from here. */
+  twice?: boolean;
+  /** What the person types first (Needs a look's "Which film is it?"): the button waits for the ones not optional. */
+  fields?: TidyField[];
+  /** Looks what's typed up (Name these songs: the albums by that name), for the person to pick one; the button waits
+   * for a pick, and go gets its id as picked. */
+  find?: TidyFind;
+  go: (typed: Record<string, string>) => void;
+}
+
+/** A question's Look it up: what it's called, what it finds, and what it says when it finds nothing. */
+export interface TidyFind {
+  label: string;
+  /** What the list is, for VoiceOver ("Albums found"). */
+  what: string;
+  run: (typed: Record<string, string>) => Promise<TidyChoice[]>;
+  none: string;
+  /** The box it looks up (a film's name): Look it up waits for that one alone, and only typing there asks to look again. */
+  needs?: string;
+  /** A pick helps but isn't needed: the main button goes with what's typed (a film's name and year) when none is picked. */
+  optional?: boolean;
+}
+
+/** One thing a Look it up found. */
+export interface TidyChoice {
+  id: string;
+  title: string;
+  sub?: string;
+}
+
+/** One box in a question's sheet. */
+export interface TidyField {
+  key: string;
+  label: string;
+  /** A number (a year, a season): the box takes digits only. */
+  number?: boolean;
+  optional?: boolean;
+}
+
+export interface TidyProps {
+  d: library.TidyUp | null;
+  /** Files dropped on Library or chosen with Choose files…, waiting to be organized. */
+  staged?: app.TidyStaged[];
+  /** The job holding the lock, as last followed (a job this window didn't start). */
+  running?: library.TidyRunning | null;
+  /** That job was asked to stop: when it took the lock, so a job after it isn't shown stopping. */
+  stoppingElsewhere?: string;
+  error?: string;
+  tab: TidyTab;
+  pick: (t: TidyTab) => void;
+  job: TidyJob | null;
+  closeJob: () => void;
+  act: TidyActions;
+  review: library.TidyBook[] | null;
+  /** Why the review couldn't be read, when it couldn't. */
+  reviewError?: string;
+  skip: Set<number>;
+  toggle: (id: number) => void;
+  /** Reads Tidy Up's record again (Try again when it couldn't be read). */
+  reload?: () => void;
+  /** Reads the books' review again. */
+  reloadReview?: () => void;
+  /** Where should your libraries live? is open (Change where your libraries live…, or Choose folder…). */
+  placing?: boolean;
+}

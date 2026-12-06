@@ -297,8 +297,13 @@ const rumours = "0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d"
 func TestTidyArgsTakeEveryJobTheScreenSends(t *testing.T) {
 	call := regexp.MustCompile(`\brun\('([a-z]+)', '([a-z-]+)', \[([^\]]*)\]`)
 	flag := regexp.MustCompile(`'(--[a-z-]+)'`)
+	// The screen's parts, one file each under web/src/tidy, and the module that mounts them.
+	files, err := filepath.Glob("../web/src/tidy/*.ts*")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no screen files: %v", err)
+	}
 	seen := 0
-	for _, f := range []string{"../web/src/tidy/Tidy.tsx", "../web/src/screens/tidy.ts"} {
+	for _, f := range append(files, "../web/src/screens/tidy.ts") {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
