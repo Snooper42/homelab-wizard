@@ -33,7 +33,7 @@ func (h *homelab) trackUpdates(ctx context.Context, client *docker.Client, conta
 	now := time.Now()
 	seen := map[string]updates.Seen{}
 	for _, a := range h.Catalog.Apps {
-		if ctr, ok := runningContainer(report, a.ID); ok && a.Native() == nil {
+		if ctr, ok := cli.RunningContainer(report, a.ID); ok && a.Native() == nil {
 			seen[a.ID] = updates.Seen{Ref: ctr.Image, ImageID: ctr.ImageID}
 		}
 	}
@@ -67,7 +67,7 @@ func (h *homelab) trackUpdates(ctx context.Context, client *docker.Client, conta
 		}
 		rollBack := !strings.EqualFold(h.EnvMap()["AUTO_ROLLBACK"], "false")
 		for _, a := range h.Catalog.Apps {
-			ctr, ok := runningContainer(report, a.ID)
+			ctr, ok := cli.RunningContainer(report, a.ID)
 			r := hist.Apps[a.ID]
 			if !ok || r == nil {
 				continue
@@ -203,7 +203,7 @@ func (h *homelab) rollback(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), a.ID)
+	ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), a.ID)
 	if !ok {
 		// Stopped apps can go back too: the container still names its image.
 		for _, c := range containers {
@@ -343,7 +343,7 @@ func (h *homelab) dumpsFor(report *detect.Report, apps []*catalog.App) []string 
 	var dumps []string
 	for _, a := range apps {
 		for _, id := range append([]string{a.ID}, a.DependsOn...) {
-			if _, running := runningContainer(report, id); !running {
+			if _, running := cli.RunningContainer(report, id); !running {
 				continue // nothing to dump from
 			}
 			if d, ok := h.Catalog.Get(id); ok && d.Meta.Dump != "" && !slices.Contains(dumps, id) {

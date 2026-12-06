@@ -43,7 +43,7 @@ func (h *homelab) previews(ctx context.Context, ids []string) []releases.Preview
 		if !ok {
 			continue
 		}
-		ctr, running := runningContainer(report, id)
+		ctr, running := cli.RunningContainer(report, id)
 		if !running {
 			continue
 		}
@@ -96,7 +96,7 @@ func (h *homelab) releaseNotes(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	ctr, running := runningContainer(detect.Analyze(h.Catalog, containers), a.ID)
+	ctr, running := cli.RunningContainer(detect.Analyze(h.Catalog, containers), a.ID)
 	if !running {
 		return fmt.Errorf("%s is not running", a.ID)
 	}

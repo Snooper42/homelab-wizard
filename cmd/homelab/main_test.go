@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 	if asFakeCommand() {
 		return
 	}
-	newProber = func() ports.Prober { return clitest.FreePorts{} }
+	cli.NewProber = func() ports.Prober { return clitest.FreePorts{} }
 	cli.DesktopNotify = func(context.Context, string, string) error { return nil }
 	installJobs = func(context.Context, *homelab) error { return nil }
 	releases.API = "http://127.0.0.1:1" // never GitHub

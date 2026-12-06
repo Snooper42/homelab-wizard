@@ -75,7 +75,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 		return err
 	}
 	report := detect.Analyze(h.Catalog, containers)
-	ctr, ok := runningContainer(report, a.ID)
+	ctr, ok := cli.RunningContainer(report, a.ID)
 	if !ok {
 		return fmt.Errorf("%s is not running, so it cannot be dumped first: homelab start %s", a.ID, a.ID)
 	}

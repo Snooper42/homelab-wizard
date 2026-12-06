@@ -206,7 +206,7 @@ func (p *domainPlan) planDNS() error {
 	o := p.o
 	if o.dns == "" {
 		o.dns = "hosts"
-		if p.running(adguardID) && p.envMap["ADGUARD_PASSWORD"] != "" {
+		if p.running(cli.AdguardID) && p.envMap["ADGUARD_PASSWORD"] != "" {
 			o.dns = "adguard"
 		}
 	}
@@ -383,7 +383,7 @@ func (p *domainPlan) startProxy(ctx context.Context) error {
 		return err
 	}
 	if !p.running(cli.NpmID) {
-		if err := h.installApps(ctx, p.client, p.containers, []string{cli.NpmID, "crowdsec"}); err != nil {
+		if err := h.InstallApps(ctx, p.client, p.containers, []string{cli.NpmID, "crowdsec"}); err != nil {
 			return err
 		}
 		// Installing can move a port that was taken; use what it saved.

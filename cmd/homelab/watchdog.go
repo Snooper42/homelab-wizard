@@ -341,7 +341,7 @@ func (w *watchRun) followHome(ctx context.Context, report *detect.Report) {
 	}
 	// The names moved, but the devices still ask the old address
 	// for DNS: the guard's check below says so, and how to fix it.
-	if _, ok := runningContainer(report, adguardID); ok {
+	if _, ok := cli.RunningContainer(report, cli.AdguardID); ok {
 		body += " Phones and computers set to ask the old address for DNS (AdGuard Home) can't look anything up until it is this machine's again: Home says how to fix that."
 	}
 	h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: the apps' names moved with this machine", Body: body, Tags: []string{"house"}})
@@ -583,7 +583,7 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 		}
 		// AdGuard Home's page can answer while its DNS does not
 		// (dnscheck.go): the DNS is what the house needs.
-		if s.ID == adguardID && s.State == "running" && r.OK() {
+		if s.ID == cli.AdguardID && s.State == "running" && r.OK() {
 			var restart bool
 			if r, restart = adguardDNSResult(ctx, env, r); restart {
 				unwell = append(unwell, s.ID)
@@ -722,7 +722,7 @@ func strayStopErr(s api.AppStatus) error {
 			when = " on " + at.Local().Format("Mon 2 Jan, 3:04 PM")
 		}
 	}
-	if s.ID == adguardID {
+	if s.ID == cli.AdguardID {
 		return fmt.Errorf("stopped%s, not by the homelab: every device using it has no DNS (homelab start %s starts it)", when, s.ID)
 	}
 	return fmt.Errorf("stopped%s, not by the homelab (homelab start %s starts it, homelab stop %s keeps it stopped quietly)", when, s.ID, s.ID)

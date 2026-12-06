@@ -106,8 +106,8 @@ func (h *homelab) weeklyWith(ctx context.Context, money bool) (title, body strin
 			st := api.StatusOf(ctx, h.Catalog, containers, env, false)
 			in.Status = &st
 			report := detect.Analyze(h.Catalog, containers)
-			if cs, ok := runningContainer(report, crowdsec.App); ok {
-				if _, proxy := runningContainer(report, crowdsec.Proxy); proxy {
+			if cs, ok := cli.RunningContainer(report, crowdsec.App); ok {
+				if _, proxy := cli.RunningContainer(report, crowdsec.Proxy); proxy {
 					run := func(ctx context.Context, args ...string) ([]byte, error) { return client.Exec(ctx, cs.Name, args...) }
 					if p, err := crowdsec.Read(ctx, run, time.Now()); err == nil {
 						in.Protection = &p

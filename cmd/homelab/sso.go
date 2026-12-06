@@ -47,7 +47,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 		return err
 	}
 	report := detect.Analyze(h.Catalog, containers)
-	if _, ok := runningContainer(report, pocketID); !ok {
+	if _, ok := cli.RunningContainer(report, pocketID); !ok {
 		return fmt.Errorf("Pocket ID is not running: homelab install pocket-id, then make its admin at its /setup page")
 	}
 	pid, _ := h.Catalog.Get(pocketID)
@@ -68,7 +68,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 		if !ok {
 			continue
 		}
-		if _, running := runningContainer(report, a.ID); !running {
+		if _, running := cli.RunningContainer(report, a.ID); !running {
 			continue
 		}
 		_, err := os.Stat(sso.EnvPath(h.Root, a.ID))

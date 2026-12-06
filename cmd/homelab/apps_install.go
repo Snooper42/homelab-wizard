@@ -14,13 +14,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
-	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
-	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/install"
-	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/sysmem"
@@ -86,9 +83,6 @@ func (h *homelab) readSettings(o *installOptions) error {
 }
 
 // up starts the baseline: every container app without a profile.
-// newProber checks whether host ports are free when planning an install.
-// Tests replace it so plans do not depend on the machine running them.
-var newProber = func() ports.Prober { return ports.NewHostProber() }
 
 func (h *homelab) up(ctx context.Context, args []string) error {
 	o, tokens, err := h.installFlags("up", args)
@@ -275,7 +269,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 		EnvFile:    h.EnvFile,
 		EnvExample: filepath.Join(h.Root, ".env.example"),
 		Containers: containers,
-		Prober:     newProber(),
+		Prober:     cli.NewProber(),
 		Identity:   domain.HostIdentity(),
 		Home:       home,
 		Options:    install.Options{IncludeExisting: o.includeExisting},
@@ -289,7 +283,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	if j {
 		cli.Emit(h.UI, "plan", api.PlanOf(plan))
 	} else {
-		h.showPlan(title, plan)
+		h.ShowPlan(title, plan)
 	}
 	if !plan.Ready() {
 		if j {
@@ -367,7 +361,7 @@ func (h *homelab) autoDomain(ctx context.Context, plan *install.Plan) {
 		h.UI.Warn("could not give the new apps their addresses: %v (Setup › Set up the domain tries again)", err)
 	}
 	for _, id := range ids {
-		if id == adguardID || id == tailnet.DNSApp {
+		if id == cli.AdguardID || id == tailnet.DNSApp {
 			if err := h.adguardSetup(ctx, true); err != nil {
 				h.UI.Warn("could not set up AdGuard Home: %v (homelab adguard setup tries again)", err)
 			}
@@ -397,95 +391,6 @@ func (h *homelab) waitForRuntime(ctx context.Context, limit time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-time.After(5 * time.Second):
-		}
-	}
-}
-
-func (h *homelab) showPlan(title string, p *install.Plan) {
-	u := h.UI
-	u.Title(title)
-	for _, n := range p.Selection.Notes {
-		u.Info("%s", n)
-	}
-	env := p.Env.Map()
-	if len(p.Start) > 0 {
-		u.Printf("\n  %s\n", u.Bold(fmt.Sprintf("Start (%d)", len(p.Start))))
-		var rows [][]string
-		for _, a := range p.Start {
-			why := a.Meta.Description
-			if parent, ok := p.Selection.RequiredBy[a.ID]; ok {
-				why = "needed by " + parent
-			}
-			rows = append(rows, []string{u.Green("+"), a.ID, u.Dim(a.Project()), u.Dim(why), u.Cyan(ports.WebURL(a, p.Ports.Bindings, compose.MapLookup(env)))})
-		}
-		u.Table(nil, rows)
-	}
-	if len(p.Skips) > 0 {
-		u.Printf("\n  %s\n", u.Bold(fmt.Sprintf("Skip (%d)", len(p.Skips))))
-		var rows [][]string
-		for _, s := range p.Skips {
-			rows = append(rows, []string{u.Dim("="), s.App.ID, u.Dim(s.Reason)})
-		}
-		u.Table(nil, rows)
-	}
-	if len(p.Ports.Changes) > 0 {
-		u.Printf("\n  %s\n", u.Bold("Port changes"))
-		for _, c := range p.Ports.Changes {
-			u.Info("%s %d → %d (%s)", c.Var, c.From, c.To, c.Reason)
-		}
-	}
-	var created bool
-	secrets := 0
-	var other []envfile.Change
-	for _, c := range p.EnvChanges {
-		switch {
-		case c.Key == ".env":
-			created = true
-		case c.Secret:
-			secrets++
-		default:
-			other = append(other, c)
-		}
-	}
-	if created || secrets > 0 || len(other) > 0 || len(p.Dirs) > 0 || len(p.Networks) > 0 || len(p.Seeds) > 0 {
-		u.Printf("\n  %s\n", u.Bold("Setup"))
-		if created {
-			u.Info("create .env from .env.example")
-		}
-		if secrets > 0 {
-			u.Info("generate %d secret(s) in .env (save the passwords in your password manager: each app's ⚙ on Home)", secrets)
-		}
-		added := 0
-		for _, c := range other {
-			if c.Reason == "added from .env.example" {
-				added++
-				continue
-			}
-			u.Info("%s: %s %s", c.Key, c.Reason, u.Dim(c.Value))
-		}
-		if added > 0 {
-			u.Info("add %d new setting(s) from .env.example", added)
-		}
-		if len(p.Dirs) > 0 {
-			u.Info("create %d data folder(s)", len(p.Dirs))
-		}
-		for _, sd := range p.Seeds {
-			u.Info("give %s its starter files: %s", sd.App, strings.Join(sd.Files, ", "))
-		}
-		for _, n := range p.Networks {
-			u.Info("make sure the %s network exists", n)
-		}
-	}
-	if len(p.Warnings) > 0 {
-		u.Printf("\n  %s\n", u.Bold("Warnings"))
-		for _, w := range p.Warnings {
-			u.Warn("%s", w)
-		}
-	}
-	if len(p.Problems) > 0 {
-		u.Printf("\n  %s\n", u.Bold("Problems"))
-		for _, pr := range p.Problems {
-			u.Fail("%s", pr)
 		}
 	}
 }

@@ -105,7 +105,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 				left = append(left, c)
 			}
 		}
-		if err := h.installApps(ctx, client, left, start); err != nil {
+		if err := h.InstallApps(ctx, client, left, start); err != nil {
 			return fmt.Errorf("starting the moved apps: %w (homelab up starts the baseline; homelab install <app> the others)", err)
 		}
 	}

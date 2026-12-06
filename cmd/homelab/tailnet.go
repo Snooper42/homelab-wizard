@@ -54,7 +54,7 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 		return err
 	}
 	report := detect.Analyze(h.Catalog, containers)
-	ctr, ok := runningContainer(report, tailnet.App)
+	ctr, ok := cli.RunningContainer(report, tailnet.App)
 	if !ok {
 		if auto {
 			return nil
@@ -224,7 +224,7 @@ func (h *homelab) tailnetLogin(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), tailnet.App)
+	ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), tailnet.App)
 	if !ok {
 		return fmt.Errorf("Tailscale is not running: homelab install tailscale")
 	}

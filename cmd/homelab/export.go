@@ -101,12 +101,12 @@ func (h *homelab) newExport(ctx context.Context, args []string) (*exportRun, err
 		if a.Meta.Dump == "" {
 			continue
 		}
-		if ctr, ok := runningContainer(report, a.ID); ok {
+		if ctr, ok := cli.RunningContainer(report, a.ID); ok {
 			e.dbs = append(e.dbs, exportDB{a, ctr.Name})
 		}
 	}
-	e.paperless, e.hasPaperless = runningContainer(report, "paperless")
-	e.immichDB, e.hasImmich = runningContainer(report, "immich-database")
+	e.paperless, e.hasPaperless = cli.RunningContainer(report, "paperless")
+	e.immichDB, e.hasImmich = cli.RunningContainer(report, "immich-database")
 	e.upload = cmp.Or(e.env["IMMICH_UPLOAD_LOCATION"], "/Volumes/Media/photos")
 	e.vaults = encryptedVaultExports(h.StagingDir("secrets"))
 	return e, nil

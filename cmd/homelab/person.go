@@ -464,7 +464,7 @@ func (h *homelab) pocketIDAPI(ctx context.Context, env map[string]string) (*sso.
 	if err != nil {
 		return nil, "", err
 	}
-	if _, ok := runningContainer(detect.Analyze(h.Catalog, containers), pocketID); !ok {
+	if _, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), pocketID); !ok {
 		return nil, "", fmt.Errorf("Pocket ID is not running: homelab install pocket-id, then make its admin at its /setup page")
 	}
 	if env["POCKET_ID_API_KEY"] == "" {

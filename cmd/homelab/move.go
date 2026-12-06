@@ -391,7 +391,7 @@ func (h *homelab) containerOf(ctx context.Context, client *docker.Client, a *cat
 	if err != nil {
 		return "", err
 	}
-	if ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), a.ID); ok {
+	if ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), a.ID); ok {
 		return ctr.Name, nil
 	}
 	return "", fmt.Errorf("%s did not start (homelab logs %s)", a.ID, a.ID)

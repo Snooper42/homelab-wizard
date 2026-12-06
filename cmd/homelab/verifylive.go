@@ -659,7 +659,7 @@ func (r *liveRun) wiring(ctx context.Context) {
 	report := detect.Analyze(r.h.Catalog, containers)
 	home, _ := os.UserHomeDir()
 	env := r.h.EnvMap()
-	apps := wiring.AppsFrom(r.h.Catalog, func(id string) bool { _, ok := runningContainer(report, id); return ok }, env, home)
+	apps := wiring.AppsFrom(r.h.Catalog, func(id string) bool { _, ok := cli.RunningContainer(report, id); return ok }, env, home)
 	hc := &http.Client{Timeout: 10 * time.Second}
 	var checked []string
 	for _, id := range slices.Sorted(maps.Keys(apps)) {

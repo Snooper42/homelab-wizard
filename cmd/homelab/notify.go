@@ -131,7 +131,7 @@ func (h *homelab) notifySetup(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), "ntfy")
+	ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), "ntfy")
 	if !ok {
 		return fmt.Errorf("ntfy is not running (homelab up starts it)")
 	}

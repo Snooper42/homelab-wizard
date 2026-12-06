@@ -277,7 +277,7 @@ func (f *fixRun) installMissingJobs(ctx context.Context) {
 func (h *homelab) reconnectBouncer(ctx context.Context, client *docker.Client) {
 	u := h.UI
 	if containers, err := client.Containers(ctx); err == nil {
-		if ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), crowdsec.App); ok {
+		if ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), crowdsec.App); ok {
 			out, _ := client.Exec(ctx, ctr.Name, crowdsec.ListCommand...)
 			_, _ = client.Exec(ctx, ctr.Name, append([]string{"cscli", "bouncers", "delete"}, crowdsec.Names(out)...)...)
 		}
