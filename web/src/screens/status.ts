@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
-import { ago, bytes, diskBytes } from '../format';
-import { drawFoot, hostData } from './setup';
+import { ago, bytes } from '../format';
+import { hostData } from './setup';
 import { attention, mountTiles, troubled } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
@@ -31,13 +31,14 @@ import { loadSeen, saveSeen } from '../status/changed';
 import { actionTitle, cliFlow, runAppAction, showDetails, showQR, showSignIn, showUpdate } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
-import { $, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { $, errorText, go, onPhone, osName, remote, showError, thisMachine } from '../core';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
 import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusSide } from '../status/side';
 // Home's menu (status/side.ts): the other screens take these from here, as before.
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
+import { readStatus, wireBoard } from '../status/board';
 
 // Each app's share of the watchdog's passing checks this week (0 to 1).
 let weekUp = {};
@@ -87,7 +88,7 @@ function weekSquares(): { days: string[]; titles: string[]; checked: string } | 
   });
   return { days, titles: [], checked: run };
 }
-function renderTiles(st: api.Status) {
+export function renderTiles(st: api.Status) {
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   mountTiles($('tiles'), {
     status: st,
@@ -245,7 +246,7 @@ async function answerPages(st: api.Status) {
   try { why = await go().Answers(); } catch { return; }
   applyAnswers(st, why);
 }
-function applyAnswers(st: api.Status, why: Record<string, string>) {
+export function applyAnswers(st: api.Status, why: Record<string, string>) {
   if (state.lastStatus !== st) return;
   let changed = false;
   for (const a of st.apps) {
@@ -266,7 +267,7 @@ async function loadCrash() {
   try { c = await go().LastCrash(); } catch { /* an older backend */ }
   showCrash(c);
 }
-function showCrash(c: crash.Crash | null) {
+export function showCrash(c: crash.Crash | null) {
   const seen = () => go().CrashSeen().catch(() => {}).then(loadCrash);
   mountCrashNote($('crashNote'), {
     crash: c,
@@ -293,75 +294,8 @@ statusData.watch(drawStatus);
 statusData.watch(() => redrawBackups());
 export function loadStatus() { return statusData.load(); }
 
-let boardNo = 0; // the latest board asked for
-let machineAt = 0; // when the computer last asked for the machine card
-let boardFailed = false; // its Status could not be read
-async function readStatus() {
-  const want = ['watchdog', 'crash', 'storage'];
-  if (remote() || Date.now() - machineAt > 60000) { machineAt = Date.now(); want.push('machine'); }
-  if (!state.savingsHistory.length) want.push('savings');
-  if (Date.now() - state.usageAt >= 9000) { state.usageAt = Date.now(); want.push('usage'); }
-  const n = ++boardNo;
-  state.boardStatus = state.boardAnswers = null;
-  boardFailed = false;
-  try {
-    const st = boardServed
-      ? await go().StatusBoard(n, want).catch((e) => {
-        if (!notOnPhone(e)) throw e;
-        boardServed = false;
-        return statusAlone(n, want);
-      })
-      : await statusAlone(n, want);
-    if (n === boardNo) state.boardStatus = st;
-    return st;
-  } catch (e) {
-    if (n === boardNo) boardFailed = true;
-    // The cards that ask the runtime were not read: due again next time.
-    if (want.includes('usage')) state.usageAt = 0;
-    throw e;
-  }
-}
-
-let boardServed = true;
-const singly: Record<string, string> = { watchdog: 'Watchdog', savings: 'SavingsHistory' };
-async function statusAlone(n: number, want: string[]) {
-  const st = await go().Status();
-  for (const name of want.filter((w) => singly[w])) {
-    (go() as any)[singly[name]]().then((data) => showCard({ board: n, name, data }), (e) => showCard({ board: n, name, data: null, error: errorText(e) }));
-  }
-  return st;
-}
-
-window.runtime?.EventsOn?.('status:card', showCard);
-function showCard(c) {
-  // While Status cannot be read only a crash shows (it may say why).
-  if (c.board === boardNo && boardFailed && c.name !== 'crash') return;
-  const err = c.error ? new Error(c.error) : null;
-  const data: any = c.data;
-  switch (c.name) {
-    case 'watchdog': showWatchdog(err ? null : data); break;
-    case 'crash': showCrash(err ? null : data); break;
-    case 'savings':
-      state.savingsHistory = (!err && data) || [];
-      if (state.lastStatus) renderTiles(state.lastStatus);
-      break;
-    case 'storage': state.lastStorage = err ? null : data; if (state.statusHere === 'analytics') drawStatusPart(); break;
-    case 'machine':
-      state.phoneMachine = err ? null : data;
-      // The web page's foot says what the computer's does: its free space and power, with how it is.
-      if (onPhone() && state.phoneMachine?.total) {
-        const m = state.phoneMachine;
-        drawFoot({ machine: { words: `${diskBytes(m.free)} free${m.power === 'battery' ? ' · on battery' : m.power === 'plugged' ? ' · plugged in' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
-      }
-      if (state.lastStatus) renderTiles(state.lastStatus);
-      break;
-    case 'usage': showUsage((!err && data) || []); break;
-    case 'answers':
-      if (c.board !== boardNo) return;
-      state.boardAnswers = data || {};
-      if (state.boardStatus) applyAnswers(state.boardStatus, state.boardAnswers);
-  }
-}
+// Status and the cards beside it, read as one board (status/board.ts).
+wireBoard();
 
 // Starts the container runtime from Home's note, then reads the apps again until it answers (a minute and a half at
 // most: Docker Desktop can take that long). Its error, if it can't be opened, is the note's to show.
@@ -450,7 +384,7 @@ async function loadUsage() {
   try { stats = await go().Usage(); } catch { if (Date.now() - statsAt < 60000) return; stats = []; }
   showUsage(stats);
 }
-function showUsage(stats: docker.Stat[]) {
+export function showUsage(stats: docker.Stat[]) {
   recordUsage(usageHistory, stats);
   recordTotals(totals, stats, catalog);
   if (stats.length) statsAt = Date.now();
