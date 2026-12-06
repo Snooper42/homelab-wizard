@@ -8845,69 +8845,6 @@
   }
   var mountAnalytics = (el3, props) => Q(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
 
-  // web/src/status/ReleaseNotes.tsx
-  function summary(name, p3) {
-    const n3 = p3.releases.length;
-    if (!p3.repo) return `${name}'s image does not say where its releases are published. Updating pulls its newest image.`;
-    if (p3.placed && n3 === 0) return `${name} runs ${p3.running}, the newest release. Updating pulls that release's newest build.`;
-    if (n3 === 0) return `${name}'s project has published no releases.`;
-    if (!p3.placed) return p3.running ? `${name} runs ${p3.running}; the newest release is ${p3.releases[0].tag}.` : `The newest release of ${name} is ${p3.releases[0].tag}. Its image does not say which version it runs now.`;
-    return `${name} runs ${p3.running}; updating brings ${n3 === 1 ? p3.releases[0].tag : `${n3} releases, up to ${p3.releases[0].tag}`}.`;
-  }
-  var day = (when3) => {
-    const d3 = new Date(when3);
-    return isNaN(d3.getTime()) || d3.getFullYear() < 2e3 ? "" : dayText(d3, { day: "numeric", month: "short", year: "numeric" });
-  };
-  function ReleaseNotes({ name, load: load2, onUpdate, onCancel, open: open5 }) {
-    const [preview, setPreview] = d2(null);
-    const [problem, setProblem] = d2("");
-    A2(() => {
-      let live = true;
-      load2().then((p3) => live && setPreview(p3), (e3) => live && setProblem(String(e3?.message || e3)));
-      return () => {
-        live = false;
-      };
-    }, []);
-    const shown10 = preview?.releases.slice(0, 5) || [];
-    return /* @__PURE__ */ a3("div", { class: "notes", children: [
-      !preview && !problem && /* @__PURE__ */ a3("p", { class: "muted", children: "Reading what is new…" }),
-      problem && /* @__PURE__ */ a3("p", { class: "muted", children: [
-        "Its release notes could not be read (",
-        problem,
-        "). Updating still works."
-      ] }),
-      preview && /* @__PURE__ */ a3("p", { children: summary(name, preview) }),
-      shown10.map((r3) => /* @__PURE__ */ a3("section", { class: "release", children: [
-        /* @__PURE__ */ a3("div", { class: "row", children: [
-          /* @__PURE__ */ a3("strong", { children: [
-            r3.tag,
-            r3.name ? ` — ${r3.name}` : ""
-          ] }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: day(r3.when) })
-        ] }),
-        r3.notes && /* @__PURE__ */ a3("pre", { children: r3.notes }),
-        /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
-          e3.preventDefault();
-          open5(r3.url);
-        }, children: "Full notes" })
-      ] }, r3.tag)),
-      preview && preview.releases.length > shown10.length && preview.page && /* @__PURE__ */ a3("p", { class: "muted", children: [
-        "And ",
-        preview.releases.length - shown10.length,
-        " older ones: ",
-        /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
-          e3.preventDefault();
-          open5(preview.page);
-        }, children: "all releases" }),
-        "."
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "actions", children: [
-        /* @__PURE__ */ a3("button", { class: "primary small", onClick: onUpdate, children: "Update" }),
-        /* @__PURE__ */ a3("button", { class: "small", onClick: onCancel, children: "Cancel" })
-      ] })
-    ] });
-  }
-
   // web/src/sheets/Sheet.tsx
   function CommandSheet({ onClose }) {
     return /* @__PURE__ */ a3(Sheet, { id: "cliPanel", titleId: "cliTitle", onClose, children: [
@@ -9040,7 +8977,7 @@
   }
 
   // web/src/status/CrashNote.tsx
-  function day2(when3, now2 = /* @__PURE__ */ new Date()) {
+  function day(when3, now2 = /* @__PURE__ */ new Date()) {
     const d3 = new Date(when3);
     const start = (x2) => new Date(x2.getFullYear(), x2.getMonth(), x2.getDate()).getTime();
     const days = Math.round((start(now2) - start(d3)) / 864e5);
@@ -9056,7 +8993,7 @@
       /* @__PURE__ */ a3("strong", { children: [
         who,
         " stopped unexpectedly ",
-        day2(crash.when)
+        day(crash.when)
       ] }),
       /* @__PURE__ */ a3("div", { class: "muted", children: [
         "The diagnostics report carries what happened (",
@@ -9300,6 +9237,371 @@
       localStorage.setItem(key3, JSON.stringify(seen2));
     } catch {
     }
+  }
+
+  // web/src/status/ReleaseNotes.tsx
+  function summary(name, p3) {
+    const n3 = p3.releases.length;
+    if (!p3.repo) return `${name}'s image does not say where its releases are published. Updating pulls its newest image.`;
+    if (p3.placed && n3 === 0) return `${name} runs ${p3.running}, the newest release. Updating pulls that release's newest build.`;
+    if (n3 === 0) return `${name}'s project has published no releases.`;
+    if (!p3.placed) return p3.running ? `${name} runs ${p3.running}; the newest release is ${p3.releases[0].tag}.` : `The newest release of ${name} is ${p3.releases[0].tag}. Its image does not say which version it runs now.`;
+    return `${name} runs ${p3.running}; updating brings ${n3 === 1 ? p3.releases[0].tag : `${n3} releases, up to ${p3.releases[0].tag}`}.`;
+  }
+  var day2 = (when3) => {
+    const d3 = new Date(when3);
+    return isNaN(d3.getTime()) || d3.getFullYear() < 2e3 ? "" : dayText(d3, { day: "numeric", month: "short", year: "numeric" });
+  };
+  function ReleaseNotes({ name, load: load2, onUpdate, onCancel, open: open5 }) {
+    const [preview, setPreview] = d2(null);
+    const [problem, setProblem] = d2("");
+    A2(() => {
+      let live = true;
+      load2().then((p3) => live && setPreview(p3), (e3) => live && setProblem(String(e3?.message || e3)));
+      return () => {
+        live = false;
+      };
+    }, []);
+    const shown10 = preview?.releases.slice(0, 5) || [];
+    return /* @__PURE__ */ a3("div", { class: "notes", children: [
+      !preview && !problem && /* @__PURE__ */ a3("p", { class: "muted", children: "Reading what is new…" }),
+      problem && /* @__PURE__ */ a3("p", { class: "muted", children: [
+        "Its release notes could not be read (",
+        problem,
+        "). Updating still works."
+      ] }),
+      preview && /* @__PURE__ */ a3("p", { children: summary(name, preview) }),
+      shown10.map((r3) => /* @__PURE__ */ a3("section", { class: "release", children: [
+        /* @__PURE__ */ a3("div", { class: "row", children: [
+          /* @__PURE__ */ a3("strong", { children: [
+            r3.tag,
+            r3.name ? ` — ${r3.name}` : ""
+          ] }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: day2(r3.when) })
+        ] }),
+        r3.notes && /* @__PURE__ */ a3("pre", { children: r3.notes }),
+        /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
+          e3.preventDefault();
+          open5(r3.url);
+        }, children: "Full notes" })
+      ] }, r3.tag)),
+      preview && preview.releases.length > shown10.length && preview.page && /* @__PURE__ */ a3("p", { class: "muted", children: [
+        "And ",
+        preview.releases.length - shown10.length,
+        " older ones: ",
+        /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
+          e3.preventDefault();
+          open5(preview.page);
+        }, children: "all releases" }),
+        "."
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "actions", children: [
+        /* @__PURE__ */ a3("button", { class: "primary small", onClick: onUpdate, children: "Update" }),
+        /* @__PURE__ */ a3("button", { class: "small", onClick: onCancel, children: "Cancel" })
+      ] })
+    ] });
+  }
+
+  // web/src/status/commandSheet.ts
+  async function showQR(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), url = "https://" + a4.address;
+    if (cliStop) cliStop();
+    let img;
+    try {
+      img = await go().QR(url);
+    } catch (e3) {
+      return showError(e3);
+    }
+    panel.hidden = false;
+    $("cliTitle").textContent = `Open ${a4.name} on a phone`;
+    $("cliLog").hidden = true;
+    mountSheet($("cliActions"), k(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a4.address), phoneApp: catalog?.apps.find((c4) => c4.id === a4.id)?.phone, close: closeCli }));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  function closeCli() {
+    $("cliPanel").hidden = true;
+    $("cliLog").hidden = false;
+  }
+  function cliButtons(buttons) {
+    const row = $("cliActions"), had = row.contains(document.activeElement);
+    mountSheet(row, k(Buttons, { buttons, key: buttons.map((b) => b.label).join("|") }));
+    if (had && !row.contains(document.activeElement)) (row.querySelector("button") || $("cliPanel")).focus();
+  }
+  var hideButton = { label: "Hide", title: "It carries on, its bar in the sidebar", onClick: () => {
+    bgHide();
+    $("cliPanel").hidden = true;
+  } };
+  var runInSheet = (title) => bgStart(title, () => {
+    $("cliPanel").hidden = false;
+  });
+  var sheetBusy = waitForBg;
+  async function showSignIn(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel");
+    if (cliStop) cliStop();
+    const entry2 = catalog?.apps.find((x2) => x2.id === a4.id);
+    const wanted = [...entry2?.login || [], ...entry2?.keys || [], ...entry2?.recovery || []];
+    let list = [];
+    if (wanted.length) {
+      try {
+        list = await go().Settings();
+      } catch (e3) {
+        return showError(e3);
+      }
+    }
+    let keptNow = {};
+    try {
+      keptNow = await go().Kept() || {};
+    } catch {
+    }
+    const keep2 = (name) => async (on2) => {
+      await go().MarkKept(name, on2);
+      keptNow[name] = on2;
+      refreshUnkept();
+    };
+    const byKey2 = Object.fromEntries(list.map((s3) => [s3.key, s3]));
+    const plain4 = async (text3) => {
+      if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
+      else await navigator.clipboard.writeText(text3);
+    };
+    const label = (k3) => /PASSWORD$/.test(k3) ? "Password" : /EMAIL$/.test(k3) ? "Email" : /USER$/.test(k3) ? "User name" : settingLabel(k3);
+    const row = (k3, _3, group2) => {
+      const s3 = byKey2[k3] || {};
+      const shared = group2.filter((o4) => label(o4) === label(k3)).length > 1;
+      return {
+        label: shared ? settingLabel(k3) : label(k3),
+        shown: s3.secret ? s3.set ? "••••••••" : "not set" : s3.value || "not set",
+        copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain4(s3.value) : void 0,
+        ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep2(k3) } : {}
+      };
+    };
+    const groups4 = [];
+    if (entry2?.login?.length) groups4.push({ title: "Sign in", rows: entry2.login.map(row) });
+    const paste = (entry2?.keys || []).map(row);
+    if (entry2?.keyFile) paste.unshift({ label: "API key", shown: "••••••••", copy: () => go().CopyAppKey(a4.id), kept: !!keptNow["app:" + a4.id], keep: keep2("app:" + a4.id) });
+    if (paste.length) groups4.push({ title: "Paste into another app", rows: paste });
+    if (entry2?.recovery?.length) groups4.push({ title: "Keep safe", note: "Without this the backups can’t be opened.", rows: entry2.recovery.map(row) });
+    const url = a4.address ? "https://" + a4.address : a4.url || "";
+    panel.hidden = false;
+    $("cliTitle").textContent = `${a4.name}: sign-in details`;
+    $("cliLog").textContent = "";
+    $("cliLog").hidden = true;
+    mountSheet($("cliActions"), k(SignIns, {
+      address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain4(url) } : void 0,
+      groups: groups4,
+      empty: groups4.length ? void 0 : "Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.",
+      close: closeCli
+    }));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  var actionTitle = { start: "Starting", stop: "Stopping", restart: "Restarting", update: "Updating", rollback: "Rolling back" };
+  var quiet = /* @__PURE__ */ new Set(["start", "stop", "restart"]);
+  var lastLog = {};
+  var downloading = /\b(Pulling|Downloading|Download complete|Extracting|Pull complete)\b/;
+  async function runAppAction(a4, action, until) {
+    if (quiet.has(action)) return runQuietly(a4, action, until);
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog");
+    log2.hidden = false;
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = `${actionTitle[action]} ${a4.name}…`;
+    log2.textContent = "";
+    clearJob("cli");
+    const title = `${actionTitle[action]} ${a4.name}`;
+    runInSheet(title);
+    cliButtons([hideButton]);
+    setPending(a4.id, { action });
+    panel.scrollIntoView({ block: "nearest" });
+    let failed = "";
+    await inTurn(title, async () => {
+      setPending(a4.id, { action });
+      startJob("cli");
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+      });
+      try {
+        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
+      } catch (e3) {
+        failed = errorText(e3);
+        showError(e3);
+      } finally {
+        if (typeof off2 === "function") off2();
+        cliProgress(failed ? "failed" : "done");
+        bgEnd(!!failed);
+      }
+    }, (behind) => {
+      setPending(a4.id, { action, note: waitWords(behind) });
+      log2.textContent = waitWords(behind) + "…\n";
+      bgProgress(0, waitWords(behind));
+    });
+    if (failed) setPending(a4.id, { action, failed });
+    if (!failed && action === "stop") offerUndo([a4], until);
+    $("cliTitle").textContent = failed ? `${actionTitle[action]} ${a4.name} failed` : `${a4.name}: ${action} done`;
+    cliButtons([{ label: "Close", onClick: () => {
+      panel.hidden = true;
+    } }]);
+    await loadStatus();
+    if (!failed) setPending(a4.id, null);
+  }
+  async function runQuietly(a4, action, until) {
+    let log2 = `$ homelab ${action} ${a4.id}${until ? " --until " + until : ""}
+`;
+    setPending(a4.id, { action });
+    let failed = "";
+    await inTurn(`${actionTitle[action]} ${a4.name}`, async () => {
+      setPending(a4.id, { action });
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2 += line + "\n";
+        if (downloading.test(line) && !pending[a4.id]?.note) setPending(a4.id, { action, note: "Downloading the app…" });
+      });
+      try {
+        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
+      } catch (e3) {
+        failed = errorText(e3);
+      } finally {
+        if (typeof off2 === "function") off2();
+      }
+    }, (behind) => setPending(a4.id, { action, note: waitWords(behind) }));
+    lastLog[a4.id] = log2;
+    if (failed) setPending(a4.id, { action, failed, log: true });
+    if (!failed && action === "stop") offerUndo([a4], until);
+    await loadStatus();
+    if (!failed) setPending(a4.id, null);
+  }
+  function showDetails(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog");
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = `${a4.name}: what happened`;
+    log2.hidden = false;
+    log2.textContent = lastLog[a4.id] || "Nothing was kept.";
+    cliButtons([{ label: "Close", onClick: () => {
+      panel.hidden = true;
+    } }]);
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  function showUpdate(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel");
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = `Update ${a4.name}`;
+    $("cliLog").hidden = true;
+    cliProgress(null);
+    mountSheet($("cliActions"), k(ReleaseNotes, {
+      key: a4.id,
+      name: a4.name,
+      load: () => go().ReleaseNotes(a4.id),
+      onUpdate: () => runAppAction(a4, "update"),
+      onCancel: closeCli,
+      open: (url) => go().Open(url)
+    }));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  var cliStop = null;
+  async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details = $("cliDetails");
+    log2.hidden = false;
+    plan.textContent = "";
+    plan.hidden = !plain4;
+    details.open = !plain4;
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = title;
+    log2.textContent = "";
+    clearJob("cli");
+    let off2 = null, cancelled = false;
+    const listen = () => {
+      off2 = window.runtime.EventsOn("cli:log", (line) => {
+        if (/^Preview only: nothing was changed/.test(line.trim())) return;
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+        const said2 = line.trim();
+        if (plain4 && said2 && !/^[$→✓•✗]/.test(said2) && (!plan.hidden || /^(Updated|Already up to date):/.test(said2))) plan.textContent += said2 + "\n";
+      });
+    };
+    const unlisten = () => {
+      if (typeof off2 === "function") off2();
+      off2 = null;
+    };
+    const stop2 = () => {
+      cancelled = true;
+      unlisten();
+      if (cliStop === stop2) cliStop = null;
+    };
+    cliStop = stop2;
+    cliButtons([{ label: "Cancel", onClick: () => {
+      stop2();
+      panel.hidden = true;
+    } }]);
+    try {
+      await inTurn(title, async () => {
+        if (cancelled) return;
+        log2.textContent = "";
+        startJob("cli");
+        if (plain4) details.open = false;
+        listen();
+        try {
+          await go().Homelab(action, target, false);
+        } finally {
+          unlisten();
+        }
+      }, (behind) => {
+        log2.textContent = waitWords(behind) + ", then this shows what it would do…\n";
+      });
+    } catch (e3) {
+      showError(e3);
+      stop2();
+      return;
+    }
+    if (cancelled) return;
+    cliButtons([
+      { label: confirmLabel, primary: true, onClick: async () => {
+        log2.textContent += "\n";
+        plan.hidden = true;
+        plan.textContent = "";
+        details.open = true;
+        runInSheet(title);
+        cliButtons([hideButton]);
+        let failed = false;
+        try {
+          await inTurn(title, async () => {
+            startJob("cli");
+            listen();
+            try {
+              await go().Homelab(action, target, true);
+            } catch (err) {
+              failed = true;
+              throw err;
+            } finally {
+              unlisten();
+              cliProgress(failed ? "failed" : "done");
+              bgEnd(failed);
+            }
+          }, (behind) => {
+            log2.textContent += waitWords(behind) + "…\n";
+            bgProgress(0, waitWords(behind));
+          });
+        } catch (err) {
+          showError(err);
+        }
+        stop2();
+        if (plain4 && plan.textContent) plan.hidden = false;
+        cliButtons([{ label: "Close", onClick: () => {
+          panel.hidden = true;
+        } }]);
+        loadStatus();
+      } },
+      { label: "Cancel", onClick: () => {
+        stop2();
+        panel.hidden = true;
+      } }
+    ]);
   }
 
   // web/src/screens/status.ts
@@ -10161,309 +10463,9 @@
     }
     rowWatchers.forEach((fn) => fn());
   }
-  async function showQR(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), url = "https://" + a4.address;
-    if (cliStop) cliStop();
-    let img;
-    try {
-      img = await go().QR(url);
-    } catch (e3) {
-      return showError(e3);
-    }
-    panel.hidden = false;
-    $("cliTitle").textContent = `Open ${a4.name} on a phone`;
-    $("cliLog").hidden = true;
-    mountSheet($("cliActions"), k(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a4.address), phoneApp: catalog?.apps.find((c4) => c4.id === a4.id)?.phone, close: closeCli }));
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  function closeCli() {
-    $("cliPanel").hidden = true;
-    $("cliLog").hidden = false;
-  }
-  function cliButtons(buttons) {
-    const row = $("cliActions"), had = row.contains(document.activeElement);
-    mountSheet(row, k(Buttons, { buttons, key: buttons.map((b) => b.label).join("|") }));
-    if (had && !row.contains(document.activeElement)) (row.querySelector("button") || $("cliPanel")).focus();
-  }
-  var hideButton = { label: "Hide", title: "It carries on, its bar in the sidebar", onClick: () => {
-    bgHide();
-    $("cliPanel").hidden = true;
-  } };
-  var runInSheet = (title) => bgStart(title, () => {
-    $("cliPanel").hidden = false;
-  });
-  var sheetBusy = waitForBg;
-  async function showSignIn(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel");
-    if (cliStop) cliStop();
-    const entry2 = catalog?.apps.find((x2) => x2.id === a4.id);
-    const wanted = [...entry2?.login || [], ...entry2?.keys || [], ...entry2?.recovery || []];
-    let list = [];
-    if (wanted.length) {
-      try {
-        list = await go().Settings();
-      } catch (e3) {
-        return showError(e3);
-      }
-    }
-    let keptNow = {};
-    try {
-      keptNow = await go().Kept() || {};
-    } catch {
-    }
-    const keep2 = (name) => async (on2) => {
-      await go().MarkKept(name, on2);
-      keptNow[name] = on2;
-      refreshUnkept();
-    };
-    const byKey2 = Object.fromEntries(list.map((s3) => [s3.key, s3]));
-    const plain4 = async (text3) => {
-      if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
-      else await navigator.clipboard.writeText(text3);
-    };
-    const label = (k3) => /PASSWORD$/.test(k3) ? "Password" : /EMAIL$/.test(k3) ? "Email" : /USER$/.test(k3) ? "User name" : settingLabel(k3);
-    const row = (k3, _3, group2) => {
-      const s3 = byKey2[k3] || {};
-      const shared = group2.filter((o4) => label(o4) === label(k3)).length > 1;
-      return {
-        label: shared ? settingLabel(k3) : label(k3),
-        shown: s3.secret ? s3.set ? "••••••••" : "not set" : s3.value || "not set",
-        copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain4(s3.value) : void 0,
-        ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep2(k3) } : {}
-      };
-    };
-    const groups4 = [];
-    if (entry2?.login?.length) groups4.push({ title: "Sign in", rows: entry2.login.map(row) });
-    const paste = (entry2?.keys || []).map(row);
-    if (entry2?.keyFile) paste.unshift({ label: "API key", shown: "••••••••", copy: () => go().CopyAppKey(a4.id), kept: !!keptNow["app:" + a4.id], keep: keep2("app:" + a4.id) });
-    if (paste.length) groups4.push({ title: "Paste into another app", rows: paste });
-    if (entry2?.recovery?.length) groups4.push({ title: "Keep safe", note: "Without this the backups can’t be opened.", rows: entry2.recovery.map(row) });
-    const url = a4.address ? "https://" + a4.address : a4.url || "";
-    panel.hidden = false;
-    $("cliTitle").textContent = `${a4.name}: sign-in details`;
-    $("cliLog").textContent = "";
-    $("cliLog").hidden = true;
-    mountSheet($("cliActions"), k(SignIns, {
-      address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain4(url) } : void 0,
-      groups: groups4,
-      empty: groups4.length ? void 0 : "Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.",
-      close: closeCli
-    }));
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  var actionTitle = { start: "Starting", stop: "Stopping", restart: "Restarting", update: "Updating", rollback: "Rolling back" };
-  var quiet = /* @__PURE__ */ new Set(["start", "stop", "restart"]);
-  var lastLog = {};
-  var downloading = /\b(Pulling|Downloading|Download complete|Extracting|Pull complete)\b/;
-  async function runAppAction(a4, action, until) {
-    if (quiet.has(action)) return runQuietly(a4, action, until);
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog");
-    log2.hidden = false;
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = `${actionTitle[action]} ${a4.name}…`;
-    log2.textContent = "";
-    clearJob("cli");
-    const title = `${actionTitle[action]} ${a4.name}`;
-    runInSheet(title);
-    cliButtons([hideButton]);
-    setPending(a4.id, { action });
-    panel.scrollIntoView({ block: "nearest" });
-    let failed = "";
-    await inTurn(title, async () => {
-      setPending(a4.id, { action });
-      startJob("cli");
-      const off2 = window.runtime.EventsOn("cli:log", (line) => {
-        log2.textContent += line + "\n";
-        log2.scrollTop = log2.scrollHeight;
-      });
-      try {
-        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
-      } catch (e3) {
-        failed = errorText(e3);
-        showError(e3);
-      } finally {
-        if (typeof off2 === "function") off2();
-        cliProgress(failed ? "failed" : "done");
-        bgEnd(!!failed);
-      }
-    }, (behind) => {
-      setPending(a4.id, { action, note: waitWords(behind) });
-      log2.textContent = waitWords(behind) + "…\n";
-      bgProgress(0, waitWords(behind));
-    });
-    if (failed) setPending(a4.id, { action, failed });
-    if (!failed && action === "stop") offerUndo([a4], until);
-    $("cliTitle").textContent = failed ? `${actionTitle[action]} ${a4.name} failed` : `${a4.name}: ${action} done`;
-    cliButtons([{ label: "Close", onClick: () => {
-      panel.hidden = true;
-    } }]);
-    await loadStatus();
-    if (!failed) setPending(a4.id, null);
-  }
-  async function runQuietly(a4, action, until) {
-    let log2 = `$ homelab ${action} ${a4.id}${until ? " --until " + until : ""}
-`;
-    setPending(a4.id, { action });
-    let failed = "";
-    await inTurn(`${actionTitle[action]} ${a4.name}`, async () => {
-      setPending(a4.id, { action });
-      const off2 = window.runtime.EventsOn("cli:log", (line) => {
-        log2 += line + "\n";
-        if (downloading.test(line) && !pending[a4.id]?.note) setPending(a4.id, { action, note: "Downloading the app…" });
-      });
-      try {
-        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
-      } catch (e3) {
-        failed = errorText(e3);
-      } finally {
-        if (typeof off2 === "function") off2();
-      }
-    }, (behind) => setPending(a4.id, { action, note: waitWords(behind) }));
-    lastLog[a4.id] = log2;
-    if (failed) setPending(a4.id, { action, failed, log: true });
-    if (!failed && action === "stop") offerUndo([a4], until);
-    await loadStatus();
-    if (!failed) setPending(a4.id, null);
-  }
-  function showDetails(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog");
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = `${a4.name}: what happened`;
-    log2.hidden = false;
-    log2.textContent = lastLog[a4.id] || "Nothing was kept.";
-    cliButtons([{ label: "Close", onClick: () => {
-      panel.hidden = true;
-    } }]);
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  function showUpdate(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel");
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = `Update ${a4.name}`;
-    $("cliLog").hidden = true;
-    cliProgress(null);
-    mountSheet($("cliActions"), k(ReleaseNotes, {
-      key: a4.id,
-      name: a4.name,
-      load: () => go().ReleaseNotes(a4.id),
-      onUpdate: () => runAppAction(a4, "update"),
-      onCancel: closeCli,
-      open: (url) => go().Open(url)
-    }));
-    panel.scrollIntoView({ block: "nearest" });
-  }
   mountSheets($("sheets"), () => {
     if (missed) refreshStatus();
   });
-  var cliStop = null;
-  async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details = $("cliDetails");
-    log2.hidden = false;
-    plan.textContent = "";
-    plan.hidden = !plain4;
-    details.open = !plain4;
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = title;
-    log2.textContent = "";
-    clearJob("cli");
-    let off2 = null, cancelled = false;
-    const listen = () => {
-      off2 = window.runtime.EventsOn("cli:log", (line) => {
-        if (/^Preview only: nothing was changed/.test(line.trim())) return;
-        log2.textContent += line + "\n";
-        log2.scrollTop = log2.scrollHeight;
-        const said2 = line.trim();
-        if (plain4 && said2 && !/^[$→✓•✗]/.test(said2) && (!plan.hidden || /^(Updated|Already up to date):/.test(said2))) plan.textContent += said2 + "\n";
-      });
-    };
-    const unlisten = () => {
-      if (typeof off2 === "function") off2();
-      off2 = null;
-    };
-    const stop2 = () => {
-      cancelled = true;
-      unlisten();
-      if (cliStop === stop2) cliStop = null;
-    };
-    cliStop = stop2;
-    cliButtons([{ label: "Cancel", onClick: () => {
-      stop2();
-      panel.hidden = true;
-    } }]);
-    try {
-      await inTurn(title, async () => {
-        if (cancelled) return;
-        log2.textContent = "";
-        startJob("cli");
-        if (plain4) details.open = false;
-        listen();
-        try {
-          await go().Homelab(action, target, false);
-        } finally {
-          unlisten();
-        }
-      }, (behind) => {
-        log2.textContent = waitWords(behind) + ", then this shows what it would do…\n";
-      });
-    } catch (e3) {
-      showError(e3);
-      stop2();
-      return;
-    }
-    if (cancelled) return;
-    cliButtons([
-      { label: confirmLabel, primary: true, onClick: async () => {
-        log2.textContent += "\n";
-        plan.hidden = true;
-        plan.textContent = "";
-        details.open = true;
-        runInSheet(title);
-        cliButtons([hideButton]);
-        let failed = false;
-        try {
-          await inTurn(title, async () => {
-            startJob("cli");
-            listen();
-            try {
-              await go().Homelab(action, target, true);
-            } catch (err) {
-              failed = true;
-              throw err;
-            } finally {
-              unlisten();
-              cliProgress(failed ? "failed" : "done");
-              bgEnd(failed);
-            }
-          }, (behind) => {
-            log2.textContent += waitWords(behind) + "…\n";
-            bgProgress(0, waitWords(behind));
-          });
-        } catch (err) {
-          showError(err);
-        }
-        stop2();
-        if (plain4 && plan.textContent) plan.hidden = false;
-        cliButtons([{ label: "Close", onClick: () => {
-          panel.hidden = true;
-        } }]);
-        loadStatus();
-      } },
-      { label: "Cancel", onClick: () => {
-        stop2();
-        panel.hidden = true;
-      } }
-    ]);
-  }
   $("cleanup").onclick = () => cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
