@@ -48,28 +48,52 @@ type Input struct {
 
 // Summary is the week's title and body, and how many things need a look.
 func Summary(in Input) (title, body string, problems int) {
-	var lines []string
-	add := func(problem bool, format string, args ...any) {
-		mark := "✓ "
-		if problem {
-			mark, problems = "• ", problems+1
-		}
-		lines = append(lines, mark+fmt.Sprintf(format, args...))
-	}
-	// setUp is a line about something a new homelab has not set up yet.
-	toSet := 0
-	setUp := func(format string, args ...any) {
-		if !in.New {
-			add(true, format, args...)
-			return
-		}
-		toSet++
-		lines = append(lines, "◦ "+fmt.Sprintf(format, args...))
-	}
+	s := &summary{in: in, listed: map[string]bool{}}
+	s.apps()
+	s.watchdog()
+	s.backups()
+	s.offsite()
+	s.restore()
+	s.disks()
+	s.drives()
+	s.extras()
+	return s.title(), strings.Join(s.lines, "\n"), s.problems
+}
 
-	listed := map[string]bool{} // apps the first line names
+// summary is one Summary: its lines so far, how many are problems, how
+// many are things a new homelab has still to set up, and the apps the
+// first line names.
+type summary struct {
+	in       Input
+	lines    []string
+	problems int
+	toSet    int
+	listed   map[string]bool
+}
+
+// add is a line that is well, or a problem.
+func (s *summary) add(problem bool, format string, args ...any) {
+	mark := "✓ "
+	if problem {
+		mark, s.problems = "• ", s.problems+1
+	}
+	s.lines = append(s.lines, mark+fmt.Sprintf(format, args...))
+}
+
+// setUp is a line about something a new homelab has not set up yet.
+func (s *summary) setUp(format string, args ...any) {
+	if !s.in.New {
+		s.add(true, format, args...)
+		return
+	}
+	s.toSet++
+	s.lines = append(s.lines, "◦ "+fmt.Sprintf(format, args...))
+}
+
+func (s *summary) apps() {
+	in := s.in
 	if in.Status == nil {
-		add(true, "The container runtime is not running")
+		s.add(true, "The container runtime is not running")
 	} else {
 		running, total := 0, 0
 		var unwell []string
@@ -81,42 +105,47 @@ func Summary(in Input) (title, body string, problems int) {
 			case a.State == "running":
 				running++
 				unwell = append(unwell, a.Name+" ("+a.Health+")")
-				listed[a.ID] = true
+				s.listed[a.ID] = true
 			case a.State == "missing":
 				unwell = append(unwell, a.Name+" (not running)")
-				listed[a.ID] = true
+				s.listed[a.ID] = true
 			default:
 				total-- // stopped optional apps were stopped on purpose
 			}
 		}
 		if len(unwell) == 0 {
-			add(false, "%d apps running and healthy", running)
+			s.add(false, "%d apps running and healthy", running)
 		} else {
-			add(true, "%d of %d apps well; needs a look: %s", total-len(unwell), total, strings.Join(unwell, ", "))
+			s.add(true, "%d of %d apps well; needs a look: %s", total-len(unwell), total, strings.Join(unwell, ", "))
 		}
 	}
+}
 
+func (s *summary) watchdog() {
+	in := s.in
 	if w := in.Watchdog; w != nil {
 		// Apps, database copies, Duplicati jobs, and disks have their own lines.
 		var other []string
 		for _, f := range w.Failing {
-			if !listed[f.Name] && !strings.HasSuffix(f.Name, " backup") && !strings.HasPrefix(f.Name, "duplicati ") && (in.Disks == nil || !strings.HasPrefix(f.Name, "disk space ")) && (in.Drives == nil || !strings.HasPrefix(f.Name, "drive health ")) {
+			if !s.listed[f.Name] && !strings.HasSuffix(f.Name, " backup") && !strings.HasPrefix(f.Name, "duplicati ") && (in.Disks == nil || !strings.HasPrefix(f.Name, "disk space ")) && (in.Drives == nil || !strings.HasPrefix(f.Name, "drive health ")) {
 				other = append(other, f.Name)
 			}
 		}
 		switch {
 		case w.LastRun.IsZero():
-			setUp("The watchdog has not run yet (Setup › Install the jobs)")
+			s.setUp("The watchdog has not run yet (Setup › Install the jobs)")
 		case in.Now.Sub(w.LastRun) > time.Hour:
-			add(true, "The watchdog has not run since %s (homelab schedule status)", w.LastRun.In(in.Now.Location()).Format("Mon 15:04"))
+			s.add(true, "The watchdog has not run since %s (homelab schedule status)", w.LastRun.In(in.Now.Location()).Format("Mon 15:04"))
 		case len(other) > 0:
-			add(true, "Watchdog: failing: %s", strings.Join(other, ", "))
+			s.add(true, "Watchdog: failing: %s", strings.Join(other, ", "))
 		default:
-			add(false, "Watchdog: %d checks passing", w.Checks-len(w.Failing))
+			s.add(false, "Watchdog: %d checks passing", w.Checks-len(w.Failing))
 		}
 	}
+}
 
-	o := in.Backups
+func (s *summary) backups() {
+	o := s.in.Backups
 	// A copy in state "none" is an app the backup covers that has no copy
 	// yet: it is not fresh.
 	fresh := 0
@@ -131,7 +160,7 @@ func Summary(in Input) (title, body string, problems int) {
 	}
 	switch {
 	case fresh == 0 && o.Stale == 0 && o.Paused == 0:
-		setUp("No database copies yet (the nightly backup has not run)")
+		s.setUp("No database copies yet (the nightly backup has not run)")
 	case o.Stale > 0:
 		var stale []string
 		for _, c := range o.Copies {
@@ -139,29 +168,32 @@ func Summary(in Input) (title, body string, problems int) {
 				stale = append(stale, c.Name)
 			}
 		}
-		add(true, "Backups: %d stale (%s)", o.Stale, strings.Join(stale, ", "))
+		s.add(true, "Backups: %d stale (%s)", o.Stale, strings.Join(stale, ", "))
 	case len(never) > 0:
-		setUp("Backups: %d fresh; not copied yet: %s", fresh, strings.Join(never, ", "))
+		s.setUp("Backups: %d fresh; not copied yet: %s", fresh, strings.Join(never, ", "))
 	default:
 		word := "copies"
 		if fresh == 1 {
 			word = "copy"
 		}
 		if o.Paused > 0 {
-			add(false, "Backups: %d %s fresh; %d paused while their apps wait for a drive", fresh, word, o.Paused)
+			s.add(false, "Backups: %d %s fresh; %d paused while their apps wait for a drive", fresh, word, o.Paused)
 		} else {
-			add(false, "Backups: %d %s, all fresh", fresh, word)
+			s.add(false, "Backups: %d %s, all fresh", fresh, word)
 		}
 	}
 	if !o.DestinationOK {
-		setUp("The backup folder (Settings › Backups go to) is not set, or not found")
+		s.setUp("The backup folder (Settings › Backups go to) is not set, or not found")
 	}
+}
 
+func (s *summary) offsite() {
+	in := s.in
 	switch {
 	case in.JobsErr != nil:
-		add(true, "Off-site jobs: %v", in.JobsErr)
+		s.add(true, "Off-site jobs: %v", in.JobsErr)
 	case len(in.Jobs) == 0:
-		setUp("Off-site jobs: none yet (Setup › Create the backup jobs)")
+		s.setUp("Off-site jobs: none yet (Setup › Create the backup jobs)")
 	default:
 		var bad []string
 		for _, j := range in.Jobs {
@@ -170,29 +202,36 @@ func Summary(in Input) (title, body string, problems int) {
 			}
 		}
 		if len(bad) == 0 {
-			add(false, "Off-site jobs: all %d ran", len(in.Jobs))
+			s.add(false, "Off-site jobs: all %d ran", len(in.Jobs))
 		} else {
-			add(true, "Off-site jobs need a look: %s", strings.Join(bad, ", "))
+			s.add(true, "Off-site jobs need a look: %s", strings.Join(bad, ", "))
 		}
 	}
+}
 
+// restore covers the restore test and the vault export.
+func (s *summary) restore() {
+	in, o := s.in, s.in.Backups
 	if f, failed := o.RestoreTest.LastFailed(); failed {
-		add(true, "The last restore test failed (%s): %s", days(in.Now.Sub(f.When)), f.Summary)
+		s.add(true, "The last restore test failed (%s): %s", days(in.Now.Sub(f.When)), f.Summary)
 	} else if t := o.RestoreTest.LastTest; t.IsZero() {
-		setUp("No restore test yet (Backups › Test a restore)")
+		s.setUp("No restore test yet (Backups › Test a restore)")
 	} else if o.RestoreDue {
-		add(true, "Restore test due: the last was %s", days(in.Now.Sub(t)))
+		s.add(true, "Restore test due: the last was %s", days(in.Now.Sub(t)))
 	} else if d := o.RestoreTest.LastTook(); d > 0 {
-		add(false, "Restore proven %s, in %s", days(in.Now.Sub(t)), shortDuration(d))
+		s.add(false, "Restore proven %s, in %s", days(in.Now.Sub(t)), shortDuration(d))
 	} else {
-		add(false, "Restore proven %s", days(in.Now.Sub(t)))
+		s.add(false, "Restore proven %s", days(in.Now.Sub(t)))
 	}
 	if len(o.PlainExports) > 0 {
-		add(true, "Delete the readable vault export in recovery-staging/secrets")
+		s.add(true, "Delete the readable vault export in recovery-staging/secrets")
 	} else if o.VaultDue {
-		setUp("Vault export due (Backups › Password vault export)")
+		s.setUp("Vault export due (Backups › Password vault export)")
 	}
+}
 
+func (s *summary) disks() {
+	in := s.in
 	if len(in.Disks) > 0 {
 		var low []string
 		for _, v := range in.Disks {
@@ -202,18 +241,21 @@ func Summary(in Input) (title, body string, problems int) {
 		}
 		switch least := diskspace.Lowest(in.Disks)[0]; {
 		case len(low) > 0:
-			add(true, "Disk space low: %s", strings.Join(low, "; "))
+			s.add(true, "Disk space low: %s", strings.Join(low, "; "))
 		case len(in.Disks) == 1:
-			add(false, "Disk space: %s", least.Describe())
+			s.add(false, "Disk space: %s", least.Describe())
 		default:
-			add(false, "Disk space: at least %s free on each of %d disks", diskspace.Size(least.Free), len(in.Disks))
+			s.add(false, "Disk space: at least %s free on each of %d disks", diskspace.Size(least.Free), len(in.Disks))
 		}
 	}
 	// Where the space went: the two or three folders that grew most.
 	if len(in.Grew) > 0 {
-		add(false, "Grew most this week: %s", diskspace.GrowthWords(in.Grew, 3))
+		s.add(false, "Grew most this week: %s", diskspace.GrowthWords(in.Grew, 3))
 	}
+}
 
+func (s *summary) drives() {
+	in := s.in
 	if len(in.Drives) > 0 {
 		var failing, worn []string
 		passing := 0
@@ -230,42 +272,49 @@ func Summary(in Input) (title, body string, problems int) {
 		}
 		switch {
 		case len(failing) > 0:
-			add(true, "Drive failing: %s; copy what matters off it now", strings.Join(failing, ", "))
+			s.add(true, "Drive failing: %s; copy what matters off it now", strings.Join(failing, ", "))
 		case len(worn) > 0:
-			add(true, "Drive wearing: %s; plan to replace it", strings.Join(worn, "; "))
+			s.add(true, "Drive wearing: %s; plan to replace it", strings.Join(worn, "; "))
 		case passing > 0:
-			add(false, "Drive health: %d passing", passing)
+			s.add(false, "Drive health: %d passing", passing)
 		}
 	}
+}
 
+// extras are the lines with no mark: attacks caught, updates waiting,
+// savings, and the finances.
+func (s *summary) extras() {
+	in := s.in
 	if p := in.Protection; p != nil && p.Week > 0 {
 		word := "attacks"
 		if p.Week == 1 {
 			word = "attack"
 		}
-		lines = append(lines, fmt.Sprintf("CrowdSec caught %d %s this week", p.Week, word))
+		s.lines = append(s.lines, fmt.Sprintf("CrowdSec caught %d %s this week", p.Week, word))
 	}
 	if in.Behind > 0 {
-		lines = append(lines, fmt.Sprintf("↑ %d homelab update(s) waiting: Setup › Update", in.Behind))
+		s.lines = append(s.lines, fmt.Sprintf("↑ %d homelab update(s) waiting: Setup › Update", in.Behind))
 	}
 	if in.Status != nil && in.Status.Savings > 0 && in.Currency != nil {
-		lines = append(lines, "Replacing "+in.Currency(in.Status.Savings)+" a year in subscriptions")
+		s.lines = append(s.lines, "Replacing "+in.Currency(in.Status.Savings)+" a year in subscriptions")
 	}
 	if len(in.Finances) > 0 {
-		lines = append(lines, "")
-		lines = append(lines, in.Finances...)
+		s.lines = append(s.lines, "")
+		s.lines = append(s.lines, in.Finances...)
 	}
+}
 
-	title = "Homelab this week: all well"
-	if problems == 0 && toSet > 0 {
-		title = fmt.Sprintf("Homelab this week: getting started, %d still to set up (Setup)", toSet)
+func (s *summary) title() string {
+	title := "Homelab this week: all well"
+	if s.problems == 0 && s.toSet > 0 {
+		title = fmt.Sprintf("Homelab this week: getting started, %d still to set up (Setup)", s.toSet)
 	}
-	if problems == 1 {
+	if s.problems == 1 {
 		title = "Homelab this week: 1 thing needs a look"
-	} else if problems > 1 {
-		title = fmt.Sprintf("Homelab this week: %d things need a look", problems)
+	} else if s.problems > 1 {
+		title = fmt.Sprintf("Homelab this week: %d things need a look", s.problems)
 	}
-	return title, strings.Join(lines, "\n"), problems
+	return title
 }
 
 // Due says whether this week's summary should go now: on Sundays, once.
