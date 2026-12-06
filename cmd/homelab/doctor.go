@@ -30,6 +30,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
 
@@ -45,12 +46,47 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	if slices.Contains(args, "--live") {
 		return h.verifyLive(ctx, slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--live" }))
 	}
-	u := h.ui
-	problems := 0
-	fail := func(format string, args ...any) { problems++; u.Fail(format, args...) }
 	home, _ := os.UserHomeDir()
+	d := &doctorRun{h: h, u: h.ui, hp: h.host, home: home}
+	d.machine()
+	d.runtime(ctx)
+	d.apps(ctx)
+	d.network(ctx)
+	d.settings()
+	d.disks()
+	d.drives(ctx)
+	d.jobs(ctx)
+	if d.hp.OS == "darwin" {
+		h.afterRestart(ctx, macCommand)
+	}
+	d.upgrades(ctx)
+	if d.problems > 0 {
+		return fmt.Errorf("%d problem(s) found", d.problems)
+	}
+	d.u.Printf("\n  %s\n", d.u.Green("No blocking problems."))
+	return nil
+}
 
-	hp := h.host
+// doctorRun is one homelab doctor: each method checks one part, in the order
+// the report shows them, and counts the blocking problems it finds.
+type doctorRun struct {
+	h        *homelab
+	u        *ui.UI
+	hp       host.Profile
+	home     string
+	problems int
+	// client is the container runtime, nil when it does not answer.
+	client   *docker.Client
+	memTotal int64
+	// env is .env's settings, as read once Settings has looked at .env.
+	env map[string]string
+}
+
+func (d *doctorRun) fail(format string, args ...any) { d.problems++; d.u.Fail(format, args...) }
+
+// machine: this machine, where the homelab folder is, and AirPlay's ports.
+func (d *doctorRun) machine() {
+	h, u, hp := d.h, d.u, d.hp
 	u.Title("This machine")
 	if hp.Supported {
 		u.OK("%s (%s), with %s and %s", hp.Name, runtime.GOARCH, hp.Runtime, hp.Scheduler)
@@ -58,7 +94,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 		u.Warn("%s: this homelab supports macOS, Linux, and Windows; some checks are skipped", hp.Name)
 	}
 	for _, risky := range hp.RiskyDirs {
-		if strings.HasPrefix(h.root, filepath.Join(home, risky)+string(filepath.Separator)) {
+		if strings.HasPrefix(h.root, filepath.Join(d.home, risky)+string(filepath.Separator)) {
 			why := "file syncing (OneDrive) interferes"
 			if hp.OS == "darwin" {
 				why = "macOS privacy controls or file syncing interfere"
@@ -72,109 +108,130 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 			u.Info("port %d is in use (usually AirPlay Receiver); no homelab app needs it", p)
 		}
 	}
+}
 
+// runtime: the docker CLI, the engine, and Compose. Sets d.client when the
+// engine answers.
+func (d *doctorRun) runtime(ctx context.Context) {
+	h, u, hp := d.h, d.u, d.hp
 	u.Title("Container runtime")
-	var client *docker.Client
-	var memTotal int64
 	bin, err := docker.FindCLI()
 	if err != nil {
-		fail("%v", err)
+		d.fail("%v", err)
+		return
+	}
+	u.OK("docker CLI: %s", bin)
+	c := docker.WithAPI(&docker.Client{Runner: docker.ExecRunner{}, Bin: bin})
+	info, err := c.Info(ctx)
+	if err != nil {
+		d.fail("%s", hp.Unreachable(err))
 	} else {
-		u.OK("docker CLI: %s", bin)
-		c := docker.WithAPI(&docker.Client{Runner: docker.ExecRunner{}, Bin: bin})
-		info, err := c.Info(ctx)
-		if err != nil {
-			fail("%s", hp.Unreachable(err))
+		d.client, d.memTotal = c, info.MemTotal
+		u.OK("%s, engine %s, %d CPUs, %.1f GB memory", info.Runtime(), info.ServerVersion, info.NCPU, float64(info.MemTotal)/(1<<30))
+		u.OK("reads the containers through %s (DOCKER_API)", c.Reads())
+		if f, ok := core.APIFallback(h.root, time.Now()); ok {
+			u.Info("the engine's API last failed %s, reading %s (the docker command answered instead): %s", f.When.Format("2 Jan 15:04"), f.Read, f.Err)
+		}
+		if hp.OS == "darwin" && info.Runtime() != "OrbStack" {
+			u.Info("this homelab is set up for OrbStack; %s works but is untested here", info.Runtime())
+		}
+		if hp.OS == "linux" && info.SELinux() && selinuxEnforcing() {
+			u.Warn("Docker gives containers SELinux labels and SELinux is enforcing, so the apps cannot read their folders in your home folder (Permission denied): turn Docker's SELinux option off (--selinux-enabled in /etc/sysconfig/docker, or \"selinux-enabled\" in /etc/docker/daemon.json) and restart Docker")
+		}
+	}
+	if v, err := c.ComposeVersion(ctx); err != nil {
+		d.fail("docker compose is missing: %v", err)
+	} else if !versionAtLeast(v, 2, 20) {
+		d.fail("docker compose %s is too old; 2.20 or newer is required (%s)", v, hp.UpdateRuntime)
+	} else {
+		u.OK("docker compose %s", v)
+	}
+}
+
+// apps: with the runtime up, the shared network, the containers' memory, and
+// what the running apps need (Ollama, upstreams, DNS, Tailscale, CrowdSec).
+func (d *doctorRun) apps(ctx context.Context) {
+	h, u, hp, client := d.h, d.u, d.hp, d.client
+	if client == nil {
+		return
+	}
+	if net := h.catalog.SharedNetwork(); net != "" {
+		if _, err := client.Runner.Output(ctx, client.Bin, "network", "inspect", net); err != nil {
+			u.Info("the %s network does not exist yet; homelab up creates it", net)
 		} else {
-			client, memTotal = c, info.MemTotal
-			u.OK("%s, engine %s, %d CPUs, %.1f GB memory", info.Runtime(), info.ServerVersion, info.NCPU, float64(info.MemTotal)/(1<<30))
-			u.OK("reads the containers through %s (DOCKER_API)", c.Reads())
-			if f, ok := core.APIFallback(h.root, time.Now()); ok {
-				u.Info("the engine's API last failed %s, reading %s (the docker command answered instead): %s", f.When.Format("2 Jan 15:04"), f.Read, f.Err)
-			}
-			if hp.OS == "darwin" && info.Runtime() != "OrbStack" {
-				u.Info("this homelab is set up for OrbStack; %s works but is untested here", info.Runtime())
-			}
-			if hp.OS == "linux" && info.SELinux() && selinuxEnforcing() {
-				u.Warn("Docker gives containers SELinux labels and SELinux is enforcing, so the apps cannot read their folders in your home folder (Permission denied): turn Docker's SELinux option off (--selinux-enabled in /etc/sysconfig/docker, or \"selinux-enabled\" in /etc/docker/daemon.json) and restart Docker")
-			}
+			u.OK("shared network %s", net)
 		}
-		if v, err := c.ComposeVersion(ctx); err != nil {
-			fail("docker compose is missing: %v", err)
-		} else if !versionAtLeast(v, 2, 20) {
-			fail("docker compose %s is too old; 2.20 or newer is required (%s)", v, hp.UpdateRuntime)
+	}
+	if used, err := containerMemory(ctx, client); err == nil && d.memTotal > 0 {
+		share := used / float64(d.memTotal)
+		msg := fmt.Sprintf("containers use %.1f GB of %.1f GB", used/(1<<30), float64(d.memTotal)/(1<<30))
+		if share > 0.85 {
+			u.Warn("%s: %s, or stop apps you do not use", msg, hp.MoreMemory)
 		} else {
-			u.OK("docker compose %s", v)
+			u.OK("%s", msg)
 		}
 	}
-	if client != nil {
-		if net := h.catalog.SharedNetwork(); net != "" {
-			if _, err := client.Runner.Output(ctx, client.Bin, "network", "inspect", net); err != nil {
-				u.Info("the %s network does not exist yet; homelab up creates it", net)
-			} else {
-				u.OK("shared network %s", net)
-			}
-		}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return
 	}
+	report := detect.Analyze(h.catalog, containers)
+	if st, _ := report.State("open-webui"); st == detect.Running && !explain.Up(ctx) {
+		u.Warn("Open WebUI is installed but Ollama does not answer on this machine: %s", hp.InstallOllama)
+	}
+	h.doctorUpstreams(ctx, client, report)
+	if st, _ := report.State("adguard-home"); st == detect.Running {
+		h.warnHostDNS(ctx)
+	}
+	if ms := moves(h.catalog, containers); len(ms) > 0 {
+		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
+	}
+	d.tailscale(ctx, report)
+	if checked, ok, msg := crowdsecBouncer(ctx, client, report, time.Now()); checked && ok {
+		u.OK("%s", msg)
+	} else if checked {
+		u.Warn("%s", msg)
+	}
+}
 
-	if client != nil {
-		if used, err := containerMemory(ctx, client); err == nil && memTotal > 0 {
-			share := used / float64(memTotal)
-			msg := fmt.Sprintf("containers use %.1f GB of %.1f GB", used/(1<<30), float64(memTotal)/(1<<30))
-			if share > 0.85 {
-				u.Warn("%s: %s, or stop apps you do not use", msg, hp.MoreMemory)
-			} else {
-				u.OK("%s", msg)
-			}
+// tailscale: what Tailscale's own status says, and in Home mode (no domain)
+// whether the tailnet gives the apps their https addresses.
+func (d *doctorRun) tailscale(ctx context.Context, report *detect.Report) {
+	h, u := d.h, d.u
+	ctr, ok := runningContainer(report, "tailscale")
+	if !ok {
+		if h.envMap()["HOMELAB_DOMAIN"] == "" {
+			u.Info("Home mode (no domain): the apps get https addresses once Tailscale runs (Setup › Addresses on your tailnet)")
+		}
+		return
+	}
+	out, err := d.client.Exec(ctx, ctr.Name, "tailscale", "status", "--json")
+	env := h.envMap()
+	switch v, msg := tailscaleVerdict(out, env["TAILSCALE_ROUTES"], namesOnTailnet(env)); {
+	case err != nil && len(out) == 0:
+		u.Info("could not read Tailscale's status: %v", err)
+	case v == tsGood:
+		u.OK("%s", msg)
+	case v == tsNote:
+		u.Info("%s", msg)
+	default:
+		u.Warn("%s", msg)
+	}
+	if h.envMap()["HOMELAB_DOMAIN"] == "" {
+		switch self, err := tailnet.ParseStatus(out); {
+		case err != nil:
+		case !self.HTTPS:
+			u.Warn("Home mode: the tailnet gives out no certificates, so the app addresses do not open: Tailscale admin console › DNS › turn on MagicDNS and HTTPS Certificates")
+		default:
+			u.OK("Home mode: apps at https://%s:<port> (homelab tailnet setup refreshes them)", self.Host)
 		}
 	}
+}
 
-	if client != nil {
-		if containers, err := client.Containers(ctx); err == nil {
-			report := detect.Analyze(h.catalog, containers)
-			if st, _ := report.State("open-webui"); st == detect.Running && !explain.Up(ctx) {
-				u.Warn("Open WebUI is installed but Ollama does not answer on this machine: %s", hp.InstallOllama)
-			}
-			h.doctorUpstreams(ctx, client, report)
-			if st, _ := report.State("adguard-home"); st == detect.Running {
-				h.warnHostDNS(ctx)
-			}
-			if ms := moves(h.catalog, containers); len(ms) > 0 {
-				u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
-			}
-			if ctr, ok := runningContainer(report, "tailscale"); ok {
-				out, err := client.Exec(ctx, ctr.Name, "tailscale", "status", "--json")
-				env := h.envMap()
-				switch v, msg := tailscaleVerdict(out, env["TAILSCALE_ROUTES"], namesOnTailnet(env)); {
-				case err != nil && len(out) == 0:
-					u.Info("could not read Tailscale's status: %v", err)
-				case v == tsGood:
-					u.OK("%s", msg)
-				case v == tsNote:
-					u.Info("%s", msg)
-				default:
-					u.Warn("%s", msg)
-				}
-				if h.envMap()["HOMELAB_DOMAIN"] == "" {
-					switch self, err := tailnet.ParseStatus(out); {
-					case err != nil:
-					case !self.HTTPS:
-						u.Warn("Home mode: the tailnet gives out no certificates, so the app addresses do not open: Tailscale admin console › DNS › turn on MagicDNS and HTTPS Certificates")
-					default:
-						u.OK("Home mode: apps at https://%s:<port> (homelab tailnet setup refreshes them)", self.Host)
-					}
-				}
-			} else if h.envMap()["HOMELAB_DOMAIN"] == "" {
-				u.Info("Home mode (no domain): the apps get https addresses once Tailscale runs (Setup › Addresses on your tailnet)")
-			}
-			if checked, ok, msg := crowdsecBouncer(ctx, client, report, time.Now()); checked && ok {
-				u.OK("%s", msg)
-			} else if checked {
-				u.Warn("%s", msg)
-			}
-		}
-	}
-
+// network: this machine's home-network address, the addresses .env saved for
+// it, a VPN, and the domain's names, at home and as the internet sees them.
+func (d *doctorRun) network(ctx context.Context) {
+	h, u := d.h, d.u
 	u.Title("Network")
 	lan, lanErr := domain.LANAddress()
 	if lanErr != nil {
@@ -205,35 +262,44 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 		u.Warn("phones that open homelab.%s can't yet be told from a device on the Wi-Fi saying it uses https: run Set up the domain once more (homelab domain setup)", env["HOMELAB_DOMAIN"])
 	}
 	if dom := h.envMap()["HOMELAB_DOMAIN"]; dom != "" && lanErr == nil {
-		probe := "npm." + dom
-		lctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		addrs, err := net.DefaultResolver.LookupHost(lctx, probe)
-		cancel()
-		// With the names on this machine's own Tailscale address, AdGuard
-		// Home answers with that one: just as right.
-		ts := ""
-		if namesOnTailnet(h.envMap()) {
-			ts = hostTailnetIP(ctx)
-		}
-		if err == nil && slices.Contains(addrs, lan) {
-			u.OK("home DNS: %s → %s", probe, lan)
-		} else if err == nil && ts != "" && slices.Contains(addrs, ts) {
-			u.OK("home DNS: %s → %s (this machine's own Tailscale address)", probe, ts)
-		} else {
-			u.Info("%s does not find its apps by name (%s does not resolve to %s): homelab domain resolver --apply (Setup › %s finds its apps by name) fixes it, also with a VPN on", h.host.Machine, probe, lan, strings.ToUpper(h.host.Machine[:1])+h.host.Machine[1:])
-		}
+		d.homeDNS(ctx, dom, lan)
 	}
-
 	if dom := h.envMap()["HOMELAB_DOMAIN"]; dom != "" {
 		// Kept home only, checked as the internet sees each name.
 		for _, r := range h.homeOnlyChecks(ctx, dom) {
 			if r.Err != nil {
-				problems++
-				u.Fail("%v", r.Err)
+				d.fail("%v", r.Err)
 			}
 		}
 	}
+}
 
+// homeDNS: whether this machine finds the apps by name, at its home-network
+// address or its own Tailscale one.
+func (d *doctorRun) homeDNS(ctx context.Context, dom, lan string) {
+	h, u := d.h, d.u
+	probe := "npm." + dom
+	lctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	addrs, err := net.DefaultResolver.LookupHost(lctx, probe)
+	cancel()
+	// With the names on this machine's own Tailscale address, AdGuard
+	// Home answers with that one: just as right.
+	ts := ""
+	if namesOnTailnet(h.envMap()) {
+		ts = hostTailnetIP(ctx)
+	}
+	if err == nil && slices.Contains(addrs, lan) {
+		u.OK("home DNS: %s → %s", probe, lan)
+	} else if err == nil && ts != "" && slices.Contains(addrs, ts) {
+		u.OK("home DNS: %s → %s (this machine's own Tailscale address)", probe, ts)
+	} else {
+		u.Info("%s does not find its apps by name (%s does not resolve to %s): homelab domain resolver --apply (Setup › %s finds its apps by name) fixes it, also with a VPN on", h.host.Machine, probe, lan, strings.ToUpper(h.host.Machine[:1])+h.host.Machine[1:])
+	}
+}
+
+// settings: the compose files' metadata, .env itself, and the settings in it.
+func (d *doctorRun) settings() {
+	h, u := d.h, d.u
 	u.Title("Settings")
 	issues := h.catalog.Validate(h.declaredVars())
 	errs := 0
@@ -243,54 +309,72 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 		}
 	}
 	if errs > 0 {
-		fail("the compose files have %d metadata error(s): run homelab validate", errs)
+		d.fail("the compose files have %d metadata error(s): run homelab validate", errs)
 	} else {
 		u.OK("%d apps across %d Compose projects", len(h.catalog.Apps), len(h.catalog.Files))
 	}
+	d.envFile()
+	d.settingValues()
+}
+
+// envFile: .env's placeholders, look-alike secrets, bare dollars, and mode.
+func (d *doctorRun) envFile() {
+	h, u := d.h, d.u
 	env, err := envfile.Load(h.envFile)
 	switch {
 	case err != nil:
-		fail("reading .env: %v", err)
+		d.fail("reading .env: %v", err)
+		return
 	case !env.Exists():
 		u.Info(".env does not exist yet; homelab up creates it from .env.example")
-	default:
-		placeholders := 0
-		var lookalikes []string
-		for k, v := range env.Map() {
-			switch {
-			case v == "__REPLACE_ME__":
-				placeholders++
-			case envfile.Placeholder.MatchString(v):
-				lookalikes = append(lookalikes, k)
-			}
-		}
-		sort.Strings(lookalikes)
+		return
+	}
+	placeholders := 0
+	var lookalikes []string
+	for k, v := range env.Map() {
 		switch {
-		case placeholders > 0:
-			u.Warn(".env has %d placeholder secret(s); homelab up fills them in", placeholders)
-		case len(lookalikes) == 0:
-			u.OK(".env is complete")
-		}
-		if len(lookalikes) > 0 {
-			u.Warn("%s still look like placeholders (changeme); set real values in Settings", strings.Join(lookalikes, ", "))
-		}
-		if keys := env.BareDollars(); len(keys) > 0 {
-			u.Warn("%s contain a $ outside quotes, which Compose reads as a variable: save them again in Settings (it quotes them)", strings.Join(keys, ", "))
-		}
-		if info, err := os.Stat(h.envFile); err == nil && info.Mode().Perm()&0o077 != 0 {
-			u.Warn(".env is readable by other users; run chmod 600 .env")
+		case v == "__REPLACE_ME__":
+			placeholders++
+		case envfile.Placeholder.MatchString(v):
+			lookalikes = append(lookalikes, k)
 		}
 	}
-	m := h.envMap()
-	expand := func(p string) string {
-		if strings.HasPrefix(p, "~/") {
-			return filepath.Join(home, p[2:])
-		}
-		if !filepath.IsAbs(p) {
-			return filepath.Join(h.root, p)
-		}
-		return p
+	sort.Strings(lookalikes)
+	switch {
+	case placeholders > 0:
+		u.Warn(".env has %d placeholder secret(s); homelab up fills them in", placeholders)
+	case len(lookalikes) == 0:
+		u.OK(".env is complete")
 	}
+	if len(lookalikes) > 0 {
+		u.Warn("%s still look like placeholders (changeme); set real values in Settings", strings.Join(lookalikes, ", "))
+	}
+	if keys := env.BareDollars(); len(keys) > 0 {
+		u.Warn("%s contain a $ outside quotes, which Compose reads as a variable: save them again in Settings (it quotes them)", strings.Join(keys, ", "))
+	}
+	if info, err := os.Stat(h.envFile); err == nil && info.Mode().Perm()&0o077 != 0 {
+		u.Warn(".env is readable by other users; run chmod 600 .env")
+	}
+}
+
+// expand makes a folder setting a full path: ~/ is the home folder, and a
+// relative one is in the homelab folder.
+func (d *doctorRun) expand(p string) string {
+	if strings.HasPrefix(p, "~/") {
+		return filepath.Join(d.home, p[2:])
+	}
+	if !filepath.IsAbs(p) {
+		return filepath.Join(d.h.root, p)
+	}
+	return p
+}
+
+// settingValues: the media drive, where backups go, Jellyfin's folder, and
+// the settings left empty or open.
+func (d *doctorRun) settingValues() {
+	h, u := d.h, d.u
+	d.env = h.envMap()
+	m := d.env
 	// Before .env exists, MEDIA_ROOT is the template's Mac drive, which a new
 	// .env off the Mac replaces with a folder in the home folder.
 	_, noEnv := os.Stat(h.envFile)
@@ -312,7 +396,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 		}
 		u.Warn("BACKUP_DESTINATION is the local ./backups folder; %s", hint)
 	default:
-		if _, err := os.Stat(expand(dest)); err != nil {
+		if _, err := os.Stat(d.expand(dest)); err != nil {
 			u.Warn("BACKUP_DESTINATION %s does not exist (is Proton Drive running?)", dest)
 		} else {
 			u.OK("backups go to %s", dest)
@@ -321,7 +405,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	// Jellyfin runs outside the containers; its folder matters only once it
 	// is installed, or once someone pointed the setting elsewhere.
 	if jf := m["JELLYFIN_DATA_DIR"]; jf != "" {
-		if _, err := os.Stat(expand(jf)); err != nil && jf != exampleValue(h.root, "JELLYFIN_DATA_DIR") {
+		if _, err := os.Stat(d.expand(jf)); err != nil && jf != exampleValue(h.root, "JELLYFIN_DATA_DIR") {
 			u.Info("Jellyfin's data folder %s was not found; set JELLYFIN_DATA_DIR so Duplicati backs it up", jf)
 		} else if err == nil {
 			u.OK("Jellyfin data: %s", jf)
@@ -347,12 +431,16 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	if domain && m["ADGUARD_PASSWORD"] == "" {
 		u.Info("ADGUARD_PASSWORD is empty: domain setup cannot add the *.domain rewrite to AdGuard")
 	}
+}
 
+// disks: each place the homelab writes, how full it is, and its runway.
+func (d *doctorRun) disks() {
+	h, u, m := d.h, d.u, d.env
 	u.Title("Disk space")
 	diskHist := diskspace.LoadHistory(diskspace.HistoryPath(h.root))
 	warnAt := diskspace.WarnPercent(m)
 	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.root)))
-	for _, v := range checkDisks(diskspace.Locations(h.root, home, m)) {
+	for _, v := range checkDisks(diskspace.Locations(h.root, d.home, m)) {
 		switch {
 		case v.Low():
 			u.Warn("%s: %s, under %s; %s", v.Label(), v.Describe(), diskspace.Size(diskspace.Threshold(v.Total)), diskspace.Advice)
@@ -368,6 +456,12 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 			u.Warn("%s", diskspace.RunwayWords(v.Label(), days, per, time.Now()))
 		}
 	}
+}
+
+// drives: each drive's own health report (SMART), and what the container
+// runtime keeps.
+func (d *doctorRun) drives(ctx context.Context) {
+	h, u := d.h, d.u
 	u.Title("Drive health")
 	switch drives, err := checkDrives(ctx); {
 	case errors.Is(err, diskhealth.ErrNoSmartctl):
@@ -375,73 +469,75 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	case err != nil:
 		u.Info("could not read the drives' health: %v", err)
 	default:
-		for _, d := range drives {
+		for _, dr := range drives {
 			switch {
-			case d.Failing():
-				fail("%s (%s): %s", d.Label(), d.Device, d.Describe())
-			case !d.Readable:
-				u.Info("%s (%s): %s", d.Label(), d.Device, d.Describe())
-			case len(d.Warnings) > 0:
-				u.Warn("%s (%s): %s; plan to replace it and check the backups are current", d.Label(), d.Device, d.Describe())
+			case dr.Failing():
+				d.fail("%s (%s): %s", dr.Label(), dr.Device, dr.Describe())
+			case !dr.Readable:
+				u.Info("%s (%s): %s", dr.Label(), dr.Device, dr.Describe())
+			case len(dr.Warnings) > 0:
+				u.Warn("%s (%s): %s; plan to replace it and check the backups are current", dr.Label(), dr.Device, dr.Describe())
 			default:
-				u.OK("%s (%s): %s", d.Label(), d.Device, d.Describe())
+				u.OK("%s (%s): %s", dr.Label(), dr.Device, dr.Describe())
 			}
 		}
 	}
-	if client != nil {
+	if d.client != nil {
 		dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		if us, err := client.DiskUsage(dctx); err == nil && len(us) > 0 {
-			u.Info("%s keeps %s", hp.Runtime, dockerUsage(us))
+		if us, err := d.client.DiskUsage(dctx); err == nil && len(us) > 0 {
+			u.Info("%s keeps %s", d.hp.Runtime, dockerUsage(us))
 		}
 		cancel()
 	}
+}
 
-	if l, err := h.scheduler(); err == nil {
-		u.Title("Scheduled jobs")
-		for _, j := range jobs() {
-			if l.Status(j.Label).Loaded {
-				u.OK("%s (%s)", j.Label, j.When())
-			} else {
-				u.Warn("%s is not installed: homelab schedule install", j.Label)
-			}
-		}
-		if hp.Scheduler == "systemd" && !lingering() {
-			u.Warn("lingering is off, so jobs stop when you log out: loginctl enable-linger %s", loginName())
-		}
-		// A sleeping machine takes every app with it.
-		if mins, ok := systemSleep(ctx); ok && mins > 0 {
-			switch {
-			case strings.EqualFold(m["KEEP_AWAKE"], "false"):
-				u.Warn("this machine sleeps after %d minutes and KEEP_AWAKE is false: the apps go away while it sleeps", mins)
-			case l.Status("com.homelab.agent").Loaded && awake.Refused(ctx):
-				u.Warn("this machine sleeps after %d minutes, and Linux refuses the awake job without your permission (no hold on sleep in systemd-inhibit --list): homelab awake allow --apply, or Setup", mins)
-			case l.Status("com.homelab.agent").Loaded:
-				u.OK("set to sleep after %d minutes, but the awake job keeps it up while plugged in", mins)
-			default:
-				u.Warn("this machine sleeps after %d minutes, taking the apps with it: Install the jobs (homelab schedule install) keeps it awake while plugged in", mins)
-			}
+// jobs: the scheduled jobs, lingering on Linux, and the machine's sleep.
+func (d *doctorRun) jobs(ctx context.Context) {
+	h, u := d.h, d.u
+	l, err := h.scheduler()
+	if err != nil {
+		return
+	}
+	m := d.env
+	u.Title("Scheduled jobs")
+	for _, j := range jobs() {
+		if l.Status(j.Label).Loaded {
+			u.OK("%s (%s)", j.Label, j.When())
+		} else {
+			u.Warn("%s is not installed: homelab schedule install", j.Label)
 		}
 	}
-
-	if hp.OS == "darwin" {
-		h.afterRestart(ctx, macCommand)
+	if d.hp.Scheduler == "systemd" && !lingering() {
+		u.Warn("lingering is off, so jobs stop when you log out: loginctl enable-linger %s", loginName())
 	}
-
-	// What the last fetch found (the nightly job's, or the app's); no network here.
-	if c, err := upgrade.Inspect(ctx, h.root, false); err == nil {
+	// A sleeping machine takes every app with it.
+	if mins, ok := systemSleep(ctx); ok && mins > 0 {
 		switch {
-		case c.Ahead > 0 && c.Behind > 0:
-			u.Warn("the homelab folder and GitHub have both moved on (%d and %d commits); homelab upgrade needs the local commits pushed or dropped first", c.Ahead, c.Behind)
-		case c.Behind > 0:
-			u.Info("%d homelab update(s) waiting on GitHub: homelab upgrade (or Setup › Update)", c.Behind)
+		case strings.EqualFold(m["KEEP_AWAKE"], "false"):
+			u.Warn("this machine sleeps after %d minutes and KEEP_AWAKE is false: the apps go away while it sleeps", mins)
+		case l.Status("com.homelab.agent").Loaded && awake.Refused(ctx):
+			u.Warn("this machine sleeps after %d minutes, and Linux refuses the awake job without your permission (no hold on sleep in systemd-inhibit --list): homelab awake allow --apply, or Setup", mins)
+		case l.Status("com.homelab.agent").Loaded:
+			u.OK("set to sleep after %d minutes, but the awake job keeps it up while plugged in", mins)
+		default:
+			u.Warn("this machine sleeps after %d minutes, taking the apps with it: Install the jobs (homelab schedule install) keeps it awake while plugged in", mins)
 		}
 	}
+}
 
-	if problems > 0 {
-		return fmt.Errorf("%d problem(s) found", problems)
+// upgrades: what the last fetch found (the nightly job's, or the app's); no
+// network here.
+func (d *doctorRun) upgrades(ctx context.Context) {
+	c, err := upgrade.Inspect(ctx, d.h.root, false)
+	if err != nil {
+		return
 	}
-	u.Printf("\n  %s\n", u.Green("No blocking problems."))
-	return nil
+	switch {
+	case c.Ahead > 0 && c.Behind > 0:
+		d.u.Warn("the homelab folder and GitHub have both moved on (%d and %d commits); homelab upgrade needs the local commits pushed or dropped first", c.Ahead, c.Behind)
+	case c.Behind > 0:
+		d.u.Info("%d homelab update(s) waiting on GitHub: homelab upgrade (or Setup › Update)", c.Behind)
+	}
 }
 
 func (h *homelab) docsGenerator() (docs.Generator, error) {
