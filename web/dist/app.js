@@ -10712,160 +10712,7 @@
     );
   }
 
-  // web/src/status/attack.ts
-  var words2 = [
-    [/(^|-)cve-|^vpatch-/i, "Probing for a known security hole"],
-    [/sensitive-files/, "Looking for private files (passwords, backups)"],
-    [/path-traversal/, "Trying to reach files outside the site"],
-    [/sqli/, "Trying to break into a database"],
-    [/xss/, "Trying to plant a script in a page"],
-    [/backdoor/, "Looking for a back door left by other attackers"],
-    [/admin-interface/, "Looking for admin pages"],
-    [/wordpress|wp-/, "Scanning for WordPress holes"],
-    [/bad-user-agent/, "A known attack tool"],
-    [/open-proxy/, "Trying to use the homelab as a proxy"],
-    [/ssh.*bf|ssh-.*brute/, "Guessing an SSH password"],
-    [/(^|-)bf$|bruteforce|brute-force/, "Guessing passwords"],
-    [/crawl/, "Crawling every page"],
-    [/probing/, "Probing for pages that aren't there"]
-  ];
-  function attackWords(scenario) {
-    const s3 = scenario.replace(/^crowdsecurity\//, "");
-    return words2.find(([re]) => re.test(s3))?.[1] || "Suspicious requests";
-  }
-  var regions = null;
-  function attackFrom(a4) {
-    let country = a4.country || "";
-    try {
-      regions ||= new Intl.DisplayNames(["en"], { type: "region" });
-      if (/^[A-Z]{2}$/.test(country)) country = regions.of(country) || country;
-    } catch {
-    }
-    return [country, a4.network].filter(Boolean).join(" · ");
-  }
-
-  // web/src/page/AppPage.tsx
-  var doing3 = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
-  function uptime(since) {
-    if (!since) return "";
-    const mins = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
-    return mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
-  }
-  function memory2(mem) {
-    const m3 = /^([\d.]+)\s*([KMGT]?)i?B$/i.exec(mem.trim());
-    if (!m3) return mem;
-    return bytes(Number(m3[1]) * 1024 ** " KMGT".indexOf((m3[2] || " ").toUpperCase()));
-  }
-  function when(t3, now2 = /* @__PURE__ */ new Date()) {
-    const d3 = new Date(t3);
-    const clock2 = clockText(d3);
-    const day3 = (x2) => new Date(x2.getFullYear(), x2.getMonth(), x2.getDate()).getTime();
-    const days = Math.round((day3(now2) - day3(d3)) / 864e5);
-    if (days === 0) return `Today, ${clock2}`;
-    if (days === 1) return `Yesterday, ${clock2}`;
-    return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
-  }
-  var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
-  function weekShare(days) {
-    const ok = days.reduce((n3, d3) => n3 + d3.ok, 0), all = days.reduce((n3, d3) => n3 + d3.all, 0);
-    return all ? ok / all : 1;
-  }
-  function lastDown(outages2, weekFrom, now2 = Date.now()) {
-    const shown10 = outages2.filter((o5) => (o5.to ? new Date(o5.to).getTime() : now2) > weekFrom);
-    if (!shown10.length) return "";
-    const o4 = shown10.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
-    const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
-    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
-    return shown10.length > 1 ? `${line} · ${shown10.length} outages` : line;
-  }
-  function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
-    const ok = days.reduce((n4, d3) => n4 + d3.ok, 0), all = days.reduce((n4, d3) => n4 + d3.all, 0);
-    if (!all) {
-      if (seen2.watching && seen2.stopped) return ["Not checked", "The watchdog doesn't check it while it's stopped"];
-      if (seen2.watching) return ["Not checked yet", "The watchdog checks it every 15 minutes, from its next run"];
-      return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
-    }
-    const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
-    if (!missed2.length) return ["Up all week", ""];
-    const share4 = Math.floor(ok / all * 1e3) / 10;
-    const first2 = new Date(now2);
-    const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
-    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
-    const n3 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
-    return [`Up ${share4}%`, `It didn't answer ${n3} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
-  }
-  function Week({ days, outages: outages2, seen: seen2 }) {
-    const [, line] = weekWords(days, outages2, Date.now(), seen2);
-    const said2 = days.map((d3) => `${d3.name}: ${!d3.all ? "not checked" : d3.ok === d3.all ? "up" : `${d3.ok} of ${d3.all} checks passed`}`).join("; ");
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("div", { class: "weekbars", role: "img", "aria-label": said2, children: days.map((d3) => /* @__PURE__ */ a3("span", { class: "day" + (d3.today ? " today" : ""), title: said2.split("; ")[days.indexOf(d3)], children: [
-        /* @__PURE__ */ a3("span", { class: "bar " + dayTone(d3) }),
-        d3.letter
-      ] }, d3.name)) }),
-      /* @__PURE__ */ a3("span", { title: outages2?.length ? outages2.reduce((x2, y3) => new Date(y3.from) > new Date(x2.from) ? y3 : x2).problem : void 0, children: line })
-    ] });
-  }
-  function LogLines({ text: text3 }) {
-    const lines = text3.replace(/\s+$/, "").split("\n");
-    return /* @__PURE__ */ a3("pre", { class: "applog selectable", role: "log", tabIndex: 0, "aria-label": "Its log", children: lines.map((l3, i3) => {
-      const tone = /\b(ERROR|FATAL|PANIC|CRIT(ICAL)?)\b|level=(error|fatal)/i.test(l3) ? "bad" : /\bWARN(ING)?\b|level=warn/i.test(l3) ? "warn" : "";
-      return /* @__PURE__ */ a3("span", { class: tone ? "line " + tone : "line", children: l3 + "\n" }, i3);
-    }) });
-  }
-  function Log({ explainer: explainer2, machine, dozzle, on: on2 }) {
-    const [lines, setLines] = d2(200);
-    const [text3, setText] = d2(null);
-    const [answer2, setAnswer] = d2("");
-    const [asking, setAsking] = d2(false);
-    const [problem, setProblem] = d2("");
-    const read = (n3) => {
-      setLines(n3);
-      on2.logs(n3).then((t3) => setText(t3.trim() ? t3 : "(the log is empty)"), (e3) => setText(String(e3?.message || e3)));
-    };
-    A2(() => {
-      read(200);
-    }, []);
-    const ask = async () => {
-      setAsking(true);
-      setProblem("");
-      try {
-        setAnswer(await on2.explain());
-      } catch (e3) {
-        setProblem(String(e3?.message || e3));
-      } finally {
-        setAsking(false);
-      }
-    };
-    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appLog", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Log", children: /* @__PURE__ */ a3("span", { class: "actions", children: [
-        lines < 2e3 && /* @__PURE__ */ a3(ActionLink, { onClick: () => read(2e3), children: "Show more of it" }),
-        dozzle && /* @__PURE__ */ a3(ActionLink, { title: "Follow every log live in Dozzle", onClick: () => on2.open(dozzle), children: "Dozzle" }),
-        /* @__PURE__ */ a3("button", { class: "iconbtn", title: "Read it again", "aria-label": "Read it again", onClick: () => read(lines), children: /* @__PURE__ */ a3(Icon, { name: "restart" }) }),
-        explainer2 && /* @__PURE__ */ a3("button", { class: "small tint", disabled: asking, onClick: ask, children: asking ? "Reading the log…" : "Explain this" })
-      ] }) }),
-      text3 === null ? /* @__PURE__ */ a3("p", { class: "muted", children: "Reading its log…" }) : /* @__PURE__ */ a3(LogLines, { text: text3 }),
-      (answer2 || problem) && !asking && /* @__PURE__ */ a3("div", { class: "explained", role: "status", children: [
-        answer2 && /* @__PURE__ */ a3("p", { class: "answer", children: answer2 }),
-        problem && /* @__PURE__ */ a3("p", { class: "muted", children: problem }),
-        /* @__PURE__ */ a3("div", { class: "row", children: [
-          /* @__PURE__ */ a3("span", { class: "muted", children: [
-            /* @__PURE__ */ a3(Icon, { name: "lock" }),
-            " On ",
-            machine,
-            " · ",
-            explainer2.replace(/:latest$/, "")
-          ] }),
-          /* @__PURE__ */ a3("span", { class: "actions", children: [
-            /* @__PURE__ */ a3(ActionLink, { onClick: ask, children: "Ask again" }),
-            /* @__PURE__ */ a3(ActionLink, { onClick: () => {
-              setAnswer("");
-              setProblem("");
-            }, children: "Hide" })
-          ] })
-        ] })
-      ] })
-    ] });
-  }
+  // web/src/page/controls.tsx
   function CopyButton({ text: text3, copy }) {
     const [said2, setSaid] = d2("");
     return /* @__PURE__ */ a3("button", { class: "small", onClick: () => copy(text3).then((s3) => {
@@ -10877,287 +10724,21 @@
       "Copied"
     ] }) : "Copy" });
   }
-  function Header({ p: p3 }) {
-    const { a: a4, entry: entry2, pending: pending2, busy: busy2, on: on2 } = p3;
-    const newSettings = a4.state === "running" && !pending2 && reason(a4) === "settings";
-    const [closed, setClosed] = d2(() => isDismissed(a4));
-    const [tone, words5] = pending2 && !pending2.failed ? ["warn", pending2.note || doing3[pending2.action] || "Working…"] : newSettings ? closed ? ["ok", "Running"] : ["warn", "New settings"] : p3.state;
-    const up = tone === "ok" && a4.state === "running" && !pending2 ? uptime(a4.since) : "";
-    const url = a4.address ? "https://" + a4.address : a4.url || "";
-    const run2 = (action, label, title, danger = false) => /* @__PURE__ */ a3("button", { class: "btn change" + (danger ? " danger" : ""), title, disabled: busy2, onClick: () => on2.act(action), children: label });
-    const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
-    const [sure, setSure] = d2(false);
-    A2(() => {
-      if (!sure) return;
-      const t3 = setTimeout(() => setSure(false), 5e3);
-      return () => clearTimeout(t3);
-    }, [sure]);
-    const stop2 = /* @__PURE__ */ a3(
-      "button",
-      {
-        class: "btn change" + (sure ? " danger confirm" : ""),
-        title: "Stop it; its data is kept, and nothing starts it again by itself until you do",
-        disabled: busy2,
-        onBlur: () => setSure(false),
-        onClick: () => {
-          if (!sure) {
-            setSure(true);
-            return;
-          }
-          setSure(false);
-          on2.act("stop");
-        },
-        children: sure ? "Click again to stop" : "Stop"
-      }
-    );
-    return /* @__PURE__ */ a3("div", { class: "pagehead", children: [
-      /* @__PURE__ */ a3("div", { class: "who", children: [
-        /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: p3.icon }),
-        /* @__PURE__ */ a3("div", { children: [
-          /* @__PURE__ */ a3("div", { class: "titlerow", children: [
-            /* @__PURE__ */ a3("h1", { children: a4.name }),
-            newSettings && !closed ? /* @__PURE__ */ a3("span", { class: "pill warn", children: [
-              /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy2, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply new settings" }),
-              /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => {
-                dismiss([a4]);
-                setClosed(true);
-              }, children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
-            ] }) : /* @__PURE__ */ a3("span", { class: "pill " + tone, children: [
-              /* @__PURE__ */ a3("span", { class: "dot " + tone }),
-              words5,
-              up && ` · ${up}`
-            ] })
-          ] }),
-          p3.next?.[0] && !pending2 && /* @__PURE__ */ a3("p", { class: "stopnext", role: "note", children: [
-            p3.next[0],
-            p3.next[1] && /* @__PURE__ */ a3("span", { class: "change", children: [
-              " ",
-              p3.next[1]
-            ] }),
-            p3.next[1] && /* @__PURE__ */ a3("span", { class: "lookonly", children: " Start it from the computer: this phone can only look." })
-          ] }),
-          pending2?.failed && /* @__PURE__ */ a3("p", { class: "rowerr", role: "status", children: [
-            "Could not ",
-            pending2.action === "rollback" ? "roll back" : pending2.action,
-            ": ",
-            pending2.failed,
-            pending2.log && /* @__PURE__ */ a3($2, { children: [
-              " ",
-              /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: on2.details, children: "Details" })
-            ] })
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "toolbar", children: [
-        container && (a4.state === "running" ? /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("span", { class: "btngroup", role: "group", "aria-label": "Run", children: [
-            run2("restart", "Restart", "Restart it"),
-            stop2
-          ] }),
-          /* @__PURE__ */ a3(
-            MenuButton,
-            {
-              label: /* @__PURE__ */ a3($2, { children: [
-                /* @__PURE__ */ a3(Icon, { name: "clock" }),
-                /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" })
-              ] }),
-              title: "Stop for a while: it starts again by itself later",
-              menuLabel: `Stop ${a4.name} for a while`,
-              disabled: busy2,
-              cls: "btn change iconish",
-              items: stopChoices().map((c4) => ({ label: c4.label, onClick: () => on2.stopFor(c4.until) })),
-              foot: "It starts again by itself then."
-            }
-          )
-        ] }) : run2("start", "Start", "Start it")),
-        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy2, onClick: on2.phone, children: [
-          /* @__PURE__ */ a3(Icon, { name: "phone" }),
-          /* @__PURE__ */ a3("span", { class: "sr", children: "Open on a phone" })
-        ] }),
-        a4.state === "running" && url && /* @__PURE__ */ a3("button", { class: "primary small", onClick: () => on2.open(url), children: "Open" }),
-        /* @__PURE__ */ a3(GearButton, { name: a4.name, unsaved: p3.unkept || 0, open: on2.signIn })
-      ] })
-    ] });
-  }
-  function onInternet(a4, entry2) {
-    return a4.reach ? a4.reach === "away" : !!entry2?.public;
-  }
-  function Facts({ p: p3 }) {
-    const { a: a4, entry: entry2, usage: usage2, disk: disk2, days, backup: o4, on: on2 } = p3;
-    const url = a4.address ? "https://" + a4.address : a4.url || "";
-    const seen2 = { watching: p3.watching, stopped: a4.state === "stopped" };
-    const [weekValue] = weekWords(days, p3.outages, Date.now(), seen2);
-    const late = o4 && !never(o4.lastRun) && Date.now() - new Date(o4.lastRun).getTime() > (o4.staleAfterHours || 30) * 36e5;
-    return /* @__PURE__ */ a3("div", { class: "tiles facts", children: [
-      /* @__PURE__ */ a3(
-        Tile,
-        {
-          label: "Address",
-          value: url ? /* @__PURE__ */ a3("a", { href: url, onClick: (e3) => {
-            e3.preventDefault();
-            on2.open(url);
-          }, children: /* @__PURE__ */ a3(Address, { text: url.replace(/^https?:\/\//, "") }) }) : /* @__PURE__ */ a3("span", { class: "muted", children: "None" }),
-          sub: /* @__PURE__ */ a3($2, { children: [
-            url ? onInternet(a4, entry2) && "Also on the internet" : "No web page",
-            url && /* @__PURE__ */ a3(CopyButton, { text: url, copy: on2.copy })
-          ] })
-        }
-      ),
-      /* @__PURE__ */ a3(
-        Tile,
-        {
-          label: "Memory",
-          value: a4.state !== "running" ? /* @__PURE__ */ a3("span", { class: "muted", children: "—" }) : usage2 ? memory2(usage2.mem) : /* @__PURE__ */ a3("span", { class: "muted", children: usage2 === null ? "Not measured" : "…" }),
-          sub: a4.state !== "running" ? "Not running" : ""
-        }
-      ),
-      /* @__PURE__ */ a3(Tile, { label: "This week", value: weekValue, tone: weekShare(days) < 0.99 ? "warn" : "", sub: /* @__PURE__ */ a3(Week, { days, outages: p3.outages, seen: seen2 }) }),
-      /* @__PURE__ */ a3(
-        Tile,
-        {
-          label: "Last backup",
-          tone: late ? "warn" : "",
-          value: !o4 ? /* @__PURE__ */ a3("span", { class: "muted", children: "…" }) : never(o4.lastRun) ? /* @__PURE__ */ a3("span", { class: "muted", children: "Not yet" }) : /* @__PURE__ */ a3($2, { children: [
-            when(o4.lastRun),
-            !late && /* @__PURE__ */ a3("span", { class: "ok", children: [
-              " ",
-              /* @__PURE__ */ a3(Icon, { name: "check" })
-            ] })
-          ] }),
-          sub: /* @__PURE__ */ a3($2, { children: [
-            o4 && !never(o4.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o4.restoreTest.lastTest), { day: "numeric", month: "short" })}` : o4 ? "Not tested yet" : "",
-            /* @__PURE__ */ a3(ActionLink, { onClick: on2.openBackups, children: "Backups ›" })
-          ] })
-        }
-      )
-    ] });
-  }
-  function Updates({ p: p3 }) {
-    const { a: a4, busy: busy2, on: on2 } = p3;
-    const rows = [];
-    if (a4.updatedAt) {
-      rows.push(/* @__PURE__ */ a3(
-        Row,
-        {
-          dot: "ok",
-          title: "The version it runs now",
-          sub: `Updated ${ago(a4.updatedAt)}`,
-          end: /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Go back to the version it ran before, and hold its updates", onClick: () => on2.act("rollback"), children: "Roll back" })
-        },
-        "now"
-      ));
-    }
-    if (a4.held) rows.push(/* @__PURE__ */ a3(Row, { dot: "warn", title: "Its updates are held" }, "held"));
-    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appUpdates", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Updates", children: a4.state === "running" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Shows what it brings first: its newer releases' notes", onClick: on2.update, children: "Check for an update" }) }),
-      rows.length ? /* @__PURE__ */ a3(Rows, { children: rows }) : /* @__PURE__ */ a3(Empty, { children: "No update since it last started." })
-    ] });
-  }
-  function doneSub(e3) {
-    const when3 = ago(e3.at);
-    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
-  }
-  function Done({ on: on2 }) {
-    const [rows, setRows] = d2(null);
-    const [problem, setProblem] = d2("");
-    const [all, setAll] = d2(null);
-    const [q2, setQ] = d2("");
-    A2(() => {
-      on2.done().then(setRows, (e3) => setProblem(String(e3?.message || e3)));
-    }, []);
-    A2(() => {
-      if (all === null) return;
-      const t3 = setTimeout(() => on2.allDone(q2).then(setAll, (e3) => setProblem(String(e3?.message || e3))), 200);
-      return () => clearTimeout(t3);
-    }, [q2]);
-    const open5 = () => {
-      on2.allDone(q2).then(setAll, (e3) => setProblem(String(e3?.message || e3)));
-      const s3 = document.getElementById("doneSheet");
-      if (s3) s3.hidden = false;
-    };
-    const close3 = () => {
-      const s3 = document.getElementById("doneSheet");
-      if (s3) s3.hidden = true;
-    };
-    const shown10 = (rows || []).slice(0, 6);
-    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDone", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Recently done", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open5, children: "Everything that was done…" }) }),
-      problem ? /* @__PURE__ */ a3(Empty, { children: problem }) : rows === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : shown10.length ? /* @__PURE__ */ a3(Rows, { children: shown10.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing yet." }),
-      /* @__PURE__ */ a3(Sheet, { id: "doneSheet", titleId: "doneTitle", children: [
-        /* @__PURE__ */ a3("h2", { id: "doneTitle", children: "Everything that was done" }),
-        /* @__PURE__ */ a3("input", { type: "search", class: "donesearch", value: q2, onInput: (e3) => setQ(e3.target.value), placeholder: "Search: an app, a phone, restarted…", "aria-label": "Search what was done", autocomplete: "off", spellcheck: false }),
-        all === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : all.length ? /* @__PURE__ */ a3(Rows, { children: all.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: q2.trim() ? `Nothing done matches “${q2.trim()}”.` : "Nothing done yet that's kept here." }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Close" }) })
-      ] })
-    ] });
-  }
-  var stoppedShown = 5;
-  function StoppedRow({ g: g3 }) {
-    const from2 = attackFrom(g3);
-    const sub = [from2, g3.count > 1 ? `${g3.count} today` : ""].filter(Boolean).join(" · ");
-    const tip = `${g3.scenario} from ${g3.ips.join(", ")}${g3.count > g3.ips.length ? "…" : ""}`;
+  function Switch2({ label, sub, on: on2, disabled, set: set2 }) {
     return /* @__PURE__ */ a3(
       Row,
       {
-        dot: g3.banned ? "bad" : "",
-        title: /* @__PURE__ */ a3("span", { title: tip, children: attackWords(g3.scenario) }),
-        sub: sub || void 0,
-        end: g3.banned && /* @__PURE__ */ a3("span", { class: "badge", title: "A ban on one of them is still in force", children: "Banned" }),
-        when: clockText(new Date(g3.last)),
-        whenTitle: ago(g3.last)
+        title: label,
+        sub,
+        end: /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch change", role: "switch", "aria-label": label, checked: on2, disabled, onChange: (e3) => set2(e3.currentTarget.checked) }),
+          /* @__PURE__ */ a3("span", { class: "switchstate muted", children: on2 ? "On" : "Off" })
+        ] })
       }
     );
   }
-  function Stopped({ stopped: stopped2, clear }) {
-    const reading3 = stopped2 === "reading", s3 = reading3 ? null : stopped2;
-    const groups4 = s3?.todayGroups || (s3?.today || []).map((a4) => ({ scenario: a4.scenario, country: a4.country, network: a4.network, ips: a4.ip ? [a4.ip] : [], count: 1, last: a4.when, banned: a4.banned }));
-    const count3 = groups4.reduce((t3, g3) => t3 + g3.count, 0);
-    const more2 = groups4.length - stoppedShown;
-    const head = s3 && count3 ? `${count3} today` + (s3.bannedNow ? ` · ${s3.bannedNow} banned now` : "") : "";
-    const quiet2 = !s3 ? "" : s3.cleared ? `Nothing new since ${clockText(new Date(s3.cleared))}.` : s3.week ? `Nothing yet today; ${s3.week === 1 ? "1" : s3.week} this week${s3.recent?.[0] ? `, the last ${ago(s3.recent[0].when)}` : ""}.` : "Nothing this week.";
-    const sheet2 = () => {
-      const el3 = document.getElementById("stoppedSheet");
-      if (el3) el3.hidden = !el3.hidden;
-    };
-    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appStopped", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "What CrowdSec stopped today", children: [
-        head && /* @__PURE__ */ a3("span", { class: "muted", children: head }),
-        clear && groups4.length > 0 && /* @__PURE__ */ a3("button", { id: "stoppedClear", class: "small change", onClick: clear, children: "Clear" })
-      ] }),
-      reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking CrowdSec…" }),
-      !s3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "CrowdSec can't be read: it and the proxy need to be running." }),
-      s3 && !s3.enforced && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Home › Protection › Fix reconnects them.` }) }),
-      s3 && (groups4.length ? /* @__PURE__ */ a3(Rows, { children: groups4.slice(0, stoppedShown).map((g3, i3) => /* @__PURE__ */ a3(StoppedRow, { g: g3 }, i3)) }) : /* @__PURE__ */ a3(Empty, { children: quiet2 })),
-      more2 > 0 && /* @__PURE__ */ a3(ActionLink, { id: "stoppedMore", cls: "stoppedmore", onClick: sheet2, children: `${more2} more` }),
-      more2 > 0 && /* @__PURE__ */ a3(Sheet, { id: "stoppedSheet", titleId: "stoppedTitle", children: [
-        /* @__PURE__ */ a3("div", { class: "row sheethead", children: [
-          /* @__PURE__ */ a3("h2", { id: "stoppedTitle", children: "What CrowdSec stopped today" }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: sheet2, children: "Close" })
-        ] }),
-        /* @__PURE__ */ a3(Rows, { children: groups4.map((g3, i3) => /* @__PURE__ */ a3(StoppedRow, { g: g3 }, i3)) })
-      ] })
-    ] });
-  }
-  function Private({ privacy: privacy2, connect, busy: busy2 }) {
-    const reading3 = privacy2 === "reading", v3 = reading3 ? null : privacy2;
-    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appPrivate", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Downloads are private", children: null }),
-      reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking qBittorrent and the VPN…" }),
-      !v3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "Can't check right now." }),
-      v3 && /* @__PURE__ */ a3(Rows, { children: [
-        /* @__PURE__ */ a3(
-          Row,
-          {
-            dot: v3.private ? "ok" : "bad",
-            title: v3.private ? "Yes: only through the VPN" : "Not yet",
-            sub: v3.said,
-            end: v3.fix === "wire" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: connect, children: "Connect apps" })
-          }
-        ),
-        v3.search && /* @__PURE__ */ a3(Row, { dot: /through ProtonVPN/.test(v3.search) ? "ok" : "warn", title: /through ProtonVPN/.test(v3.search) ? "Searching: through the VPN too" : "Searching: from your home connection", sub: v3.search })
-      ] })
-    ] });
-  }
+
+  // web/src/page/DevicesDNS.tsx
   var tailnetDNS = "tailnet-dns";
   function DNSSetup({ d: d3, machine, on: on2, close: close3 }) {
     const [step2, setStep] = d2(0);
@@ -11329,6 +10910,453 @@
       ] })
     ] });
   }
+
+  // web/src/status/attack.ts
+  var words2 = [
+    [/(^|-)cve-|^vpatch-/i, "Probing for a known security hole"],
+    [/sensitive-files/, "Looking for private files (passwords, backups)"],
+    [/path-traversal/, "Trying to reach files outside the site"],
+    [/sqli/, "Trying to break into a database"],
+    [/xss/, "Trying to plant a script in a page"],
+    [/backdoor/, "Looking for a back door left by other attackers"],
+    [/admin-interface/, "Looking for admin pages"],
+    [/wordpress|wp-/, "Scanning for WordPress holes"],
+    [/bad-user-agent/, "A known attack tool"],
+    [/open-proxy/, "Trying to use the homelab as a proxy"],
+    [/ssh.*bf|ssh-.*brute/, "Guessing an SSH password"],
+    [/(^|-)bf$|bruteforce|brute-force/, "Guessing passwords"],
+    [/crawl/, "Crawling every page"],
+    [/probing/, "Probing for pages that aren't there"]
+  ];
+  function attackWords(scenario) {
+    const s3 = scenario.replace(/^crowdsecurity\//, "");
+    return words2.find(([re]) => re.test(s3))?.[1] || "Suspicious requests";
+  }
+  var regions = null;
+  function attackFrom(a4) {
+    let country = a4.country || "";
+    try {
+      regions ||= new Intl.DisplayNames(["en"], { type: "region" });
+      if (/^[A-Z]{2}$/.test(country)) country = regions.of(country) || country;
+    } catch {
+    }
+    return [country, a4.network].filter(Boolean).join(" · ");
+  }
+
+  // web/src/page/Guards.tsx
+  var stoppedShown = 5;
+  function StoppedRow({ g: g3 }) {
+    const from2 = attackFrom(g3);
+    const sub = [from2, g3.count > 1 ? `${g3.count} today` : ""].filter(Boolean).join(" · ");
+    const tip = `${g3.scenario} from ${g3.ips.join(", ")}${g3.count > g3.ips.length ? "…" : ""}`;
+    return /* @__PURE__ */ a3(
+      Row,
+      {
+        dot: g3.banned ? "bad" : "",
+        title: /* @__PURE__ */ a3("span", { title: tip, children: attackWords(g3.scenario) }),
+        sub: sub || void 0,
+        end: g3.banned && /* @__PURE__ */ a3("span", { class: "badge", title: "A ban on one of them is still in force", children: "Banned" }),
+        when: clockText(new Date(g3.last)),
+        whenTitle: ago(g3.last)
+      }
+    );
+  }
+  function Stopped({ stopped: stopped2, clear }) {
+    const reading3 = stopped2 === "reading", s3 = reading3 ? null : stopped2;
+    const groups4 = s3?.todayGroups || (s3?.today || []).map((a4) => ({ scenario: a4.scenario, country: a4.country, network: a4.network, ips: a4.ip ? [a4.ip] : [], count: 1, last: a4.when, banned: a4.banned }));
+    const count3 = groups4.reduce((t3, g3) => t3 + g3.count, 0);
+    const more2 = groups4.length - stoppedShown;
+    const head = s3 && count3 ? `${count3} today` + (s3.bannedNow ? ` · ${s3.bannedNow} banned now` : "") : "";
+    const quiet2 = !s3 ? "" : s3.cleared ? `Nothing new since ${clockText(new Date(s3.cleared))}.` : s3.week ? `Nothing yet today; ${s3.week === 1 ? "1" : s3.week} this week${s3.recent?.[0] ? `, the last ${ago(s3.recent[0].when)}` : ""}.` : "Nothing this week.";
+    const sheet2 = () => {
+      const el3 = document.getElementById("stoppedSheet");
+      if (el3) el3.hidden = !el3.hidden;
+    };
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appStopped", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "What CrowdSec stopped today", children: [
+        head && /* @__PURE__ */ a3("span", { class: "muted", children: head }),
+        clear && groups4.length > 0 && /* @__PURE__ */ a3("button", { id: "stoppedClear", class: "small change", onClick: clear, children: "Clear" })
+      ] }),
+      reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking CrowdSec…" }),
+      !s3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "CrowdSec can't be read: it and the proxy need to be running." }),
+      s3 && !s3.enforced && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "bad", title: "Bans aren't reaching the proxy", sub: `${s3.bouncer}. Home › Protection › Fix reconnects them.` }) }),
+      s3 && (groups4.length ? /* @__PURE__ */ a3(Rows, { children: groups4.slice(0, stoppedShown).map((g3, i3) => /* @__PURE__ */ a3(StoppedRow, { g: g3 }, i3)) }) : /* @__PURE__ */ a3(Empty, { children: quiet2 })),
+      more2 > 0 && /* @__PURE__ */ a3(ActionLink, { id: "stoppedMore", cls: "stoppedmore", onClick: sheet2, children: `${more2} more` }),
+      more2 > 0 && /* @__PURE__ */ a3(Sheet, { id: "stoppedSheet", titleId: "stoppedTitle", children: [
+        /* @__PURE__ */ a3("div", { class: "row sheethead", children: [
+          /* @__PURE__ */ a3("h2", { id: "stoppedTitle", children: "What CrowdSec stopped today" }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: sheet2, children: "Close" })
+        ] }),
+        /* @__PURE__ */ a3(Rows, { children: groups4.map((g3, i3) => /* @__PURE__ */ a3(StoppedRow, { g: g3 }, i3)) })
+      ] })
+    ] });
+  }
+  function Private({ privacy: privacy2, connect, busy: busy2 }) {
+    const reading3 = privacy2 === "reading", v3 = reading3 ? null : privacy2;
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appPrivate", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Downloads are private", children: null }),
+      reading3 && /* @__PURE__ */ a3(Empty, { children: "Asking qBittorrent and the VPN…" }),
+      !v3 && !reading3 && /* @__PURE__ */ a3(Empty, { children: "Can't check right now." }),
+      v3 && /* @__PURE__ */ a3(Rows, { children: [
+        /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: v3.private ? "ok" : "bad",
+            title: v3.private ? "Yes: only through the VPN" : "Not yet",
+            sub: v3.said,
+            end: v3.fix === "wire" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: connect, children: "Connect apps" })
+          }
+        ),
+        v3.search && /* @__PURE__ */ a3(Row, { dot: /through ProtonVPN/.test(v3.search) ? "ok" : "warn", title: /through ProtonVPN/.test(v3.search) ? "Searching: through the VPN too" : "Searching: from your home connection", sub: v3.search })
+      ] })
+    ] });
+  }
+
+  // web/src/page/Log.tsx
+  function LogLines({ text: text3 }) {
+    const lines = text3.replace(/\s+$/, "").split("\n");
+    return /* @__PURE__ */ a3("pre", { class: "applog selectable", role: "log", tabIndex: 0, "aria-label": "Its log", children: lines.map((l3, i3) => {
+      const tone = /\b(ERROR|FATAL|PANIC|CRIT(ICAL)?)\b|level=(error|fatal)/i.test(l3) ? "bad" : /\bWARN(ING)?\b|level=warn/i.test(l3) ? "warn" : "";
+      return /* @__PURE__ */ a3("span", { class: tone ? "line " + tone : "line", children: l3 + "\n" }, i3);
+    }) });
+  }
+  function Log({ explainer: explainer2, machine, dozzle, on: on2 }) {
+    const [lines, setLines] = d2(200);
+    const [text3, setText] = d2(null);
+    const [answer2, setAnswer] = d2("");
+    const [asking, setAsking] = d2(false);
+    const [problem, setProblem] = d2("");
+    const read = (n3) => {
+      setLines(n3);
+      on2.logs(n3).then((t3) => setText(t3.trim() ? t3 : "(the log is empty)"), (e3) => setText(String(e3?.message || e3)));
+    };
+    A2(() => {
+      read(200);
+    }, []);
+    const ask = async () => {
+      setAsking(true);
+      setProblem("");
+      try {
+        setAnswer(await on2.explain());
+      } catch (e3) {
+        setProblem(String(e3?.message || e3));
+      } finally {
+        setAsking(false);
+      }
+    };
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appLog", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Log", children: /* @__PURE__ */ a3("span", { class: "actions", children: [
+        lines < 2e3 && /* @__PURE__ */ a3(ActionLink, { onClick: () => read(2e3), children: "Show more of it" }),
+        dozzle && /* @__PURE__ */ a3(ActionLink, { title: "Follow every log live in Dozzle", onClick: () => on2.open(dozzle), children: "Dozzle" }),
+        /* @__PURE__ */ a3("button", { class: "iconbtn", title: "Read it again", "aria-label": "Read it again", onClick: () => read(lines), children: /* @__PURE__ */ a3(Icon, { name: "restart" }) }),
+        explainer2 && /* @__PURE__ */ a3("button", { class: "small tint", disabled: asking, onClick: ask, children: asking ? "Reading the log…" : "Explain this" })
+      ] }) }),
+      text3 === null ? /* @__PURE__ */ a3("p", { class: "muted", children: "Reading its log…" }) : /* @__PURE__ */ a3(LogLines, { text: text3 }),
+      (answer2 || problem) && !asking && /* @__PURE__ */ a3("div", { class: "explained", role: "status", children: [
+        answer2 && /* @__PURE__ */ a3("p", { class: "answer", children: answer2 }),
+        problem && /* @__PURE__ */ a3("p", { class: "muted", children: problem }),
+        /* @__PURE__ */ a3("div", { class: "row", children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: [
+            /* @__PURE__ */ a3(Icon, { name: "lock" }),
+            " On ",
+            machine,
+            " · ",
+            explainer2.replace(/:latest$/, "")
+          ] }),
+          /* @__PURE__ */ a3("span", { class: "actions", children: [
+            /* @__PURE__ */ a3(ActionLink, { onClick: ask, children: "Ask again" }),
+            /* @__PURE__ */ a3(ActionLink, { onClick: () => {
+              setAnswer("");
+              setProblem("");
+            }, children: "Hide" })
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+
+  // web/src/page/words.ts
+  function uptime(since) {
+    if (!since) return "";
+    const mins = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
+    return mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
+  }
+  function memory2(mem) {
+    const m3 = /^([\d.]+)\s*([KMGT]?)i?B$/i.exec(mem.trim());
+    if (!m3) return mem;
+    return bytes(Number(m3[1]) * 1024 ** " KMGT".indexOf((m3[2] || " ").toUpperCase()));
+  }
+  function when(t3, now2 = /* @__PURE__ */ new Date()) {
+    const d3 = new Date(t3);
+    const clock2 = clockText(d3);
+    const day3 = (x2) => new Date(x2.getFullYear(), x2.getMonth(), x2.getDate()).getTime();
+    const days = Math.round((day3(now2) - day3(d3)) / 864e5);
+    if (days === 0) return `Today, ${clock2}`;
+    if (days === 1) return `Yesterday, ${clock2}`;
+    return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
+  }
+  var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
+  function weekShare(days) {
+    const ok = days.reduce((n3, d3) => n3 + d3.ok, 0), all = days.reduce((n3, d3) => n3 + d3.all, 0);
+    return all ? ok / all : 1;
+  }
+  function lastDown(outages2, weekFrom, now2 = Date.now()) {
+    const shown10 = outages2.filter((o5) => (o5.to ? new Date(o5.to).getTime() : now2) > weekFrom);
+    if (!shown10.length) return "";
+    const o4 = shown10.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
+    const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
+    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
+    return shown10.length > 1 ? `${line} · ${shown10.length} outages` : line;
+  }
+  function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
+    const ok = days.reduce((n4, d3) => n4 + d3.ok, 0), all = days.reduce((n4, d3) => n4 + d3.all, 0);
+    if (!all) {
+      if (seen2.watching && seen2.stopped) return ["Not checked", "The watchdog doesn't check it while it's stopped"];
+      if (seen2.watching) return ["Not checked yet", "The watchdog checks it every 15 minutes, from its next run"];
+      return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
+    }
+    const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
+    if (!missed2.length) return ["Up all week", ""];
+    const share4 = Math.floor(ok / all * 1e3) / 10;
+    const first2 = new Date(now2);
+    const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
+    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
+    const n3 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
+    return [`Up ${share4}%`, `It didn't answer ${n3} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
+  }
+  function onInternet(a4, entry2) {
+    return a4.reach ? a4.reach === "away" : !!entry2?.public;
+  }
+  function doneSub(e3) {
+    const when3 = ago(e3.at);
+    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
+  }
+  var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
+  function weekdaysText(days) {
+    const w3 = days.map((d3) => dayWords[d3] || d3);
+    return w3.length < 2 ? w3.join("") : `${w3.slice(0, -1).join(", ")} and ${w3[w3.length - 1]}`;
+  }
+
+  // web/src/page/AppPage.tsx
+  var doing3 = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
+  function Week({ days, outages: outages2, seen: seen2 }) {
+    const [, line] = weekWords(days, outages2, Date.now(), seen2);
+    const said2 = days.map((d3) => `${d3.name}: ${!d3.all ? "not checked" : d3.ok === d3.all ? "up" : `${d3.ok} of ${d3.all} checks passed`}`).join("; ");
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "weekbars", role: "img", "aria-label": said2, children: days.map((d3) => /* @__PURE__ */ a3("span", { class: "day" + (d3.today ? " today" : ""), title: said2.split("; ")[days.indexOf(d3)], children: [
+        /* @__PURE__ */ a3("span", { class: "bar " + dayTone(d3) }),
+        d3.letter
+      ] }, d3.name)) }),
+      /* @__PURE__ */ a3("span", { title: outages2?.length ? outages2.reduce((x2, y3) => new Date(y3.from) > new Date(x2.from) ? y3 : x2).problem : void 0, children: line })
+    ] });
+  }
+  function Header({ p: p3 }) {
+    const { a: a4, entry: entry2, pending: pending2, busy: busy2, on: on2 } = p3;
+    const newSettings = a4.state === "running" && !pending2 && reason(a4) === "settings";
+    const [closed, setClosed] = d2(() => isDismissed(a4));
+    const [tone, words5] = pending2 && !pending2.failed ? ["warn", pending2.note || doing3[pending2.action] || "Working…"] : newSettings ? closed ? ["ok", "Running"] : ["warn", "New settings"] : p3.state;
+    const up = tone === "ok" && a4.state === "running" && !pending2 ? uptime(a4.since) : "";
+    const url = a4.address ? "https://" + a4.address : a4.url || "";
+    const run2 = (action, label, title, danger = false) => /* @__PURE__ */ a3("button", { class: "btn change" + (danger ? " danger" : ""), title, disabled: busy2, onClick: () => on2.act(action), children: label });
+    const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
+    const [sure, setSure] = d2(false);
+    A2(() => {
+      if (!sure) return;
+      const t3 = setTimeout(() => setSure(false), 5e3);
+      return () => clearTimeout(t3);
+    }, [sure]);
+    const stop2 = /* @__PURE__ */ a3(
+      "button",
+      {
+        class: "btn change" + (sure ? " danger confirm" : ""),
+        title: "Stop it; its data is kept, and nothing starts it again by itself until you do",
+        disabled: busy2,
+        onBlur: () => setSure(false),
+        onClick: () => {
+          if (!sure) {
+            setSure(true);
+            return;
+          }
+          setSure(false);
+          on2.act("stop");
+        },
+        children: sure ? "Click again to stop" : "Stop"
+      }
+    );
+    return /* @__PURE__ */ a3("div", { class: "pagehead", children: [
+      /* @__PURE__ */ a3("div", { class: "who", children: [
+        /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: p3.icon }),
+        /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("div", { class: "titlerow", children: [
+            /* @__PURE__ */ a3("h1", { children: a4.name }),
+            newSettings && !closed ? /* @__PURE__ */ a3("span", { class: "pill warn", children: [
+              /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy2, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply new settings" }),
+              /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => {
+                dismiss([a4]);
+                setClosed(true);
+              }, children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
+            ] }) : /* @__PURE__ */ a3("span", { class: "pill " + tone, children: [
+              /* @__PURE__ */ a3("span", { class: "dot " + tone }),
+              words5,
+              up && ` · ${up}`
+            ] })
+          ] }),
+          p3.next?.[0] && !pending2 && /* @__PURE__ */ a3("p", { class: "stopnext", role: "note", children: [
+            p3.next[0],
+            p3.next[1] && /* @__PURE__ */ a3("span", { class: "change", children: [
+              " ",
+              p3.next[1]
+            ] }),
+            p3.next[1] && /* @__PURE__ */ a3("span", { class: "lookonly", children: " Start it from the computer: this phone can only look." })
+          ] }),
+          pending2?.failed && /* @__PURE__ */ a3("p", { class: "rowerr", role: "status", children: [
+            "Could not ",
+            pending2.action === "rollback" ? "roll back" : pending2.action,
+            ": ",
+            pending2.failed,
+            pending2.log && /* @__PURE__ */ a3($2, { children: [
+              " ",
+              /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: on2.details, children: "Details" })
+            ] })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "toolbar", children: [
+        container && (a4.state === "running" ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("span", { class: "btngroup", role: "group", "aria-label": "Run", children: [
+            run2("restart", "Restart", "Restart it"),
+            stop2
+          ] }),
+          /* @__PURE__ */ a3(
+            MenuButton,
+            {
+              label: /* @__PURE__ */ a3($2, { children: [
+                /* @__PURE__ */ a3(Icon, { name: "clock" }),
+                /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" })
+              ] }),
+              title: "Stop for a while: it starts again by itself later",
+              menuLabel: `Stop ${a4.name} for a while`,
+              disabled: busy2,
+              cls: "btn change iconish",
+              items: stopChoices().map((c4) => ({ label: c4.label, onClick: () => on2.stopFor(c4.until) })),
+              foot: "It starts again by itself then."
+            }
+          )
+        ] }) : run2("start", "Start", "Start it")),
+        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy2, onClick: on2.phone, children: [
+          /* @__PURE__ */ a3(Icon, { name: "phone" }),
+          /* @__PURE__ */ a3("span", { class: "sr", children: "Open on a phone" })
+        ] }),
+        a4.state === "running" && url && /* @__PURE__ */ a3("button", { class: "primary small", onClick: () => on2.open(url), children: "Open" }),
+        /* @__PURE__ */ a3(GearButton, { name: a4.name, unsaved: p3.unkept || 0, open: on2.signIn })
+      ] })
+    ] });
+  }
+  function Facts({ p: p3 }) {
+    const { a: a4, entry: entry2, usage: usage2, disk: disk2, days, backup: o4, on: on2 } = p3;
+    const url = a4.address ? "https://" + a4.address : a4.url || "";
+    const seen2 = { watching: p3.watching, stopped: a4.state === "stopped" };
+    const [weekValue] = weekWords(days, p3.outages, Date.now(), seen2);
+    const late = o4 && !never(o4.lastRun) && Date.now() - new Date(o4.lastRun).getTime() > (o4.staleAfterHours || 30) * 36e5;
+    return /* @__PURE__ */ a3("div", { class: "tiles facts", children: [
+      /* @__PURE__ */ a3(
+        Tile,
+        {
+          label: "Address",
+          value: url ? /* @__PURE__ */ a3("a", { href: url, onClick: (e3) => {
+            e3.preventDefault();
+            on2.open(url);
+          }, children: /* @__PURE__ */ a3(Address, { text: url.replace(/^https?:\/\//, "") }) }) : /* @__PURE__ */ a3("span", { class: "muted", children: "None" }),
+          sub: /* @__PURE__ */ a3($2, { children: [
+            url ? onInternet(a4, entry2) && "Also on the internet" : "No web page",
+            url && /* @__PURE__ */ a3(CopyButton, { text: url, copy: on2.copy })
+          ] })
+        }
+      ),
+      /* @__PURE__ */ a3(
+        Tile,
+        {
+          label: "Memory",
+          value: a4.state !== "running" ? /* @__PURE__ */ a3("span", { class: "muted", children: "—" }) : usage2 ? memory2(usage2.mem) : /* @__PURE__ */ a3("span", { class: "muted", children: usage2 === null ? "Not measured" : "…" }),
+          sub: a4.state !== "running" ? "Not running" : ""
+        }
+      ),
+      /* @__PURE__ */ a3(Tile, { label: "This week", value: weekValue, tone: weekShare(days) < 0.99 ? "warn" : "", sub: /* @__PURE__ */ a3(Week, { days, outages: p3.outages, seen: seen2 }) }),
+      /* @__PURE__ */ a3(
+        Tile,
+        {
+          label: "Last backup",
+          tone: late ? "warn" : "",
+          value: !o4 ? /* @__PURE__ */ a3("span", { class: "muted", children: "…" }) : never(o4.lastRun) ? /* @__PURE__ */ a3("span", { class: "muted", children: "Not yet" }) : /* @__PURE__ */ a3($2, { children: [
+            when(o4.lastRun),
+            !late && /* @__PURE__ */ a3("span", { class: "ok", children: [
+              " ",
+              /* @__PURE__ */ a3(Icon, { name: "check" })
+            ] })
+          ] }),
+          sub: /* @__PURE__ */ a3($2, { children: [
+            o4 && !never(o4.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o4.restoreTest.lastTest), { day: "numeric", month: "short" })}` : o4 ? "Not tested yet" : "",
+            /* @__PURE__ */ a3(ActionLink, { onClick: on2.openBackups, children: "Backups ›" })
+          ] })
+        }
+      )
+    ] });
+  }
+  function Updates({ p: p3 }) {
+    const { a: a4, busy: busy2, on: on2 } = p3;
+    const rows = [];
+    if (a4.updatedAt) {
+      rows.push(/* @__PURE__ */ a3(
+        Row,
+        {
+          dot: "ok",
+          title: "The version it runs now",
+          sub: `Updated ${ago(a4.updatedAt)}`,
+          end: /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Go back to the version it ran before, and hold its updates", onClick: () => on2.act("rollback"), children: "Roll back" })
+        },
+        "now"
+      ));
+    }
+    if (a4.held) rows.push(/* @__PURE__ */ a3(Row, { dot: "warn", title: "Its updates are held" }, "held"));
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appUpdates", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Updates", children: a4.state === "running" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Shows what it brings first: its newer releases' notes", onClick: on2.update, children: "Check for an update" }) }),
+      rows.length ? /* @__PURE__ */ a3(Rows, { children: rows }) : /* @__PURE__ */ a3(Empty, { children: "No update since it last started." })
+    ] });
+  }
+  function Done({ on: on2 }) {
+    const [rows, setRows] = d2(null);
+    const [problem, setProblem] = d2("");
+    const [all, setAll] = d2(null);
+    const [q2, setQ] = d2("");
+    A2(() => {
+      on2.done().then(setRows, (e3) => setProblem(String(e3?.message || e3)));
+    }, []);
+    A2(() => {
+      if (all === null) return;
+      const t3 = setTimeout(() => on2.allDone(q2).then(setAll, (e3) => setProblem(String(e3?.message || e3))), 200);
+      return () => clearTimeout(t3);
+    }, [q2]);
+    const open5 = () => {
+      on2.allDone(q2).then(setAll, (e3) => setProblem(String(e3?.message || e3)));
+      const s3 = document.getElementById("doneSheet");
+      if (s3) s3.hidden = false;
+    };
+    const close3 = () => {
+      const s3 = document.getElementById("doneSheet");
+      if (s3) s3.hidden = true;
+    };
+    const shown10 = (rows || []).slice(0, 6);
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDone", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Recently done", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open5, children: "Everything that was done…" }) }),
+      problem ? /* @__PURE__ */ a3(Empty, { children: problem }) : rows === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : shown10.length ? /* @__PURE__ */ a3(Rows, { children: shown10.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing yet." }),
+      /* @__PURE__ */ a3(Sheet, { id: "doneSheet", titleId: "doneTitle", children: [
+        /* @__PURE__ */ a3("h2", { id: "doneTitle", children: "Everything that was done" }),
+        /* @__PURE__ */ a3("input", { type: "search", class: "donesearch", value: q2, onInput: (e3) => setQ(e3.target.value), placeholder: "Search: an app, a phone, restarted…", "aria-label": "Search what was done", autocomplete: "off", spellcheck: false }),
+        all === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : all.length ? /* @__PURE__ */ a3(Rows, { children: all.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: q2.trim() ? `Nothing done matches “${q2.trim()}”.` : "Nothing done yet that's kept here." }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Close" }) })
+      ] })
+    ] });
+  }
   function People2({ p: p3 }) {
     const { entry: entry2, people, on: on2 } = p3;
     if (!people && !entry2?.login?.length) return null;
@@ -11340,19 +11368,6 @@
       people && (people.length ? /* @__PURE__ */ a3(Rows, { children: people.map((x2) => /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3("span", { class: "initial", "aria-hidden": "true", children: (x2.name || x2.username).slice(0, 1) }), title: x2.name || x2.username, sub: x2.email }, x2.username)) }) : /* @__PURE__ */ a3(Empty, { children: "Nobody in the household uses it yet." })),
       people && /* @__PURE__ */ a3("p", { class: "muted foot", children: /* @__PURE__ */ a3(ActionLink, { onClick: on2.openPeople, children: "Add someone in Settings › People" }) })
     ] });
-  }
-  function Switch2({ label, sub, on: on2, disabled, set: set2 }) {
-    return /* @__PURE__ */ a3(
-      Row,
-      {
-        title: label,
-        sub,
-        end: /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch change", role: "switch", "aria-label": label, checked: on2, disabled, onChange: (e3) => set2(e3.currentTarget.checked) }),
-          /* @__PURE__ */ a3("span", { class: "switchstate muted", children: on2 ? "On" : "Off" })
-        ] })
-      }
-    );
   }
   function Settings({ p: p3 }) {
     const { a: a4, entry: entry2, busy: busy2, backup: o4, switching: switching2, on: on2 } = p3;
@@ -11444,11 +11459,6 @@
   }
   function mountAppPage(el3, props) {
     Q(props ? /* @__PURE__ */ a3(AppPage, { ...props }, props.a.id) : null, el3);
-  }
-  var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
-  function weekdaysText(days) {
-    const w3 = days.map((d3) => dayWords[d3] || d3);
-    return w3.length < 2 ? w3.join("") : `${w3.slice(0, -1).join(", ")} and ${w3[w3.length - 1]}`;
   }
 
   // web/src/screens/apppage.ts
