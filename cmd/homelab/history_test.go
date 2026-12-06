@@ -59,7 +59,7 @@ func TestHistoryFromAPhone(t *testing.T) {
 	if cli.WhoAsked(ctx) != "Sam's iPhone" || cli.WhoAsked(context.Background()) != history.ThisComputer {
 		t.Fatal("who asked")
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	arg, _ := json.Marshal(map[string]string{"QUIET_HOURS": "23-7"})
 	if _, _, err := methods["SaveSettings"].Call(ctx, []json.RawMessage{arg}); err != nil {
 		t.Fatal(err)

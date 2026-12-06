@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"cmp"
@@ -20,11 +20,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/web"
 )
 
-// serve is the phone companion: Status and Backups for paired phones, and
+// Serve is the phone companion: Status and Backups for paired phones, and
 // Finances for the ones allowed them, on the home network and the tailnet only (the serve job runs it all the
 // time). With PHONE_COMPANION=false it returns at once, and the job stays
 // stopped until the next login.
-func (h *homelab) serve(ctx context.Context, args []string) error {
+func (h *Cmd) Serve(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("serve")
 	port := fs.Int("port", companion.Port, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -35,7 +35,7 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 		h.UI.Info("PHONE_COMPANION=false: the phone companion is off")
 		return nil
 	}
-	binds, err := companionBinds(env)
+	binds, err := CompanionBinds(env)
 	if err != nil {
 		return err
 	}
@@ -47,8 +47,8 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 	go companion.FollowSent(ctx, h.Root, time.Second, func(sent companion.Sent) {
 		changes.Publish(engine.Change{Open: &engine.Open{Device: sent.Device, Link: sent.Link, Title: sent.Title}})
 	})
-	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.servedMethods(), Version: cli.Version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
-		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.forMember,
+	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.ServedMethods(), Version: cli.Version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
+		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.ForMember,
 		// Away from home through the tunnel (ADR-0023): Setup's "Reach
 		// Finances away from home" writes these; without them it's refused.
 		Access: func() companion.Access {
@@ -101,12 +101,12 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 	return nil
 }
 
-// companionBinds are the addresses the phone companion listens on:
+// CompanionBinds are the addresses the phone companion listens on:
 // COMPANION_BIND_IP's, comma separated, else LAN_BIND_IP's (0.0.0.0 when
 // that is empty too). A server whose proxy and DNS stay on 127.0.0.1 lists
 // Docker's address for this machine beside it, so the tailnet's proxy, a
 // container, reaches the companion while the internet still can't.
-func companionBinds(env map[string]string) ([]string, error) {
+func CompanionBinds(env map[string]string) ([]string, error) {
 	var binds []string
 	for _, b := range strings.Split(env["COMPANION_BIND_IP"], ",") {
 		if b = strings.TrimSpace(b); b == "" {

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio"
@@ -91,7 +92,7 @@ func TestPhoneFinances(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := companion.NewStore(companion.StorePath(root))
-	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.phoneMethods()}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods()}).Handler())
 	defer srv.Close()
 	pair := func(name, level string) string {
 		code, _ := store.NewPairing(name, false, level)
@@ -218,7 +219,7 @@ func TestPhoneSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	if !methods["Settings"].Private || !methods["SaveSettings"].Private || !methods["SaveSettings"].Change || methods["Settings"].Change {
 		t.Fatal("Settings must go over https only, and only a phone allowed changes may save them")
 	}
@@ -241,7 +242,7 @@ func TestPhoneSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	form := v.(phoneSettings)
+	form := v.(servecmd.PhoneSettings)
 	byKey := map[string]settings.Setting{}
 	for _, s := range form.Settings {
 		byKey[s.Key] = s
@@ -338,7 +339,7 @@ func TestPhoneInvestments(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := companion.NewStore(companion.StorePath(root))
-	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.phoneMethods()}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods()}).Handler())
 	defer srv.Close()
 	pair := func(name, level string) string {
 		code, _ := store.NewPairing(name, false, level)
@@ -384,7 +385,7 @@ func TestPhoneInvestments(t *testing.T) {
 	}
 
 	code, out = call(editor, "FinancesAddInvestment", string(buy))
-	var got phoneInvestments
+	var got servecmd.PhoneInvestments
 	if code != 200 || json.Unmarshal(out["result"], &got) != nil {
 		t.Fatalf("FinancesAddInvestment: %d %s", code, out["error"])
 	}
@@ -445,13 +446,13 @@ func TestThePhonesEverydaySettingsAreReal(t *testing.T) {
 	for _, s := range list {
 		known[s.Key] = s
 	}
-	for k := range phoneEveryday {
+	for k := range servecmd.PhoneEveryday {
 		s, ok := known[k]
 		if !ok {
 			t.Errorf("%s is not in .env.example", k)
 			continue
 		}
-		if s.Secret || !phoneMayChange(s) {
+		if s.Secret || !servecmd.PhoneMayChange(s) {
 			t.Errorf("%s: a secret, or one a phone connects through", k)
 		}
 	}

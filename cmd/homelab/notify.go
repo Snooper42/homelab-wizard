@@ -10,6 +10,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -63,7 +64,7 @@ func (h *homelab) notifySnooze(args []string) error {
 	}
 	var until time.Time
 	if args[2] != "off" {
-		d, err := parseFor(args[2])
+		d, err := servecmd.ParseFor(args[2])
 		if err != nil {
 			return err
 		}

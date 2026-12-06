@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"testing"
@@ -10,8 +10,8 @@ import (
 // Analytics "breaks on the web page"): a look-only call for the owner's phones and wall screens, as the usage card,
 // not a household member's.
 func TestUsageOnAPhone(t *testing.T) {
-	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir()}}
-	m, ok := h.phoneMethods()["Usage"]
+	h := &Cmd{Homelab: &cli.Homelab{Root: t.TempDir()}}
+	m, ok := h.PhoneMethods()["Usage"]
 	if !ok || m.Member || m.Change {
 		t.Errorf("Usage: %+v (a look-only call for the owner's phones)", m)
 	}

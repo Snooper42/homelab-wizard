@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 // The web page's parity with the computer, part 3: Settings. The household
 // (People: add someone, a new welcome page or password, their sign-in off;
@@ -41,7 +41,7 @@ func personPage(path, username, suffix, missing string) (string, error) {
 }
 
 // webSettingsMethods are part 3's methods.
-func (h *homelab) webSettingsMethods() map[string]companion.Method {
+func (h *Cmd) webSettingsMethods() map[string]companion.Method {
 	root := h.Root
 	return map[string]companion.Method{
 		"PersonAction": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
@@ -146,7 +146,7 @@ type webPairing struct {
 // not be able to wipe the household's data, so that needs someone at the
 // computer (Homelab Wizard there, or homelab uninstall with its --apply and
 // its question). TestNoWipeFromThePhone holds this.
-func (h *homelab) webPhoneMethods() map[string]companion.Method {
+func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 	root := h.Root
 	store := func() *companion.Store { return companion.NewStore(companion.StorePath(root)) }
 	phoneArgs := func(args []json.RawMessage, what string, v any) (string, error) {

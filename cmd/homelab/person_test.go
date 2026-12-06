@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/people"
@@ -71,7 +72,7 @@ func TestPersonAddAndRemove(t *testing.T) {
 
 	// Her Finances private (sealed on her phone): the list says so, and
 	// Remove keeps them unless asked, saying the owner can't open them.
-	sealed := finance.SealedPath(memberRoot(root, "anna"))
+	sealed := finance.SealedPath(servecmd.MemberRoot(root, "anna"))
 	if err := os.MkdirAll(filepath.Dir(sealed), 0o700); err != nil {
 		t.Fatal(err)
 	}

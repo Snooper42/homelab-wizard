@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"bytes"
@@ -19,11 +19,11 @@ import (
 // (a card's own photo) at its change level, and never a member's.
 func TestPhoneCardPictures(t *testing.T) {
 	root, _ := clitest.RepoCopy(t, "")
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	read, save := h.phoneMethods()["FinancesCardPicture"], h.phoneMethods()["SaveFinancesCardPicture"]
+	read, save := h.PhoneMethods()["FinancesCardPicture"], h.PhoneMethods()["SaveFinancesCardPicture"]
 	if read.Finances != companion.FinancesView || read.Member || read.Change {
 		t.Errorf("FinancesCardPicture: %+v", read)
 	}

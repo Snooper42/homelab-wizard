@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -28,12 +29,12 @@ func TestCompanionBinds(t *testing.T) {
 		{map[string]string{"LAN_BIND_IP": "10.0.0.16", "COMPANION_BIND_IP": " , "}, []string{"10.0.0.16"}},
 		{map[string]string{"COMPANION_BIND_IP": "::1"}, []string{"::1"}},
 	} {
-		got, err := companionBinds(c.env)
+		got, err := servecmd.CompanionBinds(c.env)
 		if err != nil || !slices.Equal(got, c.want) {
 			t.Errorf("companionBinds(%v) = %q, %v; want %q", c.env, got, err, c.want)
 		}
 	}
-	if _, err := companionBinds(map[string]string{"COMPANION_BIND_IP": "127.0.0.1,docker0"}); err == nil || !strings.Contains(err.Error(), `"docker0" is not an address`) {
+	if _, err := servecmd.CompanionBinds(map[string]string{"COMPANION_BIND_IP": "127.0.0.1,docker0"}); err == nil || !strings.Contains(err.Error(), `"docker0" is not an address`) {
 		t.Errorf("a name in place of an address: %v", err)
 	}
 }
@@ -68,7 +69,7 @@ func TestServeListensOnEveryAddress(t *testing.T) {
 	port := freePort(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- h.serve(ctx, []string{"--port", strconv.Itoa(port)}) }()
+	go func() { done <- h.serveCmd().Serve(ctx, []string{"--port", strconv.Itoa(port)}) }()
 	for _, b := range binds {
 		url := "http://" + net.JoinHostPort(b, strconv.Itoa(port)) + "/"
 		var resp *http.Response
@@ -124,7 +125,7 @@ func TestServeStopsOnATakenAddress(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := h.serve(ctx, []string{"--port", strconv.Itoa(port)}); err == nil || ctx.Err() != nil {
+	if err := h.serveCmd().Serve(ctx, []string{"--port", strconv.Itoa(port)}); err == nil || ctx.Err() != nil {
 		t.Fatalf("serve on a taken port: %v (context: %v)", err, ctx.Err())
 	}
 	root, _ = clitest.RepoCopy(t, "COMPANION_BIND_IP=not-an-address")

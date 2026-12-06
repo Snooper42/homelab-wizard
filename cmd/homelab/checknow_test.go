@@ -191,7 +191,7 @@ func TestCheckNowFromAPhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.phoneMethods()["CheckNow"]
+	m, ok := h.serveCmd().PhoneMethods()["CheckNow"]
 	if !ok || m.Call == nil || !m.Change || m.Member {
 		t.Fatalf("CheckNow is a change, the owner's devices' only: %+v %v", m, ok)
 	}

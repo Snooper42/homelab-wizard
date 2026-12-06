@@ -90,7 +90,7 @@ func (h *homelab) weeklyWith(ctx context.Context, money bool) (title, body strin
 	home, _ := os.UserHomeDir()
 	in := digest.Input{Now: time.Now(), Currency: savings.Dollars, Disks: cli.CheckDisks(diskspace.Locations(h.Root, home, env))}
 	if money {
-		in.Finances = h.financeLines(time.Now())
+		in.Finances = h.serveCmd().FinanceLines(time.Now())
 	}
 	// What grew this week (DIGEST_GROWTH), from the nightly readings.
 	if !strings.EqualFold(strings.TrimSpace(env[growthKey]), "false") {

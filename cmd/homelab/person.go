@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -61,7 +62,7 @@ func (h *homelab) personCmd(ctx context.Context, args []string) error {
 	case "apps":
 		return h.personApps(ctx, r.list, pos, *all)
 	case "share":
-		return h.personShare(r.list, pos)
+		return h.serveCmd().PersonShare(r.list, pos)
 	case "add", "remove", "welcome", "password":
 	default:
 		return fmt.Errorf("usage: homelab person [list] | add \"<name>\" --email <address> [--apps <ids>] | apps <name> [<ids>|--all] | share <name> [bills,subscriptions,budgets|none] | welcome <name> | password <name> | remove <name> [--delete-finances]")
@@ -103,7 +104,7 @@ type personRun struct {
 }
 
 func (r *personRun) listPeople() error {
-	private := privateFinances(r.h.Root, r.list)
+	private := servecmd.PrivateFinances(r.h.Root, r.list)
 	if len(r.list) == 0 {
 		r.u.Info("no one added yet: homelab person add \"Anna Smith\" --email anna@example.com")
 		return nil
@@ -218,7 +219,7 @@ func (r *personRun) remove(ctx context.Context) error {
 		r.u.Info("turn off their Jellyfin and Navidrome accounts the homelab can reach")
 	}
 	r.u.Info("Vaultwarden has a password of its own: turn their account off in its admin page")
-	sealed := people.Valid(p.Username) && finance.HasSealed(memberRoot(r.h.Root, p.Username))
+	sealed := people.Valid(p.Username) && finance.HasSealed(servecmd.MemberRoot(r.h.Root, p.Username))
 	if sealed {
 		r.u.Info("%s", privateOnRemove(r.deleteFinances))
 	}
@@ -239,7 +240,7 @@ func (r *personRun) remove(ctx context.Context) error {
 	_ = os.Remove(people.WelcomePath(r.h.Root, p.Username))
 	_ = os.Remove(people.SheetPath(r.h.Root, p.Username))
 	if sealed && r.deleteFinances {
-		if err := deletePrivateFinances(memberRoot(r.h.Root, p.Username)); err != nil {
+		if err := deletePrivateFinances(servecmd.MemberRoot(r.h.Root, p.Username)); err != nil {
 			return err
 		}
 		r.u.OK("their private Finances are deleted")

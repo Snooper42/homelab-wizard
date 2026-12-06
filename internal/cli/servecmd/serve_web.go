@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 // The web page's parity with the computer (the owner, Nov 26: "the web page
 // portion fully feature parity between the computer and the web app"): the
@@ -55,8 +55,8 @@ func strArgs(args []json.RawMessage, n int) ([]string, error) {
 }
 
 // webMethods are the computer's methods the web page calls beyond the
-// phone's (phoneMethods), with the same answers.
-func (h *homelab) webMethods() map[string]companion.Method {
+// phone's (PhoneMethods), with the same answers.
+func (h *Cmd) webMethods() map[string]companion.Method {
 	out := map[string]companion.Method{}
 	for _, part := range []map[string]companion.Method{h.webStatusMethods(), h.webSecretMethods(), h.webSendMethods()} {
 		maps.Copy(out, part)
@@ -75,7 +75,7 @@ func webRead(fn func(ctx context.Context, args []json.RawMessage) (any, error)) 
 }
 
 // webStatusMethods: what Status and the apps' pages read.
-func (h *homelab) webStatusMethods() map[string]companion.Method {
+func (h *Cmd) webStatusMethods() map[string]companion.Method {
 	root := h.Root
 	return map[string]companion.Method{
 		// The proxy's page's Clear (What CrowdSec stopped today): the list starts again from now, on every screen.
@@ -133,7 +133,7 @@ func (h *homelab) webStatusMethods() map[string]companion.Method {
 }
 
 // webSecretMethods: passwords and keys, and the recovery kit.
-func (h *homelab) webSecretMethods() map[string]companion.Method {
+func (h *Cmd) webSecretMethods() map[string]companion.Method {
 	root := h.Root
 	run := func(ctx context.Context, args ...string) ([]string, error) {
 		lines, err := h.runSelf(ctx, args...)
@@ -227,7 +227,7 @@ func (h *homelab) webSecretMethods() map[string]companion.Method {
 }
 
 // webSendMethods: send to my phone.
-func (h *homelab) webSendMethods() map[string]companion.Method {
+func (h *Cmd) webSendMethods() map[string]companion.Method {
 	root := h.Root
 	return map[string]companion.Method{
 		// Send to my phone, from the web page as from the computer.
@@ -275,16 +275,16 @@ func (h *homelab) webSendMethods() map[string]companion.Method {
 	}
 }
 
-// servedMethods are the phone's methods and the web page's, the phone's
+// ServedMethods are the phone's methods and the web page's, the phone's
 // own answer kept where both have one.
-func (h *homelab) servedMethods() map[string]companion.Method {
+func (h *Cmd) ServedMethods() map[string]companion.Method {
 	all := h.webMethods()
 	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods(), h.mirrorMethods(), h.libraryMethods()} {
 		for k, m := range more {
 			all[k] = m
 		}
 	}
-	for k, m := range h.phoneMethods() {
+	for k, m := range h.PhoneMethods() {
 		all[k] = m
 	}
 	all["Homelab"] = h.webHomelab(all["Homelab"])
@@ -295,7 +295,7 @@ func (h *homelab) servedMethods() map[string]companion.Method {
 // web page offers: adopt an app's old container, clean up old containers,
 // remove an app (backed up first), create the off-site backup jobs, test a
 // restore from Kopia, and close sign-ups. Every other action is the phone's.
-func (h *homelab) webHomelab(phone companion.Method) companion.Method {
+func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 	return companion.Method{Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 		var action, target string
 		var apply bool

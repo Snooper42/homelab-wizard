@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -61,7 +62,7 @@ func str(s string) json.RawMessage { b, _ := json.Marshal(s); return b }
 // turnOn is her phone turning privacy on: her plain plan first, as today.
 func turnOn(t *testing.T, h *homelab, plain string) (rev string) {
 	t.Helper()
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	plan, _ := json.Marshal(finance.Plan{Rev: "new", Currency: "USD", Accounts: []finance.Account{{Name: "Example Checking", Kind: finance.Checking, Balance: 812.34}}})
 	if _, _, err := m["SaveFinances"].Call(ctx, []json.RawMessage{plan}); err != nil {
@@ -71,14 +72,14 @@ func turnOn(t *testing.T, h *homelab, plain string) (rev string) {
 	if err != nil {
 		t.Fatalf("turning privacy on: %v", err)
 	}
-	return got.(sealedSaved).Rev
+	return got.(servecmd.SealedSaved).Rev
 }
 
 // Her envelope comes back only to her own phone; it is kept 0600 in her
 // 0700 folder and holds nothing her phone sealed.
 func TestHerPrivateFinancesAreKeptSealed(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna, sam})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	none, _, err := m["FinancesSealed"].Call(phoneOf(anna), nil)
 	if err != nil || none != nil {
 		t.Fatalf("none yet: %v %v", none, err)
@@ -91,7 +92,7 @@ func TestHerPrivateFinancesAreKeptSealed(t *testing.T) {
 	if e, ok := got.(finance.Envelope); !ok || e.Rev != rev || e.Sealed == "" {
 		t.Errorf("her envelope: %+v", got)
 	}
-	path := finance.SealedPath(memberRoot(h.Root, "anna"))
+	path := finance.SealedPath(servecmd.MemberRoot(h.Root, "anna"))
 	data, _ := os.ReadFile(path)
 	for _, plain := range []string{"Example Checking", "812.34"} {
 		if bytes.Contains(data, []byte(plain)) {
@@ -117,7 +118,7 @@ func TestHerPrivateFinancesAreKeptSealed(t *testing.T) {
 func TestOnlyHerPhoneReachesThem(t *testing.T) {
 	removed := people.Person{Username: "lee", Name: "Lee", Removed: time.Now()}
 	h := memberHomelab(t, []people.Person{anna, removed})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	for name, ctx := range map[string]context.Context{
 		"the owner's phone":      companion.WithCaller(context.Background(), companion.Device{ID: "o", CanChange: true, Finances: companion.FinancesEdit}),
 		"no phone at all":        context.Background(),
@@ -157,7 +158,7 @@ func TestOnlyHerPhoneReachesThem(t *testing.T) {
 // owner shares with her still answers.
 func TestOnceSealedThePlainCallsAreRefused(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	turnOn(t, h, "x")
 	plan, _ := json.Marshal(finance.Plan{Rev: "new"})
@@ -167,14 +168,14 @@ func TestOnceSealedThePlainCallsAreRefused(t *testing.T) {
 		"FinancesReceipt": {str(strings.Repeat("a", 32) + ".jpg")}, "SaveFinancesReceipt": {str("data:image/png;base64,iVBORw0KGgo=")}, "FinancesWall": nil,
 	} {
 		_, _, err := m[method].Call(ctx, args)
-		if !errors.Is(err, errPrivate) {
+		if !errors.Is(err, servecmd.ErrPrivate) {
 			t.Errorf("%s: %v", method, err)
 		}
 	}
-	if !strings.Contains(errPrivate.Error(), "private") || !strings.Contains(errPrivate.Error(), "your own phone") {
-		t.Errorf("the words: %q", errPrivate)
+	if !strings.Contains(servecmd.ErrPrivate.Error(), "private") || !strings.Contains(servecmd.ErrPrivate.Error(), "your own phone") {
+		t.Errorf("the words: %q", servecmd.ErrPrivate)
 	}
-	if _, err := os.Stat(finance.Path(memberRoot(h.Root, "anna"))); !os.IsNotExist(err) {
+	if _, err := os.Stat(finance.Path(servecmd.MemberRoot(h.Root, "anna"))); !os.IsNotExist(err) {
 		t.Errorf("a plain plan was written for her: %v", err)
 	}
 	if _, _, err := m["FinancesShared"].Call(ctx, nil); err != nil {
@@ -191,9 +192,9 @@ func TestOnceSealedThePlainCallsAreRefused(t *testing.T) {
 // a save that fails leaves them as they were.
 func TestTurningOnRemovesThePlainOnlyAfterTheSave(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	ctx := phoneOf(anna)
-	froot := memberRoot(h.Root, "anna")
+	froot := servecmd.MemberRoot(h.Root, "anna")
 	plan, _ := json.Marshal(finance.Plan{Rev: "new", Currency: "USD"})
 	if _, _, err := m["SaveFinances"].Call(ctx, []json.RawMessage{plan}); err != nil {
 		t.Fatal(err)
@@ -228,7 +229,7 @@ func TestTurningOnRemovesThePlainOnlyAfterTheSave(t *testing.T) {
 // A stale save is refused as a plan's is; a later one with the rev read goes in.
 func TestASealedSaveReadBeforeAnotherIsRefused(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	first := turnOn(t, h, "one")
 	got, _, err := m["SaveFinancesSealed"].Call(ctx, []json.RawMessage{str(first), sealedByPhone(t, "two")})
@@ -238,7 +239,7 @@ func TestASealedSaveReadBeforeAnotherIsRefused(t *testing.T) {
 	if _, _, err := m["SaveFinancesSealed"].Call(ctx, []json.RawMessage{str(first), sealedByPhone(t, "three")}); !errors.Is(err, finance.ErrChanged) {
 		t.Errorf("stale: %v", err)
 	}
-	if _, _, err := m["SaveFinancesSealed"].Call(ctx, []json.RawMessage{str(got.(sealedSaved).Rev)}); err == nil {
+	if _, _, err := m["SaveFinancesSealed"].Call(ctx, []json.RawMessage{str(got.(servecmd.SealedSaved).Rev)}); err == nil {
 		t.Error("a save with no envelope")
 	}
 }
@@ -246,7 +247,7 @@ func TestASealedSaveReadBeforeAnotherIsRefused(t *testing.T) {
 // Her sealed receipts: kept and read back by the hash of their sealed bytes.
 func TestHerSealedReceipts(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	turnOn(t, h, "x")
 	blob := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 200))
@@ -268,10 +269,10 @@ func TestHerSealedReceipts(t *testing.T) {
 // she read may be turned off.
 func TestTurningPrivacyOff(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	rev := turnOn(t, h, "x")
-	froot := memberRoot(h.Root, "anna")
+	froot := servecmd.MemberRoot(h.Root, "anna")
 	if _, err := finance.SaveSealedReceipt(finance.ReceiptsDir(froot), base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 64))); err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +304,7 @@ func TestTurningPrivacyOff(t *testing.T) {
 func TestThePeopleRowSaysOnlyThatTheyArePrivate(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna, sam})
 	turnOn(t, h, "x")
-	got := privateFinances(h.Root, []people.Person{anna, sam})
+	got := servecmd.PrivateFinances(h.Root, []people.Person{anna, sam})
 	if len(got) != 1 || got["anna"].IsZero() || time.Since(got["anna"]) > time.Minute {
 		t.Errorf("private: %v", got)
 	}
@@ -324,7 +325,7 @@ func TestRemovingHerKeepsThemUnlessAsked(t *testing.T) {
 	}
 	h := memberHomelab(t, []people.Person{anna})
 	turnOn(t, h, "x")
-	froot := memberRoot(h.Root, "anna")
+	froot := servecmd.MemberRoot(h.Root, "anna")
 	if _, err := finance.SaveSealedReceipt(finance.ReceiptsDir(froot), base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 64))); err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +351,7 @@ func TestRemovingHerKeepsThemUnlessAsked(t *testing.T) {
 // the record of what was done (history), whatever her phone saves.
 func TestHerSavesLeaveNoRecord(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	rev := turnOn(t, h, "x")
 	if _, _, err := m["SaveFinancesSealed"].Call(phoneOf(anna), []json.RawMessage{str(rev), sealedByPhone(t, "y")}); err != nil {
 		t.Fatal(err)

@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -33,18 +33,18 @@ import (
 // "." or "..".
 var memberName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
-// memberRoot is a member's own homelab-like folder, where their Finances
+// MemberRoot is a member's own homelab-like folder, where their Finances
 // are kept as the household's are under the homelab folder:
 // data/members/<username>/data/finance.json, and its ledger and receipts.
-func memberRoot(root, username string) string { return people.MemberRoot(root, username) }
+func MemberRoot(root, username string) string { return people.MemberRoot(root, username) }
 
-// errNotMember is a phone given to someone no longer in the household.
-var errNotMember = errors.New("this phone's person is no longer in the household: homelab phone person <phone> none gives it back to you")
+// ErrNotMember is a phone given to someone no longer in the household.
+var ErrNotMember = errors.New("this phone's person is no longer in the household: homelab phone person <phone> none gives it back to you")
 
 // member is the household member a phone's call is for; ok false for the
 // owner's phone. A phone given to someone removed, or never added, is an
 // error: it gets nothing.
-func (h *homelab) member(ctx context.Context) (people.Person, bool, error) {
+func (h *Cmd) member(ctx context.Context) (people.Person, bool, error) {
 	d, ok := companion.Caller(ctx)
 	if !ok || d.Person == "" {
 		return people.Person{}, false, nil
@@ -52,9 +52,9 @@ func (h *homelab) member(ctx context.Context) (people.Person, bool, error) {
 	return h.memberNamed(d.Person)
 }
 
-func (h *homelab) memberNamed(username string) (people.Person, bool, error) {
+func (h *Cmd) memberNamed(username string) (people.Person, bool, error) {
 	if !memberName.MatchString(username) || strings.Contains(username, "..") {
-		return people.Person{}, true, errNotMember
+		return people.Person{}, true, ErrNotMember
 	}
 	list, err := people.Load(people.Path(h.Root))
 	if err != nil {
@@ -65,13 +65,13 @@ func (h *homelab) memberNamed(username string) (people.Person, bool, error) {
 			return p, true, nil
 		}
 	}
-	return people.Person{}, true, errNotMember
+	return people.Person{}, true, ErrNotMember
 }
 
-// financeRoot is where a call's Finances are: the homelab folder for the
+// FinanceRoot is where a call's Finances are: the homelab folder for the
 // owner's phone, a member's own folder for theirs (made when first needed,
 // readable by the homelab's user only).
-func (h *homelab) financeRoot(ctx context.Context) (string, error) {
+func (h *Cmd) FinanceRoot(ctx context.Context) (string, error) {
 	p, isMember, err := h.member(ctx)
 	if err != nil || !isMember {
 		return h.Root, err
@@ -79,27 +79,27 @@ func (h *homelab) financeRoot(ctx context.Context) (string, error) {
 	if !people.Valid(p.Username) {
 		return "", fmt.Errorf("%q is not a username the homelab makes: fix it in Settings › People", p.Username)
 	}
-	dir := memberRoot(h.Root, p.Username)
+	dir := MemberRoot(h.Root, p.Username)
 	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o700); err != nil {
 		return "", err
 	}
 	return dir, nil
 }
 
-// errPrivate is a plain Finances call from a member's phone once her
+// ErrPrivate is a plain Finances call from a member's phone once her
 // Finances are private (private-finances.md 3.3): nothing plain is read or
 // written for her again.
-var errPrivate = errors.New("your Finances are private: they open on your own phone, with Face ID or your recovery code, not from the computer")
+var ErrPrivate = errors.New("your Finances are private: they open on your own phone, with Face ID or your recovery code, not from the computer")
 
-// plainFinanceRoot is financeRoot for the plain Finances calls: a member's
+// plainFinanceRoot is FinanceRoot for the plain Finances calls: a member's
 // whose Finances are private is refused.
-func (h *homelab) plainFinanceRoot(ctx context.Context) (string, error) {
-	froot, err := h.financeRoot(ctx)
+func (h *Cmd) plainFinanceRoot(ctx context.Context) (string, error) {
+	froot, err := h.FinanceRoot(ctx)
 	if err != nil {
 		return froot, err
 	}
 	if _, isMember, _ := h.member(ctx); isMember && finance.HasSealed(froot) {
-		return "", errPrivate
+		return "", ErrPrivate
 	}
 	return froot, nil
 }
@@ -112,7 +112,7 @@ var errNotHers = errors.New("private Finances are a household member's own, on h
 // her own phone reaches it. The owner's phones, a wall screen, and a phone
 // given to someone removed or never added are refused here, whatever the
 // method's flags say, so none of them can ever reach the household's root.
-func (h *homelab) sealedRoot(ctx context.Context) (string, error) {
+func (h *Cmd) sealedRoot(ctx context.Context) (string, error) {
 	d, ok := companion.Caller(ctx)
 	if !ok || d.Person == "" || d.Kiosk {
 		return "", errNotHers
@@ -124,7 +124,7 @@ func (h *homelab) sealedRoot(ctx context.Context) (string, error) {
 	if !isMember {
 		return "", errNotHers
 	}
-	froot, err := h.financeRoot(ctx)
+	froot, err := h.FinanceRoot(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -134,30 +134,30 @@ func (h *homelab) sealedRoot(ctx context.Context) (string, error) {
 	return froot, nil
 }
 
-// sealedSaved is what SaveFinancesSealed answers: the new rev, nothing else.
-type sealedSaved struct {
+// SealedSaved is what SaveFinancesSealed answers: the new rev, nothing else.
+type SealedSaved struct {
 	Rev string `json:"rev"`
 }
 
-// privateFinances is who in the household keeps their Finances private,
+// PrivateFinances is who in the household keeps their Finances private,
 // and when they last saved them: for Settings › People, nothing more.
-func privateFinances(root string, list []people.Person) map[string]time.Time {
+func PrivateFinances(root string, list []people.Person) map[string]time.Time {
 	out := map[string]time.Time{}
 	for _, p := range list {
 		if !people.Valid(p.Username) {
 			continue
 		}
-		if at, ok := finance.PrivateSince(memberRoot(root, p.Username)); ok {
+		if at, ok := finance.PrivateSince(MemberRoot(root, p.Username)); ok {
 			out[p.Username] = at
 		}
 	}
 	return out
 }
 
-// onlyTheirs is Status as a member's phone sees it: the apps they use and
+// OnlyTheirs is Status as a member's phone sees it: the apps they use and
 // what is said of those, nothing of the rest of the homelab (the others'
 // names, the savings, the nightly updates).
-func onlyTheirs(st api.Status, p people.Person) api.Status {
+func OnlyTheirs(st api.Status, p people.Person) api.Status {
 	out := api.Status{Checking: st.Checking, Apps: []api.AppStatus{}}
 	for _, a := range st.Apps {
 		if p.Uses(a.ID) {
@@ -185,9 +185,9 @@ func onlyTheirs(st api.Status, p people.Person) api.Status {
 	return out
 }
 
-// forCaller is Status for whoever asked: whole for the owner's phone, only
+// ForCaller is Status for whoever asked: whole for the owner's phone, only
 // theirs for a member's.
-func (h *homelab) forCaller(ctx context.Context, st api.Status) (api.Status, error) {
+func (h *Cmd) ForCaller(ctx context.Context, st api.Status) (api.Status, error) {
 	p, isMember, err := h.member(ctx)
 	if err != nil {
 		return api.Status{}, err
@@ -195,12 +195,12 @@ func (h *homelab) forCaller(ctx context.Context, st api.Status) (api.Status, err
 	if !isMember {
 		return st, nil
 	}
-	return onlyTheirs(st, p), nil
+	return OnlyTheirs(st, p), nil
 }
 
-// forMember is what a member's phone follows on /api/events: the changes
+// ForMember is what a member's phone follows on /api/events: the changes
 // to their own apps, with Status cut down to theirs.
-func (h *homelab) forMember(d companion.Device, c engine.Change) (engine.Change, bool) {
+func (h *Cmd) ForMember(d companion.Device, c engine.Change) (engine.Change, bool) {
 	p, _, err := h.memberNamed(d.Person)
 	if err != nil {
 		return engine.Change{}, false
@@ -212,7 +212,7 @@ func (h *homelab) forMember(d companion.Device, c engine.Change) (engine.Change,
 		}
 	}
 	if c.Status != nil {
-		st := onlyTheirs(*c.Status, p)
+		st := OnlyTheirs(*c.Status, p)
 		out.Status = &st
 	}
 	if len(c.Apps) > 0 && len(out.Apps) == 0 && !c.Runtime && !c.Again {
@@ -221,9 +221,9 @@ func (h *homelab) forMember(d companion.Device, c engine.Change) (engine.Change,
 	return out, true
 }
 
-// shareKinds are what of the household's money the owner may share with a
+// ShareKinds are what of the household's money the owner may share with a
 // member, to look at.
-var shareKinds = []string{"bills", "subscriptions", "budgets"}
+var ShareKinds = []string{"bills", "subscriptions", "budgets"}
 
 // memberShared is the household's money as a member sees it: only what
 // the owner shares, and of that only names, amounts and days. Never an
@@ -258,15 +258,15 @@ type sharedBudget struct {
 	Left     float64 `json:"left"`
 }
 
-// sharedFor cuts the household's plan, read forward, down to what the
+// SharedFor cuts the household's plan, read forward, down to what the
 // owner shares with p.
-func sharedFor(v finance.View, p people.Person, now time.Time) memberShared {
+func SharedFor(v finance.View, p people.Person, now time.Time) memberShared {
 	out := memberShared{Currency: v.Plan.Currency, Shares: []string{}}
 	shares := map[string]bool{}
 	for _, k := range p.Shares {
 		shares[k] = true
 	}
-	for _, k := range shareKinds {
+	for _, k := range ShareKinds {
 		if shares[k] {
 			out.Shares = append(out.Shares, k)
 		}
@@ -312,9 +312,9 @@ func sharedFor(v finance.View, p people.Person, now time.Time) memberShared {
 	return out
 }
 
-// personShare is homelab person share <name> [bills,subscriptions,budgets|none]:
+// PersonShare is homelab person share <name> [bills,subscriptions,budgets|none]:
 // what of the household's money their phone shows them, to look at.
-func (h *homelab) personShare(list []people.Person, pos []string) error {
+func (h *Cmd) PersonShare(list []people.Person, pos []string) error {
 	if len(pos) == 0 {
 		return fmt.Errorf("usage: homelab person share <name> [bills,subscriptions,budgets|none]")
 	}
@@ -337,7 +337,7 @@ func (h *homelab) personShare(list []people.Person, pos []string) error {
 			k = strings.ToLower(strings.TrimSpace(k))
 			switch {
 			case k == "none" || k == "":
-			case slices.Contains(shareKinds, k):
+			case slices.Contains(ShareKinds, k):
 				if !slices.Contains(want, k) {
 					want = append(want, k)
 				}

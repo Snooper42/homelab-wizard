@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -19,11 +19,11 @@ import (
 // isn't the app's own, are refused by it.
 func TestOpenOnComputer(t *testing.T) {
 	root, _ := clitest.RepoCopy(t, "")
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := h.phoneMethods()["OpenOnComputer"]
+	m := h.PhoneMethods()["OpenOnComputer"]
 	if m.Call == nil || !m.Change || m.Member {
 		t.Fatalf("OpenOnComputer is a change, the owner's phones' only: %+v", m)
 	}

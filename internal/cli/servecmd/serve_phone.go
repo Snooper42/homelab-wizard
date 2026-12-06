@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -25,8 +25,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 )
 
-// phoneHost is what the phone's Setup code reads about this machine.
-type phoneHost struct {
+// PhoneHost is what the phone's Setup code reads about this machine.
+type PhoneHost struct {
 	OS        string `json:"os"`
 	Machine   string `json:"machine"`
 	Runtime   string `json:"runtime"`
@@ -37,10 +37,10 @@ type phoneHost struct {
 	Version   string `json:"version"`
 }
 
-// phoneSettings is the Settings form a phone gets: the .env settings as
+// PhoneSettings is the Settings form a phone gets: the .env settings as
 // the computer lists them (a secret only says whether it is set), and the
 // keys a phone may not change.
-type phoneSettings struct {
+type PhoneSettings struct {
 	Settings     []settings.Setting `json:"settings"`
 	ComputerOnly []string           `json:"computerOnly"`
 }
@@ -56,7 +56,7 @@ var phoneConnects = map[string]bool{
 	"ADGUARD_DNS_BIND_IP": true, "TAILSCALE_HOST": true, "TAILSCALE_ROUTES": true, "TAILSCALE_EXTRA_ARGS": true,
 }
 
-// phoneEveryday are the settings a phone allowed to make changes may change
+// PhoneEveryday are the settings a phone allowed to make changes may change
 // (N52): how the computer behaves day to day (its clock, staying awake,
 // quiet hours, alerts, when updates run and whether they put themselves
 // back, Tidy Up's choices, a model or a language), never what an app is or
@@ -67,7 +67,7 @@ var phoneConnects = map[string]bool{
 // what the away tunnel checks (COMPANION_ACCESS_*), the addresses and
 // ports, and every secret. A list of what may change, not of what may not,
 // so a setting added later is the computer's until it is put here.
-var phoneEveryday = map[string]bool{
+var PhoneEveryday = map[string]bool{
 	"TZ": true, "KEEP_AWAKE": true, "BATTERY_SAVER": true,
 	"DESKTOP_ALERTS": true, "QUIET_HOURS": true, "WATCHTOWER_SCHEDULE": true, "UPDATE_COPY_LIMIT": true,
 	"AUTO_ROLLBACK": true, "AUTO_HEAL": true, "UPDATES_HELD": true, "OLLAMA_MODEL": true, "SPEEDTEST_SCHEDULE": true,
@@ -77,22 +77,22 @@ var phoneEveryday = map[string]bool{
 	"PAPERLESS_OCR_LANGUAGE": true, "PROTONVPN_SERVER_COUNTRIES": true,
 }
 
-// phoneMayChange reports whether a phone allowed to make changes may change
-// a setting: an everyday one (phoneEveryday), never a secret nor one it
+// PhoneMayChange reports whether a phone allowed to make changes may change
+// a setting: an everyday one (PhoneEveryday), never a secret nor one it
 // connects through.
-func phoneMayChange(s settings.Setting) bool {
-	return phoneEveryday[s.Key] && !s.Secret && !phoneConnects[s.Key] && !strings.HasPrefix(s.Key, "TAILSCALE_")
+func PhoneMayChange(s settings.Setting) bool {
+	return PhoneEveryday[s.Key] && !s.Secret && !phoneConnects[s.Key] && !strings.HasPrefix(s.Key, "TAILSCALE_")
 }
 
 // listPhoneSettings is the Settings form as a phone gets it.
-func listPhoneSettings(root string) (phoneSettings, error) {
+func listPhoneSettings(root string) (PhoneSettings, error) {
 	list, err := settings.List(root)
 	if err != nil {
-		return phoneSettings{}, err
+		return PhoneSettings{}, err
 	}
-	out := phoneSettings{Settings: list, ComputerOnly: []string{}}
+	out := PhoneSettings{Settings: list, ComputerOnly: []string{}}
 	for _, s := range list {
-		if !phoneMayChange(s) {
+		if !PhoneMayChange(s) {
 			out.ComputerOnly = append(out.ComputerOnly, s.Key)
 		}
 	}
@@ -106,13 +106,13 @@ const maxPhoneSetting = 1024
 // savePhoneSettings saves what a phone changed: only everyday settings
 // .env.example knows, each checked before any is written, so a refused one
 // saves none. The error names the key, never the value.
-func savePhoneSettings(root string, values map[string]string) (phoneSettings, error) {
+func savePhoneSettings(root string, values map[string]string) (PhoneSettings, error) {
 	if len(values) == 0 {
-		return phoneSettings{}, errors.New("SaveSettings takes the settings to change")
+		return PhoneSettings{}, errors.New("SaveSettings takes the settings to change")
 	}
 	list, err := settings.List(root)
 	if err != nil {
-		return phoneSettings{}, err
+		return PhoneSettings{}, err
 	}
 	known := map[string]settings.Setting{}
 	for _, s := range list {
@@ -127,15 +127,15 @@ func savePhoneSettings(root string, values map[string]string) (phoneSettings, er
 		s, ok := known[k]
 		switch {
 		case !ok:
-			return phoneSettings{}, fmt.Errorf("%s is not a homelab setting", k)
-		case !phoneMayChange(s):
-			return phoneSettings{}, fmt.Errorf("%s is changed on the computer, not from a phone", k)
+			return PhoneSettings{}, fmt.Errorf("%s is not a homelab setting", k)
+		case !PhoneMayChange(s):
+			return PhoneSettings{}, fmt.Errorf("%s is changed on the computer, not from a phone", k)
 		case len(values[k]) > maxPhoneSetting:
-			return phoneSettings{}, fmt.Errorf("%s is longer than a setting can be", k)
+			return PhoneSettings{}, fmt.Errorf("%s is longer than a setting can be", k)
 		}
 	}
 	if err := settings.Save(root, values); err != nil {
-		return phoneSettings{}, err
+		return PhoneSettings{}, err
 	}
 	return listPhoneSettings(root)
 }
@@ -156,11 +156,11 @@ func watchdogHas(root, check string) bool {
 	return ok
 }
 
-// phonePhone is a paired phone as Settings › Phones on the owner's phone
+// PhonePhone is a paired phone as Settings › Phones on the owner's phone
 // shows it (the owner's yes, Nov 19): who it is and what it may do now,
 // never its token or tunnel key. CanChange and Finances are what it may do
 // today (a For a day that has ended counts as ended).
-type phonePhone struct {
+type PhonePhone struct {
 	ID         string    `json:"id"`
 	Name       string    `json:"name"`
 	CanChange  bool      `json:"canChange"`
@@ -176,11 +176,11 @@ type phonePhone struct {
 
 // phonePhones lists the paired phones for the phone `self`, newest first as
 // the store keeps them.
-func phonePhones(store *companion.Store, self string, now time.Time) []phonePhone {
-	out := []phonePhone{}
+func phonePhones(store *companion.Store, self string, now time.Time) []PhonePhone {
+	out := []PhonePhone{}
 	for _, d := range store.Devices() {
 		live := d.Until.IsZero() || now.Before(d.Until)
-		p := phonePhone{ID: d.ID, Name: d.Name, Kiosk: d.Kiosk, PersonName: d.PersonName, Paired: d.Paired, LastSeen: d.LastSeen, This: d.ID == self}
+		p := PhonePhone{ID: d.ID, Name: d.Name, Kiosk: d.Kiosk, PersonName: d.PersonName, Paired: d.Paired, LastSeen: d.LastSeen, This: d.ID == self}
 		p.CanChange = d.CanChange && live && !d.Kiosk && !d.Unencrypted
 		p.Finances = d.Finances
 		if !live && p.Finances != companion.FinancesCard {
@@ -263,8 +263,8 @@ type phoneSetupStep struct {
 // or installed on the machine (the runtime, Tailscale).
 var phoneSetupRuns = map[string]bool{"started": true, "jobs": true, "duplicati": true, "adguard": true}
 
-// phoneSetup is the checklist for a phone.
-func phoneSetup(steps []setup.Step) []phoneSetupStep {
+// PhoneSetup is the checklist for a phone.
+func PhoneSetup(steps []setup.Step) []phoneSetupStep {
 	out := []phoneSetupStep{}
 	for _, s := range steps {
 		out = append(out, phoneSetupStep{ID: s.ID, Title: s.Title, Why: s.Why, State: s.State, Later: s.Later,
@@ -279,10 +279,10 @@ type phoneCrash struct {
 	When time.Time `json:"when"`
 }
 
-// phoneMethods are the desktop app's methods a phone may call: reading
+// PhoneMethods are the desktop app's methods a phone may call: reading
 // for every paired phone; starting, stopping, restarting, and backing up
 // for one allowed to make changes.
-func (h *homelab) phoneMethods() map[string]companion.Method {
+func (h *Cmd) PhoneMethods() map[string]companion.Method {
 	methods := map[string]companion.Method{}
 	for _, group := range []map[string]companion.Method{h.phoneReads(), h.phoneFinances(), h.phoneChanges()} {
 		for name, m := range group {
@@ -313,7 +313,7 @@ func phoneMember(m companion.Method) companion.Method {
 
 // phoneRun runs a command for a phone, with the command first in its lines. A change from a phone waits its turn
 // (turn.go) behind any other, from a phone, the app, or the nightly jobs, as the command it runs.
-func (h *homelab) phoneRun(ctx context.Context, args ...string) ([]string, error) {
+func (h *Cmd) phoneRun(ctx context.Context, args ...string) ([]string, error) {
 	lines, err := h.runSelf(ctx, args...)
 	return append([]string{"$ homelab " + strings.Join(args, " ")}, lines...), err
 }
@@ -322,15 +322,15 @@ func (h *homelab) phoneRun(ctx context.Context, args ...string) ([]string, error
 // one at a time, each waiting for a backup or an install.
 const updateAllFor = 3 * time.Hour
 
-// phoneLog is an app's log as a phone gets it: without .env's secrets or
+// PhoneLog is an app's log as a phone gets it: without .env's secrets or
 // anything shaped like a password or token, since every paired device may
 // read logs, a read-only one and a kiosk TV included.
-func (h *homelab) phoneLog(log string) string {
+func (h *Cmd) PhoneLog(log string) string {
 	return explain.Redact(cli.Redact(log, h.SecretValues()))
 }
 
 // containerApp checks that id is an app the homelab runs in a container.
-func (h *homelab) containerApp(id string) error {
+func (h *Cmd) containerApp(id string) error {
 	a, ok := h.Catalog.Get(id)
 	if !ok {
 		return fmt.Errorf("unknown app %q", id)
@@ -343,12 +343,12 @@ func (h *homelab) containerApp(id string) error {
 
 // runSelf runs a homelab command with this binary, as a separate process,
 // and returns what it printed, line by line.
-func (h *homelab) runSelf(ctx context.Context, args ...string) ([]string, error) {
+func (h *Cmd) runSelf(ctx context.Context, args ...string) ([]string, error) {
 	return h.runSelfFor(ctx, 30*time.Minute, args...)
 }
 
 // runSelfFor is runSelf, stopped after limit.
-func (h *homelab) runSelfFor(ctx context.Context, limit time.Duration, args ...string) ([]string, error) {
+func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...string) ([]string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -367,27 +367,27 @@ func (h *homelab) runSelfFor(ctx context.Context, limit time.Duration, args ...s
 	return strings.Split(text, "\n"), err
 }
 
-// phoneInvestments is what Read now (or a buy or a sale) answers a phone,
+// PhoneInvestments is what Read now (or a buy or a sale) answers a phone,
 // as the desktop app's InvestmentsRead does: the plan read forward, the
 // names of Ghostfolio's accounts no account in it matched, and how many
 // accounts and holdings Ghostfolio has, matched or not.
-type phoneInvestments struct {
+type PhoneInvestments struct {
 	View      finance.View `json:"view"`
 	Unmatched []string     `json:"unmatched"`
 	Accounts  int          `json:"accounts"`
 	Holdings  int          `json:"holdings"`
 }
 
-func investmentsRead(root string, r ghostfolio.Read) phoneInvestments {
+func investmentsRead(root string, r ghostfolio.Read) PhoneInvestments {
 	l := finance.LedgerOrNone(root)
-	return phoneInvestments{View: finance.ProjectWith(r.Plan, l, time.Now(), finance.Ahead), Unmatched: r.Unmatched, Accounts: r.Accounts, Holdings: r.Holdings}
+	return PhoneInvestments{View: finance.ProjectWith(r.Plan, l, time.Now(), finance.Ahead), Unmatched: r.Unmatched, Accounts: r.Accounts, Holdings: r.Holdings}
 }
 
-// phoneStorage is what a phone sees of the storage card: when it was read and
+// PhoneStorage is what a phone sees of the storage card: when it was read and
 // what each app's folder takes, never whose photos take what (their names and
 // email addresses stay on the computer). data is the card as read here (a
 // storage.Record) or as the agent sent it (JSON); anything else is nil.
-func phoneStorage(data any) any {
+func PhoneStorage(data any) any {
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return nil

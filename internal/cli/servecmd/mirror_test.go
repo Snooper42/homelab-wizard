@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 // web/types/backend.d.ts: the App interface, one method a line.
 func appMethods(t *testing.T) []string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("..", "..", "web", "types", "backend.d.ts"))
+	b, err := os.ReadFile(filepath.Join(clitest.RepoDir(), "web", "types", "backend.d.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func appMethods(t *testing.T) []string {
 // desktop app's methods is served, done on the mirror's own computer, or only on the host,
 // and never two of them. A method added to the app and to none of these fails here.
 func TestEveryAppMethodIsServedOrHostOnly(t *testing.T) {
-	served := newTestHomelab(t).servedMethods()
+	served := newTestHomelab(t).ServedMethods()
 	for _, name := range appMethods(t) {
 		_, isServed := served[name]
 		mirror, host := companion.IsOnTheMirror(name), companion.IsHostOnly(name)
@@ -87,7 +87,7 @@ func TestTheServerRefusesWhatIsOnlyOnTheHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.servedMethods()}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.ServedMethods()}).Handler())
 	defer srv.Close()
 	for _, name := range []string{"Uninstall", "Move", "ChooseFolder", "UpgradeCheck", "TidyReveal"} {
 		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/call/"+name, strings.NewReader(`[]`))
@@ -122,10 +122,10 @@ func TestTheServerRefusesWhatIsOnlyOnTheHost(t *testing.T) {
 	}
 }
 
-func newTestHomelab(t *testing.T) *homelab {
+func newTestHomelab(t *testing.T) *Cmd {
 	t.Helper()
 	root, _ := clitest.RepoCopy(t, "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestOnTheWiFi(t *testing.T) {
 // and nothing to the internet.
 func TestHelloSaysOnlyTheName(t *testing.T) {
 	h := newTestHomelab(t)
-	srv := httptest.NewServer((&companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.servedMethods(), Version: "1.2.3", Name: "Mac mini"}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.ServedMethods(), Version: "1.2.3", Name: "Mac mini"}).Handler())
 	defer srv.Close()
 	res, err := http.Get(srv.URL + "/api/hello")
 	if err != nil {

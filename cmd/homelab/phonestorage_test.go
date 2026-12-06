@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 )
 
@@ -21,7 +22,7 @@ func TestPhoneStorageKeepsPeopleOff(t *testing.T) {
 	}
 	fromAgent, _ := json.Marshal(rec)
 	for name, data := range map[string]any{"read here": rec, "from the agent": json.RawMessage(fromAgent)} {
-		out, err := json.Marshal(phoneStorage(data))
+		out, err := json.Marshal(servecmd.PhoneStorage(data))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -36,7 +37,7 @@ func TestPhoneStorageKeepsPeopleOff(t *testing.T) {
 		}
 	}
 	// Something that isn't a reading becomes nothing rather than passing through.
-	if out, _ := json.Marshal(phoneStorage("not a record")); string(out) != "null" {
+	if out, _ := json.Marshal(servecmd.PhoneStorage("not a record")); string(out) != "null" {
 		t.Errorf("not a record: %s", out)
 	}
 }

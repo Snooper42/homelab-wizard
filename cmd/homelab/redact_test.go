@@ -28,7 +28,7 @@ func TestAnAppsOwnSecretsAreTakenOut(t *testing.T) {
 	}, "\n")
 	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir()}}
 	for name, out := range map[string]string{
-		"a phone's Logs":         h.phoneLog(log),
+		"a phone's Logs":         h.serveCmd().PhoneLog(log),
 		"the alert and a report": cli.Redact(log, nil),
 	} {
 		if strings.Contains(out, pass) || strings.Contains(out, key) {
@@ -64,7 +64,7 @@ func TestPhoneLogRedacts(t *testing.T) {
 	env := filepath.Join(root, ".env")
 	_ = os.WriteFile(env, []byte("NPM_API_PASSWORD=hunter2-long\n"), 0o600)
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: env, UI: &ui.UI{Out: io.Discard}}}
-	out := h.phoneLog("login with hunter2-long\nDB_PASSWORD=abc123xyz\nAuthorization: Bearer abcdefghijklmnop\nplain words stay")
+	out := h.serveCmd().PhoneLog("login with hunter2-long\nDB_PASSWORD=abc123xyz\nAuthorization: Bearer abcdefghijklmnop\nplain words stay")
 	for _, leak := range []string{"hunter2-long", "abc123xyz", "abcdefghijklmnop"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("%q leaked:\n%s", leak, out)

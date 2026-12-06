@@ -25,7 +25,7 @@ func TestPhoneReleaseNotesChecksTheDevice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.phoneMethods()["ReleaseNotes"]
+	m, ok := h.serveCmd().PhoneMethods()["ReleaseNotes"]
 	if !ok {
 		t.Fatal("no ReleaseNotes")
 	}

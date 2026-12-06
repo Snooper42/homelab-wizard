@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -32,7 +33,7 @@ func TestAlertIsKept(t *testing.T) {
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	ctx := context.Background()
 	h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
-	h.Alert(ctx, cli.DigestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
+	h.Alert(ctx, cli.DigestTopic, servecmd.ReminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
 	h.Alert(ctx, cli.DigestTopic, weeklyAlert(h, "This week: $9,876.54 out", "Spent $9,876.54"))
 	got, err := history.AlertsIn(root, 0)
 	if err != nil || len(got) != 3 {
@@ -100,13 +101,13 @@ func TestAlertLogFromAPhone(t *testing.T) {
 		t.Fatal(err)
 	}
 	history.RecordAlert(root, history.Alert{Topic: "tunnel-watchdog", Title: "Homelab: something is down", Body: "jellyfin: not answering (login quinceS3cretValue9 refused)", Checks: []string{"jellyfin"}})
-	m := h.phoneMethods()["AlertLog"]
+	m := h.serveCmd().PhoneMethods()["AlertLog"]
 	if m.Call == nil || m.Change || m.Member {
 		t.Fatalf("AlertLog is a read, the owner's phones' only: %+v", m)
 	}
 	phone := companion.WithCaller(context.Background(), companion.Device{ID: "a1", Name: "Sam's iPhone", CanChange: true})
 	failing(t, root, "jellyfin")
-	if _, _, err := h.phoneMethods()["SnoozeCheck"].Call(phone, []json.RawMessage{json.RawMessage(`"jellyfin"`), json.RawMessage(`1`)}); err != nil {
+	if _, _, err := h.serveCmd().PhoneMethods()["SnoozeCheck"].Call(phone, []json.RawMessage{json.RawMessage(`"jellyfin"`), json.RawMessage(`1`)}); err != nil {
 		t.Fatal(err)
 	}
 	v, _, err := m.Call(phone, nil)

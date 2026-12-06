@@ -17,6 +17,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -211,6 +212,12 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// serveCmd is the serve commands (internal/cli/servecmd) on this homelab,
+// with the weekly summary they read.
+func (h *homelab) serveCmd() *servecmd.Cmd {
+	return &servecmd.Cmd{Homelab: h.Homelab, Weekly: h.weeklyWith}
+}
+
 func run(ctx context.Context, u *ui.UI, args []string) int {
 	root := os.Getenv("HOMELAB_ROOT")
 	var rest []string
@@ -303,7 +310,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"agent":        h.agent,
 		"quit":         h.quit,
 		"resume":       h.resume,
-		"serve":        h.serve,
+		"serve":        h.serveCmd().Serve,
 		"rollback":     h.rollback,
 		"db":           h.dbCmd,
 		"sso":          h.ssoCmd,
@@ -313,7 +320,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"export":       h.exportCmd,
 		"move":         h.moveCmd,
 		"rebuild":      h.rebuild,
-		"phone":        h.phoneCmd,
+		"phone":        h.serveCmd().PhoneCmd,
 		"fix":          h.fix,
 		"migrate":      h.migrate,
 		"tailnet":      h.tailnetCmd,

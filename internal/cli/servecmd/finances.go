@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -18,7 +18,7 @@ var moneyIn = finance.MoneyIn
 
 // financeView is Finances read forward for today, and its money writer;
 // ok is false with no plan typed in yet.
-func (h *homelab) financeView(now time.Time) (finance.View, func(float64) string, bool) {
+func (h *Cmd) financeView(now time.Time) (finance.View, func(float64) string, bool) {
 	path := finance.Path(h.Root)
 	if _, err := os.Stat(path); err != nil {
 		return finance.View{}, nil, false
@@ -32,10 +32,10 @@ func (h *homelab) financeView(now time.Time) (finance.View, func(float64) string
 	return finance.ProjectWith(p, l, now, finance.Ahead), finance.AlertMoney(p), true
 }
 
-// sendFinanceReminders sends what Finances has to tell the household today
+// SendFinanceReminders sends what Finances has to tell the household today
 // (finance.Reminders), from the nightly job: to the weekly summary's
 // topic, which the household's phones follow already, once a day.
-func (h *homelab) sendFinanceReminders(ctx context.Context, now time.Time) {
+func (h *Cmd) SendFinanceReminders(ctx context.Context, now time.Time) {
 	state := filepath.Join(h.LogsDir(), "finance-reminders.json")
 	var last struct {
 		Day string `json:"day"`
@@ -53,15 +53,15 @@ func (h *homelab) sendFinanceReminders(ctx context.Context, now time.Time) {
 	}
 	for _, r := range finance.Reminders(v, now, money) {
 		h.UI.Info("Finances: %s", r.Title)
-		h.Alert(ctx, cli.DigestTopic, reminderAlert(r))
+		h.Alert(ctx, cli.DigestTopic, ReminderAlert(r))
 	}
 	last.Day = today
 	h.NoteSent(state, "Finances' reminders", last)
 }
 
-// financeLines are Finances' lines for the weekly summary; none with no
+// FinanceLines are Finances' lines for the weekly summary; none with no
 // plan. After the plan's, what the transactions say went out this week.
-func (h *homelab) financeLines(now time.Time) []string {
+func (h *Cmd) FinanceLines(now time.Time) []string {
 	v, money, ok := h.financeView(now)
 	if !ok {
 		return nil
@@ -77,7 +77,7 @@ func (h *homelab) financeLines(now time.Time) []string {
 
 // financeCalendar is Finances' calendar feed for a link's key: the plan's
 // key, compared in constant time, or nothing; none set, no feed.
-func (h *homelab) financeCalendar(key string) ([]byte, bool) {
+func (h *Cmd) financeCalendar(key string) ([]byte, bool) {
 	p, err := finance.Load(finance.Path(h.Root))
 	if err != nil || p.CalendarKey == "" || subtle.ConstantTimeCompare([]byte(key), []byte(p.CalendarKey)) != 1 {
 		return nil, false
@@ -87,8 +87,8 @@ func (h *homelab) financeCalendar(key string) ([]byte, bool) {
 	return finance.ICS(finance.ProjectWith(p, l, now, finance.Ahead), p.CalendarAmounts, now, moneyIn(p.Currency)), true
 }
 
-// reminderAlert is a Finances reminder as an alert; the record of alerts
+// ReminderAlert is a Finances reminder as an alert; the record of alerts
 // keeps only its plain line, since its title and body can carry amounts.
-func reminderAlert(r finance.Reminder) notify.Message {
+func ReminderAlert(r finance.Reminder) notify.Message {
 	return notify.Message{Title: r.Title, Body: r.Body, Priority: 3, Tags: []string{"moneybag"}, Kept: "A Finances reminder"}
 }

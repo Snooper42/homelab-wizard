@@ -26,7 +26,7 @@ func TestSnoozeFromAPhone(t *testing.T) {
 		t.Fatal(err)
 	}
 	failing(t, root, "jellyfin")
-	m := h.phoneMethods()["SnoozeCheck"]
+	m := h.serveCmd().PhoneMethods()["SnoozeCheck"]
 	if m.Call == nil || !m.Change || m.Member {
 		t.Fatalf("SnoozeCheck is a change, the owner's phones' only: %+v", m)
 	}
@@ -79,7 +79,7 @@ func TestPhoneSnoozesOnlyTheWatchdogsChecks(t *testing.T) {
 	if err := notify.SnoozeHours(root, "disk /", 2); err != nil {
 		t.Fatal(err)
 	}
-	m := h.phoneMethods()["SnoozeCheck"]
+	m := h.serveCmd().PhoneMethods()["SnoozeCheck"]
 	ctx := companion.WithCaller(context.Background(), companion.Device{ID: "a1", Name: "Sam's iPhone", CanChange: true})
 	call := func(check string, hours int) error {
 		c, _ := json.Marshal(check)
