@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -192,5 +193,30 @@ func TestWebFinanceMethods(t *testing.T) {
 	}
 	if _, _, err := m["FinancesFindLogos"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"publix"`)}); err == nil {
 		t.Error("a word taken as a list")
+	}
+}
+
+// The web page's methods come from three tables: a name in two would
+// silently lose one of them.
+func TestWebMethodTablesDoNotOverlap(t *testing.T) {
+	h := &homelab{root: t.TempDir(), ui: &ui.UI{Out: &strings.Builder{}}}
+	seen := map[string]int{}
+	for i, part := range []map[string]companion.Method{h.webStatusMethods(), h.webSecretMethods(), h.webSendMethods()} {
+		for name := range part {
+			if j, ok := seen[name]; ok {
+				t.Errorf("%s is in tables %d and %d", name, j, i)
+			}
+			seen[name] = i
+		}
+	}
+	var got []string
+	for name := range h.webMethods() {
+		got = append(got, name)
+	}
+	slices.Sort(got)
+	want := []string{"Answers", "BackupGaps", "ClearStopped", "CopyAppKey", "CopySetting", "CrashSeen", "DownloadsPrivate", "Explainer",
+		"Kept", "MarkKept", "People", "QR", "RecoveryKit", "SendTargets", "SendToPhone", "Storage", "Unkept", "Usage"}
+	if !slices.Equal(got, want) || len(seen) != len(want) {
+		t.Errorf("webMethods = %v (%d in the tables), want %v", got, len(seen), want)
 	}
 }
