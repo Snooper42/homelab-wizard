@@ -1,0 +1,106 @@
+"""Reading Calibre: finding its tools, listing the books, and looking a book up online.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+from books_ui import die
+from books_words import strip_junk
+
+
+# ---------------------------------------------------------------- calibre I/O
+def find_bin(name, override_dir=None, required=True):
+    exe = name + (".exe" if os.name == "nt" else "")
+    candidates = []
+    if override_dir:
+        candidates.append(Path(override_dir) / exe)
+    w = shutil.which(name)
+    if w:
+        candidates.append(Path(w))
+    candidates += [Path("/Applications/calibre.app/Contents/MacOS") / exe,
+                   Path(r"C:\Program Files\Calibre2") / exe,
+                   Path(r"C:\Program Files (x86)\Calibre2") / exe,
+                   Path("/usr/bin") / exe, Path("/opt/calibre") / exe]
+    for c in candidates:
+        if c.exists():
+            return str(c)
+    if not required:
+        return None
+    die("Couldn't find Calibre's '%s' tool. Is Calibre installed?" % name)
+
+
+def run(cmd, timeout=None):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if r.returncode != 0:
+        err = (r.stderr or r.stdout).strip()
+        if "Another calibre program" in err or "is running" in err:
+            die("Calibre is open. Quit Calibre completely (Calibre menu → Quit), then run this again.",
+                'Calibre running in a container? Add it to books → "pause_containers" in the settings.')
+        raise RuntimeError(err[-800:])
+    return r.stdout
+
+
+def _list_books_basic(calibredb, lib):
+    out = run([calibredb, "list", "--for-machine", "--library-path", lib,
+               "--fields", "title,authors,tags,series,series_index,publisher"])
+    books = json.loads(out)
+    for b in books:
+        if isinstance(b.get("authors"), list):
+            b["authors"] = " & ".join(b["authors"])
+        tags = b.get("tags") or []
+        if isinstance(tags, str):
+            tags = [t.strip() for t in tags.split(",") if t.strip()]
+        b["tags"] = tags
+    return books
+
+
+def parse_opf(text):
+    start = min([i for i in (text.find("<?xml"), text.find("<package")) if i >= 0], default=-1)
+    if start < 0:
+        return None
+    root = ET.fromstring(text[start:])
+    res = {"title": None, "publisher": None, "subjects": [], "series": None, "series_index": None}
+    for el in root.iter():
+        tag = el.tag.split("}")[-1]
+        if tag == "title" and not res["title"]:
+            res["title"] = (el.text or "").strip()
+        elif tag == "publisher":
+            res["publisher"] = (el.text or "").strip()
+        elif tag == "subject" and el.text:
+            res["subjects"].append(el.text.strip())
+        elif tag == "meta":
+            name = el.get("name") or ""
+            if name == "calibre:series":
+                res["series"] = el.get("content")
+            elif name == "calibre:series_index":
+                res["series_index"] = el.get("content")
+    return res
+
+
+def fetch_online(fetch_bin, title, authors):
+    cmd = [fetch_bin, "--opf", "--timeout", "30", "--title", strip_junk(title)]
+    if authors and authors.lower() != "unknown":
+        cmd += ["--authors", authors.split(" & ")[0]]
+    try:
+        return parse_opf(run(cmd, timeout=120))
+    except Exception:
+        return None
+
+
+def list_books_full(calibredb, lib):
+    out = run([calibredb, "list", "--for-machine", "--library-path", lib, "--fields",
+               "title,authors,tags,series,series_index,publisher,cover,identifiers,comments,formats,size"])
+    books = json.loads(out)
+    for b in books:
+        if isinstance(b.get("authors"), list):
+            b["authors"] = " & ".join(b["authors"])
+        b["authors"] = b.get("authors") or ""
+        tags = b.get("tags") or []
+        b["tags"] = [t.strip() for t in tags.split(",") if t.strip()] if isinstance(tags, str) else list(tags)
+        f = b.get("formats") or []
+        b["formats"] = [f] if isinstance(f, str) else list(f)
+    return books

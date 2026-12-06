@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Books, around books_organizer.py: what Tidy Up adds to the vendored engine without changing it.
+Books, around books_organizer.py: what Tidy Up adds to the organizer without changing it.
 
   python3 books_tidy.py genre-counts    how many books are in each genre (each book's first tag in
                                         Calibre); changes nothing, and reads Calibre's database only
