@@ -47,7 +47,7 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 	go companion.FollowSent(ctx, h.Root, time.Second, func(sent companion.Sent) {
 		changes.Publish(engine.Change{Open: &engine.Open{Device: sent.Device, Link: sent.Link, Title: sent.Title}})
 	})
-	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.servedMethods(), Version: version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
+	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.servedMethods(), Version: cli.Version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
 		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.forMember,
 		// Away from home through the tunnel (ADR-0023): Setup's "Reach
 		// Finances away from home" writes these; without them it's refused.
@@ -73,7 +73,7 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 	// Wi-Fi through Bonjour, on the tailnet at /api/hello.
 	s.Name = computerName(ctx)
 	if onTheWiFi(binds) {
-		txt := []string{"v=" + version}
+		txt := []string{"v=" + cli.Version}
 		if base := companion.SecureBase(env); base != "" {
 			txt = append(txt, "secure="+base)
 		}

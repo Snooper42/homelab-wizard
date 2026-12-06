@@ -23,16 +23,9 @@ import (
 )
 
 const (
-	npmID     = "nginx-proxy-manager"
 	adguardID = "adguard-home"
 	tunnelID  = "cloudflared"
-	// tunnelService is where the tunnel sends public traffic: the proxy, so
-	// CrowdSec sees and blocks it like LAN traffic.
-	tunnelService = "http://" + npmID + ":80"
 )
-
-// cloudflareAPI is the Cloudflare API base URL (tests point it at a fake).
-var cloudflareAPI = "https://api.cloudflare.com/client/v4"
 
 func (h *homelab) domain(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -249,7 +242,7 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 			}
 		}
 	}
-	if st, _ := report.State(npmID); st != detect.Running {
+	if st, _ := report.State(cli.NpmID); st != detect.Running {
 		u.Warn("Nginx Proxy Manager is not running")
 		return nil
 	}
@@ -288,7 +281,7 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 func (h *homelab) notInstalled(report *detect.Report) []*catalog.App {
 	var out []*catalog.App
 	for _, a := range h.Catalog.Apps {
-		if a.ID == npmID || a.Native() != nil {
+		if a.ID == cli.NpmID || a.Native() != nil {
 			continue
 		}
 		if st, _ := report.State(a.ID); st == detect.NotInstalled {
@@ -297,9 +290,6 @@ func (h *homelab) notInstalled(report *detect.Report) []*catalog.App {
 	}
 	return out
 }
-
-// cloudflarePermissions is what CLOUDFLARE_API_TOKEN needs.
-const cloudflarePermissions = "Zone › Zone › Read, Zone › DNS › Edit, and Account › Cloudflare Tunnel › Edit"
 
 // publishable reports whether an app may be published through the tunnel:
 // ntfy only once its publishers use a token, since anonymous write grants

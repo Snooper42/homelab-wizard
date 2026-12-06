@@ -68,8 +68,8 @@ func TestHistoryFromAPhone(t *testing.T) {
 	if len(got) != 1 || got[0].Text != "Changed settings: QUIET_HOURS" || got[0].Who != "Sam's iPhone" || strings.Contains(got[0].Text, "23-7") {
 		t.Fatalf("settings: %+v", got)
 	}
-	h.recordFinances(root+"/members/sam", "Sam's iPhone", "Changed the Finances plan")
-	h.recordFinances(root, "Sam's iPhone", "Changed Finances' transactions")
+	h.RecordFinances(root+"/members/sam", "Sam's iPhone", "Changed the Finances plan")
+	h.RecordFinances(root, "Sam's iPhone", "Changed Finances' transactions")
 	if got, _ := history.List(root, history.Filter{Search: "Finances"}); len(got) != 1 || got[0].Text != "Changed Finances' transactions" {
 		t.Fatalf("Finances: %+v", got)
 	}

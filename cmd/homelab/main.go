@@ -190,6 +190,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	signal.Ignore(syscall.SIGPIPE)
+	cli.Version = version
 	os.Exit(run(ctx, ui.New(), os.Args[1:]))
 }
 

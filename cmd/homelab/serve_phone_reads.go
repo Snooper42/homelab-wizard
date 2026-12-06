@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/appicon"
 	"github.com/Snooper42/homelab-wizard/internal/board"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
@@ -31,7 +32,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 		"Host": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			p := host.Current()
 			_, _, err := core.Containers(ctx)
-			return phoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: version}, nil
+			return phoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: cli.Version}, nil
 		}),
 		"Screen": member(read(func(context.Context, []json.RawMessage) (any, error) { return "status", nil })),
 		// The agent's last reading, drawn at once while Status reads a fresh one.

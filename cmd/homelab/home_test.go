@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -47,8 +48,8 @@ func TestFollowHome(t *testing.T) {
 		}
 	}))
 	defer cfSrv.Close()
-	cloudflareAPI = cfSrv.URL
-	defer func() { cloudflareAPI = "https://api.cloudflare.com/client/v4" }()
+	cli.CloudflareAPI = cfSrv.URL
+	defer func() { cli.CloudflareAPI = "https://api.cloudflare.com/client/v4" }()
 	ip := "192.168.1.10"
 	fakeLAN(t, &ip)
 

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -332,7 +333,7 @@ func (h *homelab) personShare(list []people.Person, pos []string) error {
 	}
 	var want []string
 	for _, arg := range pos[1:] {
-		for _, k := range splitList(arg) {
+		for _, k := range cli.SplitList(arg) {
 			k = strings.ToLower(strings.TrimSpace(k))
 			switch {
 			case k == "none" || k == "":

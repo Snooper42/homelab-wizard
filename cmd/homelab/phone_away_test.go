@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/npm/npmtest"
 )
@@ -95,8 +96,8 @@ func TestPhoneAwayEndToEnd(t *testing.T) {
 		}
 	}))
 	defer cfSrv.Close()
-	cloudflareAPI = cfSrv.URL
-	defer func() { cloudflareAPI = "https://api.cloudflare.com/client/v4" }()
+	cli.CloudflareAPI = cfSrv.URL
+	defer func() { cli.CloudflareAPI = "https://api.cloudflare.com/client/v4" }()
 
 	npmURL, _ := url.Parse(npmSrv.URL)
 	token := base64.StdEncoding.EncodeToString([]byte(`{"a":"acct","t":"tun-1","s":"c2VjcmV0"}`))

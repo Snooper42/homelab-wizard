@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 )
 
@@ -56,7 +57,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 		}
 		if home.Cloudflare && env["CLOUDFLARE_API_TOKEN"] != "" {
 			cf := domain.NewCloudflare(env["CLOUDFLARE_API_TOKEN"])
-			cf.BaseURL = cloudflareAPI
+			cf.BaseURL = cli.CloudflareAPI
 			if _, err := domain.HomeRecord(ctx, cf, dom, ip); err != nil {
 				h.UI.Warn("Cloudflare still sends *.%s to %s: %v", dom, home.Address, err)
 				done = false

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 )
@@ -52,10 +53,10 @@ func (h *homelab) sendFinanceReminders(ctx context.Context, now time.Time) {
 	}
 	for _, r := range finance.Reminders(v, now, money) {
 		h.UI.Info("Finances: %s", r.Title)
-		h.Alert(ctx, digestTopic, reminderAlert(r))
+		h.Alert(ctx, cli.DigestTopic, reminderAlert(r))
 	}
 	last.Day = today
-	h.noteSent(state, "Finances' reminders", last)
+	h.NoteSent(state, "Finances' reminders", last)
 }
 
 // financeLines are Finances' lines for the weekly summary; none with no

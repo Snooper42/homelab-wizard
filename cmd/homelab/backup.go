@@ -51,7 +51,7 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 		return err
 	}
 	b := &backupRun{h: h, u: h.UI, keep: *keep, selected: map[string]bool{}, night: backup.NightResults{}}
-	for _, id := range splitList(*only) {
+	for _, id := range cli.SplitList(*only) {
 		b.selected[id] = true
 	}
 	var err error

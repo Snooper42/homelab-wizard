@@ -265,7 +265,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	if err != nil {
 		return err
 	}
-	sel, err := selector.Resolve(h.Catalog, tokens, splitList(o.exclude))
+	sel, err := selector.Resolve(h.Catalog, tokens, cli.SplitList(o.exclude))
 	if err != nil {
 		return err
 	}

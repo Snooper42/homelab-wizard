@@ -18,16 +18,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/digest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/health"
-	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
-
-// digestTopic is where the weekly summary goes: the topic the watchdog
-// reports the homelab's health to, so no new subscription is needed.
-const digestTopic = "tunnel-watchdog"
 
 // digestCmd shows this week's summary; --send sends it now.
 func (h *homelab) digestCmd(ctx context.Context, args []string) error {
@@ -46,13 +41,13 @@ func (h *homelab) digestCmd(ctx context.Context, args []string) error {
 	if !*send {
 		h.UI.Title(title)
 		h.UI.Println(body)
-		h.UI.Printf("\n  %s\n", h.UI.Dim("Sent to "+digestTopic+" on Sundays by the nightly backup; --send sends it now."))
+		h.UI.Printf("\n  %s\n", h.UI.Dim("Sent to "+cli.DigestTopic+" on Sundays by the nightly backup; --send sends it now."))
 		return nil
 	}
-	if err := h.Ntfy().Publish(ctx, digestTopic, h.digestMessage(title, body)); err != nil {
+	if err := h.Ntfy().Publish(ctx, cli.DigestTopic, h.digestMessage(title, body)); err != nil {
 		return err
 	}
-	h.UI.OK("sent to %s", digestTopic)
+	h.UI.OK("sent to %s", cli.DigestTopic)
 	return nil
 }
 
@@ -71,23 +66,9 @@ func (h *homelab) sendWeekly(ctx context.Context) {
 	}
 	title, body, _ := h.weekly(ctx)
 	h.UI.Info("sending the weekly summary: %s", title)
-	h.Alert(ctx, digestTopic, weeklyAlert(h, title, body))
+	h.Alert(ctx, cli.DigestTopic, weeklyAlert(h, title, body))
 	state.LastSent = time.Now()
-	h.noteSent(path, "the weekly summary", state)
-}
-
-// noteSent saves the note that a message went out, whole: one read
-// half-written says not sent, and the message would go again. One that
-// can't be saved is said, since the next night sends it again.
-func (h *homelab) noteSent(path, what string, note any) {
-	data, _ := json.Marshal(note)
-	err := os.MkdirAll(filepath.Dir(path), 0o700)
-	if err == nil {
-		err = lockedfile.Write(path, data, 0o600)
-	}
-	if err != nil {
-		h.UI.Warn("couldn't note that %s went out (%v): it may be sent again", what, err)
-	}
+	h.NoteSent(path, "the weekly summary", state)
 }
 
 func (h *homelab) digestMessage(title, body string) notify.Message {

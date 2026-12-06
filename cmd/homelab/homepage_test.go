@@ -203,7 +203,7 @@ func TestEverySecretIsRedacted(t *testing.T) {
 		all = append(all, "value: "+v)
 	}
 	text := strings.Join(all, "\n")
-	for name, out := range map[string]string{"a report": redact(text, h.secretValues()), "a phone's log": h.phoneLog(text)} {
+	for name, out := range map[string]string{"a report": cli.Redact(text, h.SecretValues()), "a phone's log": h.phoneLog(text)} {
 		for k, v := range secrets {
 			if strings.Contains(out, v) {
 				t.Errorf("%s leaked into %s", k, name)
