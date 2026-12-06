@@ -31,12 +31,24 @@ import inbox  # noqa: E402
 import music_tidy  # noqa: E402
 import books_tidy  # noqa: E402
 import trash_restore  # noqa: E402
+import music_setup  # noqa: E402
 
-# The two vendored engines are unchanged: any edit shows here first.
-# The two organizers, as they came, with their two Windows fixes (pausing the apps under Docker Desktop, beets on this machine), and N28's pinned beets
-# setup (Python 3.10 or newer, requirements/): change them only so.
+# The two organizers came from outside, and change only on purpose: any edit shows here first. They carry their
+# Windows fixes (pausing the apps under Docker Desktop, beets on this machine) and N28's pinned beets setup (Python
+# 3.10 or newer, requirements/). The music one is split by job into music_organizer.py and the music_* files beside
+# it (the owner's choice, Dec 6), each pinned here; an edit that means to change one updates its hash.
 VENDORED = {
-    "music_organizer.py": "c472548f14921dfa1b51b0335e7447359a64a090ac0313f11bda86316cabc195",
+    "music_organizer.py": "acc904af3be72092fc8937f4357a9a16ddc57a89ffd8cd2bba9607640d9918cb",
+    "music_beets.py": "4d55435fb292e199b38f490c5bbd50e797f9d243b0a2b2c0c2632086d4a60624",
+    "music_build.py": "5067f292972a6ad97814b58974b0f4cca1654e8ac34e304b949495ee35246e49",
+    "music_config.py": "e7a2d3df42099d520f3231546c6ad3ca37b311ec52b4eba2a42a7f15b655b209",
+    "music_docker.py": "7c446b5b4925fa98721cdc020398046c06617ee0d608fb4581a31ed176bb6de2",
+    "music_genres.py": "c324d1c35eb71504b359426733629d8e67cb9f5c1f93cd6738c13e8154eec1bd",
+    "music_plan.py": "15caae18866d5b6258ef2412a482ebba30a6d815109eba6a2f34c011eb414a40",
+    "music_setup.py": "4a212d5dde1fe3b607dc49a53c9e096ffbf5ff910407339d15aa12136e2a0a3a",
+    "music_swap.py": "676c79d49f59c834302f0e48a4a5f1cfc9a228a06ba5ed9ab454467ea9a68477",
+    "music_tags.py": "a6cd040c9626511a249249b365c966b237e23c22f4f1183d830a6dc480e18b9e",
+    "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
     "books_organizer.py": "6ca72b3a2a411b7099305a3dcfd4e219190718484bc75643536d01292ef6a79e",
 }
 
@@ -117,7 +129,7 @@ class Base(unittest.TestCase):
         mc.ui.events = False
         self.env.stop()
         shutil.rmtree(str(self.tmp), ignore_errors=True)
-        mc.mo.CFG = json.loads(json.dumps(mc.mo.DEFAULT_CONFIG))
+        mc.mo.config.CFG = json.loads(json.dumps(mc.mo.DEFAULT_CONFIG))
 
     def touch(self, path, size=10, age=0):
         p = Path(path)
@@ -140,7 +152,7 @@ class Vendored(unittest.TestCase):
     def test_vendored_engines_are_unchanged(self):
         for name, want in VENDORED.items():
             got = hashlib.sha256((HERE / name).read_bytes()).hexdigest()
-            self.assertEqual(got, want, "%s changed: it is vendored, wrap it instead" % name)
+            self.assertEqual(got, want, "%s changed: on purpose? Update its hash in VENDORED" % name)
 
     def test_fourteen_genres_kept(self):
         self.assertEqual(len(mc.mo.GENRES), 14)
@@ -192,12 +204,12 @@ class DockerDesktopOnWindows(unittest.TestCase):
             self.assertFalse(mod.overlaps("/Volumes/Music", "/Volumes/music", windows=False), "case counts off Windows")
 
     def test_beets_runs_on_this_machine_on_windows(self):
-        with mock.patch.object(mc.mo.os, "name", "nt"), mock.patch.object(mc.mo, "beets_image", return_value="lscr.io/linuxserver/beets"):
+        with mock.patch.object(music_setup.os, "name", "nt"), mock.patch.object(music_setup, "beets_image", return_value="lscr.io/linuxserver/beets"):
             self.assertEqual(mc.mo.choose_engine("auto"), ("local", ""))
-            with mock.patch.object(mc.mo.ui, "warn") as warn:
+            with mock.patch.object(music_setup.ui, "warn") as warn:
                 self.assertEqual(mc.mo.choose_engine("container"), ("local", ""))
                 warn.assert_called_once()
-        with mock.patch.object(mc.mo, "beets_image", return_value="lscr.io/linuxserver/beets"), \
+        with mock.patch.object(music_setup, "beets_image", return_value="lscr.io/linuxserver/beets"), \
                 mock.patch.dict(os.environ, {"HOMELAB_MEDIA_IN_CONTAINER": ""}):
             if os.name != "nt":
                 self.assertEqual(mc.mo.choose_engine("auto"), ("container", "lscr.io/linuxserver/beets"), "elsewhere, as before")
@@ -623,7 +635,7 @@ class TrashMakesRoom(Base):
         self.drive = self.tmp / "Hobbies"
         self.top = self.drive / ".tidy-trash"
         mock.patch.object(mc, "_beside_root", return_value=self.drive).start()
-        mc.mo.CFG["trash"] = {"keep_days": 7, "room_percent": 15, "filling": False}
+        mc.mo.config.CFG["trash"] = {"keep_days": 7, "room_percent": 15, "filling": False}
         self.days = {}
         for day, gb in (("2026-12-01", 10), ("2026-12-02", 36), ("2026-12-03", 36)):
             self.days[day] = self.touch(self.top / day / ("film %s.mkv" % day)).parent
@@ -664,7 +676,7 @@ class TrashMakesRoom(Base):
                        + json.dumps({"run": "movies-collect-2", "to": str(self.days["2026-12-02"] / "film 2026-12-02.mkv")}) + "\n")
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
         self.free = 150.0  # 16.1%... getting full at 17
-        mc.mo.CFG["trash"]["room_percent"] = 17
+        mc.mo.config.CFG["trash"]["room_percent"] = 17
         gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
         # The shrunk originals (Dec 2) first, then today's: +36 → 20.0, +36 → 23.9 ≥ 22: Undo's Dec 1 stays.
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-02", "2026-12-03"])
@@ -672,7 +684,7 @@ class TrashMakesRoom(Base):
 
     def test_filling_fast_with_room_leaves_today(self):
         self.free = 300.0  # 32% free, but the runway says full within two weeks
-        mc.mo.CFG["trash"]["filling"] = True
+        mc.mo.config.CFG["trash"]["filling"] = True
         gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
         self.assertEqual(self.left(), ["2026-12-03"])
@@ -875,7 +887,7 @@ class Duplicates(Base):
         super().setUp()
         self.probe = FakeProbe({})
         mock.patch.object(mc, "ffprobe", side_effect=self.probe).start()
-        mock.patch.object(mc.mo, "YES", True).start()
+        mock.patch.object(mc.mo.config, "YES", True).start()
 
     def films(self):
         m = self.lib["movies"]
@@ -1023,7 +1035,7 @@ class UndoTrash(Base):
         self.trash.stop()  # the real Trash, in this test's home
         self.log = self.tmp / "data" / "media-trash.jsonl"
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_RUN": "scrubber-scan-1", "HOMELAB_MEDIA_TRASH_LOG": str(self.log)}).start()
-        mock.patch.object(mc.mo, "YES", True).start()
+        mock.patch.object(mc.mo.config, "YES", True).start()
 
     def test_a_run_put_back(self):
         a = self.touch(self.lib["movies"] / "Gone (2001)" / "poster.jpg")
@@ -1681,9 +1693,9 @@ class PinnedBeets(Base):
             return mock.Mock(returncode=0 if ok else 1, stdout="", stderr="")
 
         with mock.patch.object(sys, "version_info", version), \
-                mock.patch.object(mc.mo.subprocess, "run", side_effect=run), \
-                mock.patch.object(mc.mo, "relaunch") as relaunch, \
-                mock.patch.object(mc.mo.shutil, "which", return_value=None), \
+                mock.patch.object(music_setup.subprocess, "run", side_effect=run), \
+                mock.patch.object(music_setup, "relaunch") as relaunch, \
+                mock.patch.object(music_setup.shutil, "which", return_value=None), \
                 mock.patch.dict(os.environ, {"MUSIC_CLEANUP_CHILD": "", "HOMELAB_MEDIA_IN_CONTAINER": ""}), \
                 mock.patch.dict(sys.modules, {"beets": None}):
             mc.mo.bootstrap()
@@ -2681,7 +2693,7 @@ class TdarrSignIn(unittest.TestCase):
 
     def test_the_pace_is_fast_unless_gentle(self):
         for pace, want in (("fast", "fast"), ("gentle", "gentle"), ("GENTLE ", "gentle"), ("", "fast"), ("slow", "fast")):
-            with mock.patch.dict(mc.mo.CFG, {"tdarr": {"pace": pace}}):
+            with mock.patch.dict(mc.mo.config.CFG, {"tdarr": {"pace": pace}}):
                 self.assertEqual(mc.tdarr_pace(), want, pace)
         self.assertEqual(mc.PACES, {"gentle": 1, "fast": 2})
 
@@ -2871,7 +2883,7 @@ class TdarrOnBattery(Base):
 
     def collect_at(self, pace, limit):
         self.limit = limit
-        with mock.patch.dict(mc.mo.CFG["tdarr"], {"pace": pace}), mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), \
+        with mock.patch.dict(mc.mo.config.CFG["tdarr"], {"pace": pace}), mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), \
                 mock.patch.object(mc, "on_battery", return_value=False):
             movies_organizer.Movies().collect()
         return [r["process"] for r in self.raised]
@@ -2890,7 +2902,7 @@ class TdarrOnBattery(Base):
 
     def test_the_pace_waits_on_battery(self):
         self.limit = 1
-        with mock.patch.dict(mc.mo.CFG["tdarr"], {"pace": "fast"}), mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), \
+        with mock.patch.dict(mc.mo.config.CFG["tdarr"], {"pace": "fast"}), mock.patch.dict(os.environ, {"HOMELAB_MEDIA_ALLOW_BATTERY": ""}), \
                 mock.patch.object(mc, "on_battery", return_value=True):
             movies_organizer.Movies().collect()
         self.assertEqual(self.raised, [])
@@ -2950,11 +2962,11 @@ class BooksIntoCalibre(Base):
         self.run = mock.patch.object(mc, "run", side_effect=run).start()
 
     def build(self, yes):
-        mc.mo.YES = yes
+        mc.mo.config.YES = yes
         try:
             books_tidy.build()
         finally:
-            mc.mo.YES = False
+            mc.mo.config.YES = False
         return self.results()[-1]
 
     def test_it_only_looks_until_asked(self):
@@ -3852,7 +3864,7 @@ class Podcasts(Base):
         import podcasts
         self.p = podcasts
         os.environ["AUDIOBOOKSHELF_API_KEY"] = "abs-key"
-        mc.mo.CFG.setdefault("servers", {})["audiobookshelf"] = {"url": "http://abs:13378", "kinds": ["audiobooks"]}
+        mc.mo.config.CFG.setdefault("servers", {})["audiobookshelf"] = {"url": "http://abs:13378", "kinds": ["audiobooks"]}
         self.abs = FakeShelf()
         self.http_mock.side_effect = self.abs
         self.now = time.time()
@@ -3951,6 +3963,6 @@ class Podcasts(Base):
         self.assertFalse(mc.state_file("podcasts").exists())
 
     def test_without_audiobookshelf_it_says_so(self):
-        del mc.mo.CFG["servers"]["audiobookshelf"]
+        del mc.mo.config.CFG["servers"]["audiobookshelf"]
         self.p.tend(apply=True)
         self.assertTrue(self.results()[-1]["skipped"])

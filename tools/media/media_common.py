@@ -5,8 +5,8 @@ Tdarr's API, the media servers' targeted refreshes, and subtitle alignment. The 
 file a job (media_trash.py, media_probe.py, media_tdarr.py, media_servers.py), imported back at the
 end of this one, so an engine reaches all of it as mc.<name>.
 
-The screen/event code, the settings file and the confirmation prompt are the vendored music
-organizer's own (imported, not copied), so every engine speaks the same --events json as
+The screen/event code, the settings file and the confirmation prompt are the music organizer's
+own (music_ui.py and music_config.py, imported, not copied; its settings are mo.config.CFG), so every engine speaks the same --events json as
 music_organizer.py and books_organizer.py:
   {"type": "title"|"step"|"progress"|"working"|"ok"|"warn"|"fail"|"info"|"kv"|"cmd"|"result", ...}
 
@@ -31,7 +31,7 @@ HERE = Path(os.path.abspath(__file__)).parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-import music_organizer as mo  # noqa: E402  (vendored; only its screen, settings and helpers are used)
+import music_organizer as mo  # noqa: E402  (only its screen, settings and helpers are used)
 
 ui = mo.ui
 die = mo.die
@@ -76,13 +76,13 @@ def load_settings(path=None, yes=False, events=None):
     """Load homelab_media.json (the homelab writes it before each run) and the --yes/--events flags."""
     if events == "json":
         ui.use_events()
-    mo.YES = bool(yes)
+    mo.config.YES = bool(yes)
     mo.load_config(path)
-    return mo.CFG
+    return mo.config.CFG
 
 
 def cfg(section, key=None, default=None):
-    sec = mo.CFG.get(section) or {}
+    sec = mo.config.CFG.get(section) or {}
     if key is None:
         return sec
     v = sec.get(key)
@@ -485,7 +485,7 @@ def base_parser(prog, doc, actions):
 def begin(args, section, banner):
     load_settings(args.config, yes=args.yes, events=args.events)
     if args.library:
-        mo.CFG.setdefault(section, {})["library"] = args.library
+        mo.config.CFG.setdefault(section, {})["library"] = args.library
     log = mo.reports_dir() / ("%s_tidy_log.txt" % section)
     ui.open_log(log, banner)
     return log

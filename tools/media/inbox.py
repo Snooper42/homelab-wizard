@@ -271,8 +271,8 @@ def engine(kind, paths, apply, extra=()):
     cmd += list(extra)
     if apply:
         cmd.append("--apply")
-    if mo.CFG_PATH:
-        cmd += ["--config", str(mo.CFG_PATH)]
+    if mo.config.CFG_PATH:
+        cmd += ["--config", str(mo.config.CFG_PATH)]
     result, why = {}, ""
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
     for line in p.stdout:

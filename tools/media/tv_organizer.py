@@ -192,7 +192,7 @@ def main():
     if args.action == "status":
         mc.load_settings(args.config, events=args.events)
         if args.library:
-            mc.mo.CFG.setdefault("tv", {})["library"] = args.library
+            mc.mo.config.CFG.setdefault("tv", {})["library"] = args.library
         return eng.status(args.json)
     mc.begin(args, "tv", "tv %s" % args.action)
     if args.action == "scan":

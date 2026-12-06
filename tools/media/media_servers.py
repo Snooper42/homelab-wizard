@@ -21,7 +21,7 @@ class Servers:
     that folder alone instead of scanning the whole library."""
 
     def __init__(self, conf=None):
-        self.conf = conf if conf is not None else (mc.mo.CFG.get("servers") or {})
+        self.conf = conf if conf is not None else (mc.mo.config.CFG.get("servers") or {})
         self.sent = []
 
     @staticmethod
