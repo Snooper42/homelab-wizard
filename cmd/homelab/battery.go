@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
@@ -64,15 +65,15 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 			return
 		}
 		var paused []string
-		for _, pa := range h.byProject(apps) {
-			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append([]string{"stop"}, pa.ids...)...); err != nil {
-				h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.ids, ", "), err)
+		for _, pa := range h.ByProject(apps) {
+			if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, append([]string{"stop"}, pa.IDs...)...); err != nil {
+				h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.IDs, ", "), err)
 				continue
 			}
-			paused = append(paused, pa.ids...)
+			paused = append(paused, pa.IDs...)
 		}
 		if len(apps) > 0 {
-			h.UI.Info("on battery: paused %s until it is plugged in", names(apps))
+			h.UI.Info("on battery: paused %s until it is plugged in", cli.Names(apps))
 		}
 		if len(finishing) > 0 {
 			h.UI.Info("on battery: Tdarr finishes the video it is on, then pauses too")
@@ -110,12 +111,12 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		start := func(file *compose.File, profiles, ids []string) error {
 			return h.startApps(ctx, client, h.Project(file), profiles, "start", ids)
 		}
-		for _, pa := range h.byProject(apps) {
-			if start(pa.file, pa.profiles, pa.ids) == nil {
+		for _, pa := range h.ByProject(apps) {
+			if start(pa.File, pa.Profiles, pa.IDs) == nil {
 				continue
 			}
-			for _, id := range pa.ids {
-				if err := start(pa.file, pa.profiles, []string{id}); err != nil {
+			for _, id := range pa.IDs {
+				if err := start(pa.File, pa.Profiles, []string{id}); err != nil {
 					h.UI.Warn("battery saver: start %s: %v", id, err)
 					failed[id] = true
 				}
@@ -136,7 +137,7 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 			}
 		}
 		if len(started) > 0 {
-			h.UI.Info("on power again: started %s", names(started))
+			h.UI.Info("on power again: started %s", cli.Names(started))
 			h.noteStarted(whyBattery, backupcmd.IDs(started)...)
 		}
 		if err := battery.Resume(path, done); err != nil {
@@ -166,12 +167,12 @@ func (h *homelab) pauseFinished(ctx context.Context, client *docker.Client, cont
 		}
 	}
 	var paused []string
-	for _, pa := range h.byProject(apps) {
-		if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append([]string{"stop"}, pa.ids...)...); err != nil {
-			h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.ids, ", "), err)
+	for _, pa := range h.ByProject(apps) {
+		if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, append([]string{"stop"}, pa.IDs...)...); err != nil {
+			h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.IDs, ", "), err)
 			continue
 		}
-		paused = append(paused, pa.ids...)
+		paused = append(paused, pa.IDs...)
 	}
 	if len(paused) > 0 {
 		h.UI.Info("on battery: Tdarr finished its video; paused until it is plugged in")

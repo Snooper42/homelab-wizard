@@ -118,7 +118,7 @@ func (r *uninstallRun) plan() {
 	r.u.Info("stop and remove every app's containers, and the images they use")
 	r.u.Info("remove the images the homelab made itself: the copies kept to undo an update (homelab-rollback/…) and the backup's helper (%s)", backup.SQLiteImage)
 	r.u.Info("remove the scheduled jobs (%s)", r.h.Host.Scheduler)
-	r.tray = trayName()
+	r.tray = cli.TrayName()
 	r.u.Info("stop %s starting at login", r.tray)
 	r.u.Info("remove the homelab network")
 	switch {
@@ -448,14 +448,6 @@ func joinQuoted(list []string) string {
 
 // removeAll deletes a folder and what is in it; tests replace it.
 var removeAll = os.RemoveAll
-
-// trayName is the tray item as this system calls it.
-func trayName() string {
-	if runtime.GOOS == "darwin" {
-		return "the menu bar item"
-	}
-	return "the tray icon"
-}
 
 // removeApp is how the desktop app itself is removed on each system: on
 // Linux its package (apt, dnf, or pacman), or the AppImage SteamOS runs.

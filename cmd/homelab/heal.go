@@ -73,8 +73,8 @@ func (h *homelab) heal(ctx context.Context, client *docker.Client, unwell, missi
 			// No container to restart: Compose makes it again.
 			verb = []string{"up", "--detach", "--no-deps"}
 		}
-		for _, pa := range h.byProject([]*catalog.App{a}) {
-			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append(verb, pa.ids...)...); err != nil {
+		for _, pa := range h.ByProject([]*catalog.App{a}) {
+			if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, append(verb, pa.IDs...)...); err != nil {
 				h.UI.Warn("restart %s: %v", id, err)
 				continue
 			}

@@ -115,12 +115,12 @@ func (h *homelab) stopRestartLoops(ctx context.Context, client *docker.Client, c
 			loops = append(loops, a)
 		}
 	}
-	for _, pa := range h.byProject(loops) {
-		for _, id := range pa.ids {
+	for _, pa := range h.ByProject(loops) {
+		for _, id := range pa.IDs {
 			a, _ := h.Catalog.Get(id)
 			_, m := report.State(id)
 			tail := h.lastLogLines(ctx, client, m.Container.Name)
-			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, "stop", id); err != nil {
+			if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, "stop", id); err != nil {
 				h.UI.Warn("stop %s, which keeps restarting: %v", id, err)
 				continue
 			}

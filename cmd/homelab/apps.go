@@ -222,41 +222,6 @@ func (h *homelab) detect(ctx context.Context, _ []string) error {
 	return nil
 }
 
-// byProject groups apps by compose file, in catalog file order.
-func (h *homelab) byProject(apps []*catalog.App) []projectApps {
-	var out []projectApps
-	for _, f := range h.Catalog.Files {
-		pa := projectApps{file: f}
-		seen := map[string]bool{}
-		for _, a := range apps {
-			if a.File != f || a.Native() != nil {
-				continue
-			}
-			pa.ids = append(pa.ids, a.ID)
-			if a.BuildContext != "" {
-				pa.built = append(pa.built, a.ID)
-			}
-			for _, p := range a.Profiles {
-				if !seen[p] {
-					seen[p] = true
-					pa.profiles = append(pa.profiles, p)
-				}
-			}
-		}
-		if len(pa.ids) > 0 {
-			out = append(out, pa)
-		}
-	}
-	return out
-}
-
-type projectApps struct {
-	file     *compose.File
-	ids      []string
-	built    []string
-	profiles []string
-}
-
 func (h *homelab) logs(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("logs")
 	follow := fs.Bool("f", false, "")

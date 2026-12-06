@@ -106,7 +106,7 @@ func runtimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 
 	step("Preparing this system")
 	if script := check.RootScript(); script != "" {
-		if err := asAdmin(ctx, script); err != nil {
+		if err := cli.AsAdmin(ctx, script); err != nil {
 			return fmt.Errorf("preparing the system: %w", err)
 		}
 		u.OK("your account has the ID ranges and the ports it needs")
@@ -143,27 +143,5 @@ func runtimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 		}
 	}
 	u.OK("Docker is running as you; the homelab can start")
-	return nil
-}
-
-// asAdmin runs a shell script as root: with sudo in a terminal, or where
-// sudo needs no password (a CI runner); else with pkexec, which asks for
-// the password in a window (the app has no terminal).
-func asAdmin(ctx context.Context, script string) error {
-	var c *exec.Cmd
-	if ui.IsTTY(os.Stdin) {
-		c = exec.CommandContext(ctx, "sudo", "sh", "-c", script)
-		c.Stdin = os.Stdin
-	} else if exec.CommandContext(ctx, "sudo", "-n", "true").Run() == nil {
-		c = exec.CommandContext(ctx, "sudo", "-n", "sh", "-c", script)
-	} else {
-		if _, err := exec.LookPath("pkexec"); err != nil {
-			return errors.New("it needs the administrator's password: run homelab runtime install --apply in a terminal")
-		}
-		c = exec.CommandContext(ctx, "pkexec", "sh", "-c", script)
-	}
-	if out, err := c.CombinedOutput(); err != nil {
-		return fmt.Errorf("%v %s", err, strings.TrimSpace(string(out)))
-	}
 	return nil
 }
