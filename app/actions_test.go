@@ -1,0 +1,201 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	goruntime "runtime"
+	"strings"
+	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/custom"
+)
+
+func TestCommandsSendTheirOutput(t *testing.T) {
+	if _, err := os.Stat("/bin/sh"); err != nil && goruntime.GOOS != "windows" {
+		t.Skip("no shell")
+	}
+	a, w := testApp(t, running("homelab_security", "ntfy"))
+	for _, c := range []struct {
+		action, target string
+		apply          bool
+		want           string
+	}{
+		{"cleanup", "volumes", false, "ran cleanup --volumes"},
+		{"signups-close", "", true, "ran signups close"},
+		{"jobs-remove", "", true, "ran schedule remove --apply"},
+		{"report", "", true, "ran report"},
+		{"backup", "", false, "ran backup --apply"},
+		{"duplicati-setup", "", false, "ran duplicati setup --apply"},
+		// AdGuard Home's page's switch: never --apply, even when asked (on and off are the change).
+		{"dns-relay-on", "", true, "ran adguard relay on --no-color"},
+		{"dns-relay-off", "", false, "ran adguard relay off --no-color"},
+		{"upgrade", "", false, "ran upgrade --apply"},
+		{"upgrade-back", "", false, "ran upgrade --back --apply"},
+		{"fix", "", true, "ran fix --apply"},
+		{"update-all", "", false, "ran update --all"},
+		{"restore-test", "", false, "ran restore-test --auto"},
+		{"adopt", "ntfy", false, "ran adopt ntfy"},
+		{"remove", "ntfy", false, "ran remove ntfy"},
+		{"remove", "ntfy", true, "ran backup --apps ntfy --apply --no-color\n\n$ homelab remove ntfy --apply\nran remove ntfy --apply"},
+	} {
+		if err := a.Homelab(c.action, c.target, c.apply); err != nil {
+			t.Errorf("%s: %v", c.action, err)
+		}
+		if !strings.Contains(w.lines("cli:log"), c.want) {
+			t.Errorf("%s: no %q in\n%s", c.action, c.want, w.lines("cli:log"))
+		}
+	}
+	if len(w.sent("cli:step")) == 0 {
+		t.Error("the progress steps were not sent")
+	}
+	for _, bad := range [][2]string{{"melt", ""}, {"adopt", "nothing-like-it"}, {"remove", "nothing-like-it"}} {
+		if err := a.Homelab(bad[0], bad[1], false); err == nil {
+			t.Errorf("%q succeeded", bad)
+		}
+	}
+
+	if err := a.AppAction("ntfy", "restart"); err != nil || !strings.Contains(w.lines("cli:log"), "ran restart ntfy") {
+		t.Fatalf("AppAction: %v", err)
+	}
+	if err := a.AppAction("ntfy", "rollback"); err != nil || !strings.Contains(w.lines("cli:log"), "ran rollback ntfy --apply") {
+		t.Fatalf("rollback: %v", err)
+	}
+	for _, bad := range [][2]string{{"ntfy", "melt"}, {"nothing-like-it", "start"}} {
+		if err := a.AppAction(bad[0], bad[1]); err == nil {
+			t.Errorf("AppAction %q succeeded", bad)
+		}
+	}
+	if err := a.StopUntil("ntfy", "2026-11-02T21:00:00Z"); err != nil || !strings.Contains(w.lines("cli:log"), "ran stop ntfy --until 2026-11-02T21:00:00Z") {
+		t.Fatalf("StopUntil: %v\n%s", err, w.lines("cli:log"))
+	}
+	for _, bad := range [][2]string{{"ntfy", ""}, {"nothing-like-it", "1h"}} {
+		if err := a.StopUntil(bad[0], bad[1]); err == nil {
+			t.Errorf("StopUntil %q succeeded", bad)
+		}
+	}
+	for _, c := range []struct {
+		setting string
+		on      bool
+	}{{"updates", false}, {"updates", true}, {"alerts", false}, {"alerts", true}} {
+		if err := a.SetAppSetting("ntfy", c.setting, c.on); err != nil {
+			t.Errorf("SetAppSetting %s %v: %v", c.setting, c.on, err)
+		}
+	}
+	for _, bad := range [][2]string{{"ntfy", "colour"}, {"nothing-like-it", "alerts"}} {
+		if err := a.SetAppSetting(bad[0], bad[1], true); err == nil {
+			t.Errorf("SetAppSetting %q succeeded", bad)
+		}
+	}
+	if log, err := a.Logs("ntfy", 0); err != nil || !strings.Contains(log, "ran logs ntfy --tail 200") {
+		t.Fatalf("Logs: %q %v", log, err)
+	}
+	if _, err := a.Logs("nothing-like-it", 10); err == nil {
+		t.Fatal("Logs of an unknown app")
+	}
+	if wk, err := a.Weekly(); err != nil || wk.Title != "Homelab this week: all well" {
+		t.Fatalf("Weekly: %+v %v", wk, err)
+	}
+	if err := a.RecoveryKit(); err == nil {
+		t.Fatal("RecoveryKit: the launcher failed, but no error")
+	}
+
+	if err := a.PersonAction("add", "anna", "anna@example.com", []string{"immich", "paperless"}); err != nil ||
+		!strings.Contains(w.lines("cli:log"), "ran person add anna --email anna@example.com --apps immich,paperless --apply") {
+		t.Fatalf("PersonAction add: %v\n%s", err, w.lines("cli:log"))
+	}
+	if err := a.PersonAction("welcome", "anna", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.PersonAction("melt", "anna", "", nil); err == nil {
+		t.Fatal("an unknown person action")
+	}
+
+	if _, err := a.RunSetup("nothing-like-it"); err == nil {
+		t.Fatal("RunSetup of an unknown step")
+	}
+	if _, err := a.RunSetupChoice("nothing-like-it", 0); err == nil {
+		t.Fatal("RunSetupChoice of an unknown step")
+	}
+	if _, err := a.runSteps([][]string{{"status"}, {"fail"}}); err == nil || !strings.Contains(w.lines("setup:log"), "ran status") {
+		t.Fatalf("runSteps: %v\n%s", err, w.lines("setup:log"))
+	}
+	if _, err := a.MarkSetupDone("phone", true); err != nil {
+		t.Fatal(err)
+	}
+
+	w.pick = ""
+	if file, err := a.Move("out"); err != nil || file != "" {
+		t.Fatalf("Move cancelled: %q %v", file, err)
+	}
+	w.pick = filepath.Join(t.TempDir(), "move.tar")
+	if file, err := a.Move("out"); err != nil || file != w.pick || !strings.Contains(w.lines("cli:log"), "ran move out --to "+w.pick+" --apply") {
+		t.Fatalf("Move out: %q %v", file, err)
+	}
+	if _, err := a.Move("in"); err != nil || !strings.Contains(w.lines("cli:log"), "ran move in "+w.pick+" --apply") {
+		t.Fatalf("Move in: %v", err)
+	}
+	if _, err := a.Move("sideways"); err == nil {
+		t.Fatal("an unknown direction")
+	}
+
+	spec := custom.Spec{Name: "My Notes", Image: "example/notes:1.2", Category: "documents", Port: 3000, Description: "notes", Volumes: []string{"/data"}, Env: map[string]string{"A": "1"}}
+	if _, err := a.AddCustom(spec); err != nil || !strings.Contains(w.lines("cli:log"), "ran custom add my-notes --image example/notes:1.2") {
+		t.Fatalf("AddCustom: %v\n%s", err, w.lines("cli:log"))
+	}
+	if _, err := a.AddCustom(custom.Spec{Name: "ntfy", Image: "x", Category: "documents"}); err == nil {
+		t.Fatal("a custom app named like a catalog one")
+	}
+}
+
+// A second job waits for the first: the install lock.
+func TestOneJobAtATime(t *testing.T) {
+	a, _ := testApp(t, running("homelab_security", "ntfy"))
+	a.install.Lock()
+	defer a.install.Unlock()
+	if !a.busy() {
+		t.Fatal("not busy while a job runs")
+	}
+	for name, err := range map[string]error{
+		"AppAction":    a.AppAction("ntfy", "start"),
+		"StopUntil":    a.StopUntil("ntfy", "1h"),
+		"Homelab":      a.Homelab("backup", "", true),
+		"PersonAction": a.PersonAction("remove", "anna", "", nil),
+	} {
+		if err == nil || !strings.Contains(err.Error(), "running") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := a.Install([]string{"jellyfin"}, nil); err == nil {
+		t.Error("Install while another runs")
+	}
+	if _, err := a.RunSetup("phone"); err == nil {
+		t.Error("RunSetup while another runs")
+	}
+	if _, err := a.RunSetupChoice("backup", 0); err == nil {
+		t.Error("RunSetupChoice while another runs")
+	}
+	if !a.beforeClose(context.Background()) {
+		t.Error("quitting while a job runs was not held back")
+	}
+}
+
+func TestInstallWithNothingToStart(t *testing.T) {
+	a, _ := testApp(t, running("homelab_security", "ntfy"))
+	started, err := a.Install([]string{"ntfy"}, map[string]string{"TZ": "Europe/Paris"})
+	if err != nil || len(started) != 0 {
+		t.Fatalf("%v %v", started, err)
+	}
+	if core.Env(a.root)["TZ"] != "Europe/Paris" {
+		t.Fatal("the settings were not saved")
+	}
+}
+
+func TestWire(t *testing.T) {
+	a, w := testApp(t)
+	links, err := a.Wire()
+	if err != nil || len(links) != 0 || len(w.sent("link")) != 0 {
+		t.Fatalf("nothing running: %v %v", links, err)
+	}
+}

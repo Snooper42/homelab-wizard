@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func TestWindowSize(t *testing.T) {
 	for _, c := range []struct {
@@ -33,5 +36,29 @@ func TestWindowPlaced(t *testing.T) {
 		if got := c.s.placed(1180, 780, 1440, 900); got != c.want {
 			t.Errorf("%+v: placed %v, want %v", c.s, got, c.want)
 		}
+	}
+}
+
+// The window comes back where it was left, at the size it had.
+func TestWindowRemembered(t *testing.T) {
+	a, w := testApp(t)
+	w.size, w.pos = [2]int{1100, 760}, [2]int{120, 80}
+	a.update.swapping = true // an app update's restart: quits without asking
+	if a.beforeClose(context.Background()) {
+		t.Fatal("quitting with nothing running was held back")
+	}
+	if s := loadWindowState(); s.Width != 1100 || s.Height != 760 || s.X != 120 || s.Y != 80 {
+		t.Fatalf("remembered %+v", s)
+	}
+	w.pos = [2]int{}
+	a.restoreWindow(context.Background())
+	if w.pos != [2]int{120, 80} {
+		t.Fatalf("restored at %v", w.pos)
+	}
+	// A minimised window is not noted.
+	w.minimised, w.size = true, [2]int{10, 10}
+	a.rememberWindow(context.Background())
+	if s := loadWindowState(); s.Width != 1100 {
+		t.Fatalf("a minimised window was noted: %+v", s)
 	}
 }
