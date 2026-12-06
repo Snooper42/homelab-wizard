@@ -92,7 +92,7 @@ func (h *homelab) alertFilling(ctx context.Context, vols []diskspace.Volume, env
 	for _, v := range started {
 		title, body := fillingWords(v, h.Host.Machine, grew)
 		h.UI.Warn("%s: %s", title, body)
-		h.alert(ctx, "tunnel-watchdog", notify.Message{
+		h.Alert(ctx, "tunnel-watchdog", notify.Message{
 			Title: "Homelab: " + title,
 			Body:  body,
 			Tags:  []string{"floppy_disk"},

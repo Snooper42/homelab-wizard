@@ -362,7 +362,7 @@ func (h *homelab) nightlyAlert(ctx context.Context, updated, failed []string) {
 		lines = append(lines, "Not updated: "+name(failed)+". They run as before; homelab update <app> tries again and says why.")
 	}
 	m.Body = strings.Join(lines, "\n")
-	h.alert(ctx, "watchtower", m)
+	h.Alert(ctx, "watchtower", m)
 }
 
 // stepVerb names each lifecycle action for its progress steps.

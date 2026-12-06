@@ -357,7 +357,7 @@ func (b *backupRun) alertFailed(ctx context.Context) {
 	if daysFailing(backup.Read(h.Root, backup.SourcesFor(h.Catalog, installed, waiting), h.EnvMap(), time.Now()), time.Now()) {
 		priority = notify.Serious
 	}
-	h.alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
+	h.Alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
 }
 
 // ensureSQLiteImage builds the helper image for SQLite dumps once.
@@ -382,7 +382,7 @@ func (h *homelab) remindVaultExport(ctx context.Context) {
 	newest, plain := backup.VaultExports(h.StagingDir("secrets"))
 	if len(plain) > 0 {
 		h.UI.Warn("a plain vault export is in recovery-staging/secrets: %s", strings.Join(plain, ", "))
-		h.alert(ctx, "duplicati-alerts", notify.Message{
+		h.Alert(ctx, "duplicati-alerts", notify.Message{
 			Title:    "Homelab: delete the plain vault export",
 			Body:     strings.Join(plain, ", ") + " in recovery-staging/secrets holds every password readable. Delete it and export again as an encrypted .json.",
 			Priority: 4,
@@ -398,7 +398,7 @@ func (h *homelab) remindVaultExport(ctx context.Context) {
 		last = newest.Format("2 January")
 	}
 	h.UI.Info("the monthly vault export is due (last: %s); sending a reminder", last)
-	h.alert(ctx, "duplicati-alerts", notify.Message{
+	h.Alert(ctx, "duplicati-alerts", notify.Message{
 		Title: "Homelab: time to export the password vault",
 		Body: "Last export: " + last + ". In the Bitwarden web vault: Tools > Export vault > .json (Encrypted) > Password protected " +
 			"(keep that password outside the vault), then save it in recovery-staging/secrets in the homelab folder; the nightly Secrets job takes it off-site.",

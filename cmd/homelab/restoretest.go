@@ -327,7 +327,7 @@ func (h *homelab) remindRestoreTest(ctx context.Context) {
 		last = l.LastTest.Format("2 January")
 	}
 	h.UI.Info("the monthly restore test is due (last: %s); sending a reminder", last)
-	h.alert(ctx, "duplicati-alerts", notify.Message{
+	h.Alert(ctx, "duplicati-alerts", notify.Message{
 		Title: "Homelab: time for the monthly restore test",
 		Body:  "Last test: " + last + ". In the app: Backups › Test a restore. Or run: homelab restore-test --auto",
 		Tags:  []string{"floppy_disk"},
@@ -351,7 +351,7 @@ func (h *homelab) remindKopiaRestoreTest(ctx context.Context) {
 		last = l.LastKopiaTest.Format("2 January")
 	}
 	h.UI.Info("Kopia's monthly restore test is due (last: %s); sending a reminder", last)
-	h.alert(ctx, "duplicati-alerts", notify.Message{
+	h.Alert(ctx, "duplicati-alerts", notify.Message{
 		Title: "Homelab: time for Kopia's monthly restore test",
 		Body:  "Last test: " + last + ". Run: homelab restore-test --auto --engine kopia",
 		Tags:  []string{"floppy_disk"},

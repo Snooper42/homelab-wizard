@@ -31,9 +31,9 @@ func TestAlertIsKept(t *testing.T) {
 	root, _ := clitest.RepoCopy(t, "NTFY_PUBLISH_TOKEN=")
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	ctx := context.Background()
-	h.alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
-	h.alert(ctx, digestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
-	h.alert(ctx, digestTopic, weeklyAlert(h, "This week: $9,876.54 out", "Spent $9,876.54"))
+	h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
+	h.Alert(ctx, digestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
+	h.Alert(ctx, digestTopic, weeklyAlert(h, "This week: $9,876.54 out", "Spent $9,876.54"))
 	got, err := history.AlertsIn(root, 0)
 	if err != nil || len(got) != 3 {
 		t.Fatalf("three kept without ntfy's token: %+v %v", got, err)
@@ -57,9 +57,9 @@ func TestAlertIsKept(t *testing.T) {
 // The watchdog's down alert is kept with the checks it's about, and is
 // marked cleared once none of them fails.
 func TestWatchdogAlertKeptAndCleared(t *testing.T) {
-	saved := desktopNotify
-	desktopNotify = func(context.Context, string, string) error { return nil }
-	t.Cleanup(func() { desktopNotify = saved })
+	saved := cli.DesktopNotify
+	cli.DesktopNotify = func(context.Context, string, string) error { return nil }
+	t.Cleanup(func() { cli.DesktopNotify = saved })
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})

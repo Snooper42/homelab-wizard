@@ -49,7 +49,7 @@ func (h *homelab) digestCmd(ctx context.Context, args []string) error {
 		h.UI.Printf("\n  %s\n", h.UI.Dim("Sent to "+digestTopic+" on Sundays by the nightly backup; --send sends it now."))
 		return nil
 	}
-	if err := h.ntfy().Publish(ctx, digestTopic, h.digestMessage(title, body)); err != nil {
+	if err := h.Ntfy().Publish(ctx, digestTopic, h.digestMessage(title, body)); err != nil {
 		return err
 	}
 	h.UI.OK("sent to %s", digestTopic)
@@ -71,7 +71,7 @@ func (h *homelab) sendWeekly(ctx context.Context) {
 	}
 	title, body, _ := h.weekly(ctx)
 	h.UI.Info("sending the weekly summary: %s", title)
-	h.alert(ctx, digestTopic, weeklyAlert(h, title, body))
+	h.Alert(ctx, digestTopic, weeklyAlert(h, title, body))
 	state.LastSent = time.Now()
 	h.noteSent(path, "the weekly summary", state)
 }
@@ -107,7 +107,7 @@ func (h *homelab) weekly(ctx context.Context) (title, body string, problems int)
 func (h *homelab) weeklyWith(ctx context.Context, money bool) (title, body string, problems int) {
 	env := h.EnvMap()
 	home, _ := os.UserHomeDir()
-	in := digest.Input{Now: time.Now(), Currency: savings.Dollars, Disks: checkDisks(diskspace.Locations(h.Root, home, env))}
+	in := digest.Input{Now: time.Now(), Currency: savings.Dollars, Disks: cli.CheckDisks(diskspace.Locations(h.Root, home, env))}
 	if money {
 		in.Finances = h.financeLines(time.Now())
 	}
@@ -141,7 +141,7 @@ func (h *homelab) weeklyWith(ctx context.Context, money bool) (title, body strin
 		}
 	}
 	in.Backups = backup.Read(h.Root, backup.SourcesFor(h.Catalog, installed, waiting), env, time.Now())
-	if c, err := h.duplicatiLogin(ctx); err != nil {
+	if c, err := h.DuplicatiLogin(ctx); err != nil {
 		in.JobsErr = err
 	} else {
 		in.Jobs, in.JobsErr = c.Jobs(ctx, time.Now())

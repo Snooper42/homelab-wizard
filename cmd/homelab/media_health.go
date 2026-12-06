@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
@@ -177,7 +178,7 @@ func (h *homelab) mediaHealth(ctx context.Context, env map[string]string, now ti
 	if len(said) > 1 {
 		title = fmt.Sprintf("Media: %d things need a look", len(said))
 	}
-	h.alert(ctx, "tunnel-watchdog", notify.Message{Title: title, Body: strings.Join(said, "\n"), Tags: []string{"clapper"}})
+	h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: title, Body: strings.Join(said, "\n"), Tags: []string{"clapper"}})
 }
 
 // mediaDriveIn is the media drive's warning to send now ("" for none), at
@@ -196,7 +197,7 @@ func (h *homelab) mediaDrive(ctx context.Context, env map[string]string, now tim
 		return
 	}
 	st := loadMediaHealth(h.Root)
-	said := mediaDriveIn(checkDisks(drives), st)
+	said := mediaDriveIn(cli.CheckDisks(drives), st)
 	_ = st.save(h.Root)
 	if said == "" {
 		return
@@ -208,5 +209,5 @@ func (h *homelab) mediaDrive(ctx context.Context, env map[string]string, now tim
 	if strings.Contains(said, "almost full") {
 		title = "Media: the drive is almost full"
 	}
-	h.alert(ctx, "tunnel-watchdog", notify.Message{Title: title, Body: said, Tags: []string{"floppy_disk"}})
+	h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: title, Body: said, Tags: []string{"floppy_disk"}})
 }

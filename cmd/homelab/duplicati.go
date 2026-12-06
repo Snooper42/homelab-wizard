@@ -29,7 +29,7 @@ func (h *homelab) duplicatiCmd(ctx context.Context, args []string) error {
 	case "setup":
 		return h.duplicatiSetup(ctx, args[1:])
 	case "jobs":
-		c, err := h.duplicatiLogin(ctx)
+		c, err := h.DuplicatiLogin(ctx)
 		if err != nil {
 			return err
 		}
@@ -115,15 +115,6 @@ func (h *homelab) duplicatiDestination(args []string) error {
 	return nil
 }
 
-func (h *homelab) duplicatiLogin(ctx context.Context) (*duplicati.Client, error) {
-	env := h.EnvMap()
-	port := env["DUPLICATI_PORT"]
-	if port == "" {
-		port = "8200"
-	}
-	return duplicati.Login(ctx, "http://127.0.0.1:"+port, env["DUPLICATI_PASSWORD"])
-}
-
 // duplicatiSetup creates the backup jobs docs/Automation.md lists, with
 // generated passphrases kept in .env, alerts to ntfy, and a first run of
 // the small ones.
@@ -184,7 +175,7 @@ func (d *duplicatiRun) find(ctx context.Context) error {
 	if st, err := os.Stat(d.dest); err != nil || !st.IsDir() {
 		return fmt.Errorf("BACKUP_DESTINATION %s does not exist (is Proton Drive running?)", d.dest)
 	}
-	c, err := h.duplicatiLogin(ctx)
+	c, err := h.DuplicatiLogin(ctx)
 	if err != nil {
 		return err
 	}
@@ -413,7 +404,7 @@ func (h *homelab) recreateDuplicati(ctx context.Context) (*duplicati.Client, err
 	}
 	var last error
 	for deadline := time.Now().Add(duplicatiStartWait); time.Now().Before(deadline); time.Sleep(2 * time.Second) {
-		c, err := h.duplicatiLogin(ctx)
+		c, err := h.DuplicatiLogin(ctx)
 		if err == nil {
 			return c, nil
 		}
@@ -511,7 +502,7 @@ func (h *homelab) ensureGuards(ctx context.Context, c *duplicati.Client, existin
 // duplicati setup makes now (a large one once its folder has files, waiting
 // for its schedule). Best effort: the night goes on whatever happens.
 func (h *homelab) addMissingBackupJobs(ctx context.Context) {
-	c, err := h.duplicatiLogin(ctx)
+	c, err := h.DuplicatiLogin(ctx)
 	if err != nil {
 		return
 	}

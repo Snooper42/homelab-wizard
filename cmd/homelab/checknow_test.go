@@ -21,9 +21,9 @@ import (
 )
 
 func quietDesktop(t *testing.T) {
-	saved := desktopNotify
-	desktopNotify = func(context.Context, string, string) error { return nil }
-	t.Cleanup(func() { desktopNotify = saved })
+	saved := cli.DesktopNotify
+	cli.DesktopNotify = func(context.Context, string, string) error { return nil }
+	t.Cleanup(func() { cli.DesktopNotify = saved })
 }
 
 func vaultwarden(health string) []docker.FakeContainer {

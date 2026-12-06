@@ -17,9 +17,9 @@ import (
 // GitHub for each app's notes, and tells the phone what it did.
 func TestNightlyUpdateAlerts(t *testing.T) {
 	var shown []string
-	saved := desktopNotify
-	desktopNotify = func(_ context.Context, title, body string) error { shown = append(shown, title+": "+body); return nil }
-	t.Cleanup(func() { desktopNotify = saved })
+	saved := cli.DesktopNotify
+	cli.DesktopNotify = func(_ context.Context, title, body string) error { shown = append(shown, title+": "+body); return nil }
+	t.Cleanup(func() { cli.DesktopNotify = saved })
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy"},
 	})

@@ -56,13 +56,13 @@ func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	free := uint64(97_000_000_000)
-	checkDisks = func([]diskspace.Location) []diskspace.Volume {
+	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume {
 		return []diskspace.Volume{
 			{Names: []string{"homelab folder"}, Path: root, Free: 300 << 30, Total: 460 << 30},
 			{Names: []string{"media"}, Path: media, Free: free, Total: 931_000_000_000},
 		}
 	}
-	t.Cleanup(func() { checkDisks = diskspace.Check })
+	t.Cleanup(func() { cli.CheckDisks = diskspace.Check })
 	// A week of the nightly readings: TV grew 12 GB.
 	g := diskspace.GrowthPath(root)
 	week := time.Now().AddDate(0, 0, -7)
@@ -111,10 +111,10 @@ func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
 func TestGettingFullSwitchedOff(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DISK_WARN_PERCENT=0")
-	checkDisks = func([]diskspace.Location) []diskspace.Volume {
+	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume {
 		return []diskspace.Volume{{Names: []string{"media"}, Path: root, Free: 97 << 30, Total: 931 << 30}}
 	}
-	t.Cleanup(func() { checkDisks = diskspace.Check })
+	t.Cleanup(func() { cli.CheckDisks = diskspace.Check })
 	homelabCmd(t, root, "", "watchdog")
 	for _, s := range alertTitles(t, root) {
 		if strings.Contains(s, "getting full") {

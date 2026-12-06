@@ -52,7 +52,7 @@ func (h *homelab) sendFinanceReminders(ctx context.Context, now time.Time) {
 	}
 	for _, r := range finance.Reminders(v, now, money) {
 		h.UI.Info("Finances: %s", r.Title)
-		h.alert(ctx, digestTopic, reminderAlert(r))
+		h.Alert(ctx, digestTopic, reminderAlert(r))
 	}
 	last.Day = today
 	h.noteSent(state, "Finances' reminders", last)

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
@@ -75,7 +76,7 @@ func TestJobLogSplitsAtOnceAllFinish(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs <- splitLog(path, older)
+			errs <- cli.SplitLog(path, older)
 		}()
 	}
 	wg.Wait()

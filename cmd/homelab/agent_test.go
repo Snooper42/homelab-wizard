@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -67,7 +68,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 	quiet := strings.Repeat("watchdog: 47 checks passed, nothing to do\n", 14)                             // about 600 bytes
 	bad := strings.Repeat("watchdog: photos.example.com: HTTP 530 through the tunnel (since 03:12)\n", 56) // about 4 KB
 	for i := 0; i < runs; i++ {
-		f, err := openJobLog(dir, "watchdog", jobLogLimit)
+		f, err := cli.OpenJobLog(dir, "watchdog", cli.JobLogLimit)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -83,7 +84,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 	for _, e := range entries {
 		fi, _ := e.Info()
 		total += fi.Size()
-		if fi.Size() > jobLogLimit+8<<10 {
+		if fi.Size() > cli.JobLogLimit+8<<10 {
 			t.Errorf("%s is %d bytes, over the limit", e.Name(), fi.Size())
 		}
 	}
