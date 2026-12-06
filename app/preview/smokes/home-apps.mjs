@@ -1,6 +1,8 @@
 // Home's smokes: an app's page and tile: start, stop, restart, remove, its log, its settings and sign-in details, menus and the palette.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { actionLog, appTile, backendCalls, diffCalls, findApp, homeRows, host, openAppPage, pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tileWords, tinyIcon, toStatusPart, usage, watchdog } from '../fixtures.mjs';
+import { actionLog, host, pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tinyIcon, usage, watchdog } from '../fixtures/home.mjs';
+import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
+import { appTile, findApp, homeRows, openAppPage, tileWords, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAppsSmokes = [
   { name: 'Open an app on a phone, from its page', screen: 'app:vaultwarden', run: async (page) => {

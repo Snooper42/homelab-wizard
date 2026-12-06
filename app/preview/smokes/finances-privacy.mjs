@@ -1,6 +1,7 @@
 // Finances' smokes: private Finances, the household’s share, and hidden amounts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finTab, finances, householdShared, keptInPage, makePrivate } from '../fixtures.mjs';
+import { finances, householdShared } from '../fixtures/finances.mjs';
+import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 
 export const financesPrivacySmokes = [
   // A change saved while private is sealed again on the phone: the computer gets a new envelope, never the plan; when

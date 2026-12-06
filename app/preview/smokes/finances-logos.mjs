@@ -2,7 +2,8 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { LOGO_FX, acctForm, finAdd, finCardPage, finTab, finances, ledger, logoSheet } from '../fixtures.mjs';
+import { finances, ledger, LOGO_FX, logoSheet } from '../fixtures/finances.mjs';
+import { acctForm, finAdd, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesLogosSmokes = [
   // A form opens with the logo picked in view, however far down the list it is.

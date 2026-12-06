@@ -1,6 +1,10 @@
 // Home's smokes: how every screen looks and moves: keyboard, contrast, motion, each system, Back and Forward, breadcrumbs.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finAt, finTab, findApp, homeRows, host, movingNow, openAppPage, pageMock, pickScreen, settingsPage, status, tidyItem, tidyTab, toBackups, toStatusPart, update } from '../fixtures.mjs';
+import { host, pageMock, status, update } from '../fixtures/home.mjs';
+import { movingNow } from '../fixtures/browser.mjs';
+import { findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
+import { finAt, finTab } from '../fixtures/steps-finances.mjs';
+import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const homeLooksSmokes = [
   // The owner, Nov 29: one bar of < > and where you are, in the shell, at the very same place on every screen (Home's

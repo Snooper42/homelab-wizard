@@ -1,6 +1,7 @@
 // Finances' smokes: the Dashboard, its period, menus and the first things to add.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finCardPage, finTab, finances, ledgerMonths } from '../fixtures.mjs';
+import { finances, ledgerMonths } from '../fixtures/finances.mjs';
+import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {

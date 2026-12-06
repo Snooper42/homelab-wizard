@@ -1,0 +1,262 @@
+// The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
+import { guides, hoursAgo } from './base.mjs';
+import { dnsReached, dnsUnreached, fillingDisks, host, pastedRead, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { finances, reviewLedger } from './finances.mjs';
+import { mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { newStack, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
+import { finTab } from './steps-finances.mjs';
+import { tidyTab } from './steps-library.mjs';
+import { mirrorMock, noHomelab } from './mirror.mjs';
+// Opens every pop-up it finds on the screen and says which is cut off, out of the window, covered, or far from what opened it.
+const popupsWhole = async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const vis = (e) => e && e.checkVisibility() && e.getBoundingClientRect().width > 0;
+  const out = [];
+  const name = (e) => (e.getAttribute('aria-label') || e.title || e.textContent || e.className || e.tagName).trim().slice(0, 40);
+  const checkBox = (what, box, items, trigger) => {
+    const r = box.getBoundingClientRect();
+    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${what}: out of the window ${Math.round(r.left)},${Math.round(r.top)}–${Math.round(r.right)},${Math.round(r.bottom)} in ${innerWidth}×${innerHeight}`);
+    const main = document.querySelector('main')?.getBoundingClientRect();
+    if (trigger) {
+      const t = trigger.getBoundingClientRect();
+      const gap = Math.max(0, r.left - t.right, t.left - r.right, r.top - t.bottom, t.top - r.bottom);
+      if (gap > 40) out.push(`${what}: ${Math.round(gap)}px away from its trigger`);
+    }
+    for (const it of items) {
+      const b = it.getBoundingClientRect();
+      if (box.scrollHeight > box.clientHeight + 1 && (b.top < r.top || b.bottom > r.bottom)) continue; // scrolled out of a scrolling menu
+
+      for (const [x, y] of [[b.left + 4, b.top + b.height / 2], [b.right - 4, b.top + b.height / 2]]) {
+        const at = document.elementFromPoint(x, y);
+        if (!at || !box.contains(at)) { out.push(`${what}: "${name(it)}" covered by ${at ? (at.id || at.className || at.tagName) : 'nothing (offscreen)'}`); break; }
+      }
+    }
+  };
+  // Menus behind a button.
+  for (const btn of [...document.querySelectorAll('[aria-haspopup]')].filter(vis)) {
+    const pops = '[role=menu],[role=listbox],.menu,.sidemenulist';
+    const before = new Set([...document.querySelectorAll(pops)].filter(vis));
+    btn.scrollIntoView({ block: 'center' });
+    btn.click(); await sleep(150);
+    const menus = [...document.querySelectorAll(pops)].filter((m) => vis(m) && !before.has(m));
+    if (!menus.length) out.push(`menu of "${name(btn)}": nothing opened`);
+    for (const m of menus) checkBox(`menu of "${name(btn)}"`, m, [...m.querySelectorAll('[role=menuitem],[role=option],button')].filter(vis), btn);
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(80);
+    if (btn.getAttribute('aria-expanded') === 'true') { btn.click(); await sleep(80); }
+  }
+  // Hover cards.
+  for (const t of [...document.querySelectorAll('[aria-describedby]')].filter(vis)) {
+    const card = document.getElementById(t.getAttribute('aria-describedby'));
+    if (!card || !card.classList.contains('hovercard')) continue;
+    t.scrollIntoView({ block: 'center' });
+    t.dispatchEvent(new FocusEvent('focus')); t.focus(); await sleep(80);
+    if (vis(card)) checkBox(`hover card of "${name(t)}"`, card, [card], t);
+    t.blur(); await sleep(30);
+  }
+  // Right-click menus on rows and tiles.
+  for (const row of [...document.querySelectorAll('#statusRows tr, .cattile, .tile')].filter(vis).slice(0, 3)) {
+    row.scrollIntoView({ block: 'center' });
+    const r = row.getBoundingClientRect();
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + r.height / 2 })); await sleep(120);
+    const m = document.querySelector('.rowmenu');
+    if (vis(m)) { checkBox(`right-click menu of "${name(row)}"`, m, [...m.querySelectorAll('[role=menuitem]')], null);
+      const mr = m.getBoundingClientRect(); if (Math.abs(mr.left - (r.left + 20)) > 40 && Math.abs(mr.right - (r.left + 20)) > 40) out.push(`right-click menu of "${name(row)}": opened ${Math.round(mr.left - r.left - 20)}px from the pointer`); }
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(50);
+  }
+  return out;
+};
+
+// The shared layout check (CLAUDE.md, *UI Definition of Done*; the owner, Nov 29): on the screen showing, it fails with
+// each culprit's selector and box when a visible child spills out of its card or panel, two controls side by side
+// overlap, the page scrolls sideways, a button's label is cut without an ellipsis meant, or more than one main button
+// is in view. 2px of slack for subpixel rounding. opts.allow: selectors left out (a table meant to scroll sideways, a
+// card's own hover pop-up); opts.primaries: how many main buttons may show (1).
+async function assertCleanLayout(page, opts = {}) {
+  const found = await page.evaluate((o) => {
+    const out = [];
+    const slack = 2;
+    const root = document.querySelector('.screen.active') || document.body;
+    const allowed = (e) => (o.allow || []).some((sel) => e.closest(sel));
+    const shown = (e) => {
+      if (!e.checkVisibility || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+      const r = e.getBoundingClientRect();
+      return r.width > 2 && r.height > 2;
+    };
+    const name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : ''));
+    const path = (e) => { const c = e.closest('[id]'); return (c && c !== e ? name(c) + ' ' : '') + name(e); };
+    const box = (r) => `[${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}]`;
+    // Pop-ups, menus and the screen-reader text sit outside their card on purpose.
+    const floats = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === 'fixed' || (p === 'absolute' && x !== e && /tip|pop|menu|hover/i.test(x.className))) return true; } return false; };
+    const scrolls = (e, card) => { for (let x = e.parentElement; x && x !== card; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll)/.test(cs.overflowX + cs.overflowY)) return true; } return false; };
+    // 1. A child out of its card.
+    for (const card of root.querySelectorAll('.card, .tile, .subtile, .fx-card')) {
+      if (!shown(card) || allowed(card)) continue;
+      const c = card.getBoundingClientRect();
+      for (const e of card.querySelectorAll('*')) {
+        if (e.matches('.sr, .sr *, svg *, option') || allowed(e) || !shown(e) || floats(e) || scrolls(e, card)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.left < c.left - slack || r.right > c.right + slack || r.bottom > c.bottom + slack || r.top < c.top - slack) {
+          out.push(`${path(e)} ${box(r)} spills out of ${path(card)} ${box(c)}`);
+          break; // its first: the rest are usually the same fault
+        }
+      }
+    }
+    // 2. Controls side by side that overlap.
+    const controls = [...root.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role=button], .pill[tabindex]')].filter((e) => shown(e) && !allowed(e) && !floats(e));
+    const byParent = new Map();
+    for (const e of controls) { const k = e.parentElement; byParent.set(k, [...(byParent.get(k) || []), e]); }
+    for (const [, list] of byParent) {
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i].getBoundingClientRect(), b = list[j].getBoundingClientRect();
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > slack && h > slack) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
+      }
+    }
+    // 3. The page scrolling sideways; a button's label cut without an ellipsis meant.
+    for (const e of [document.scrollingElement, root, ...root.querySelectorAll('.finbody, .subpage, main')]) {
+      if (e && !allowed(e) && e.scrollWidth > e.clientWidth + slack && !['hidden', 'clip'].includes(getComputedStyle(e).overflowX)) {
+        // Which one is too wide: the last (deepest) element reaching past its right edge.
+        const edge = e.getBoundingClientRect().left + e.clientWidth;
+        const wide = [...e.querySelectorAll('*')].filter((x) => shown(x) && x.getBoundingClientRect().right > edge + slack).pop();
+        out.push(`${path(e)} scrolls sideways: ${e.scrollWidth}px in ${e.clientWidth}px${wide ? `, past its edge: ${path(wide)} ${box(wide.getBoundingClientRect())}` : ''}`);
+      }
+    }
+    for (const b of controls.filter((e) => e.matches('button'))) {
+      if (b.scrollWidth > b.clientWidth + slack && getComputedStyle(b).textOverflow !== 'ellipsis' && !b.querySelector('[style*="ellipsis"]')) out.push(`${path(b)} "${b.textContent.trim().slice(0, 30)}" cuts its label: ${b.scrollWidth}px in ${b.clientWidth}px`);
+    }
+    // 4. One main button in view.
+    const inView = (r) => r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    const mains = controls.filter((e) => e.matches('button.primary:not([disabled]), .btn.primary:not([disabled])') && inView(e.getBoundingClientRect()));
+    if (mains.length > (o.primaries ?? 1)) out.push(`${mains.length} main buttons in view: ${mains.map((e) => `"${e.textContent.trim()}"`).join(', ')}`);
+    return out;
+  }, { allow: opts.allow || [], primaries: opts.primaries });
+  if (found.length) throw new Error(`layout (${await page.evaluate(() => `${innerWidth}×${innerHeight}`)}): ` + found.slice(0, 6).join('; ') + (found.length > 6 ? ` and ${found.length - 6} more` : ''));
+}
+
+const layoutScreens = [
+  // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
+  ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
+    { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
+  ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
+  ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
+  ['New stack, a compose file read', 'status', async (page) => {
+    await newStack(page); await page.fill('#stackName', 'Docs'); await page.click('#stackSheet .stackpaste summary');
+    await page.fill('#stackCompose', 'services:\n  portainer:\n    image: portainer/portainer-ce:2.21\n'); await page.click('#stackRead');
+    await page.waitForSelector('#stackSheet .stackleft li', { timeout: 3000 });
+  }, { mock: { pasted: pastedRead } }],
+  ['A stack you made', 'status', (page) => stackPage(page, 'cloud'), { mock: withOwnStack }],
+  ['Edit stack', 'status', async (page) => { await stackPage(page, 'cloud'); await page.click('#stackEdit'); await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 }); }, { mock: withOwnStack }],
+  ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
+  ["The proxy's page, everything CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.click('#stoppedMore', { timeout: 5000 }); await page.waitForSelector('#stoppedSheet:not([hidden])', { timeout: 3000 }); }],
+  ['Open a homelab', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); }, { mock: noHomelab }],
+  ['Open a homelab, none found', 'setup', async (page) => { await page.click('#openMirror', { timeout: 5000 }); await page.waitForSelector('#mirrorNone button', { timeout: 5000 }); await page.click('#mirrorAddress'); }, { mock: { ...noHomelab, mirrorFound: [] } }],
+  ['Open a homelab, the code', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); }, { mock: noHomelab }],
+  ['Open a homelab, a code refused', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); await page.click('#mirrorConnect'); await page.waitForSelector('#mirrorError', { timeout: 3000 }); },
+    { mock: { ...noHomelab, pairError: 'that code is not one the computer made, or it ran out' } }],
+  ['The mirror › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); await page.waitForSelector('#footMirror .dot.ok', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Settings › General', 'settings', async (page) => { await settingsPage(page, 'General'); await page.waitForSelector('#genMirror', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
+  ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
+  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
+  ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
+  // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
+  ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  ['Settings › Devices, pairing', 'settings', async (page) => { await settingsPage(page, 'Devices'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
+  ['Settings, searching', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); await page.fill('#settingsSearch', 'backup'); await page.waitForTimeout(200); }],
+  ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
+  // Check now's icon beside Find an app, with the warning across the top; then while it runs.
+  ["Home › Overview, the DNS warning", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
+    { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
+  ['Home › Overview, checks couldn’t run', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); await page.click('#checkNow'); await page.waitForSelector('#checkNow.failed', { timeout: 5000 }); await page.mouse.move(0, 0); },
+    { mock: { checkNowError: 'Docker isn’t answering', checkNowMs: 100 } }],
+  ['Home › Overview, checking now', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); await page.click('#checkNow'); await page.waitForSelector('#checkNow.checking', { timeout: 2000 }); },
+    { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] }, checkNowMs: 60000 } }],
+  ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtile', { timeout: 5000 }); }],
+  // The owner's picture, Nov 29: The last minute's charts ran past their card, and the page scrolled sideways.
+  ['Home › Analytics', 'status', async (page) => {
+    // A minute of readings first (Home samples every 10 seconds), so The last minute draws its charts.
+    await page.clock.install();
+    await page.reload();
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antMem', { timeout: 5000 });
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    // The chart and its marks inside their card, whatever the engine makes of the SVG's own width.
+    const out = await page.$$eval('#statusPart .antimeline', (fs) => fs.map((f) => { const c = f.closest('.card').getBoundingClientRect(), r = f.querySelector('.antplot').getBoundingClientRect(), m = f.querySelector('.antmarks').getBoundingClientRect(); return r.right > c.right + 2 || m.right > c.right + 2 ? `${Math.round(r.right)}/${Math.round(m.right)} past ${Math.round(c.right)}` : ''; }).filter(Boolean));
+    if (out.length) throw new Error('The last minute runs past its card: ' + out.join(', '));
+  }, { mock: { usageSeries } }],
+  ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
+  ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
+  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...[['all keeping up', podsUp], ['two behind', podsBehind], ['Audiobookshelf stopped', podsDown]].map(([state, t]) => [`Library › Audiobooks, podcasts ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
+  ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
+  ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
+  // F13: Everything else opened, a budget rolling over; Budgets' form after From what was spent.
+  ['Finances › Budgets, everything else open', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-budgets li:has(.grow > strong:text-is("Everything else")) button', { timeout: 5000 }); await page.waitForSelector('.fx-budgets .fx-restlead', { timeout: 5000 }); },
+    { mock: { finances: { ...finances, unbudgeted: { start: '2026-10-01', last: '2026-10-31', spent: 152.4, categories: [{ category: 'Utilities', spent: 95 }, { category: 'Shopping', spent: 44.9 }, { category: '', spent: 12.5 }] }, budgets: finances.budgets.map((b) => (b.category === 'Food' ? { ...b, amount: 640, rolled: 40, left: 490.15 } : b)) } } }],
+  ['Finances › Budgets, made from what was spent', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-budgets button:text-is("Edit budgets")', { timeout: 5000 }); await page.click('#finSheet button:text-is("From what was spent")', { timeout: 5000 }); },
+    { mock: { finances: { ...finances, budgetIdeas: [{ category: 'Shopping', amount: 120 }, { category: 'Utilities', amount: 100 }, { category: 'Health', amount: 40 }] } } }],
+  // Bank sync (SimpleFIN, opt-in): connecting, and an account read from the bank.
+  ['Finances › From the bank, connecting', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-transactions #fromBank', { timeout: 5000 }); await page.waitForSelector('#bankCode', { timeout: 5000 }); }],
+  ['Finances › From the bank', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-transactions #fromBank', { timeout: 5000 }); await page.waitForSelector('#finSheet .importlist li', { timeout: 5000 }); }, { mock: { bankOn: true } }],
+  ['Finances › Dashboard, to review', 'finances', async (page) => { await page.waitForSelector('.fx-dash .fx-review li', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
+  ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.selectOption('.fx-review li:has-text("Corner Bakery") select', 'Eating out'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
+  ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),
+  ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
+  // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
+  ['Home › Overview, a yellow warning', 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 }); },
+    { mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 3 ? { ...a, settingsChanged: true } : a)) } } }],
+  ["An app's page, new settings", 'app:vikunja', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await page.waitForSelector('.pagehead .pillact', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } } }],
+  // The owner, Dec 1, "way less words": Set up your devices… is the way; the per-device list and the router line went.
+  ["AdGuard Home's page, the house reaches it", 'app:adguard-home', async (page) => {
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 });
+    if (await page.locator('#appDNS .dnshow, #appDNS :text("Set it as your router")').count()) throw new Error('the per-device steps are still on the card beside Set up your devices…');
+  }, { mock: { homeDNS: dnsReached } }],
+  ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
+  ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
+  ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
+];
+const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
+  name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await go(page);
+    await page.waitForTimeout(250);
+    await assertCleanLayout(page, layoutAllow[label] || {});
+    // The whole screen in the picture a pull request shows (SMOKE_SHOTS): the window made tall enough to hold it.
+    if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
+  } })));
+// Where a screen may break a rule on purpose, and why.
+const layoutAllow = {};
+const webLayoutScreens = [
+  ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
+  ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); await page.check('#stackSheet input[data-app="nextcloud"]'); }],
+  ['A stack you made', 'status', (page) => stackPage(page, 'cloud'), { mock: withOwnStack }],
+  ['An app to add, with its notes', 'status', async (page) => { await toStatusPart(page, 'network'); await page.click('.cattile.toadd[data-app="tailscale"]', { timeout: 5000 }); await page.locator('.storeabout').waitFor({ timeout: 5000 }); },
+    { mock: { guides: { ...guides, tailscale: guides.kopia } } }],
+  ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
+  ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
+  ['Home, the DNS warning', 'status', async (page) => { await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
+    { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
+  ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
+  ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
+  ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
+  // F12: Goals joined Plan, Investments Net worth; four in each row of the phone's tabs.
+  ...['Goals', 'Investments'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances'] }]),
+];
+const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
+  name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await go(page);
+    await page.waitForTimeout(250);
+    await assertCleanLayout(page, {});
+    if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
+  } })));
+
+export { assertCleanLayout, layoutAllow, layoutScreens, layoutSmokes, popupsWhole, webLayoutScreens, webLayoutSmokes };

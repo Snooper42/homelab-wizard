@@ -1,7 +1,8 @@
 // Library's smokes for Overview and the whole screen: what needs your OK, the first line, the shelf, every card's edges and
 // headings, the theme, a narrow window, VoiceOver and the health line.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { tidy, tidyItem, tidyRun, tidyTab } from '../fixtures.mjs';
+import { tidy, tidyRun } from '../fixtures/library.mjs';
+import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryOverviewSmokes = [
   // Every card on Tidy Up holds its words and buttons inside its edges, as Status's do (its own cards once had none),

@@ -1,6 +1,7 @@
 // Finances' smokes: accounts, their pages, loans, cars, collectibles, currencies and net worth.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { acctForm, collected, finAdd, finAt, finCardPage, finTab, finances, ledger, papersMock, ratedLoans } from '../fixtures.mjs';
+import { collected, finances, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
+import { acctForm, finAdd, finAt, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesAccountsSmokes = [
   // Accounts, a page of its own, in the sidebar's groups: each account's balance, when it was

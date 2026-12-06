@@ -1,6 +1,7 @@
 // Finances' smokes: the ledger: adding, finding, selecting, linking and receipts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finAdd, finCardPage, finMore, finTab, finances, ledger, reviewLedger } from '../fixtures.mjs';
+import { finances, ledger, reviewLedger } from '../fixtures/finances.mjs';
+import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesTransactionsSmokes = [
   // Quick add: N from anywhere in

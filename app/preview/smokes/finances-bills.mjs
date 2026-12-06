@@ -1,6 +1,7 @@
 // Finances' smokes: payments, paychecks and the pay period, and their forms.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { acctForm, finAdd, finCardPage, finTab, finances, flowTypical, ledger, moneyIn, movedIn, paidCards, since } from '../fixtures.mjs';
+import { finances, ledger, moneyIn, movedIn, paidCards, since } from '../fixtures/finances.mjs';
+import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesBillsSmokes = [
   // A form opens at its top with the cursor in its first field; a command's sheet keeps the focus on its first button.

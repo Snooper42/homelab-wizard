@@ -1,6 +1,8 @@
 // Finances' smokes: bank files, From the bank, Wallos, Firefly III and Update balances.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finAdd, finTab, finances, ledger, moneyIn, runningToo, wallosSubs, withWallos } from '../fixtures.mjs';
+import { runningToo, withWallos } from '../fixtures/home.mjs';
+import { finances, ledger, moneyIn, wallosSubs } from '../fixtures/finances.mjs';
+import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesImportsSmokes = [
   // From Firefly III: each account found by its name fills its box (the difference shown), one not matched said; then saved.
