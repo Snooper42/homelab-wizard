@@ -411,7 +411,7 @@ func (h *homelab) householdIDs(ids []string) ([]string, error) {
 		if !ok {
 			return nil, fmt.Errorf("unknown app %q (homelab apps lists them)", id)
 		}
-		if !householdApp(a) {
+		if !cli.HouseholdApp(a) {
 			return nil, fmt.Errorf("%s is part of the homelab's machinery, not an app people use", a.Name())
 		}
 		if !slices.Contains(out, a.ID) {
@@ -437,21 +437,6 @@ func (h *homelab) startPage(report *detect.Report, env map[string]string, p peop
 		return ""
 	}
 	return addr + "/#" + homepage.Tab{Name: name}.Slug()
-}
-
-// householdApp reports an app the household itself uses (not the
-// machinery behind it), for welcome pages and people's start pages.
-func householdApp(a *catalog.App) bool {
-	if !a.HasWeb() || a.Internal() || a.Meta.Admin || a.ID == "homepage" {
-		return false
-	}
-	switch a.Meta.Category {
-	case "network", "system":
-		return false
-	case "security":
-		return a.ID == "vaultwarden"
-	}
-	return true
 }
 
 // tailnetAddress is an app's address in Home mode, "" when it has none.

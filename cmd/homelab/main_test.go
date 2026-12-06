@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
@@ -19,7 +20,7 @@ func TestMain(m *testing.M) {
 		return
 	}
 	newProber = func() ports.Prober { return clitest.FreePorts{} }
-	desktopNotify = func(context.Context, string, string) error { return nil }
+	cli.DesktopNotify = func(context.Context, string, string) error { return nil }
 	installJobs = func(context.Context, *homelab) error { return nil }
 	releases.API = "http://127.0.0.1:1" // never GitHub
 	// The internet's DNS, never 1.1.1.1: every name is unknown unless

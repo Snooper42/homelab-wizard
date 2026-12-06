@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
@@ -29,7 +30,7 @@ func (h *homelab) appPeople(id string) (phoneAppPeople, error) {
 		return phoneAppPeople{}, fmt.Errorf("unknown app %q", id)
 	}
 	out := phoneAppPeople{People: []phonePerson{}}
-	if !householdApp(a) {
+	if !cli.HouseholdApp(a) {
 		return out, nil
 	}
 	out.Household = true

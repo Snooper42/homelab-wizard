@@ -85,9 +85,9 @@ func TestNotifySetupUsesAToken(t *testing.T) {
 
 func TestAlertsShowOnTheDesktop(t *testing.T) {
 	var shown []string
-	saved := desktopNotify
-	desktopNotify = func(_ context.Context, title, _ string) error { shown = append(shown, title); return nil }
-	t.Cleanup(func() { desktopNotify = saved })
+	saved := cli.DesktopNotify
+	cli.DesktopNotify = func(_ context.Context, title, _ string) error { shown = append(shown, title); return nil }
+	t.Cleanup(func() { cli.DesktopNotify = saved })
 	for _, c := range []struct {
 		env  string
 		want int
@@ -95,7 +95,7 @@ func TestAlertsShowOnTheDesktop(t *testing.T) {
 		shown = nil
 		root, _ := clitest.RepoCopy(t, c.env)
 		h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}}}
-		h.alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down"})
+		h.Alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down"})
 		if len(shown) != c.want {
 			t.Errorf("%q: shown %v", c.env, shown)
 		}

@@ -146,12 +146,12 @@ func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
 // shown, but left out of the watchdog's alerts.
 func TestWatchdogLeavesQuietAppsOutOfItsAlerts(t *testing.T) {
 	var bodies []string
-	saved := desktopNotify
-	desktopNotify = func(_ context.Context, title, body string) error {
+	saved := cli.DesktopNotify
+	cli.DesktopNotify = func(_ context.Context, title, body string) error {
 		bodies = append(bodies, title+": "+body)
 		return nil
 	}
-	t.Cleanup(func() { desktopNotify = saved })
+	t.Cleanup(func() { cli.DesktopNotify = saved })
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
@@ -226,14 +226,14 @@ func TestWatchdogNoticesALowDisk(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	var asked []diskspace.Location
-	checkDisks = func(locs []diskspace.Location) []diskspace.Volume {
+	cli.CheckDisks = func(locs []diskspace.Location) []diskspace.Volume {
 		asked = locs
 		return []diskspace.Volume{
 			{Names: []string{"homelab folder", "backups"}, Path: root, Free: 6_000_000_000, Total: 494_000_000_000},
 			{Names: []string{"photos", "media"}, Path: "/Volumes/Media", Free: 900 << 30, Total: 4000 << 30},
 		}
 	}
-	t.Cleanup(func() { checkDisks = diskspace.Check })
+	t.Cleanup(func() { cli.CheckDisks = diskspace.Check })
 	out, code := homelabCmd(t, root, "", "watchdog")
 	if code == 0 || !strings.Contains(out, "disk space (homelab folder): "+root+" holds homelab folder, backups, 6.0 GB free of 494 GB (1%)") {
 		t.Errorf("the low disk was not reported (exit %d):\n%s", code, out)

@@ -25,13 +25,13 @@ func TestJobLogsAreThisAccountsOnly(t *testing.T) {
 	if fi, err := os.Stat(h.LogsDir()); err != nil || fi.Mode().Perm() != 0o700 {
 		t.Errorf("scripts/logs is %v (%v), not 0700", fi.Mode().Perm(), err)
 	}
-	f, err := openJobLog(h.LogsDir(), "watchdog", 64)
+	f, err := cli.OpenJobLog(h.LogsDir(), "watchdog", 64)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, _ = f.WriteString(strings.Repeat("watchdog: 47 checks passed\n", 8))
 	_ = f.Close()
-	f, err = openJobLog(h.LogsDir(), "watchdog", 64) // past the limit: split
+	f, err = cli.OpenJobLog(h.LogsDir(), "watchdog", 64) // past the limit: split
 	if err != nil {
 		t.Fatal(err)
 	}

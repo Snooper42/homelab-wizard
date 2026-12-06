@@ -27,8 +27,8 @@ func TestAlertsAreQuietOvernight(t *testing.T) {
 	}))
 	defer srv.Close()
 	u, _ := url.Parse(srv.URL)
-	saved := alertNow
-	t.Cleanup(func() { alertNow = saved })
+	saved := cli.AlertNow
+	t.Cleanup(func() { cli.AlertNow = saved })
 	for _, c := range []struct {
 		name    string
 		setting string
@@ -48,9 +48,9 @@ func TestAlertsAreQuietOvernight(t *testing.T) {
 		}
 		root, _ := clitest.RepoCopy(t, env...)
 		h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
-		alertNow = func() time.Time { return time.Date(2026, 11, 5, c.hour, 0, 0, 0, time.Local) }
+		cli.AlertNow = func() time.Time { return time.Date(2026, 11, 5, c.hour, 0, 0, 0, time.Local) }
 		priority = nil
-		h.alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down", Priority: c.sent})
+		h.Alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down", Priority: c.sent})
 		if len(priority) != 1 || priority[0] != c.want {
 			t.Errorf("%s: sent at priority %q, want %q", c.name, priority, c.want)
 		}

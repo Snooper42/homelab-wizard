@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
@@ -225,7 +226,7 @@ func (h *homelab) mediaBackground(kind, action string, args []string) error {
 	}
 	// Kept as the agent's job logs are: past jobLogLimit its older half
 	// moves to background.1.log.
-	out, err := openJobLog(media.LogDir(h.Root), "background", jobLogLimit)
+	out, err := cli.OpenJobLog(media.LogDir(h.Root), "background", cli.JobLogLimit)
 	if err != nil {
 		return err
 	}
@@ -250,7 +251,7 @@ func (h *homelab) pauseDuplicati(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	c, err := h.duplicatiLogin(ctx)
+	c, err := h.DuplicatiLogin(ctx)
 	if err == nil {
 		err = c.Pause(ctx)
 	}
@@ -270,7 +271,7 @@ func (h *homelab) resumeDuplicati(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
 	defer cancel()
-	c, err := h.duplicatiLogin(ctx)
+	c, err := h.DuplicatiLogin(ctx)
 	if err == nil {
 		err = c.Resume(ctx)
 	}

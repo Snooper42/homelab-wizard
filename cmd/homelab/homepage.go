@@ -71,7 +71,7 @@ func (h *homelab) homepageTabs(entries []homepage.Entry, ids []string) []homepag
 		}
 		t := homepage.Tab{Name: name}
 		for i, e := range entries {
-			if a, ok := h.Catalog.Get(ids[i]); ok && householdApp(a) && p.Uses(a.ID) {
+			if a, ok := h.Catalog.Get(ids[i]); ok && cli.HouseholdApp(a) && p.Uses(a.ID) {
 				t.Entries = append(t.Entries, e)
 			}
 		}

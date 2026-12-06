@@ -19,54 +19,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
-func (h *homelab) ntfy() *notify.Client {
-	port := h.EnvMap()["NTFY_PORT"]
-	if port == "" {
-		port = "9293"
-	}
-	c := notify.New("http://127.0.0.1:" + port)
-	c.Token = h.EnvMap()["NTFY_PUBLISH_TOKEN"]
-	return c
-}
-
-// desktopNotify shows an alert on this machine's screen; tests replace it.
-var desktopNotify = notify.Desktop
-
-// alertNow is the time an alert is sent at, for its quiet hours; tests set it.
-var alertNow = time.Now
-
-// alert publishes best-effort; failures are reported but never fatal. It
-// also shows on this machine's screen (DESKTOP_ALERTS, on by default), so
-// alerts reach someone before the phone is set up, or when ntfy is down.
-func (h *homelab) alert(ctx context.Context, topic string, m notify.Message) {
-	// Kept in the computer's record of alerts first, whether or not the
-	// phone's are set up (the app's and the phones' Every alert…).
-	history.RecordAlert(h.Root, alertRecord(topic, m))
-	env := h.EnvMap()
-	if !strings.EqualFold(env["DESKTOP_ALERTS"], "false") {
-		_ = desktopNotify(ctx, m.Title, m.Body)
-	}
-	if env["NTFY_PUBLISH_TOKEN"] == "" {
-		return // phone alerts are not set up yet (Set up the alert token)
-	}
-	// Overnight (QUIET_HOURS, 22-7 by default) it reaches the phone without
-	// a sound, unless it is serious.
-	m = notify.Hush(m, env[notify.QuietHoursKey], alertNow())
-	if err := h.ntfy().Publish(ctx, topic, m); err != nil {
-		h.UI.Warn("could not send the alert: %v", err)
-	}
-}
-
-// alertRecord is m as the record of alerts keeps it: its plain line alone
-// when it could carry money (Kept), never its title and body then.
-func alertRecord(topic string, m notify.Message) history.Alert {
-	a := history.Alert{Topic: topic, Title: m.Title, Body: m.Body, Priority: m.Priority, Checks: m.Checks}
-	if m.Kept != "" {
-		a.Title, a.Body = m.Kept, ""
-	}
-	return a
-}
-
 // publisherUser is the ntfy account every alert source publishes as.
 const publisherUser = "homelab"
 
@@ -290,7 +242,7 @@ func (h *homelab) ntfyTokens(ctx context.Context, client *docker.Client, ctr str
 // Uptime Kuma need.
 func (h *homelab) notifySetupAfter(ctx context.Context, env map[string]string) {
 	u := h.UI
-	if c, err := h.duplicatiLogin(ctx); err == nil {
+	if c, err := h.DuplicatiLogin(ctx); err == nil {
 		if err := h.duplicatiAlerts(ctx, c, h.EnvMap(), true); err != nil {
 			u.Warn("Duplicati alerts: %v", err)
 		}
@@ -311,7 +263,7 @@ func (h *homelab) notifyTest(ctx context.Context, args []string) error {
 	if len(args) > 1 {
 		topic = args[1]
 	}
-	if err := h.ntfy().Publish(ctx, topic, notify.Message{Title: "Homelab test", Body: "If you can read this, alerts on " + topic + " work."}); err != nil {
+	if err := h.Ntfy().Publish(ctx, topic, notify.Message{Title: "Homelab test", Body: "If you can read this, alerts on " + topic + " work."}); err != nil {
 		return err
 	}
 	h.UI.OK("sent a test message to %s", topic)

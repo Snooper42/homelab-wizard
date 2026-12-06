@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/awake"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
@@ -403,7 +404,7 @@ func (d *doctorRun) disks() {
 	diskHist := diskspace.LoadHistory(diskspace.HistoryPath(h.Root))
 	warnAt := diskspace.WarnPercent(m)
 	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.Root)))
-	for _, v := range checkDisks(diskspace.Locations(h.Root, d.home, m)) {
+	for _, v := range cli.CheckDisks(diskspace.Locations(h.Root, d.home, m)) {
 		switch {
 		case v.Low():
 			u.Warn("%s: %s, under %s; %s", v.Label(), v.Describe(), diskspace.Size(diskspace.Threshold(v.Total)), diskspace.Advice)

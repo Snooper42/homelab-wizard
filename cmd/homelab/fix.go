@@ -142,7 +142,7 @@ func (f *fixRun) find(ctx context.Context) error {
 		}
 	}
 	home, _ := os.UserHomeDir()
-	f.low = anyLow(checkDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
+	f.low = anyLow(cli.CheckDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
 	if l, err := f.h.scheduler(); err == nil {
 		for _, j := range jobs() {
 			if !l.Status(j.Label).Loaded {
