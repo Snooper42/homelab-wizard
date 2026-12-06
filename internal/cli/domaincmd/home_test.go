@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"context"
@@ -55,7 +55,7 @@ func TestFollowHome(t *testing.T) {
 
 	agURL, _ := url.Parse(agSrv.URL)
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
+	h, err := newCmd(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,19 +64,19 @@ func TestFollowHome(t *testing.T) {
 	path := domain.HomePath(root)
 
 	// Before domain setup has written the names, nothing moves.
-	if moved := h.followHome(ctx, env); moved != nil {
+	if moved := h.FollowHome(ctx, env); moved != nil {
 		t.Fatalf("nothing written yet: %v", moved)
 	}
 	if err := (domain.Home{Address: "192.168.1.10", Network: "192.168.1.0/24", AdGuard: true, Cloudflare: true}).Save(path); err != nil {
 		t.Fatal(err)
 	}
-	if moved := h.followHome(ctx, env); moved != nil {
+	if moved := h.FollowHome(ctx, env); moved != nil {
 		t.Fatalf("the same address: %v", moved)
 	}
 
 	// The router gave this machine a new address: both names follow.
 	ip = "192.168.1.23"
-	moved := h.followHome(ctx, env)
+	moved := h.FollowHome(ctx, env)
 	if len(moved) != 2 || !strings.Contains(strings.Join(moved, "\n"), "*.example.com → 192.168.1.23") {
 		t.Fatalf("moved: %v", moved)
 	}
@@ -86,7 +86,7 @@ func TestFollowHome(t *testing.T) {
 
 	// Away from home (another network), the names stay.
 	ip = "10.0.0.5"
-	if moved := h.followHome(ctx, env); moved != nil || record["content"] != "192.168.1.23" {
+	if moved := h.FollowHome(ctx, env); moved != nil || record["content"] != "192.168.1.23" {
 		t.Fatalf("away from home: %v %v", moved, record)
 	}
 }

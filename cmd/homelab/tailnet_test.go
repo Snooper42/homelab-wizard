@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -89,9 +90,9 @@ func TestTailnetLoginWithoutAKey(t *testing.T) {
 	if err := os.WriteFile(status, []byte(`{"BackendState":"NeedsLogin","AuthURL":"https://login.tailscale.com/a/abc123"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	poll := loginPoll
-	loginPoll = 20 * time.Millisecond
-	defer func() { loginPoll = poll }()
+	poll := domaincmd.LoginPoll
+	domaincmd.LoginPoll = 20 * time.Millisecond
+	defer func() { domaincmd.LoginPoll = poll }()
 	// Signed in once the login has read the first status, however long
 	// the command takes to get there.
 	go func() {
@@ -120,9 +121,9 @@ func TestTailnetSetupWaitsForTheAuthKeysSignIn(t *testing.T) {
 	if err := os.WriteFile(status, []byte(`{"BackendState":"NeedsLogin"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	poll := loginPoll
-	loginPoll = 20 * time.Millisecond
-	defer func() { loginPoll = poll }()
+	poll := domaincmd.LoginPoll
+	domaincmd.LoginPoll = 20 * time.Millisecond
+	defer func() { domaincmd.LoginPoll = poll }()
 	go func() {
 		for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
 			if _, err := os.Stat(status + ".read"); err == nil {
@@ -150,9 +151,9 @@ func TestTailnetLoginGivesUpWithoutALink(t *testing.T) {
 	if err := os.WriteFile(status, []byte(`{"BackendState":"NeedsLogin"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	poll, wait := loginPoll, linkWait
-	loginPoll, linkWait = 10*time.Millisecond, 100*time.Millisecond
-	defer func() { loginPoll, linkWait = poll, wait }()
+	poll, wait := domaincmd.LoginPoll, domaincmd.LinkWait
+	domaincmd.LoginPoll, domaincmd.LinkWait = 10*time.Millisecond, 100*time.Millisecond
+	defer func() { domaincmd.LoginPoll, domaincmd.LinkWait = poll, wait }()
 	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 	if out, code := homelabCmd(t, root, "", "tailnet", "login"); code == 0 || !strings.Contains(out, "no sign-in link yet") {
 		t.Errorf("exit %d:\n%s", code, out)
@@ -199,7 +200,7 @@ func TestOnlyAWebPageIsOpenedForTailscale(t *testing.T) {
 		"-a Calculator":                          false,
 		"":                                       false,
 	} {
-		if got := browsable(link); got != want {
+		if got := domaincmd.Browsable(link); got != want {
 			t.Errorf("browsable(%q) = %v, want %v", link, got, want)
 		}
 	}

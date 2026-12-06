@@ -16,6 +16,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/crash"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
@@ -113,7 +114,7 @@ type agentRun struct {
 	// stops answering, the watchdog runs at once rather than in up to 15
 	// minutes, and restarts it on its second run (dnscheck.go).
 	probing, dnsEarly atomic.Bool
-	dns               dnsWatch
+	dns               domaincmd.DNSWatch
 }
 
 // loginItem is the agent started by macOS as the app's login item
@@ -261,8 +262,8 @@ func (a *agentRun) probeDNS() {
 		go func() {
 			defer a.wg.Done()
 			defer a.probing.Store(false)
-			st, _ := checkDNS(a.ctx, a.h.EnvMap(), a.dns.answered)
-			if a.dns.step(st) && a.ctx.Err() == nil {
+			st, _ := domaincmd.CheckDNS(a.ctx, a.h.EnvMap(), a.dns.Answered)
+			if a.dns.Step(st) && a.ctx.Err() == nil {
 				a.dnsEarly.Store(true)
 			}
 		}()

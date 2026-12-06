@@ -10,6 +10,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -26,7 +27,7 @@ func TestMain(m *testing.M) {
 	// The internet's DNS, never 1.1.1.1: every name is unknown unless
 	// FAKE_PUBLIC_DNS says otherwise (host=ip,ip;host=ip), which commands
 	// this binary starts inherit.
-	publicLookup = clitest.FakePublicLookup
+	domaincmd.PublicLookup = clitest.FakePublicLookup
 	// The tests' stand-in docker answers every read, never a real engine's
 	// socket (a CI runner has one); the commands they start inherit it.
 	os.Setenv("DOCKER_API", "off")

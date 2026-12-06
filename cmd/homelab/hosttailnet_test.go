@@ -16,6 +16,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -27,9 +28,9 @@ import (
 // isn't installed) until the test ends.
 func fakeHostTailnet(t *testing.T, host *tailnet.Host, err *error) {
 	t.Helper()
-	prev := hostTailnet
-	hostTailnet = func(context.Context) (tailnet.Host, error) { return *host, *err }
-	t.Cleanup(func() { hostTailnet = prev })
+	prev := domaincmd.HostTailnet
+	domaincmd.HostTailnet = func(context.Context) (tailnet.Host, error) { return *host, *err }
+	t.Cleanup(func() { domaincmd.HostTailnet = prev })
 }
 
 // fakeAdGuardRewrites is AdGuard Home's rewrite API over rewrites.
@@ -97,14 +98,14 @@ func TestFollowHomeOnTailnet(t *testing.T) {
 	if err := (domain.Home{Address: "192.168.1.10", Network: "192.168.1.0/24", AdGuard: true, Cloudflare: true, Tailnet: "100.64.0.7"}).Save(path); err != nil {
 		t.Fatal(err)
 	}
-	if moved := h.followHome(ctx, env); moved != nil {
+	if moved := h.domainCmd().FollowHome(ctx, env); moved != nil {
 		t.Fatalf("nothing changed: %v", moved)
 	}
 
 	// The router gave this machine a new address: Cloudflare's record
 	// follows it, AdGuard's names stay on the Tailscale address.
 	ip = "192.168.1.23"
-	moved := h.followHome(ctx, env)
+	moved := h.domainCmd().FollowHome(ctx, env)
 	if len(moved) != 1 || !strings.HasPrefix(moved[0], "Cloudflare DNS: *.example.com → 192.168.1.23") {
 		t.Fatalf("moved: %v", moved)
 	}
@@ -117,13 +118,13 @@ func TestFollowHomeOnTailnet(t *testing.T) {
 
 	// Tailscale off on this machine: the names stay where they are.
 	host = tailnet.Host{Self: tailnet.Self{State: "Stopped"}}
-	if moved := h.followHome(ctx, env); moved != nil || rewrites["*.example.com"] != "100.64.0.7" {
+	if moved := h.domainCmd().FollowHome(ctx, env); moved != nil || rewrites["*.example.com"] != "100.64.0.7" {
 		t.Fatalf("Tailscale off: %v %v", moved, rewrites)
 	}
 
 	// A new Tailscale address (signed out and in again): AdGuard's names follow it.
 	host = tailnet.Host{Self: tailnet.Self{Running: true, IP: "100.64.0.9"}}
-	moved = h.followHome(ctx, env)
+	moved = h.domainCmd().FollowHome(ctx, env)
 	if len(moved) != 1 || moved[0] != "AdGuard Home: *.example.com → 100.64.0.9" || rewrites["*.example.com"] != "100.64.0.9" {
 		t.Fatalf("new Tailscale address: %v %v", moved, rewrites)
 	}
@@ -135,7 +136,7 @@ func TestFollowHomeOnTailnet(t *testing.T) {
 	// address moves AdGuard's names again, as before.
 	env[tailnet.NamesKey] = "false"
 	ip = "192.168.1.30"
-	moved = h.followHome(ctx, env)
+	moved = h.domainCmd().FollowHome(ctx, env)
 	if len(moved) != 2 || rewrites["*.example.com"] != "192.168.1.30" {
 		t.Fatalf("home: %v %v", moved, rewrites)
 	}
@@ -182,7 +183,7 @@ func TestAdguardNames(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "adguard", "names", "tailnet"); code == 0 || !strings.Contains(out, "isn't connected (Stopped)") || rewrites["*.example.com"] != "192.168.1.10" {
 		t.Fatalf("stopped: code %d %v\n%s", code, rewrites, out)
 	}
-	hostErr = errNoHostTailscale
+	hostErr = domaincmd.ErrNoHostTailscale
 	if out, code := homelabCmd(t, root, "", "adguard", "names", "tailnet"); code == 0 || !strings.Contains(out, "install it from tailscale.com") || strings.Contains(env(), tailnet.NamesKey+"=true") {
 		t.Fatalf("not installed: code %d\n%s", code, out)
 	}
@@ -201,22 +202,22 @@ func TestAdguardNamesNeedsADomain(t *testing.T) {
 func TestTailnetDNSPrefersTheMacsOwn(t *testing.T) {
 	host, hostErr := tailnet.Host{Self: tailnet.Self{Running: true, IP: "100.64.0.9"}}, error(nil)
 	fakeHostTailnet(t, &host, &hostErr)
-	prev := tailnetSelfIP
-	tailnetSelfIP = func(context.Context, *docker.Client, *detect.Report) string { return "100.64.0.7" }
-	t.Cleanup(func() { tailnetSelfIP = prev })
+	prev := domaincmd.TailnetSelfIP
+	domaincmd.TailnetSelfIP = func(context.Context, *docker.Client, *detect.Report) string { return "100.64.0.7" }
+	t.Cleanup(func() { domaincmd.TailnetSelfIP = prev })
 	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &bytes.Buffer{}}}}
 	ctx := context.Background()
 
-	if ip, also := h.tailnetDNS(ctx, nil, nil, map[string]string{"LAN_BIND_IP": "0.0.0.0"}); ip != "100.64.0.9" || also != "100.64.0.7" {
+	if ip, also := h.domainCmd().TailnetDNS(ctx, nil, nil, map[string]string{"LAN_BIND_IP": "0.0.0.0"}); ip != "100.64.0.9" || also != "100.64.0.7" {
 		t.Fatalf("every address: %q %q", ip, also)
 	}
 	// AdGuard Home's DNS on 127.0.0.1 only (the relay on): the Mac's own
 	// Tailscale address doesn't reach it, the container's does.
-	if ip, also := h.tailnetDNS(ctx, nil, nil, map[string]string{"ADGUARD_DNS_BIND_IP": "127.0.0.1"}); ip != "100.64.0.7" || also != "" {
+	if ip, also := h.domainCmd().TailnetDNS(ctx, nil, nil, map[string]string{"ADGUARD_DNS_BIND_IP": "127.0.0.1"}); ip != "100.64.0.7" || also != "" {
 		t.Fatalf("on 127.0.0.1: %q %q", ip, also)
 	}
 	host = tailnet.Host{Self: tailnet.Self{State: "Stopped"}}
-	if ip, also := h.tailnetDNS(ctx, nil, nil, map[string]string{}); ip != "100.64.0.7" || also != "" {
+	if ip, also := h.domainCmd().TailnetDNS(ctx, nil, nil, map[string]string{}); ip != "100.64.0.7" || also != "" {
 		t.Fatalf("Tailscale off on the Mac: %q %q", ip, also)
 	}
 }

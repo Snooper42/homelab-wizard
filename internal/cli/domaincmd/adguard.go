@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"cmp"
@@ -14,10 +14,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
-// adguardCmd sets up ad blocking: AdGuard Home's first-run wizard with a
+// AdguardCmd sets up ad blocking: AdGuard Home's first-run wizard with a
 // generated login, and, with the tailnet-dns app, what to put in the
 // tailnet's DNS settings so every Tailscale device uses it.
-func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
+func (h *Cmd) AdguardCmd(ctx context.Context, args []string) error {
 	const usage = "usage: homelab adguard setup | check | accept | restore [--apply] | relay [on | off] | names [tailnet | home]"
 	if len(args) == 0 {
 		return fmt.Errorf(usage)
@@ -28,7 +28,7 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 	case "accept":
 		return h.adguardAccept(ctx)
 	case "relay":
-		return h.adguardRelay(ctx, args[1:])
+		return h.AdguardRelay(ctx, args[1:])
 	case "names":
 		return h.adguardNames(ctx, args[1:])
 	case "restore":
@@ -47,13 +47,13 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
-	return h.adguardSetup(ctx, *auto)
+	return h.AdguardSetup(ctx, *auto)
 }
 
-// adguardSetup answers AdGuard's wizard when it is waiting and checks the
+// AdguardSetup answers AdGuard's wizard when it is waiting and checks the
 // login otherwise. With auto (after an install) it says nothing when
 // AdGuard is not running.
-func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
+func (h *Cmd) AdguardSetup(ctx context.Context, auto bool) error {
 	u := h.UI
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -156,7 +156,7 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 // whenever that one drops a connection (the owner's logs, Nov 29: Quad9's
 // unexpected EOF). Upstreams the household chose are left as they are. A
 // copy of AdGuardHome.yaml is kept first.
-func (h *homelab) adguardUpstreams(ctx context.Context, ag *domain.AdGuard, env map[string]string, auto bool) error {
+func (h *Cmd) adguardUpstreams(ctx context.Context, ag *domain.AdGuard, env map[string]string, auto bool) error {
 	info, err := ag.DNSInfo(ctx)
 	if err != nil {
 		return err

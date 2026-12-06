@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -27,9 +28,9 @@ func envOf(t *testing.T, root string) map[string]string {
 // homelab adguard relay on: the switch on, AdGuard Home's DNS moved to
 // 127.0.0.1 and AdGuard Home started again there; off puts both back.
 func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
-	prev := relayLetGo
-	relayLetGo = 0
-	t.Cleanup(func() { relayLetGo = prev })
+	prev := domaincmd.RelayLetGo
+	domaincmd.RelayLetGo = 0
+	t.Cleanup(func() { domaincmd.RelayLetGo = prev })
 	calls := clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "10.0.0.16"
@@ -39,8 +40,8 @@ func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "answers the house at 10.0.0.16:53") {
 		t.Fatalf("on (exit %d):\n%s", code, out)
 	}
-	if env := envOf(t, root); env[relayKey] != "true" || env["ADGUARD_DNS_BIND_IP"] != "127.0.0.1" {
-		t.Fatalf("on: %s=%q ADGUARD_DNS_BIND_IP=%q", relayKey, env[relayKey], env["ADGUARD_DNS_BIND_IP"])
+	if env := envOf(t, root); env[domaincmd.RelayKey] != "true" || env["ADGUARD_DNS_BIND_IP"] != "127.0.0.1" {
+		t.Fatalf("on: %s=%q ADGUARD_DNS_BIND_IP=%q", domaincmd.RelayKey, env[domaincmd.RelayKey], env["ADGUARD_DNS_BIND_IP"])
 	}
 	if !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps adguard-home") {
 		t.Fatalf("AdGuard Home not started again on its new address:\n%s", clitest.ReadCalls(t, calls))
@@ -54,24 +55,24 @@ func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "adguard", "relay", "off"); code != 0 || !strings.Contains(out, "the relay is off") {
 		t.Fatalf("off (exit %d):\n%s", code, out)
 	}
-	if env := envOf(t, root); env[relayKey] != "false" || env["ADGUARD_DNS_BIND_IP"] != "" {
-		t.Fatalf("off: %s=%q ADGUARD_DNS_BIND_IP=%q", relayKey, env[relayKey], env["ADGUARD_DNS_BIND_IP"])
+	if env := envOf(t, root); env[domaincmd.RelayKey] != "false" || env["ADGUARD_DNS_BIND_IP"] != "" {
+		t.Fatalf("off: %s=%q ADGUARD_DNS_BIND_IP=%q", domaincmd.RelayKey, env[domaincmd.RelayKey], env["ADGUARD_DNS_BIND_IP"])
 	}
 }
 
 // An address the household chose for AdGuard Home's DNS is never taken
 // over: on refuses, and changes nothing.
 func TestAdguardRelayLeavesAnAddressTheHouseholdChose(t *testing.T) {
-	prev := relayLetGo
-	relayLetGo = 0
-	t.Cleanup(func() { relayLetGo = prev })
+	prev := domaincmd.RelayLetGo
+	domaincmd.RelayLetGo = 0
+	t.Cleanup(func() { domaincmd.RelayLetGo = prev })
 	clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_DNS_BIND_IP=192.168.1.5")
 	out, code := homelabCmd(t, root, "", "adguard", "relay", "on")
 	if code == 0 || !strings.Contains(out, "ADGUARD_DNS_BIND_IP is 192.168.1.5") {
 		t.Fatalf("on over a chosen address (exit %d):\n%s", code, out)
 	}
-	if env := envOf(t, root); env[relayKey] == "true" || env["ADGUARD_DNS_BIND_IP"] != "192.168.1.5" {
+	if env := envOf(t, root); env[domaincmd.RelayKey] == "true" || env["ADGUARD_DNS_BIND_IP"] != "192.168.1.5" {
 		t.Fatalf("changed: %v", env)
 	}
 	// Off leaves it too: it is the household's, not the relay's.
@@ -87,9 +88,9 @@ func TestAdguardRelayLeavesAnAddressTheHouseholdChose(t *testing.T) {
 func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 	lan := "127.0.0.1"
 	fakeLAN(t, &lan)
-	prev := relayPort
-	relayPort = 0
-	t.Cleanup(func() { relayPort = prev })
+	prev := domaincmd.RelayPort
+	domaincmd.RelayPort = 0
+	t.Cleanup(func() { domaincmd.RelayPort = prev })
 	run := func(env ...string) string {
 		root, _ := clitest.RepoCopy(t, env...)
 		var out strings.Builder
@@ -99,7 +100,7 @@ func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 		defer cancel()
-		if err := h.adguardRelay(ctx, nil); err != nil {
+		if err := h.domainCmd().AdguardRelay(ctx, nil); err != nil {
 			t.Fatalf("%v: %v\n%s", env, err, out.String())
 		}
 		return out.String()
@@ -107,10 +108,10 @@ func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 	if out := run(); !strings.Contains(out, "the DNS relay is off") {
 		t.Errorf("off by default:\n%s", out)
 	}
-	if out := run(relayKey + "=true"); !strings.Contains(out, "published on every address") {
+	if out := run(domaincmd.RelayKey + "=true"); !strings.Contains(out, "published on every address") {
 		t.Errorf("on, with AdGuard Home on every address:\n%s", out)
 	}
-	if out := run(relayKey+"=true", "ADGUARD_DNS_BIND_IP=127.0.0.1"); !strings.Contains(out, "relaying DNS at 127.0.0.1:") || !strings.Contains(out, "to AdGuard Home at 127.0.0.1:53") {
+	if out := run(domaincmd.RelayKey+"=true", "ADGUARD_DNS_BIND_IP=127.0.0.1"); !strings.Contains(out, "relaying DNS at 127.0.0.1:") || !strings.Contains(out, "to AdGuard Home at 127.0.0.1:53") {
 		t.Errorf("on:\n%s", out)
 	}
 	if _, code := homelabCmd(t, t.TempDir(), "", "adguard", "relay", "sideways"); code == 0 {
@@ -124,9 +125,9 @@ func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	lan := "127.0.0.1"
 	fakeLAN(t, &lan)
-	prevPort, prevTick, prevRetry := relayPort, relayTick, relayRetry
-	relayPort, relayTick, relayRetry = 0, 10*time.Millisecond, 20*time.Millisecond
-	t.Cleanup(func() { relayPort, relayTick, relayRetry = prevPort, prevTick, prevRetry })
+	prevPort, prevTick, prevRetry := domaincmd.RelayPort, domaincmd.RelayTick, domaincmd.RelayRetry
+	domaincmd.RelayPort, domaincmd.RelayTick, domaincmd.RelayRetry = 0, 10*time.Millisecond, 20*time.Millisecond
+	t.Cleanup(func() { domaincmd.RelayPort, domaincmd.RelayTick, domaincmd.RelayRetry = prevPort, prevTick, prevRetry })
 	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
@@ -149,14 +150,14 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- h.adguardRelay(ctx, nil) }()
+	go func() { done <- h.domainCmd().AdguardRelay(ctx, nil) }()
 
 	waitFor("off", func(s dnsrelay.Status) bool { return !s.At.IsZero() && s.Listening == "" && s.Problem == "" })
-	setEnv(relayKey, "true")
+	setEnv(domaincmd.RelayKey, "true")
 	waitFor("on, AdGuard still on every address", func(s dnsrelay.Status) bool { return strings.Contains(s.Problem, "every address") })
 	setEnv("ADGUARD_DNS_BIND_IP", "127.0.0.1")
 	waitFor("answering", func(s dnsrelay.Status) bool { return strings.HasPrefix(s.Listening, "127.0.0.1:") })
-	setEnv(relayKey, "false")
+	setEnv(domaincmd.RelayKey, "false")
 	waitFor("switched off", func(s dnsrelay.Status) bool { return s.Listening == "" && s.Problem == "" })
 	cancel()
 	if err := <-done; err != nil {
@@ -169,10 +170,10 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer taken.Close()
-	relayPort = taken.LocalAddr().(*net.UDPAddr).Port
-	setEnv(relayKey, "true")
+	domaincmd.RelayPort = taken.LocalAddr().(*net.UDPAddr).Port
+	setEnv(domaincmd.RelayKey, "true")
 	ctx, cancel = context.WithCancel(context.Background())
-	go func() { done <- h.adguardRelay(ctx, nil) }()
+	go func() { done <- h.domainCmd().AdguardRelay(ctx, nil) }()
 	waitFor("a taken port", func(s dnsrelay.Status) bool { return strings.Contains(s.Problem, "couldn't take port") })
 	cancel()
 	<-done
@@ -185,24 +186,24 @@ func TestRelayNotesTheLastDeviceItAnswered(t *testing.T) {
 	lan := "10.0.0.16"
 	fakeLAN(t, &lan)
 	path := dnsrelay.StatusPath(t.TempDir())
-	st := &relayState{path: path, warn: t.Logf}
-	st.tell(dnsrelay.Status{Listening: "10.0.0.16:53"})
-	st.seen(netip.MustParseAddr("127.0.0.1"))
-	st.seen(netip.MustParseAddr("10.0.0.16"))
+	st := &domaincmd.RelayState{Path: path, Warn: t.Logf}
+	st.Tell(dnsrelay.Status{Listening: "10.0.0.16:53"})
+	st.Seen(netip.MustParseAddr("127.0.0.1"))
+	st.Seen(netip.MustParseAddr("10.0.0.16"))
 	if s := dnsrelay.LoadStatus(path); s.LastFrom != "" {
 		t.Fatalf("this machine counted as a device: %+v", s)
 	}
-	st.seen(netip.MustParseAddr("10.0.0.42"))
+	st.Seen(netip.MustParseAddr("10.0.0.42"))
 	s := dnsrelay.LoadStatus(path)
 	if s.LastFrom != "10.0.0.42" || s.LastAt.IsZero() || s.Listening != "10.0.0.16:53" {
 		t.Fatalf("a phone: %+v", s)
 	}
 	// Moving to a new address keeps it; switched off forgets it.
-	st.tell(dnsrelay.Status{Listening: "10.0.0.17:53"})
+	st.Tell(dnsrelay.Status{Listening: "10.0.0.17:53"})
 	if s := dnsrelay.LoadStatus(path); s.LastFrom != "10.0.0.42" {
 		t.Fatalf("moved: %+v", s)
 	}
-	st.tell(dnsrelay.Status{})
+	st.Tell(dnsrelay.Status{})
 	if s := dnsrelay.LoadStatus(path); s.LastFrom != "" {
 		t.Fatalf("off: %+v", s)
 	}

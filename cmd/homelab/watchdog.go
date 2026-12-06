@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
@@ -159,7 +160,7 @@ func (h *homelab) followHomeIf(ctx context.Context, env map[string]string, on bo
 	if !on {
 		return nil
 	}
-	return h.followHome(ctx, env)
+	return h.domainCmd().FollowHome(ctx, env)
 }
 
 // watchdog checks the engine, the tunnel, and every public app through
@@ -197,7 +198,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	// Home-only apps checked to be home only, as the internet sees their
 	// names (homeOnlyChecks): whether or not the engine runs.
 	if dom := w.env["HOMELAB_DOMAIN"]; dom != "" {
-		w.results = append(w.results, h.homeOnlyChecks(ctx, dom)...)
+		w.results = append(w.results, h.domainCmd().HomeOnlyChecks(ctx, dom)...)
 	}
 	if drives, err := checkDrives(ctx); err == nil {
 		w.results = append(w.results, driveChecks(drives)...)
@@ -282,7 +283,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
 	w.followHome(ctx, report)
 	// Where the devices find AdGuard Home's DNS, and its settings.
-	w.results = append(w.results, h.dnsGuard(ctx, client, report, env, time.Now())...)
+	w.results = append(w.results, h.domainCmd().DNSGuard(ctx, client, report, env, time.Now())...)
 	w.publicNames(ctx, containers)
 	return nil
 }
@@ -358,7 +359,7 @@ func (w *watchRun) publicNames(ctx context.Context, containers []docker.Containe
 	report := detect.Analyze(h.Catalog, containers)
 	hc := publicDNSClient()
 	for _, a := range h.Catalog.Apps {
-		if st, _ := report.State(a.ID); st != detect.Running || !publishable(a.ID, a.Public(), env) {
+		if st, _ := report.State(a.ID); st != detect.Running || !domaincmd.Publishable(a.ID, a.Public(), env) {
 			continue
 		}
 		host := a.Subdomain() + "." + dom
@@ -585,7 +586,7 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 		// (dnscheck.go): the DNS is what the house needs.
 		if s.ID == cli.AdguardID && s.State == "running" && r.OK() {
 			var restart bool
-			if r, restart = adguardDNSResult(ctx, env, r); restart {
+			if r, restart = domaincmd.AdguardDNSResult(ctx, env, r); restart {
 				unwell = append(unwell, s.ID)
 			}
 		}

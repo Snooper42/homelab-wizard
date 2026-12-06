@@ -164,7 +164,7 @@ func (h *homelab) menu(ctx context.Context) error {
 		{"Start everything (homelab up)", func() error { return h.up(ctx, nil) }},
 		{"Status and addresses", func() error { return h.status(ctx, nil) }},
 		{"Add an optional app", func() error { return h.install(ctx, nil) }},
-		{"Set up the domain (proxy, DNS, tunnel)", func() error { return h.domainSetup(ctx, nil) }},
+		{"Set up the domain (proxy, DNS, tunnel)", func() error { return h.domainCmd().DomainSetup(ctx, nil) }},
 		{"Back up now", func() error { return h.backup(ctx, nil) }},
 		{"Run the watchdog", func() error { return h.watchdog(ctx, nil) }},
 		{"Scheduled jobs", func() error { return h.schedule(ctx, []string{"status"}) }},

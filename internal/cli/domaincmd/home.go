@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"context"
@@ -7,31 +7,31 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 )
 
-// lanAddress is this machine's address on the home network (tests replace
+// LanAddress is this machine's address on the home network (tests replace
 // it).
-var lanAddress = domain.LANAddress
+var LanAddress = domain.LANAddress
 
-// followHome moves the apps' names when the router has given this machine
+// FollowHome moves the apps' names when the router has given this machine
 // another address on the home network: AdGuard's *.domain rewrite and the
 // Cloudflare record, whichever domain setup wrote (domain.Home). With the
 // names on this machine's own Tailscale address (NAMES_ON_TAILNET), AdGuard's
 // rewrite follows that address instead, and the Cloudflare record alone
 // follows the home one. It returns what it moved; what fails is tried again
 // on the next run.
-func (h *homelab) followHome(ctx context.Context, env map[string]string) []string {
+func (h *Cmd) FollowHome(ctx context.Context, env map[string]string) []string {
 	dom := env["HOMELAB_DOMAIN"]
 	path := domain.HomePath(h.Root)
 	home := domain.LoadHome(path)
 	if dom == "" || home.Address == "" {
 		return nil
 	}
-	onTailnet := namesOnTailnet(env)
+	onTailnet := NamesOnTailnet(env)
 	var moved []string
 	save := false
 	if onTailnet && home.AdGuard && home.Tailnet != "" && env["ADGUARD_PASSWORD"] != "" {
 		// A new Tailscale address is rare (signing the machine out and in
 		// again); when Tailscale is off, the names stay where they are.
-		if ts := hostTailnetIP(ctx); ts != "" && ts != home.Tailnet {
+		if ts := HostTailnetIP(ctx); ts != "" && ts != home.Tailnet {
 			ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
 			h.keepAdguardCopy(env)
 			if _, err := ag.UpsertRewrite(ctx, "*."+dom, ts); err != nil {
@@ -42,7 +42,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 			}
 		}
 	}
-	ip, err := lanAddress()
+	ip, err := LanAddress()
 	if err == nil && home.Follows(ip) {
 		done := true
 		if home.AdGuard && !onTailnet && env["ADGUARD_PASSWORD"] != "" {

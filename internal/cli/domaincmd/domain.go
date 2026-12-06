@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"context"
@@ -20,13 +20,13 @@ import (
 
 const tunnelID = "cloudflared"
 
-func (h *homelab) domain(ctx context.Context, args []string) error {
+func (h *Cmd) Domain(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: homelab domain setup [domain] | homelab domain status")
 	}
 	switch args[0] {
 	case "setup":
-		return h.domainSetup(ctx, args[1:])
+		return h.DomainSetup(ctx, args[1:])
 	case "status":
 		return h.domainStatus(ctx)
 	case "resolver":
@@ -39,7 +39,7 @@ func (h *homelab) domain(ctx context.Context, args []string) error {
 // in AdGuard Home on this machine (/etc/resolver/<domain> on a Mac),
 // whatever DNS the network or a VPN sets, and for apps added later too.
 // --undo takes that back, and homelab's lines in the hosts file too.
-func (h *homelab) domainResolver(args []string) error {
+func (h *Cmd) domainResolver(args []string) error {
 	fs := cli.NewFlags("domain resolver")
 	apply := cli.ApplyFlag(fs)
 	ip := fs.String("ip", "", "")
@@ -87,7 +87,7 @@ func (h *homelab) domainResolver(args []string) error {
 // domainResolverUndo takes back what this machine was given to find its
 // apps by name: homelab's resolver for dom, and homelab's lines in the
 // hosts file (domain setup --dns hosts).
-func (h *homelab) domainResolverUndo(dom string, apply bool) error {
+func (h *Cmd) domainResolverUndo(dom string, apply bool) error {
 	u, machine := h.UI, h.Host.Machine
 	resolver := dom != "" && domain.ResolverPresent(dom)
 	hostsFile := domain.HostsPath()
@@ -127,10 +127,10 @@ func (h *homelab) domainResolverUndo(dom string, apply bool) error {
 	return nil
 }
 
-// findsByName reports whether this machine has something of homelab's
+// FindsByName reports whether this machine has something of homelab's
 // for finding its apps by name, which uninstall leaves: a resolver for
 // the domain, or lines in the hosts file.
-func (h *homelab) findsByName() bool {
+func (h *Cmd) FindsByName() bool {
 	if dom := h.EnvMap()["HOMELAB_DOMAIN"]; dom != "" && domain.ResolverPresent(dom) {
 		return true
 	}
@@ -139,7 +139,7 @@ func (h *homelab) findsByName() bool {
 }
 
 // hasWildcard reports whether NPM already holds a *.domain certificate.
-func (h *homelab) hasWildcard(ctx context.Context, env map[string]string, dom string) bool {
+func (h *Cmd) hasWildcard(ctx context.Context, env map[string]string, dom string) bool {
 	api := npm.New("http://127.0.0.1:" + env["NPM_ADMIN_PORT"])
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -160,7 +160,7 @@ func (h *homelab) hasWildcard(ctx context.Context, env map[string]string, dom st
 	return false
 }
 
-func (h *homelab) domainStatus(ctx context.Context) error {
+func (h *Cmd) domainStatus(ctx context.Context) error {
 	env := h.EnvMap()
 	u := h.UI
 	dom := env["HOMELAB_DOMAIN"]
@@ -208,7 +208,7 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 	if len(homeOnly) > 0 {
 		u.Info("home only: %s", homeOnlyNames(homeOnly))
 		// Checked, not assumed: as the internet sees each name.
-		for _, r := range h.homeOnlyChecks(ctx, dom) {
+		for _, r := range h.HomeOnlyChecks(ctx, dom) {
 			if r.Err != nil {
 				u.Warn("%v", r.Err)
 			}
@@ -250,7 +250,7 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 // notInstalled is the catalog's apps with no container on this machine,
 // leaving the proxy and apps run outside containers (Jellyfin on the Mac),
 // whose addresses stay.
-func (h *homelab) notInstalled(report *detect.Report) []*catalog.App {
+func (h *Cmd) notInstalled(report *detect.Report) []*catalog.App {
 	var out []*catalog.App
 	for _, a := range h.Catalog.Apps {
 		if a.ID == cli.NpmID || a.Native() != nil {
@@ -263,10 +263,10 @@ func (h *homelab) notInstalled(report *detect.Report) []*catalog.App {
 	return out
 }
 
-// publishable reports whether an app may be published through the tunnel:
+// Publishable reports whether an app may be published through the tunnel:
 // ntfy only once its publishers use a token, since anonymous write grants
 // must never face the internet.
-func publishable(id string, public bool, env map[string]string) bool {
+func Publishable(id string, public bool, env map[string]string) bool {
 	return public && (id != "ntfy" || env["NTFY_PUBLISH_TOKEN"] != "")
 }
 

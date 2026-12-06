@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"net/http"
 	"net/http/httptest"
@@ -58,7 +59,7 @@ func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
 
-	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+homeDNSCheck) {
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+domaincmd.HomeDNSCheck) {
 		t.Fatalf("first look:\n%s", out)
 	}
 	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "192.168.1.10" || rec.Network != "192.168.1.0/24" {
@@ -73,7 +74,7 @@ func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
 	if !strings.Contains(out, want) {
 		t.Fatalf("the move not said:\n%s", out)
 	}
-	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; !strings.Contains(p, want) || !strings.Contains(p, "reserve 192.168.1.10 for ") {
+	if p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]; !strings.Contains(p, want) || !strings.Contains(p, "reserve 192.168.1.10 for ") {
 		t.Fatalf("Home has no words for it: %q", p)
 	}
 	// The move is not taken by itself: the record keeps the devices' address.
@@ -85,7 +86,7 @@ func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "adguard", "accept"); code != 0 || !strings.Contains(out, "192.168.1.23") {
 		t.Fatalf("accept (exit %d):\n%s", code, out)
 	}
-	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+homeDNSCheck) {
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+domaincmd.HomeDNSCheck) {
 		t.Fatalf("after accept:\n%s", out)
 	}
 }
@@ -135,7 +136,7 @@ func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
 	if !strings.Contains(out, want) {
 		t.Fatalf("not said:\n%s", out)
 	}
-	p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]
+	p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]
 	for _, w := range []string{want, "Automatic", "homelab install tailnet-dns", "Local Network"} {
 		if !strings.Contains(p, w) {
 			t.Errorf("Home's words have no %q: %q", w, p)
@@ -143,7 +144,7 @@ func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
 	}
 	// It answers there again: the problem goes, and only now is the address kept.
 	fakeProbe(t)
-	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+homeDNSCheck) {
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ "+domaincmd.HomeDNSCheck) {
 		t.Fatalf("still a problem once it answers:\n%s", out)
 	}
 	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "192.168.1.10" {
@@ -314,10 +315,10 @@ func TestDoctorSaysWhenOneUpstreamCarriesTheHouse(t *testing.T) {
 	clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	adguardConf(t, root, adguardYAML) // its one upstream: Quad9 over HTTPS
-	prev := adguardLogs
-	t.Cleanup(func() { adguardLogs = prev })
+	prev := domaincmd.AdguardLogs
+	t.Cleanup(func() { domaincmd.AdguardLogs = prev })
 	logs := strings.Repeat("[info] dnsproxy: exchange failed upstream=https://dns10.quad9.net:443/dns-query err=\"unexpected EOF\"\n", 6)
-	adguardLogs = func(context.Context, *docker.Client, string) string { return logs }
+	domaincmd.AdguardLogs = func(context.Context, *docker.Client, string) string { return logs }
 	out, _ := homelabCmd(t, root, "", "doctor")
 	for _, want := range []string{"AdGuard Home asks one upstream DNS server (https://dns10.quad9.net/dns-query)", "couldn't get answers from https://dns10.quad9.net:443/dns-query 6 times in the last hour"} {
 		if !strings.Contains(out, want) {
@@ -387,9 +388,9 @@ func TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove(t *testing.
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
-	prevSelf := tailnetSelfIP
-	tailnetSelfIP = func(context.Context, *docker.Client, *detect.Report) string { return "100.64.0.7" }
-	t.Cleanup(func() { tailnetSelfIP = prevSelf })
+	prevSelf := domaincmd.TailnetSelfIP
+	domaincmd.TailnetSelfIP = func(context.Context, *docker.Client, *detect.Report) string { return "100.64.0.7" }
+	t.Cleanup(func() { domaincmd.TailnetSelfIP = prevSelf })
 	// The Mac's own Tailscale can't be read from here: read as switched off.
 	host, herr := tailnet.Host{Self: tailnet.Self{State: "Stopped"}}, error(nil)
 	fakeHostTailnet(t, &host, &herr)
@@ -399,10 +400,10 @@ func TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove(t *testing.
 
 	asked := fakeProbe(t)
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if !strings.Contains(out, "✓ "+homeDNSCheck) || strings.Contains(out, "new address") {
+	if !strings.Contains(out, "✓ "+domaincmd.HomeDNSCheck) || strings.Contains(out, "new address") {
 		t.Fatalf("the Mac's own address answers, and a move was said:\n%s", out)
 	}
-	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; p != "" {
+	if p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]; p != "" {
 		t.Fatalf("Home has a problem: %q", p)
 	}
 	if !strings.Contains(strings.Join(*asked, " "), "100.64.0.9:53") {
@@ -419,7 +420,7 @@ func TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove(t *testing.
 	// The recorded address doesn't answer: the devices have no DNS, said.
 	fakeProbe(t, "100.64.0.9:53")
 	homelabCmd(t, root, "", "watchdog")
-	if p := health.LoadState(health.StatePath(root)).Problems[homeDNSCheck]; p == "" {
+	if p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]; p == "" {
 		t.Error("the devices' Tailscale address doesn't answer, and nothing is said")
 	}
 }

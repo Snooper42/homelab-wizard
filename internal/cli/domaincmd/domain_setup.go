@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"cmp"
@@ -26,7 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
-func (h *homelab) domainSetup(ctx context.Context, args []string) error {
+func (h *Cmd) DomainSetup(ctx context.Context, args []string) error {
 	env0 := h.EnvMap()
 	o, pos, sslSet, err := domainFlags(args, env0)
 	if err != nil {
@@ -101,7 +101,7 @@ func domainFlags(args []string, env0 map[string]string) (o domainOptions, pos []
 // domainPlan is what domain setup found and will do for one domain: shown as
 // the plan, then applied step by step.
 type domainPlan struct {
-	h          *homelab
+	h          *Cmd
 	o          *domainOptions
 	dom        string
 	client     *docker.Client
@@ -131,7 +131,7 @@ func (p *domainPlan) running(id string) bool {
 // planDomain finds what domain setup will do: the apps' hostnames, how the
 // home network finds them, and what goes through the tunnel. With --auto
 // before the domain has been set up, it says so and returns no plan.
-func (h *homelab) planDomain(ctx context.Context, dom string, o *domainOptions) (*domainPlan, error) {
+func (h *Cmd) planDomain(ctx context.Context, dom string, o *domainOptions) (*domainPlan, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, err
@@ -218,7 +218,7 @@ func (p *domainPlan) planDNS() error {
 	var err error
 	p.lanIP = o.ip
 	if o.dns == "adguard" && p.lanIP == "" {
-		if p.lanIP, err = lanAddress(); err != nil {
+		if p.lanIP, err = LanAddress(); err != nil {
 			return fmt.Errorf("could not detect %s's LAN address; pass --ip: %w", p.h.Host.Machine, err)
 		}
 	}
@@ -228,7 +228,7 @@ func (p *domainPlan) planDNS() error {
 	// covers a new app's name.
 	p.home = o.cfToken != "" && !o.noHome && !o.auto
 	if p.home && p.lanIP == "" {
-		if p.lanIP, err = lanAddress(); err != nil {
+		if p.lanIP, err = LanAddress(); err != nil {
 			p.home = false
 		}
 	}
@@ -293,8 +293,8 @@ func (p *domainPlan) show(ctx context.Context) {
 	}
 	switch o.dns {
 	case "adguard":
-		if namesOnTailnet(p.envMap) {
-			u.Info("AdGuard Home: *.%s → %s (%s's own Tailscale address)", dom, cmp.Or(hostTailnetIP(ctx), "left as it is while Tailscale is off"), h.Host.Machine)
+		if NamesOnTailnet(p.envMap) {
+			u.Info("AdGuard Home: *.%s → %s (%s's own Tailscale address)", dom, cmp.Or(HostTailnetIP(ctx), "left as it is while Tailscale is off"), h.Host.Machine)
 			break
 		}
 		u.Info("AdGuard Home: *.%s → %s (%s)", dom, p.lanIP, h.Host.Machine)
@@ -494,8 +494,8 @@ func (p *domainPlan) lanDNS(ctx context.Context) error {
 		// rewrite leads there; with Tailscale off now, it is left as it is
 		// rather than moved back home.
 		target := lanIP
-		if namesOnTailnet(envMap) {
-			if target = hostTailnetIP(ctx); target == "" {
+		if NamesOnTailnet(envMap) {
+			if target = HostTailnetIP(ctx); target == "" {
 				u.Warn("AdGuard Home: *.%s left as it is: the names lead to this machine's own Tailscale address (%s), and Tailscale on this machine isn't connected now", dom, tailnet.NamesKey)
 				break
 			}
@@ -526,7 +526,7 @@ func (p *domainPlan) lanDNS(ctx context.Context) error {
 		u.OK("the hosts file points %d hostname(s) at %s", len(names), h.Host.Machine)
 	}
 	saved := domain.Home{Address: lanIP, Network: domain.NetworkOf(lanIP), AdGuard: p.o.dns == "adguard", Tailnet: tailnetNames}
-	if namesOnTailnet(envMap) && tailnetNames == "" {
+	if NamesOnTailnet(envMap) && tailnetNames == "" {
 		saved.Tailnet = domain.LoadHome(domain.HomePath(h.Root)).Tailnet
 	}
 	if p.home {

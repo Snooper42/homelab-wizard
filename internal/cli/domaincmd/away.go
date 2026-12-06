@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"context"
@@ -13,14 +13,14 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 )
 
-// away turns a public app's Reach it away from home on or off (homelab
+// Away turns a public app's Reach it away from home on or off (homelab
 // away on|off <app>). Off keeps it home only: it goes on the household's
 // list (data/home-only.json), and its hostname comes out of the tunnel
 // and its record out of Cloudflare's DNS, only what Set up the domain put
 // there. On takes it off the list and publishes it again, as Set up the
 // domain would. Either way the list is kept first, so the next Set up the
 // domain does the same when Cloudflare can't be reached now.
-func (h *homelab) away(ctx context.Context, args []string) error {
+func (h *Cmd) Away(ctx context.Context, args []string) error {
 	if len(args) != 2 || (args[0] != "on" && args[0] != "off") {
 		return fmt.Errorf("usage: homelab away on|off <app>   (off: home only, nothing of it on the internet)")
 	}
@@ -48,7 +48,7 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 		// internet is asked of the internet, not assumed: a hostname Set up
 		// the domain published before stays until it runs again (#975).
 		if dom != "" {
-			if public, err := domain.Reachable(ctx, publicLookup, host); err == nil && len(public) > 0 {
+			if public, err := domain.Reachable(ctx, PublicLookup, host); err == nil && len(public) > 0 {
 				u.Warn("%s is kept home only, but %s still answers from the internet (%s): CLOUDFLARE_API_TOKEN is empty, so the tunnel can't be changed from here. Set up the domain with the token takes it off, or remove its public hostname from the tunnel in Cloudflare", a.Name(), host, strings.Join(public, ", "))
 				return nil
 			}
@@ -90,7 +90,7 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 }
 
 // homeOnly reports whether an app is kept home only by the household.
-func (h *homelab) homeOnly(a *catalog.App) bool {
+func (h *Cmd) homeOnly(a *catalog.App) bool {
 	return slices.Contains(applist.HomeOnly.Load(h.Root, nil), a.ID)
 }
 
@@ -103,25 +103,25 @@ func homeOnlyNames(list []*catalog.App) string {
 	return strings.Join(names, ", ")
 }
 
-// publicLookup sees a name as the internet does (domain.PublicLookup);
+// PublicLookup sees a name as the internet does (domain.PublicLookup);
 // tests stand in for it.
-var publicLookup domain.Lookup = domain.PublicLookup
+var PublicLookup domain.Lookup = domain.PublicLookup
 
-// homeOnlyChecks is one watchdog check per app the household keeps home
+// HomeOnlyChecks is one watchdog check per app the household keeps home
 // only, failing while its name answers from the internet: a tunnel
 // hostname left from before it was kept home only, or one added by hand
 // in Cloudflare. Vaultwarden and Paperless-ngx were found so on Nov 28,
 // 2026, while every screen said "home only" (#975). It asks a public
 // resolver, so it needs no Cloudflare token; an app whose name can't be
 // looked up now (no network) has no check this run, rather than a pass.
-func (h *homelab) homeOnlyChecks(ctx context.Context, dom string) []health.Result {
+func (h *Cmd) HomeOnlyChecks(ctx context.Context, dom string) []health.Result {
 	var results []health.Result
 	for _, a := range h.Catalog.Apps {
 		if !a.Public() || !h.homeOnly(a) {
 			continue
 		}
 		host := a.Subdomain() + "." + dom
-		public, err := domain.Reachable(ctx, publicLookup, host)
+		public, err := domain.Reachable(ctx, PublicLookup, host)
 		if err != nil {
 			continue
 		}

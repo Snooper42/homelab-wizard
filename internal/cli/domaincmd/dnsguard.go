@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"context"
@@ -33,13 +33,13 @@ import (
 // guard (internal/dnsguard) asks at the address the devices use, records
 // it, and says when this machine moved away from it.
 
-// homeDNSCheck is the watchdog's check of how the devices reach AdGuard
+// HomeDNSCheck is the watchdog's check of how the devices reach AdGuard
 // Home's DNS. Home shows its words across the top.
-const homeDNSCheck = "home dns"
+const HomeDNSCheck = "home dns"
 
-// tailnetSelfIP is this machine's Tailscale address, when Ad blocking on
+// TailnetSelfIP is this machine's Tailscale address, when Ad blocking on
 // the tailnet runs ("" otherwise); the tests answer for it.
-var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *detect.Report) string {
+var TailnetSelfIP = func(ctx context.Context, client *docker.Client, report *detect.Report) string {
 	ts, ok := cli.RunningContainer(report, tailnet.App)
 	if _, dnsOK := cli.RunningContainer(report, tailnet.DNSApp); !ok || !dnsOK || client == nil {
 		return ""
@@ -55,16 +55,16 @@ var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *det
 	return self.IP
 }
 
-// tailnetDNS is the Tailscale address to give the tailnet's DNS settings,
+// TailnetDNS is the Tailscale address to give the tailnet's DNS settings,
 // and the other one that reaches AdGuard Home too. This machine's own
 // Tailscale (the Mac app) comes first: it connects to the devices directly,
 // where the homelab's Tailscale container only reaches them through a
 // relay. It reaches AdGuard Home only while AdGuard Home's DNS listens on
 // every address (not with the relay on, or bound to one address).
-func (h *homelab) tailnetDNS(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) (ip, also string) {
-	container := tailnetSelfIP(ctx, client, report)
+func (h *Cmd) TailnetDNS(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) (ip, also string) {
+	container := TailnetSelfIP(ctx, client, report)
 	if dnsBound(env) == "" {
-		if own := hostTailnetIP(ctx); own != "" {
+		if own := HostTailnetIP(ctx); own != "" {
 			return own, container
 		}
 	}
@@ -85,7 +85,7 @@ func engineName(ctx context.Context, client *docker.Client) string {
 }
 
 // adguardConfDir is AdGuard Home's conf folder (compose/network.yaml).
-func (h *homelab) adguardConfDir(env map[string]string) string {
+func (h *Cmd) adguardConfDir(env map[string]string) string {
 	return filepath.Join(appdata.Resolve(h.Root, env[appdata.Key]), "adguard-home", "conf")
 }
 
@@ -95,7 +95,7 @@ func dnsBound(env map[string]string) string { return dnsguard.Bound(env) }
 
 // lookWords gives a look this system's words: its name for this machine,
 // and where its settings renew the address from the router.
-func (h *homelab) lookWords(l dnsguard.Look) dnsguard.Look {
+func (h *Cmd) lookWords(l dnsguard.Look) dnsguard.Look {
 	l.Machine = h.Host.Machine
 	if runtime.GOOS == "darwin" {
 		l.Renew = "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"
@@ -105,17 +105,17 @@ func (h *homelab) lookWords(l dnsguard.Look) dnsguard.Look {
 
 // lookNow is what the guard sees: this machine's addresses now, and
 // whether AdGuard Home answers at its home-network one.
-func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) dnsguard.Look {
+func (h *Cmd) lookNow(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string) dnsguard.Look {
 	look := h.lookWords(dnsguard.Look{Bound: dnsBound(env)})
-	if ip, err := lanAddress(); err == nil {
+	if ip, err := LanAddress(); err == nil {
 		look.LAN = ip
-		look.Answers = probeDNS(ctx, net.JoinHostPort(ip, "53"), dnsProbeTimeout) == nil
+		look.Answers = ProbeDNS(ctx, net.JoinHostPort(ip, "53"), dnsProbeTimeout) == nil
 	}
 	// Answering at the home address, it answers here; only when it doesn't
 	// is this machine asked too, to tell "AdGuard Home is down" from "the
 	// house can't reach it".
-	look.Here = look.Answers || probeDNS(ctx, adguardDNSAddr(env), dnsProbeTimeout) == nil
-	look.Tailnet, look.TailnetAlso = h.tailnetDNS(ctx, client, report, env)
+	look.Here = look.Answers || ProbeDNS(ctx, AdguardDNSAddr(env), dnsProbeTimeout) == nil
+	look.Tailnet, look.TailnetAlso = h.TailnetDNS(ctx, client, report, env)
 	if st, _ := report.State(tailnet.App); st == detect.Stopped {
 		look.ContainerStopped = true
 	}
@@ -125,10 +125,10 @@ func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *de
 	return look
 }
 
-// dnsGuard is the watchdog's look at how the devices reach AdGuard Home's
-// DNS, run while it runs: its check (homeDNSCheck), and an alert when
+// DNSGuard is the watchdog's look at how the devices reach AdGuard Home's
+// DNS, run while it runs: its check (HomeDNSCheck), and an alert when
 // AdGuard Home's DNS settings changed since the copy before.
-func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string, now time.Time) []health.Result {
+func (h *Cmd) DNSGuard(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string, now time.Time) []health.Result {
 	if _, ok := cli.RunningContainer(report, cli.AdguardID); !ok {
 		return nil
 	}
@@ -148,7 +148,7 @@ func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *d
 	}
 	look := h.lookNow(ctx, client, report, env)
 	recordedAnswers(ctx, rec, &look)
-	r := health.Result{Name: homeDNSCheck, Status: 200}
+	r := health.Result{Name: HomeDNSCheck, Status: 200}
 	if problem := dnsguard.Problem(rec, look); problem != "" {
 		r.Err = fmt.Errorf("%s", problem)
 	} else if next, changed := rec.Remember(look, now); changed {
@@ -166,7 +166,7 @@ func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *d
 // from the record's (and the first time), and says how they changed since
 // the copy before (none the first time). kept is false when nothing was
 // copied: the file unchanged, or unreadable (AdGuard Home's first run).
-func (h *homelab) watchAdguardSettings(rec *dnsguard.Record, env map[string]string, now time.Time) (lines []string, before time.Time, kept bool) {
+func (h *Cmd) watchAdguardSettings(rec *dnsguard.Record, env map[string]string, now time.Time) (lines []string, before time.Time, kept bool) {
 	dir := h.adguardConfDir(env)
 	s, err := dnsguard.ReadSettings(dnsguard.ConfigFile(dir))
 	if err != nil {
@@ -200,7 +200,7 @@ func settingsChangedWords(lines []string, before time.Time) string {
 // keepAdguardCopy keeps a copy of AdGuardHome.yaml before the homelab
 // changes AdGuard Home's settings itself (the *.domain rewrite). Unreadable
 // (AdGuard Home's first run) leaves nothing to keep.
-func (h *homelab) keepAdguardCopy(env map[string]string) {
+func (h *Cmd) keepAdguardCopy(env map[string]string) {
 	_ = dnsguard.KeepBefore(h.adguardConfDir(env))
 }
 
@@ -209,7 +209,7 @@ func (h *homelab) keepAdguardCopy(env map[string]string) {
 // machine's addresses, the ones the devices were set up with, where the
 // container publishes DNS, AdGuard Home's own DNS settings, and a fresh
 // lookup at each address.
-func (h *homelab) adguardCheck(ctx context.Context) error {
+func (h *Cmd) adguardCheck(ctx context.Context) error {
 	u := h.UI
 	env := h.EnvMap()
 	rec := dnsguard.Load(dnsguard.Path(h.Root))
@@ -222,13 +222,13 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		}
 	}
 	look := h.lookWords(dnsguard.Look{Bound: dnsBound(env)})
-	if ip, lerr := lanAddress(); lerr == nil {
+	if ip, lerr := LanAddress(); lerr == nil {
 		look.LAN = ip
 	} else {
 		u.Warn("this machine's home-network address: %v", lerr)
 	}
 	if report != nil {
-		look.Tailnet, look.TailnetAlso = h.tailnetDNS(ctx, client, report, env)
+		look.Tailnet, look.TailnetAlso = h.TailnetDNS(ctx, client, report, env)
 		if st, _ := report.State(tailnet.App); st == detect.Stopped {
 			look.ContainerStopped = true
 		}
@@ -264,7 +264,7 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	if look.Bound != "" {
 		u.Printf("  Published only on                    %s (ADGUARD_DNS_BIND_IP or LAN_BIND_IP)\n", look.Bound)
 	}
-	if env[relayKey] == "true" {
+	if env[RelayKey] == "true" {
 		u.Printf("  The DNS relay                        on: this machine answers the house on port 53 and passes it to %s\n", dnsguard.HereAddr(env))
 	} else {
 		u.Printf("  The DNS relay                        off (homelab adguard relay on)\n")
@@ -289,14 +289,14 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 		u.Printf("  Copies of its settings kept          %d, the newest from %s (%s)\n", len(copies), dnsguard.CopyTime(copies[0]).Local().Format("Mon Jan 2, 3:04 PM"), dnsguard.CopiesDir(dir))
 	}
 	u.Title("A fresh lookup (a name no cache holds)")
-	asks := []string{adguardDNSAddr(env)}
+	asks := []string{AdguardDNSAddr(env)}
 	if look.LAN != "" {
 		if a := net.JoinHostPort(look.LAN, "53"); a != asks[0] {
 			asks = append(asks, a)
 		}
 	}
 	for i, addr := range asks {
-		if perr := probeDNS(ctx, addr, dnsProbeTimeout); perr != nil {
+		if perr := ProbeDNS(ctx, addr, dnsProbeTimeout); perr != nil {
 			u.Fail("%s doesn't answer: %v", addr, perr)
 		} else {
 			u.OK("%s answers", addr)
@@ -314,8 +314,8 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	if look.Tailnet != "" {
 		u.Info("%s (Tailscale) is asked from a Tailscale device: nslookup example.com %s", look.Tailnet, look.Tailnet)
 	}
-	if perr := probeDNS(ctx, publicResolvers[0], dnsProbeTimeout); perr != nil {
-		u.Warn("public DNS (%s) doesn't answer either: this machine's internet looks down", publicResolvers[0])
+	if perr := ProbeDNS(ctx, PublicResolvers[0], dnsProbeTimeout); perr != nil {
+		u.Warn("public DNS (%s) doesn't answer either: this machine's internet looks down", PublicResolvers[0])
 	}
 	asked := recordedAnswers(ctx, rec, &look)
 	if p := dnsguard.Problem(rec, look); p != "" {
@@ -330,7 +330,7 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	if rec.Tailnet != "" && rec.Tailnet == look.TailnetAlso && !asked {
 		u.Info("Tailscale devices ask %s, the homelab's Tailscale container, which reaches them only through a relay; %s, this machine's own Tailscale, connects directly: change the nameserver to it in the Tailscale admin console, then homelab adguard accept", rec.Tailnet, look.Tailnet)
 	}
-	h.warnHostDNS(ctx)
+	h.WarnHostDNS(ctx)
 	devicesWords(u, look)
 	return nil
 }
@@ -373,16 +373,16 @@ func nonEmpty(vs ...string) []string {
 
 // adguardAccept records this machine's addresses now as the ones the
 // devices ask: after they (or the router) were pointed at the new one.
-func (h *homelab) adguardAccept(ctx context.Context) error {
+func (h *Cmd) adguardAccept(ctx context.Context) error {
 	look := dnsguard.Look{}
-	ip, err := lanAddress()
+	ip, err := LanAddress()
 	if err != nil {
 		return err
 	}
 	look.LAN = ip
 	if client, cerr := h.Docker(ctx); cerr == nil {
 		if containers, lerr := client.Containers(ctx); lerr == nil {
-			look.Tailnet, _ = h.tailnetDNS(ctx, client, detect.Analyze(h.Catalog, containers), h.EnvMap())
+			look.Tailnet, _ = h.TailnetDNS(ctx, client, detect.Analyze(h.Catalog, containers), h.EnvMap())
 		}
 	}
 	path := dnsguard.Path(h.Root)
@@ -398,7 +398,7 @@ func (h *homelab) adguardAccept(ctx context.Context) error {
 // settings differ from now's, and with apply puts it back: AdGuard Home
 // stopped, today's file kept as a copy first, the copy in its place, and
 // AdGuard Home started again.
-func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
+func (h *Cmd) adguardRestore(ctx context.Context, apply bool) error {
 	u := h.UI
 	env := h.EnvMap()
 	dir := h.adguardConfDir(env)
@@ -460,18 +460,18 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 	return nil
 }
 
-// adguardLogs is AdGuard Home's log of the last hour (its own, on stderr
+// AdguardLogs is AdGuard Home's log of the last hour (its own, on stderr
 // as on stdout); the tests write it.
-var adguardLogs = func(ctx context.Context, client *docker.Client, name string) string {
+var AdguardLogs = func(ctx context.Context, client *docker.Client, name string) string {
 	out, _ := procattr.Hide(exec.CommandContext(ctx, client.Bin, "logs", "--since", "1h", name)).CombinedOutput()
 	return string(out)
 }
 
-// doctorUpstreams says when one upstream DNS server carries the house (when
+// DoctorUpstreams says when one upstream DNS server carries the house (when
 // it drops a connection, every lookup fails), and when AdGuard Home's log
 // shows its upstreams failing again and again (the owner's, Nov 29: Quad9's
 // unexpected EOF and a 502).
-func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, report *detect.Report) {
+func (h *Cmd) DoctorUpstreams(ctx context.Context, client *docker.Client, report *detect.Report) {
 	c, ok := cli.RunningContainer(report, cli.AdguardID)
 	if !ok {
 		return
@@ -485,7 +485,7 @@ func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, re
 			u.OK("AdGuard Home asks %d upstream DNS servers", len(servers))
 		}
 	}
-	if n, server := dnsguard.UpstreamFailures(adguardLogs(ctx, client, c.Name)); n >= dnsguard.FailuresToSay {
+	if n, server := dnsguard.UpstreamFailures(AdguardLogs(ctx, client, c.Name)); n >= dnsguard.FailuresToSay {
 		u.Warn("AdGuard Home couldn't get answers from %s %d times in the last hour (unexpected EOF or 502), so lookups failed: give it a second upstream asked in parallel (homelab adguard setup does, if you never chose your own)", server, n)
 	}
 }
@@ -504,7 +504,7 @@ func recordedAnswers(ctx context.Context, rec dnsguard.Record, look *dnsguard.Lo
 	if r == "" || r == look.Tailnet || r == look.TailnetAlso {
 		return false
 	}
-	if probeDNS(ctx, net.JoinHostPort(r, "53"), dnsProbeTimeout) != nil {
+	if ProbeDNS(ctx, net.JoinHostPort(r, "53"), dnsProbeTimeout) != nil {
 		return false
 	}
 	if look.Tailnet == "" {

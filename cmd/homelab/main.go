@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -212,6 +213,12 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// domainCmd is the network commands (internal/cli/domaincmd) on this
+// homelab, with the database dump they take before recreating apps.
+func (h *homelab) domainCmd() *domaincmd.Cmd {
+	return &domaincmd.Cmd{Homelab: h.Homelab, DumpBefore: h.dumpBefore}
+}
+
 // serveCmd is the serve commands (internal/cli/servecmd) on this homelab,
 // with the weekly summary they read.
 func (h *homelab) serveCmd() *servecmd.Cmd {
@@ -283,7 +290,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"compose":      h.compose,
 		"wire":         h.wire,
 		"updates":      h.updates,
-		"domain":       h.domain,
+		"domain":       h.domainCmd().Domain,
 		"backup":       h.backup,
 		"restore-test": h.restoreTest,
 		"backup-check": h.backupCheck,
@@ -294,7 +301,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"watchdog":     h.watchdog,
 		"outside":      h.outsideCmd,
 		"notify":       h.notify,
-		"away":         h.away,
+		"away":         h.domainCmd().Away,
 		"pin":          h.pin(true),
 		"unpin":        h.pin(false),
 		"schedule":     h.schedule,
@@ -323,8 +330,8 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"phone":        h.serveCmd().PhoneCmd,
 		"fix":          h.fix,
 		"migrate":      h.migrate,
-		"tailnet":      h.tailnetCmd,
-		"adguard":      h.adguardCmd,
+		"tailnet":      h.domainCmd().TailnetCmd,
+		"adguard":      h.domainCmd().AdguardCmd,
 		"media":        h.mediaCmd().Media,
 		"history":      h.history,
 	}
