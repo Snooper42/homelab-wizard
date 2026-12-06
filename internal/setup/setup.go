@@ -193,33 +193,74 @@ func DuplicatiJobs(ctx context.Context, env map[string]string) func() ([]duplica
 
 // Steps checks every step, in order.
 func Steps(ctx context.Context, in Inputs) []Step {
-	env, st := in.Env, in.Status
+	b := &stepList{in: in, done: map[string]bool{}}
 	ip, ipErr := in.Probe.LANAddress()
-	dom := env["HOMELAB_DOMAIN"]
-	var steps []Step
-	done := map[string]bool{}
-	add := func(s Step, ok bool, after ...string) {
-		for _, a := range after {
-			if !done[a] && !ok {
-				s.State, s.Detail = "waiting", "after “"+title(steps, a)+"”"
-				break
-			}
-		}
-		switch {
-		case s.State == "waiting":
-		case ok:
-			s.State = "done"
-		default:
-			s.State = "todo"
-		}
-		done[s.ID] = s.State == "done"
-		steps = append(steps, s)
+	dom := in.Env["HOMELAB_DOMAIN"]
+	b.runtime()
+	awakeRefused := b.awake()
+	b.ollama()
+	b.address(ip, ipErr, dom)
+	vwOpen := "https://passwords." + dom
+	if dom == "" {
+		vwOpen = b.tailnet()
+	} else {
+		b.domain(ctx, ip, dom)
 	}
-	manual := func(s Step, after ...string) {
-		s.Manual = true
-		add(s, in.Done[s.ID], after...)
+	b.accounts(dom, vwOpen)
+	if dom != "" {
+		b.tunnel()
 	}
+	// Backups and the outside check can wait through the first week, so a
+	// newcomer gets the apps going first; then they count again.
+	later := !in.Since.IsZero() && time.Since(in.Since) < Grace
+	b.backups(later)
+	b.media()
+	b.upkeep(awakeRefused, later)
+	b.devices(ip, dom)
+	return b.steps
+}
 
+// stepList is the steps found so far, and which are done, as Steps adds them.
+type stepList struct {
+	in    Inputs
+	steps []Step
+	done  map[string]bool
+}
+
+// add puts a step on the list: done when ok, waiting while a step it comes
+// after is not done, otherwise to do.
+func (b *stepList) add(s Step, ok bool, after ...string) {
+	for _, a := range after {
+		if !b.done[a] && !ok {
+			s.State, s.Detail = "waiting", "after “"+title(b.steps, a)+"”"
+			break
+		}
+	}
+	switch {
+	case s.State == "waiting":
+	case ok:
+		s.State = "done"
+	default:
+		s.State = "todo"
+	}
+	b.done[s.ID] = s.State == "done"
+	b.steps = append(b.steps, s)
+}
+
+// manual adds a step the owner ticks done by hand.
+func (b *stepList) manual(s Step, after ...string) {
+	s.Manual = true
+	b.add(s, b.in.Done[s.ID], after...)
+}
+
+// machine is this machine's name in a step's words.
+func (in Inputs) machine() string {
+	return or(in.Host.Machine, "this machine")
+}
+
+// runtime: the container runtime is running, and the homelab is started.
+func (b *stepList) runtime() {
+	in, st := b.in, b.in.Status
 	runtimeDetail := in.Host.StartRuntime
 	if docker.NoAccess(in.RuntimeErr) {
 		runtimeDetail = upperFirst(in.Host.Unreachable(in.RuntimeErr)) + "."
@@ -232,7 +273,7 @@ func Steps(ctx context.Context, in Inputs) []Step {
 		rt.Run, rt.RunLabel = [][]string{{"runtime", "install", "--apply"}}, "Set up Docker for me"
 		rt.Detail = "Docker in your home folder, run as you; it asks for your password once and stays set up across system updates."
 	}
-	add(rt, st != nil || in.RuntimeUp)
+	b.add(rt, st != nil || in.RuntimeUp)
 	missing := 0
 	if st != nil {
 		for _, a := range st.Apps {
@@ -243,155 +284,170 @@ func Steps(ctx context.Context, in Inputs) []Step {
 	}
 	started := Step{ID: "started", Title: "The homelab is started", Why: "Your homelab's own apps start (updates, backups, alerts), each with a strong password made for it.",
 		Detail: plural(missing, "of the homelab's own apps is", "of the homelab's own apps are") + " not running", Run: [][]string{{"up", "--apply"}}, RunLabel: "Start the homelab"}
-	if in.NoFolder && done["runtime"] {
+	if in.NoFolder && b.done["runtime"] {
 		started.State, started.Detail = "waiting", "after the homelab folder is set up (Homelab folder, above)"
 	}
-	add(started, st != nil && missing == 0, "runtime")
+	b.add(started, st != nil && missing == 0, "runtime")
+}
 
-	// Linux refusing the awake job its hold on sleep: its own step, below,
-	// asks for the permission.
-	awakeRefused := in.AwakeRefused != nil && strings.EqualFold(or(env["KEEP_AWAKE"], "true"), "true") && in.AwakeRefused()
-	if in.Power != nil {
-		awake := !strings.EqualFold(env["KEEP_AWAKE"], "false")
-		// Where it is turned on and off, so keeping awake is never a surprise.
-		where := in.Host.KeepAwakeItem() + ", in " + in.Host.TrayMenu() + " (or KEEP_AWAKE in Settings), turns it "
-		// Done once keeping it awake is on: being on battery for a while is
-		// how a laptop is used (the owner, 29 Oct: unplugging must not bring
-		// Setup back), and Status says it is on battery.
-		if _, laptop := in.Power(); laptop {
-			lap := Step{ID: "laptop", Title: "This laptop stays plugged in and open", Why: "The apps are there only while it is awake. Plugged in, the homelab keeps it awake; on battery, or with the lid closed, it sleeps and the apps go away.",
-				Detail: "Keep it plugged in, with the lid open (closed, a MacBook sleeps unless a display is connected). " + where + "off."}
-			if !awake {
-				lap.Detail = "Keeping it awake is off, so it sleeps when the system says, even plugged in. " + where + "on. Keep it plugged in, with the lid open."
-				lap.Settings = []string{"KEEP_AWAKE"}
+// awake: a laptop stays plugged in and open, or this machine stays awake.
+// It reports whether Linux refuses the awake job its hold on sleep: its own
+// step, further on, asks for the permission.
+func (b *stepList) awake() (awakeRefused bool) {
+	in, env := b.in, b.in.Env
+	awakeRefused = in.AwakeRefused != nil && strings.EqualFold(or(env["KEEP_AWAKE"], "true"), "true") && in.AwakeRefused()
+	if in.Power == nil {
+		return awakeRefused
+	}
+	awake := !strings.EqualFold(env["KEEP_AWAKE"], "false")
+	// Where it is turned on and off, so keeping awake is never a surprise.
+	where := in.Host.KeepAwakeItem() + ", in " + in.Host.TrayMenu() + " (or KEEP_AWAKE in Settings), turns it "
+	// Done once keeping it awake is on: being on battery for a while is
+	// how a laptop is used (the owner, 29 Oct: unplugging must not bring
+	// Setup back), and Status says it is on battery.
+	if _, laptop := in.Power(); laptop {
+		lap := Step{ID: "laptop", Title: "This laptop stays plugged in and open", Why: "The apps are there only while it is awake. Plugged in, the homelab keeps it awake; on battery, or with the lid closed, it sleeps and the apps go away.",
+			Detail: "Keep it plugged in, with the lid open (closed, a MacBook sleeps unless a display is connected). " + where + "off."}
+		if !awake {
+			lap.Detail = "Keeping it awake is off, so it sleeps when the system says, even plugged in. " + where + "on. Keep it plugged in, with the lid open."
+			lap.Settings = []string{"KEEP_AWAKE"}
+		}
+		b.add(lap, awake)
+	} else if !awakeRefused {
+		machine := in.machine()
+		ka := Step{ID: "kept-awake", Title: upperFirst(machine) + " stays awake", Why: "The apps are there only while it is awake, so the homelab keeps it from sleeping while it is plugged in; the screen still turns off.",
+			Detail: "On: " + machine + " does not go to sleep by itself. " + where + "off."}
+		if !awake {
+			ka.Detail = "Off: " + machine + " sleeps when the system says, and the apps go away until it wakes. " + where + "on."
+			ka.Settings = []string{"KEEP_AWAKE"}
+		}
+		b.add(ka, awake)
+	}
+	return awakeRefused
+}
+
+// ollama: Ollama answers, once an app that uses it is installed.
+func (b *stepList) ollama() {
+	in, st := b.in, b.in.Status
+	if in.Ollama == nil || st == nil {
+		return
+	}
+	var users []string
+	for _, id := range ollamaApps {
+		for _, a := range st.Apps {
+			if a.ID == id && a.State != "missing" {
+				users = append(users, a.Name)
 			}
-			add(lap, awake)
-		} else if !awakeRefused {
-			machine := in.Host.Machine
-			if machine == "" {
-				machine = "this machine"
-			}
-			st := Step{ID: "kept-awake", Title: upperFirst(machine) + " stays awake", Why: "The apps are there only while it is awake, so the homelab keeps it from sleeping while it is plugged in; the screen still turns off.",
-				Detail: "On: " + machine + " does not go to sleep by itself. " + where + "off."}
-			if !awake {
-				st.Detail = "Off: " + machine + " sleeps when the system says, and the apps go away until it wakes. " + where + "on."
-				st.Settings = []string{"KEEP_AWAKE"}
-			}
-			add(st, awake)
 		}
 	}
-
-	if in.Ollama != nil && st != nil {
-		var users []string
-		for _, id := range ollamaApps {
-			for _, a := range st.Apps {
-				if a.ID == id && a.State != "missing" {
-					users = append(users, a.Name)
-				}
-			}
+	if len(users) > 0 {
+		verb := " use"
+		if len(users) == 1 {
+			verb = " uses"
 		}
-		if len(users) > 0 {
-			verb := " use"
-			if len(users) == 1 {
-				verb = " uses"
-			}
-			add(Step{ID: "ollama", Title: "Ollama answers on this machine", Why: strings.Join(users, " and ") + verb + " the AI models it runs here, outside a container, where it can use the GPU.",
-				Detail: "Install it: " + in.Host.InstallOllama + ". Then get a model: ollama pull llama3.2.", Open: "https://ollama.com/download"}, in.Ollama(), "started")
-		}
+		b.add(Step{ID: "ollama", Title: "Ollama answers on this machine", Why: strings.Join(users, " and ") + verb + " the AI models it runs here, outside a container, where it can use the GPU.",
+			Detail: "Install it: " + in.Host.InstallOllama + ". Then get a model: ollama pull llama3.2.", Open: "https://ollama.com/download"}, in.Ollama(), "started")
 	}
+}
 
+// address: this machine keeps its address. Only a domain points names at the
+// home address (AdGuard Home on the home network). In Home mode phones use
+// the tailnet's address, which never changes, so the router needs nothing.
+func (b *stepList) address(ip string, ipErr error, dom string) {
 	addr := Step{ID: "address", Title: "This machine keeps its address", Why: "Your phones find the apps at this address; if the router hands out a new one, the apps seem to vanish.",
-		Detail: "Reserve " + ip + " for " + in.Host.Machine + " in the router (a DHCP reservation)."}
+		Detail: "Reserve " + ip + " for " + b.in.Host.Machine + " in the router (a DHCP reservation)."}
 	if ipErr != nil {
 		addr.Detail = "Could not detect this machine's address: " + ipErr.Error()
 	}
-	// Only a domain points names at the home address (AdGuard Home on the
-	// home network). In Home mode phones use the tailnet's address, which
-	// never changes, so the router needs nothing.
 	if dom != "" {
-		manual(addr)
+		b.manual(addr)
 	}
+}
 
-	vwOpen := "https://passwords." + dom
-	if dom == "" {
-		// Home mode: no domain, so Tailscale gives every app an https
-		// address on the tailnet instead of AdGuard, Cloudflare and NPM.
-		tsUp := false
-		if st != nil {
-			for _, a := range st.Apps {
-				tsUp = tsUp || a.ID == "tailscale" && a.State == "running"
-			}
-		}
-		ts := Step{ID: "tailnet", Title: "Addresses on your tailnet (Tailscale)", Why: "Gives every app an https address that works on your own phones and computers, at home and away, with nothing published to the internet.",
-			Detail: "Sign in to Tailscale when its page opens in the browser (make a free account there if you have none). In the Tailscale admin console › DNS, turn on HTTPS Certificates.",
-			Run:    [][]string{{"install", "tailscale", "--apply"}, {"tailnet", "setup"}}, RunLabel: "Set up the addresses", Open: "https://login.tailscale.com/admin/dns"}
-		add(ts, tsUp && env["TAILSCALE_HOST"] != "", "started")
-		// The homelab's Tailscale runs in a container, apart from the machine:
-		// its addresses open only where the Tailscale app runs, this machine too.
-		if h := env["TAILSCALE_HOST"]; h != "" && in.OnTailnet != nil {
-			machine := in.Host.Machine
-			if machine == "" {
-				machine = "this machine"
-			}
-			add(Step{ID: "tailnet-here", Title: upperFirst(machine) + " opens the tailnet addresses", Why: "So the addresses on Home open on " + machine + " too, not only on your phones.",
-				Detail: "Install the Tailscale app on " + machine + " and sign in with the same account; until then the apps open here at their localhost addresses.", Open: "https://tailscale.com/download"},
-				in.OnTailnet(h), "tailnet")
-		}
-		vwOpen = ""
-		if h := env["TAILSCALE_HOST"]; h != "" {
-			vwOpen = "https://" + h + ":" + or(env["VAULTWARDEN_PORT"], "8087")
-		}
-	} else {
-		dnsErr := errString(ip != "", func() error { return in.Probe.DNS(ctx, ip) })
-		adgErr := ""
-		if dnsErr == "" {
-			adgErr = errString(env["ADGUARD_PASSWORD"] != "", func() error { return in.Probe.AdGuard(ctx, env) })
-		}
-		adg := Step{ID: "adguard", Title: "Home DNS answers (AdGuard Home)", Why: "Makes the example.com names point at this machine at home, and blocks ads.",
-			Settings: []string{"ADGUARD_USER", "ADGUARD_PASSWORD"}, Open: "http://localhost:" + or(env["ADGUARD_SETUP_PORT"], "3002"),
-			Run: [][]string{{"adguard", "setup"}}, RunLabel: "Set up AdGuard"}
-		switch {
-		case dnsErr != "":
-			adg.Detail = "AdGuard does not answer on " + ip + ":53 yet: Set up AdGuard answers its first-run wizard with a new login (or, if you made one there, put it in Settings)."
-		case adgErr != "":
-			adg.Detail, adg.Open = "AdGuard answers, but the login in Settings does not work: "+adgErr, ""
-		}
-		add(adg, dnsErr == "" && adgErr == "", "started")
-
-		cfErr := errString(env["CLOUDFLARE_API_TOKEN"] != "", func() error { return in.Probe.Cloudflare(ctx, env["CLOUDFLARE_API_TOKEN"], dom) })
-		cf := Step{ID: "cloudflare", Title: "Cloudflare API token", Why: "Lets the homelab get the certificate and publish the tunnel's addresses.",
-			Settings: []string{"CLOUDFLARE_API_TOKEN"}, Open: "https://dash.cloudflare.com/profile/api-tokens",
-			Detail: "Create a custom token with Zone › Zone › Read, Zone › DNS › Edit, and Account › Cloudflare Tunnel › Edit for " + dom + "."}
-		if cfErr != "" && env["CLOUDFLARE_API_TOKEN"] != "" {
-			cf.Detail = "Cloudflare does not accept the token for " + dom + " (" + cloudflareSaid(cfErr) + "). Make a new one with Zone › Zone › Read, Zone › DNS › Edit, and Account › Cloudflare Tunnel › Edit, and put it here."
-		}
-		add(cf, cfErr == "")
-
-		probeHost := "npm." + dom
-		if st != nil {
-			for _, a := range st.Apps {
-				if a.State == "running" && a.Address != "" {
-					probeHost = a.Address
-					break
-				}
-			}
-		}
-		certErr := errString(ip != "" && dom != "", func() error { return in.Probe.Certificate(ctx, ip, probeHost) })
-		add(Step{ID: "domain", Title: "Addresses and certificate", Why: "Gives every app an https://…" + dom + " address with a trusted certificate.",
-			Detail: "https://" + probeHost + " is not served with a valid certificate yet.", Run: [][]string{{"domain", "setup", "--ssl", "--apply"}}, RunLabel: "Set up the domain"},
-			certErr == "", "adguard", "cloudflare")
-		if in.ThisMac != nil && ip != "" {
-			machine := in.Host.Machine
-			if machine == "" {
-				machine = "this machine"
-			}
-			add(Step{ID: "thismac", Title: upperFirst(machine) + " finds its apps by name", Why: "So the " + dom + " addresses open on " + machine + " too, also with a VPN on, and for apps added later.",
-				Detail: upperFirst(machine) + " looks names up elsewhere (its network or VPN DNS). The button points every " + dom + " name at AdGuard Home; it asks for the administrator's password once.",
-				Run:    [][]string{{"domain", "resolver", "--apply"}}, RunLabel: "Find the apps on " + machine},
-				in.ThisMac(dom, ip), "adguard")
+// tailnet, Home mode: no domain, so Tailscale gives every app an https
+// address on the tailnet instead of AdGuard, Cloudflare and NPM. It returns
+// the password manager's address there, if any.
+func (b *stepList) tailnet() (vwOpen string) {
+	in, env, st := b.in, b.in.Env, b.in.Status
+	tsUp := false
+	if st != nil {
+		for _, a := range st.Apps {
+			tsUp = tsUp || a.ID == "tailscale" && a.State == "running"
 		}
 	}
+	ts := Step{ID: "tailnet", Title: "Addresses on your tailnet (Tailscale)", Why: "Gives every app an https address that works on your own phones and computers, at home and away, with nothing published to the internet.",
+		Detail: "Sign in to Tailscale when its page opens in the browser (make a free account there if you have none). In the Tailscale admin console › DNS, turn on HTTPS Certificates.",
+		Run:    [][]string{{"install", "tailscale", "--apply"}, {"tailnet", "setup"}}, RunLabel: "Set up the addresses", Open: "https://login.tailscale.com/admin/dns"}
+	b.add(ts, tsUp && env["TAILSCALE_HOST"] != "", "started")
+	// The homelab's Tailscale runs in a container, apart from the machine:
+	// its addresses open only where the Tailscale app runs, this machine too.
+	if h := env["TAILSCALE_HOST"]; h != "" && in.OnTailnet != nil {
+		machine := in.machine()
+		b.add(Step{ID: "tailnet-here", Title: upperFirst(machine) + " opens the tailnet addresses", Why: "So the addresses on Home open on " + machine + " too, not only on your phones.",
+			Detail: "Install the Tailscale app on " + machine + " and sign in with the same account; until then the apps open here at their localhost addresses.", Open: "https://tailscale.com/download"},
+			in.OnTailnet(h), "tailnet")
+	}
+	if h := env["TAILSCALE_HOST"]; h != "" {
+		vwOpen = "https://" + h + ":" + or(env["VAULTWARDEN_PORT"], "8087")
+	}
+	return vwOpen
+}
 
+// domain: with a domain, home DNS (AdGuard Home), the Cloudflare token, the
+// addresses and certificate, and this machine finding its apps by name.
+func (b *stepList) domain(ctx context.Context, ip, dom string) {
+	in, env, st := b.in, b.in.Env, b.in.Status
+	dnsErr := errString(ip != "", func() error { return in.Probe.DNS(ctx, ip) })
+	adgErr := ""
+	if dnsErr == "" {
+		adgErr = errString(env["ADGUARD_PASSWORD"] != "", func() error { return in.Probe.AdGuard(ctx, env) })
+	}
+	adg := Step{ID: "adguard", Title: "Home DNS answers (AdGuard Home)", Why: "Makes the example.com names point at this machine at home, and blocks ads.",
+		Settings: []string{"ADGUARD_USER", "ADGUARD_PASSWORD"}, Open: "http://localhost:" + or(env["ADGUARD_SETUP_PORT"], "3002"),
+		Run: [][]string{{"adguard", "setup"}}, RunLabel: "Set up AdGuard"}
+	switch {
+	case dnsErr != "":
+		adg.Detail = "AdGuard does not answer on " + ip + ":53 yet: Set up AdGuard answers its first-run wizard with a new login (or, if you made one there, put it in Settings)."
+	case adgErr != "":
+		adg.Detail, adg.Open = "AdGuard answers, but the login in Settings does not work: "+adgErr, ""
+	}
+	b.add(adg, dnsErr == "" && adgErr == "", "started")
+
+	cfErr := errString(env["CLOUDFLARE_API_TOKEN"] != "", func() error { return in.Probe.Cloudflare(ctx, env["CLOUDFLARE_API_TOKEN"], dom) })
+	cf := Step{ID: "cloudflare", Title: "Cloudflare API token", Why: "Lets the homelab get the certificate and publish the tunnel's addresses.",
+		Settings: []string{"CLOUDFLARE_API_TOKEN"}, Open: "https://dash.cloudflare.com/profile/api-tokens",
+		Detail: "Create a custom token with Zone › Zone › Read, Zone › DNS › Edit, and Account › Cloudflare Tunnel › Edit for " + dom + "."}
+	if cfErr != "" && env["CLOUDFLARE_API_TOKEN"] != "" {
+		cf.Detail = "Cloudflare does not accept the token for " + dom + " (" + cloudflareSaid(cfErr) + "). Make a new one with Zone › Zone › Read, Zone › DNS › Edit, and Account › Cloudflare Tunnel › Edit, and put it here."
+	}
+	b.add(cf, cfErr == "")
+
+	probeHost := "npm." + dom
+	if st != nil {
+		for _, a := range st.Apps {
+			if a.State == "running" && a.Address != "" {
+				probeHost = a.Address
+				break
+			}
+		}
+	}
+	certErr := errString(ip != "" && dom != "", func() error { return in.Probe.Certificate(ctx, ip, probeHost) })
+	b.add(Step{ID: "domain", Title: "Addresses and certificate", Why: "Gives every app an https://…" + dom + " address with a trusted certificate.",
+		Detail: "https://" + probeHost + " is not served with a valid certificate yet.", Run: [][]string{{"domain", "setup", "--ssl", "--apply"}}, RunLabel: "Set up the domain"},
+		certErr == "", "adguard", "cloudflare")
+	if in.ThisMac != nil && ip != "" {
+		machine := in.machine()
+		b.add(Step{ID: "thismac", Title: upperFirst(machine) + " finds its apps by name", Why: "So the " + dom + " addresses open on " + machine + " too, also with a VPN on, and for apps added later.",
+			Detail: upperFirst(machine) + " looks names up elsewhere (its network or VPN DNS). The button points every " + dom + " name at AdGuard Home; it asks for the administrator's password once.",
+			Run:    [][]string{{"domain", "resolver", "--apply"}}, RunLabel: "Find the apps on " + machine},
+			in.ThisMac(dom, ip), "adguard")
+	}
+}
+
+// accounts: the password manager's accounts, the passwords kept in it, and
+// two-step sign-in.
+func (b *stepList) accounts(dom, vwOpen string) {
+	in, env, st := b.in, b.in.Env, b.in.Status
 	vw := Step{ID: "vaultwarden", Title: "Password manager account", Why: "One place for every password in the household, on every phone and computer, instead of a cloud password manager.",
 		Detail: "Open sign-ups, create the accounts, and they close by themselves after 10 minutes; this comes before the tunnel so they are never open to the internet.",
 		Run:    [][]string{{"signups", "open", "--apply"}}, RunLabel: "Open sign-ups for 10 minutes", Open: vwOpen}
@@ -405,7 +461,7 @@ func Steps(ctx context.Context, in Inputs) []Step {
 	// With the small baseline, the password manager is a pick of its own;
 	// its steps wait until it is installed.
 	if has(st, "vaultwarden") {
-		manual(vw, addresses)
+		b.manual(vw, addresses)
 	}
 	// The owner, Nov 19, 2026: every password and key goes into the
 	// password manager (Proton Pass), copied one at a time from an app's ⚙
@@ -425,41 +481,49 @@ func Steps(ctx context.Context, in Inputs) []Step {
 				pm.Detail = "First the ones that open the backups: without them the backups can't be opened. " + pm.Detail
 			}
 		}
-		add(pm, len(left) == 0)
+		b.add(pm, len(left) == 0)
 	}
 	if has(st, "vaultwarden") || has(st, "nginx-proxy-manager") {
-		manual(Step{ID: "twofactor", Title: "Two-step sign-in", Why: "A stolen password alone then opens neither your password vault nor the homelab's settings.",
+		b.manual(Step{ID: "twofactor", Title: "Two-step sign-in", Why: "A stolen password alone then opens neither your password vault nor the homelab's settings.",
 			Detail: "In each Vaultwarden account: Settings › Security › Two-step login, with an authenticator app; keep the recovery code with the recovery kit. In Nginx Proxy Manager, add a personal administrator under Users and turn on Two-Factor Auth in its avatar menu. Leave it off for the account in NPM_API_EMAIL: the homelab signs in with that one.",
 			Open:   vwOpen}, "vaultwarden")
 	}
+}
 
+// tunnel, with a domain: access away from home, Finances on the phone away
+// from home, and Immich's share links.
+func (b *stepList) tunnel() {
+	env, st := b.in.Env, b.in.Status
 	tunnelUp := false
 	if st != nil {
 		for _, a := range st.Apps {
 			tunnelUp = tunnelUp || a.ID == "cloudflared" && a.State == "running"
 		}
 	}
-	if dom != "" {
-		add(Step{ID: "tunnel", Title: "Access away from home (Cloudflare Tunnel)", Why: "Publishes the public apps without opening ports on the router.",
-			Detail:   "Create a tunnel in Cloudflare Zero Trust › Networks › Tunnels, put its token in TUNNEL_TOKEN, then start it.",
-			Settings: []string{"TUNNEL_TOKEN"}, Run: [][]string{{"up", "--apply"}, {"domain", "setup", "--apply"}}, RunLabel: "Start the tunnel",
-			Open: "https://one.dash.cloudflare.com/"}, env["TUNNEL_TOKEN"] != "" && tunnelUp, "vaultwarden")
-		// The iPhone app away from home (ADR-0023): through the tunnel, behind
-		// Cloudflare Access, for the household's phones only.
-		if env["TUNNEL_TOKEN"] != "" {
-			add(Step{ID: "phone-away", Title: "Reach Finances away from home", Why: "So the Homelab app on your phone shows Status, your apps, and Finances on cellular too, through the tunnel: no Tailscale, nothing to install. Cloudflare lets in only your household's phones, and even Cloudflare can't read what passes. Away from home the phone only looks.",
-				Detail:   "It uses CLOUDFLARE_API_TOKEN, which needs two more permissions for this: Account › Access: Apps and Policies › Edit, and Account › Access: Service Tokens › Edit. Afterwards, pair each phone again at home once (Settings › Devices).",
-				Settings: []string{"CLOUDFLARE_API_TOKEN"}, Run: [][]string{{"phone", "away", "--apply"}}, RunLabel: "Do it", Later: true}, env["COMPANION_ACCESS_AUD"] != "" && env["COMPANION_AWAY_HOST"] != "", "tunnel")
-		}
-		// Immich's share links carry the address Immich is told is its
-		// own; without it they point at this machine and open nowhere else.
-		if photos := address(st, "immich-server"); photos != "" {
-			manual(Step{ID: "photo-links", Title: "Photo links that open anywhere (Immich)", Why: "So an album you send as a link, to grandparents or friends without an account, opens on their phone wherever they are.",
-				Detail: "In Immich, signed in as its administrator: Administration › Settings › Server Settings › External domain: https://" + photos + ", then Save. Immich's note has the steps for sending an album.",
-				Open:   "https://" + photos + "/admin/system-settings?isOpen=server"}, "tunnel")
-		}
+	b.add(Step{ID: "tunnel", Title: "Access away from home (Cloudflare Tunnel)", Why: "Publishes the public apps without opening ports on the router.",
+		Detail:   "Create a tunnel in Cloudflare Zero Trust › Networks › Tunnels, put its token in TUNNEL_TOKEN, then start it.",
+		Settings: []string{"TUNNEL_TOKEN"}, Run: [][]string{{"up", "--apply"}, {"domain", "setup", "--apply"}}, RunLabel: "Start the tunnel",
+		Open: "https://one.dash.cloudflare.com/"}, env["TUNNEL_TOKEN"] != "" && tunnelUp, "vaultwarden")
+	// The iPhone app away from home (ADR-0023): through the tunnel, behind
+	// Cloudflare Access, for the household's phones only.
+	if env["TUNNEL_TOKEN"] != "" {
+		b.add(Step{ID: "phone-away", Title: "Reach Finances away from home", Why: "So the Homelab app on your phone shows Status, your apps, and Finances on cellular too, through the tunnel: no Tailscale, nothing to install. Cloudflare lets in only your household's phones, and even Cloudflare can't read what passes. Away from home the phone only looks.",
+			Detail:   "It uses CLOUDFLARE_API_TOKEN, which needs two more permissions for this: Account › Access: Apps and Policies › Edit, and Account › Access: Service Tokens › Edit. Afterwards, pair each phone again at home once (Settings › Devices).",
+			Settings: []string{"CLOUDFLARE_API_TOKEN"}, Run: [][]string{{"phone", "away", "--apply"}}, RunLabel: "Do it", Later: true}, env["COMPANION_ACCESS_AUD"] != "" && env["COMPANION_AWAY_HOST"] != "", "tunnel")
 	}
+	// Immich's share links carry the address Immich is told is its
+	// own; without it they point at this machine and open nowhere else.
+	if photos := address(st, "immich-server"); photos != "" {
+		b.manual(Step{ID: "photo-links", Title: "Photo links that open anywhere (Immich)", Why: "So an album you send as a link, to grandparents or friends without an account, opens on their phone wherever they are.",
+			Detail: "In Immich, signed in as its administrator: Administration › Settings › Server Settings › External domain: https://" + photos + ", then Save. Immich's note has the steps for sending an album.",
+			Open:   "https://" + photos + "/admin/system-settings?isOpen=server"}, "tunnel")
+	}
+}
 
+// backups: the backup folder leaves this machine, Duplicati's jobs have run,
+// and Kopia's second copy, once installed.
+func (b *stepList) backups(later bool) {
+	in, env := b.in, b.in.Env
 	dest := env["BACKUP_DESTINATION"]
 	bk := Step{ID: "backups", Title: "Backups leave this machine", Why: "Every night Duplicati encrypts the settings, databases, and photos into this folder. A cloud drive keeps them safe from fire and theft; an external drive is quicker to restore from.",
 		Detail: "Install a cloud drive's app (" + or(cloudApps[in.Host.OS], cloudApps["linux"]) + ") or plug in an external drive, then Check again; or choose any folder in Settings.", Settings: []string{"BACKUP_DESTINATION"}}
@@ -473,11 +537,15 @@ func Steps(ctx context.Context, in Inputs) []Step {
 			bk.Choices = append(bk.Choices, Choice{Label: "Use " + d.Label, Run: [][]string{{"duplicati", "destination", d.Path, "--apply"}}})
 		}
 	}
-	// Backups and the outside check can wait through the first week, so a
-	// newcomer gets the apps going first; then they count again.
-	later := !in.Since.IsZero() && time.Since(in.Since) < Grace
 	bk.Later = later
-	add(bk, dest != "" && dest != "./backups" && isDir(dest))
+	b.add(bk, dest != "" && dest != "./backups" && isDir(dest))
+	b.duplicati(later)
+	b.kopia(later, dest, drives)
+}
+
+// duplicati: the core backup jobs exist and each has run once.
+func (b *stepList) duplicati(later bool) {
+	in, env := b.in, b.in.Env
 	dup := Step{ID: "duplicati", Title: "Backup jobs in Duplicati", Why: "Every night your settings, databases, and photos are encrypted into the backup folder, so a dead disk loses nothing.",
 		Detail: "Creates the jobs from docs/Automation.md with generated passphrases (kept in .env) and runs the small ones once. Then copy DUPLICATI_SECRETS_PASSPHRASE (Settings › Copy) into Vaultwarden and onto the recovery kit.",
 		Run:    [][]string{{"duplicati", "setup", "--apply"}}, RunLabel: "Create the backup jobs", Open: "http://localhost:" + or(env["DUPLICATI_PORT"], "8200")}
@@ -509,32 +577,42 @@ func Steps(ctx context.Context, in Inputs) []Step {
 		}
 	}
 	dup.Later = later
-	add(dup, dupOK, "backups")
-	// Kopia, once installed: its second copy on another drive than
-	// Duplicati's, never in it (ADR-0019).
-	if st != nil && has(st, "kopia") {
-		repo := env["KOPIA_REPOSITORY"]
-		kp := Step{ID: "kopia", Title: "A second copy with Kopia", Why: "Kopia keeps its own encrypted copy, made by different software than Duplicati's, so one broken backup or one lost drive never takes every copy.",
-			Detail:   "Plug in a second drive (not the one Duplicati's backups are on), then Check again; or choose any folder in Settings. Then copy KOPIA_PASSWORD (Settings › Copy) into Vaultwarden and onto the recovery kit.",
-			Settings: []string{"KOPIA_REPOSITORY"}, Open: "http://localhost:" + or(env["KOPIA_PORT"], "51515")}
-		if dests := backup.KopiaDestinations(in.Host.OS, in.home(), drives, env["MEDIA_ROOT"], dest); len(dests) > 0 {
-			kp.Detail = "Pick one: each makes a “" + backup.KopiaFolderName + "” folder there, never in Duplicati's. Or choose any folder in Settings. Then copy KOPIA_PASSWORD (Settings › Copy) into Vaultwarden and onto the recovery kit."
-			for _, d := range dests {
-				kp.Choices = append(kp.Choices, Choice{Label: "Use " + d.Label, Run: [][]string{{"kopia", "repository", d.Path, "--apply"}}})
-			}
-		}
-		inDup := filepath.IsAbs(repo) && filepath.IsAbs(dest) && (backup.Within(repo, dest) || backup.Within(dest, repo))
-		if inDup {
-			kp.Detail = "KOPIA_REPOSITORY is where Duplicati's backups are, so it is no second copy. " + kp.Detail
-		}
-		kpOK := repo != "" && repo != "./backups-kopia" && isDir(repo) && !inDup
-		if kpOK {
-			kp.Detail, kp.Choices = strings.TrimSpace("Kopia's copies go to "+repo+". "+kopiaTested(in.Restore)), nil
-		}
-		kp.Later = later
-		add(kp, kpOK)
+	b.add(dup, dupOK, "backups")
+}
+
+// kopia, once installed: its second copy on another drive than Duplicati's,
+// never in it (ADR-0019).
+func (b *stepList) kopia(later bool, dest string, drives []string) {
+	in, env, st := b.in, b.in.Env, b.in.Status
+	if st == nil || !has(st, "kopia") {
+		return
 	}
-	// Media automation (arr-loop item 2): checked, never typed by hand.
+	repo := env["KOPIA_REPOSITORY"]
+	kp := Step{ID: "kopia", Title: "A second copy with Kopia", Why: "Kopia keeps its own encrypted copy, made by different software than Duplicati's, so one broken backup or one lost drive never takes every copy.",
+		Detail:   "Plug in a second drive (not the one Duplicati's backups are on), then Check again; or choose any folder in Settings. Then copy KOPIA_PASSWORD (Settings › Copy) into Vaultwarden and onto the recovery kit.",
+		Settings: []string{"KOPIA_REPOSITORY"}, Open: "http://localhost:" + or(env["KOPIA_PORT"], "51515")}
+	if dests := backup.KopiaDestinations(in.Host.OS, in.home(), drives, env["MEDIA_ROOT"], dest); len(dests) > 0 {
+		kp.Detail = "Pick one: each makes a “" + backup.KopiaFolderName + "” folder there, never in Duplicati's. Or choose any folder in Settings. Then copy KOPIA_PASSWORD (Settings › Copy) into Vaultwarden and onto the recovery kit."
+		for _, d := range dests {
+			kp.Choices = append(kp.Choices, Choice{Label: "Use " + d.Label, Run: [][]string{{"kopia", "repository", d.Path, "--apply"}}})
+		}
+	}
+	inDup := filepath.IsAbs(repo) && filepath.IsAbs(dest) && (backup.Within(repo, dest) || backup.Within(dest, repo))
+	if inDup {
+		kp.Detail = "KOPIA_REPOSITORY is where Duplicati's backups are, so it is no second copy. " + kp.Detail
+	}
+	kpOK := repo != "" && repo != "./backups-kopia" && isDir(repo) && !inDup
+	if kpOK {
+		kp.Detail, kp.Choices = strings.TrimSpace("Kopia's copies go to "+repo+". "+kopiaTested(in.Restore)), nil
+	}
+	kp.Later = later
+	b.add(kp, kpOK)
+}
+
+// media: media automation (arr-loop items 2 and 5), checked, never typed by
+// hand: downloads go through the VPN, and a search site works.
+func (b *stepList) media() {
+	in, st := b.in, b.in.Status
 	if in.Private != nil && st != nil && has(st, "qbittorrent") {
 		private, said, wire := in.Private()
 		dp := Step{ID: "downloads-private", Title: "Downloads are private", Why: "qBittorrent's downloads go out only through ProtonVPN, so your home connection never carries them.",
@@ -545,10 +623,10 @@ func Steps(ctx context.Context, in Inputs) []Step {
 		if wire {
 			dp.Run, dp.RunLabel = [][]string{{"wire", "--apply"}}, "Connect apps"
 		}
-		add(dp, private, "started")
+		b.add(dp, private, "started")
 	}
-	// Nothing downloads until a search site works (arr-loop item 5). The
-	// wizard opens Prowlarr's page; it never names or adds a site.
+	// Nothing downloads until a search site works. The wizard opens
+	// Prowlarr's page; it never names or adds a site.
 	if in.Sites != nil && st != nil && has(st, "prowlarr") {
 		working, said, open := in.Sites()
 		ss := Step{ID: "search-sites", Title: "No search sites yet", Why: "Prowlarr finds what you ask for in Seerr on the search sites you add to it. Until one works, every request waits at Requested.",
@@ -556,40 +634,51 @@ func Steps(ctx context.Context, in Inputs) []Step {
 		if working > 0 {
 			ss.Title = "A search site works"
 		}
-		add(ss, working > 0, "started")
+		b.add(ss, working > 0, "started")
 	}
-	manual(Step{ID: "alerts", Title: "Alerts on the phone", Why: "Your phone hears about it when an app, a backup, or the connection from outside fails, instead of you finding out later.",
+}
+
+// upkeep: alerts on the phone, the scheduled jobs, Linux's permission to
+// stay awake, and the outside heartbeat.
+func (b *stepList) upkeep(awakeRefused, later bool) {
+	in, env := b.in, b.in.Env
+	b.manual(Step{ID: "alerts", Title: "Alerts on the phone", Why: "Your phone hears about it when an app, a backup, or the connection from outside fails, instead of you finding out later.",
 		Detail: "Gives the alert sources their token (Duplicati included) and makes the phone's login. Then, if you use Uptime Kuma, add it there; in the phone's ntfy app sign in as phone with Settings › ntfy phone password › Copy and subscribe to the topics (docs/Monitoring.md).", Run: [][]string{{"notify", "setup", "--apply"}}, RunLabel: "Set up the alert token"}, "started")
 
 	installed, total := 0, 0
 	if in.Jobs != nil {
 		installed, total = in.Jobs()
 	}
-	add(Step{ID: "jobs", Title: "Scheduled jobs", Why: "The homelab looks after itself: it starts again after a restart, backs up every night, and checks every app every 15 minutes.",
+	b.add(Step{ID: "jobs", Title: "Scheduled jobs", Why: "The homelab looks after itself: it starts again after a restart, backs up every night, and checks every app every 15 minutes.",
 		Detail: plural(total-installed, "job is", "jobs are") + " not installed", Run: [][]string{{"schedule", "install", "--apply"}}, RunLabel: "Install the jobs"},
 		total > 0 && installed == total, "started")
 	if awakeRefused {
-		add(Step{ID: "awake", Title: "This machine stays awake while plugged in", Why: "Linux lets the homelab's background job hold sleep off only with your permission, given once with your password. Without it, this machine sleeps as its settings say, and the apps go away while it sleeps.",
+		b.add(Step{ID: "awake", Title: "This machine stays awake while plugged in", Why: "Linux lets the homelab's background job hold sleep off only with your permission, given once with your password. Without it, this machine sleeps as its settings say, and the apps go away while it sleeps.",
 			Detail: "Writes a rule that lets your account block sleep, and nothing else (homelab awake allow --undo takes it back).", Run: [][]string{{"awake", "allow", "--apply"}}, RunLabel: "Allow it"}, false, "jobs")
 	}
-	add(Step{ID: "heartbeat", Title: "Alerts when this machine is down", Why: "If this machine loses power or crashes, an outside service notices the silence and tells you (the alerts above run here, so they cannot).",
+	b.add(Step{ID: "heartbeat", Title: "Alerts when this machine is down", Why: "If this machine loses power or crashes, an outside service notices the silence and tells you (the alerts above run here, so they cannot).",
 		Detail:   "Create a check at healthchecks.io (period 15 minutes, grace 15 minutes) and put its ping URL in HEARTBEAT_URL.",
 		Settings: []string{"HEARTBEAT_URL"}, Open: "https://healthchecks.io/", Later: later}, env["HEARTBEAT_URL"] != "", "jobs")
-	if dom == "" {
-		manual(Step{ID: "devices", Title: "Tailscale on phones and computers", Why: "Install Tailscale on each phone and computer, and the apps open on them at home and away.",
-			Detail: "Install the Tailscale app on each phone and computer and sign in with the same account."}, "tailnet")
-		// Ad blocking is a pick of its own in Home mode (Choose apps ›
-		// Ad blocking): no address depends on AdGuard here.
-		if has(st, "tailnet-dns") {
-			manual(Step{ID: "adblock", Title: "Ad blocking on every device", Why: "AdGuard Home answers the lookups of every phone and computer signed in to Tailscale and drops ads and trackers, at home and away, with no router change.",
-				Detail: "Set up ad blocking, then do what it shows: in the Tailscale admin console › DNS, add this machine's tailnet address as a custom nameserver and turn on Override DNS servers.",
-				Run:    [][]string{{"adguard", "setup"}}, RunLabel: "Set up ad blocking", Open: "https://login.tailscale.com/admin/dns"}, "tailnet")
-		}
-	} else {
-		manual(Step{ID: "devices", Title: "Phones and computers use the home DNS", Why: "So the " + dom + " names work at home.",
+}
+
+// devices: phones and computers reach the apps: Tailscale on each in Home
+// mode (and ad blocking, when picked), otherwise the home DNS.
+func (b *stepList) devices(ip, dom string) {
+	st := b.in.Status
+	if dom != "" {
+		b.manual(Step{ID: "devices", Title: "Phones and computers use the home DNS", Why: "So the " + dom + " names work at home.",
 			Detail: "On each device, set the Wi-Fi DNS server to " + ip + " (the router cannot hand it out)."}, "adguard")
+		return
 	}
-	return steps
+	b.manual(Step{ID: "devices", Title: "Tailscale on phones and computers", Why: "Install Tailscale on each phone and computer, and the apps open on them at home and away.",
+		Detail: "Install the Tailscale app on each phone and computer and sign in with the same account."}, "tailnet")
+	// Ad blocking is a pick of its own in Home mode (Choose apps ›
+	// Ad blocking): no address depends on AdGuard here.
+	if has(st, "tailnet-dns") {
+		b.manual(Step{ID: "adblock", Title: "Ad blocking on every device", Why: "AdGuard Home answers the lookups of every phone and computer signed in to Tailscale and drops ads and trackers, at home and away, with no router change.",
+			Detail: "Set up ad blocking, then do what it shows: in the Tailscale admin console › DNS, add this machine's tailnet address as a custom nameserver and turn on Override DNS servers.",
+			Run:    [][]string{{"adguard", "setup"}}, RunLabel: "Set up ad blocking", Open: "https://login.tailscale.com/admin/dns"}, "tailnet")
+	}
 }
 
 // address is an app's address on the homelab domain, as Status has it.
