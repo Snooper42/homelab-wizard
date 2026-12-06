@@ -1,0 +1,624 @@
+"""The inbox: the sweep, What I did today, Needs a look, archives, Undo, Keep both."""
+import json
+import os
+import shutil
+import sys
+import time
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+
+import media_common as mc  # noqa: E402
+import inbox  # noqa: E402
+import inbox_file  # noqa: E402
+from media_testbase import Base, RUMOURS, facts_info  # noqa: E402
+
+
+class Inbox(Base):
+    def test_routing(self):
+        d = self.tmp / "Downloads"
+        old = 600
+        self.touch(d / "Show.S03.1080p.WEB-GRP" / "Show.S03E01.mkv", age=old)
+        self.touch(d / "Heat.1995.mkv", age=old)
+        self.touch(d / "Fresh.2024.mkv")  # still settling
+        self.touch(d / "Album" / "01.flac.part", age=old)  # still downloading
+        self.touch(d / "Artist - Album" / "01 Song.mp3", age=old)
+        self.touch(d / "Some Audiobook (Unabridged)" / "01.mp3", age=old)
+        self.touch(d / "._Heat.1995.mkv", age=old)
+        self.touch(d / "Music - Needs Attention" / "x.mp3", age=old)
+        self.touch(d / "setup.dmg", age=old)
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
+        calls = []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
+        inbox.sweep(apply=True)
+        kinds = sorted(calls)
+        self.assertEqual(kinds, [("audiobooks", ["Some Audiobook (Unabridged)"]), ("movies", ["Heat.1995.mkv"]),
+                                 ("music", ["Artist - Album"]), ("tv", ["Show.S03.1080p.WEB-GRP"])])
+        res = self.results()[-1]
+        waiting = sorted(Path(w["path"]).name for w in res["waiting"])
+        self.assertEqual(waiting, ["Album", "Fresh.2024.mkv"])
+        self.assertTrue((d / "setup.dmg").exists(), "not media: left alone")
+
+    def test_organize_files_what_was_dropped_into_the_library_asked_for(self):
+        # Dropped on Library: no wait for it to settle, each through its engine, with Undo; a
+        # file with none of the library asked for is left where it is, said, and not a failure of the rest.
+        desk = self.tmp / "Desktop"
+        self.touch(desk / "Artist - Album" / "01 Song.mp3")  # just made: a download would wait 5 minutes
+        self.touch(desk / "Heat.1995.mkv")
+        self.touch(desk / "notes.txt")
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
+        calls, noted = [], []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(mc, "note_filed", side_effect=lambda e: noted.append(e)).start()
+        inbox.organize("music", [str(desk / "Artist - Album"), str(desk / "Heat.1995.mkv")], apply=False)
+        self.assertEqual(calls, [], "a preview files nothing")
+        with self.assertRaises(SystemExit):
+            inbox.organize("music", [str(desk / "Artist - Album"), str(desk / "notes.txt"), str(desk / "Gone.mp3")], apply=True)
+        self.assertEqual(calls, [("music", ["Artist - Album"])])
+        self.assertEqual(len(noted), 1, "Undo for what was filed")
+        res = self.results()[-1]
+        self.assertEqual(res["action"], "organize")
+        self.assertEqual([Path(x).name for x in res["nothing"]], ["notes.txt"])
+        self.assertEqual([Path(x).name for x in res["failed"]], ["Gone.mp3"], "a file that went away is said")
+        self.assertTrue((desk / "notes.txt").exists())
+        # A film dropped as music: none of it is music, so it isn't filed as music.
+        calls.clear()
+        inbox.organize("music", [str(desk / "Heat.1995.mkv")], apply=True)
+        self.assertEqual(calls, [])
+        # auto files each by what it is.
+        inbox.organize("auto", [str(desk / "Heat.1995.mkv")], apply=True)
+        self.assertEqual(calls, [("movies", ["Heat.1995.mkv"])])
+        with self.assertRaises(SystemExit):
+            inbox.organize("photos", [str(desk / "Heat.1995.mkv")], apply=True)
+
+    def test_a_download_still_being_written_beside_its_placeholder_waits(self):
+        # Firefox makes an empty Heat.1995.mkv as it starts, then fills Heat.1995.mkv.part; aria2 fills
+        # the file itself beside a .aria2. Neither's own time moves, so only the sibling says so.
+        d = self.tmp / "Downloads"
+        self.touch(d / "Heat.1995.mkv", size=0, age=600)
+        self.touch(d / "Heat.1995.mkv.part", age=600)
+        self.touch(d / "Ronin.1998.mkv", age=600)
+        self.touch(d / "Ronin.1998.mkv.aria2", age=600)
+        calls = []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
+        inbox.sweep(apply=True)
+        self.assertEqual(calls, [])
+        waiting = sorted(Path(w["path"]).name for w in self.results()[-1]["waiting"])
+        self.assertEqual(waiting, ["Heat.1995.mkv", "Heat.1995.mkv.part", "Ronin.1998.mkv", "Ronin.1998.mkv.aria2"])
+
+    def torrents(self, held=(), unread=None):
+        """What the homelab read from qBittorrent before the sweep (HOMELAB_MEDIA_TORRENTS)."""
+        p = self.tmp / "media-torrents.json"
+        p.write_text(json.dumps({"held": [{"path": str(h), "why": why} for h, why in held], "unread": unread}))
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(p)}).start()
+
+    def test_a_torrent_qbittorrent_still_shares_waits_and_a_stopped_one_is_filed(self):
+        # Both look finished on disk (no .!qB, unchanged for 10 minutes); only qBittorrent knows the
+        # first is still being shared. Filing it would leave qBittorrent with Missing files.
+        d = self.tmp / "Downloads"
+        self.touch(d / "Heat.1995.mkv", age=600)
+        self.touch(d / "Ronin.1998" / "Ronin.1998.mkv", age=600)
+        self.torrents(held=[(d / "Ronin.1998", "qBittorrent is still sharing it")])
+        calls = []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append([x.name for x in p]), (True, {"filed": ["x"]}))[1]).start()
+        inbox.sweep(apply=True)
+        self.assertEqual(calls, [["Heat.1995.mkv"]])
+        waiting = self.results()[-1]["waiting"]
+        self.assertEqual(waiting, [{"path": str(d / "Ronin.1998"), "why": "qBittorrent is still sharing it"}])
+
+    def test_a_category_folder_waits_while_a_torrent_in_it_is_held(self):
+        d = self.tmp / "Downloads"
+        self.touch(d / "tv" / "Show.S01E01.mkv", age=600)
+        self.touch(d / "tv" / "Show.S01E02.mkv", age=600)
+        self.torrents(held=[(d / "tv" / "Show.S01E02.mkv", "still downloading in qBittorrent")])
+        calls = []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
+        inbox.sweep(apply=True)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.results()[-1]["waiting"][0]["why"], "still downloading in qBittorrent")
+
+    def test_qbittorrent_unread_holds_its_folder_and_says_why(self):
+        d = self.tmp / "Downloads"
+        self.touch(d / "Heat.1995.mkv", age=600)
+        why = "waiting: qBittorrent couldn't be read (sign-in refused), so its downloads stay put"
+        self.torrents(unread={"root": str(d), "why": why})
+        mock.patch.object(inbox_file, "engine", side_effect=AssertionError("nothing is filed")).start()
+        inbox.sweep(apply=True)
+        self.assertEqual(self.results()[-1]["waiting"], [{"path": str(d / "Heat.1995.mkv"), "why": why}])
+
+    def test_without_a_torrents_file_the_inbox_files_as_before(self):
+        d = self.tmp / "Downloads"
+        self.touch(d / "Heat.1995.mkv", age=600)
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(self.tmp / "absent.json")}).start()
+        calls = []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
+        inbox.sweep(apply=True)
+        self.assertEqual(calls, ["movies"])
+
+    def test_zip_is_unpacked_filed_and_removed(self):
+        d = self.tmp / "Downloads"
+        zp = d / "Heat.1995.zip"
+        with zipfile.ZipFile(str(zp), "w") as z:
+            z.writestr("Heat.1995/Heat.1995.mkv", "x")
+            z.writestr("__MACOSX/._Heat.1995.mkv", "x")
+        os.utime(str(zp), (time.time() - 600, time.time() - 600))
+        seen = []
+        mock.patch.object(mc, "ffprobe", return_value=facts_info()).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (seen.append((k, [str(x) for x in p])), (True, {}))[1]).start()
+        inbox.sweep(apply=True)
+        self.assertEqual(seen[0][0], "movies")
+        self.assertIn(".tidy-unzip", seen[0][1][0])
+        self.assertFalse((d / ".tidy-unzip").exists(), "the temporary folder is removed")
+        self.assertEqual(self.trashed, [str(zp)])
+
+    def test_an_album_filed_from_a_zip_can_be_undone(self):
+        # A film's .zip was filed with no What I did today entry, so no Undo.
+        d = self.tmp / "Downloads"
+        zp = d / "Mustard - Perfect Ten (2019).zip"
+        with zipfile.ZipFile(str(zp), "w") as z:
+            for n in ("01 Intro.mp3", "02 Ten.mp3"):
+                z.writestr("Perfect Ten/" + n, "x")
+        os.utime(str(zp), (time.time() - 600, time.time() - 600))
+        log = self.tmp / "filed.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_FILED_LOG": str(log), "HOMELAB_MEDIA_RUN": "run-1"}).start()
+        lib = self.lib["music"] / "Mustard" / "Perfect Ten"
+
+        def engine(kind, paths, apply):
+            out = []
+            for f in sorted(Path(paths[0]).rglob("*.mp3")):
+                dest = lib / f.name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(f), str(dest))
+                out.append(str(dest))
+            return True, {"songs_filed": out, "filed": [str(lib)]}
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
+        inbox.sweep(apply=True)
+        entries = [json.loads(l) for l in log.read_text().splitlines()]
+        self.assertEqual(len(entries), 1, "the album has its line in What I did today")
+        self.assertEqual(entries[0]["from"], str(d / "Mustard - Perfect Ten (2019)"))
+        inbox.undo(entries[0]["id"])
+        self.assertEqual(sorted(p.name for p in (d / "Mustard - Perfect Ten (2019)").iterdir()), ["01 Intro.mp3", "02 Ten.mp3"])
+        self.assertFalse(any(lib.glob("*.mp3")))
+
+    def test_zip_slip_is_refused(self):
+        zp = self.tmp / "evil.zip"
+        with zipfile.ZipFile(str(zp), "w") as z:
+            z.writestr("../../escape.txt", "x")
+        with self.assertRaises(RuntimeError):
+            inbox.unzip(zp, self.tmp / "into")
+        self.assertFalse((self.tmp / "escape.txt").exists())
+
+    def test_a_zip_too_big_for_the_drive_is_not_unpacked(self):
+        # A download built to swell (a few KB that say gigabytes) would fill the drive it lands on. Python's
+        # zipfile reads each file only to its listed size, so the listed sizes are added up first.
+        zp = self.tmp / "swell.zip"
+        with zipfile.ZipFile(str(zp), "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("film.mkv", b"\0" * (20 * 1024 * 1024))
+        self.assertLess(zp.stat().st_size, 1024 * 1024, "small in the file")
+        GiB = 1024 ** 3
+        tight = shutil._ntuple_diskusage(100 * GiB, 99 * GiB - 10 * 1024 * 1024, GiB + 10 * 1024 * 1024)
+        with mock.patch.object(inbox.shutil, "disk_usage", return_value=tight):
+            with self.assertRaises(RuntimeError) as e:
+                inbox.unzip(zp, self.tmp / "into")
+        self.assertIn("free", str(e.exception))
+        self.assertFalse((self.tmp / "into" / "film.mkv").exists(), "nothing written")
+        roomy = shutil._ntuple_diskusage(100 * GiB, 50 * GiB, 50 * GiB)
+        with mock.patch.object(inbox.shutil, "disk_usage", return_value=roomy):
+            inbox.unzip(zp, self.tmp / "into2")
+        self.assertEqual((self.tmp / "into2" / "film.mkv").stat().st_size, 20 * 1024 * 1024)
+
+    def test_books_and_stragglers(self):
+        d = self.tmp / "Downloads"
+        (self.lib["books"] / "metadata.db").write_text("")
+        ep = self.touch(d / "LazyLibrarian" / "deep" / "Dune.epub", age=600)
+        inv = self.touch(d / "invoice-2026.pdf", age=600)
+        calls = []
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return mock.Mock(returncode=0, stdout="Added book ids: 7", stderr="")
+        mock.patch.object(mc, "run", side_effect=run).start()
+        mock.patch.object(mc.mo, "docker_ok", return_value=False).start()
+        import books_organizer
+        mock.patch.object(books_organizer, "find_bin", return_value="calibredb").start()
+        inbox.sweep(apply=True)
+        self.assertEqual([c[:2] for c in calls], [["calibredb", "add"]])
+        self.assertIn(str(ep), calls[0])
+        self.assertIn(str(ep), self.trashed)
+        self.assertTrue(inv.exists(), "an invoice is not a book")
+
+    def test_a_duplicate_book_goes_to_the_trash(self):
+        (self.lib["books"] / "metadata.db").write_text("")
+        ep = self.touch(self.tmp / "Downloads" / "Dune.epub", age=600)
+        mock.patch.object(mc, "run", return_value=mock.Mock(returncode=0, stdout="The following books were not added as they already exist in the database", stderr="")).start()
+        mock.patch.object(mc.mo, "docker_ok", return_value=False).start()
+        import books_organizer
+        mock.patch.object(books_organizer, "find_bin", return_value="calibredb").start()
+        inbox.sweep(apply=True)
+        self.assertEqual(self.trashed, [str(ep)])
+
+    def test_failed_downloads_wait_until_they_change(self):
+        d = self.tmp / "Downloads"
+        self.touch(d / "Heat.1995.mkv", age=600)
+        mock.patch.object(mc, "ffprobe", return_value=facts_info()).start()
+        eng = mock.patch.object(inbox_file, "engine", return_value=(False, {})).start()
+        with self.assertRaises(SystemExit):
+            inbox.sweep(apply=True)
+        inbox.sweep(apply=True)
+        self.assertEqual(eng.call_count, 1)
+
+
+class InboxToday(Base):
+    """What I did today: a plain line for each thing the inbox filed, with Undo. Each
+    download filed leaves one record: what it is, where it went, what was done; Undo puts its files back
+    where they came from (a folder as a folder), and the sweep leaves them there until they change."""
+
+    def setUp(self):
+        super().setUp()
+        self.log = self.tmp / "media-filed.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_FILED_LOG": str(self.log), "HOMELAB_MEDIA_RUN": "run-1"}).start()
+        self.d = self.tmp / "Downloads"
+        movies, tv = self.lib["movies"], self.lib["tv"]
+
+        def engine(kind, paths, apply):
+            out = []
+            for p in paths:
+                if kind == "movies":
+                    dest = movies / "Heat (1995)" / "Heat (1995).mkv"
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(p), str(dest))
+                    out.append(str(dest))
+                elif kind == "tv":
+                    for i, ep in enumerate(sorted(p.rglob("*.mkv")), 1):
+                        dest = tv / "Show" / "Season 03" / ("Show - S03E%02d.mkv" % i)
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.move(str(ep), str(dest))
+                        out.append(str(dest))
+            return True, {"filed": out, "replaced": 0, "discarded": 0, "shrinking": 1 if kind == "movies" else 0}
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
+        self.touch(self.d / "Heat.1995.1080p.mkv", age=600)
+        self.touch(self.d / "Show.S03.WEB" / "Show.S03E01.mkv", age=600)
+        self.touch(self.d / "Show.S03.WEB" / "Show.S03E02.mkv", age=600)
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="h264", size=9_000_000_000)).start()
+
+    def entries(self):
+        return [json.loads(l) for l in self.log.read_text().splitlines()]
+
+    def test_each_download_filed_leaves_a_plain_record(self):
+        inbox.sweep(apply=True)
+        got = {e["kind"]: e for e in self.entries()}
+        film, show = got["movies"], got["tv"]
+        self.assertEqual((film["title"], film["where"]), ("Heat (1995)", "Movies › Heat (1995)"))
+        self.assertIn("too big, so Tdarr is shrinking it first", film["did"])
+        self.assertEqual(film["from"], str(self.d / "Heat.1995.1080p.mkv"))
+        self.assertEqual((show["title"], show["where"]), ("Show · 2 episodes", "TV › Show › Season 03"))
+        self.assertTrue(film["id"] and film["run"] == "run-1" and film["at"] and film["undo"])
+
+    def test_undo_puts_them_back_and_the_sweep_leaves_them(self):
+        inbox.sweep(apply=True)
+        show = [e for e in self.entries() if e["kind"] == "tv"][0]
+        film = [e for e in self.entries() if e["kind"] == "movies"][0]
+        inbox.undo(show["id"])
+        inbox.undo(film["id"])
+        self.assertTrue((self.d / "Show.S03.WEB" / "Show - S03E01.mkv").exists())
+        self.assertTrue((self.d / "Show.S03.WEB" / "Show - S03E02.mkv").exists())
+        self.assertTrue((self.d / "Heat.1995.1080p.mkv").exists())
+        self.assertFalse((self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv").exists())
+        undone = [e["undone"] for e in self.entries() if "undone" in e]
+        self.assertEqual(sorted(undone), sorted([show["id"], film["id"]]))
+        inbox_file.engine.reset_mock()
+        inbox.sweep(apply=True)
+        self.assertEqual(inbox_file.engine.call_count, 0, "put back by Undo, then filed again")
+
+    def test_undo_of_one_already_undone_or_unknown_says_so(self):
+        inbox.sweep(apply=True)
+        film = [e for e in self.entries() if e["kind"] == "movies"][0]
+        inbox.undo(film["id"])
+        with self.assertRaises(SystemExit):
+            inbox.undo(film["id"])
+        with self.assertRaises(SystemExit):
+            inbox.undo("nope")
+
+    def test_a_crafted_record_moves_only_library_files_into_an_inbox_folder(self):
+        # The record is under data/, which a homelab moved in from someone else's file brings. A line
+        # naming any file of the account, or any place to put one, must move nothing: Undo takes only
+        # files in a library and puts them only into an inbox folder (links and .. resolved).
+        key = self.touch(self.home / ".ssh" / "id_ed25519")
+        film = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
+        autostart = self.home / ".config" / "autostart" / "evil.mkv"
+        lines = [{"id": "a", "title": "A", "undo": True, "files": [str(key)], "from": str(self.d / "key")},
+                 {"id": "b", "title": "B", "undo": True, "files": [str(film)], "from": str(autostart)},
+                 {"id": "c", "title": "C", "undo": True, "files": [str(film)],
+                  "from": str(self.d / ".." / "home" / ".profile.mkv")}]
+        self.log.write_text("".join(json.dumps(l) + "\n" for l in lines))
+        for i in ("a", "b", "c"):
+            with self.assertRaises(SystemExit):
+                inbox.undo(i)
+        self.assertTrue(key.exists() and film.exists(), "nothing moved")
+        self.assertFalse(autostart.exists() or (self.d / "key").exists() or (self.home / ".profile.mkv").exists())
+
+    def test_no_log_no_record(self):
+        os.environ.pop("HOMELAB_MEDIA_FILED_LOG")
+        inbox.sweep(apply=True)
+        self.assertFalse(self.log.exists())
+
+
+class InboxNeeds(Base):
+    """Downloads Tidy Up couldn't place wait in Needs a look, with why, until a person says
+    what each one is (a film, an episode) or leaves it; what Undo put back shows there too."""
+
+    def setUp(self):
+        super().setUp()
+        self.needs = self.tmp / "media-needs.json"
+        self.log = self.tmp / "media-filed.jsonl"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs), "HOMELAB_MEDIA_FILED_LOG": str(self.log),
+                                     "HOMELAB_MEDIA_RUN": "run-1"}).start()
+        self.d = self.tmp / "Downloads"
+        self.calls = []
+        movies, tv = self.lib["movies"], self.lib["tv"]
+
+        def engine(kind, paths, apply):
+            self.calls.append((kind, [Path(p) for p in paths]))
+            p = Path(paths[0])
+            if kind == "movies" and p.stem == "Heat (1995)":
+                dest = movies / "Heat (1995)" / "Heat (1995).mkv"
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(p), str(dest))
+                return True, {"filed": [str(dest)]}
+            if kind == "tv" and p.name == "Show S03":
+                out = []
+                for ep in sorted(p.glob("*S03E*.mkv")):  # the engine trashes the sample
+                    dest = tv / "Show" / "Season 03" / ep.name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(ep), str(dest))
+                    out.append(str(dest))
+                return True, {"filed": out}
+            return False, {"filed": [], "why": "Can't tell what %s is from its name; left where it is" % p.name}
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="h264", size=9_000_000_000)).start()
+        self.touch(self.d / "vid_0042.mkv", age=600)
+
+    def sweep(self):
+        try:
+            inbox.sweep(apply=True)
+        except SystemExit:
+            pass  # a download it couldn't place: exit 1
+
+    def listed(self):
+        return json.loads(self.needs.read_text())
+
+    def test_a_download_no_engine_could_place_waits_with_why(self):
+        self.sweep()
+        got = self.listed()
+        self.assertEqual([(n["name"], n["kind"]) for n in got], [("vid_0042.mkv", "movies")])
+        self.assertEqual(got[0]["why"], "Couldn't tell which film it is from its name.")
+        self.calls.clear()
+        self.sweep()
+        self.assertEqual(self.calls, [], "tried again every minute")
+
+    def test_named_as_a_film_it_is_renamed_and_filed(self):
+        self.sweep()
+        inbox.name_as(str(self.d / "vid_0042.mkv"), "movie", ["Heat", "1995"])
+        self.assertEqual(self.calls[-1], ("movies", [self.d / "Heat (1995).mkv"]))
+        self.assertTrue((self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv").exists())
+        self.assertEqual(self.listed(), [])
+        entry = json.loads(self.log.read_text().splitlines()[-1])
+        self.assertEqual(entry["from"], str(self.d / "vid_0042.mkv"))
+        self.assertIn("named by you, then filed", entry["did"])
+
+    def test_a_folder_of_episodes_keeps_each_ones_number(self):
+        self.touch(self.d / "stuff" / "a.S03E01.mkv", age=600)
+        self.touch(self.d / "stuff" / "b.S03E02.mkv", age=600)
+        self.touch(self.d / "stuff" / "sample.mkv", age=600)
+        inbox.name_as(str(self.d / "stuff"), "episode", ["Show", "3"])
+        kind, paths = self.calls[-1]
+        self.assertEqual((kind, paths), ("tv", [self.d / "Show S03"]))
+        tv = self.lib["tv"] / "Show" / "Season 03"
+        self.assertEqual(sorted(p.name for p in tv.iterdir()), ["Show S03E01.mkv", "Show S03E02.mkv"])
+
+    def test_one_that_still_cant_be_placed_says_so(self):
+        self.sweep()
+        with self.assertRaises(SystemExit):
+            inbox.name_as(str(self.d / "vid_0042.mkv"), "movie", ["Nonesuch"])
+        got = self.listed()
+        self.assertEqual([n["name"] for n in got], ["Nonesuch.mkv"])
+        self.assertTrue(got[0]["why"].startswith("Still couldn't place it"))
+
+    def test_leave_it_is_never_filed_and_not_asked_again(self):
+        self.sweep()
+        inbox.leave(str(self.d / "vid_0042.mkv"))
+        self.assertEqual(self.listed(), [])
+        self.touch(self.d / "vid_0042.mkv", size=20, age=600)  # changed since
+        self.calls.clear()
+        self.sweep()
+        self.assertEqual(self.calls, [])
+
+    def test_what_undo_put_back_shows_there(self):
+        self.sweep()
+        inbox.name_as(str(self.d / "vid_0042.mkv"), "movie", ["Heat", "1995"])
+        entry = json.loads(self.log.read_text().splitlines()[-1])
+        inbox.undo(entry["id"])
+        got = self.listed()
+        self.assertEqual([(n["name"], n["kind"]) for n in got], [("vid_0042.mkv", "movies")])
+        self.assertIn("You put it back", got[0]["why"])
+
+    def test_only_what_is_in_an_inbox_folder_is_named_and_filed(self):
+        # Needs a look lists what the needs record says, and the record is under data/, which a homelab
+        # moved in from someone else's file brings. Naming one must never move a video or songs from
+        # anywhere else in the account into a library.
+        private = self.touch(self.home / "Videos" / "private.mkv", age=600)
+        songs = self.touch(self.home / "Music Projects" / "demo" / "01.flac", age=600).parent
+        escape = self.d / ".." / "home" / "Videos" / "private.mkv"
+        for path, words in ((private, ["movie", "Heat", "1995"]), (escape, ["movie", "Heat", "1995"]),
+                            (songs, ["album", RUMOURS])):
+            with self.assertRaises(SystemExit):
+                inbox.name_as(str(path), words[0], words[1:])
+        self.assertEqual(self.calls, [], "no engine was asked to file it")
+        self.assertTrue(private.exists() and (songs / "01.flac").exists(), "nothing moved")
+
+    def test_asks_for_what_it_needs(self):
+        for words in (["movie"], ["film", "Heat"], ["episode", "Show"], ["movie", "Heat", "soon"]):
+            with self.assertRaises(SystemExit):
+                inbox.name_as(str(self.d / "vid_0042.mkv"), words[0], words[1:])
+
+
+class InboxArchives(Base):
+    """A .rar or .7z in a watched folder isn't passed over in silence: Needs a
+    look says it's packed and what to do (open it; what's inside is filed next time), once, until it changes."""
+
+    def setUp(self):
+        super().setUp()
+        self.needs = self.tmp / "media-needs.json"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
+        self.d = self.tmp / "Downloads"
+        self.calls = []
+        mock.patch.object(inbox_file, "engine", side_effect=lambda *a, **k: self.calls.append(a) or (True, {"filed": []})).start()
+
+    def sweep(self):
+        try:
+            inbox.sweep(apply=True)
+        except SystemExit:
+            pass
+        return json.loads(self.needs.read_text()) if self.needs.exists() else []
+
+    def test_a_rar_and_a_scene_folder_of_rar_parts_wait_with_why(self):
+        self.touch(self.d / "Heat.1995.rar", age=600)
+        self.touch(self.d / "Show.S01.WEB" / "show.s01.rar", age=600)
+        self.touch(self.d / "Show.S01.WEB" / "show.s01.r00", age=600)
+        self.touch(self.d / "Show.S01.WEB" / "show.s01.nfo", age=600)
+        self.touch(self.d / "Album.7z.001", age=600)
+        got = {n["name"]: n for n in self.sweep()}
+        self.assertEqual(sorted(got), ["Album.7z.001", "Heat.1995.rar", "Show.S01.WEB"])
+        self.assertTrue(got["Heat.1995.rar"]["why"].startswith("It's packed in a .rar file"))
+        self.assertIn("a .7z file", got["Album.7z.001"]["why"])
+        self.assertEqual(got["Heat.1995.rar"]["kind"], "", "no film or episode buttons: it isn't one yet")
+        self.assertEqual(self.calls, [])
+        self.assertTrue((self.d / "Heat.1995.rar").exists(), "left where it is")
+
+    def test_said_once_and_left_be_until_it_changes(self):
+        self.touch(self.d / "Heat.1995.rar", age=600)
+        self.sweep()
+        with mock.patch.object(inbox, "note_why", wraps=inbox.note_why) as noted:
+            self.sweep()
+        noted.assert_not_called()
+        inbox.leave(str(self.d / "Heat.1995.rar"))
+        self.assertEqual(self.sweep(), [])
+
+    def test_a_download_with_its_film_and_a_rar_of_extras_is_filed_as_usual(self):
+        self.touch(self.d / "Heat.1995" / "Heat.1995.mkv", size=2000, age=600)
+        self.touch(self.d / "Heat.1995" / "Subs.rar", age=600)
+        mock.patch.object(mc, "ffprobe", return_value=facts_info()).start()
+        self.assertEqual(self.sweep(), [])
+        self.assertEqual([c[0] for c in self.calls], ["movies"])
+
+    def test_the_preview_says_so_and_changes_nothing(self):
+        self.touch(self.d / "Heat.1995.rar", age=600)
+        inbox.sweep(apply=False)
+        self.assertIn("packed (.rar)", self.out.getvalue())
+        self.assertFalse(self.needs.exists())
+
+
+class InboxUndoOfAReplacement(Base):
+    """Undo of a download that took the place of the library's copy put the download
+    back and left the old copy in the Trash, so the library had neither."""
+
+    def setUp(self):
+        super().setUp()
+        self.trash.stop()  # the real Trash (in this test's home): Undo reads where things went
+
+    def thrown(self, p):
+        """Where Library's Trash puts p, and Undo can take it back from: on Windows, the Recycle Bin can't be (it
+        says so), so Library's own .tidy-trash, as on a drive without one, here at this test's folder."""
+        if mc.IS_WINDOWS:
+            mock.patch.object(mc, "_drive_root", return_value=self.tmp).start()
+            return mc._trash_beside(Path(p))
+        return mc.trash(p)
+
+    def test_the_earlier_copy_comes_back(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
+        at = self.thrown(have)
+        self.assertFalse(have.exists())
+        back = inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)}]})
+        self.assertEqual(back, [str(have)])
+        self.assertEqual(have.read_bytes(), b"x" * 30)
+        self.assertFalse(at.exists())
+
+    def test_nothing_is_put_over_what_is_there_now_or_outside_a_library(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=30)
+        at = self.thrown(have)
+        self.touch(have, size=5)  # something new in its place
+        outside = self.touch(self.tmp / "elsewhere" / "x.mkv")
+        at2 = self.thrown(outside)
+        self.assertEqual(inbox.put_back_aside({"put_aside": [{"from": str(have), "to": str(at)},
+                                                             {"from": str(outside), "to": str(at2)}]}), [])
+        self.assertEqual(have.read_bytes(), b"x" * 5)
+        self.assertTrue(at.exists() and at2.exists())
+
+
+class InboxWaitingIsShown(Base):
+    """It said "Filed 0 from the inbox; 2 waiting", and neither was in Needs your OK."""
+
+    def setUp(self):
+        super().setUp()
+        self.needs = self.tmp / "media-needs.json"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
+        self.d = self.tmp / "Downloads"
+        mock.patch.object(inbox_file, "engine", return_value=(True, {"filed": []})).start()
+
+    def got(self):
+        return {Path(n["path"]).name: n for n in json.loads(self.needs.read_text())}
+
+    def test_a_download_stuck_unfinished_is_in_needs_a_look_saying_why(self):
+        self.touch(self.d / "Song.mp3", age=7200)
+        self.touch(self.d / "Song.mp3.crdownload", age=7200)  # the browser's, left when it stopped
+        self.touch(self.d / "Empty Film (2020).mkv", size=0, age=7200)
+        inbox.sweep(apply=True)
+        got = self.got()
+        self.assertEqual(sorted(got), ["Empty Film (2020).mkv", "Song.mp3"])
+        self.assertTrue(all(n["waiting"] for n in got.values()))
+        self.assertIn("unfinished", got["Song.mp3"]["why"])
+        self.assertEqual(got["Song.mp3"]["kind"], "music")
+
+    def test_one_that_changed_in_the_last_minutes_is_not(self):
+        self.touch(self.d / "Song.mp3", age=60)
+        inbox.sweep(apply=True)
+        self.assertEqual(self.got(), {})
+
+    def test_a_torrent_still_shared_says_so_and_leave_it_clears_it(self):
+        item = self.touch(self.d / "Heat.1995.mkv", age=7200)
+        held = self.tmp / "torrents.json"
+        held.write_text(json.dumps({"held": [{"path": str(item), "why": "qBittorrent is still sharing it"}]}))
+        with mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(held)}):
+            inbox.sweep(apply=True)
+            self.assertEqual(self.got()["Heat.1995.mkv"]["why"], "qBittorrent is still sharing it")
+            inbox.leave(str(item))
+            self.assertEqual(self.got(), {})
+
+
+class InboxKeepOrDiscard(Base):
+    """Needs a look's answers for songs already in the library: Keep both, or Trash it."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = self.tmp / "Downloads"
+        self.song = self.touch(self.d / "01. Mustard - Intro.mp3", age=7200)
+
+    def test_trash_it_sends_the_download_to_the_trash(self):
+        inbox.discard(str(self.song))
+        self.assertEqual(self.trashed, [str(self.song)])
+
+    def test_keep_both_files_it_with_keep_both(self):
+        with mock.patch.object(inbox_file, "engine", return_value=(True, {"songs_filed": [str(self.lib["music"] / "a.mp3")]})) as eng:
+            inbox.keep_both(str(self.song))
+        self.assertEqual(eng.call_args[1]["extra"], ["--keep-both"])
+
+    def test_only_a_download_in_an_inbox_folder(self):
+        mine = self.touch(self.lib["music"] / "Mustard" / "01 Intro.mp3")
+        for act in (inbox.discard, inbox.keep_both):
+            with self.assertRaises(SystemExit):
+                act(str(mine))
+        self.assertTrue(mine.exists())
+        self.assertEqual(self.trashed, [])

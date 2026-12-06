@@ -26,7 +26,7 @@ import media_common as mc  # noqa: E402
 import audiobook_organizer  # noqa: E402
 import inbox  # noqa: E402
 import inbox_file  # noqa: E402
-from test_media import Base  # noqa: E402
+from media_testbase import Base  # noqa: E402
 
 HOUR = 3600
 BOOK = {"genre": "Audiobook"}
