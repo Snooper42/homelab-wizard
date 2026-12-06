@@ -23,29 +23,11 @@ import (
 // lifecycle runs compose start/stop/restart/update/remove on selected apps.
 func (h *homelab) lifecycle(action string) func(context.Context, []string) error {
 	return func(ctx context.Context, args []string) error {
-		fs := newFlags(action)
-		apply := applyFlag(fs)
-		all, nightly := false, false
-		var until string
-		if action == "stop" {
-			// --until: stopped for a while, started again then (homelab
-			// stop immich --until 21:00); without it, until someone starts it.
-			fs.StringVar(&until, "until", "", "")
-		}
-		if action == "update" {
-			fs.BoolVar(&all, "all", false, "")
-			// --nightly: the agent's nightly run. No release notes asked
-			// of GitHub for every app, and an alert says what changed.
-			fs.BoolVar(&nightly, "nightly", false, "")
-		}
-		tokens, err := parseFlags(fs, args)
+		o, tokens, err := lifecycleFlags(action, args)
 		if err != nil {
 			return err
 		}
-		if nightly && !all {
-			return fmt.Errorf("--nightly goes with --all")
-		}
-		if all {
+		if o.all {
 			if len(tokens) > 0 {
 				return fmt.Errorf("homelab update --all takes no app names")
 			}
@@ -56,74 +38,27 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 				h.ui.Printf("Nothing to update now: no running app takes image updates today.\n")
 				return nil
 			}
-			// In plain words, by the apps' names (usability task 4): what has
-			// an update, whose data is copied first, and what is held.
-			names := make([]string, len(tokens))
-			for i, id := range tokens {
-				names[i] = h.appName(id)
-			}
-			if len(names) == 1 {
-				h.ui.Printf("This app has an update: %s.\n", names[0])
-			} else {
-				h.ui.Printf("These %d apps have updates: %s.\n", len(names), strings.Join(names, ", "))
-			}
-			if !*apply {
-				if copied := h.copiedFirst(ctx, tokens); len(copied) > 0 {
-					h.ui.Printf("Their data is copied first, so each update can be undone: %s.\n", strings.Join(copied, ", "))
-				}
-			}
-			if held := updates.Held(h.envMap()); len(held) > 0 {
-				heldNames := make([]string, len(held))
-				for i, id := range held {
-					heldNames[i] = h.appName(id)
-				}
-				h.ui.Printf("Held, so left alone: %s.\n", strings.Join(heldNames, ", "))
-			}
-			if !nightly {
-				h.whatsNew(ctx, tokens)
-			}
-			if err := h.goAhead(*apply, fmt.Sprintf("Update these %d apps now?", len(tokens))); err != nil {
+			if err := h.sayUpdateAll(ctx, tokens, o); err != nil {
 				return err
 			}
 		}
 		if len(tokens) == 0 {
 			return fmt.Errorf("name the apps to %s", action)
 		}
-		end, err := stopped.ParseUntil(until, time.Now())
+		end, err := stopped.ParseUntil(o.until, time.Now())
 		if err != nil {
 			return err
 		}
-		sel, err := selector.Resolve(h.catalog, tokens, nil)
-		if err != nil {
+		apps, err := h.lifecycleApps(action, tokens, o)
+		if err != nil || len(apps) == 0 {
 			return err
-		}
-		if action == "update" && !all && media.Held(h.root) {
-			for _, a := range sel.Apps {
-				if sel.Requested[a.ID] && media.IsApp(a.ID) {
-					return fmt.Errorf("Library is moving files in the folders %s reads: update it once that's done", a.Name())
-				}
-			}
-		}
-		// Only act on what was asked for; dependencies keep running.
-		var apps []*catalog.App
-		for _, a := range sel.Apps {
-			if sel.Requested[a.ID] {
-				if a.Native() != nil {
-					h.ui.Warn("%s runs as its own program, not in a container; manage it in its own app", a.ID)
-					continue
-				}
-				apps = append(apps, a)
-			}
-		}
-		if len(apps) == 0 {
-			return nil
 		}
 		if action == "remove" {
 			var names []string
 			for _, a := range apps {
 				names = append(names, a.ID)
 			}
-			if err := h.goAhead(*apply, fmt.Sprintf("Remove the containers for %s? App data on disk is kept.", strings.Join(names, ", "))); err != nil {
+			if err := h.goAhead(o.apply, fmt.Sprintf("Remove the containers for %s? App data on disk is kept.", strings.Join(names, ", "))); err != nil {
 				return err
 			}
 		}
@@ -134,7 +69,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 		// What each runs now, to say afterwards what changed (sayUpdated).
 		var ranBefore map[string]ranImage
 		if action == "update" {
-			if !all {
+			if !o.all {
 				var ids []string
 				for _, a := range apps {
 					ids = append(ids, a.ID)
@@ -150,7 +85,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 		}
 		// The nightly updates (--all) wait out a new release's first days for
 		// the apps marked hold (items 87, 88); one asked for by name goes now.
-		if action == "update" && all {
+		if action == "update" && o.all {
 			apps = h.holdNew(ctx, client, apps)
 			if len(apps) == 0 {
 				return nil
@@ -162,40 +97,13 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 		projects := h.byProject(apps)
 		for i, pa := range projects {
 			h.ui.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.ids, ", "))
-			p := h.project(pa.file)
-			run := func(args ...string) error { return client.Compose(ctx, p, pa.profiles, args...) }
-			switch action {
-			case "update":
-				err = run(append([]string{"pull", "--ignore-buildable"}, pa.ids...)...)
-				if err == nil && len(pa.built) > 0 {
-					err = run(append([]string{"build", "--pull"}, pa.built...)...)
-				}
-				if err == nil {
-					// The new images are here: a copy of each app's
-					// data before it moves to its new one.
-					ids, notCopied, copied := h.copyUpdating(ctx, client, pa.ids)
-					failed = append(failed, notCopied...)
-					if len(ids) > 0 {
-						if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
-							updated = append(updated, ids...)
-						} else {
-							// Stopped for their copies, and not started on the new
-							// images: back on the ones they ran, not left stopped.
-							h.backAfterFailedUp(ctx, client, copied, err)
-						}
-					}
-				}
-			case "remove":
-				err = run(append([]string{"rm", "--stop", "--force"}, pa.ids...)...)
-			case "start", "restart":
-				err = h.startApps(ctx, client, p, pa.profiles, action, pa.ids)
-			default:
-				err = run(append([]string{action}, pa.ids...)...)
-			}
+			ups, notCopied, err := h.lifecycleProject(ctx, client, action, pa)
+			failed = append(failed, notCopied...)
+			updated = append(updated, ups...)
 			if err != nil {
-				if !all {
+				if !o.all {
 					h.markStopped(action, done, end)
-					h.noteLifecycle(action, nightly, done, updated)
+					h.noteLifecycle(action, o.nightly, done, updated)
 					return err
 				}
 				h.ui.Warn("%s: %v", strings.Join(pa.ids, ", "), err)
@@ -207,7 +115,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 			}
 		}
 		h.markStopped(action, append(done, updated...), end)
-		h.noteLifecycle(action, nightly, done, updated)
+		h.noteLifecycle(action, o.nightly, done, updated)
 		if action == "update" {
 			// Keep what they ran before, to go back to (homelab rollback),
 			// and say what changed, in words.
@@ -217,27 +125,162 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 			}
 		}
 		if action == "remove" {
-			// Taken out on purpose: the watchdog no longer counts them as
-			// apps that ran and went missing.
-			path := health.StatePath(h.root)
-			state := health.LoadState(path)
-			for _, a := range apps {
-				state.Forget(a.ID)
-			}
-			if err := state.Save(path); err != nil {
-				h.ui.Warn("could not update the watchdog's state: %v", err)
-			}
+			h.forgetRemoved(apps)
 		}
 		if action != "update" && action != "restart" {
 			h.afterChange(ctx)
 		}
-		if nightly {
+		if o.nightly {
 			h.nightlyAlert(ctx, updated, failed)
 		}
 		if len(failed) > 0 {
 			return fmt.Errorf("not updated: %s (the rest were)", strings.Join(failed, ", "))
 		}
 		return nil
+	}
+}
+
+// lifecycleOpts are the flags of one lifecycle command.
+type lifecycleOpts struct {
+	apply, all, nightly bool
+	until               string
+}
+
+// lifecycleFlags reads a lifecycle command's flags: --apply always, --until
+// for stop, --all and --nightly for update. It returns the app names left.
+func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, error) {
+	var o lifecycleOpts
+	fs := newFlags(action)
+	apply := applyFlag(fs)
+	if action == "stop" {
+		// --until: stopped for a while, started again then (homelab
+		// stop immich --until 21:00); without it, until someone starts it.
+		fs.StringVar(&o.until, "until", "", "")
+	}
+	if action == "update" {
+		fs.BoolVar(&o.all, "all", false, "")
+		// --nightly: the agent's nightly run. No release notes asked
+		// of GitHub for every app, and an alert says what changed.
+		fs.BoolVar(&o.nightly, "nightly", false, "")
+	}
+	tokens, err := parseFlags(fs, args)
+	if err != nil {
+		return o, nil, err
+	}
+	o.apply = *apply
+	if o.nightly && !o.all {
+		return o, nil, fmt.Errorf("--nightly goes with --all")
+	}
+	return o, tokens, nil
+}
+
+// sayUpdateAll tells, before update --all goes ahead, in plain words, by the
+// apps' names (usability task 4): what has an update, whose data is copied
+// first, and what is held; then asks to go ahead.
+func (h *homelab) sayUpdateAll(ctx context.Context, tokens []string, o lifecycleOpts) error {
+	names := make([]string, len(tokens))
+	for i, id := range tokens {
+		names[i] = h.appName(id)
+	}
+	if len(names) == 1 {
+		h.ui.Printf("This app has an update: %s.\n", names[0])
+	} else {
+		h.ui.Printf("These %d apps have updates: %s.\n", len(names), strings.Join(names, ", "))
+	}
+	if !o.apply {
+		if copied := h.copiedFirst(ctx, tokens); len(copied) > 0 {
+			h.ui.Printf("Their data is copied first, so each update can be undone: %s.\n", strings.Join(copied, ", "))
+		}
+	}
+	if held := updates.Held(h.envMap()); len(held) > 0 {
+		heldNames := make([]string, len(held))
+		for i, id := range held {
+			heldNames[i] = h.appName(id)
+		}
+		h.ui.Printf("Held, so left alone: %s.\n", strings.Join(heldNames, ", "))
+	}
+	if !o.nightly {
+		h.whatsNew(ctx, tokens)
+	}
+	return h.goAhead(o.apply, fmt.Sprintf("Update these %d apps now?", len(tokens)))
+}
+
+// lifecycleApps resolves the names asked for to the container apps to act
+// on. Only what was asked for: dependencies keep running. An app that runs as
+// its own program is skipped with a warning, and a Library app isn't updated
+// by name while Library moves files.
+func (h *homelab) lifecycleApps(action string, tokens []string, o lifecycleOpts) ([]*catalog.App, error) {
+	sel, err := selector.Resolve(h.catalog, tokens, nil)
+	if err != nil {
+		return nil, err
+	}
+	if action == "update" && !o.all && media.Held(h.root) {
+		for _, a := range sel.Apps {
+			if sel.Requested[a.ID] && media.IsApp(a.ID) {
+				return nil, fmt.Errorf("Library is moving files in the folders %s reads: update it once that's done", a.Name())
+			}
+		}
+	}
+	var apps []*catalog.App
+	for _, a := range sel.Apps {
+		if sel.Requested[a.ID] {
+			if a.Native() != nil {
+				h.ui.Warn("%s runs as its own program, not in a container; manage it in its own app", a.ID)
+				continue
+			}
+			apps = append(apps, a)
+		}
+	}
+	return apps, nil
+}
+
+// lifecycleProject runs one action on one compose project's apps. For update
+// it returns the apps updated and those whose data could not be copied first
+// (left on their old images), as well as any error.
+func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, action string, pa projectApps) (updated, notCopied []string, err error) {
+	p := h.project(pa.file)
+	run := func(args ...string) error { return client.Compose(ctx, p, pa.profiles, args...) }
+	switch action {
+	case "update":
+		err = run(append([]string{"pull", "--ignore-buildable"}, pa.ids...)...)
+		if err == nil && len(pa.built) > 0 {
+			err = run(append([]string{"build", "--pull"}, pa.built...)...)
+		}
+		if err == nil {
+			// The new images are here: a copy of each app's
+			// data before it moves to its new one.
+			ids, notCp, copied := h.copyUpdating(ctx, client, pa.ids)
+			notCopied = notCp
+			if len(ids) > 0 {
+				if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
+					updated = ids
+				} else {
+					// Stopped for their copies, and not started on the new
+					// images: back on the ones they ran, not left stopped.
+					h.backAfterFailedUp(ctx, client, copied, err)
+				}
+			}
+		}
+	case "remove":
+		err = run(append([]string{"rm", "--stop", "--force"}, pa.ids...)...)
+	case "start", "restart":
+		err = h.startApps(ctx, client, p, pa.profiles, action, pa.ids)
+	default:
+		err = run(append([]string{action}, pa.ids...)...)
+	}
+	return updated, notCopied, err
+}
+
+// forgetRemoved: apps taken out on purpose, which the watchdog no longer
+// counts as apps that ran and went missing.
+func (h *homelab) forgetRemoved(apps []*catalog.App) {
+	path := health.StatePath(h.root)
+	state := health.LoadState(path)
+	for _, a := range apps {
+		state.Forget(a.ID)
+	}
+	if err := state.Save(path); err != nil {
+		h.ui.Warn("could not update the watchdog's state: %v", err)
 	}
 }
 
