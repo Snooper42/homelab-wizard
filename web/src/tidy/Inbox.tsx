@@ -1,0 +1,143 @@
+// The Downloads side of Overview: the watched folders, what needs a look, and what was filed today.
+import { useContext } from 'preact/hooks';
+import { osName } from '../core';
+import { hostOnlyJob } from '../mirror';
+import { Empty } from '../parts/Empty';
+import { Row, Rows } from '../parts/Row';
+import { Segmented } from '../parts/Segmented';
+import { Widget } from '../finances/ui/Widget';
+import { Stat } from '../finances/ui/Amount';
+import type { TidyActions, TidyJob } from './types';
+import { busy, count } from './words';
+import { Elsewhere, Go, LibIcon, OnHost } from './shared';
+
+/** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
+const WHENS: [string, string][] = [['arrive', 'As things arrive'], ['daily', 'Once a day, 3 AM'], ['manual', 'Only when I press it']];
+
+/** A folder's own name, the last part of its path. */
+const folderName = (p: string) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p;
+
+export function InboxWidget({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
+  const ib = d.inbox;
+  const folders = ib.folders || [];
+  const gone = new Set(ib.gone || []);
+  const when = ib.when || 'arrive';
+  const add = async () => {
+    const p = await act.pickFolder?.();
+    if (p && !folders.includes(p)) act.inbox([...folders, p], when);
+  };
+  // While a job runs (here or elsewhere), the card's controls wait, as every button on the screen does.
+  const other = useContext(Elsewhere);
+  const waits = busy(job) || !!other;
+  const state = (f: string) => gone.has(f) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when === 'manual' ? 'Tidied when you press Tidy up now' : when === 'daily' ? 'Tidied once a day, after 3 AM' : 'Watched: tidied as things arrive';
+  return (
+    <Widget title="Drop anything here" span="all" kind="tidyinbox">
+      <fieldset class="tidyinboxset" disabled={waits}>
+      <Rows kind="fx-rows tidytodo">
+        {folders.map((f) => (
+          <Row key={f} lead={<LibIcon kind="folder" />} title={folderName(f)} sub={`${f} · ${state(f)}`} subTone={gone.has(f) ? 'warn' : undefined}
+            end={folders.length > 1 && <button class="small" aria-label={`Remove ${folderName(f)}`} onClick={() => act.inbox(folders.filter((x) => x !== f), when)}>Remove</button>} />
+        ))}
+        <Row lead={<LibIcon kind="inbox" />} title="Add a folder…" sub="Another folder, or a folder on a drive, to watch" end={act.pickFolder ? <button class="small" onClick={add}>Add…</button> : <OnHost />} />
+      </Rows>
+      <div class="tidyinboxwhen">
+        <span class="muted">Tidy up</span>
+        <Segmented label="When what's in these folders is filed" value={when} pick={(v) => act.inbox(folders, v)} options={WHENS} />
+      </div>
+      </fieldset>
+      <div class="tidyinboxgo"><button class="small" onClick={() => act.settings()}>More in Settings…</button></div>
+      <p class="tidyinboxwhere muted">Your libraries live in {d.mediaRoot}. <button type="button" class="linkbtn" disabled={waits} title={waits ? "Waits for the job to finish" : undefined} onClick={() => act.places(true)}>Change where your libraries live…</button></p>
+    </Widget>
+  );
+}
+
+/** A time of day as the clock reads it: 9:41 AM. */
+const clock = (at: string) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+/** The file manager's name, for its button. */
+const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows' ? 'Show in Explorer' : 'Show the folder';
+
+/** Needs a look: the downloads Tidy Up couldn't place (or Undo put back), each with why, and what the person can
+ * say: it's a film, it's an episode, or leave it. Nothing else waits on them. */
+export function NeedsLookWidget({ d, job, act, wide }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
+  const needs = d.needs || [];
+  if (!needs.length) return null;
+  const opt = (v: string) => v ? [v] : [];
+  // What Look it up found, as the choice's id: the name and year it files under.
+  const titleChoices = (kind: 'movie' | 'show') => (v: Record<string, string>) => act.titles(kind, kind === 'movie' ? v.title : v.show).then((list) => list.map((t) => ({
+    id: JSON.stringify([t.name, t.year || 0]), title: t.name, sub: [t.year ? String(t.year) : '', 'from ' + t.from].filter(Boolean).join(' · '),
+  })));
+  const picked = (v: Record<string, string>): [string, string] | null => {
+    try { const [n, y] = JSON.parse(v.picked || ''); return [String(n), y ? String(y) : '']; } catch { return null; }
+  };
+  const film = (x: media.Need) => act.ask({
+    title: `Which film is ${x.name}?`, lead: "Its title, and its year if you know it, or Look it up and pick it: it's renamed to that and filed in Movies.", action: 'File it',
+    fields: [{ key: 'title', label: 'Film' }, { key: 'year', label: 'Year', number: true, optional: true }],
+    find: { label: 'Look it up', what: 'Films found', needs: 'title', optional: true, run: titleChoices('movie'),
+      none: 'Nothing by that name. Check the spelling, or file it as typed.' },
+    go: (v) => { const p = picked(v); act.run('inbox', 'name', [x.path, 'movie', ...(p ? [p[0], ...opt(p[1])] : [v.title, ...opt(v.year)])]); },
+  });
+  // Songs with no names: the artist and album, looked up on MusicBrainz, and the one they are picked.
+  const album = (x: media.Need) => act.ask({
+    title: `Which album is ${x.name}?`, action: 'File them',
+    lead: "Its name, and the artist if you know it. It's looked up on MusicBrainz: pick the one these songs are, and they get the album's names and are filed in Music.",
+    fields: [{ key: 'artist', label: 'Artist', optional: true }, { key: 'album', label: 'Album' }],
+    find: {
+      label: 'Look it up', what: 'Albums found',
+      run: (v) => act.albums(v.artist, v.album).then((list) => list.map((a) => ({
+        id: a.id, title: a.title, sub: [a.artist, a.year, count(a.songs, 'song'), [a.format, a.country].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+      }))),
+      none: 'MusicBrainz has no album by that name. Check the spelling, or leave the artist out.',
+    },
+    go: (v) => act.run('inbox', 'name', [x.path, 'album', v.picked]),
+  });
+  const episode = (x: media.Need) => act.ask({
+    title: `Which show is ${x.name}?`, lead: "The show and the season, and the episode if it's one: it's renamed to that and filed in TV. A folder of episodes keeps each one's own number.", action: 'File it',
+    fields: [{ key: 'show', label: 'Show' }, { key: 'season', label: 'Season', number: true }, { key: 'episode', label: 'Episode', number: true, optional: true }],
+    find: { label: 'Look it up', what: 'Shows found', needs: 'show', optional: true, run: titleChoices('show'),
+      none: 'Nothing by that name. Check the spelling, or file it as typed.' },
+    go: (v) => act.run('inbox', 'name', [x.path, 'episode', picked(v)?.[0] || v.show, v.season, ...opt(v.episode)]),
+  });
+  // Songs the library has already (music_tidy's DUPE): Keep both, or Trash it, rather than naming them.
+  const dupe = (x: media.Need) => /^(Still couldn't file it: )?Already in your library/.test(x.why);
+  return (
+    <Widget title="Needs a look" span={wide ? 'all' : 1} kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
+      <p class="muted tidyneedslead">{needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them."}</p>
+      <Rows kind="fx-rows tidytodo">
+        {needs.map((x) => (
+          <Row key={x.path} lead={<LibIcon kind={x.kind || 'inbox'} />} title={x.name} sub={x.why} subTone="warn"
+            end={<span class="tidyneedsgo">
+              {x.kind === 'music' && (dupe(x) ? <>
+                <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
+                {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
+              </> : <Go label="Name these songs…" job={job} onClick={() => album(x)} />)}
+              {(x.kind === 'movies' || x.kind === 'tv') && <>
+                <Go label="It's a film…" job={job} onClick={() => film(x)} />
+                <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
+              </>}
+              {act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}
+              <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />
+            </span>} />
+        ))}
+      </Rows>
+    </Widget>
+  );
+}
+
+export function TodayWidget({ d, job, act, wide }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
+  const today = d.today || [];
+  return (
+    <Widget title="What I did today" span={wide ? 'all' : 1} kind="tidytoday">
+      {!!today.length && <Stat value={<span class="fx-amount">{today.filter((f) => !f.undone).length}<small> {today.filter((f) => !f.undone).length === 1 ? 'download' : 'downloads'} filed</small></span>} caption="Since midnight" />}
+      {today.length ? (
+        <Rows kind="fx-rows tidytoday">
+          {today.map((f) => (
+            <Row key={f.id} lead={<LibIcon kind={f.kind} />} title={f.title}
+              sub={f.undone ? 'Put back where it came from' : `${f.where} · ${(f.did || []).join(' · ')}`}
+              end={<>{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}<span class="muted tidywhen">{clock(f.at)}</span></>} />
+          ))}
+        </Rows>
+      ) : <Empty>Nothing yet today.</Empty>}
+    </Widget>
+  );
+}

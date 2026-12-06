@@ -1,0 +1,205 @@
+// The libraries, as things to do: what each could do now, in the order to do them, and their rows.
+import { hostOnlyJob } from '../mirror';
+import { Hover } from '../parts/Hover';
+import { Row, Rows } from '../parts/Row';
+import type { TidyActions, TidyJob, TidyTab } from './types';
+import { about, count, last, lead, lib, LIBRARIES, n, names, reviewApplied, size, tdarrAway, things } from './words';
+import { Go, LibIcon, OnHost } from './shared';
+
+/** One thing a library could do now: what, why, what it wins back, and its one button. */
+export interface Todo {
+  kind: string;
+  title: string;
+  sub: string;
+  /** How it works, behind ⓘ beside the title (on hover or a click), as Settings has it, not a line under it: the page
+   * says little. Its "i" is drawn by the style sheet and its card only while it shows, so the title's words are all
+   * the row's name holds
+   * (CLAUDE.md, Say little, as System Settings does). */
+  hint?: string;
+  /** What Tdarr is shrinking: on a film or TV tab, its own card says it (ShrinkWidget), so the row is Overview's alone. */
+  shrink?: boolean;
+  /** Bytes it wins back, when known. */
+  gain?: number;
+  /** risky: it throws things away (to the Trash), so it is never the screen's one main button. */
+  /** onHost: on the mirror, a job only someone at the host runs (companion.OnlyOnHostJobs): said in its place. */
+  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean; onHost?: boolean };
+  /** Something wrong (a drive away, a tool missing): said, in amber. */
+  warn?: boolean;
+  /** A drive or a folder away: fixed (plugged in, or chosen), not OK'd, so not in the count of things that need your OK. */
+  away?: boolean;
+}
+
+/** What each library could do now, from where it stands. The order is the order to do them in. */
+export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
+  if (!l.found) return [];
+  const k = l.kind, out: Todo[] = [];
+  const scan = last(l, 'scan')?.result;
+  if (k === 'music') {
+    const run = last(l, 'run')?.result, files = n(scan?.files), songs = n(run?.in_library);
+    const swap = () => act.ask({
+      title: 'Swap in your tidy library?', action: 'Swap in',
+      lead: `${songs ? count(songs, 'song') + ' are ready. ' : ''}It takes about a minute, and you can undo it until you free the space.`,
+      steps: ['Pause the apps that use your music (Navidrome, beets, Lidarr)', 'Back up Navidrome: plays, favourites, and playlists', "Clear Navidrome's artwork cache, so covers don't show as blank records", 'Swap the folders: your old library is kept as a hidden backup', 'Start everything again: Navidrome rescans on its own'],
+      go: () => act.run('music', 'finalize', [], true),
+    });
+    const free = () => act.ask({
+      title: 'Free the space?', action: 'Free the space', twice: true,
+      lead: `Every song is checked first. Then the old library and the duplicates set aside go to ${d.trash}; after that, the swap can't be undone from here.`,
+      keep: ['Your new library and everything Navidrome shows', 'The Navidrome backup from the swap', "Songs that weren't imported or couldn't be read, in the reports folder"],
+      go: () => act.run('music', 'free-space'),
+    });
+    const step: Record<string, Todo> = {
+      new: { kind: k, title: 'Look at your music first', sub: '', hint: 'A scan reads every song and changes nothing', go: { label: 'Scan', run: () => act.run('music', 'scan') } },
+      scanned: { kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', run: () => act.run('music', 'run') } },
+      built: { kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', run: swap } },
+      swapped: { kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
+      verified: { kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true, onHost: hostOnlyJob('music', 'free-space') } },
+    };
+    // A check that found songs missing: said, with what's short, and both ways on (the old library is still kept).
+    const ver = last(l, 'verify');
+    if (l.stage === 'swapped' && ver && !ver.ok && n(ver.result?.missing) > 0) {
+      const short = ((ver.result?.artists_with_fewer || []) as { artist: string; fewer: number; folder_missing?: boolean }[]);
+      const who = short.slice(0, 3).map((a) => a.folder_missing ? `${a.artist} (all of it)` : `${a.artist} (${a.fewer} fewer)`).join(', ') + (short.length > 3 ? `, and ${short.length - 3} more` : '');
+      out.push({ kind: k, title: `${count(n(ver.result!.missing), 'song')} didn't make it into the new library`, warn: true,
+        sub: `${who ? who + ' · ' : ''}Your old library is still kept, so nothing is lost: put it back, or check again once they're in`,
+        go: { label: 'Put the old library back…', quiet: true, onHost: hostOnlyJob('music', 'undo'), run: () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) }) } });
+      out.push({ kind: k, title: 'Check again', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify'), quiet: true } });
+    } else if (step[l.stage]) out.push(step[l.stage]);
+    const lyr = last(l, 'lyrics')?.result;
+    // Only songs not yet asked about: those LRCLIB had nothing for wait a month before they're asked again. Songs whose
+    // lyrics carry a translation after a caret on each line (two languages on one line) are set apart by the same job.
+    const none = n(lyr?.none), apart = n(lyr?.to_clean);
+    const notOn = n(lyr?.not_found) ? ` · ${count(n(lyr!.not_found), 'song')} without online lyrics yet` : '';
+    // Setting lyrics right is done on this computer (--tidy): it never waits for LRCLIB, which thousands of songs would.
+    if (lyr && apart > 0) out.push({ kind: 'lyrics', title: `${count(apart, 'song')} show two languages on one line`, sub: '', go: { label: 'Tidy lyrics', run: () => act.run('music', 'lyrics', ['--tidy']) } });
+    if (lyr && none > 0) out.push({ kind: 'lyrics', title: `${count(none, 'song')} could get lyrics`, sub: notOn.replace(/^ · /, ''), go: { label: 'Add lyrics', run: () => act.run('music', 'lyrics') } });
+    // A check from before Tidy Up counted those: one more, which changes nothing, finds them.
+    // Never checked: say so on Overview too (it was on the Music tab only, so lyrics seemed to have no option at all).
+    if (!lyr) out.push({ kind: 'lyrics', title: 'See how many songs have lyrics', sub: '', go: { label: 'Check lyrics', run: () => act.run('music', 'lyrics', ['--check']), quiet: true } });
+    if (lyr && lyr.to_clean === undefined && none === 0) out.push({ kind: 'lyrics', title: 'Look over the lyrics again', sub: '', go: { label: 'Check lyrics', run: () => act.run('music', 'lyrics', ['--check']), quiet: true } });
+  } else if (k === 'movies' || k === 'tv') {
+    const c = l.counts || {}, bloated = n(c.bloated), withTdarr = n(c.queued) + n(l.waiting);
+    const reasons = Object.keys((scan?.reasons || {}) as Record<string, number>).slice(0, 2).map((r) => r.replace(/\b([Hh])\.?26([45])\b/g, 'H.26$2')).join(', ');
+    if (!scan) out.push({ kind: k, title: `Look at your ${k === 'tv' ? 'TV' : 'films'} first`, sub: '', go: { label: 'Scan', run: () => act.run(k, 'scan') } });
+    else if (bloated && !d.tdarr?.[k]) out.push({ kind: k, title: `Set up Tdarr to shrink ${things(k, bloated)}`, sub: '', gain: n(scan.saving), go: { label: 'Set up Tdarr', run: () => act.run('tdarr', 'setup', ['--apply']) } });
+    else if (bloated) out.push({ kind: k, title: `Shrink ${things(k, bloated)}`, sub: reasons ? lead(reasons) : '', gain: n(scan.saving), go: { label: 'Shrink', run: () => act.run(k, 'run') } });
+    // The same film or episode twice, as the last scan found (until the extras are removed).
+    const dupes = n(scan?.duplicates), dd = last(l, 'dedupe'), scanned = last(l, 'scan');
+    if (dupes && !(dd?.ok && scanned && dd.at > scanned.at)) {
+      const list = ((scan?.duplicate_list || []) as { keep: string; extra: string[] }[]);
+      const extras = list.reduce((t, x) => t + x.extra.length, 0) || dupes;
+      const file = (p: string) => p.split(/[\\/]/).pop() || p;
+      out.push({ kind: k, title: `${lead(things(k, dupes))} ${dupes === 1 ? 'is' : 'are'} in the library twice`, sub: '', gain: n(scan?.duplicate_bytes),
+        go: { label: 'Remove extras…', risky: true, onHost: hostOnlyJob(k, 'dedupe'), run: () => act.ask({
+          title: 'Put the extra copies in the Trash?', action: 'Put them in the Trash',
+          lead: `${count(extras, 'copy', 'copies')}, each checked again first: one changed since the scan, or of another length, stays. They go to ${d.trash}, never straight away.`,
+          steps: [...list.slice(0, 4).map((x) => `${x.extra.map(file).join(' and ')} ${x.extra.length === 1 ? 'goes' : 'go'}; ${file(x.keep)} stays`), ...(list.length > 4 ? [`And ${things(k, list.length - 4)} more`] : [])],
+          go: () => act.run(k, 'dedupe', [], true),
+        }) } });
+    }
+    // What Jellyfin shows with no poster (the scan asks it), until it's been asked to look again.
+    const bare = n(scan?.posterless), asked = last(l, 'posters');
+    if (bare && !(asked?.ok && scanned && asked.at > scanned.at)) {
+      const names = ((scan?.posterless_list || []) as string[]);
+      out.push({ kind: k, title: `${count(bare, k === 'tv' ? 'show' : 'film')} ${bare === 1 ? 'has' : 'have'} no poster in Jellyfin`, sub: names.slice(0, 3).join(', ') + (bare > 3 ? `, and ${bare - 3} more` : ''),
+        go: { label: 'Fetch posters', quiet: true, run: () => act.run(k, 'posters') } });
+    }
+    // The last look at Tdarr's work couldn't reach it (paused on battery, or stopped): said, rather than a row that seems stuck.
+    const away = tdarrAway(l), sh = l.shrinking;
+    if (withTdarr) out.push({ kind: k, title: `Making ${things(k, withTdarr)} smaller`, warn: away, shrink: true,
+      sub: away ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)"
+        : [sh?.on[0]?.name, sh?.doneAt ? `all done in ${about(sh.doneAt - Date.now() / 1000)}` : ''].filter(Boolean).join(' · '),
+      go: { label: 'Apply smaller files', run: () => act.run(k, 'collect'), quiet: true } });
+  } else if (k === 'books') {
+    const rv = last(l, 'review');
+    // Before the review's list is read (it is, on the Books tab), its count says how many.
+    const changing = review ? review.filter((b) => !b.held).map((b) => b.title) : [];
+    const many = review ? changing.length : Math.max(0, n(rv?.result?.changes) - ((rv?.result?.held as unknown[]) || []).length);
+    // A folder of books with no Calibre library (no metadata.db): made first, or nothing else here can read them.
+    if (l.noCalibre) {
+      const many = n(l.loose);
+      if (many) out.push({ kind: k, title: `Make a Calibre library from your ${things(k, many)}`, sub: '',
+        go: { label: 'Make it…', run: () => act.ask({ title: `Make a Calibre library from ${things(k, many)}?`, action: 'Make it',
+          lead: `Calibre adds each book with the details and cover beside it. Calibre-Web is paused meanwhile. Nothing is deleted: your books' folders move to "${l.folder.split(/[\\/]/).pop()} (before Calibre)" beside it, and stay there until you've looked.`,
+          steps: ['Their folders move aside, on the same drive', 'Calibre adds each one as a book, its formats together', 'Every book is counted in before it says done'],
+          go: () => act.run('books', 'build', [], true) }) } });
+      else out.push({ kind: k, title: 'Not a Calibre library yet', sub: 'No books in folders of their own were found here: put each book in a folder of its own, or point Books at your Calibre library in Settings', warn: true });
+      return out;
+    }
+    // A review that came back with nothing to change is the answer: no "Look over your books" beside "Every book already looks tidy".
+    if (!rv && !(review && !changing.length)) out.push({ kind: k, title: 'Look over your books', sub: '', go: { label: 'Review', run: () => act.review() } });
+    else if (many && !reviewApplied(l)) out.push({ kind: k, title: `${things(k, many)} could look tidier`, sub: changing.length ? changing.slice(0, 2).join(', ') + (changing.length > 2 ? `, and ${changing.length - 2} more` : '') : '', go: { label: 'Look…', run: () => act.review() } });
+  } else if (k === 'audiobooks') {
+    if (!scan) out.push({ kind: k, title: 'Look at your audiobooks first', sub: '', go: { label: 'Scan', run: () => act.run('audiobooks', 'scan') } });
+    else if (n(scan.books)) out.push({ kind: k, title: `Merge ${things(k, n(scan.books))}`, sub: `${count(n(scan.files), 'file')} into one .m4b each, with chapters and one cover`, gain: n(scan.saving), go: { label: 'Merge', run: () => act.run('audiobooks', 'run') } });
+    // Nothing split: said with how many are whole, rather than a bare nought.
+    else if (n(scan.whole)) out.push({ kind: k, title: `All ${things(k, n(scan.whole))} are one file each`, sub: 'Nothing to merge' });
+  }
+  return out;
+}
+
+/** Whose lines a tab's Recently done shows: its own, music's lyrics, and Audiobooks' the podcasts'. */
+export const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && kind === 'lyrics') || (tab === 'audiobooks' && kind === 'podcasts');
+
+/** The list: each thing's mark, words, what it wins back, and its button (off while a job runs). */
+export function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null }) {
+  // One main button, on the first thing to do (the list is in the order to do them), never on one that throws things
+  // away; the rest are there, quieter.
+  const first = todos.findIndex((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
+  let warned = 0;
+  while (warned < todos.length && todos[warned].warn) warned++;
+  const order = first > warned ? [...todos.slice(0, warned), todos[first], ...todos.slice(warned, first), ...todos.slice(first + 1)] : todos;
+  const main = first >= 0 ? todos[first] : undefined;
+  return (
+    <Rows kind="fx-rows tidytodo">
+      {order.map((t, i) => (
+        <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
+          end={<>{!!t.gain && <><span class="fx-amount fx-in tidygain">{size(t.gain)}</span><span class="sr"> to win back</span></>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />
+      ))}
+    </Rows>
+  );
+}
+
+/** The tools a library needs (a check's needs): ffmpeg for films and TV, Calibre's for books; Python for every one. */
+export const toolFor: Record<string, string[]> = { all: [...LIBRARIES], video: ['movies', 'tv'], books: ['books'] };
+const TOOLS = new Set(['python', 'ffmpeg', 'calibredb']);
+
+/** A fix without its own "Install Python 3: " at the start, which the row's title already says. */
+const dropTitle = (fix: string, name: string) => (fix.toLowerCase().startsWith(`install ${name.toLowerCase()}: `) ? fix.slice(`install ${name}: `.length) : fix);
+
+/** The tools missing, in one row: "Install Python 3 and ffmpeg", each one's fix under it, and Install when the app can
+ * fetch one (ffmpeg). only: the libraries they're for (a tool no library here needs yet isn't asked for). */
+export function toolsRow(d: library.TidyUp, act: TidyActions, only: (needs: string) => boolean): Todo[] {
+  const missing = d.checks.filter((c) => !c.ok && TOOLS.has(c.id) && only(c.needs || ''));
+  if (!missing.length) return [];
+  const short: Record<string, string> = { ffmpeg: 'ffmpeg' }; // "ffmpeg and ffprobe" in a list of three reads badly
+  const names = missing.map((c) => short[c.id] || c.name);
+  const listed = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  const fetch = missing.find((c) => c.install);
+  const calibre = missing.length === 1 && missing[0].id === 'calibredb';
+  return [{ kind: 'machine', title: `Install ${listed}`, warn: true,
+    // Each one's fix, without its own "Install Python 3:" (the row's title says that).
+    sub: missing.map((c) => (missing.length > 1 ? `${short[c.id] || c.name}: ` : '') + dropTitle(c.fix || c.note || '', short[c.id] || c.name)).join(' · '),
+    go: fetch ? { label: names.length > 1 ? `Install ${short[fetch.id] || fetch.name}` : 'Install', run: () => act.install() }
+      : calibre ? { label: 'Get Calibre', run: () => act.open('https://calibre-ebook.com/download'), quiet: true } : undefined }];
+}
+
+export function needsFor(d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
+  const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
+  const root = drive?.note?.replace(/ isn't there$/, '') || '';
+  const away = d.libraries.filter((l) => !l.found);
+  const onIt = root ? away.filter((l) => l.folder === root || l.folder.startsWith(root.replace(/[\\/]$/, '') + '/') || l.folder.startsWith(root.replace(/[\\/]$/, '') + '\\')) : [];
+  const listed = (ls: library.TidyLibrary[]) => { const w = ls.map((l) => names[l.kind]); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; };
+  const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, away: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,
+    sub: onIt.length ? `${listed(onIt)} ${onIt.length === 1 ? 'is' : 'are'} on it` : root,
+    hint: `${onIt.length ? root + '. ' : ''}Each library shows up once it's back; or choose the folder your media is in.`,
+    go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }] : [];
+  // Not on the missing drive: the folder itself is gone from a drive that's here (moved or renamed): choosing where the libraries live is the fix.
+  const gone: Todo[] = away.filter((l) => !onIt.includes(l)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: folder not found`, sub: l.folder, hint: 'Its drive is plugged in: moved or renamed?', warn: true, away: true,
+    go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }));
+  // A tool only a library that's away needs waits for it: with the drive unplugged, only Python is asked for.
+  const here = new Set(d.libraries.filter((l) => l.found).map((l) => l.kind));
+  const tools = toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).some((k) => here.has(k)));
+  const machine: Todo[] = d.checks.filter((c) => !c.ok && c.needs && c.id !== 'drive' && !TOOLS.has(c.id)).map((c) => ({ kind: 'machine', title: c.name, sub: `${c.note}. ${c.fix}`, warn: true }));
+  return [...plug, ...tools, ...machine, ...LIBRARIES.flatMap((k) => todosFor(lib(d, k), d, act, review, pick)), ...gone];
+}

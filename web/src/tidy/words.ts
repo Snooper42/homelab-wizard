@@ -1,0 +1,117 @@
+// The Library screen's words and figures, worked out from Tidy Up's record: no drawing here.
+import type { TidyJob, TidyTab } from './types';
+
+export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
+/** What each job is called while it runs: "Scanning your films". */
+const titles: Record<string, string> = {
+  'music scan': 'Scanning your music', 'music run': 'Tidying your music', 'music finalize': 'Swapping in your cleaned library',
+  'music verify': 'Checking nothing went missing', 'music free-space': 'Freeing the space', 'music undo': 'Putting the old library back',
+  'music navidrome-cleanup': 'Tidying Navidrome', 'music playlists': 'Making playlists', 'music lyrics': 'Adding lyrics',
+  'music genres': 'Checking genres', 'music genre-counts': 'Counting your genres', 'movies genre-counts': "Counting your films' genres", 'tv genre-counts': "Counting your shows' genres", 'books genre-counts': "Counting your books' genres", 'books review': 'Reviewing your books', 'books apply': 'Tidying your books', 'books undo': 'Undoing the last apply', 'books build': 'Making your Calibre library', 'inbox undo': 'Putting it back', 'inbox name': 'Filing it as you named it', 'inbox leave': 'Leaving it be',
+  'movies scan': 'Scanning your films', 'movies run': 'Handing films to Tdarr', 'movies collect': "Collecting Tdarr's work",
+  'tv scan': 'Scanning your TV', 'movies dedupe': 'Removing the extra copies', 'trash restore': 'Putting it back', 'movies posters': 'Asking Jellyfin for posters', 'tv posters': 'Asking Jellyfin for posters', 'tv dedupe': 'Removing the extra copies', 'tv run': 'Handing episodes to Tdarr', 'tv collect': "Collecting Tdarr's work",
+  'audiobooks scan': 'Scanning your audiobooks', 'audiobooks run': 'Merging your audiobooks', 'podcasts tend': 'Catching up the podcasts', 'podcasts status': 'Looking at the podcasts',
+  'inbox scan': 'Checking Downloads', 'scrubber scan': 'Sweeping up leftovers', 'music delete-backup': 'Removing the old backup', 'install ffmpeg': 'Getting ffmpeg', 'tdarr setup': 'Setting up Tdarr', 'arr apply': 'Handing the downloads over',
+};
+/** A job's name in words, never its command ("free-space"): for its panel, the lock's card, and one that stopped part-way. */
+export function jobTitle(kind: string, action: string, args: string[] = []): string {
+  if (kind === 'music' && action === 'lyrics' && args.includes('--tidy')) return 'Tidying lyrics';
+  return titles[`${kind} ${action}`] || `${names[kind] || kind}: ${action.replace(/-/g, ' ')}`;
+}
+/** A size as the engines write it (internal/media's Bytes, video_engine's human): 1000 to a KB, as the Finder and
+ * Explorer count a drive, so the screen's "412 GB won back" and Recently done's "412 GB freed" are one figure. */
+export function size(v: number): string {
+  if (!v) return '—';
+  let f = v, i = 0;
+  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+  while (f >= 1000 && i < units.length - 1) { f /= 1000; i++; }
+  if (i === 0) return `${Math.trunc(f)} bytes`;
+  if (f >= 100) return `${Math.round(f)} ${units[i]}`;
+  const tenths = Math.round(f * 10);
+  return `${tenths % 10 ? (tenths / 10).toFixed(1) : tenths / 10} ${units[i]}`;
+}
+export const n = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
+export const count = (v: number, one: string, many = one + 's') => `${v.toLocaleString()} ${v === 1 ? one : many}`;
+export const lib = (d: library.TidyUp, kind: string) => d.libraries.find((l) => l.kind === kind)!;
+export const last = (l: library.TidyLibrary, action: string) => l.last?.[action];
+export const busy = (job: TidyJob | null) => !!job && !job.ended;
+/** The books' last review was applied (and not undone since): its list is what was changed, not what could be. */
+export function reviewApplied(l: library.TidyLibrary) {
+  const rv = last(l, 'review'), ap = last(l, 'apply'), un = last(l, 'undo');
+  return !!(rv && ap?.ok && ap.at > rv.at && (!un || un.at < ap.at));
+}
+
+// The languages kept, by name: "eng" reads as English, "eng,jpn" as English and Japanese.
+const languageNames: Record<string, string> = { eng: 'English', en: 'English', spa: 'Spanish', es: 'Spanish', fra: 'French', fre: 'French', fr: 'French', deu: 'German', ger: 'German', de: 'German', ita: 'Italian', it: 'Italian', por: 'Portuguese', pt: 'Portuguese', nld: 'Dutch', dut: 'Dutch', nl: 'Dutch', swe: 'Swedish', sv: 'Swedish', nor: 'Norwegian', dan: 'Danish', fin: 'Finnish', pol: 'Polish', rus: 'Russian', ukr: 'Ukrainian', jpn: 'Japanese', ja: 'Japanese', kor: 'Korean', ko: 'Korean', zho: 'Chinese', chi: 'Chinese', zh: 'Chinese', hin: 'Hindi', ara: 'Arabic', heb: 'Hebrew', tur: 'Turkish', gre: 'Greek', ell: 'Greek' };
+export function languages(codes: string): string {
+  const list = codes.split(/[,\s]+/).filter(Boolean).map((c) => languageNames[c.toLowerCase()] || c.toUpperCase());
+  return list.length < 2 ? list.join('') : list.length === 2 ? list.join(' and ') : `${list.slice(0, -1).join(', ')}, and ${list.at(-1)}`;
+}
+
+/** Whether a line of activity is one to look at: something missing, stopped, or kept back ("Nothing went missing" is good news). */
+export const worrying = (text: string) => !/\bnothing went missing\b/i.test(text) && /missing|stopped|kept/i.test(text);
+
+/** Why a library's folder isn't there: its drive unplugged (the drive check is failing and the folder is on it), or the
+ * folder itself gone from a drive that's plugged in (moved or renamed). Library said "its drive isn't plugged in" of
+ * both, beside the drive's own card saying it was (Library audit L3). */
+export function awayBecause(d: library.TidyUp, l: library.TidyLibrary): 'drive' | 'folder' {
+  const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
+  const root = (drive?.note?.replace(/ isn't there$/, '') || '').replace(/[\\/]$/, '');
+  return root && (l.folder === root || l.folder.startsWith(root + '/') || l.folder.startsWith(root + '\\')) ? 'drive' : 'folder';
+}
+
+export const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks'] as const;
+
+export const unit: Record<string, [string, string]> = { movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'] };
+export const things = (kind: string, v: number) => count(v, unit[kind][0], unit[kind][1]);
+export const lead = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Whether the last look at Tdarr's work couldn't reach it (paused on battery, or stopped). */
+export function tdarrAway(l: library.TidyLibrary): boolean {
+  const looked = last(l, 'collect');
+  return !!looked && !looked.ok && /answering|reach/i.test(looked.why || '');
+}
+
+/** Roughly how long, as a person says it: "about 4 min", "about 3 hours", "about 70 days"; "a minute or so" at the end. */
+export function about(secs: number): string {
+  if (secs < 90) return 'a minute or so';
+  if (secs < 3600) return `about ${Math.round(secs / 60)} min`;
+  if (secs < 48 * 3600) return `about ${count(Math.round(secs / 3600), 'hour')}`;
+  return `about ${count(Math.round(secs / 86400), 'day')}`;
+}
+
+/** How far along a library is, where the record can say so: songs with lyrics, videos already lean. Nothing is guessed. */
+export function meterOf(l: library.TidyLibrary): { share: number; words: string } | undefined {
+  if (l.kind === 'music') {
+    const ly = last(l, 'lyrics')?.result;
+    if (!ly) return undefined;
+    const has = n(ly.synced) + n(ly.plain), all = has + n(ly.none) + n(ly.not_found);
+    return all ? { share: has / all, words: 'with lyrics' } : undefined;
+  }
+  if (l.kind === 'movies' || l.kind === 'tv') {
+    const c = l.counts || {}, lean = n(c.lean), all = lean + n(c.bloated) + n(c.queued) + n(l.waiting);
+    return all ? { share: lean / all, words: 'space-optimized' } : undefined;
+  }
+  return undefined;
+}
+
+/** What a library holds, in a few words: "13,929 songs · 520 GB". */
+export function factsOf(l: library.TidyLibrary): string {
+  const c = l.counts || {};
+  const many = l.kind === 'music' ? n(last(l, 'run')?.result?.in_library) || n(last(l, 'scan')?.result?.files)
+    : l.kind === 'movies' || l.kind === 'tv' ? n(c.lean) + n(c.bloated) + n(c.queued) + n(l.waiting)
+    : l.kind === 'books' ? n(last(l, 'review')?.result?.books) : 0;
+  // Each figure whole (12 GB, never 12 / GB): a narrow tile breaks at the dot.
+  return [many ? things(l.kind, many) : '', l.size ? size(l.size) : ''].filter(Boolean).map((f) => f.replace(/ /g, '\u00a0')).join(' · ');
+}
+
+/** A tab kept from before (New downloads, Lyrics) opens where those things are now. */
+export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', ...LIBRARIES] as string[]).includes(t) ? t as TidyTab : 'overview'));
+
+/** The library a job is about (Adding lyrics is never on TV): its own kind, or for Organize the
+ * library it files into; the inbox's are Overview's. */
+export function mediaTypeOf(job: { kind: string; action: string; args?: string[] }): string {
+  if ((LIBRARIES as readonly string[]).includes(job.kind)) return job.kind;
+  const into = job.args?.[0] || '';
+  return job.kind === 'inbox' && job.action === 'organize' && (LIBRARIES as readonly string[]).includes(into) ? into : 'inbox';
+}

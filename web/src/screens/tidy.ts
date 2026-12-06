@@ -1,6 +1,8 @@
 // Tidy Up: reads TidyUp, runs the screen's jobs through TidyRun, and keeps
 // the running job's events (media:event) for the job panel.
-import { jobTitle, mountTidy, mountTidyMenu, mountTidySheet, tabNow, type TidyConfirm, type TidyJob, type TidyTab } from '../tidy/Tidy';
+import { jobTitle, tabNow } from '../tidy/words';
+import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
+import type { TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
 import { store } from '../store';
 import { navigate } from '../app';
 import { keepsTabs, tabChanged } from '../tabs';
