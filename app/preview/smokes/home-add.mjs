@@ -1,0 +1,675 @@
+// Home's smokes: adding apps: Find an app, the plan, installing, Connect apps, stacks, your own app.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { backendCalls, closeSheet, diffCalls, findApp, guides, homeRows, host, installSheet, newStack, pageMock, pastedRead, pick, stackPage, status, toBackups, toStacks, toStatusPart, withOwnStack } from '../fixtures.mjs';
+
+export const homeAddSmokes = [
+  // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
+  // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
+  { name: 'A letter typed on Home goes to Find an app, and opens All apps with it', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    await page.locator('body').click({ position: { x: 5, y: 400 } }).catch(() => {});
+    await page.keyboard.press('?');
+    await page.keyboard.press('Escape');
+    if (await page.locator('#statusPart .catpage h1:text-is("All apps")').count()) throw new Error('? opened All apps');
+    await page.locator('main h1:text-is("Home")').click();
+    await page.keyboard.type('vik');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    if ((await page.inputValue('#statusPart .catfind input')) !== 'vik') throw new Error('All apps opened without what was typed: ' + await page.inputValue('#statusPart .catfind input'));
+    const tiles = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (n) => n.map((x) => x.textContent));
+    if (tiles.join() !== 'Vikunja') throw new Error('found: ' + tiles.join(', '));
+  } },
+  // Typed fast, the second letter came before the browser moved the focus off the overview's box (hidden by then):
+  // it reopened All apps with that letter alone (CI, Dec 4: "v" for "vik"). The page's box has the focus as the
+  // first letter opens it, in the same turn, so no letter can land anywhere else.
+  { name: 'The first letter typed on Home gives the focus to All apps\' Find an app at once', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    const focused = await page.evaluate(() => {
+      const box = document.getElementById('statusFind');
+      box.focus();
+      box.value = 'v';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      const a = document.activeElement;
+      return a?.closest('#statusPart .catfind') ? 'the page\'s box, at ' + a.selectionStart : (a?.id || a?.tagName);
+    });
+    if (focused !== 'the page\'s box, at 1') throw new Error('after the first letter the focus is on: ' + focused);
+  } },
+  // The owner, Dec 3: "a way to add stacks again, like a media stack or a cloud stack. Certain apps that jell together."
+  // All apps' sets are Stacks again, New stack first; one made shows, opens and installs as the built-in ones.
+  { name: 'New stack: a stack made shows with the others and opens on its page', screen: 'status', run: async (page) => {
+    await toStacks(page);
+    if (await page.locator('#statusPart h2.cathead:text-is("Sets"), #statusPart h2.cathead:has-text("Sets ")').count()) throw new Error('the heading still says Sets');
+    await page.locator('#statusPart h2.cathead:has-text("Stacks")').waitFor({ timeout: 3000 });
+    const first = await page.locator('#statusPart .cathead:has-text("Stacks") + .cattiles > li').first().getAttribute('class');
+    if (!/newstack/.test(first || '')) throw new Error('New stack is not the first card: ' + first);
+    await newStack(page);
+    if (await page.isEnabled('#stackSave')) throw new Error('Make stack before a name and an app');
+    await page.fill('#stackName', 'Cloud');
+    await page.fill('#stackSheet .stackfind', 'vault');
+    if (await page.locator('#stackSheet input[data-app="nextcloud"]').count()) throw new Error('Find an app did not narrow the list');
+    await page.check('#stackSheet input[data-app="vaultwarden"]');
+    await page.fill('#stackSheet .stackfind', '');
+    await page.check('#stackSheet input[data-app="nextcloud"]');
+    await page.click('#stackSave');
+    await page.waitForSelector('#stackSheet', { state: 'hidden', timeout: 3000 });
+    await page.locator('#storeHead h1:text-is("Cloud")').waitFor({ timeout: 5000 });
+    await page.locator('#stackEdit').waitFor({ timeout: 3000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved?.length !== 1 || saved[0][1] !== '' || saved[0][0].apps.join() !== 'vaultwarden,nextcloud') throw new Error('saved ' + JSON.stringify(saved));
+    if (!(await page.locator('#storePlan #installBtn').isVisible())) throw new Error('its page has no Install');
+    await toStacks(page);
+    await page.locator('#statusPart .cattile.set[data-set="cloud"] .catname:text-is("Cloud")').waitFor({ timeout: 3000 });
+  } },
+  { name: "New stack: a name that's taken is said in the sheet, nothing kept", screen: 'status', run: async (page) => {
+    await newStack(page);
+    await page.fill('#stackName', 'Nextcloud');
+    await page.check('#stackSheet input[data-app="vaultwarden"]');
+    await page.click('#stackSave');
+    await page.locator('#stackSheet .bad[role="alert"]:has-text("already an app")').waitFor({ timeout: 3000 });
+    if (!(await page.isVisible('#stackSheet'))) throw new Error('the sheet closed');
+  } },
+  { name: 'New stack from a pasted compose file: what was left out is said, its apps added as your own, then the stack', screen: 'status', mock: { pasted: pastedRead }, run: async (page) => {
+    await newStack(page);
+    await page.fill('#stackName', 'Docs');
+    await page.click('#stackSheet .stackpaste summary');
+    await page.fill('#stackCompose', 'services:\n  portainer:\n    image: portainer/portainer-ce:2.21\n');
+    await page.click('#stackRead');
+    await page.locator('#stackSheet .stackleft li:text-is("Portainer: the Docker socket left out")').waitFor({ timeout: 3000 });
+    await page.locator('#stackSheet .stackadd li:has-text("Paperless db")').waitFor({ timeout: 3000 });
+    await page.click('#stackSave');
+    await page.locator('#storeHead h1:text-is("Docs")').waitFor({ timeout: 8000 });
+    const [added, saved] = await page.evaluate(() => [window.__MOCK.added, window.__MOCK.saved]);
+    if (added?.join() !== 'portainer,paperless-db-2') throw new Error('added ' + JSON.stringify(added));
+    if (saved?.[0]?.[0].apps.join() !== 'portainer,paperless-db-2') throw new Error('saved ' + JSON.stringify(saved));
+  } },
+  { name: 'A stack you made: Edit renames it, Remove takes the stack away and never its apps', screen: 'status', mock: withOwnStack, run: async (page) => {
+    await stackPage(page, 'cloud');
+    await page.click('#stackEdit');
+    await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 });
+    if (await page.locator('#stackSheet .stackpaste').count()) throw new Error('Edit offers to paste a compose file');
+    if (!(await page.isChecked('#stackSheet input[data-app="syncthing"]'))) throw new Error('its apps are not ticked');
+    await page.fill('#stackName', 'Our cloud');
+    await page.click('#stackSave');
+    await page.locator('#storeHead h1:text-is("Our cloud")').waitFor({ timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved?.[0]?.[1] !== 'cloud') throw new Error('saved as new: ' + JSON.stringify(saved));
+    await page.click('#stackEdit');
+    await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 });
+    const before = await backendCalls(page);
+    await page.click('#stackRemove');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.set[data-set="our-cloud"], #statusPart .cattile.set[data-set="cloud"]').count()) throw new Error('the removed stack is still on All apps');
+    const asked = diffCalls(before, await backendCalls(page)).filter((c) => !/^(Status|Catalog|StatusBoard|Plan|Storage|AppIcon)/.test(c));
+    if (asked.join() !== 'RemoveStack ×1') throw new Error('removing asked ' + asked.join(', '));
+  } },
+  // A wall screen, or a device that may only look: no New stack and no Edit (the server refuses them anyway).
+  { name: 'A device that may only look has no New stack and no Edit', screen: 'status', phone: ['companion'], mock: withOwnStack, run: async (page) => {
+    await findApp(page, '');
+    await page.locator('#statusPart .cattile.set[data-set="cloud"]').waitFor({ timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.newstack').count()) throw new Error('New stack shows');
+    if (await page.locator('#stackEdit').count()) throw new Error('Edit shows');
+  } },
+  // The owner, Dec 3: on the web page "i can't read about those apps" (the ones not installed). The web page never
+  // asked an app's notes (AppGuide), served now for the mirror: an app to add shows What it does there, as on the Mac.
+  ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `An app not installed has its notes${phone ? ', on the web page' : ''}`, screen: 'status', phone, mock: { guides: { ...guides, tailscale: guides.kopia } }, run: async (page) => {
+    await page.waitForSelector('#statusApps', { timeout: 8000 });
+    await toStatusPart(page, 'network');
+    await page.click('.cattile.toadd[data-app="tailscale"]', { timeout: 5000 });
+    await page.locator('.storeabout h2:text-is("What it does")').waitFor({ timeout: 5000 });
+    if (!(await page.evaluate(() => window.__MOCK.calls.AppGuide))) throw new Error('the page did not ask for the notes');
+  } })),
+  // The bar (‹ › and where you are) stays at the very top while a page scrolls, solid, on the web page and in the app
+  // (the owner, Dec 3: on the web page it floated a strip below the top, see-through, the page scrolling above it).
+  ...[[1180, 820, ['companion', 'can-change']], [768, 1024, ['companion', 'can-change']], [390, 844, ['companion', 'can-change']], [1280, 800], [1024, 720]].map(([w, h, phone]) => ({
+    name: `The bar stays at the top, solid, ${phone ? "on the web page" : 'in the app'} at ${w}`, screen: 'status', phone, run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      // All apps: long enough to scroll at any width (the overview is its categories alone since the owner, Dec 4).
+      await findApp(page, '');
+      await page.waitForSelector('#statusPart .cattile', { timeout: 8000 });
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector('#shellNav'), main = document.querySelector('main');
+        main.scrollTop = 500;
+        const b = bar.getBoundingClientRect(), m = main.getBoundingClientRect();
+        // The first row of pixels of main, across the bar: the bar's own, nothing scrolled above it.
+        const xs = [b.left + 8, b.left + b.width / 2, b.right - 8];
+        const strip = xs.map((x) => document.elementFromPoint(x, m.top + 1)).filter((e) => !e || !bar.contains(e)).map((e) => e?.id || e?.className || e?.tagName);
+        const bg = getComputedStyle(bar).backgroundColor;
+        // Edge to edge across main (its scrollbar aside), so its solid colour never shows a box inside the page.
+        const gap = [Math.round(b.left - m.left), Math.round(m.left + main.clientWidth - b.right)];
+        return { scrolled: main.scrollTop, top: Math.round(b.top - m.top), strip, bg, gap };
+      });
+      if (r.scrolled < 100) throw new Error('the page did not scroll: ' + JSON.stringify(r));
+      if (r.top > 0) throw new Error(`the bar sits ${r.top}px below the top, the page scrolling above it: ${r.strip.join(', ')}`);
+      if (r.strip.length) throw new Error('above the bar, the page shows through: ' + r.strip.join(', '));
+      if (r.gap.some((g) => Math.abs(g) > 1)) throw new Error(`the bar stops short of main's edges: ${r.gap.join('px left, ')}px right`);
+      const alpha = /\/\s*([\d.]+)\)$/.exec(r.bg) || /rgba\([^)]*,\s*([\d.]+)\)$/.exec(r.bg);
+      if (alpha && Number(alpha[1]) < 1) throw new Error('the bar is see-through: ' + r.bg);
+    } })),
+  // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
+  // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
+  // add with Install, never red, and nothing across the top names it; on the web page too.
+  ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Cloudflare Tunnel not set up is one to add, never red${phone ? ', on the web page' : ''}`, screen: 'status', phone,
+    mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'cloudflared') } }, run: async (page) => {
+      await page.waitForSelector('#statusApps', { timeout: 8000 });
+      if (await page.isVisible('#oneLine') && /Cloudflare/.test(await page.textContent('#oneLine'))) throw new Error('the line across the top names the tunnel: ' + await page.textContent('#oneLine'));
+      if (await page.locator('#statusApps :text("Cloudflare Tunnel")').count()) throw new Error('Cloudflare Tunnel is among Your apps');
+      await toStatusPart(page, 'network');
+      const tile = page.locator('.cattile[data-app="cloudflared"]');
+      await tile.waitFor({ timeout: 5000 });
+      if (!(await tile.evaluate((e) => e.classList.contains('toadd')))) throw new Error('the tunnel\'s tile is not one to add');
+      if (await tile.locator(':text("Not running"), .bad').count()) throw new Error('the tunnel\'s tile is red: ' + await tile.textContent());
+      if (!(await tile.locator('button:has-text("Install")').count())) throw new Error('no Install on the tunnel\'s tile');
+      await page.click('nav button[data-screen="settings"]');
+      await page.waitForTimeout(400);
+      if (await page.isVisible('#oneLine') && /Cloudflare/.test(await page.textContent('#oneLine'))) throw new Error('Settings\' line names the tunnel');
+    } })),
+  // Parity, part 2 (the owner, Nov 26): the web page adds apps as the computer does. From a device allowed to make
+  // changes, a category's shelf has Install, the plan comes, and Install runs to Done; Connect apps runs; nothing is
+  // refused as the computer's own. A device that only looks sees the shelf without Install.
+  { name: 'The web page adds apps: Install from a category, the plan, Done, and Connect apps', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#connect', { timeout: 3000 });
+    await page.waitForFunction(() => (window.__MOCK.calls.Wire || 0) >= 1, null, { timeout: 5000 });
+    await pick(page, 'qbittorrent');
+    await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")', { timeout: 5000 });
+    await page.fill('#inputs input', 'wg-key-test');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    await page.click('#installBtn');
+    await page.waitForSelector('#started li', { timeout: 10000 });
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+  } },
+  { name: 'The web page on a device that only looks: a category shows what to add, no Install', screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('#statusSide button[data-key="media"]', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile.toadd', { timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.toadd button:has-text("Install")').count()) throw new Error('Install on a device that only looks');
+    if (await page.isVisible('#statusMore')) throw new Error('More… on a device that only looks');
+  } },
+  { name: 'A starter set installs its apps together', screen: 'status', run: async (page) => {
+    await findApp(page, '');
+    await page.click('#statusPart .cattile.set[data-set="music"] .catname');
+    // Navidrome and Feishin run already: the plan installs what's left of it.
+    await page.waitForSelector('#storePlan #plan:has-text("beets")', { timeout: 5000 });
+  } },
+  { name: 'Find an app finds one by what it replaces', screen: 'status', run: async (page) => {
+    await findApp(page, 'spotify');
+    await page.waitForSelector('#statusPart .cattile[data-app="navidrome"]', { timeout: 5000 });
+  } },
+  // Suggestions from what you use: All apps opens on the apps that go with ones you run; an app's page says what it
+  // brings; one whose partner you don't run is not suggested, and Install from it plans it.
+  { name: 'Find an app: suggestions from what you run', screen: 'status', run: async (page) => {
+    await findApp(page, '');
+    await page.waitForSelector('#statusPart h2:has-text("Goes with your apps")', { timeout: 5000 });
+    const goes = await page.$$eval('#statusPart .cattiles:first-of-type > li', (ls) => ls.map((l) => l.dataset.app));
+    if (!goes.includes('beets')) throw new Error('beets is not suggested: ' + goes.join(', '));
+    if (goes.includes('bazarr')) throw new Error('Bazarr is suggested without Sonarr or Radarr');
+    if (goes.includes('navidrome')) throw new Error('an app you run is suggested');
+    await page.click('#statusPart .cattiles:first-of-type > li[data-app="beets"] .catname');
+    await page.waitForSelector('#status[data-part="add"] #storeHead h1:text-is("beets")', { timeout: 5000 });
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("Goes with Navidrome, which you run: Tags and sorts the music")', { timeout: 5000 });
+    await page.waitForSelector('#storePlan #plan:has-text("beets")', { timeout: 5000 });
+    await closeSheet(page);
+    await findApp(page, 'paperless');
+    const ai = await page.$$eval('#statusPart .cattile.toadd', (ls) => ls.map((l) => l.dataset.app));
+    let found = false;
+    for (const id of ai) {
+      await installSheet(page, id);
+      if (await page.locator('#storeNotes .aboutnote').filter({ hasText: 'Goes with Paperless-ngx, which you run: Titles, tags, and correspondents' }).count()) found = true;
+      await closeSheet(page);
+    }
+    if (!found) throw new Error('no app says it goes with Paperless-ngx');
+  } },
+  // An app's page before it's installed reads its note: what it does, the day to day, what it works with (each opening
+  // its own page), setting it up, and where to read more; and what it can replace, at its price, from Subscriptions.
+  { name: 'Find an app: its page says what it does and what it replaces', screen: 'status', run: async (page) => {
+    await findApp(page, 'kopia');
+    await installSheet(page, 'kopia');
+    await page.waitForSelector('#storeNotes .storeabout:has-text("A second backup of the homelab, made by different software")', { timeout: 5000 });
+    await page.waitForSelector('#storeNotes .guidefact:has-text("Uses about 300 MB of memory")', { timeout: 3000 });
+    await page.waitForSelector('#storeNotes .storedocs ol > li code:text-is("./homelab install kopia")', { timeout: 3000 });
+    await page.waitForSelector('#storeNotes .storeuse li strong:text-is("Snapshots:")', { timeout: 3000 });
+    if (await page.locator('#storeNotes .storesaves').count()) throw new Error('Kopia is not counted against a subscription, yet its page lists one');
+    await page.click('#storeNotes .storelearn a:text-is("kopia.io")');
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://kopia.io', null, { timeout: 3000 })
+      .catch(async () => { throw new Error('Learn more opened ' + (await page.evaluate(() => window.__MOCK.opened))); });
+    await page.click('#storeNotes .storeworks button:has-text("Duplicati")');
+    await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
+    await findApp(page, 'tandoor');
+    await installSheet(page, 'tandoor');
+    await page.waitForSelector('#storeNotes .storesaves li:has-text("Plan to Eat"):has-text("$5.95 a month")', { timeout: 5000 });
+    await page.waitForSelector('#storeNotes .storesaves .pill:text-is("Up to $49 a year")', { timeout: 3000 });
+    await closeSheet(page);
+  } },
+  // Two apps that do the same job: an app's page says which one you already run and why one might keep one or both,
+  // from whichever side the pair is written; an app you run is a tile of its own, not one to add.
+  { name: 'Find an app: an app that does what one you run does says so', screen: 'status', run: async (page) => {
+    await findApp(page, 'kavita');
+    await installSheet(page, 'kavita');
+    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Komga: Both read comics and manga from the same folders' }).waitFor({ timeout: 5000 });
+    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Calibre-Web: Both serve your e-books' }).waitFor({ timeout: 3000 });
+    await closeSheet(page);
+    // Written on Mealie's side, said on Tandoor's; Mealie is installed though stopped.
+    await findApp(page, 'tandoor');
+    await installSheet(page, 'tandoor');
+    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Mealie: Both keep recipes' }).waitFor({ timeout: 3000 });
+    await closeSheet(page);
+    await findApp(page, 'kopia');
+    await installSheet(page, 'kopia');
+    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Duplicati: Meant to run beside it' }).waitFor({ timeout: 3000 });
+    await closeSheet(page);
+    // Komga runs: its tile is its own, with no page to add it.
+    await findApp(page, 'komga');
+    await page.waitForSelector('#statusPart .cattile:not(.toadd)[data-app="komga"]', { timeout: 3000 });
+    if (await page.locator('#statusPart .cattile.toadd[data-app="komga"]').count()) throw new Error('an app you run is offered to add');
+  } },
+  { name: 'Find an app as a Mac: Beszel sees the VM, Frigate the processor', screen: 'status', run: async (page) => {
+    await pick(page, 'beszel');
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("OrbStack\'s Linux VM")', { timeout: 5000 });
+    await closeSheet(page);
+    await pick(page, 'frigate');
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("containers reach no Coral")', { timeout: 5000 });
+  } },
+  { name: 'Find an app as Windows: what Beszel and Frigate do there', screen: 'status', mock: { platform: 'Win32', host: { ...host, os: 'Windows 11 24H2', machine: 'this PC' } }, run: async (page) => {
+    await pick(page, 'beszel');
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("Docker Desktop\'s WSL VM")', { timeout: 5000 });
+    await closeSheet(page);
+    await pick(page, 'frigate');
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("NVIDIA card")', { timeout: 5000 });
+  } },
+  { name: 'Find an app as Linux: Beszel as everywhere, Frigate by hand', screen: 'status', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine' } }, run: async (page) => {
+    await pick(page, 'frigate');
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("a Coral or the graphics")', { timeout: 5000 });
+    await closeSheet(page);
+    await pick(page, 'beszel');
+    if (await page.locator('#storeNotes .aboutnote').count()) throw new Error('Beszel has a note on Linux, where it sees the machine itself');
+  } },
+  { name: 'Find an app as SteamOS: Frigate with its AMD graphics', screen: 'status', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde' } }, run: async (page) => {
+    await pick(page, 'frigate');
+    await page.waitForSelector('#storeNotes .aboutnote:has-text("AMD graphics")', { timeout: 5000 });
+  } },
+  { name: 'Nothing left to install says why', screen: 'status', run: async (page) => {
+    // A set whose apps all run (Passwords: Vaultwarden): the plan says so, and Install is greyed out.
+    await findApp(page, '');
+    await page.click('#statusPart .cattile.set[data-set="passwords"] .catname');
+    await page.waitForSelector('#nothingToInstall:has-text("already running")', { timeout: 5000 });
+    if (!(await page.isDisabled('#installBtn'))) throw new Error('Install should be greyed out');
+  } },
+  { name: 'A long plan scrolls, so Install stays in reach', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await findApp(page, '');
+    await page.click('#statusPart .cattile.set[data-set="arr"] .catname');
+    await page.waitForSelector('#plan .planLead', { timeout: 5000 });
+    // The plan can still be growing after its first line shows (a slow runner): scroll to Install again until it
+    // stops moving, then it must be within the window.
+    let box = null, last = '';
+    for (let i = 0; i < 20; i++) {
+      await page.locator('#installBtn').scrollIntoViewIfNeeded();
+      box = await page.locator('#installBtn').boundingBox();
+      if (JSON.stringify(box) === last) break;
+      last = JSON.stringify(box);
+      await page.waitForTimeout(150);
+    }
+    if (!box || box.y + box.height > 720) throw new Error(`Install is out of reach: ${JSON.stringify(box)}`);
+  } },
+  { name: 'The plan in a few lines, asking for what an app needs', screen: 'status', run: async (page) => {
+    await pick(page, 'qbittorrent');
+    await page.waitForSelector('#plan li:has-text("Gluetun"):has-text("fill in ProtonVPN WireGuard key below")', { timeout: 5000 });
+    await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")');
+    // A setting a picked app waits for is never called optional (usability task 3, item 19), and says where it's made.
+    const help = await page.textContent('#inputs .help');
+    if (/optional/i.test(help) || !/Needed/.test(help) || !/account\.protonvpn\.com/.test(help)) throw new Error(`the key's help: ${help}`);
+    await page.fill('#inputs input', 'wg-key-test');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    await closeSheet(page);
+    if (await page.locator('#statusPart .cattile.set[data-set^="stack:"]').count()) throw new Error("a stack's own preset is a set");
+  } },
+  // Arr item 2: the VPN key's field walks through where to find it, step by step, and says first that it
+  // needs a paid Proton plan; a button opens Proton's page for it.
+  { name: 'The VPN key: a paid plan first, the steps, and Proton’s page a click away', screen: 'status', run: async (page) => {
+    await pick(page, 'qbittorrent');
+    const walk = page.locator('#inputs .walk');
+    await walk.waitFor({ timeout: 5000 });
+    const lead = await walk.locator('.walkLead').textContent();
+    if (!/paid Proton VPN plan/.test(lead) || !/free/.test(lead)) throw new Error(`the walkthrough doesn't start with the paid plan: ${lead}`);
+    const steps = await walk.locator('ol > li').allTextContents();
+    if (steps.length !== 4) throw new Error(`${steps.length} steps, not 4`);
+    // In Proton's own order: Downloads in the left menu, the WireGuard form's parts 1 to 3, then part 4 (the server), the key.
+    if (!/menu on the left/.test(steps[0]) || !/Router/.test(steps[1]) || !/NAT-PMP/.test(steps[1]) || !/part 4/.test(steps[2]) || !/PrivateKey/.test(steps[3])) throw new Error(`the steps: ${steps.join(' | ')}`);
+    if (/PROTONVPN_|WIREGUARD_/.test(steps.join(' '))) throw new Error('a step names the setting by its code');
+    await walk.locator('button:has-text("Open Proton’s WireGuard page")').click();
+    const opened = await page.evaluate(() => window.__MOCK.opened);
+    if (opened !== 'https://account.protonvpn.com/downloads') throw new Error(`opened ${opened}`);
+  } },
+  // Arr item 7: one plain question instead of quality profiles. Picking Sonarr asks "What do you mostly watch on?", with
+  // Save space chosen at first (the owner's answer, Nov 21) and its size said; another answer is a click, and no code shows.
+  { name: 'Choosing Sonarr asks what you mostly watch on, Save space first', screen: 'status', run: async (page) => {
+    await pick(page, 'sonarr');
+    const q = page.locator('#inputs .question');
+    await q.waitFor({ timeout: 5000 });
+    if (!/What do you mostly watch on\?/.test(await q.textContent())) throw new Error('no question');
+    const pressed = async () => (await q.locator('button[aria-pressed="true"]').allTextContents()).join();
+    if (await pressed() !== 'Save space' || !/2–4 GB a film/.test(await q.locator('.help').textContent())) throw new Error(`at first: ${await pressed()}`);
+    await q.locator('button:has-text("A 4K TV")').click();
+    await page.waitForFunction(() => document.querySelector('#inputs .question button[aria-pressed="true"]')?.textContent === 'A 4K TV', null, { timeout: 3000 });
+    if (!/15–25 GB/.test(await q.locator('.help').textContent())) throw new Error('the 4K answer says no size');
+    if (/MEDIA_QUALITY|save-space/.test(await q.textContent())) throw new Error('the question shows its code');
+  } },
+  // Usability task 3, item 20: picking qBittorrent alone offers no "Connect the apps for me" (nothing to connect it to);
+  // the VPN tunnel it brings shows ticked and greyed while it's needed; and Done names the tunnel too.
+  { name: 'Installing: qBittorrent alone, no Connect the apps, its tunnel planned, and Done names it', screen: 'status', run: async (page) => {
+    await pick(page, 'qbittorrent');
+    await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")', { timeout: 5000 });
+    await page.fill('#inputs input', 'wg-key-test');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    if (await page.isVisible('#wireRow')) throw new Error('Connect the apps for me is offered with nothing to connect qBittorrent to');
+    if (!/Gluetun/.test(await page.textContent('#plan'))) throw new Error('the plan leaves out the tunnel qBittorrent brings');
+    if (/helper|download client/i.test(await page.textContent('#planBox, #plan'))) throw new Error('the plan says helper or download client');
+    await page.click('#installBtn');
+    await page.waitForSelector('#started li', { timeout: 10000 });
+    const done = await page.textContent('#started');
+    if (!/Gluetun/.test(done)) throw new Error(`Done leaves out the tunnel: ${done}`);
+  } },
+  // Usability task 3, item 18: picking Frigate, the plan says where its recordings go and the room there; once it's
+  // installed, Done says what to do next (add a camera).
+  { name: 'Installing: Frigate’s plan says where recordings go, and Done what to do next', screen: 'status', run: async (page) => {
+    await pick(page, 'frigate');
+    await page.waitForSelector('#plan :text("Frigate’s recordings go to"), #plan :text("Frigate\'s recordings go to")', { timeout: 5000 });
+    const plan = await page.textContent('#plan');
+    if (!/recordings go to \/Volumes\/Media\/frigate, on a drive with 1\.6 TB free/.test(plan) || !/Settings › Frigate picks another folder/.test(plan)) throw new Error(`the plan: ${plan}`);
+    await page.click('#installBtn');
+    await page.waitForSelector('#started li:has-text("Frigate")', { timeout: 10000 });
+    if (!/Next: add your camera/.test(await page.textContent('#started'))) throw new Error(`Done says nothing to do next: ${await page.textContent('#started')}`);
+  } },
+  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it (the owner, Nov 28: no badges in the sidebar).
+  ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }]]
+    .map(([sys, m]) => ({ name: `The sidebar becomes icons when the text is big for the window, ${sys}`, screen: 'status', mock: m, run: async (page) => {
+      await page.setViewportSize({ width: 860, height: 560 });
+      await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() !== '', null, { timeout: 5000 });
+      const nav = async () => page.evaluate(() => {
+        const n = document.querySelector('nav'), b = document.querySelector('nav button[data-screen="status"]'), label = b.querySelector('span:not(.count)'), count = b.querySelector('.count');
+        const r = b.getBoundingClientRect(), c = count.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
+      });
+      const wide = await nav();
+      // At text size 1 the screens are the strip's icons (each named for a screen reader) and the open screen's menu has its names.
+      const menuLabel = await page.evaluate(() => document.querySelector('#statusSide .finmenuitem span')?.getBoundingClientRect().width || 0);
+      if (wide.width < 180 || menuLabel < 20) throw new Error(`at text size 1 the sidebar is ${Math.round(wide.width)}px with its menu's names hidden`);
+      for (const zoom of ['1.5', '2']) {
+        await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+        await page.waitForTimeout(100);
+        const rail = await nav();
+        if (rail.width > 80) throw new Error(`at text size ${zoom} the sidebar is still ${Math.round(rail.width)}px wide`);
+        if (rail.label > 3) throw new Error(`at text size ${zoom} the screen names still show in the rail`);
+        if (rail.badge) throw new Error(`at text size ${zoom} Home has a badge in the sidebar`);
+        if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
+        if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
+      }
+      await toBackups(page);
+    } })),
+  // A long name and a long address (a deep subdomain on your own domain): the page wraps them, in a wide window and a narrow one.
+  ...[[1280, 800, '1'], [860, 560, '1.25']].map(([w, h, zoom]) => ({ name: `A long name and address fit an app’s page, ${w}×${h} at text size ${zoom}`, screen: 'app:vikunja',
+    mock: { ...pageMock, status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, name: 'Vikunja for the whole extended family and friends', address: 'todo.household-projects.snooper42-homelab-wizard.example.com' } : a)) } }, run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+      await page.waitForSelector('#app h1:has-text("extended family")', { timeout: 5000 });
+      await page.waitForTimeout(200);
+      const bad = await page.evaluate(() => {
+        const m = document.querySelector('main'), screen = document.querySelector('#app').getBoundingClientRect(), out = [];
+        if (m.scrollWidth > m.clientWidth + 1) out.push(`the page scrolls sideways (${m.scrollWidth}px in ${m.clientWidth}px)`);
+        const address = [...document.querySelectorAll('#app .tile .value')].find((v) => v.textContent.includes('household-projects'));
+        if (!address) out.push('no address shown');
+        else if (address.scrollWidth > address.clientWidth + 1 || getComputedStyle(address).textOverflow === 'ellipsis') out.push('the address is cut short');
+        for (const e of document.querySelectorAll('#app h1, #app .remove button')) if (e.getBoundingClientRect().right > screen.right + 1) out.push(`${e.textContent.trim().slice(0, 30)} sticks out`);
+        return out;
+      });
+      if (bad.length) throw new Error(bad.join('; '));
+    } })),
+  { name: 'A long search without spaces wraps its no-match line', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 560 });
+    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
+    await findApp(page, 'Supercalifragilisticexpialidocious'.repeat(3));
+    await page.waitForSelector('#statusPart .catnone:has-text("None by that name")', { timeout: 5000 });
+    const wide = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth > m.clientWidth + 1 ? `${m.scrollWidth}px in ${m.clientWidth}px` : ''; });
+    if (wide) throw new Error(`the screen scrolls sideways: ${wide}`);
+  } },
+  // Big text: the sheets, the update line, and the screens' columns go by the room there is at the text size.
+  ...[[860, 560, '1.5'], [860, 560, '2'], [1280, 800, '2']].map(([w, h, zoom]) => ({ name: `A sheet stays inside the window, ${w}×${h} at text size ${zoom}`, screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    const out = await page.evaluate(() => {
+      const r = document.getElementById('cliPanel').getBoundingClientRect(), b = [...document.querySelectorAll('#cliActions button')].find((e) => /Update them/.test(e.textContent)).getBoundingClientRect();
+      return [r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 ? `the sheet is ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in a ${innerWidth}×${innerHeight} window` : '',
+        b.left < 0 || b.right > innerWidth ? 'Update them is out of the window' : ''].filter(Boolean);
+    });
+    if (out.length) throw new Error(out.join('; '));
+  } })),
+  { name: 'Leaving an app’s page to add takes its plan away, and Forward brings it back', screen: 'status', run: async (page) => {
+    await findApp(page, '');
+    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await page.waitForSelector('#plan .planLead', { timeout: 5000 });
+    // Back leaves it (the plan goes), and Forward is the set's page again, with its plan.
+    await page.keyboard.press('Meta+BracketLeft');
+    await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
+    await page.waitForSelector('#plan:has-text("Nothing selected yet")', { state: 'attached', timeout: 5000 });
+    await page.keyboard.press('Meta+BracketRight');
+    await page.waitForSelector('#storePlan #plan .planLead', { timeout: 5000 });
+  } },
+  { name: 'Find an app puts the matches first, and the sets back once cleared', screen: 'status', run: async (page) => {
+    await findApp(page, 'memos');
+    await page.waitForSelector('#statusPart .cattile[data-app="memos"]', { timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.set').count()) throw new Error('the sets stayed while searching');
+    await page.fill('#statusPart .catfind input', '');
+    await page.waitForSelector('#statusPart .cattile.set', { timeout: 5000 });
+  } },
+  { name: 'Install shows a row per app', screen: 'status', run: async (page) => {
+    await findApp(page, '');
+    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    await page.click('#installBtn');
+    await page.waitForSelector('#installProgress:not([hidden]) .step', { timeout: 5000 });
+    await page.waitForSelector('#installApps li', { timeout: 5000 });
+    await page.waitForSelector('#started h2:text-is("Ready to open")', { timeout: 10000 });
+    if (await page.$$eval('#installApps li:not(.done)', (l) => l.length)) throw new Error('an app row did not finish');
+    if (await page.$$eval('#installProgress .step', (e) => e[0].textContent) !== 'Done') throw new Error('the bar did not end on Done');
+  } },
+  // A finished install can be put away: Close takes the bar, the rows, the details, and Ready to open away, and the
+  // focus goes to the search, to pick what is next.
+  // A finished install can be put away: Close takes the sheet, the bar, the rows, the details, and Ready to open away.
+  { name: 'A finished install closes', screen: 'status', run: async (page) => {
+    await findApp(page, '');
+    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    await page.click('#installBtn');
+    await page.waitForSelector('#started #installClose', { timeout: 10000 });
+    await page.click('#installClose');
+    await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 2000 });
+    const left = await page.evaluate(() => ({
+      bar: !document.getElementById('installProgress').hidden,
+      rows: document.querySelectorAll('#installApps li').length,
+      details: !document.getElementById('installDetails').hidden,
+      started: !!document.querySelector('#started h2'),
+    }));
+    if (left.bar || left.rows || left.details || left.started) throw new Error(`left behind: ${JSON.stringify(left)}`);
+  } },
+  { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
+    await page.click('#updateAll');
+    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Cancel")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
+    await page.click('#updateAll');
+    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
+    const ran = await page.evaluate(() => (window.__MOCK.homelabRan || []).length);
+    if (ran !== 2) throw new Error(`expected two previews and no run, the CLI ran ${ran} times`);
+  } },
+  // Arr: when Tidy Up's inbox waits for Tidy up now, the apps that keep filing are one line, and its button lets Tidy Up
+  // file downloads as they arrive, then connects again.
+  { name: 'Connect apps: one line for the apps that file their own downloads, and a button to hand them over', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Sonarr, Radarr and Lidarr file their own downloads', detail: 'Tidy Up files downloads only when you press Tidy up now, so they file what they download themselves', fix: 'inbox-arrive' }] }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    const btn = page.locator('#statusWiring button:has-text("File downloads in Library as they arrive")');
+    await btn.waitFor({ timeout: 3000 });
+    if (await page.locator('#statusWiring li').count() !== 1) throw new Error('more than one line');
+    await btn.click();
+    await page.waitForFunction(() => (window.__MOCK.saved || {}).TIDY_INBOX_WHEN === 'arrive', null, { timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.calls.Wire === 2, null, { timeout: 3000 });
+  } },
+  // The owner, Nov 21: "qBittorrent refused the sign-in" on both qBittorrent links. A qBittorrent whose own password isn't
+  // the one in Settings says so, with one button (shown once for both links) that gives it Settings' password and connects again.
+  { name: "Connect apps gives qBittorrent the password in Settings with one button", screen: 'status', mock: { wireLinks: [{ state: 'failed', text: 'qBittorrent stops sharing once a download is finished', detail: "qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it.", fix: 'qbit-password' }, { state: 'failed', text: "qBittorrent takes the VPN's forwarded port by itself", detail: "qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it.", fix: 'qbit-password' }], wireAfterQbitPassword: [{ state: 'done', text: 'qBittorrent stops sharing once a download is finished' }, { state: 'done', text: "qBittorrent takes the VPN's forwarded port by itself" }] }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    const btn = page.locator('#statusWiring button:has-text("Give qBittorrent the password in Settings")');
+    await btn.first().waitFor({ timeout: 3000 });
+    if (await btn.count() !== 1) throw new Error(`${await btn.count()} buttons for one fix`);
+    await btn.click();
+    await page.waitForFunction(() => window.__MOCK.qbitPasswordGiven && window.__MOCK.calls.Wire === 2, null, { timeout: 3000 });
+    await page.waitForSelector('#statusWiring :text("2 connected")', { timeout: 3000 });
+  } },
+  // Arr item 3: Seerr waiting for its first sign-in asks a Jellyfin administrator's name and password in Connect apps,
+  // sends them with one run (WireSeerr), empties the password field, and shows that run's links.
+  { name: 'Connect apps signs Seerr in to Jellyfin from a name and password', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Seerr signs in to Jellyfin', detail: "it needs a Jellyfin administrator's name and password once", fix: 'seerr-signin' }], wireAfterSignIn: [{ state: 'done', text: 'Seerr signs in to Jellyfin', detail: 'as alex; Seerr sees Films and Shows' }, { state: 'done', text: 'Seerr sends requests to Sonarr' }] }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    const form = page.locator('#statusWiring form.wireForm');
+    await form.waitFor({ timeout: 3000 });
+    if (!(await form.locator('button').isDisabled())) throw new Error('Sign Seerr in works with no name');
+    await form.locator('input[type=text]').fill('alex');
+    await form.locator('input[type=password]').fill('s3cret');
+    await form.locator('button:has-text("Sign Seerr in")').click();
+    // The run's links: once it ends, the ones that went fine fold into "2 connected" (the owner, Nov 20), so the link is
+    // looked for in the page, not on screen, and the fold must say both.
+    await page.waitForSelector('#statusWiring li:has-text("Seerr sends requests to Sonarr")', { state: 'attached', timeout: 3000 });
+    await page.waitForSelector('#statusWiring li:has-text("Seerr signs in to Jellyfin"):has-text("as alex")', { state: 'attached', timeout: 3000 });
+    const fold = page.locator('#statusWiring details.okLinks > summary');
+    if ((await fold.count()) && !/2 connected/.test(await fold.textContent())) throw new Error(`the fold: ${await fold.textContent()}`);
+    const m = await page.evaluate(() => ({ user: window.__MOCK.seerrUser, given: window.__MOCK.seerrPasswordGiven }));
+    if (m.user !== 'alex' || !m.given) throw new Error(`sent ${JSON.stringify(m)}`);
+    if (await page.locator('#statusWiring input[type=password]').count()) throw new Error('the password field stays after the sign-in');
+    if (/s3cret/.test(await page.textContent('#statusWiring'))) throw new Error('the password shows');
+  } },
+  // The owner, Nov 20: finished results stay on the page. Once Connect apps ends, the links that went fine fold into one
+  // line (open to see them), what needs you stays out, and Done takes the card away.
+  { name: 'Connect apps folds what went fine, keeps what needs you, and Done closes it', screen: 'status', mock: { wireLinks: [{ state: 'done', text: 'Prowlarr sends indexers to Sonarr' }, { state: 'already', text: 'Sonarr keeps its library in /tv' }, { state: 'already', text: 'Radarr keeps its library in /movies' }, { state: 'manual', text: 'Bazarr → Sonarr', detail: 'set its API key in Bazarr' }] }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    const sum = page.locator('#statusWiring details.okLinks > summary');
+    await sum.waitFor({ timeout: 4000 });
+    if (!/3 connected/.test(await sum.textContent())) throw new Error(`summary: ${await sum.textContent()}`);
+    if (await page.isVisible('#statusWiring li:has-text("Sonarr keeps its library")')) throw new Error('a link that went fine is still listed');
+    await page.waitForSelector('#statusWiring li:has-text("Bazarr → Sonarr")', { timeout: 1000 });
+    await sum.click();
+    await page.waitForSelector('#statusWiring li:has-text("Sonarr keeps its library")', { timeout: 1000 });
+    await page.click('#statusWiring button:has-text("Done")');
+    await page.waitForFunction(() => !document.querySelector('#statusWiring').textContent.trim(), null, { timeout: 2000 });
+  } },
+  { name: 'Connect apps lists each link as it finishes', screen: 'status', mock: { wireLinks: [{ state: 'done', text: 'Sonarr → Prowlarr' }, { state: 'manual', text: 'Bazarr → Sonarr', detail: 'set its API key in Bazarr' }] }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    await page.waitForSelector('#statusWiring h2:text-is("Connected for you")', { timeout: 2000 });
+    await page.waitForSelector('#statusWiring li:has(.warn:has-text("!")):has-text("Bazarr → Sonarr") .detail:has-text("set its API key")', { timeout: 3000 });
+    await page.waitForSelector('#statusWiring p.muted:empty', { state: 'attached', timeout: 3000 });
+    await page.click('#statusWiring details.okLinks > summary');
+    await page.waitForSelector('#statusWiring li:has(.ok:has-text("✓")):has-text("Sonarr → Prowlarr")', { timeout: 3000 });
+  } },
+  { name: 'Connect apps with nothing to connect says so', screen: 'status', run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    await page.waitForSelector('#statusWiring p:has-text("Nothing to connect")', { timeout: 3000 });
+  } },
+  { name: 'Add your own app offers every category, Documents first picked', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    await page.click('#statusPart .cattile.addown');
+    await page.waitForSelector('#customSheet:not([hidden]) #cCategory', { timeout: 5000 });
+    const [n, value] = await page.evaluate(() => [document.querySelectorAll('#cCategory option').length, document.getElementById('cCategory').value]);
+    const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
+    if (n !== want || value !== 'documents') throw new Error(`${n} of ${want} categories, ${value} picked`);
+  } },
+  // The owner, Nov 29: stuck on Add your own app from Your own apps (0 on this Mac). Every way out closes it, and it
+  // stays closed: Close, Escape, the dimmed screen, and the sidebar.
+  { name: 'Add your own app closes every way, and stays closed', screen: 'status', run: async (page) => {
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    const open = async (how) => {
+      await page.click('#statusPart .cattile.addown');
+      await page.waitForSelector('#customSheet:not([hidden])', { timeout: 3000 });
+      await how();
+      await page.waitForSelector('#customSheet', { state: 'hidden', timeout: 3000 }).catch(() => { throw new Error('still open after ' + how.name); });
+      await page.waitForTimeout(300);
+      if (await page.isVisible('#customSheet')) throw new Error('opened again after ' + how.name);
+      if (await page.evaluate(() => document.documentElement.classList.contains('sheet-open'))) throw new Error('the screen stays dimmed after ' + how.name);
+    };
+    await open(async function close() { await page.click('#customSheet .sheethead button', { timeout: 5000 }); });
+    await open(async function escape() { await page.keyboard.press('Escape'); });
+    await open(async function dimmed() { await page.mouse.click(5, 300); });
+    // Back (⌘[ on a Mac; Alt+← elsewhere, outside a text field, where it moves the cursor).
+    const mac = await page.evaluate(() => document.documentElement.classList.contains('os-mac'));
+    await open(async function back() { if (mac) await page.keyboard.press('Meta+BracketLeft'); else { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Alt+ArrowLeft'); } });
+    await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
+    await open(async function sidebar() { const b = await page.$('nav button[data-screen="tidy"]'); const r = await b.boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); });
+    if (!(await page.isVisible('#tidy'))) throw new Error('the sidebar click closed it but did not go on to Library');
+  } },
+  // A category's page for every category (the owner, Nov 25: computer-category-full-dark.png): the menu is Overview, each
+  // catalog category with its apps' count (an amber dot where one is stopped), your own apps last, and no Needs a look,
+  // Pinned or Stopped; a page has its apps on this machine as tiles (dot, one line, Open or Start, ⋯), then every catalog
+  // app of the category not installed, each with Install, which opens its sheet: its page atop the plan.
+  { name: "Status: a category's page has its apps as tiles and every app to add, Install going to the plan", screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusSide button[data-key="media"]', { timeout: 5000 });
+    const menu = await page.$$eval('#statusSide .finmenuitem', (bs) => bs.map((b) => ({ key: b.dataset.key, label: b.querySelector('span').textContent, total: b.querySelector('.total')?.textContent || '', dot: !!b.querySelector('.sidedot') })));
+    const keys = menu.map((m) => m.key);
+    if (keys[0] !== 'overview' || keys[keys.length - 1] !== 'own') throw new Error('the menu: ' + keys.join(', '));
+    for (const no of ['attention', 'pinned', 'stopped', 'other']) if (keys.includes(no)) throw new Error(`the menu has ${no}: ${keys.join(', ')}`);
+    const { cats, apps, status } = await page.evaluate(async () => {
+      const go = window.go.main.App;
+      const c = await go.Catalog(), st = await go.Status();
+      return { cats: c.categories.map((x) => x.id), apps: c.apps.map((x) => ({ id: x.id, name: x.name, category: x.category, kind: x.kind })), status: st.apps.map((a) => ({ id: a.id, name: a.name, state: a.state })) };
+    });
+    for (const c of cats) if (!keys.includes(c)) throw new Error(`no page for ${c}: ${keys.join(', ')}`);
+    const catOf = Object.fromEntries(apps.map((x) => [x.id, x.id === 'seerr' ? 'media' : x.category]));
+    const installed = new Set(status.map((a) => a.id));
+    const mediaApps = status.filter((a) => catOf[a.id] === 'media');
+    const media = menu.find((m) => m.key === 'media');
+    if (media.total !== String(mediaApps.length || '')) throw new Error(`Media's count ${media.total}, not ${mediaApps.length}`);
+    // Stop one: its category's dot comes, and its tile says Start.
+    await page.click('#statusSide button[data-key="media"]');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
+    const tiles = await page.$$eval('#statusPart .cattile:not(.toadd) .catname', (els) => els.map((e) => e.textContent));
+    if (tiles.length !== mediaApps.length) throw new Error(`tiles ${tiles.join(', ')}; on this machine ${mediaApps.map((a) => a.name).join(', ')}`);
+    const shelf = await page.$$eval('#statusPart .cattile.toadd', (els) => els.map((e) => e.dataset.app).sort());
+    const want = apps.filter((x) => catOf[x.id] === 'media' && x.kind !== 'helper' && !installed.has(x.id)).map((x) => x.id).sort();
+    if (JSON.stringify(shelf) !== JSON.stringify(want)) throw new Error(`Add to Media: ${shelf.join(', ')}; the catalog's: ${want.join(', ')}`);
+    const lead = await page.textContent('#statusPart .catpage .lead');
+    if (!lead.includes(`${mediaApps.length} on this Mac`) || (want.length && !lead.includes(`${want.length} to add`))) throw new Error('its line: ' + lead);
+    // Each tile: a dot, one line, and one button.
+    const bad = await page.$$eval('#statusPart .cattile:not(.toadd)', (els) => els.filter((e) => !e.querySelector('.dot') || !e.querySelector('.catline').textContent.trim()).map((e) => e.dataset.app));
+    if (bad.length) throw new Error('tiles without a dot or a line: ' + bad.join(', '));
+    // Three across on the computer.
+    const tops = await page.$$eval('#statusPart .cattiles:first-of-type > li', (els) => els.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (tops.length === 3 && new Set(tops).size !== 1) throw new Error('not three across: ' + tops);
+    // Find an app narrows both.
+    if (want.length) {
+      const first = apps.find((x) => x.id === want[0]);
+      await page.fill('#statusPart .catfind input', first.name);
+      await page.waitForFunction((id) => [...document.querySelectorAll('#statusPart .cattile.toadd')].map((e) => e.dataset.app).join() === id, first.id, { timeout: 5000 });
+      await page.fill('#statusPart .catfind input', '');
+      // Install: its sheet, with its page atop the plan.
+      await page.click(`#statusPart .cattile.toadd[data-app="${first.id}"] button:has-text("Install")`);
+      await page.waitForSelector(`#storePlan #plan:has-text("${first.name}")`, { timeout: 5000 });
+      await closeSheet(page);
+      await page.click('nav > button[data-screen="status"]');
+    }
+    // Overview: the list again.
+    await page.click('#statusSide button[data-key="overview"]');
+    await page.waitForSelector(homeRows, { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#statusPart .catpage')) throw new Error("Overview left the category's page showing");
+    // Your own apps: the apps of no catalog category, and no shelf.
+    await page.click('#statusSide button[data-key="own"]');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("Your own apps")', { timeout: 5000 });
+    if (await page.$('#statusPart .cattile.toadd:not(.addown)')) throw new Error('your own apps have a shelf');
+    if (!(await page.$('#statusPart .cattile.addown'))) throw new Error('no Add your own app on your own apps');
+  } },
+];

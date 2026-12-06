@@ -1,0 +1,187 @@
+// Home's smokes: the app's own updates and Update apps.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { homeRows, host, openAppPage, thisMachinePage, update, upgrade } from '../fixtures.mjs';
+
+export const homeUpdatesSmokes = [
+  { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {
+    await page.waitForSelector('#updateLine:not([hidden]) .head:text-is("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
+    await page.click('#updateNow');
+    await page.waitForSelector('#updateLine .head:text-is("Updating…")', { timeout: 2000 });
+    await page.waitForSelector('#updateLine.done .head:text-is("Updated to 0.15.0")', { timeout: 5000 });
+    if (!(await page.isVisible('#backups.screen.active'))) throw new Error('the update took the window to another screen');
+    if (await page.isVisible('#setupLog')) throw new Error('the update showed a log');
+    await page.click('#updateWhatsNew');
+    await page.waitForSelector('#updateNotes li:has-text("Settings, organized by category")');
+    await page.click('#updateClose');
+    await page.waitForSelector('#updateLine', { state: 'hidden' });
+  } },
+  { name: 'Update now puts the files in place, then the app, which opens again', screen: 'status', mock: { update }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.appInstalled === true, null, { timeout: 5000 });
+    const ran = await page.evaluate(() => window.__MOCK.updating);
+    if (!ran) throw new Error('Update now did not run');
+    if (!(await page.isVisible('#updateLine .head:text-is("Updating…")'))) throw new Error('the line does not say it is updating');
+  } },
+  { name: 'After Later, the sidebar says an update is ready, and brings the line back', screen: 'status', mock: { update }, run: async (page) => {
+    if (await page.isVisible('#footUpdate')) throw new Error('the sidebar repeats the line');
+    await page.click('#updateLater', { timeout: 5000 });
+    await page.waitForSelector('#updateLine', { state: 'hidden' });
+    await page.click('#footUpdate:has-text("Update ready")', { timeout: 5000 });
+    await page.waitForSelector('#updateLine:not([hidden]) #updateNow');
+    if (await page.isVisible('#setup.active')) throw new Error('it opened Setup');
+  } },
+  { name: 'A build made by hand is told to get the newest, in one line', screen: 'status', mock: { update: { state: 'blocked', app: false, files: 0, blocked: 'This build was made by hand: build or download the newest one' }, upgrade: { ...upgrade, behind: 0, changes: [], appBehind: 2, appCommit: '0123456789', web: 'https://github.com/o/r' } }, run: async (page) => {
+    await page.waitForSelector('#updateLine:not([hidden]) .sub:has-text("made by hand")', { timeout: 5000 });
+    if (await page.isVisible('#updateNow')) throw new Error('Update now offered where it cannot');
+    await page.click('nav button[data-screen="settings"]');
+    // The version is on the machine's own page of Settings, which General opens before (as #hostInfo's case).
+    await thisMachinePage(page);
+    await page.waitForSelector('#versionInfo:has-text("build 0123456")');
+  } },
+  { name: 'A copy that cannot replace itself offers its download', screen: 'status', mock: { host: { ...host, os: 'Windows 11', machine: 'this machine' }, update: { state: 'blocked', version: '0.15.0', app: true, files: 0, blocked: 'This copy of the app cannot replace itself: download the new one', page: 'https://github.com/o/r/releases/tag/v0.15.0' } }, run: async (page) => {
+    await page.click('#updateDownload', { timeout: 5000 });
+    const opened = await page.evaluate(() => window.__MOCK.opened || '');
+    if (!opened.includes('/releases/tag/v0.15.0')) throw new Error(`opened ${opened}`);
+    await page.click('nav button[data-screen="settings"]');
+    // The machine's facts are on its own page of Settings (General opens first since #935): there, a copy on Windows says
+    // Tray icon. Without opening it the case passed only while the card had not yet been put off the page.
+    await thisMachinePage(page);
+    await page.waitForSelector('#hostInfo:has-text("Tray icon")');
+  } },
+  // On the Mac, where it was asked to try again before the new build was found again: the line is red, as a failure,
+  // and Try again runs Update now (which reads the newest build itself), so it is not a line that only says what to do.
+  { name: 'An update that did not install is red, and Try again runs the update', screen: 'status', mock: { update: { state: '', files: 0, app: false, version: '0.16.42', notInstalled: 'The update to 0.16.42 did not install: the new build was not put in place. Install it by hand from its release page, or try again.', page: 'https://github.com/o/r/releases/latest' } }, run: async (page) => {
+    await page.waitForSelector('#updateLine.failed .line.failed .head:has-text("did not install")', { timeout: 5000 });
+    const bg = await page.$eval('#updateLine', (e) => getComputedStyle(e).backgroundColor);
+    const soft = await page.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--bad-soft)'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
+    if (bg !== soft) throw new Error(`the line's colour is ${bg}, not the failure's ${soft}`);
+    await page.waitForSelector('#updateDownload');
+    await page.click('#updateRetry');
+    await page.waitForFunction(() => window.__MOCK.calls.UpdateNow >= 1, null, { timeout: 3000 });
+  } },
+  { name: 'An update that did not install says so and why, offers its download, and goes when closed', screen: 'status', mock: { host: { ...host, os: 'Windows 11', machine: 'this machine' }, update: { ...update, files: 0, notInstalled: 'The update to 0.15.0 did not install: Windows blocked the new build. Install it by hand from its release page, or try again.', page: 'https://github.com/o/r/releases/tag/v0.15.0' } }, run: async (page) => {
+    await page.waitForSelector('#updateLine .line.failed .head:text-is("Homelab Wizard 0.15.0 did not install")', { timeout: 5000 });
+    await page.waitForSelector('#updateLine .sub:has-text("Windows blocked the new build")');
+    if (await page.$('#updateNow')) throw new Error('it offers Update now as if nothing happened');
+    await page.waitForSelector('#updateRetry');
+    await page.click('#updateDownload');
+    const opened = await page.evaluate(() => window.__MOCK.opened || '');
+    if (!opened.includes('/releases/tag/v0.15.0')) throw new Error(`opened ${opened}`);
+    await page.click('#updateClose');
+    await page.waitForSelector('#updateLine .head:text-is("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
+  } },
+  { name: 'After a new app opens, its homelab files follow by themselves', screen: 'status', mock: { update: { state: 'ready', files: 1, app: false, finish: true, version: '0.15.0', notes: ['A change'] } }, run: async (page) => {
+    await page.waitForSelector('#updateLine.done .head:text-is("Updated to 0.15.0")', { timeout: 5000 });
+    if (await page.isVisible('#updateNow')) throw new Error('it asked for what goes in place by itself');
+  } },
+  { name: 'An update found in the background: What’s new, no Check again needed', screen: 'status', mock: { update }, run: async (page) => {
+    await page.waitForSelector('#updateLine:not([hidden]):has-text("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
+    if (await page.isVisible('#updateNotes')) throw new Error('the notes show before What’s new');
+    await page.click('#updateWhatsNew');
+    await page.waitForSelector('#updateNotes li:has-text("Updates are found by themselves")');
+    // The window coming forward looks again (at most every 10 minutes, app/updates.go).
+    const before = await page.evaluate(() => window.__MOCK.looks || 0);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction((n) => (window.__MOCK.looks || 0) > n, before, { timeout: 5000 });
+  } },
+  { name: 'An update the app finds while open shows by itself', screen: 'status', run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if (await page.isVisible('#updateLine')) throw new Error('a line before an update');
+    await page.evaluate((u) => window.__emit('update:state', { ...u, looked: new Date().toISOString(), installOnQuit: true, canInstallOnQuit: true }), update);
+    await page.waitForSelector('#updateLine:not([hidden]) #updateNow', { timeout: 2000 });
+  } },
+  { name: 'Update now shows how far it has come', screen: 'status', mock: { update: { ...update, files: 0, downloaded: false }, downloadSteps: [10, 80] }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 5000 });
+    await page.waitForFunction(() => Number(document.querySelector('#updateLine [role="progressbar"]')?.getAttribute('aria-valuenow')) >= 88, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.appInstalled === true);
+  } },
+  { name: 'An update that stops says why, with Details and Try again', screen: 'status', mock: { update: { ...update, app: false }, updateFails: 'the homelab folder has local changes to compose/media.yaml' }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 5000 });
+    await page.waitForSelector('#updateLine.failed .sub:has-text("local changes to compose/media.yaml")', { timeout: 5000 });
+    await page.click('#updateDetails');
+    await page.waitForSelector('#updateLog:has-text("homelab upgrade --apply")');
+    await page.waitForSelector('#updateRetry');
+  } },
+  { name: 'Later hides the update line', screen: 'status', mock: { update: { ...update, notes: [] } }, run: async (page) => {
+    if (await page.isVisible('#updateWhatsNew', { timeout: 5000 })) throw new Error('What’s new shows with no notes');
+    await page.click('#updateLater', { timeout: 5000 });
+    await page.waitForSelector('#updateLine', { state: 'hidden' });
+  } },
+  { name: 'No update line without an update', screen: 'status', run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if (await page.isVisible('#updateLine')) throw new Error('the update line shows with no update');
+  } },
+  { name: 'An app that updates itself never asks for a download', screen: 'status', mock: { update }, run: async (page) => {
+    await page.waitForSelector('#updateLine:not([hidden]) #updateNow', { timeout: 5000 });
+    if (await page.isVisible('#updateDownload') || await page.isVisible('#updateLine:has-text("drag")')) throw new Error('a self-updating app is told to download');
+  } },
+  { name: 'Roll back an update, from its page', screen: 'status', run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    await openAppPage(page, 'Navidrome');
+    await page.waitForSelector('#app h1:text-is("Navidrome")', { timeout: 5000 });
+    if (await page.isVisible('#app button:text-is("Roll back")')) throw new Error('Roll back without an update');
+    await page.click('#shellNav button.back');
+    await openAppPage(page, 'Vikunja');
+    await page.click('#appUpdates button:text-is("Roll back")', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:has-text("Vikunja")', { timeout: 5000 });
+  } },
+  { name: 'Update all apps now', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+    await page.click('#updateAll');
+    await page.waitForSelector('#cliPlan:has-text("These 3 apps have updates")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update them")');
+    if (await page.isVisible('#cliPlan')) throw new Error('the plan stayed once it ran');
+    await page.waitForSelector('#cliLog:has-text("Updated: Navidrome")', { state: 'attached', timeout: 5000 });
+    // A row per app, each finished, with Docker's lines folded away.
+    await page.waitForSelector('#cliApps li.done:has-text("Mealie")', { timeout: 8000 });
+    if (await page.$$eval('#cliApps li.done', (l) => l.length) !== 3) throw new Error('not a finished row per app');
+    if (await page.isVisible('#cliLog')) throw new Error('Show details stayed open under the rows');
+    // The steps came as a bar, filled at the end.
+    await page.waitForSelector('#cliProgress:not([hidden]) .step:text-is("Done")', { timeout: 5000 });
+  } },
+  // Usability task 4, item 11: before Update them, the sheet says what will happen in plain words, the apps by
+  // their names and whose data is copied first, with the command and a terminal's marks folded under Show details.
+  { name: 'Update apps says its plan in plain words before anything runs', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    const plan = await page.textContent('#cliPlan');
+    if (!plan.includes('Navidrome, Vikunja, Mealie') || !/copied first.*Mealie/.test(plan)) throw new Error(`the plan: ${plan}`);
+    if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details is open before anything ran');
+    const shown = await page.$eval('#cliPanel', (p) => p.innerText);
+    for (const mark of ['✓', '$ homelab', '→', 'navidrome,']) if (shown.includes(mark)) throw new Error(`the sheet says "${mark}" before Update them: ${shown}`);
+    await page.click('#cliDetails > summary');
+    if (!(await page.textContent('#cliLog')).includes('$ homelab update-all')) throw new Error('the command is not under Show details');
+  } },
+  // Usability task 4, item 12: once Update apps is done, the sheet says what changed in words, above the rows:
+  // which app went from which version to which, and which were already up to date.
+  { name: 'Update apps, once done, says what changed and what was already up to date', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:text-is("Close")', { timeout: 8000 });
+    await page.waitForSelector('#cliPlan:not([hidden])', { timeout: 3000 });
+    const said = await page.textContent('#cliPlan');
+    if (!said.includes('Updated: Navidrome 0.53.3 → 0.54.0.') || !said.includes('Already up to date: Vikunja, Mealie.')) throw new Error(`the sheet says: ${said}`);
+    if (/These 3 apps|→ dumping/.test(said)) throw new Error(`the plan's or a terminal's words stayed: ${said}`);
+    await page.$eval('#cliDetails', (d) => { d.open = false; });
+    const fold = await page.$eval('#cliDetails > summary', (s) => getComputedStyle(s, '::after').content);
+    if (/Docker/.test(fold) || !/as it ran/.test(fold)) throw new Error(`Show details reads ${fold}`);
+  } },
+  { name: 'Update shows what is new first', screen: 'app:vikunja', mock: { releaseNotes: { vikunja: { app: 'vikunja', repo: 'go-vikunja/vikunja', running: 'v0.24.4', placed: true, page: 'https://github.com/go-vikunja/vikunja/releases', releases: [
+    { tag: 'v0.24.6', when: '2026-10-12T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.6', notes: 'Fixes\n- Reminders are sent once again' },
+    { tag: 'v0.24.5', name: 'Security release', when: '2026-09-30T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.5', notes: '- Link shares respect their expiry' },
+  ] } } }, run: async (page) => {
+    await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions .notes p:has-text("runs v0.24.4; updating brings 2 releases, up to v0.24.6")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions .release strong:has-text("v0.24.5 — Security release")');
+    if (await page.isVisible('#cliLog')) throw new Error('the empty log shows above the notes');
+    await page.click('#cliActions button:has-text("Update")');
+    await page.waitForSelector('#cliTitle:has-text("Vikunja: update done")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Close")');
+    // Notes that cannot be read leave Update there.
+    await page.click('#shellNav button.back');
+    await openAppPage(page, 'Navidrome');
+    await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions .notes p:has-text("could not be read")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Cancel")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden' });
+  } },
+];
