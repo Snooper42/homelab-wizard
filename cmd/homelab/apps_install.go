@@ -99,10 +99,10 @@ func (h *homelab) up(ctx context.Context, args []string) error {
 	if o.waitMedia > 0 {
 		// After a restart: the apps Docker could not start before their
 		// drive was mounted.
-		if started := h.startFailed(ctx, false); len(started) > 0 {
+		if started := h.jobsCmd().StartFailed(ctx, false); len(started) > 0 {
 			h.UI.OK("started what could not start before its drive was there: %s", strings.Join(started, ", "))
 		}
-		if opened := h.openMacApps(ctx); len(opened) > 0 {
+		if opened := h.jobsCmd().OpenMacApps(ctx); len(opened) > 0 {
 			h.UI.OK("opened %s", strings.Join(opened, ", "))
 		}
 	}
@@ -235,7 +235,7 @@ func (h *homelab) plan(ctx context.Context, args []string) error {
 func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOptions, title string) error {
 	if o.waitMedia > 0 {
 		h.waitForRuntime(ctx, 3*time.Minute)
-		h.waitForDrives(ctx, o.waitMedia)
+		h.jobsCmd().WaitForDrives(ctx, o.waitMedia)
 		// Its turn now, not while it waited (turn.go's changes).
 		if o.apply && !o.dryRun {
 			if err := h.TakeTurn(ctx); err != nil {

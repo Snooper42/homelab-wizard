@@ -35,12 +35,12 @@ func TestNativeAppsOpenAfterARestartForReal(t *testing.T) {
 	t.Cleanup(func() { quitJellyfin(t) })
 
 	ctx := context.Background()
-	if opened := h.openMacApps(ctx); !slices.Contains(opened, "Jellyfin") {
+	if opened := h.jobsCmd().OpenMacApps(ctx); !slices.Contains(opened, "Jellyfin") {
 		out, err := exec.Command("open", "-g", "-a", "Jellyfin").CombinedOutput()
 		t.Fatalf("opened %q, want Jellyfin (open -a Jellyfin: %v %s)", opened, err, out)
 	}
 	jellyfinAnswers(t)
-	if again := h.openMacApps(ctx); len(again) > 0 {
+	if again := h.jobsCmd().OpenMacApps(ctx); len(again) > 0 {
 		t.Errorf("opened %q again while it runs", again)
 	}
 }

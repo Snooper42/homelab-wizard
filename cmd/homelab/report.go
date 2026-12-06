@@ -70,9 +70,9 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	run("doctor", h.doctor)
 	run("status", h.status, "--all")
 	run("setup checklist", h.setupChecklist)
-	run("scheduled jobs", h.schedule, "status")
+	run("scheduled jobs", h.jobsCmd().Schedule, "status")
 	run("duplicati jobs", h.backupCmd().DuplicatiCmd, "jobs")
-	run("weekly summary", h.digestCmd, "--no-money")
+	run("weekly summary", h.jobsCmd().DigestCmd, "--no-money")
 	section("watchdog (last run)")
 	if w := health.LoadState(health.StatePath(h.Root)).Summary(); w.LastRun.IsZero() {
 		b.WriteString("not run yet\n")
@@ -128,7 +128,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	}
 
 	section("how long Status takes here")
-	b.WriteString(strings.Join(h.statusTiming(ctx), "\n") + "\n")
+	b.WriteString(strings.Join(h.jobsCmd().StatusTiming(ctx), "\n") + "\n")
 
 	// The newest crash of the app, the menu bar item, or the agent, with
 	// the stack Go wrote (internal/crash).

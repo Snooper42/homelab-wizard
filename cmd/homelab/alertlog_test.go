@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -34,7 +35,7 @@ func TestAlertIsKept(t *testing.T) {
 	ctx := context.Background()
 	h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
 	h.Alert(ctx, cli.DigestTopic, servecmd.ReminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
-	h.Alert(ctx, cli.DigestTopic, weeklyAlert(h, "This week: $9,876.54 out", "Spent $9,876.54"))
+	h.Alert(ctx, cli.DigestTopic, jobscmd.WeeklyAlert(h.jobsCmd(), "This week: $9,876.54 out", "Spent $9,876.54"))
 	got, err := history.AlertsIn(root, 0)
 	if err != nil || len(got) != 3 {
 		t.Fatalf("three kept without ntfy's token: %+v %v", got, err)
@@ -80,11 +81,11 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 			results = append(results, health.Result{Name: c, Err: errors.New("down")})
 		}
 	}
-	h.clearAlerts(results, time.Now())
+	h.jobsCmd().ClearAlerts(results, time.Now())
 	if again, _ := history.AlertsIn(root, 0); again[i].ClearedAt != nil && len(results) > 1 {
 		t.Fatalf("cleared while its other checks still fail: %+v", again[i])
 	}
-	h.clearAlerts([]health.Result{{Name: "vaultwarden", Status: 200}}, time.Now())
+	h.jobsCmd().ClearAlerts([]health.Result{{Name: "vaultwarden", Status: 200}}, time.Now())
 	if again, _ := history.AlertsIn(root, 0); again[i].ClearedAt == nil {
 		t.Fatalf("not cleared once none fails: %+v", again[i])
 	}

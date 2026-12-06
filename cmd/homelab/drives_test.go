@@ -10,6 +10,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -22,7 +23,7 @@ func TestExternalDrive(t *testing.T) {
 		"/Users/you/Homelab":     "",
 		"./data/appdata":         "",
 	} {
-		if got := externalDrive(in); got != want {
+		if got := jobscmd.ExternalDrive(in); got != want {
 			t.Errorf("%s: %q, want %q", in, got, want)
 		}
 	}
@@ -49,10 +50,10 @@ func TestFailedToStart(t *testing.T) {
 		"never started":   {never, false, false},
 		"not the homelab": {other, false, false},
 	} {
-		if got := failedToStart(c.c, false); got != c.loose {
+		if got := jobscmd.FailedToStart(c.c, false); got != c.loose {
 			t.Errorf("%s: loose %v", name, got)
 		}
-		if got := failedToStart(c.c, true); got != c.strict {
+		if got := jobscmd.FailedToStart(c.c, true); got != c.strict {
 			t.Errorf("%s: strict %v", name, got)
 		}
 	}
@@ -76,7 +77,7 @@ func TestBatterySaver(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.batterySaver(context.Background(), client, containers)
+	h.jobsCmd().BatterySaver(context.Background(), client, containers)
 	if st := battery.Load(battery.Path(root)); strings.Join(st.Paused, ",") != "sonarr" {
 		t.Fatalf("paused %v", st.Paused)
 	}
@@ -90,7 +91,7 @@ func TestBatterySaver(t *testing.T) {
 		{Name: "homelab_security-vaultwarden-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
 	stopped, _ := client.Containers(context.Background())
-	h.batterySaver(context.Background(), client, stopped)
+	h.jobsCmd().BatterySaver(context.Background(), client, stopped)
 	if st := battery.Load(battery.Path(root)); len(st.Paused) != 0 {
 		t.Fatalf("still paused %v", st.Paused)
 	}
@@ -126,7 +127,7 @@ func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.batterySaver(context.Background(), client, containers)
+	h.jobsCmd().BatterySaver(context.Background(), client, containers)
 	if st := battery.Load(battery.Path(root)); strings.Join(st.Paused, ",") != "radarr" {
 		t.Fatalf("paused %v, want only radarr", st.Paused)
 	}
@@ -146,9 +147,9 @@ func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
 func TestResumeOnPower(t *testing.T) {
 	battery.Power = func() (bool, bool) { return false, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
-	was := powerEvery
-	powerEvery = 10 * time.Millisecond
-	t.Cleanup(func() { powerEvery = was })
+	was := jobscmd.PowerEvery
+	jobscmd.PowerEvery = 10 * time.Millisecond
+	t.Cleanup(func() { jobscmd.PowerEvery = was })
 	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 	})
@@ -163,7 +164,7 @@ func TestResumeOnPower(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	done := make(chan struct{})
-	go func() { h.resumeOnPower(ctx); close(done) }()
+	go func() { h.jobsCmd().ResumeOnPower(ctx); close(done) }()
 	for len(battery.Load(battery.Path(root)).Paused) > 0 {
 		if ctx.Err() != nil {
 			t.Fatal("still paused after 20s")
@@ -202,15 +203,15 @@ func TestDrivesWaitedFor(t *testing.T) {
 		}
 		return ""
 	}
-	got := drivesWaitedFor([]docker.Container{books, films, photos, byHand, running}, missing)
+	got := jobscmd.DrivesWaitedFor([]docker.Container{books, films, photos, byHand, running}, missing)
 	if strings.Join(got, ",") != "/Volumes/Hobbies,/Volumes/Photos" {
 		t.Fatalf("waited for: %v", got)
 	}
 	mounted := func(d string) bool { return d == "/Volumes/Photos" }
-	if !driveBack(got, mounted) {
+	if !jobscmd.DriveBack(got, mounted) {
 		t.Error("Photos is back, but not seen")
 	}
-	if driveBack([]string{"/Volumes/Hobbies"}, mounted) || driveBack(nil, mounted) {
+	if jobscmd.DriveBack([]string{"/Volumes/Hobbies"}, mounted) || jobscmd.DriveBack(nil, mounted) {
 		t.Error("a drive still away seen as back")
 	}
 }
@@ -218,15 +219,15 @@ func TestDrivesWaitedFor(t *testing.T) {
 func TestDriveHealth(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
-	saved := checkDrives
-	checkDrives = func(context.Context) ([]diskhealth.Disk, error) {
+	saved := jobscmd.CheckDrives
+	jobscmd.CheckDrives = func(context.Context) ([]diskhealth.Disk, error) {
 		return []diskhealth.Disk{
 			{Device: "/dev/disk0", Model: "APPLE SSD", Readable: true, Passed: true, TempC: 38},
 			{Device: "/dev/disk4", Model: "WDC WD40EFRX", Readable: true, Passed: false},
 			{Device: "/dev/disk5", Why: "Unknown USB bridge"},
 		}, nil
 	}
-	t.Cleanup(func() { checkDrives = saved })
+	t.Cleanup(func() { jobscmd.CheckDrives = saved })
 	out, code := homelabCmd(t, root, "", "watchdog")
 	if code == 0 || !strings.Contains(out, "drive health (WDC WD40EFRX): WDC WD40EFRX (/dev/disk4) FAILING") || !strings.Contains(out, "✓ drive health (APPLE SSD)") || strings.Contains(out, "disk5") {
 		t.Errorf("watchdog (exit %d):\n%s", code, out)
@@ -235,7 +236,7 @@ func TestDriveHealth(t *testing.T) {
 	if !strings.Contains(out, "WDC WD40EFRX (/dev/disk4): FAILING") || !strings.Contains(out, "/dev/disk5): no health report: Unknown USB bridge") {
 		t.Errorf("doctor:\n%s", out)
 	}
-	checkDrives = func(context.Context) ([]diskhealth.Disk, error) { return nil, diskhealth.ErrNoSmartctl }
+	jobscmd.CheckDrives = func(context.Context) ([]diskhealth.Disk, error) { return nil, diskhealth.ErrNoSmartctl }
 	if out, _ := homelabCmd(t, root, "", "doctor"); !strings.Contains(out, diskhealth.Install(runtime.GOOS, false)) {
 		t.Errorf("doctor without smartctl:\n%s", out)
 	}

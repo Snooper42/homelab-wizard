@@ -22,6 +22,7 @@ internal/claim 91
 internal/cli 25
 internal/cli/backupcmd 0
 internal/cli/domaincmd 1
+internal/cli/jobscmd 8
 internal/cli/mediacmd 38
 internal/cli/servecmd 11
 internal/companion 83

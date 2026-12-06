@@ -51,7 +51,7 @@ func TestDuplicatiChecks(t *testing.T) {
 	env := map[string]string{"DUPLICATI_PORT": port, "DUPLICATI_PASSWORD": "pw"}
 	now := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
 
-	results := h.duplicatiChecks(context.Background(), running, env, now)
+	results := h.jobsCmd().DuplicatiChecks(context.Background(), running, env, now)
 	got := map[string]string{}
 	for _, r := range results {
 		msg := ""
@@ -68,10 +68,10 @@ func TestDuplicatiChecks(t *testing.T) {
 	if _, ok := got["duplicati Homelab Photos"]; ok {
 		t.Error("a job never run yet is being set up, not failing")
 	}
-	if r := h.duplicatiChecks(context.Background(), running, map[string]string{"DUPLICATI_PORT": port}, now); r != nil {
+	if r := h.jobsCmd().DuplicatiChecks(context.Background(), running, map[string]string{"DUPLICATI_PORT": port}, now); r != nil {
 		t.Errorf("no password: no checks, got %v", r)
 	}
-	if r := h.duplicatiChecks(context.Background(), detect.Analyze(h.Catalog, nil), env, now); r != nil {
+	if r := h.jobsCmd().DuplicatiChecks(context.Background(), detect.Analyze(h.Catalog, nil), env, now); r != nil {
 		t.Errorf("Duplicati not running: no checks, got %v", r)
 	}
 }

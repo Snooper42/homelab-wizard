@@ -67,7 +67,7 @@ func (h *homelab) signups(ctx context.Context, args []string) error {
 		deadline := time.Now().Add(*dur)
 		env := h.EnvMap()
 		local := "http://localhost:" + cmp.Or(env["VAULTWARDEN_PORT"], "8087")
-		if addr := h.householdAddress("vaultwarden", env); addr != "" {
+		if addr := h.jobsCmd().HouseholdAddress("vaultwarden", env); addr != "" {
 			u.OK("sign-ups open until %s: create the accounts at %s (on %s, %s works too)", deadline.Format("15:04"), addr, h.Host.Machine, local)
 		} else {
 			u.OK("sign-ups open until %s: create the accounts at %s", deadline.Format("15:04"), local)

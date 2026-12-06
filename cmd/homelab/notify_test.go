@@ -33,7 +33,7 @@ func TestNtfyPhoneAddress(t *testing.T) {
 		{map[string]string{"TAILSCALE_HOST": "homelab.tail1.ts.net", "NTFY_PORT": "9293"}, "https://homelab.tail1.ts.net:9293"},
 		{map[string]string{}, "on your tailnet"},
 	} {
-		got := h.ntfyPhoneAddress(tc.env)
+		got := h.jobsCmd().NtfyPhoneAddress(tc.env)
 		if !strings.Contains(got, tc.want) || strings.Contains(got, "example.com") {
 			t.Errorf("%v: %q", tc.env, got)
 		}

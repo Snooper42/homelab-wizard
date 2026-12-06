@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 )
 
 func TestExampleValue(t *testing.T) {
@@ -25,11 +27,11 @@ func TestExampleValue(t *testing.T) {
 
 func TestLoginNameWithoutUSER(t *testing.T) {
 	t.Setenv("USER", "")
-	if loginName() == "" {
+	if jobscmd.LoginName() == "" {
 		t.Error("loginName is empty when USER is unset")
 	}
 	t.Setenv("USER", "sam")
-	if got := loginName(); got != "sam" {
+	if got := jobscmd.LoginName(); got != "sam" {
 		t.Errorf("loginName = %q", got)
 	}
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -214,6 +215,19 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// jobsCmd is the background jobs (internal/cli/jobscmd) on this homelab,
+// with what they call in the other commands.
+func (h *homelab) jobsCmd() *jobscmd.Cmd {
+	return &jobscmd.Cmd{
+		Homelab:      h.Homelab,
+		Backup:       h.backupCmd,
+		Domain:       h.domainCmd,
+		Serve:        h.serveCmd,
+		AlertFilling: h.alertFilling,
+		StartApps:    h.startApps,
+	}
+}
+
 // backupCmd is the data commands (internal/cli/backupcmd) on this
 // homelab, with what they call in the others.
 func (h *homelab) backupCmd() *backupcmd.Cmd {
@@ -222,8 +236,8 @@ func (h *homelab) backupCmd() *backupcmd.Cmd {
 		RecordGrowth:     h.recordGrowth,
 		WeeklyClean:      h.weeklyClean,
 		FinanceReminders: h.serveCmd().SendFinanceReminders,
-		SendWeekly:       h.sendWeekly,
-		Schedule:         h.schedule,
+		SendWeekly:       h.jobsCmd().SendWeekly,
+		Schedule:         h.jobsCmd().Schedule,
 		InstallApply: func(ctx context.Context, ids []string, title string) error {
 			return h.runInstall(ctx, ids, installOptions{apply: true}, title)
 		},
@@ -239,7 +253,7 @@ func (h *homelab) domainCmd() *domaincmd.Cmd {
 // serveCmd is the serve commands (internal/cli/servecmd) on this homelab,
 // with the weekly summary they read.
 func (h *homelab) serveCmd() *servecmd.Cmd {
-	return &servecmd.Cmd{Homelab: h.Homelab, Weekly: h.weeklyWith}
+	return &servecmd.Cmd{Homelab: h.Homelab, Weekly: h.jobsCmd().WeeklyWith}
 }
 
 func run(ctx context.Context, u *ui.UI, args []string) int {
@@ -314,14 +328,14 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"duplicati":    h.backupCmd().DuplicatiCmd,
 		"kopia":        h.backupCmd().KopiaCmd,
 		"homepage":     h.mediaCmd().HomepageCmd,
-		"digest":       h.digestCmd,
-		"watchdog":     h.watchdog,
-		"outside":      h.outsideCmd,
-		"notify":       h.notify,
+		"digest":       h.jobsCmd().DigestCmd,
+		"watchdog":     h.jobsCmd().Watchdog,
+		"outside":      h.jobsCmd().OutsideCmd,
+		"notify":       h.jobsCmd().Notify,
 		"away":         h.domainCmd().Away,
 		"pin":          h.pin(true),
 		"unpin":        h.pin(false),
-		"schedule":     h.schedule,
+		"schedule":     h.jobsCmd().Schedule,
 		"doctor":       h.doctor,
 		"verify-live":  h.backupCmd().VerifyLive,
 		"report":       h.report,
@@ -330,10 +344,10 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"validate":     h.validate,
 		"upgrade":      h.upgradeCmd,
 		"kit":          h.kitCmd,
-		"awake":        h.awake,
-		"agent":        h.agent,
-		"quit":         h.quit,
-		"resume":       h.resume,
+		"awake":        h.jobsCmd().Awake,
+		"agent":        h.jobsCmd().Agent,
+		"quit":         h.jobsCmd().Quit,
+		"resume":       h.jobsCmd().Resume,
 		"serve":        h.serveCmd().Serve,
 		"rollback":     h.backupCmd().Rollback,
 		"db":           h.backupCmd().DbCmd,

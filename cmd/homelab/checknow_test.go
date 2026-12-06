@@ -130,13 +130,13 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 func TestWatchdogRunsOneAtATime(t *testing.T) {
 	root := t.TempDir()
 	h := &homelab{Homelab: &cli.Homelab{Root: root}}
-	release, err := h.watchdogLock(context.Background())
+	release, err := h.jobsCmd().WatchdogLock(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := make(chan error, 1)
 	go func() {
-		r, err := h.watchdogLock(context.Background())
+		r, err := h.jobsCmd().WatchdogLock(context.Background())
 		if err == nil {
 			r()
 		}
@@ -165,7 +165,7 @@ func TestWatchdogRunsOneAtATime(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	r, err := h.watchdogLock(ctx)
+	r, err := h.jobsCmd().WatchdogLock(ctx)
 	if err != nil {
 		t.Fatalf("a dead run's lock held this one up: %v", err)
 	}

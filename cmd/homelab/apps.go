@@ -22,7 +22,7 @@ func (h *homelab) status(ctx context.Context, args []string) error {
 		return err
 	}
 	if *timing {
-		h.printTiming(ctx)
+		h.jobsCmd().PrintTiming(ctx)
 		return nil
 	}
 	st, err := h.statusOf(ctx, *all)

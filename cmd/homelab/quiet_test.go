@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -59,10 +60,10 @@ func TestAlertsAreQuietOvernight(t *testing.T) {
 }
 
 func TestSeriousAlerts(t *testing.T) {
-	if p := downPriority([]health.Result{{Name: "immich-server"}}); p != 4 {
+	if p := jobscmd.DownPriority([]health.Result{{Name: "immich-server"}}); p != 4 {
 		t.Errorf("an app down: %d", p)
 	}
-	if p := downPriority([]health.Result{{Name: "immich-server"}, {Name: "vaultwarden"}}); p != notify.Serious {
+	if p := jobscmd.DownPriority([]health.Result{{Name: "immich-server"}, {Name: "vaultwarden"}}); p != notify.Serious {
 		t.Errorf("the vault down: %d", p)
 	}
 	now := time.Date(2026, 11, 5, 4, 40, 0, 0, time.UTC)
