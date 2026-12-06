@@ -52,3 +52,6 @@ __pycache__/
 
 # Screenshots of the click-through checks that failed (make app-smoke)
 /app/preview/failures/
+
+# Python coverage data (coverage.py), never committed
+.coverage
