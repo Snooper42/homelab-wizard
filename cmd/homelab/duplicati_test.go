@@ -140,7 +140,7 @@ func TestAutoRestoreTest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := h.restoreTest(context.Background(), []string{"--auto"}); err != nil {
+	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto"}); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if len(requested) != 3 {
@@ -149,12 +149,12 @@ func TestAutoRestoreTest(t *testing.T) {
 	if _, err := os.Stat(staging); !os.IsNotExist(err) {
 		t.Error("a passing restore should be removed")
 	}
-	if l := backup.LoadRestoreLog(h.restoreLogPath()); l.LastTest.IsZero() || !strings.Contains(l.LastSummary, "3 files checked, all the same as now") {
+	if l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath()); l.LastTest.IsZero() || !strings.Contains(l.LastSummary, "3 files checked, all the same as now") {
 		t.Errorf("not recorded: %+v\n%s", l, out)
 	}
 
 	corrupt = true
-	if err := h.restoreTest(context.Background(), []string{"--auto"}); err == nil || !strings.Contains(err.Error(), "1 different") {
+	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto"}); err == nil || !strings.Contains(err.Error(), "1 different") {
 		t.Fatalf("a damaged file should fail the test: %v", err)
 	}
 	if _, err := os.Stat(staging); err != nil {
@@ -162,7 +162,7 @@ func TestAutoRestoreTest(t *testing.T) {
 	}
 	// Both drills are on record, timed and from the job; the failure does
 	// not count as the last test.
-	l := backup.LoadRestoreLog(h.restoreLogPath())
+	l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath())
 	if len(l.History) != 2 || !l.History[0].Passed || l.History[0].Seconds < 1 || l.History[0].Job != "Homelab AppData" {
 		t.Errorf("history: %+v", l.History)
 	}
@@ -234,7 +234,7 @@ func TestDuplicatiSetup(t *testing.T) {
 
 	// The mount is stale until Duplicati is recreated: the setup recreates
 	// it, and then Duplicati sees the folders.
-	if err := h.duplicatiSetup(context.Background(), []string{"--apply"}); err != nil {
+	if err := h.backupCmd().DuplicatiSetup(context.Background(), []string{"--apply"}); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	var names []string
@@ -369,7 +369,7 @@ func TestTheNightAddsANewBackupJob(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h.addMissingBackupJobs(context.Background())
+	h.backupCmd().AddMissingBackupJobs(context.Background())
 	if len(created) != 0 {
 		t.Fatalf("jobs made before Setup made any: %v\n%s", created, out)
 	}
@@ -381,7 +381,7 @@ func TestTheNightAddsANewBackupJob(t *testing.T) {
 		}
 	}
 	have = "[" + strings.Join(jobs, ",") + "]"
-	h.addMissingBackupJobs(context.Background())
+	h.backupCmd().AddMissingBackupJobs(context.Background())
 	if strings.Join(created, ",") != "Homelab Files" || ran != 0 {
 		t.Fatalf("made %v, %d run(s) started; want Homelab Files, waiting for its schedule\n%s", created, ran, out)
 	}

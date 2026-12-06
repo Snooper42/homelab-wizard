@@ -12,6 +12,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
@@ -75,7 +76,7 @@ func TestSeriousAlerts(t *testing.T) {
 		{"two nights missed", []backup.Copy{{State: "fresh"}, {State: "stale", Newest: now.Add(-52 * time.Hour)}}, true},
 		{"paused for a drive", []backup.Copy{{State: "paused", Newest: now.Add(-9 * 24 * time.Hour)}}, false},
 	} {
-		if got := daysFailing(backup.Overview{Copies: c.copies}, now); got != c.want {
+		if got := backupcmd.DaysFailing(backup.Overview{Copies: c.copies}, now); got != c.want {
 			t.Errorf("%s: failing for days %v, want %v", c.name, got, c.want)
 		}
 	}

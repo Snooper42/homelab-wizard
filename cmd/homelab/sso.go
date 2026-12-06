@@ -146,7 +146,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 		}
 		// A copy first: an app signing in with Pocket ID may link or move
 		// its accounts the first time it starts that way.
-		if err := h.dumpBefore(ctx, client, []*catalog.App{a}, a.Name()+" signs in with Pocket ID"); err != nil {
+		if err := h.backupCmd().DumpBefore(ctx, client, []*catalog.App{a}, a.Name()+" signs in with Pocket ID"); err != nil {
 			return err
 		}
 		if err := sso.WriteEnv(path, spec.Env(c)); err != nil {

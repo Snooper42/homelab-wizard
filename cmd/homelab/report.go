@@ -71,7 +71,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	run("status", h.status, "--all")
 	run("setup checklist", h.setupChecklist)
 	run("scheduled jobs", h.schedule, "status")
-	run("duplicati jobs", h.duplicatiCmd, "jobs")
+	run("duplicati jobs", h.backupCmd().DuplicatiCmd, "jobs")
 	run("weekly summary", h.digestCmd, "--no-money")
 	section("watchdog (last run)")
 	if w := health.LoadState(health.StatePath(h.Root)).Summary(); w.LastRun.IsZero() {
@@ -83,7 +83,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 	}
 	section("restore tests (newest first)")
-	if l := backup.LoadRestoreLog(h.restoreLogPath()); len(l.History) == 0 {
+	if l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath()); len(l.History) == 0 {
 		b.WriteString("none on record\n")
 	} else {
 		for i := len(l.History) - 1; i >= 0 && i >= len(l.History)-6; i-- {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -136,7 +137,7 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		}
 		if len(started) > 0 {
 			h.UI.Info("on power again: started %s", names(started))
-			h.noteStarted(whyBattery, ids(started)...)
+			h.noteStarted(whyBattery, backupcmd.IDs(started)...)
 		}
 		if err := battery.Resume(path, done); err != nil {
 			h.UI.Warn("battery saver: %v", err)

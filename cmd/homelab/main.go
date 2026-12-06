@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
@@ -213,10 +214,26 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// backupCmd is the data commands (internal/cli/backupcmd) on this
+// homelab, with what they call in the others.
+func (h *homelab) backupCmd() *backupcmd.Cmd {
+	return &backupcmd.Cmd{
+		Homelab:          h.Homelab,
+		RecordGrowth:     h.recordGrowth,
+		WeeklyClean:      h.weeklyClean,
+		FinanceReminders: h.serveCmd().SendFinanceReminders,
+		SendWeekly:       h.sendWeekly,
+		Schedule:         h.schedule,
+		InstallApply: func(ctx context.Context, ids []string, title string) error {
+			return h.runInstall(ctx, ids, installOptions{apply: true}, title)
+		},
+	}
+}
+
 // domainCmd is the network commands (internal/cli/domaincmd) on this
 // homelab, with the database dump they take before recreating apps.
 func (h *homelab) domainCmd() *domaincmd.Cmd {
-	return &domaincmd.Cmd{Homelab: h.Homelab, DumpBefore: h.dumpBefore}
+	return &domaincmd.Cmd{Homelab: h.Homelab, DumpBefore: h.backupCmd().DumpBefore}
 }
 
 // serveCmd is the serve commands (internal/cli/servecmd) on this homelab,
@@ -291,11 +308,11 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"wire":         h.wire,
 		"updates":      h.updates,
 		"domain":       h.domainCmd().Domain,
-		"backup":       h.backup,
-		"restore-test": h.restoreTest,
-		"backup-check": h.backupCheck,
-		"duplicati":    h.duplicatiCmd,
-		"kopia":        h.kopiaCmd,
+		"backup":       h.backupCmd().Backup,
+		"restore-test": h.backupCmd().RestoreTest,
+		"backup-check": h.backupCmd().BackupCheck,
+		"duplicati":    h.backupCmd().DuplicatiCmd,
+		"kopia":        h.backupCmd().KopiaCmd,
 		"homepage":     h.mediaCmd().HomepageCmd,
 		"digest":       h.digestCmd,
 		"watchdog":     h.watchdog,
@@ -306,7 +323,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"unpin":        h.pin(false),
 		"schedule":     h.schedule,
 		"doctor":       h.doctor,
-		"verify-live":  h.verifyLive,
+		"verify-live":  h.backupCmd().VerifyLive,
 		"report":       h.report,
 		"setup":        h.setupChecklist,
 		"docs":         h.docs,
@@ -318,15 +335,15 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"quit":         h.quit,
 		"resume":       h.resume,
 		"serve":        h.serveCmd().Serve,
-		"rollback":     h.rollback,
-		"db":           h.dbCmd,
+		"rollback":     h.backupCmd().Rollback,
+		"db":           h.backupCmd().DbCmd,
 		"sso":          h.ssoCmd,
 		"person":       h.personCmd,
 		"uninstall":    h.uninstall,
-		"recovery-kit": h.recoveryKit,
-		"export":       h.exportCmd,
-		"move":         h.moveCmd,
-		"rebuild":      h.rebuild,
+		"recovery-kit": h.backupCmd().RecoveryKit,
+		"export":       h.backupCmd().ExportCmd,
+		"move":         h.backupCmd().MoveCmd,
+		"rebuild":      h.backupCmd().Rebuild,
 		"phone":        h.serveCmd().PhoneCmd,
 		"fix":          h.fix,
 		"migrate":      h.migrate,

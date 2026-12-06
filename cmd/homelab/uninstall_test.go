@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -146,7 +147,7 @@ func TestRemoveAppOnEachSystem(t *testing.T) {
 		}
 	}
 	for goos, want := range map[string]string{"darwin": "open -e", "windows": "notepad", "linux": "text editor"} {
-		if got := editEnv(goos); !strings.Contains(got, want) {
+		if got := backupcmd.EditEnv(goos); !strings.Contains(got, want) {
 			t.Errorf("%s: %q, want %q in it", goos, got, want)
 		}
 	}

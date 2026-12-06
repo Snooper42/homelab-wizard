@@ -30,7 +30,7 @@ func airPlayPorts(hp host.Profile) []int {
 
 func (h *homelab) doctor(ctx context.Context, args []string) error {
 	if slices.Contains(args, "--live") {
-		return h.verifyLive(ctx, slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--live" }))
+		return h.backupCmd().VerifyLive(ctx, slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--live" }))
 	}
 	home, _ := os.UserHomeDir()
 	d := &doctorRun{h: h, u: h.UI, hp: h.Host, home: home}
@@ -165,7 +165,7 @@ func (h *homelab) menu(ctx context.Context) error {
 		{"Status and addresses", func() error { return h.status(ctx, nil) }},
 		{"Add an optional app", func() error { return h.install(ctx, nil) }},
 		{"Set up the domain (proxy, DNS, tunnel)", func() error { return h.domainCmd().DomainSetup(ctx, nil) }},
-		{"Back up now", func() error { return h.backup(ctx, nil) }},
+		{"Back up now", func() error { return h.backupCmd().Backup(ctx, nil) }},
 		{"Run the watchdog", func() error { return h.watchdog(ctx, nil) }},
 		{"Scheduled jobs", func() error { return h.schedule(ctx, []string{"status"}) }},
 		{"Check " + h.Host.Machine + " (doctor)", func() error { return h.doctor(ctx, nil) }},

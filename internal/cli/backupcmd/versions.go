@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 // The name is kept with it so a version chosen by hand in .env
 // (IMMICH_VERSION) is never answered with the image of the one before. homelab update, a rollback, and the watchdog
 // write it when what runs changes; homelab up, install, and a move or
-// rebuild start that version again (useKeptVersions), so data is never
+// rebuild start that version again (UseKeptVersions), so data is never
 // opened by a newer version than the one that wrote it. .env goes off
 // site in Homelab Secrets, so a restore keeps them too. The PostgreSQL
 // versions are kept the same way, by hand (PAPERLESS_DB_VERSION).
@@ -35,8 +35,8 @@ var versionsNote = []string{
 	"# line to let that app start on its newest version.",
 }
 
-// versionKey is the .env key holding the version app runs.
-func versionKey(app string) string {
+// VersionKey is the .env key holding the version app runs.
+func VersionKey(app string) string {
 	return strings.ToUpper(strings.ReplaceAll(app, "-", "_")) + "_DIGEST"
 }
 
@@ -47,9 +47,9 @@ func keepsVersion(a *catalog.App) bool {
 	return how == "nightly"
 }
 
-// keepVersions writes into .env the digest of the image each running app
+// KeepVersions writes into .env the digest of the image each running app
 // runs, where it changed, and returns the apps whose line changed.
-func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []string {
+func (h *Cmd) KeepVersions(ctx context.Context, client *docker.Client) []string {
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		return nil
@@ -82,14 +82,14 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 			continue
 		}
 		kept := withoutDigest(ctr.Image) + "@" + sum
-		if have[versionKey(a.ID)] == kept {
+		if have[VersionKey(a.ID)] == kept {
 			continue
 		}
 		if first {
 			f.Comment(versionsNote...)
 			first = false
 		}
-		f.Set(versionKey(a.ID), kept)
+		f.Set(VersionKey(a.ID), kept)
 		changed = append(changed, a.ID)
 	}
 	if len(changed) == 0 {
@@ -103,28 +103,28 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 	return changed
 }
 
-// useKeptVersions puts, under the name each app's compose file uses, the
+// UseKeptVersions puts, under the name each app's compose file uses, the
 // version .env keeps for it, before the apps start: from this machine if
 // it has it, else from its registry by digest. An app with no line, one
 // already on its version, or one whose compose file now names another
 // image (a version changed by hand) is left; one whose version cannot be
 // pulled starts on what is here, which it says. It returns the apps it
 // put back.
-func (h *homelab) useKeptVersions(ctx context.Context, client *docker.Client, apps []*catalog.App) []string {
+func (h *Cmd) UseKeptVersions(ctx context.Context, client *docker.Client, apps []*catalog.App) []string {
 	env := h.EnvMap()
 	lookup := compose.MapLookup(env)
 	var put []string
 	for _, a := range apps {
-		i := strings.LastIndex(env[versionKey(a.ID)], "@sha256:")
+		i := strings.LastIndex(env[VersionKey(a.ID)], "@sha256:")
 		if !keepsVersion(a) || i < 0 {
 			continue
 		}
-		name, sum := env[versionKey(a.ID)][:i], env[versionKey(a.ID)][i+1:]
+		name, sum := env[VersionKey(a.ID)][:i], env[VersionKey(a.ID)][i+1:]
 		ref, err := compose.Interpolate(a.Image, lookup)
 		if err != nil || ref == "" || ref != name {
 			continue
 		}
-		pin := repositoryOf(ref) + "@" + sum
+		pin := RepositoryOf(ref) + "@" + sum
 		if digests, err := client.RepoDigests(ctx, ref); err == nil && strings.HasSuffix(backup.RepoDigest(ref, digests), "@"+sum) {
 			continue
 		}
@@ -150,9 +150,9 @@ func withoutDigest(ref string) string {
 	return ref
 }
 
-// repositoryOf is a reference without its tag or digest:
+// RepositoryOf is a reference without its tag or digest:
 // ghcr.io/paperless-ngx/paperless-ngx:latest is ghcr.io/paperless-ngx/paperless-ngx.
-func repositoryOf(ref string) string {
+func RepositoryOf(ref string) string {
 	ref, _, _ = strings.Cut(ref, "@")
 	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
 		ref = ref[:i]

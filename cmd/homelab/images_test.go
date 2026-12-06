@@ -40,7 +40,7 @@ func TestARestoreStartsTheImagesTheBackupRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	when := time.Date(2026, 10, 27, 3, 30, 0, 0, time.Local)
-	path, n, err := h.recordImages(ctx, client, detect.Analyze(c, cs), when, 7)
+	path, n, err := h.backupCmd().RecordImages(ctx, client, detect.Analyze(c, cs), when, 7)
 	if err != nil || n != 2 {
 		t.Fatalf("recorded %d: %v", n, err)
 	}
@@ -61,7 +61,7 @@ func TestARestoreStartsTheImagesTheBackupRecorded(t *testing.T) {
 	// back under it, by its digest.
 	fresh := &docker.FakeRunner{Images: map[string]string{"lscr.io/linuxserver/sonarr:latest": "sha256:new"}}
 	client = &docker.Client{Runner: fresh, Bin: "docker"}
-	if pinned := h.pinImages(ctx, client); len(pinned) != 1 || pinned[0] != "sonarr" {
+	if pinned := h.backupCmd().PinImages(ctx, client); len(pinned) != 1 || pinned[0] != "sonarr" {
 		t.Fatalf("pinned %v", pinned)
 	}
 	calls := strings.Join(fresh.Calls, "\n")
@@ -70,12 +70,12 @@ func TestARestoreStartsTheImagesTheBackupRecorded(t *testing.T) {
 	}
 	// Already the backup's version: nothing to pull.
 	fresh = &docker.FakeRunner{Images: map[string]string{"lscr.io/linuxserver/sonarr:latest": "sha256:old"}}
-	if pinned := h.pinImages(ctx, &docker.Client{Runner: fresh, Bin: "docker"}); len(pinned) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "pull") {
+	if pinned := h.backupCmd().PinImages(ctx, &docker.Client{Runner: fresh, Bin: "docker"}); len(pinned) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "pull") {
 		t.Errorf("pinned %v with %v", pinned, fresh.Calls)
 	}
 	// A registry that cannot be reached leaves the newest to start.
 	fresh = &docker.FakeRunner{PullErr: map[string]error{"lscr.io/" + old: errors.New("manifest unknown")}}
-	if pinned := h.pinImages(ctx, &docker.Client{Runner: fresh, Bin: "docker"}); len(pinned) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "image tag") {
+	if pinned := h.backupCmd().PinImages(ctx, &docker.Client{Runner: fresh, Bin: "docker"}); len(pinned) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "image tag") {
 		t.Errorf("pinned %v with %v", pinned, fresh.Calls)
 	}
 	// The compose file now names another image (a new major version):
@@ -86,7 +86,7 @@ func TestARestoreStartsTheImagesTheBackupRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}
-	if pinned := h.pinImages(ctx, &docker.Client{Runner: fresh, Bin: "docker"}); len(pinned) != 0 || len(fresh.Calls) != 0 {
+	if pinned := h.backupCmd().PinImages(ctx, &docker.Client{Runner: fresh, Bin: "docker"}); len(pinned) != 0 || len(fresh.Calls) != 0 {
 		t.Errorf("pinned %v with %v", pinned, fresh.Calls)
 	}
 }

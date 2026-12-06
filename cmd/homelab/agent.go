@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/crash"
@@ -333,7 +334,7 @@ func (a *agentRun) nightly(now time.Time) {
 }
 
 func (a *agentRun) verify(now time.Time) {
-	if verifyDue(now, duplicati.LoadChecks(duplicati.CheckPath(a.h.Root)).At) && now.Sub(a.verifyTried) > 6*time.Hour && a.verifying.CompareAndSwap(false, true) {
+	if backupcmd.VerifyDue(now, duplicati.LoadChecks(duplicati.CheckPath(a.h.Root)).At) && now.Sub(a.verifyTried) > 6*time.Hour && a.verifying.CompareAndSwap(false, true) {
 		a.verifyTried = now
 		a.wg.Add(1)
 		go func() {

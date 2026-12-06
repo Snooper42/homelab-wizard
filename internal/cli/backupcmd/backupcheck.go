@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -22,9 +22,9 @@ const verifyHour = 7
 // bad file a few times (about a minute) and a large sample takes longer.
 var verifyWait = 30 * time.Minute
 
-// verifyDue reports whether the weekly check should run now: past this
+// VerifyDue reports whether the weekly check should run now: past this
 // week's Sunday at verifyHour, and none since.
-func verifyDue(now, last time.Time) bool {
+func VerifyDue(now, last time.Time) bool {
 	slot := time.Date(now.Year(), now.Month(), now.Day(), verifyHour, 0, 0, 0, now.Location())
 	slot = slot.AddDate(0, 0, -int(slot.Weekday()))
 	if now.Before(slot) {
@@ -33,9 +33,9 @@ func verifyDue(now, last time.Time) bool {
 	return last.Before(slot)
 }
 
-// backupCheck checks each Duplicati job's backup now (homelab
+// BackupCheck checks each Duplicati job's backup now (homelab
 // backup-check; the agent runs it weekly).
-func (h *homelab) backupCheck(ctx context.Context, args []string) error {
+func (h *Cmd) BackupCheck(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("backup-check")
 	quiet := fs.Bool("quiet", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
