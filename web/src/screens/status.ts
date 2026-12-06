@@ -9,15 +9,11 @@ import { stoppedWords } from '../status/stopFor';
 import { mountWallCard } from '../status/WallCard';
 import { type AppListActions, type Pending, sayChanges, stateOf } from '../status/AppList';
 import { mountCategoryPanel } from '../status/CategoryPanel';
-import { mountSubscriptions } from '../status/Subscriptions';
-import { subscriptionsNow } from '../status/subscriptionsData';
 import { store } from '../store';
 import { icons, onIcon, wantIcons } from '../status/appIcons';
 import { shippedLogo } from '../parts/AppMark';
-import { goToPart, mountSideDropdown, mountSideMenu, sideIcons } from '../parts/SideMenu';
-import { mountCategoryPage } from '../status/CategoryPage';
-import { keepsTabs, tabChanged } from '../tabs';
-import { mountAnalytics, recordTotals, type Totals } from '../status/Analytics';
+import { sideIcons } from '../parts/SideMenu';
+import { recordTotals, type Totals } from '../status/Analytics';
 import { mountStatusNote } from '../parts/Notes';
 import { mountSheets } from '../sheets/Sheet';
 import { inTurn, waitWords } from '../job/queue';
@@ -27,9 +23,8 @@ import { closeMenu, wireMoreMenu } from '../status/moreMenu';
 import { type History as UsageHistory, record as recordUsage } from '../status/Usage';
 import { memoryByApp, parseMem } from '../status/memory';
 import { showSettingsPage } from './settings';
-import { catalog, leaveStore, openCustom, openInstall, openStack, renderApps, showStore } from './choose';
-import { suggested } from '../choose/Choose';
-import { focusScreen, navigate } from '../app';
+import { catalog, openInstall, renderApps } from './choose';
+import { navigate } from '../app';
 import { setHealthApps, setHealthChecks } from '../status/healthLine';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
@@ -40,6 +35,9 @@ import { $, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisM
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
+import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusSide } from '../status/side';
+// Home's menu (status/side.ts): the other screens take these from here, as before.
+export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 
 // Each app's share of the watchdog's passing checks this week (0 to 1).
 let weekUp = {};
@@ -201,7 +199,7 @@ function renderAppList(st: api.Status) {
 }
 
 // The overview's apps: its categories, one row each (the owner, Dec 4: no list of every app under them).
-function drawPanel() {
+export function drawPanel() {
   const rows = state.statusParts.filter((p) => p.id !== 'pinned' && p.apps.length);
   $('statusAppsHead').hidden = !rows.length;
   mountCategoryPanel($('statusPanel'), !rows.length ? null : {
@@ -227,157 +225,8 @@ function fixGroup(apps: api.AppStatus[]) {
   })();
 }
 
-/** A category's page (or All apps) drawn again with the apps' latest: an icon arrived, a button's action, memory. */
-function redrawApps() {
-  if (state.statusHere === 'find' || state.statusParts.some((p) => p.id === state.statusHere)) drawStatusPart();
-  else if (state.statusHere === 'overview') drawPanel();
-}
-
-/** What Backups counts (screens/backups.ts): copies gone stale for a reason of their own, on Backups' item in the menu. */
-let backupProblems = 0;
-export function setBackupProblems(n: number) { if (n !== backupProblems) { backupProblems = n; drawStatusSide(); } }
-/** Draws Status' menu again as the screen changes (app.ts's show): Backups marked while it shows. */
-export function statusSideChanged() { drawStatusSide(); }
-function drawStatusSide() {
-  const onBackups = $('backups').classList.contains('active');
-  const menu = {
-    label: 'Home', here: onBackups ? 'backups' : state.statusHere, pick: pickStatusPart,
-    items: [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
-      { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }, ...state.statusSide],
-  };
-  // The sidebar's, and on a phone's narrow page the same items as a row of chips atop Status (the tab bar has no room).
-  mountSideMenu($('statusSide'), menu);
-  mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Home’s pages', here: state.statusHere.startsWith('add:') ? '' : state.statusHere,
-    } : null);
-}
-/** Shows the overview, or the category picked, with the apps as last read. */
-/** The Status page an app's page to add was opened from (a category, All apps), for its breadcrumbs and Back. */
-let storeFrom = 'overview';
-/** Every page of Home but its overview opens with the same breadcrumbs, Home and back to it (the owner, Nov 28:
- * Analytics and Subscriptions had none where a category's page and Backups had them). */
-const home = [{ label: 'Home', go: () => pickStatusPart('overview') }];
-// Which kind of page #statusPart holds: cleared only when another kind takes its place. Clearing it on every draw
-// rebuilt the page shown each time the apps changed, losing the focus and what was typed in its Find an app.
-let partKind: '' | 'analytics' | 'subscriptions' | 'category' = '';
-function usePart(kind: typeof partKind) {
-  if (partKind && partKind !== kind) {
-    if (partKind === 'analytics') mountAnalytics($('statusPart'), null);
-    else if (partKind === 'subscriptions') mountSubscriptions($('statusPart'), null);
-    else mountCategoryPage($('statusPart'), null);
-  }
-  partKind = kind;
-}
-function drawStatusPart() {
-  const section = $('status');
-  if (state.statusHere.startsWith('add:')) {
-    section.dataset.part = 'add';
-    usePart('');
-    const fromLabel = storeFrom === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === storeFrom)?.label;
-    const trail = [{ label: 'Home', go: () => pickStatusPart('overview') }, ...(fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : [])];
-    showStore(state.statusHere.slice(4), trail);
-    return;
-  }
-  leaveStore();
-  if (state.statusHere === 'analytics') {
-    section.dataset.part = 'analytics';
-    usePart('analytics');
-    const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
-    mountAnalytics($('statusPart'), {
-      trail: home, stats: state.lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
-      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: state.lastStorage,
-      apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
-      // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
-      pressure: state.lastWatch?.memory || null,
-      stop: (id) => { const a = state.lastStatus?.apps.find((x) => x.id === id); if (a) void runAppAction(a, 'stop'); },
-    });
-    return;
-  }
-  if (state.statusHere === 'subscriptions') {
-    section.dataset.part = 'subscriptions';
-    usePart('subscriptions');
-    const { offers, logos } = subscriptionsNow(() => state.statusHere === 'subscriptions', drawStatusPart);
-    mountSubscriptions($('statusPart'), {
-      trail: home, offers, running: new Set((state.lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: state.savingsHistory,
-      open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
-      logos,
-    });
-    return;
-  }
-  // Find an app (the overview's box, or no apps yet): every app here and every one to add, the sets first.
-  if (state.statusHere === 'find' && state.appList && state.lastStatus) {
-    section.dataset.part = 'find';
-    usePart('category');
-    const installed = new Set(state.lastStatus.apps.map((a) => a.id));
-    const sets = (catalog?.presets || []).filter((p) => !p.id.startsWith('stack:')).sort((x, y) => Number(!!y.starter) - Number(!!x.starter));
-    mountCategoryPage($('statusPart'), {
-      label: 'All apps', trail: home, apps: state.lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
-      goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
-      here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
-      install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
-      newStack: () => openStack(),
-    });
-    return;
-  }
-  const part = state.statusHere === 'overview' ? undefined : state.statusParts.find((p) => p.id === state.statusHere);
-  if (part) section.dataset.part = part.id; else delete section.dataset.part;
-  if (!part || !state.appList) { usePart(''); return; }
-  wantIcons(part.apps.filter((a) => a.state !== 'missing' && !shippedLogo(a.id)).map((a) => a.id));
-  usePart('category');
-  mountCategoryPage($('statusPart'), {
-    label: part.label, apps: part.apps, add: part.add, list: state.appList, trail: home,
-    here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
-    install: (id) => openInstall([id]),
-    addOwn: part.id === 'own' ? openCustom : undefined,
-  });
-}
-// A letter typed on Home goes to its Find an app: the overview's (which opens All apps with it), or a page's own.
-document.addEventListener('keydown', (e) => {
-  const status = document.getElementById('status');
-  if (!status?.classList.contains('active') || e.defaultPrevented) return;
-  const html = document.documentElement.classList;
-  if (html.contains('sheet-open') || html.contains('kiosk')) return;
-  if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key === '?') return;
-  const t = e.target as Element;
-  if (status.querySelector('.menu:not([hidden])') || t.closest?.('input, textarea, select, [contenteditable], [role=menu], dialog, .sheet')) return;
-  const box = status.dataset.part ? status.querySelector<HTMLInputElement>('#statusPart .catfind input') : document.getElementById('statusFind') as HTMLInputElement | null;
-  box?.focus();
-});
-/** What was typed in the overview's Find an app, for the page it opens. */
-let findText = '';
-// The overview's Find an app: what's typed opens All apps with it, the box there taking over.
-$('statusFind').addEventListener('input', (e) => {
-  const box = e.currentTarget as HTMLInputElement, text = box.value;
-  box.value = '';
-  pickStatusPart('find', text);
-  // The page's box takes the next letter at once: left on this one (hidden now, its focus not yet moved), a
-  // letter typed fast would reopen the page with that letter alone, what came before it lost ("vk" for "vik").
-  const page = document.querySelector<HTMLInputElement>('#statusPart .catfind input');
-  if (page) { page.focus(); page.setSelectionRange(page.value.length, page.value.length); }
-});
-/** Draws the page shown again (the catalog changed: a stack made or removed). */
-export function redrawStatusPart() { drawStatusPart(); }
-export function pickStatusPart(key: string, find = '') {
-  // Backups is its own page, kept as it was (its panels and jobs), shown as one of Status'.
-  if (key === 'backups') { navigate('backups'); focusScreen('backups'); return; }
-  findText = find;
-  if (!$('status').classList.contains('active')) navigate('status');
-  if (key === state.statusHere && key !== 'find') { goToPart('status', null); return; }
-  if (key.startsWith('add:') && !state.statusHere.startsWith('add:')) storeFrom = state.statusHere;
-  state.statusHere = key;
-  drawStatusSide();
-  drawStatusPart();
-  goToPart('status', null);
-  tabChanged();
-}
-// Each of Status' pages (Overview, Analytics, a category, All apps) a step for Back and Forward, and the app's page
-// knows which one it was opened from (its breadcrumbs: Status › Media › Navidrome).
-keepsTabs('status', () => state.statusHere, (key) => { state.statusHere = key; drawStatusSide(); drawStatusPart(); });
-/** The Status page an app's page was opened from, for its breadcrumbs: its name and how to go back to it. */
-export function statusCrumb(): { label: string; go: () => void } | null {
-  if (state.statusHere === 'overview') return null;
-  const label = state.statusHere === 'analytics' ? 'Analytics' : state.statusHere === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === state.statusHere)?.label;
-  return label ? { label, go: () => { navigate('status'); } } : null;
-}
+// Home's menu in the sidebar and the page it shows (status/side.ts).
+wireStatusSide();
 
 // The passwords and keys of each app not ticked Saved yet: a dot on its ⚙
 // (Sign-in details), read once Status shows and again after each tick.
@@ -614,10 +463,10 @@ function showUsage(stats: docker.Stat[]) {
   if (state.lastStatus) renderTiles(state.lastStatus);
 }
 let statsAt = 0; // when a reading last had the apps in it
-const totals: Totals = { at: [], cpu: [], mem: [] };
+export const totals: Totals = { at: [], cpu: [], mem: [] };
 // While Status is open (and the window shown), usage is sampled every 10
 // seconds for the card's lines.
-const usageHistory: UsageHistory = new Map();
+export const usageHistory: UsageHistory = new Map();
 setInterval(() => { if (!document.hidden && $('status').classList.contains('active')) loadUsage(); }, 10000);
 
 
