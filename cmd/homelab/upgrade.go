@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
@@ -18,22 +19,22 @@ import (
 // upgradeCmd checks the homelab folder against GitHub and, on --apply (or
 // a yes), fast-forwards it and runs the new version's up.
 func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
-	fs := newFlags("upgrade")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("upgrade")
+	apply := cli.ApplyFlag(fs)
 	back := fs.Bool("back", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	if *back {
 		return h.upgradeBack(ctx, *apply)
 	}
-	c, err := upgrade.Inspect(ctx, h.root, true)
+	c, err := upgrade.Inspect(ctx, h.Root, true)
 	if u.JSON {
 		if err != nil {
 			return err
 		}
-		emit(u, "upgrade", c)
+		cli.Emit(u, "upgrade", c)
 		return nil
 	}
 	if err != nil {
@@ -100,15 +101,15 @@ func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
 	}
 	u.Info("before it moves, the release is checked to come from the project's own release build")
 	u.Info("docs/Upgrading.md says what each batch of changes asks of you")
-	if err := h.goAhead(*apply, "Get the update and restart what changed?"); err != nil {
+	if err := h.GoAhead(*apply, "Get the update and restart what changed?"); err != nil {
 		return err
 	}
 	// Where to come back to: homelab upgrade --back.
-	if _, err := upgrade.Mark(ctx, h.root, c); err != nil {
+	if _, err := upgrade.Mark(ctx, h.Root, c); err != nil {
 		return fmt.Errorf("noting the version to come back to: %w", err)
 	}
 	if c.Kit {
-		m, changes, err := kit.Update(c.KitPath, h.root)
+		m, changes, err := kit.Update(c.KitPath, h.Root)
 		if err != nil {
 			return err
 		}
@@ -119,7 +120,7 @@ func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
 		}
 		u.OK("now at %s (%d files changed)", m.Short(), len(changes))
 	} else {
-		if _, err := upgrade.PullTo(ctx, h.root, c); err != nil {
+		if _, err := upgrade.PullTo(ctx, h.Root, c); err != nil {
 			return err
 		}
 		u.OK("now at %s", where)
@@ -143,8 +144,8 @@ func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
 // upgradeBack returns the folder to where it was before the last upgrade,
 // then runs that version's up.
 func (h *homelab) upgradeBack(ctx context.Context, apply bool) error {
-	u := h.ui
-	p, ok := upgrade.LoadPoint(h.root)
+	u := h.UI
+	p, ok := upgrade.LoadPoint(h.Root)
 	if !ok {
 		return fmt.Errorf("there is no earlier version to go back to: homelab upgrade notes one each time it updates")
 	}
@@ -155,10 +156,10 @@ func (h *homelab) upgradeBack(ctx context.Context, apply bool) error {
 	u.Title("Back to the previous version")
 	u.Info("go back to %s (%s), as it was before the upgrade on %s", p.Version, short, p.When.Local().Format("Mon 2 Jan 15:04"))
 	u.Info("settings, data, and your own apps stay as they are")
-	if err := h.goAhead(apply, "Go back and restart what changed?"); err != nil {
+	if err := h.GoAhead(apply, "Go back and restart what changed?"); err != nil {
 		return err
 	}
-	if err := upgrade.Back(ctx, h.root, p); err != nil {
+	if err := upgrade.Back(ctx, h.Root, p); err != nil {
 		return err
 	}
 	u.OK("back at %s (%s)", p.Version, short)
@@ -174,22 +175,22 @@ func (h *homelab) upgradeBack(ctx context.Context, apply bool) error {
 // rebuilds the CLI when its sources changed, or this binary when Go is not
 // installed (the copy that ships with the desktop app).
 func (h *homelab) launcher(ctx context.Context, args ...string) *exec.Cmd {
-	if !h.ui.Color {
+	if !h.UI.Color {
 		args = append(args, "--no-color")
 	}
-	script := filepath.Join(h.root, "homelab")
+	script := filepath.Join(h.Root, "homelab")
 	if runtime.GOOS == "windows" {
 		script += ".cmd"
 	}
 	_, goErr := exec.LookPath("go")
 	if _, err := os.Stat(script); err == nil && goErr == nil {
 		cmd := procattr.Hide(exec.CommandContext(ctx, script, args...))
-		cmd.Dir = h.root
+		cmd.Dir = h.Root
 		return cmd
 	}
 	self, _ := os.Executable()
-	cmd := procattr.Hide(exec.CommandContext(ctx, self, append([]string{"--root", h.root}, args...)...))
-	cmd.Dir = h.root
+	cmd := procattr.Hide(exec.CommandContext(ctx, self, append([]string{"--root", h.Root}, args...)...))
+	cmd.Dir = h.Root
 	return cmd
 }
 

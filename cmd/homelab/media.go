@@ -63,7 +63,7 @@ func (h *homelab) media(ctx context.Context, args []string) error {
 	}
 	switch args[0] {
 	case "-h", "--help", "help":
-		fmt.Fprintf(h.ui.Out, mediaUsage, media.TrashName(runtime.GOOS))
+		fmt.Fprintf(h.UI.Out, mediaUsage, media.TrashName(runtime.GOOS))
 		return nil
 	case "preflight":
 		return h.mediaPreflight(ctx, args[1:])
@@ -102,7 +102,7 @@ func (h *homelab) media(ctx context.Context, args []string) error {
 		return h.mediaEngine(ctx, "podcasts", args[1], args[2:])
 	}
 	if !slices.Contains(media.Kinds, args[0]) {
-		fmt.Fprintf(h.ui.Out, mediaUsage, media.TrashName(runtime.GOOS))
+		fmt.Fprintf(h.UI.Out, mediaUsage, media.TrashName(runtime.GOOS))
 		return fmt.Errorf("no %q in Library", args[0])
 	}
 	if len(args) < 2 {
@@ -162,7 +162,7 @@ func (h *homelab) mediaPython(ctx context.Context) ([]string, error) {
 	p := mediaProbe()
 	py, _ := p.Python(ctx)
 	if py == nil {
-		for _, c := range media.Preflight(ctx, p, h.envMap(), homeDir()) {
+		for _, c := range media.Preflight(ctx, p, h.EnvMap(), homeDir()) {
 			if c.ID == "python" {
 				return nil, fmt.Errorf("Library needs Python 3.8 or newer. %s", c.Fix)
 			}
@@ -181,12 +181,12 @@ func homeDir() string {
 
 // mediaSettings writes homelab_media.json from .env and what's installed.
 func (h *homelab) mediaSettings(ctx context.Context, py []string) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	installed := map[string]bool{}
-	if client, err := h.docker(ctx); err == nil {
+	if client, err := h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			report := detect.Analyze(h.catalog, containers)
-			for _, a := range h.catalog.Apps {
+			report := detect.Analyze(h.Catalog, containers)
+			for _, a := range h.Catalog.Apps {
 				if st, _ := report.State(a.ID); st == detect.Running || st == detect.Stopped {
 					installed[a.ID] = true
 				}
@@ -195,12 +195,12 @@ func (h *homelab) mediaSettings(ctx context.Context, py []string) error {
 	}
 	probe := mediaProbe()
 	gpu, _ := probe.GPU(ctx)
-	in := media.Inputs{Root: h.root, Env: env, Home: homeDir(), Installed: func(id string) bool { return installed[id] },
+	in := media.Inputs{Root: h.Root, Env: env, Home: homeDir(), Installed: func(id string) bool { return installed[id] },
 		NativeJellyfin: !installed["jellyfin-container"] && portAnswers(or(env["JELLYFIN_PORT"], "8096")),
-		GPU:            gpu, Record: media.LoadRecord(h.root), LocalEngine: probe.LocalEngine(ctx, py)}
+		GPU:            gpu, Record: media.LoadRecord(h.Root), LocalEngine: probe.LocalEngine(ctx, py)}
 	in.CalibreDir, _ = media.CalibreDir(probe, env, homeDir())
-	in.Room = mediaRoom(h.root, homeDir(), env, time.Now())
-	_, err := media.Write(h.root, media.Settings(in))
+	in.Room = mediaRoom(h.Root, homeDir(), env, time.Now())
+	_, err := media.Write(h.Root, media.Settings(in))
 	return err
 }
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
@@ -28,13 +29,13 @@ func awayHost(sub, dom string) string { return sub + "-away." + dom }
 // service token, gives the proxy a host for it, and publishes it through
 // the tunnel. Without --apply it says what it would do.
 func (h *homelab) phoneAway(ctx context.Context, args []string) error {
-	fs := newFlags("phone away")
+	fs := cli.NewFlags("phone away")
 	apply := fs.Bool("apply", false, "")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	u := h.ui
-	env := h.envMap()
+	u := h.UI
+	env := h.EnvMap()
 	if env["HOMELAB_DOMAIN"] == "" {
 		return errors.New("away from home goes through your domain's Cloudflare tunnel: set up the domain first (Setup › Addresses and certificate)")
 	}
@@ -52,11 +53,11 @@ func (h *homelab) phoneAway(ctx context.Context, args []string) error {
 	if env["CLOUDFLARE_API_TOKEN"] == "" {
 		return fmt.Errorf("CLOUDFLARE_API_TOKEN is empty: it makes the Access application; it needs %s", domain.AccessPermissions)
 	}
-	app, ok := h.catalog.Get(domain.CompanionID)
+	app, ok := h.Catalog.Get(domain.CompanionID)
 	if !ok {
 		return errors.New("the phone companion isn't in this catalog")
 	}
-	routes := domain.Routes(append(h.catalog.Apps[:0:0], app), dom, compose.MapLookup(env))
+	routes := domain.Routes(append(h.Catalog.Apps[:0:0], app), dom, compose.MapLookup(env))
 	if len(routes) != 1 {
 		return errors.New("the phone companion has no web port to send the tunnel to")
 	}
@@ -129,7 +130,7 @@ func (h *homelab) phoneAway(ctx context.Context, args []string) error {
 // setEnvs sets several .env keys, in order.
 func (h *homelab) setEnvs(keys []string, values map[string]string) error {
 	for _, k := range keys {
-		if err := h.setEnv(k, values[k]); err != nil {
+		if err := h.SetEnv(k, values[k]); err != nil {
 			return err
 		}
 	}

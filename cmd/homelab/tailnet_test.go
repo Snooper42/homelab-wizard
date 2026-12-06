@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -165,7 +166,7 @@ func TestHouseholdAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, Catalog: c}}
 	for _, tc := range []struct {
 		env  map[string]string
 		want string

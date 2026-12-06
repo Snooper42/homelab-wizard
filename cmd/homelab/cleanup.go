@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 )
 
@@ -13,13 +14,13 @@ import (
 // --volumes, and only when no other container uses them; folders are
 // never touched.
 func (h *homelab) cleanup(ctx context.Context, args []string) error {
-	fs := newFlags("cleanup")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("cleanup")
+	apply := cli.ApplyFlag(fs)
 	withVolumes := fs.Bool("volumes", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -27,15 +28,15 @@ func (h *homelab) cleanup(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	ours := map[string]bool{}
-	for _, f := range h.catalog.Files {
+	for _, f := range h.Catalog.Files {
 		ours[f.Name] = true
 	}
 	type old struct{ name, image, app string }
 	var olds []old
 	seen := map[string]bool{}
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if st, _ := report.State(a.ID); st != detect.Running {
 			continue // only apps the homelab runs itself
 		}
@@ -78,7 +79,7 @@ func (h *homelab) cleanup(ctx context.Context, args []string) error {
 		}
 	}
 
-	u := h.ui
+	u := h.UI
 	u.Title("Clean up")
 	if len(olds) == 0 {
 		u.Println("Nothing to clean up: no stopped container belongs to an app the homelab now runs.")
@@ -97,7 +98,7 @@ func (h *homelab) cleanup(ctx context.Context, args []string) error {
 		u.Printf("  %s\n", u.Dim("Their volumes stay; add --volumes to remove them too (only after checking the apps in the homelab)."))
 	}
 	u.Printf("  %s\n", u.Dim("Folders the old containers used are never touched; delete them yourself when sure."))
-	if err := h.goAhead(*apply, fmt.Sprintf("\nRemove %d container(s) and %d volume(s)?", len(olds), len(volumes))); err != nil {
+	if err := h.GoAhead(*apply, fmt.Sprintf("\nRemove %d container(s) and %d volume(s)?", len(olds), len(volumes))); err != nil {
 		return err
 	}
 	names := make([]string, len(olds))

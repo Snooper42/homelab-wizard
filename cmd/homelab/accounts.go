@@ -25,7 +25,7 @@ func (h *homelab) passwordApps(env map[string]string) (svcs []accounts.Service, 
 		base := jellyfinAPI
 		// On SteamOS its container answers to Jellyfin's name
 		// (catalog.ForSteamOS), on JELLYFIN_PORT.
-		if a, ok := h.catalog.Get("jellyfin"); ok && a.ID != "jellyfin" {
+		if a, ok := h.Catalog.Get("jellyfin"); ok && a.ID != "jellyfin" {
 			base = "http://127.0.0.1:" + cmp.Or(env["JELLYFIN_PORT"], "8096")
 		}
 		svcs = append(svcs, accounts.NewJellyfin(base, key))
@@ -47,11 +47,11 @@ func (h *homelab) passwordApps(env map[string]string) (svcs []accounts.Service, 
 // accounts for their welcome page, with pw where it was set now. An app
 // that fails is said and left out; the rest go on.
 func (h *homelab) appAccounts(ctx context.Context, env map[string]string, p people.Person, action, pw string) []people.Account {
-	u := h.ui
+	u := h.UI
 	svcs, _ := h.passwordApps(env)
 	var out []people.Account
 	for _, s := range svcs {
-		a, ok := h.catalog.Get(s.App())
+		a, ok := h.Catalog.Get(s.App())
 		if !ok || !p.Uses(a.ID) {
 			continue
 		}
@@ -113,7 +113,7 @@ func (h *homelab) account(id string, a *catalog.App, env map[string]string, user
 	case "navidrome":
 		acct.For = "Music, in any Subsonic app: Arpeggi, Amperfy, play:Sub, or Symfonium"
 		acct.Steps = "In the music app, add a Navidrome (or Subsonic) server with this address."
-		if f, ok := h.catalog.Get("feishin"); ok {
+		if f, ok := h.Catalog.Get("feishin"); ok {
 			if faddr := h.appAddress(f, env); faddr != "" && env["HOMELAB_DOMAIN"] != "" {
 				acct.Steps += " Feishin, the music player in a browser at " + faddr + ", signs in with the same login."
 			}

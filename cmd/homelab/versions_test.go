@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -25,7 +26,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("TZ=UTC\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
 	ctx := context.Background()
 	sum := "sha256:" + strings.Repeat("a", 64)
 	fake := &docker.FakeRunner{
@@ -40,14 +41,14 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 	if got := h.keepVersions(ctx, client); strings.Join(got, ",") != "sonarr" {
 		t.Fatalf("kept %v", got)
 	}
-	env, _ := os.ReadFile(h.envFile)
+	env, _ := os.ReadFile(h.EnvFile)
 	if !strings.Contains(string(env), "SONARR_DIGEST=lscr.io/linuxserver/sonarr:latest@"+sum) || strings.Contains(string(env), "NTFY_DIGEST") || !strings.Contains(string(env), "# The version each app runs") {
 		t.Errorf(".env:\n%s", env)
 	}
 	if got := h.keepVersions(ctx, client); len(got) != 0 {
 		t.Errorf("kept again with nothing changed: %v", got)
 	}
-	env, _ = os.ReadFile(h.envFile)
+	env, _ = os.ReadFile(h.EnvFile)
 	if n := strings.Count(string(env), "# The version each app runs"); n != 1 {
 		t.Errorf("the heading is there %d times", n)
 	}
@@ -79,7 +80,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 	}
 	// The compose file names another image now (a version chosen by hand
 	// in .env): the kept one is for the old name, so it is left.
-	if err := h.setEnv(versionKey("sonarr"), "lscr.io/linuxserver/sonarr:3@"+sum); err != nil {
+	if err := h.SetEnv(versionKey("sonarr"), "lscr.io/linuxserver/sonarr:3@"+sum); err != nil {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}
@@ -87,7 +88,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		t.Errorf("put the old name's version back under the new one: %v with %v", put, fresh.Calls)
 	}
 	// Its line taken out: the newest starts.
-	if err := h.setEnv(versionKey("sonarr"), ""); err != nil {
+	if err := h.SetEnv(versionKey("sonarr"), ""); err != nil {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}

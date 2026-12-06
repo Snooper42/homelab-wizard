@@ -46,7 +46,7 @@ func TestTdarrAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	get := func(k string) string { f, _ := envfile.Load(h.envFile); v, _ := f.Get(k); return v }
+	get := func(k string) string { f, _ := envfile.Load(h.EnvFile); v, _ := f.Get(k); return v }
 	env := map[string]string{"TDARR_PORT": port}
 	h.tdarrAccount(context.Background(), env)
 	if len(asked) != 1 || asked[0]["username"] != "homelab" || len(asked[0]["password"]) < 24 {
@@ -63,8 +63,8 @@ func TestTdarrAccount(t *testing.T) {
 	// Sign-up closed (an account made in Tdarr first): nothing kept.
 	open = false
 	env2 := map[string]string{"TDARR_PORT": port}
-	h.setEnv("TDARR_USER", "")
-	h.setEnv("TDARR_PASSWORD", "")
+	h.SetEnv("TDARR_USER", "")
+	h.SetEnv("TDARR_PASSWORD", "")
 	h.tdarrAccount(context.Background(), env2)
 	if len(asked) != 2 || get("TDARR_USER") != "" || env2["TDARR_USER"] != "" {
 		t.Errorf("a closed sign-up kept something: %q %v", get("TDARR_USER"), env2)
@@ -98,7 +98,7 @@ func TestTdarrGetsAKeyWhenItTakesNoSignUp(t *testing.T) {
 	}
 	env := map[string]string{"TDARR_PORT": port}
 	h.tdarrAccount(context.Background(), env)
-	f, _ := envfile.Load(h.envFile)
+	f, _ := envfile.Load(h.EnvFile)
 	key, _ := f.Get("TDARR_API_KEY")
 	if !strings.HasPrefix(key, "tapi_") || len(key) < 30 || env["TDARR_API_KEY"] != key {
 		t.Fatalf("key %q, the engine's %q", key, env["TDARR_API_KEY"])
@@ -108,7 +108,7 @@ func TestTdarrGetsAKeyWhenItTakesNoSignUp(t *testing.T) {
 	}
 	// A key already: nothing changes.
 	h.tdarrAccount(context.Background(), env)
-	if f, _ := envfile.Load(h.envFile); func() string { v, _ := f.Get("TDARR_API_KEY"); return v }() != key {
+	if f, _ := envfile.Load(h.EnvFile); func() string { v, _ := f.Get("TDARR_API_KEY"); return v }() != key {
 		t.Error("the key changed")
 	}
 }

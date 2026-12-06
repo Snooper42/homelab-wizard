@@ -22,6 +22,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/appicon"
 	"github.com/Snooper42/homelab-wizard/internal/board"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
@@ -603,7 +604,7 @@ func TestAskedInATerminal(t *testing.T) {
 	if code := run(context.Background(), &ui.UI{Out: &buf}, []string{"apps"}); code != 0 || !strings.Contains(buf.String(), "jellyfin") {
 		t.Fatalf("apps from a folder inside the homelab (exit %d):\n%s", code, buf.String())
 	}
-	if got := findRoot(); mustReal(t, got) != mustReal(t, root) {
+	if got := cli.FindRoot(); mustReal(t, got) != mustReal(t, root) {
 		t.Fatalf("found %q, want %q", got, root)
 	}
 }
@@ -636,7 +637,7 @@ func TestWireOffersInboxFix(t *testing.T) {
 		{"yes", "\n", true, true, "Library files downloads as they arrive"},
 	} {
 		var out strings.Builder
-		h := &homelab{ui: &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(c.in)), Interactive: c.interactive}, envFile: env}
+		h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(c.in)), Interactive: c.interactive}, EnvFile: env}}
 		ok, _, err := h.offerWireFix(wiring.FixInboxArrive)
 		data, _ := os.ReadFile(env)
 		if err != nil || ok != c.want || strings.Contains(string(data), "TIDY_INBOX_WHEN=arrive") != c.want || !strings.Contains(out.String(), c.says) {
@@ -649,7 +650,7 @@ func TestWireOffersInboxFix(t *testing.T) {
 // name, then the password (never echoed), and hands them to the next run.
 func TestWireOffersSeerrSignIn(t *testing.T) {
 	var out strings.Builder
-	h := &homelab{ui: &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader("\nalex\ns3cret\n")), Interactive: true}}
+	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader("\nalex\ns3cret\n")), Interactive: true}}}
 	ok, admin, err := h.offerWireFix(wiring.FixSeerrSignIn)
 	if err != nil || !ok || admin == nil || admin.User != "alex" || admin.Password != "s3cret" {
 		t.Fatalf("%v %+v %v", ok, admin, err)
@@ -658,7 +659,7 @@ func TestWireOffersSeerrSignIn(t *testing.T) {
 		t.Fatalf("said:\n%s", out.String())
 	}
 	out.Reset()
-	h.ui = &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(""))}
+	h.UI = &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(""))}
 	if ok, admin, _ := h.offerWireFix(wiring.FixSeerrSignIn); ok || admin != nil || !strings.Contains(out.String(), "--jellyfin-user") {
 		t.Fatalf("no terminal: %v %+v\n%s", ok, admin, out.String())
 	}

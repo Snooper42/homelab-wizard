@@ -25,11 +25,11 @@ func TestTheNightlyUpdateHoldsANewRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"vaultwarden", "pocket-id", "crowdsec"} {
-		if a, ok := h.catalog.Get(id); !ok || a.Meta.Hold != 3 {
+		if a, ok := h.Catalog.Get(id); !ok || a.Meta.Hold != 3 {
 			t.Errorf("%s has no 3-day hold", id)
 		}
 	}
-	get := func(id string) *catalog.App { a, _ := h.catalog.Get(id); return a }
+	get := func(id string) *catalog.App { a, _ := h.Catalog.Get(id); return a }
 	f := &docker.FakeRunner{
 		Registry: map[string]string{
 			"vaultwarden/server:latest":      "sha256:new",

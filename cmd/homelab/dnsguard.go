@@ -85,7 +85,7 @@ func engineName(ctx context.Context, client *docker.Client) string {
 
 // adguardConfDir is AdGuard Home's conf folder (compose/network.yaml).
 func (h *homelab) adguardConfDir(env map[string]string) string {
-	return filepath.Join(appdata.Resolve(h.root, env[appdata.Key]), "adguard-home", "conf")
+	return filepath.Join(appdata.Resolve(h.Root, env[appdata.Key]), "adguard-home", "conf")
 }
 
 // dnsBound is the one address AdGuard Home's DNS is published on, "" when
@@ -95,7 +95,7 @@ func dnsBound(env map[string]string) string { return dnsguard.Bound(env) }
 // lookWords gives a look this system's words: its name for this machine,
 // and where its settings renew the address from the router.
 func (h *homelab) lookWords(l dnsguard.Look) dnsguard.Look {
-	l.Machine = h.host.Machine
+	l.Machine = h.Host.Machine
 	if runtime.GOOS == "darwin" {
 		l.Renew = "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"
 	}
@@ -131,7 +131,7 @@ func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *d
 	if _, ok := runningContainer(report, adguardID); !ok {
 		return nil
 	}
-	path := dnsguard.Path(h.root)
+	path := dnsguard.Path(h.Root)
 	rec := dnsguard.Load(path)
 	save := false
 	if lines, at, kept := h.watchAdguardSettings(&rec, env, now); kept {
@@ -155,7 +155,7 @@ func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *d
 	}
 	if save {
 		if err := rec.Save(path); err != nil {
-			h.ui.Warn("could not keep where the devices find AdGuard Home: %v", err)
+			h.UI.Warn("could not keep where the devices find AdGuard Home: %v", err)
 		}
 	}
 	return []health.Result{r}
@@ -177,7 +177,7 @@ func (h *homelab) watchAdguardSettings(rec *dnsguard.Record, env map[string]stri
 		}
 	}
 	if _, err := dnsguard.Keep(dir, now); err != nil {
-		h.ui.Warn("could not keep a copy of AdGuard Home's settings: %v", err)
+		h.UI.Warn("could not keep a copy of AdGuard Home's settings: %v", err)
 		return nil, time.Time{}, false
 	}
 	before = rec.SettingsAt
@@ -209,15 +209,15 @@ func (h *homelab) keepAdguardCopy(env map[string]string) {
 // container publishes DNS, AdGuard Home's own DNS settings, and a fresh
 // lookup at each address.
 func (h *homelab) adguardCheck(ctx context.Context) error {
-	u := h.ui
-	env := h.envMap()
-	rec := dnsguard.Load(dnsguard.Path(h.root))
+	u := h.UI
+	env := h.EnvMap()
+	rec := dnsguard.Load(dnsguard.Path(h.Root))
 	u.Title("AdGuard Home's DNS on this machine")
 	var report *detect.Report
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err == nil {
 		if containers, cerr := client.Containers(ctx); cerr == nil {
-			report = detect.Analyze(h.catalog, containers)
+			report = detect.Analyze(h.Catalog, containers)
 		}
 	}
 	look := h.lookWords(dnsguard.Look{Bound: dnsBound(env)})
@@ -379,17 +379,17 @@ func (h *homelab) adguardAccept(ctx context.Context) error {
 		return err
 	}
 	look.LAN = ip
-	if client, cerr := h.docker(ctx); cerr == nil {
+	if client, cerr := h.Docker(ctx); cerr == nil {
 		if containers, lerr := client.Containers(ctx); lerr == nil {
-			look.Tailnet, _ = h.tailnetDNS(ctx, client, detect.Analyze(h.catalog, containers), h.envMap())
+			look.Tailnet, _ = h.tailnetDNS(ctx, client, detect.Analyze(h.Catalog, containers), h.EnvMap())
 		}
 	}
-	path := dnsguard.Path(h.root)
+	path := dnsguard.Path(h.Root)
 	rec := dnsguard.Load(path).Accept(look, time.Now())
 	if err := rec.Save(path); err != nil {
 		return err
 	}
-	h.ui.OK("the devices ask %s for DNS now; the watchdog says so if this machine moves from it", strings.Join(nonEmpty(rec.LAN, rec.Tailnet), " and "))
+	h.UI.OK("the devices ask %s for DNS now; the watchdog says so if this machine moves from it", strings.Join(nonEmpty(rec.LAN, rec.Tailnet), " and "))
 	return nil
 }
 
@@ -398,8 +398,8 @@ func (h *homelab) adguardAccept(ctx context.Context) error {
 // stopped, today's file kept as a copy first, the copy in its place, and
 // AdGuard Home started again.
 func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
-	u := h.ui
-	env := h.envMap()
+	u := h.UI
+	env := h.EnvMap()
 	dir := h.adguardConfDir(env)
 	now, err := dnsguard.ReadSettings(dnsguard.ConfigFile(dir))
 	if err != nil {
@@ -422,7 +422,7 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 	if _, err := dnsguard.Keep(dir, time.Now()); err != nil {
 		return fmt.Errorf("keeping today's settings first: %w", err)
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -430,7 +430,7 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 	if err != nil {
 		return err
 	}
-	c, running := runningContainer(detect.Analyze(h.catalog, containers), adguardID)
+	c, running := runningContainer(detect.Analyze(h.Catalog, containers), adguardID)
 	if running {
 		// AdGuard Home writes its file as it stops: stopped first, the
 		// copy goes in after.
@@ -450,9 +450,9 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 			return fmt.Errorf("starting AdGuard Home again: %w", err)
 		}
 	}
-	rec := dnsguard.Load(dnsguard.Path(h.root))
+	rec := dnsguard.Load(dnsguard.Path(h.Root))
 	rec.Settings, rec.SettingsAt = &before, time.Now()
-	if err := rec.Save(dnsguard.Path(h.root)); err != nil {
+	if err := rec.Save(dnsguard.Path(h.Root)); err != nil {
 		return err
 	}
 	u.OK("AdGuard Home has its settings from %s again; today's are kept in %s", dnsguard.CopyTime(from).Local().Format("Mon Jan 2, 3:04 PM"), dnsguard.CopiesDir(dir))
@@ -475,8 +475,8 @@ func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, re
 	if !ok {
 		return
 	}
-	u := h.ui
-	if s, err := dnsguard.ReadSettings(dnsguard.ConfigFile(h.adguardConfDir(h.envMap()))); err == nil {
+	u := h.UI
+	if s, err := dnsguard.ReadSettings(dnsguard.ConfigFile(h.adguardConfDir(h.EnvMap()))); err == nil {
 		servers := dnsguard.Servers(s.Upstream)
 		if dnsguard.SingleUpstream(s) {
 			u.Warn("AdGuard Home asks one upstream DNS server (%s): when it drops a connection, every lookup in the house fails. Add a second in AdGuard Home (Settings › DNS settings, Parallel requests), or, if you never chose one, homelab adguard setup gives it two over TLS", strings.Join(append(servers, "none")[:max(1, len(servers))], ", "))

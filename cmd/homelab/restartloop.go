@@ -79,21 +79,21 @@ func (h *homelab) stopRestartLoops(ctx context.Context, client *docker.Client, c
 	}
 	// Another job changing the homelab has the turn (an update takes an app
 	// down and up again): its apps are its own until it ends, as in heal.
-	if h.jobRunning() {
+	if h.JobRunning() {
 		return nil, nil
 	}
-	path := restartsPath(h.root)
+	path := restartsPath(h.Root)
 	seen := map[string][]restartSeen{}
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &seen)
 	}
-	held := stopped.Load(stopped.Path(h.root))
-	hist := updates.LoadHistory(updates.HistoryPath(h.root))
+	held := stopped.Load(stopped.Path(h.Root))
+	hist := updates.LoadHistory(updates.HistoryPath(h.Root))
 	rollback := !strings.EqualFold(env["AUTO_ROLLBACK"], "false")
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	next := map[string][]restartSeen{}
 	counts := map[string]int{}
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		st, m := report.State(a.ID)
 		if st != detect.Running || m == nil || m.How != detect.ByLabel || m.Container.RestartPolicy == "no" {
 			continue
@@ -109,32 +109,32 @@ func (h *homelab) stopRestartLoops(ctx context.Context, client *docker.Client, c
 		counts[a.ID] = n
 	}
 	var loops []*catalog.App
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if _, ok := counts[a.ID]; ok {
 			loops = append(loops, a)
 		}
 	}
 	for _, pa := range h.byProject(loops) {
 		for _, id := range pa.ids {
-			a, _ := h.catalog.Get(id)
+			a, _ := h.Catalog.Get(id)
 			_, m := report.State(id)
 			tail := h.lastLogLines(ctx, client, m.Container.Name)
-			if err := client.Compose(ctx, h.project(pa.file), pa.profiles, "stop", id); err != nil {
-				h.ui.Warn("stop %s, which keeps restarting: %v", id, err)
+			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, "stop", id); err != nil {
+				h.UI.Warn("stop %s, which keeps restarting: %v", id, err)
 				continue
 			}
 			n := counts[id]
-			err := stopped.Update(stopped.Path(h.root), func(r stopped.Record) bool {
+			err := stopped.Update(stopped.Path(h.Root), func(r stopped.Record) bool {
 				r[id] = stopped.Stop{Since: now.Truncate(time.Second), Why: stopped.KeptRestarting, Restarts: n}
 				return true
 			})
 			if err != nil {
-				h.ui.Warn("could not keep that %s was stopped: %v", id, err)
+				h.UI.Warn("could not keep that %s was stopped: %v", id, err)
 			}
 			delete(next, id)
-			h.ui.Warn("stopped %s: Docker restarted it %d times in an hour", a.Name(), n)
+			h.UI.Warn("stopped %s: Docker restarted it %d times in an hour", a.Name(), n)
 			if tail != "" {
-				h.ui.Printf("%s\n", indent(tail, "    "))
+				h.UI.Printf("%s\n", indent(tail, "    "))
 			}
 			line := fmt.Sprintf("%s restarted %d times in an hour, so the watchdog stopped it.", a.Name(), n)
 			if tail != "" {
@@ -142,7 +142,7 @@ func (h *homelab) stopRestartLoops(ctx context.Context, client *docker.Client, c
 			}
 			ids = append(ids, id)
 			lines = append(lines, line)
-			h.record("stop", id, history.Watchdog, fmt.Sprintf("Stopped %s: it restarted %d times in an hour", a.Name(), n))
+			h.Record("stop", id, history.Watchdog, fmt.Sprintf("Stopped %s: it restarted %d times in an hour", a.Name(), n))
 		}
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {

@@ -23,7 +23,7 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 	if len(args) != 2 || (args[0] != "on" && args[0] != "off") {
 		return fmt.Errorf("usage: homelab away on|off <app>   (off: home only, nothing of it on the internet)")
 	}
-	a, ok := h.catalog.Get(args[1])
+	a, ok := h.Catalog.Get(args[1])
 	if !ok {
 		return fmt.Errorf("unknown app %q", args[1])
 	}
@@ -31,10 +31,10 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 		return fmt.Errorf("%s is never put on the internet: it is home only already", a.Name())
 	}
 	on := args[0] == "on"
-	if err := applist.HomeOnly.Set(h.root, a.ID, !on); err != nil {
+	if err := applist.HomeOnly.Set(h.Root, a.ID, !on); err != nil {
 		return err
 	}
-	u, env := h.ui, h.envMap()
+	u, env := h.UI, h.EnvMap()
 	dom := env["HOMELAB_DOMAIN"]
 	host := a.Subdomain() + "." + dom
 	tunnel, err := domain.ParseTunnelToken(env["TUNNEL_TOKEN"])
@@ -90,7 +90,7 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 
 // homeOnly reports whether an app is kept home only by the household.
 func (h *homelab) homeOnly(a *catalog.App) bool {
-	return slices.Contains(applist.HomeOnly.Load(h.root, nil), a.ID)
+	return slices.Contains(applist.HomeOnly.Load(h.Root, nil), a.ID)
 }
 
 // homeOnlyNames are the names of the apps among list kept home only.
@@ -115,7 +115,7 @@ var publicLookup domain.Lookup = domain.PublicLookup
 // looked up now (no network) has no check this run, rather than a pass.
 func (h *homelab) homeOnlyChecks(ctx context.Context, dom string) []health.Result {
 	var results []health.Result
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if !a.Public() || !h.homeOnly(a) {
 			continue
 		}

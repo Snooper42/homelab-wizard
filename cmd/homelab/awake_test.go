@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/awake"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -207,7 +208,7 @@ func TestPlasmaSleep(t *testing.T) {
 
 func TestAwakeAllowPreview(t *testing.T) {
 	var out strings.Builder
-	h := &homelab{ui: &ui.UI{Out: &out}}
+	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out}}}
 	err := h.awake(context.Background(), []string{"allow"})
 	if runtime.GOOS != "linux" {
 		if err != nil || !strings.Contains(out.String(), "only Linux") {
@@ -221,7 +222,7 @@ func TestAwakeAllowPreview(t *testing.T) {
 		}
 		return
 	}
-	if !errors.Is(err, errPreview) || !strings.Contains(out.String(), awake.RulePath) || !strings.Contains(out.String(), "administrator") {
+	if !errors.Is(err, cli.ErrPreview) || !strings.Contains(out.String(), awake.RulePath) || !strings.Contains(out.String(), "administrator") {
 		t.Fatalf("the preview: %v\n%s", err, out.String())
 	}
 	out.Reset()

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/sso"
 )
@@ -22,22 +23,22 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 	if len(args) > 0 && !setup {
 		return fmt.Errorf("usage: homelab sso [setup]")
 	}
-	fs := newFlags("sso")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("sso")
+	apply := cli.ApplyFlag(fs)
 	rest := args
 	if setup {
 		rest = args[1:]
 	}
-	if _, err := parseFlags(fs, rest); err != nil {
+	if _, err := cli.ParseFlags(fs, rest); err != nil {
 		return err
 	}
-	u := h.ui
-	env := h.envMap()
+	u := h.UI
+	env := h.EnvMap()
 	dom := env["HOMELAB_DOMAIN"]
 	if dom == "" {
 		return fmt.Errorf("single sign-on needs a domain: in Home mode the apps' containers cannot reach Pocket ID's tailnet address (Setup › Set up the domain)")
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -45,11 +46,11 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	if _, ok := runningContainer(report, pocketID); !ok {
 		return fmt.Errorf("Pocket ID is not running: homelab install pocket-id, then make its admin at its /setup page")
 	}
-	pid, _ := h.catalog.Get(pocketID)
+	pid, _ := h.Catalog.Get(pocketID)
 	issuer := h.appAddress(pid, env)
 	host := ""
 	if pu, err := url.Parse(issuer); err == nil {
@@ -63,14 +64,14 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 	}
 	var items []item
 	for _, spec := range sso.Apps {
-		a, ok := h.catalog.Get(spec.ID)
+		a, ok := h.Catalog.Get(spec.ID)
 		if !ok {
 			continue
 		}
 		if _, running := runningContainer(report, a.ID); !running {
 			continue
 		}
-		_, err := os.Stat(sso.EnvPath(h.root, a.ID))
+		_, err := os.Stat(sso.EnvPath(h.Root, a.ID))
 		items = append(items, item{a, spec, err == nil})
 	}
 	u.Title("Sign-in with Pocket ID (" + issuer + ")")
@@ -100,7 +101,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 	if todo == 0 {
 		return nil
 	}
-	if err := h.goAhead(*apply, "\nConnect them?"); err != nil {
+	if err := h.GoAhead(*apply, "\nConnect them?"); err != nil {
 		return err
 	}
 	if env["POCKET_ID_API_KEY"] == "" {
@@ -108,7 +109,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 	}
 	api := sso.NewPocketID("http://127.0.0.1:"+cmp.Or(env["POCKET_ID_PORT"], "1411"), env["POCKET_ID_API_KEY"])
 	if host != "" && env["SSO_HOST"] != host {
-		if err := h.setEnv("SSO_HOST", host); err != nil {
+		if err := h.SetEnv("SSO_HOST", host); err != nil {
 			return err
 		}
 	}
@@ -134,13 +135,13 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 			}
 		}
 		c := sso.Client{ID: a.ID, Secret: secret, Issuer: issuer, Address: address}
-		path := sso.EnvPath(h.root, a.ID)
+		path := sso.EnvPath(h.Root, a.ID)
 		if spec.Env == nil {
 			if err := sso.WriteEnv(path, map[string]string{"CLIENT_ID": c.ID, "CLIENT_SECRET": c.Secret, "ISSUER": c.Issuer}); err != nil {
 				return err
 			}
 			u.OK("%s: client made", a.Name())
-			u.Printf("    %s\n", fmt.Sprintf(spec.Steps, issuer, h.rel(path)))
+			u.Printf("    %s\n", fmt.Sprintf(spec.Steps, issuer, h.Rel(path)))
 			continue
 		}
 		// A copy first: an app signing in with Pocket ID may link or move
@@ -151,7 +152,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 		if err := sso.WriteEnv(path, spec.Env(c)); err != nil {
 			return err
 		}
-		if err := client.Compose(ctx, h.project(a.File), a.Profiles, "up", "--detach", "--no-deps", "--force-recreate", a.ID); err != nil {
+		if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", "--force-recreate", a.ID); err != nil {
 			return err
 		}
 		u.OK("%s signs in with Pocket ID", a.Name())

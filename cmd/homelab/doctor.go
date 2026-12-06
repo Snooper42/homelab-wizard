@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -32,7 +33,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 		return h.verifyLive(ctx, slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--live" }))
 	}
 	home, _ := os.UserHomeDir()
-	d := &doctorRun{h: h, u: h.ui, hp: h.host, home: home}
+	d := &doctorRun{h: h, u: h.UI, hp: h.Host, home: home}
 	d.machine()
 	d.runtime(ctx)
 	d.apps(ctx)
@@ -53,19 +54,19 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 }
 
 func (h *homelab) docsGenerator() (docs.Generator, error) {
-	ex, err := envfile.Load(filepath.Join(h.root, ".env.example"))
+	ex, err := envfile.Load(filepath.Join(h.Root, ".env.example"))
 	if err != nil {
 		return docs.Generator{}, err
 	}
-	return docs.Generator{Catalog: h.catalog, Env: ex.Map(), Version: h.repoVersion()}, nil
+	return docs.Generator{Catalog: h.Catalog, Env: ex.Map(), Version: h.RepoVersion()}, nil
 }
 
 // docs refreshes the generated facts in docs/ and services/ and creates a
 // note for any app that has none yet.
 func (h *homelab) docs(_ context.Context, args []string) error {
-	fs := newFlags("docs")
+	fs := cli.NewFlags("docs")
 	check := fs.Bool("check", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	g, err := h.docsGenerator()
@@ -77,37 +78,37 @@ func (h *homelab) docs(_ context.Context, args []string) error {
 		return err
 	}
 	for _, c := range changed {
-		h.ui.OK("updated %s", c)
+		h.UI.OK("updated %s", c)
 	}
 	for _, i := range issues {
-		h.ui.Fail("%s: %s", i.Path, i.Message)
+		h.UI.Fail("%s: %s", i.Path, i.Message)
 	}
 	if len(issues) > 0 {
 		return fmt.Errorf("%d doc problem(s)", len(issues))
 	}
 	if len(changed) == 0 {
-		h.ui.OK("docs are up to date")
+		h.UI.OK("docs are up to date")
 	}
 	return nil
 }
 
 // validate checks compose metadata and the knowledge base (CI runs this).
 func (h *homelab) validate(_ context.Context, _ []string) error {
-	issues := h.catalog.Validate(h.declaredVars())
+	issues := h.Catalog.Validate(h.declaredVars())
 	errs, warnings := 0, 0
 	for _, i := range issues {
 		if i.Error {
 			errs++
-			h.ui.Fail("%s", i.Message)
+			h.UI.Fail("%s", i.Message)
 		} else {
 			warnings++
-			h.ui.Warn("%s", i.Message)
+			h.UI.Warn("%s", i.Message)
 		}
 	}
-	version := h.repoVersion()
+	version := h.RepoVersion()
 	if version == "" {
 		errs++
-		h.ui.Fail("VERSION is missing")
+		h.UI.Fail("VERSION is missing")
 	}
 	g, err := h.docsGenerator()
 	if err != nil {
@@ -117,22 +118,22 @@ func (h *homelab) validate(_ context.Context, _ []string) error {
 	if err != nil {
 		return err
 	}
-	docIssues = append(docIssues, docs.CheckVersions(h.root, version, "docs", "services")...)
-	docIssues = append(docIssues, docs.CheckLinks(h.root, "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "app/README.md", "docs", "services")...)
-	docIssues = append(docIssues, docs.CheckConflicts(h.root, "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "app/README.md", "docs", "services", "compose", "stacks", "compose.yaml", ".env.example", ".github")...)
+	docIssues = append(docIssues, docs.CheckVersions(h.Root, version, "docs", "services")...)
+	docIssues = append(docIssues, docs.CheckLinks(h.Root, "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "app/README.md", "docs", "services")...)
+	docIssues = append(docIssues, docs.CheckConflicts(h.Root, "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "app/README.md", "docs", "services", "compose", "stacks", "compose.yaml", ".env.example", ".github")...)
 	for _, i := range docIssues {
 		errs++
-		h.ui.Fail("%s: %s", i.Path, i.Message)
+		h.UI.Fail("%s: %s", i.Path, i.Message)
 	}
 	if errs > 0 {
 		return fmt.Errorf("%d error(s)", errs)
 	}
-	h.ui.OK("%d apps in %d Compose projects, docs at %s (%d warning(s))", len(h.catalog.Apps), len(h.catalog.Files), version, warnings)
+	h.UI.OK("%d apps in %d Compose projects, docs at %s (%d warning(s))", len(h.Catalog.Apps), len(h.Catalog.Files), version, warnings)
 	return nil
 }
 
 func (h *homelab) declaredVars() map[string]bool {
-	ex, err := envfile.Load(filepath.Join(h.root, ".env.example"))
+	ex, err := envfile.Load(filepath.Join(h.Root, ".env.example"))
 	if err != nil {
 		return nil
 	}
@@ -155,7 +156,7 @@ func versionAtLeast(v string, major, minor int) bool {
 }
 
 func (h *homelab) menu(ctx context.Context) error {
-	u := h.ui
+	u := h.UI
 	items := []struct {
 		label string
 		run   func() error
@@ -167,10 +168,10 @@ func (h *homelab) menu(ctx context.Context) error {
 		{"Back up now", func() error { return h.backup(ctx, nil) }},
 		{"Run the watchdog", func() error { return h.watchdog(ctx, nil) }},
 		{"Scheduled jobs", func() error { return h.schedule(ctx, []string{"status"}) }},
-		{"Check " + h.host.Machine + " (doctor)", func() error { return h.doctor(ctx, nil) }},
+		{"Check " + h.Host.Machine + " (doctor)", func() error { return h.doctor(ctx, nil) }},
 	}
 	for {
-		u.Printf("\n%s  %s\n\n", u.Bold("Homelab "+h.repoVersion()), u.Dim(h.root))
+		u.Printf("\n%s  %s\n\n", u.Bold("Homelab "+h.RepoVersion()), u.Dim(h.Root))
 		for i, it := range items {
 			u.Printf("  %s  %s\n", u.Cyan(strconv.Itoa(i+1)), it.label)
 		}
@@ -184,7 +185,7 @@ func (h *homelab) menu(ctx context.Context) error {
 			u.Fail("pick a number from the list")
 			continue
 		}
-		if err := items[n-1].run(); err != nil && err != errCancelled {
+		if err := items[n-1].run(); err != nil && err != cli.ErrCancelled {
 			u.Fail("%v", err)
 		}
 		if _, err := u.Ask(u.Dim("\nPress Return to continue")); err != nil {

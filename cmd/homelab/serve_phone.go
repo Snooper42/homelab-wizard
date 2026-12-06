@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
@@ -330,7 +331,7 @@ func (h *homelab) phoneLog(log string) string {
 
 // containerApp checks that id is an app the homelab runs in a container.
 func (h *homelab) containerApp(id string) error {
-	a, ok := h.catalog.Get(id)
+	a, ok := h.Catalog.Get(id)
 	if !ok {
 		return fmt.Errorf("unknown app %q", id)
 	}
@@ -354,10 +355,10 @@ func (h *homelab) runSelfFor(ctx context.Context, limit time.Duration, args ...s
 	}
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.root, "--no-color"}, args...)...))
-	c.Dir = h.root
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color"}, args...)...))
+	c.Dir = h.Root
 	// The record of what was done says which phone asked (internal/history).
-	c.Env = append(os.Environ(), actorEnv+"="+whoAsked(ctx))
+	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
 	out, err := c.CombinedOutput()
 	text := strings.TrimRight(string(out), "\n")
 	if text == "" {

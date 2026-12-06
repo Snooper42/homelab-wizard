@@ -7,11 +7,13 @@ import (
 	"path/filepath"
 	"syscall"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 )
 
 func TestGiveToPUID(t *testing.T) {
 	root, _ := repoCopy(t, "PUID=4242", "PGID=4343")
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env")}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env")}}
 	dir := t.TempDir()
 	h.giveToPUID(dir)
 	st, err := os.Stat(dir)

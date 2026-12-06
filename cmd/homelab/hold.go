@@ -16,9 +16,9 @@ import (
 // not pulled, so nothing else starts the app on it meanwhile. An app whose
 // newest digest can't be read updates as before, with a warning.
 func (h *homelab) holdNew(ctx context.Context, client *docker.Client, apps []*catalog.App) []*catalog.App {
-	path := updates.HoldPath(h.root)
+	path := updates.HoldPath(h.Root)
 	holds := updates.LoadHolds(path)
-	lookup := compose.MapLookup(h.envMap())
+	lookup := compose.MapLookup(h.EnvMap())
 	now := time.Now()
 	var out []*catalog.App
 	for _, a := range apps {
@@ -33,7 +33,7 @@ func (h *homelab) holdNew(ctx context.Context, client *docker.Client, apps []*ca
 		}
 		remote, err := client.RegistryDigest(ctx, ref)
 		if err != nil {
-			h.ui.Warn("%s: could not read how new its newest image is, so it updates now: %v", a.Name(), err)
+			h.UI.Warn("%s: could not read how new its newest image is, so it updates now: %v", a.Name(), err)
 			out = append(out, a)
 			continue
 		}
@@ -43,11 +43,11 @@ func (h *homelab) holdNew(ctx context.Context, client *docker.Client, apps []*ca
 			out = append(out, a)
 			continue
 		}
-		h.ui.Info("%s: a new release came out; it waits until %s, its first days, before it is installed (homelab updates notes %s has what's new; homelab update %s takes it now)",
+		h.UI.Info("%s: a new release came out; it waits until %s, its first days, before it is installed (homelab updates notes %s has what's new; homelab update %s takes it now)",
 			a.Name(), until.Local().Format("Mon, Jan 2"), a.ID, a.ID)
 	}
 	if err := holds.Save(path); err != nil {
-		h.ui.Warn("could not keep the update holds: %v", err)
+		h.UI.Warn("could not keep the update holds: %v", err)
 	}
 	return out
 }

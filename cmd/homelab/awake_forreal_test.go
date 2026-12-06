@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/awake"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -149,7 +150,7 @@ func allowLinux(t *testing.T) {
 	pk := func() error {
 		return exec.Command("pkcheck", "--action-id", "org.freedesktop.login1.inhibit-block-sleep", "--process", strconv.Itoa(os.Getpid())).Run()
 	}
-	h := &homelab{ui: &ui.UI{Out: io.Discard}}
+	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: io.Discard}}}
 	ctx := context.Background()
 	// The rules folder is root's and polkit's alone (Ubuntu): read through sudo.
 	rule := func() string {

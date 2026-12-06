@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/export"
@@ -32,10 +33,10 @@ func (h *homelab) exportCmd(ctx context.Context, args []string) error {
 		return err
 	}
 	e.plan()
-	if err := h.goAhead(e.apply, "\nExport?"); err != nil {
+	if err := h.GoAhead(e.apply, "\nExport?"); err != nil {
 		return err
 	}
-	e.sum = export.Summary{Made: time.Now(), Machine: h.host.Name}
+	e.sum = export.Summary{Made: time.Now(), Machine: h.Host.Name}
 	e.tables()
 	e.documents()
 	e.photos()
@@ -73,20 +74,20 @@ type exportDB struct {
 
 // newExport reads the flags and finds what is running to export from.
 func (h *homelab) newExport(ctx context.Context, args []string) (*exportRun, error) {
-	fs := newFlags("export")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("export")
+	apply := cli.ApplyFlag(fs)
 	to := fs.String("to", "", "")
 	photos := fs.Bool("photos", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return nil, err
 	}
-	e := &exportRun{h: h, u: h.ui, ctx: ctx, apply: *apply, copyPhotos: *photos, env: h.envMap()}
+	e := &exportRun{h: h, u: h.UI, ctx: ctx, apply: *apply, copyPhotos: *photos, env: h.EnvMap()}
 	e.out = *to
 	if e.out == "" {
-		e.out = filepath.Join(h.root, "export-"+time.Now().Format("2006-01-02"))
+		e.out = filepath.Join(h.Root, "export-"+time.Now().Format("2006-01-02"))
 	}
 	e.out, _ = filepath.Abs(e.out)
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -95,8 +96,8 @@ func (h *homelab) newExport(ctx context.Context, args []string) (*exportRun, err
 	if err != nil {
 		return nil, err
 	}
-	report := detect.Analyze(h.catalog, containers)
-	for _, a := range h.catalog.Apps {
+	report := detect.Analyze(h.Catalog, containers)
+	for _, a := range h.Catalog.Apps {
 		if a.Meta.Dump == "" {
 			continue
 		}
@@ -107,7 +108,7 @@ func (h *homelab) newExport(ctx context.Context, args []string) (*exportRun, err
 	e.paperless, e.hasPaperless = runningContainer(report, "paperless")
 	e.immichDB, e.hasImmich = runningContainer(report, "immich-database")
 	e.upload = cmp.Or(e.env["IMMICH_UPLOAD_LOCATION"], "/Volumes/Media/photos")
-	e.vaults = encryptedVaultExports(h.stagingDir("secrets"))
+	e.vaults = encryptedVaultExports(h.StagingDir("secrets"))
 	return e, nil
 }
 
@@ -116,7 +117,7 @@ func (e *exportRun) plan() {
 	e.u.Title("Export")
 	e.u.Info("into %s", e.out)
 	for _, d := range e.dbs {
-		e.u.Info("%s: every table as CSV", owner(e.h.catalog, d.app).Name())
+		e.u.Info("%s: every table as CSV", owner(e.h.Catalog, d.app).Name())
 	}
 	if e.hasPaperless {
 		e.u.Info("Paperless-ngx: every document with its tags (its own exporter)")
@@ -169,7 +170,7 @@ func (e *exportRun) tables() {
 			e.fail("%s: %v", d.app.ID, err)
 		default:
 			tables += n
-			e.u.OK("%s: %d tables", owner(e.h.catalog, d.app).Name(), n)
+			e.u.OK("%s: %d tables", owner(e.h.Catalog, d.app).Name(), n)
 		}
 	}
 	if tables > 0 {
@@ -186,7 +187,7 @@ func (e *exportRun) documents() {
 		err := e.client.ExecTo(e.ctx, &b, e.paperless.Name, "document_exporter", "/usr/src/paperless/export", "--delete", "--no-progress-bar")
 		if err != nil {
 			e.fail("Paperless-ngx: %v", err)
-		} else if n, sz, err := export.CopyTree(filepath.Join(e.h.root, "appdata", "paperless", "export"), filepath.Join(e.out, "documents")); err != nil {
+		} else if n, sz, err := export.CopyTree(filepath.Join(e.h.Root, "appdata", "paperless", "export"), filepath.Join(e.out, "documents")); err != nil {
 			e.fail("Paperless-ngx: copying its export: %v", err)
 		} else {
 			e.u.OK("Paperless-ngx: %d files (%s)", n, size(sz))

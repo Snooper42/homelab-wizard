@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
@@ -46,9 +47,9 @@ func (h *homelab) mediaInstall(ctx context.Context, args []string) error {
 		if !f.events {
 			switch typ {
 			case "ok":
-				h.ui.OK("%s", text)
+				h.UI.OK("%s", text)
 			case "step", "info":
-				h.ui.Info("%s", text)
+				h.UI.Info("%s", text)
 			}
 			return
 		}
@@ -57,13 +58,13 @@ func (h *homelab) mediaInstall(ctx context.Context, args []string) error {
 			ev[kv[i].(string)] = kv[i+1]
 		}
 		line, _ := json.Marshal(ev)
-		fmt.Fprintln(h.ui.Out, string(line))
+		fmt.Fprintln(h.UI.Out, string(line))
 	}
 	// A package manager already here first: no download of ours, and it keeps ffmpeg updated.
 	if m, ok := media.FFmpegManager(mediaProbe()); ok {
 		if !f.yes && !f.apply {
-			h.ui.Info("Install would run %s (%s is installed here).", m.Shown, m.Name)
-			return errPreview
+			h.UI.Info("Install would run %s (%s is installed here).", m.Shown, m.Name)
+			return cli.ErrPreview
 		}
 		return h.mediaInstallWith(ctx, m, say)
 	}
@@ -74,8 +75,8 @@ func (h *homelab) mediaInstall(ctx context.Context, args []string) error {
 	mb := (pin.Size() + (1 << 19)) >> 20
 	what := fmt.Sprintf("ffmpeg %s from %s (about %d MB, %s)", pin.Version, pin.Source, mb, pin.Licence)
 	if !f.yes && !f.apply {
-		h.ui.Info("Install would fetch %s into %s, checked against its pinned SHA-256 before it runs.", what, media.BinDir(homeDir()))
-		return errPreview
+		h.UI.Info("Install would fetch %s into %s, checked against its pinned SHA-256 before it runs.", what, media.BinDir(homeDir()))
+		return cli.ErrPreview
 	}
 	say("step", "Downloading "+what, "n", 1, "total", 2)
 	last := time.Time{}
@@ -124,7 +125,7 @@ func (h *homelab) mediaInstallWith(ctx context.Context, m media.Manager, say fun
 		return fmt.Errorf("%s stopped (%v): %s", m.Shown, err, last)
 	}
 	say("step", "Checking Library finds it", "n", 2, "total", 2)
-	for _, ch := range media.Preflight(ctx, mediaProbe(), h.envMap(), homeDir()) {
+	for _, ch := range media.Preflight(ctx, mediaProbe(), h.EnvMap(), homeDir()) {
 		if ch.ID == "ffmpeg" && !ch.OK {
 			return fmt.Errorf("%s finished, but ffmpeg isn't where Library looks: open Library again", m.Shown)
 		}

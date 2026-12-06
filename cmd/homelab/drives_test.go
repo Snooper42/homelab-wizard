@@ -70,7 +70,7 @@ func TestBatterySaver(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := h.docker(context.Background())
+	client, err := h.Docker(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := h.docker(context.Background())
+	client, err := h.Docker(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

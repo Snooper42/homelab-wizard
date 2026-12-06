@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/people"
@@ -268,7 +269,7 @@ func TestPersonAppAccountsOnSteamOS(t *testing.T) {
 	c := catalogOf(t)
 	c.ForSteamOS()
 	var out strings.Builder
-	h := &homelab{ui: &ui.UI{Out: &out}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out}, Catalog: c}}
 	env := map[string]string{"HOMELAB_DOMAIN": "example.com", "JELLYFIN_API_KEY": "old-key", "JELLYFIN_PORT": jfURL.Port()}
 
 	if accts := h.appAccounts(context.Background(), env, people.Person{Username: "anna"}, "welcome", ""); len(accts) != 0 {

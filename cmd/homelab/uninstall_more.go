@@ -67,7 +67,7 @@ func (h *homelab) backupFolders(env map[string]string) (dirs []string, cloud, he
 			continue
 		}
 		if !filepath.IsAbs(d) && !strings.HasPrefix(d, `\\`) {
-			d = filepath.Join(h.root, d)
+			d = filepath.Join(h.Root, d)
 		}
 		d = filepath.Clean(d)
 		if seen[d] {
@@ -84,11 +84,11 @@ func (h *homelab) backupFolders(env map[string]string) (dirs []string, cloud, he
 		if d == home || filepath.Dir(d) == d {
 			continue
 		}
-		if within(home, d) || within(h.root, d) {
+		if within(home, d) || within(h.Root, d) {
 			held[d] = "it holds the home folder or the homelab folder, so it is not only the backups"
 			continue
 		}
-		if drive := backup.InCloudDrive(h.host.OS, home, d); drive != "" {
+		if drive := backup.InCloudDrive(h.Host.OS, home, d); drive != "" {
 			cloud[d] = drive
 			continue
 		}
@@ -186,9 +186,9 @@ func (h *homelab) folderKeeps(env map[string]string, backups []string, cloud, he
 			return
 		}
 		if !filepath.IsAbs(p) {
-			p = filepath.Join(h.root, p)
+			p = filepath.Join(h.Root, p)
 		}
-		if p = filepath.Clean(p); p != h.root && within(p, h.root) {
+		if p = filepath.Clean(p); p != h.Root && within(p, h.Root) {
 			keep = append(keep, p)
 		}
 	}
@@ -238,17 +238,17 @@ func (h *homelab) leaveTailnet(ctx context.Context, client *docker.Client) {
 			continue
 		}
 		if _, err := client.Exec(ctx, strings.TrimPrefix(c.Name, "/"), "tailscale", "logout"); err != nil {
-			h.ui.Warn("signing out of the tailnet: %v (remove this machine in Tailscale's admin console)", err)
+			h.UI.Warn("signing out of the tailnet: %v (remove this machine in Tailscale's admin console)", err)
 			continue
 		}
-		h.ui.OK("signed this machine's homelab out of the tailnet")
+		h.UI.OK("signed this machine's homelab out of the tailnet")
 	}
 }
 
 // removeEverythingElse empties the container runtime: every container,
 // volume, image, and network left after the homelab's, and the build cache.
 func (h *homelab) removeEverythingElse(ctx context.Context, client *docker.Client) {
-	u := h.ui
+	u := h.UI
 	run := func(args ...string) ([]byte, error) { return client.Runner.Output(ctx, client.Bin, args...) }
 	n := 0
 	ctrs, _ := client.Containers(ctx)
@@ -413,9 +413,9 @@ func psQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + 
 // each system's way. It reports whether all of it went (a Linux package
 // is left for its command, which needs a password, and counts as done).
 func (h *homelab) removeHomelabWizard(in selfupdate.Installed) bool {
-	u := h.ui
+	u := h.UI
 	ok := true
-	for _, d := range appFolders(h.host.OS) {
+	for _, d := range appFolders(h.Host.OS) {
 		if _, err := os.Lstat(d); err != nil {
 			continue
 		}
@@ -457,7 +457,7 @@ func (h *homelab) removeHomelabWizard(in selfupdate.Installed) bool {
 	case selfupdate.KindDeb, selfupdate.KindRPM, selfupdate.KindArch:
 		u.Info("to finish, remove the package (it asks for your password): %s", packageRemove(in.Kind))
 	default:
-		u.Info("no installed copy of Homelab Wizard found: %s if there is one", removeApp(h.host))
+		u.Info("no installed copy of Homelab Wizard found: %s if there is one", removeApp(h.Host))
 	}
 	return ok
 }
@@ -473,17 +473,17 @@ func removeRuntime(p host.Profile) string {
 // trashMacApp moves the app to the Trash, as dragging it there would: it
 // can be put back.
 func (h *homelab) trashMacApp(app string) bool {
-	if h.host.OS == "darwin" {
+	if h.Host.OS == "darwin" {
 		home, _ := os.UserHomeDir()
 		to := filepath.Join(home, ".Trash", filepath.Base(app))
 		if _, err := os.Lstat(to); err == nil {
 			to = filepath.Join(home, ".Trash", strings.TrimSuffix(filepath.Base(app), ".app")+" "+time.Now().Format("15.04.05")+".app")
 		}
 		if err := os.Rename(app, to); err != nil {
-			h.ui.Warn("moving %s to the Trash: %v (drag it there)", app, err)
+			h.UI.Warn("moving %s to the Trash: %v (drag it there)", app, err)
 			return false
 		}
-		h.ui.OK("moved %s to the Trash", app)
+		h.UI.OK("moved %s to the Trash", app)
 	}
 	return true
 }

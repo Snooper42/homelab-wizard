@@ -24,7 +24,7 @@ type phonePerson struct {
 }
 
 func (h *homelab) appPeople(id string) (phoneAppPeople, error) {
-	a, ok := h.catalog.Get(id)
+	a, ok := h.Catalog.Get(id)
 	if !ok {
 		return phoneAppPeople{}, fmt.Errorf("unknown app %q", id)
 	}
@@ -33,7 +33,7 @@ func (h *homelab) appPeople(id string) (phoneAppPeople, error) {
 		return out, nil
 	}
 	out.Household = true
-	list, err := people.Load(people.Path(h.root))
+	list, err := people.Load(people.Path(h.Root))
 	if err != nil {
 		return out, err
 	}

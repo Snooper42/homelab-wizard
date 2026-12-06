@@ -14,6 +14,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -28,7 +29,7 @@ func TestNativeAppsOpenAfterARestartForReal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, catalog: c, ui: &ui.UI{Out: io.Discard}}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, Catalog: c, UI: &ui.UI{Out: io.Discard}}}
 	quitJellyfin(t)
 	t.Cleanup(func() { quitJellyfin(t) })
 

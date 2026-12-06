@@ -55,7 +55,7 @@ func (h *homelab) memberNamed(username string) (people.Person, bool, error) {
 	if !memberName.MatchString(username) || strings.Contains(username, "..") {
 		return people.Person{}, true, errNotMember
 	}
-	list, err := people.Load(people.Path(h.root))
+	list, err := people.Load(people.Path(h.Root))
 	if err != nil {
 		return people.Person{}, true, err
 	}
@@ -73,12 +73,12 @@ func (h *homelab) memberNamed(username string) (people.Person, bool, error) {
 func (h *homelab) financeRoot(ctx context.Context) (string, error) {
 	p, isMember, err := h.member(ctx)
 	if err != nil || !isMember {
-		return h.root, err
+		return h.Root, err
 	}
 	if !people.Valid(p.Username) {
 		return "", fmt.Errorf("%q is not a username the homelab makes: fix it in Settings › People", p.Username)
 	}
-	dir := memberRoot(h.root, p.Username)
+	dir := memberRoot(h.Root, p.Username)
 	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o700); err != nil {
 		return "", err
 	}
@@ -127,7 +127,7 @@ func (h *homelab) sealedRoot(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if froot == h.root {
+	if froot == h.Root {
 		return "", errNotHers
 	}
 	return froot, nil
@@ -324,9 +324,9 @@ func (h *homelab) personShare(list []people.Person, pos []string) error {
 	p := &list[i]
 	if len(pos) == 1 {
 		if len(p.Shares) == 0 {
-			h.ui.Info("%s's phone shows none of the household's money (homelab person share %s bills,subscriptions,budgets shares them)", p.Name, p.Username)
+			h.UI.Info("%s's phone shows none of the household's money (homelab person share %s bills,subscriptions,budgets shares them)", p.Name, p.Username)
 		} else {
-			h.ui.Info("%s's phone shows the household's %s, to look at", p.Name, strings.Join(p.Shares, ", "))
+			h.UI.Info("%s's phone shows the household's %s, to look at", p.Name, strings.Join(p.Shares, ", "))
 		}
 		return nil
 	}
@@ -346,13 +346,13 @@ func (h *homelab) personShare(list []people.Person, pos []string) error {
 		}
 	}
 	p.Shares = want
-	if err := people.Save(people.Path(h.root), list); err != nil {
+	if err := people.Save(people.Path(h.Root), list); err != nil {
 		return err
 	}
 	if len(want) == 0 {
-		h.ui.OK("%s's phone shows none of the household's money", p.Name)
+		h.UI.OK("%s's phone shows none of the household's money", p.Name)
 	} else {
-		h.ui.OK("%s's phone shows the household's %s, to look at", p.Name, strings.Join(want, ", "))
+		h.UI.OK("%s's phone shows the household's %s, to look at", p.Name, strings.Join(want, ", "))
 	}
 	return nil
 }

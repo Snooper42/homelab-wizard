@@ -1,11 +1,7 @@
 package main
 
 import (
-	"context"
-	"os"
 	"strings"
-
-	"github.com/Snooper42/homelab-wizard/internal/turn"
 )
 
 // A command that changes the homelab waits its turn (internal/turn) behind
@@ -17,7 +13,7 @@ import (
 // changes reports whether the command line changes the homelab: Start,
 // Stop, and Restart always; one app's update (Update all only applied);
 // an automatic restore test; and anything else once applied. A plan a
-// person answers yes to in a terminal takes its turn then (goAhead).
+// person answers yes to in a terminal takes its turn then (cli.GoAhead).
 func changes(cmd string, args []string) bool {
 	switch cmd {
 	case "media", "agent", "serve", "awake", "watchdog", "quit", "menu":
@@ -67,7 +63,7 @@ func (h *homelab) turnWhat(cmd string, args []string) string {
 		if strings.HasPrefix(a, "-") {
 			continue
 		}
-		if app, ok := h.catalog.Get(a); ok {
+		if app, ok := h.Catalog.Get(a); ok {
 			names = append(names, app.Name())
 		}
 	}
@@ -102,37 +98,4 @@ func (h *homelab) turnWhat(cmd string, args []string) string {
 		return "a change to the household's people"
 	}
 	return "homelab " + cmd
-}
-
-// takeTurn waits for this command's turn, once; it is held until the
-// command ends (run releases it).
-func (h *homelab) takeTurn(ctx context.Context) error {
-	if h.turnHeld != nil {
-		return nil
-	}
-	release, err := turn.Take(ctx, h.root, h.turnAs, func(ahead turn.Ticket) {
-		h.ui.Info("Waiting for “%s” to finish first…", ahead.What)
-	})
-	if err != nil {
-		return err
-	}
-	h.turnHeld = release
-	return nil
-}
-
-// jobRunning reports whether another job has the turn. What runs by
-// itself (the watchdog's restarts, the battery saver, the stop timer, a
-// drive coming back) leaves the apps to that job, and looks again later;
-// one run by the job itself has its turn.
-func (h *homelab) jobRunning() bool {
-	_, busy := turn.First(h.root)
-	return busy && os.Getenv(turn.Env) == ""
-}
-
-// releaseTurn gives the turn up, if this command took it.
-func (h *homelab) releaseTurn() {
-	if h.turnHeld != nil {
-		h.turnHeld()
-		h.turnHeld = nil
-	}
 }

@@ -61,7 +61,7 @@ func TestBackupCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := detect.Analyze(h.catalog, []docker.Container{{Name: "duplicati", Running: true, Labels: map[string]string{
+	report := detect.Analyze(h.Catalog, []docker.Container{{Name: "duplicati", Running: true, Labels: map[string]string{
 		"com.docker.compose.project": "homelab_system", "com.docker.compose.service": "duplicati",
 	}}})
 	watch := func() string {

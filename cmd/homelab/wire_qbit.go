@@ -17,7 +17,7 @@ import (
 // QBITTORRENT_PASSWORD's hash in its settings file, and starts it again.
 // The password itself is written nowhere new.
 func (h *homelab) qbitPassword(ctx context.Context) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	password := env["QBITTORRENT_PASSWORD"]
 	if password == "" {
 		return errors.New("there's no QBITTORRENT_PASSWORD in Settings to give qBittorrent")
@@ -26,7 +26,7 @@ func (h *homelab) qbitPassword(ctx context.Context) error {
 	if user == "" {
 		user = "admin"
 	}
-	dir := wiring.AppsFrom(h.catalog, func(id string) bool { return id == "qbittorrent" }, env, homeDir())["qbittorrent"].ConfigDir
+	dir := wiring.AppsFrom(h.Catalog, func(id string) bool { return id == "qbittorrent" }, env, homeDir())["qbittorrent"].ConfigDir
 	if dir == "" {
 		return errors.New("can't find qBittorrent's settings folder")
 	}
@@ -58,7 +58,7 @@ func (h *homelab) qbitPassword(ctx context.Context) error {
 		err = serr
 	}
 	if err == nil {
-		h.ui.OK("qBittorrent signs in with the password in Settings")
+		h.UI.OK("qBittorrent signs in with the password in Settings")
 	}
 	return err
 }

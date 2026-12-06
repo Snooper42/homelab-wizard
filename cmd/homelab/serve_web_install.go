@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
@@ -59,9 +60,9 @@ func (h *homelab) runSelfJSON(ctx context.Context, limit time.Duration, set map[
 	if len(set) > 0 {
 		args = append(args, "--set-stdin")
 	}
-	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.root, "--no-color", "--json"}, args...)...))
-	c.Dir = h.root
-	c.Env = append(os.Environ(), actorEnv+"="+whoAsked(ctx))
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color", "--json"}, args...)...))
+	c.Dir = h.Root
+	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
 	c.Stdin = strings.NewReader(in.String())
 	out, err := c.StdoutPipe()
 	if err != nil {
@@ -107,9 +108,9 @@ func (h *homelab) runSelfInput(ctx context.Context, limit time.Duration, stdin s
 	}
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.root, "--no-color"}, args...)...))
-	c.Dir = h.root
-	c.Env = append(os.Environ(), actorEnv+"="+whoAsked(ctx))
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color"}, args...)...))
+	c.Dir = h.Root
+	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
 	c.Stdin = strings.NewReader(stdin)
 	out, err := c.CombinedOutput()
 	text := strings.TrimRight(string(out), "\n")
@@ -140,7 +141,7 @@ func installArgs(args []json.RawMessage) ([]string, map[string]string, error) {
 
 // webInstallMethods are part 2's methods.
 func (h *homelab) webInstallMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	wire := func(ctx context.Context, admin *wiring.JellyfinAdmin, event func(string, any)) ([]wiring.Link, error) {
 		c, err := core.Catalog(root)
 		if err != nil {

@@ -21,13 +21,13 @@ import (
 // the machine being plugged in (resumeOnPower).
 func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, containers []docker.Container) {
 	// A job changing the apps (an update) has them: next run.
-	if h.jobRunning() {
+	if h.JobRunning() {
 		return
 	}
-	path := battery.Path(h.root)
+	path := battery.Path(h.Root)
 	st := battery.Load(path)
 	onBattery, known := battery.Power()
-	if strings.EqualFold(h.envMap()["BATTERY_SAVER"], "false") || !known {
+	if strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false") || !known {
 		onBattery = false // resume anything paused before it was turned off
 	}
 	// Tdarr left running to finish its video: paused too once it has.
@@ -37,10 +37,10 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 	}
 	switch {
 	case onBattery && len(st.Paused) == 0 && len(st.Finishing) == 0:
-		report := detect.Analyze(h.catalog, containers)
+		report := detect.Analyze(h.Catalog, containers)
 		var apps []*catalog.App
 		for _, id := range battery.Heavy {
-			a, ok := h.catalog.Get(id)
+			a, ok := h.Catalog.Get(id)
 			if st, _ := report.State(id); ok && st == detect.Running {
 				apps = append(apps, a)
 			}
@@ -51,7 +51,7 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		var finishing []string
 		var held map[string]int
 		if i := slices.IndexFunc(apps, func(a *catalog.App) bool { return a.ID == "tdarr" }); i >= 0 {
-			td := newTdarrAPI(ctx, h.envMap())
+			td := newTdarrAPI(ctx, h.EnvMap())
 			if busy, ok := td.busy(ctx); ok && busy {
 				held = td.hold(ctx)
 				finishing = []string{"tdarr"}
@@ -63,25 +63,25 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		}
 		var paused []string
 		for _, pa := range h.byProject(apps) {
-			if err := client.Compose(ctx, h.project(pa.file), pa.profiles, append([]string{"stop"}, pa.ids...)...); err != nil {
-				h.ui.Warn("battery saver: stop %s: %v", strings.Join(pa.ids, ", "), err)
+			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append([]string{"stop"}, pa.ids...)...); err != nil {
+				h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.ids, ", "), err)
 				continue
 			}
 			paused = append(paused, pa.ids...)
 		}
 		if len(apps) > 0 {
-			h.ui.Info("on battery: paused %s until it is plugged in", names(apps))
+			h.UI.Info("on battery: paused %s until it is plugged in", names(apps))
 		}
 		if len(finishing) > 0 {
-			h.ui.Info("on battery: Tdarr finishes the video it is on, then pauses too")
+			h.UI.Info("on battery: Tdarr finishes the video it is on, then pauses too")
 			if err := battery.Finish(path, finishing, held); err != nil {
-				h.ui.Warn("battery saver: %v", err)
+				h.UI.Warn("battery saver: %v", err)
 			}
 		}
 		// Added to what another run paused meanwhile, never over it.
 		if len(paused) > 0 {
 			if err := battery.Pause(path, paused, time.Now()); err != nil {
-				h.ui.Warn("battery saver: %v", err)
+				h.UI.Warn("battery saver: %v", err)
 			}
 		}
 	case !onBattery && len(st.Paused) == 0 && (len(st.Finishing) > 0 || len(st.Held) > 0):
@@ -92,11 +92,11 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		// Only what is still stopped is started: an app started by hand
 		// meanwhile, or removed, or gone from the catalog has nothing to start.
 		// One stopped on purpose meanwhile is no longer the saver's to start.
-		report := detect.Analyze(h.catalog, containers)
-		held := stopped.Load(stopped.Path(h.root))
+		report := detect.Analyze(h.Catalog, containers)
+		held := stopped.Load(stopped.Path(h.Root))
 		var apps []*catalog.App
 		for _, id := range st.Paused {
-			a, ok := h.catalog.Get(id)
+			a, ok := h.Catalog.Get(id)
 			if s, _ := report.State(id); ok && s == detect.Stopped && !held.Has(id) {
 				apps = append(apps, a)
 			}
@@ -106,7 +106,7 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		// paused, for the next run.
 		failed := map[string]bool{}
 		start := func(file *compose.File, profiles, ids []string) error {
-			return h.startApps(ctx, client, h.project(file), profiles, "start", ids)
+			return h.startApps(ctx, client, h.Project(file), profiles, "start", ids)
 		}
 		for _, pa := range h.byProject(apps) {
 			if start(pa.file, pa.profiles, pa.ids) == nil {
@@ -114,7 +114,7 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 			}
 			for _, id := range pa.ids {
 				if err := start(pa.file, pa.profiles, []string{id}); err != nil {
-					h.ui.Warn("battery saver: start %s: %v", id, err)
+					h.UI.Warn("battery saver: start %s: %v", id, err)
 					failed[id] = true
 				}
 			}
@@ -134,11 +134,11 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 			}
 		}
 		if len(started) > 0 {
-			h.ui.Info("on power again: started %s", names(started))
+			h.UI.Info("on power again: started %s", names(started))
 			h.noteStarted(whyBattery, ids(started)...)
 		}
 		if err := battery.Resume(path, done); err != nil {
-			h.ui.Warn("battery saver: %v", err)
+			h.UI.Warn("battery saver: %v", err)
 		}
 		h.giveBackTdarr(ctx, path, battery.Load(path))
 	}
@@ -148,15 +148,15 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 // work, once Tdarr is converting nothing (or doesn't answer, and so can't
 // be); one no longer running drops off the list.
 func (h *homelab) pauseFinished(ctx context.Context, client *docker.Client, containers []docker.Container, finishing []string) {
-	if busy, ok := newTdarrAPI(ctx, h.envMap()).busy(ctx); ok && busy {
+	if busy, ok := newTdarrAPI(ctx, h.EnvMap()).busy(ctx); ok && busy {
 		return
 	}
-	path := battery.Path(h.root)
-	report := detect.Analyze(h.catalog, containers)
+	path := battery.Path(h.Root)
+	report := detect.Analyze(h.Catalog, containers)
 	var apps []*catalog.App
 	var done []string
 	for _, id := range finishing {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if s, _ := report.State(id); ok && s == detect.Running {
 			apps = append(apps, a)
 		} else {
@@ -165,20 +165,20 @@ func (h *homelab) pauseFinished(ctx context.Context, client *docker.Client, cont
 	}
 	var paused []string
 	for _, pa := range h.byProject(apps) {
-		if err := client.Compose(ctx, h.project(pa.file), pa.profiles, append([]string{"stop"}, pa.ids...)...); err != nil {
-			h.ui.Warn("battery saver: stop %s: %v", strings.Join(pa.ids, ", "), err)
+		if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append([]string{"stop"}, pa.ids...)...); err != nil {
+			h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.ids, ", "), err)
 			continue
 		}
 		paused = append(paused, pa.ids...)
 	}
 	if len(paused) > 0 {
-		h.ui.Info("on battery: Tdarr finished its video; paused until it is plugged in")
+		h.UI.Info("on battery: Tdarr finished its video; paused until it is plugged in")
 		if err := battery.Pause(path, paused, time.Now()); err != nil {
-			h.ui.Warn("battery saver: %v", err)
+			h.UI.Warn("battery saver: %v", err)
 		}
 	}
 	if err := battery.Finished(path, append(done, paused...)); err != nil {
-		h.ui.Warn("battery saver: %v", err)
+		h.UI.Warn("battery saver: %v", err)
 	}
 }
 
@@ -189,14 +189,14 @@ func (h *homelab) pauseFinished(ctx context.Context, client *docker.Client, cont
 func (h *homelab) giveBackTdarr(ctx context.Context, path string, st battery.State) {
 	if len(st.Finishing) > 0 {
 		if err := battery.Finished(path, st.Finishing); err != nil {
-			h.ui.Warn("battery saver: %v", err)
+			h.UI.Warn("battery saver: %v", err)
 		}
 	}
 	if len(st.Held) == 0 {
 		return
 	}
 	left := maps.Clone(st.Held)
-	gave := newTdarrAPI(ctx, h.envMap()).giveBack(ctx, left)
+	gave := newTdarrAPI(ctx, h.EnvMap()).giveBack(ctx, left)
 	if err := battery.Update(path, func(s *battery.State) bool {
 		s.Held = left
 		if len(left) == 0 {
@@ -204,10 +204,10 @@ func (h *homelab) giveBackTdarr(ctx context.Context, path string, st battery.Sta
 		}
 		return true
 	}); err != nil {
-		h.ui.Warn("battery saver: %v", err)
+		h.UI.Warn("battery saver: %v", err)
 	}
 	if gave {
-		h.ui.Info("on power again: Tdarr converts again")
+		h.UI.Info("on power again: Tdarr converts again")
 	}
 }
 
@@ -222,16 +222,16 @@ func (h *homelab) resumeOnPower(ctx context.Context) {
 			return
 		case <-time.After(powerEvery):
 		}
-		st := battery.Load(battery.Path(h.root))
+		st := battery.Load(battery.Path(h.Root))
 		if len(st.Paused) == 0 && len(st.Finishing) == 0 && len(st.Held) == 0 {
 			continue
 		}
 		// On battery, it looks only while Tdarr finishes its video, to
 		// pause it within a minute of it being done.
-		if onBattery, known := battery.Power(); known && onBattery && !strings.EqualFold(h.envMap()["BATTERY_SAVER"], "false") && len(st.Finishing) == 0 {
+		if onBattery, known := battery.Power(); known && onBattery && !strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false") && len(st.Finishing) == 0 {
 			continue
 		}
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			continue
 		}

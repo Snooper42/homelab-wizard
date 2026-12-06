@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -37,7 +38,7 @@ func TestNightlyUpdateAlerts(t *testing.T) {
 		t.Fatalf("the night's alert: %q", shown)
 	}
 	shown = nil
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 	h.nightlyAlert(context.Background(), nil, nil)
 	h.nightlyAlert(context.Background(), []string{"ntfy", "vikunja"}, nil)
 	h.nightlyAlert(context.Background(), []string{"ntfy"}, []string{"immich-server"})

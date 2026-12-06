@@ -23,12 +23,12 @@ func (h *homelab) sampleUsage(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	return appusage.Record(appusage.Path(h.root), now, appusage.FromStats(stats))
+	return appusage.Record(appusage.Path(h.Root), now, appusage.FromStats(stats))
 }
 
 // nightlyJob notes that a nightly job started, so Analytics dots it on the chart.
 func (h *homelab) nightlyJob(name string, at time.Time) {
-	if err := appusage.RecordJob(appusage.Path(h.root), name, at); err != nil {
-		h.ui.Warn("agent: noting the %s for Analytics: %v", name, err)
+	if err := appusage.RecordJob(appusage.Path(h.Root), name, at); err != nil {
+		h.UI.Warn("agent: noting the %s for Analytics: %v", name, err)
 	}
 }

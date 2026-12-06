@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -19,11 +20,11 @@ import (
 var wireWait = 3 * time.Minute
 
 func (h *homelab) wire(ctx context.Context, args []string) error {
-	fs := newFlags("wire")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("wire")
+	apply := cli.ApplyFlag(fs)
 	jfUser := fs.String("jellyfin-user", "", "")
 	qbitPw := fs.Bool("qbit-password", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	// Only the fix (Connect apps' "Give qBittorrent the password in
@@ -36,7 +37,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -45,13 +46,13 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 		return err
 	}
 	home, _ := os.UserHomeDir()
-	w := wiring.New(h.catalog, containers, h.envMap(), home)
+	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = wireWait
 	w.JellyfinAdmin = admin
-	u := h.ui
+	u := h.UI
 	plan := w.Plan()
 	if u.JSON {
-		emit(u, "wiring", plan)
+		cli.Emit(u, "wiring", plan)
 	} else if len(plan) == 0 {
 		u.Println("Nothing to connect: none of Prowlarr, Sonarr, Radarr, Lidarr, qBittorrent, Seerr, or Bazarr is running.")
 		return nil
@@ -64,7 +65,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 	if len(plan) == 0 {
 		return nil
 	}
-	if err := h.goAhead(*apply, "\nConnect them?"); err != nil {
+	if err := h.GoAhead(*apply, "\nConnect them?"); err != nil {
 		return err
 	}
 	if !u.JSON {
@@ -81,7 +82,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 				fixes = append(fixes, l.Fix)
 			}
 			if u.JSON {
-				emit(u, "link", l)
+				cli.Emit(u, "link", l)
 				return
 			}
 			if again && l.State == "already" {
@@ -115,7 +116,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 			again = again || ok
 		}
 		if again {
-			w.Env = h.envMap()
+			w.Env = h.EnvMap()
 			u.Println()
 			w.Apply(ctx, show(true))
 		}
@@ -134,7 +135,7 @@ func (h *homelab) jellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 	if user == "" {
 		return nil, nil
 	}
-	if !h.ui.Interactive {
+	if !h.UI.Interactive {
 		return nil, errors.New("--jellyfin-user asks for the password: run homelab wire in a terminal")
 	}
 	hidden := echo(false)
@@ -142,10 +143,10 @@ func (h *homelab) jellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 	if !hidden {
 		prompt += " (it shows as you type)"
 	}
-	p, err := h.ui.Ask(prompt)
+	p, err := h.UI.Ask(prompt)
 	if hidden {
 		echo(true)
-		h.ui.Printf("\n")
+		h.UI.Printf("\n")
 	}
 	if err != nil {
 		return nil, err
@@ -158,7 +159,7 @@ func (h *homelab) jellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 // sign-in, with which Jellyfin administrator). Without a terminal it says
 // where the fix is instead.
 func (h *homelab) offerWireFix(fix string) (bool, *wiring.JellyfinAdmin, error) {
-	u := h.ui
+	u := h.UI
 	switch fix {
 	case wiring.FixInboxArrive:
 		if !u.Interactive {
@@ -169,7 +170,7 @@ func (h *homelab) offerWireFix(fix string) (bool, *wiring.JellyfinAdmin, error) 
 		if !u.Confirm("Let Library file downloads as they arrive, and hand them over to it?", true) {
 			return false, nil, nil
 		}
-		if err := h.setEnv("TIDY_INBOX_WHEN", "arrive"); err != nil {
+		if err := h.SetEnv("TIDY_INBOX_WHEN", "arrive"); err != nil {
 			return false, nil, err
 		}
 		u.OK("Library files downloads as they arrive")

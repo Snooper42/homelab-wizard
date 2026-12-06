@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 )
@@ -16,10 +17,10 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		action, args = args[0], args[1:]
 	}
-	u := h.ui
+	u := h.UI
 	switch action {
 	case "list":
-		apps := custom.Apps(h.catalog)
+		apps := custom.Apps(h.Catalog)
 		if len(apps) == 0 {
 			u.Println("No apps of your own yet: homelab custom add <id> --image <image> --port <web port>")
 			return nil
@@ -33,8 +34,8 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 		return nil
 
 	case "add":
-		fs := newFlags("custom add")
-		apply := applyFlag(fs)
+		fs := cli.NewFlags("custom add")
+		apply := cli.ApplyFlag(fs)
 		spec := custom.Spec{Env: map[string]string{}}
 		fs.StringVar(&spec.Image, "image", "", "")
 		fs.IntVar(&spec.Port, "port", 0, "")
@@ -54,7 +55,7 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 		// line (the desktop app and the web page send them so: custom.AddArgs).
 		envStdin := fs.Bool("env-stdin", false, "")
 		install := fs.Bool("install", false, "")
-		rest, err := parseFlags(fs, args)
+		rest, err := cli.ParseFlags(fs, args)
 		if err != nil {
 			return err
 		}
@@ -82,28 +83,28 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 		if spec.Name == "" {
 			spec.Name = spec.ID
 		}
-		if err := spec.Check(h.catalog); err != nil {
+		if err := spec.Check(h.Catalog); err != nil {
 			return err
 		}
-		env := h.envMap()
-		port := custom.FreePort(h.catalog, env)
+		env := h.EnvMap()
+		port := custom.FreePort(h.Catalog, env)
 		u.Title("Add " + spec.Name)
 		u.Info("service %s in %s, optional (it starts with homelab install %s)", spec.ID, custom.File, spec.ID)
-		u.Info("image %s, category %s", spec.Image, h.catalog.CategoryLabel(spec.Category))
+		u.Info("image %s, category %s", spec.Image, h.Catalog.CategoryLabel(spec.Category))
 		if spec.Port > 0 {
-			u.Info("web port %d: http://localhost:%d on %s, https://%s.%s after domain setup", spec.Port, port, h.host.Machine, spec.ID, env["HOMELAB_DOMAIN"])
+			u.Info("web port %d: http://localhost:%d on %s, https://%s.%s after domain setup", spec.Port, port, h.Host.Machine, spec.ID, env["HOMELAB_DOMAIN"])
 		}
 		for _, v := range spec.Volumes {
 			u.Info("keep %s in data/appdata/%s (backed up with the other apps' data)", v, spec.ID)
 		}
-		if err := h.goAhead(*apply, "\nAdd it?"); err != nil {
+		if err := h.GoAhead(*apply, "\nAdd it?"); err != nil {
 			return err
 		}
-		next, _, err := custom.Add(h.root, h.catalog, spec, env)
+		next, _, err := custom.Add(h.Root, h.Catalog, spec, env)
 		if err != nil {
 			return err
 		}
-		h.catalog = next
+		h.Catalog = next
 		u.OK("added %s to %s (yours alone, like .env: git ignores it)", spec.ID, custom.File)
 		if *install {
 			return h.runInstall(ctx, []string{spec.ID}, installOptions{apply: *apply}, "Install plan")
@@ -112,9 +113,9 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 		return nil
 
 	case "remove":
-		fs := newFlags("custom remove")
-		apply := applyFlag(fs)
-		rest, err := parseFlags(fs, args)
+		fs := cli.NewFlags("custom remove")
+		apply := cli.ApplyFlag(fs)
+		rest, err := cli.ParseFlags(fs, args)
 		if err != nil {
 			return err
 		}
@@ -122,9 +123,9 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 			return fmt.Errorf("usage: homelab custom remove <id>")
 		}
 		id := rest[0]
-		if client, err := h.docker(ctx); err == nil {
+		if client, err := h.Docker(ctx); err == nil {
 			if containers, err := client.Containers(ctx); err == nil {
-				if st, _ := detect.Analyze(h.catalog, containers).State(id); st == detect.Running {
+				if st, _ := detect.Analyze(h.Catalog, containers).State(id); st == detect.Running {
 					return fmt.Errorf("%s is running; remove its container first: homelab remove %s", id, id)
 				}
 			}
@@ -132,10 +133,10 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 		u.Title("Remove " + id)
 		u.Info("take %s out of %s", id, custom.File)
 		u.Info("its data in data/appdata/%s stays", id)
-		if err := h.goAhead(*apply, "\nRemove it?"); err != nil {
+		if err := h.GoAhead(*apply, "\nRemove it?"); err != nil {
 			return err
 		}
-		if err := custom.Remove(h.root, id); err != nil {
+		if err := custom.Remove(h.Root, id); err != nil {
 			return err
 		}
 		u.OK("removed %s", id)

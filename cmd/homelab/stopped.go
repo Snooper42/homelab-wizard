@@ -16,10 +16,10 @@ import (
 // app that will not start stays in the record, to be tried again on the
 // next call. The awake job calls it every minute (resumeStopped).
 func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, containers []docker.Container, now time.Time) {
-	path := stopped.Path(h.root)
+	path := stopped.Path(h.Root)
 	r := stopped.Load(path)
 	// A job changing the apps (an update) has them: next minute.
-	if len(r) == 0 || h.jobRunning() {
+	if len(r) == 0 || h.JobRunning() {
 		return
 	}
 	// What to forget is worked out from this copy, while the starts take
@@ -27,7 +27,7 @@ func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, conta
 	// only for entries no one has changed since, so a stop made meanwhile
 	// (a phone's Stop for a while) is kept.
 	forget := map[string]stopped.Stop{}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	for _, id := range r.IDs() {
 		if st, _ := report.State(id); st == detect.Running {
 			forget[id] = r[id]
@@ -35,7 +35,7 @@ func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, conta
 	}
 	var apps []*catalog.App
 	for _, id := range r.Due(now) {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if st, _ := report.State(id); !ok || st != detect.Stopped {
 			// Gone from the catalog, or its container removed: nothing to start.
 			forget[id] = r[id]
@@ -46,18 +46,18 @@ func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, conta
 	var started []*catalog.App
 	for _, pa := range h.byProject(apps) {
 		for _, id := range pa.ids {
-			if err := h.startApps(ctx, client, h.project(pa.file), pa.profiles, "start", []string{id}); err != nil {
-				h.ui.Warn("start %s again: %v", id, err)
+			if err := h.startApps(ctx, client, h.Project(pa.file), pa.profiles, "start", []string{id}); err != nil {
+				h.UI.Warn("start %s again: %v", id, err)
 				continue
 			}
-			a, _ := h.catalog.Get(id)
+			a, _ := h.Catalog.Get(id)
 			started = append(started, a)
 			h.noteStarted(whyTimer, id)
 			forget[id] = r[id]
 		}
 	}
 	if len(started) > 0 {
-		h.ui.Info("started %s again, as asked when it was stopped", names(started))
+		h.UI.Info("started %s again, as asked when it was stopped", names(started))
 	}
 	if len(forget) == 0 {
 		return
@@ -73,7 +73,7 @@ func (h *homelab) startWhenDue(ctx context.Context, client *docker.Client, conta
 		return changed
 	})
 	if err != nil {
-		h.ui.Warn("could not keep which apps were stopped on purpose: %v", err)
+		h.UI.Warn("could not keep which apps were stopped on purpose: %v", err)
 	}
 }
 
@@ -87,10 +87,10 @@ func (h *homelab) resumeStopped(ctx context.Context) {
 			return
 		case <-time.After(powerEvery):
 		}
-		if len(stopped.Load(stopped.Path(h.root))) == 0 {
+		if len(stopped.Load(stopped.Path(h.Root))) == 0 {
 			continue
 		}
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			continue
 		}

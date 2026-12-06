@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -127,7 +128,7 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 // schedule's) holds the watchdog's lock, and goes once it is let go.
 func TestWatchdogRunsOneAtATime(t *testing.T) {
 	root := t.TempDir()
-	h := &homelab{root: root}
+	h := &homelab{Homelab: &cli.Homelab{Root: root}}
 	release, err := h.watchdogLock(context.Background())
 	if err != nil {
 		t.Fatal(err)

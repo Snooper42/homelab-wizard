@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -25,7 +26,7 @@ func TestAnAppsOwnSecretsAreTakenOut(t *testing.T) {
 		`{"level":"info","password":"` + pass + `"}`,
 		"Generated admin password: " + pass,
 	}, "\n")
-	h := &homelab{root: t.TempDir()}
+	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir()}}
 	for name, out := range map[string]string{
 		"a phone's Logs":         h.phoneLog(log),
 		"the alert and a report": redact(log, nil),
@@ -87,7 +88,7 @@ func TestPhoneLogRedacts(t *testing.T) {
 	root := t.TempDir()
 	env := filepath.Join(root, ".env")
 	_ = os.WriteFile(env, []byte("NPM_API_PASSWORD=hunter2-long\n"), 0o600)
-	h := &homelab{root: root, envFile: env, ui: &ui.UI{Out: io.Discard}}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: env, UI: &ui.UI{Out: io.Discard}}}
 	out := h.phoneLog("login with hunter2-long\nDB_PASSWORD=abc123xyz\nAuthorization: Bearer abcdefghijklmnop\nplain words stay")
 	for _, leak := range []string{"hunter2-long", "abc123xyz", "abcdefghijklmnop"} {
 		if strings.Contains(out, leak) {

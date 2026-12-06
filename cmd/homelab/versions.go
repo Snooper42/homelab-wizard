@@ -53,8 +53,8 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 	if err != nil {
 		return nil
 	}
-	report := detect.Analyze(h.catalog, containers)
-	f, err := envfile.Load(h.envFile)
+	report := detect.Analyze(h.Catalog, containers)
+	f, err := envfile.Load(h.EnvFile)
 	if err != nil || !f.Exists() {
 		return nil
 	}
@@ -67,7 +67,7 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 		}
 	}
 	var changed []string
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		ctr, ok := runningContainer(report, a.ID)
 		if !ok || !keepsVersion(a) {
 			continue
@@ -95,7 +95,7 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 		return nil
 	}
 	if err := f.Save(); err != nil {
-		h.ui.Warn("could not keep the apps' versions in .env: %v", err)
+		h.UI.Warn("could not keep the apps' versions in .env: %v", err)
 		return nil
 	}
 	sort.Strings(changed)
@@ -110,7 +110,7 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 // pulled starts on what is here, which it says. It returns the apps it
 // put back.
 func (h *homelab) useKeptVersions(ctx context.Context, client *docker.Client, apps []*catalog.App) []string {
-	env := h.envMap()
+	env := h.EnvMap()
 	lookup := compose.MapLookup(env)
 	var put []string
 	for _, a := range apps {
@@ -129,12 +129,12 @@ func (h *homelab) useKeptVersions(ctx context.Context, client *docker.Client, ap
 		}
 		if _, err := client.ImageID(ctx, pin); err != nil {
 			if err := client.Pull(ctx, pin); err != nil {
-				h.ui.Warn("%s: the version .env keeps (%s) could not be pulled, so it starts on the image here or the newest: %v", a.ID, shortDigest(pin), err)
+				h.UI.Warn("%s: the version .env keeps (%s) could not be pulled, so it starts on the image here or the newest: %v", a.ID, shortDigest(pin), err)
 				continue
 			}
 		}
 		if err := client.Tag(ctx, pin, ref); err != nil {
-			h.ui.Warn("%s: %v", a.ID, err)
+			h.UI.Warn("%s: %v", a.ID, err)
 			continue
 		}
 		put = append(put, a.ID)

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -27,7 +28,7 @@ import (
 // plain line, never its amount.
 func TestAlertIsKept(t *testing.T) {
 	root, _ := repoCopy(t, "NTFY_PUBLISH_TOKEN=")
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 	ctx := context.Background()
 	h.alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
 	h.alert(ctx, digestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
@@ -70,7 +71,7 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 	if i < 0 || got[i].ClearedAt != nil || got[i].Topic != "tunnel-watchdog" {
 		t.Fatalf("the down alert with its checks, open: %+v", got)
 	}
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 	results := []health.Result{{Name: "vaultwarden", Status: 200}}
 	for _, c := range got[i].Checks {
 		if c != "vaultwarden" {

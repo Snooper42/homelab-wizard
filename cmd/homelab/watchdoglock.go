@@ -33,7 +33,7 @@ func watchdogLockPath(root string) string { return filepath.Join(root, "data", "
 // lock whose process is gone, or that is older than watchdogStale, is taken
 // over.
 func (h *homelab) watchdogLock(ctx context.Context) (release func(), err error) {
-	path := watchdogLockPath(h.root)
+	path := watchdogLockPath(h.Root)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}

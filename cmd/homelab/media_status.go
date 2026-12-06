@@ -13,9 +13,9 @@ import (
 // mediaStatus is Tidy Up at a glance, without Python: the record, the lock,
 // and each library's folder.
 func (h *homelab) mediaStatus(ctx context.Context, args []string) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	home := homeDir()
-	lock, running := media.ReadLock(h.root)
+	lock, running := media.ReadLock(h.Root)
 	type lib struct {
 		Kind   string `json:"kind"`
 		Folder string `json:"folder"`
@@ -27,19 +27,19 @@ func (h *homelab) mediaStatus(ctx context.Context, args []string) error {
 		_, err := os.Stat(p)
 		libs = append(libs, lib{k, p, err == nil})
 	}
-	out := map[string]any{"libraries": libs, "record": media.LoadRecord(h.root), "inbox": media.InboxFolders(env, home),
-		"tools": media.ToolsDir(h.root), "reports": media.ReportsDir(h.root)}
+	out := map[string]any{"libraries": libs, "record": media.LoadRecord(h.Root), "inbox": media.InboxFolders(env, home),
+		"tools": media.ToolsDir(h.Root), "reports": media.ReportsDir(h.Root)}
 	if running {
 		out["lock"] = lock
 	} else if lock.PID > 0 {
 		out["stale"] = lock
 	}
-	if h.ui.JSON || slices.Contains(args, "--json") {
+	if h.UI.JSON || slices.Contains(args, "--json") {
 		data, _ := json.Marshal(out)
-		fmt.Fprintln(h.ui.Out, string(data))
+		fmt.Fprintln(h.UI.Out, string(data))
 		return nil
 	}
-	u := h.ui
+	u := h.UI
 	u.Title("Library")
 	for _, l := range libs {
 		state := u.Green("found")
@@ -53,7 +53,7 @@ func (h *homelab) mediaStatus(ctx context.Context, args []string) error {
 	} else if lock.PID > 0 {
 		u.Warn("%s %s stopped part-way; run it again to carry on", lock.Kind, lock.Action)
 	}
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	if n := len(rec.Activity); n > 0 {
 		u.Printf("\n  Recent:\n")
 		for _, a := range rec.Activity[max(0, n-8):] {
@@ -74,25 +74,25 @@ func prefix(p, s string) string {
 func (h *homelab) mediaPreflight(ctx context.Context, args []string) error {
 	p := mediaProbe()
 	p.Runtime = func(ctx context.Context) error {
-		c, err := h.docker(ctx)
+		c, err := h.Docker(ctx)
 		if err != nil {
 			return err
 		}
 		_, err = c.Info(ctx)
 		return err
 	}
-	checks := media.Preflight(ctx, p, h.envMap(), homeDir())
-	if h.ui.JSON || slices.Contains(args, "--json") {
+	checks := media.Preflight(ctx, p, h.EnvMap(), homeDir())
+	if h.UI.JSON || slices.Contains(args, "--json") {
 		data, _ := json.Marshal(checks)
-		fmt.Fprintln(h.ui.Out, string(data))
+		fmt.Fprintln(h.UI.Out, string(data))
 		return nil
 	}
-	h.ui.Title("Library: this machine")
+	h.UI.Title("Library: this machine")
 	for _, c := range checks {
 		if c.OK {
-			h.ui.OK("%s: %s", c.Name, c.Note)
+			h.UI.OK("%s: %s", c.Name, c.Note)
 		} else {
-			h.ui.Warn("%s: %s. %s", c.Name, c.Note, c.Fix)
+			h.UI.Warn("%s: %s. %s", c.Name, c.Note, c.Fix)
 		}
 	}
 	return nil

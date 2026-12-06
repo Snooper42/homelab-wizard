@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -32,9 +33,9 @@ func (h *homelab) tailnetCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] != "setup" {
 		return fmt.Errorf("usage: homelab tailnet setup | homelab tailnet login")
 	}
-	fs := newFlags("tailnet setup")
+	fs := cli.NewFlags("tailnet setup")
 	auto := fs.Bool("auto", false, "")
-	if _, err := parseFlags(fs, args[1:]); err != nil {
+	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
 	return h.tailnetSetup(ctx, *auto)
@@ -43,8 +44,8 @@ func (h *homelab) tailnetCmd(ctx context.Context, args []string) error {
 // tailnetSetup gives the running apps their tailnet addresses. With auto
 // (after an install) it says nothing when Tailscale is not set up yet.
 func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
-	u := h.ui
-	client, err := h.docker(ctx)
+	u := h.UI
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -52,7 +53,7 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	ctr, ok := runningContainer(report, tailnet.App)
 	if !ok {
 		if auto {
@@ -76,9 +77,9 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 		return fmt.Errorf("Tailscale is %s, not connected: homelab tailnet login signs it in", self.State)
 	}
 
-	env := h.envMap()
+	env := h.EnvMap()
 	var running []*catalog.App
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		// TAILNET_ADMIN_APPS=false keeps the homelab's own admin pages
 		// (the proxy, AdGuard, Duplicati, …) off the tailnet: this machine only.
 		if env["TAILNET_ADMIN_APPS"] == "false" && a.Admin() && a.ID != "homepage" && a.ID != "homelab-companion" {
@@ -94,7 +95,7 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 	}
 	routes := tailnet.Routes(running, compose.MapLookup(env))
 	cfg := tailnet.ServeConfig(routes)
-	path := appdata.Path(h.root, "tailscale", "serve.json")
+	path := appdata.Path(h.Root, "tailscale", "serve.json")
 	old, _ := os.ReadFile(path)
 	if !bytes.Equal(old, cfg) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -113,7 +114,7 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 		}
 	}
 	changed := map[*compose.File]bool{}
-	f, err := envfile.Load(h.envFile)
+	f, err := envfile.Load(h.EnvFile)
 	if err != nil {
 		return err
 	}
@@ -158,7 +159,7 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 func (h *homelab) recreate(ctx context.Context, client *docker.Client, report *detect.Report, changed map[*compose.File]bool, why string) error {
 	for file := range changed {
 		var ids, profiles []string
-		for _, a := range h.catalog.Apps {
+		for _, a := range h.Catalog.Apps {
 			if st, _ := report.State(a.ID); a.File == file && a.Native() == nil && st == detect.Running {
 				ids = append(ids, a.ID)
 				profiles = append(profiles, a.Profiles...)
@@ -169,15 +170,15 @@ func (h *homelab) recreate(ctx context.Context, client *docker.Client, report *d
 		}
 		var apps []*catalog.App
 		for _, id := range ids {
-			if a, ok := h.catalog.Get(id); ok {
+			if a, ok := h.Catalog.Get(id); ok {
 				apps = append(apps, a)
 			}
 		}
 		if err := h.dumpBefore(ctx, client, apps, "they restart "+why); err != nil {
 			return err
 		}
-		h.ui.Info("restarting %s %s", strings.Join(ids, ", "), why)
-		if err := client.Compose(ctx, h.project(file), profiles, append([]string{"up", "--detach", "--no-deps"}, ids...)...); err != nil {
+		h.UI.Info("restarting %s %s", strings.Join(ids, ", "), why)
+		if err := client.Compose(ctx, h.Project(file), profiles, append([]string{"up", "--detach", "--no-deps"}, ids...)...); err != nil {
 			return err
 		}
 	}
@@ -193,7 +194,7 @@ func (h *homelab) clearTailnetURLs(env *envfile.File) map[*compose.File]bool {
 	if host == "" {
 		return changed
 	}
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if v := a.Meta.URL; v != "" {
 			if cur, _ := env.Get(v); strings.HasPrefix(cur, "https://"+host+":") {
 				env.Set(v, "")
@@ -215,7 +216,7 @@ func tailscaleSelf(ctx context.Context, client *docker.Client, ctr string) (tail
 
 // tailnetLogin signs Tailscale in when it waits for a login.
 func (h *homelab) tailnetLogin(ctx context.Context) error {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -223,7 +224,7 @@ func (h *homelab) tailnetLogin(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	ctr, ok := runningContainer(detect.Analyze(h.catalog, containers), tailnet.App)
+	ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), tailnet.App)
 	if !ok {
 		return fmt.Errorf("Tailscale is not running: homelab install tailscale")
 	}
@@ -232,7 +233,7 @@ func (h *homelab) tailnetLogin(ctx context.Context) error {
 		return err
 	}
 	if self.Running {
-		h.ui.OK("Tailscale is signed in as %s", self.Host)
+		h.UI.OK("Tailscale is signed in as %s", self.Host)
 		return nil
 	}
 	_, err = h.signInTailscale(ctx, client, ctr.Name, self)
@@ -245,7 +246,7 @@ var loginWait = 5 * time.Minute
 // signInTailscale opens Tailscale's sign-in page (no auth key needed) and
 // waits until the login went through.
 func (h *homelab) signInTailscale(ctx context.Context, client *docker.Client, ctr string, self tailnet.Self) (tailnet.Self, error) {
-	u := h.ui
+	u := h.UI
 	// Just started, Tailscale shows its link a few seconds later, or, with
 	// an auth key, signs itself in meanwhile (Setup installs it and sets
 	// the addresses up in one go).

@@ -86,7 +86,7 @@ func TestRestoreDumpChecksThatItLoaded(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := fakeDocker(t, nil)
-	client, err := h.docker(context.Background())
+	client, err := h.Docker(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,11 +175,11 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	fakeDocker(t, nil)
-	client, err := h.docker(context.Background())
+	client, err := h.Docker(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, ok := h.catalog.Get("paperless")
+	a, ok := h.Catalog.Get("paperless")
 	if !ok {
 		t.Fatal("no paperless in the catalog")
 	}
@@ -192,7 +192,7 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 	ctr := docker.Container{Name: "paperless", ImageID: "sha256:old"}
 
 	// An update that made no dump of it (its database was stopped).
-	h.dumpsSince = time.Now().Add(-time.Second)
+	h.DumpsSince = time.Now().Add(-time.Second)
 	cp, err := h.copyBeforeUpdate(context.Background(), client, a, ctr)
 	if err != nil {
 		t.Fatal(err)
@@ -205,13 +205,13 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 	}
 
 	// A command that made no dump at all keeps none either.
-	h.dumpsSince = time.Time{}
+	h.DumpsSince = time.Time{}
 	if cp, err = h.copyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 0 {
 		t.Fatalf("no dump made, one kept: %+v %v", cp.Dumps, err)
 	}
 
 	// The dump made for this update is kept.
-	h.dumpsSince = time.Now().Add(-time.Second)
+	h.DumpsSince = time.Now().Add(-time.Second)
 	fresh := filepath.Join(root, "recovery-staging", "databases", "paperless-db", "paperless-db-"+time.Now().Format("20060102-150405")+".sql.gz")
 	gzipped(t, fresh, "-- PostgreSQL database cluster dump complete\n")
 	if cp, err = h.copyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 1 || cp.Dumps[0].App != "paperless-db" {

@@ -4,6 +4,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 )
 
 // What homelab quit stopped is written before it stops anything, so a quit
@@ -11,8 +13,8 @@ import (
 // rewritten in place, which a quit cut short at that moment would leave
 // torn, and then nothing would start the apps again.
 func TestQuitsListIsReplacedWhole(t *testing.T) {
-	h := &homelab{root: t.TempDir()}
-	if err := os.MkdirAll(h.logsDir(), 0o700); err != nil {
+	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir()}}
+	if err := os.MkdirAll(h.LogsDir(), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.saveStopped(stoppedApps{At: time.Now(), Containers: []string{"homelab_photos-immich-1"}}); err != nil {

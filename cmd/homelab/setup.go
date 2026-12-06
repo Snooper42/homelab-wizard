@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/awake"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
@@ -18,13 +19,13 @@ import (
 // setupChecklist shows the first-time bring-up as a checklist with live
 // checks (internal/setup). The desktop app's Setup screen shows the same.
 func (h *homelab) setupChecklist(ctx context.Context, args []string) error {
-	if _, err := parseFlags(newFlags("setup"), args); err != nil {
+	if _, err := cli.ParseFlags(cli.NewFlags("setup"), args); err != nil {
 		return err
 	}
 	steps := setup.Steps(ctx, h.setupInputs(ctx))
-	u := h.ui
+	u := h.UI
 	if u.JSON {
-		emit(u, "setup", steps)
+		cli.Emit(u, "setup", steps)
 		return nil
 	}
 	u.Title("First-time setup")
@@ -85,8 +86,8 @@ func (h *homelab) setupChecklist(ctx context.Context, args []string) error {
 // setupInputs gathers what the checklist reads; a stopped runtime or a
 // missing scheduler just leaves those steps to do.
 func (h *homelab) setupInputs(ctx context.Context) setup.Inputs {
-	env := h.envMap()
-	in := setup.Inputs{Env: env, Host: h.host, Done: setup.LoadDone(h.root), Since: setup.FirstSeen(h.root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
+	env := h.EnvMap()
+	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
 	restore := backup.LoadRestoreLog(h.restoreLogPath())
@@ -94,9 +95,9 @@ func (h *homelab) setupInputs(ctx context.Context) setup.Inputs {
 	if runtime.GOOS == "darwin" {
 		in.ThisMac = setup.MacFinds
 	}
-	if client, err := h.docker(ctx); err == nil {
+	if client, err := h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			st := api.StatusOf(ctx, h.catalog, containers, env, false)
+			st := api.StatusOf(ctx, h.Catalog, containers, env, false)
 			in.Status = &st
 		}
 	} else {

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
@@ -57,7 +58,7 @@ func TestUpgradePreview(t *testing.T) {
 	git(dev, "push", "-q", "origin", "--tags")
 	out.Reset()
 
-	if err := h.upgradeCmd(context.Background(), nil); !errors.Is(err, errPreview) {
+	if err := h.upgradeCmd(context.Background(), nil); !errors.Is(err, cli.ErrPreview) {
 		t.Fatalf("without --apply and a terminal it is a preview: %v", err)
 	}
 	if !strings.Contains(out.String(), "1 change(s) on v0.17.1") || !strings.Contains(out.String(), "Docs: a new page") {
@@ -65,7 +66,7 @@ func TestUpgradePreview(t *testing.T) {
 	}
 
 	out.Reset()
-	h.ui.JSON = true
+	h.UI.JSON = true
 	if err := h.upgradeCmd(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
