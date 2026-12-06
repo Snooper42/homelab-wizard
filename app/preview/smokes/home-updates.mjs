@@ -1,6 +1,7 @@
 // Home's smokes: the app's own updates and Update apps.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { homeRows, host, openAppPage, thisMachinePage, update, upgrade } from '../fixtures.mjs';
+import { host, update, upgrade } from '../fixtures/home.mjs';
+import { homeRows, openAppPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const homeUpdatesSmokes = [
   { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {

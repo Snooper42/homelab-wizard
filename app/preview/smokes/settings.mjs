@@ -1,7 +1,8 @@
 // Settings' smokes: every page of Settings.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { join } from 'node:path';
-import { alertLog, apps, backups, finances, health, help, host, hoursAgo, mock, people, phones, pick, pickScreen, settingsPage, since, status, thisMachinePage, update, upgrade, version, watchdog } from '../fixtures.mjs';
+import { hoursAgo } from '../fixtures/base.mjs';
+import { alertLog, host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
+import { pickScreen, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const settingsSmokes = [
   // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words

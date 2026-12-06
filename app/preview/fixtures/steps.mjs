@@ -1,0 +1,129 @@
+// The steps a smoke takes across Home, an app's page, All apps and Settings.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+// Settings opens on General (redesign-loop R8): This Mac (This PC on Windows) is a click in its list.
+async function thisMachinePage(page) {
+  await page.click('#settingsNav .pagebtn[data-page^="This "]', { timeout: 5000 });
+}
+/** Opens a Status page (Analytics, Subscriptions, a category) from its menu: the sidebar's, or on a phone its dropdown. */
+async function toStatusPart(page, key) {
+  // Whichever shows: the sidebar's button on the computer, the dropdown on a phone (the other is in the page, hidden).
+  await page.waitForFunction((k) => [document.querySelector(`#statusSide button[data-key="${k}"]`), document.querySelector('#statusChips .sidedropbtn')].some((e) => e?.checkVisibility()), key, { timeout: 8000 });
+  if (await page.isVisible(`#statusSide button[data-key="${key}"]`)) return page.click(`#statusSide button[data-key="${key}"]`);
+  await page.click('#statusChips .sidedropbtn');
+  await page.click(`#statusChips .sidemenulist button[data-key="${key}"]`);
+}
+/** Picks a screen as a person would: Backups through Status' menu, the rest by their button in the strip. */
+async function pickScreen(page, screen) {
+  if (screen === 'backups') return toBackups(page);
+  if (screen === 'setup') return toSetup(page);
+  await page.click(`nav button[data-screen="${screen}"]`);
+}
+/** Setup, a page of Settings (the owner, Nov 28): Settings first, then Setup in its list. */
+async function toSetup(page) {
+  if (!(await page.evaluate(() => !!document.querySelector('nav > button[data-screen="settings"].active')))) await page.click('nav > button[data-screen="settings"]');
+  await page.click('#settingsNav .pagebtn[data-page="Setup"]', { timeout: 5000 });
+  await page.waitForSelector('#setup.screen.active', { timeout: 5000 });
+}
+/** Backups, an item in Status' menu: Status first from another screen. */
+async function toBackups(page) {
+  if (!(await page.evaluate(() => !!document.querySelector('nav > button[data-screen="status"].active')))) await page.click('nav > button[data-screen="status"]');
+  await toStatusPart(page, 'backups');
+  await page.waitForSelector('#backups.screen.active', { timeout: 5000 });
+}
+/** Find an app on Status (Choose apps folded into it, the owner, Nov 25): All apps, with what's typed in its box. */
+async function findApp(page, text = '') {
+  await page.evaluate(() => window.__emit('navigate', 'choose'));
+  await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+  await page.fill('#statusPart .catfind input', text);
+}
+/** Home's overview once read: its category card's rows (the overview's only list since the owner, Dec 4). */
+const homeRows = '#statusPanelCard .ovrow';
+/** An installed app's tile, on All apps (where every app is, Home's list of every app gone, the owner, Dec 4). */
+/** An installed app's page, from its tile on All apps. */
+async function openAppPage(page, name) {
+  await (await appTile(page, name)).locator('.catname').click();
+  await page.waitForSelector('#app.active', { timeout: 5000 });
+}
+/** What an app's tile says of its state (its line's whole words, on hover where they're cut). */
+async function tileWords(page, name) {
+  const tile = await appTile(page, name);
+  return (await tile.locator('.catline').getAttribute('title')) || (await tile.locator('.catline').textContent()) || '';
+}
+async function appTile(page, name) {
+  await findApp(page, '');
+  const tile = page.locator(`#statusPart .cattile:not(.toadd):has(.catname:text-is("${name}"))`).first();
+  await tile.waitFor({ timeout: 5000 });
+  await tile.scrollIntoViewIfNeeded();
+  return tile;
+}
+/** An app's page to add, from its tile: its head, facts, what to know, and the plan with Install. */
+async function installSheet(page, id) {
+  await page.click(`#statusPart .cattile.toadd[data-app="${id}"] .catname`);
+  await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
+}
+/** Back from that page, by its breadcrumbs' back button. */
+async function closeSheet(page) {
+  await page.click('#shellNav button.back');
+  await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
+}
+/** An app's page to add, from All apps. */
+async function pick(page, id) { await findApp(page, ''); await installSheet(page, id); }
+// Scrolls a picture so a card starts whole just below the shell's bar, never cut by it ("centre" sliced the cards above).
+async function underBar(page, selector) {
+  for (let i = 0; i < 2; i++) { // twice: the bar holds still once it sticks
+    await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      const bar = document.querySelector('.shellnav')?.getBoundingClientRect().bottom || 0;
+      let box = el.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      (box || document.scrollingElement).scrollTop += el.getBoundingClientRect().top - bar - 12;
+    }, selector);
+  }
+}
+
+/** A picture of AdGuard Home's DNS card in this theme, for the pull request (SMOKE_SHOTS=folder). */
+async function dnsShot(page, name) {
+  if (!process.env.SMOKE_SHOTS) return;
+  mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+  const theme = await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  await page.locator('#appDNS').screenshot({ path: join(process.env.SMOKE_SHOTS, `dns-${name}-${theme}.png`) });
+}
+/** Opens a page of Settings by its name in the list on the left (an app's page in its fold opens with it). */
+async function settingsPage(page, name) {
+  await page.waitForSelector('#settingsNav', { timeout: 5000 });
+  const btn = page.locator(`#settingsNav .pagebtn[data-page="${name}"]`);
+  // An app's page sits in its category's fold, opened first.
+  while (!(await btn.count()) && (await page.locator('#settingsNav .navfold[aria-expanded="false"]').count())) await page.locator('#settingsNav .navfold[aria-expanded="false"]').first().click();
+  await btn.first().click({ timeout: 5000 });
+  await page.waitForTimeout(150);
+}
+/** All apps, scrolled to its stacks. */
+async function toStacks(page) {
+  await findApp(page, '');
+  await page.locator('#statusPart .cattile.newstack').waitFor({ timeout: 5000 });
+  await page.locator('#statusPart .cattile.newstack').scrollIntoViewIfNeeded();
+}
+/** New stack's sheet, from its tile on All apps. */
+async function newStack(page) {
+  await toStacks(page);
+  await page.click('#statusPart .cattile.newstack button:text-is("New")');
+  await page.waitForSelector('#stackSheet:not([hidden]) #stackName', { timeout: 3000 });
+}
+/** A stack's page, from its tile on All apps. */
+async function stackPage(page, id) {
+  await toStacks(page);
+  await page.click(`#statusPart .cattile.set[data-set="${id}"] .catname`);
+  await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
+}
+// The web page's screens (the owner, Dec 3: "i meant ipad, web browser, iphone. it's all pretty rough all around"), at an
+// iPhone's, an iPad's upright (a mini's and an Air's) and an iPad's on its side, from a device that may make changes.
+/** Opens a page of Settings on the web page: from the list on the left, or on an iPhone from its pop-up of pages. */
+async function webSettingsPage(page, name) {
+  await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
+  if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', name);
+  else await settingsPage(page, name);
+  await page.waitForTimeout(200);
+}
+
+export { appTile, closeSheet, dnsShot, findApp, homeRows, installSheet, newStack, openAppPage, pick, pickScreen, settingsPage, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };

@@ -12,7 +12,7 @@ At most two sessions work at once, each in its own part of the code: **Lane A**,
 
 **A pull request that changes a screen** is done only when all four hold:
 
-1. **Geometry check.** `assertCleanLayout(page, opts)` (`app/preview/fixtures.mjs`) passes on every touched screen, in light and dark, at 1280×800 and 1024×720. Add the screen to `layoutScreens` if it isn't there. An opt-out (`layoutAllow`) only where a screen breaks a rule on purpose, with why.
+1. **Geometry check.** `assertCleanLayout(page, opts)` (`app/preview/fixtures/layout.mjs`) passes on every touched screen, in light and dark, at 1280×800 and 1024×720. Add the screen to `layoutScreens` if it isn't there. An opt-out (`layoutAllow`) only where a screen breaks a rule on purpose, with why.
 2. **Negative assertions.** A button, banner or label that moves or goes gets a check that it is gone from its old place, not only that it shows in the new one.
 3. **Picture review.** Light and dark pictures of every touched screen and state (default, empty, loading, error, narrow), looked at as a hostile reviewer would: a clipped border, a unit wrapped alone, an empty grid column, tool jargon, a label not in sentence case, a screen that explains more than it must. Each found is fixed before the push.
 4. **Requirement Receipt.** The description maps each item asked, one to one, to the file changed and the test that proves it.

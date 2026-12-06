@@ -3,7 +3,9 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { assertCleanLayout, tidy, tidyAt, tidyItem, tidyRun, tidyTab } from '../fixtures.mjs';
+import { tidy, tidyAt, tidyRun } from '../fixtures/library.mjs';
+import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const libraryJobsSmokes = [
   // Arr item 2c: stall rescue's line in Recently done, in words, with the inbox's mark (not the computer's).

@@ -1,6 +1,9 @@
 // Home's smokes: adding apps: Find an app, the plan, installing, Connect apps, stacks, your own app.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { backendCalls, closeSheet, diffCalls, findApp, guides, homeRows, host, installSheet, newStack, pageMock, pastedRead, pick, stackPage, status, toBackups, toStacks, toStatusPart, withOwnStack } from '../fixtures.mjs';
+import { guides } from '../fixtures/base.mjs';
+import { host, pageMock, pastedRead, status, withOwnStack } from '../fixtures/home.mjs';
+import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
+import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAddSmokes = [
   // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All

@@ -1,6 +1,7 @@
 // Finances' smokes: goals, set aside, financial independence and what the homelab does.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finAdd, finTab, finances } from '../fixtures.mjs';
+import { finances } from '../fixtures/finances.mjs';
+import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesGoalsSmokes = [
   // Financial independence: an estimate, said to be one; what is enough, how far there, and when, two growth points either way.

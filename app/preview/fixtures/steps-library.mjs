@@ -1,0 +1,19 @@
+// The steps a smoke takes in Library.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+// Tidy Up's sections are its menu in the sidebar on the computer (redesign-loop R9); Inbox is Overview there.
+const tidyKeys = { Inbox: 'overview', Overview: 'overview', Music: 'music', Movies: 'movies', TV: 'tv', Books: 'books', Audiobooks: 'audiobooks' };
+const tidyItem = (label) => `#tidyMenu .tidymenuitem[data-tab="${tidyKeys[label] || label}"]`;
+async function tidyTab(page, label) {
+  await page.click(tidyItem(label), { timeout: 5000 });
+}
+/** A picture of Movies with its Shrinking card in this state and theme, for the pull request (SMOKE_SHOTS=folder). */
+async function shrinkShot(page, state) {
+  if (!process.env.SMOKE_SHOTS) return;
+  mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+  const theme = await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `shrinking-${state}-${theme}.png`) });
+}
+
+export { shrinkShot, tidyItem, tidyKeys, tidyTab };

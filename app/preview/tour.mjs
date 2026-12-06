@@ -5,15 +5,15 @@
 //   node app/preview/tour.mjs            (light; needs Playwright, Chromium and ffmpeg)
 //   node app/preview/tour.mjs dark       (the same in dark)
 //
-// The example state is shoot.mjs's own: this reads fixtures.mjs up to its first
-// shot and keeps what it builds (the catalog from the real CLI, the example
-// household), so the two never drift apart.
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+// The example state is shoot.mjs's own (fixtures.mjs's mock: the catalog from
+// the real CLI, the example household), so the two never drift apart.
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { mock } from './fixtures.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -24,12 +24,8 @@ try {
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const work = mkdtempSync(join(tmpdir(), 'homelab-tour-'));
-// fixtures.mjs's example state, up to its first shot, saved as JSON.
-const shoot = readFileSync(join(here, 'fixtures.mjs'), 'utf8');
-const preamble = shoot.slice(0, shoot.indexOf('\nconst finGroups')).replace(/^const here = .*$/m, `const here = ${JSON.stringify(here)};`);
-writeFileSync(join(work, 'state.mjs'), preamble + `\nimport { writeFileSync as __w } from 'node:fs';\n__w(${JSON.stringify(join(work, 'mock.json'))}, JSON.stringify(mock));\n`);
-execFileSync(process.execPath, [join(work, 'state.mjs')], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, NODE_PATH: process.env.NODE_PATH || '' } });
-const base = JSON.parse(readFileSync(join(work, 'mock.json'), 'utf8'));
+// fixtures.mjs's example state, as JSON (as the page is given it).
+const base = JSON.parse(JSON.stringify(mock));
 // Every app well, for a first look: Mealie, stopped in the example, runs; its backup is fresh.
 const vik = base.status.apps.find((x) => x.id === 'vikunja');
 base.status.apps = base.status.apps.map((x) => (x.id === 'mealie' ? { ...x, state: 'running', health: 'healthy', since: vik.since, updatedAt: vik.updatedAt } : x));

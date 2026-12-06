@@ -2,7 +2,13 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { apps, assertCleanLayout, backups, finTab, finances, health, host, keptInPage, ledger, longWeek, makePrivate, mirrorSmokes, mock, open, pageMock, popupsWhole, root, settings, setup, since, status, tidy, tidyAt, tidyRun, tidyTab, tidyYesterday, usage } from '../fixtures.mjs';
+import { host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
+import { finances, ledger } from '../fixtures/finances.mjs';
+import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
+import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
+import { tidyTab } from '../fixtures/steps-library.mjs';
+import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
+import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
   ...mirrorSmokes,

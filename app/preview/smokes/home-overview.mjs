@@ -1,6 +1,10 @@
 // Home's smokes: Home's overview: its cards and warnings, Fix it, a crash, the runtime down, Status as it is read.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { backendCalls, crashed, diffCalls, dnsUnreached, fillingDisks, finAdd, findApp, homeRows, host, hoursAgo, openAppPage, phoneMethods, pickScreen, setup, status, stoppedByItself, tileWords, toBackups, toSetup, toStatusPart, watchdog } from '../fixtures.mjs';
+import { hoursAgo, phoneMethods } from '../fixtures/base.mjs';
+import { crashed, dnsUnreached, fillingDisks, host, setup, status, stoppedByItself, watchdog } from '../fixtures/home.mjs';
+import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
+import { findApp, homeRows, openAppPage, pickScreen, tileWords, toBackups, toSetup, toStatusPart } from '../fixtures/steps.mjs';
+import { finAdd } from '../fixtures/steps-finances.mjs';
 
 export const homeOverviewSmokes = [
   // A wall screen (kiosk) shows Home's categories, each with its name.

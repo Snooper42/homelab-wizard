@@ -1,6 +1,8 @@
 // Home's smokes: Backups: the copies, the nights, restore tests, Kopia and Duplicati.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { backups, dayAt, duplicatiJobs, findApp, hoursAgo, pageMock, status, watchdog } from '../fixtures.mjs';
+import { dayAt, hoursAgo } from '../fixtures/base.mjs';
+import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
+import { findApp } from '../fixtures/steps.mjs';
 
 export const homeBackupsSmokes = [
   { name: 'Backups on a phone: each skipped app’s name beside its logo, and the cards padded', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {

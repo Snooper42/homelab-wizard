@@ -1,6 +1,8 @@
 // Finances' smokes: reports, money flow, cash flow, budgets, categories and exports.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finAt, finCardPage, finTab, finances, flowTypical, host, ledger, ledgerMonths } from '../fixtures.mjs';
+import { host } from '../fixtures/home.mjs';
+import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
+import { finAt, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesReportsSmokes = [
   // F12: each chart in one place. Money flow is Reports' (not Recurring's too), and a typical month is said once on

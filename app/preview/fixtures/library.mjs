@@ -1,0 +1,74 @@
+// Library's example state.
+// Tidy Up: a music library swapped in and checked, films waiting to shrink,
+// and what the last weeks did (app/tidy.go's TidyUp).
+const tidyAt = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+/** Yesterday at 3:04 AM, this machine's time: a job that started before last midnight. */
+const tidyYesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(3, 4, 0, 0); return d.toISOString(); };
+const tidyRun = (action, h, result, ok = true) => ({ action, ok, exit: ok ? 0 : 1, at: tidyAt(h), result });
+// What Tdarr is shrinking of the films, as Collect last read its worker a minute ago (app/tidy.go's TidyShrinking): one
+// film 40% in with half an hour to go, three after it at 50 minutes each. Its times are read when a check sends the mock
+// (getters), not when this file loads: the whole run takes long enough to move "30 min left".
+const tidyNow = () => Date.now() / 1000;
+const shrinking = { get at() { return tidyNow() - 60; }, left: 4, each: 3000, get doneAt() { return tidyNow() + 1800 + 3 * 3000; },
+  on: [{ name: 'Heat (1995)', percent: 40, get doneAt() { return tidyNow() + 1800; } }] };
+const tidy = {
+  libraries: [
+    { kind: 'music', folder: '/Volumes/Hobbies/music', found: true, stage: 'verified', freed: 0, last: {
+      scan: tidyRun('scan', 60, { files: 13990 }), run: tidyRun('run', 40, { in_library: 13932, set_aside: 68, needs_attention: '/Users/you/Homelab/reports/media/Music - Needs Attention' }),
+      finalize: tidyRun('finalize', 30, {}), verify: tidyRun('verify', 2, { original: 14000, new: 13932, set_aside: 68, missing: 0 }), genres: tidyRun('genres', 2, { applied: 27 }),
+      lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, plain: 2210, none: 2402, instrumental: 200 }),
+      'genre-counts': tidyRun('genre-counts', 2, { songs: 13932, unplaced: 0, genres: { Rock: 3120, 'Hip-Hop': 2480, Pop: 2010, Electronic: 1650, Jazz: 1390, 'Soul & R&B': 1120, Classical: 640, Folk: 520, Metal: 410, Country: 300, Reggae: 160, Blues: 80, Latin: 40, World: 12 } }) },
+      size: 520e9 },
+    { kind: 'books', folder: '/Volumes/Hobbies/Books', found: true, stage: 'reviewed', freed: 0, size: 12e9, last: { review: tidyRun('review', 1, { books: 412, changes: 3, held: [77] }) } },
+    { kind: 'movies', folder: '/Volumes/Hobbies/movies', found: true, stage: 'scanned', freed: 412e9, counts: { lean: 310, bloated: 42, queued: 3 }, waiting: 1, size: 1.4e12, shrinking,
+      last: { scan: tidyRun('scan', 3, { files: 355, bloated: 45, saving: 380e9, reasons: { 'video is H264': 41, 'uncompressed or lossless audio': 12, '2 extra audio tracks': 9 } }),
+        'genre-counts': tidyRun('genre-counts', 3, { items: 352, unplaced: 0, source: 'Jellyfin', genres: { Drama: 88, Action: 71, Comedy: 60, Thriller: 52, 'Science Fiction': 38, Animation: 24, Horror: 12, Documentary: 7 } }) } },
+    { kind: 'tv', folder: '/Volumes/Hobbies/tv', found: true, stage: 'new', freed: 0, size: 820e9 },
+    { kind: 'audiobooks', folder: '/Volumes/Hobbies/audiobooks', found: false, stage: 'new', freed: 0 },
+  ],
+  activity: [
+    { at: tidyAt(30), kind: 'music', text: 'Cleaned library swapped in', sub: 'Navidrome paused and backed up' },
+    { at: tidyAt(28), kind: 'music', text: 'Navidrome tidied', sub: '558 missing entries removed, full scan' },
+    { at: tidyAt(2), kind: 'music', text: 'Nothing went missing', sub: '14,000 songs before = 13,932 songs + 68 songs set aside' },
+    { at: tidyAt(1), kind: 'movies', text: 'Movies shrunk', sub: '12 files replaced', action: 'collect', freed: 412e9 },
+  ],
+  freed: 412e9,
+  checks: [
+    { id: 'python', name: 'Python 3', ok: true, note: 'Python 3.12', needs: 'all' },
+    { id: 'drive', name: 'The Hobbies drive', ok: true, note: '/Volumes/Hobbies', needs: 'all' },
+    { id: 'runtime', name: 'Docker', ok: true, note: 'Running' },
+    { id: 'gpu', name: 'Graphics for transcoding', ok: true, note: 'None found: Tdarr transcodes on the processor (slower, same result)' },
+    { id: 'power', name: 'Power', ok: true, note: 'Plugged in', needs: 'heavy' },
+    { id: 'ffmpeg', name: 'ffmpeg and ffprobe', ok: true, note: 'Installed', needs: 'video' },
+    { id: 'ffsubsync', name: 'ffsubsync (subtitle timing)', ok: false, note: 'Not installed', fix: 'pip install ffsubsync: subtitles are kept either way, aligned only with it' },
+    { id: 'calibredb', name: "Calibre's tools", ok: true, note: 'Installed', needs: 'books' },
+  ],
+  inbox: { folders: ['/Users/you/Downloads', '/Volumes/Hobbies/downloads'], when: 'arrive', watching: true,
+    last: tidyRun('scan', 0.2, { filed: { movies: ['/Volumes/Hobbies/movies/Heat (1995)/Heat (1995).mkv'], music: ['/Volumes/Hobbies/music/Radiohead/OK Computer (1997)'] }, waiting: [{ path: '/Users/you/Downloads/Dune.Part.Two.2024.2160p', why: 'still downloading' }] }) },
+  settings: { TIDY_UP: 'true', TIDY_VIDEO_CODEC: 'hevc', TIDY_KEEP_LANGUAGES: 'eng', TIDY_LYRICS: 'embed' }, mediaRoot: '/Volumes/Hobbies',
+  reports: '/Users/you/Homelab/reports/media', trash: 'the Trash', tdarr: { movies: 'tidyup-movies', tv: 'tidyup-tv' },
+  drive: { name: 'Hobbies', free: 1.2e12, total: 4e12 },
+};
+// Tdarr away (paused on battery, or stopped): the films' last Collect could not reach it.
+// Library's last look at Audiobookshelf's podcasts (app/tidy.go's TidyUp.podcasts): nine, all keeping up; one whose
+// feed stopped answering; and Audiobookshelf itself stopped. With the audiobooks' folder there, so the tab shows its cards.
+const podTidy = (result, ok = true) => ({ ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true } : l)),
+  podcasts: { ...tidyRun('tend', 0.2, result, ok), ...(ok ? {} : { why: "Audiobookshelf isn't answering at http://localhost:13378" }) },
+  activity: [...tidy.activity, { at: tidyAt(0.5), kind: 'podcasts', text: 'Podcast episodes caught up', sub: '3 episodes · The Daily' }] });
+const podsUp = podTidy({ podcasts: 9, fetched: [], put_back: [], behind: [] });
+const podsBehind = podTidy({ podcasts: 9, fetched: [], put_back: ['Hardcore History'], behind: [{ title: 'Hardcore History', why: 'Feed not answering' }, { title: 'The Daily', why: "1 episode won't download" }] });
+const podsDown = podTidy({}, false);
+const tidyAway = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) };
+const tidyReview = [
+  { id: 12, title: 'dune', changes: [{ field: 'title', old: 'dune', new: 'Dune', reason: 'case' }, { field: 'series', old: '', new: 'Dune', reason: 'online' }], cover: false, held: false },
+  { id: 40, title: 'Project Hail Mary (Unabridged)', changes: [{ field: 'title', old: 'Project Hail Mary (Unabridged)', new: 'Project Hail Mary', reason: 'junk' }], cover: false, held: false },
+  { id: 77, title: 'Untitled scan', changes: [{ field: 'tags', old: 'Misc', new: 'Fiction', reason: 'online' }], cover: false, held: true },
+];
+// Library on the mirror with what's Mac-only in each list: a download filed today (Undo), a song already in the library
+// (Trash it, Show in Finder), and a books review applied (Undo the last apply).
+const mirrorTidyBusy = { mirror: { host: 'Mac mini', os: 'darwin' }, tidy: { ...tidy,
+  libraries: tidy.libraries.map((l) => (l.kind === 'books' ? { ...l, stage: 'applied', last: { ...l.last, apply: tidyRun('apply', 0.5, { changed: 2 }) } } : l)),
+  today: [{ id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: ['renamed and filed'], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) }],
+  needs: [{ path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' }] } };
+
+export { mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };

@@ -2,7 +2,9 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { finAdd, finAt, finTab, finances, runningToo, status } from '../fixtures.mjs';
+import { runningToo, status } from '../fixtures/home.mjs';
+import { finances } from '../fixtures/finances.mjs';
+import { finAdd, finAt, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesInvestmentsSmokes = [
   // F12, Tidy the structure: Investments and Goals are screens of their own; Net worth is about net

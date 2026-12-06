@@ -1,6 +1,7 @@
 // Finances' smokes: the calendar, its link, reminders and subscriptions.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finAdd, finCardPage, finMore, finTab, finances, ledger, ledgerMonths } from '../fixtures.mjs';
+import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
+import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesCalendarSmokes = [
   // The reminders through ntfy, each on to start and kept off or on again as it is ticked.

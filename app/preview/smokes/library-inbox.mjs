@@ -3,7 +3,9 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { assertCleanLayout, tidy, tidyAt, tidyTab } from '../fixtures.mjs';
+import { tidy, tidyAt } from '../fixtures/library.mjs';
+import { tidyTab } from '../fixtures/steps-library.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const libraryInboxSmokes = [
   // Drop a bunch of files, and Library picks them up, once a day or by hand. Drop anything here, behind Folders and when… in the header: the folders

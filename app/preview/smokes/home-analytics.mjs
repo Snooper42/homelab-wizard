@@ -1,6 +1,7 @@
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { homeRows, memoryHigh, redDot, toStatusPart, usageSeries, watchdog } from '../fixtures.mjs';
+import { memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
+import { homeRows, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAnalyticsSmokes = [
   // Memory nearly full, from the watchdog: on Analytics, how much of what Docker has, and the biggest apps, each with Stop

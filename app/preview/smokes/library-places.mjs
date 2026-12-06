@@ -1,7 +1,8 @@
 // Library's smokes for where the libraries live: Where should your libraries live?, the drive card, and a library whose
 // folder or drive is gone.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { tidy, tidyTab } from '../fixtures.mjs';
+import { tidy } from '../fixtures/library.mjs';
+import { tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryPlacesSmokes = [
   // The drive: its name, what is free, and each library's size.

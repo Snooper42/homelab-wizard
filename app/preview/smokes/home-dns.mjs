@@ -1,6 +1,8 @@
 // Home's smokes: AdGuard Home's page and the devices' DNS.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { dnsReached, dnsShot, dnsUnreached, hoursAgo, watchdog } from '../fixtures.mjs';
+import { hoursAgo } from '../fixtures/base.mjs';
+import { dnsReached, dnsUnreached, watchdog } from '../fixtures/home.mjs';
+import { dnsShot } from '../fixtures/steps.mjs';
 
 export const homeDnsSmokes = [
   // The relay as a switch (the owner, Dec 1, from the mockups): Answer the house from this Mac turns it on, says

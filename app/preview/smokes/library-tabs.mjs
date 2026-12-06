@@ -1,7 +1,8 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
 // missing episodes), Books (the review), Audiobooks (Merge) and podcasts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { podsBehind, podsDown, podsUp, shrinkShot, shrinking, tidy, tidyAway, tidyRun, tidyTab } from '../fixtures.mjs';
+import { podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { shrinkShot, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
   // A genre count that found nothing says what it counted and why (no Jellyfin key, no .nfo files), with Count again,

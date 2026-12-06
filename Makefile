@@ -170,7 +170,7 @@ frontend-check:
 	npx --no-install tsc -p .
 	@# The screen checks' scripts use only names they define or import (TS2304): a split
 	@# file that lost an import fails here in seconds, not halfway through CI's smoke.
-	@! npx --no-install tsc --allowJs --checkJs --noEmit --module esnext --moduleResolution bundler --target es2022 --lib es2022,dom app/preview/shoot.mjs app/preview/fixtures.mjs app/preview/smokes/*.mjs 2>&1 | grep TS2304
+	@! npx --no-install tsc --allowJs --checkJs --noEmit --module esnext --moduleResolution bundler --target es2022 --lib es2022,dom app/preview/shoot.mjs app/preview/fixtures.mjs app/preview/fixtures/*.mjs app/preview/smokes/*.mjs 2>&1 | grep TS2304
 	node app/preview/words.mjs
 	node app/preview/companion.mjs
 	node app/preview/seal.mjs
