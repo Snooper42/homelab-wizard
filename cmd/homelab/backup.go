@@ -23,6 +23,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
@@ -48,36 +49,106 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
-	selected := map[string]bool{}
+	b := &backupRun{h: h, u: h.ui, keep: *keep, selected: map[string]bool{}, night: backup.NightResults{}}
 	for _, id := range splitList(*only) {
-		selected[id] = true
+		b.selected[id] = true
 	}
-	client, err := h.docker(ctx)
-	if err != nil {
+	var err error
+	if b.client, err = h.docker(ctx); err != nil {
 		return err
 	}
-	containers, err := client.Containers(ctx)
-	if err != nil {
+	if b.containers, err = b.client.Containers(ctx); err != nil {
 		return err
 	}
-	if *keep < 1 {
+	if b.keep < 1 {
 		return fmt.Errorf("--keep must be at least 1")
 	}
-	report := detect.Analyze(h.catalog, containers)
-	u := h.ui
-	u.Title("Backup")
-	type job struct {
-		app       *catalog.App
-		container string
+	b.report = detect.Analyze(h.catalog, b.containers)
+	b.plan()
+	if err := h.goAhead(*apply, "\nBack up now?"); err != nil {
+		return err
 	}
-	var jobs []job
-	type volume struct{ name, full, app string } // compose name, Docker name (<project>_<name>), its app
-	var volumes []volume
-	var failures []string
+	b.now = time.Now()
+	if b.whole() {
+		b.preflight()
+	}
+	// The steps of a whole backup; the dump before an update (--apps)
+	// is a part of that update's step, so it reports none.
+	b.steps = len(b.jobs) + len(b.volumes) + 3
+	b.dumps(ctx)
+	b.archives(ctx)
+	b.copies(ctx)
+	if !b.whole() {
+		if len(b.failures) > 0 {
+			return fmt.Errorf("%s", strings.Join(b.failures, "; "))
+		}
+		return nil // the nightly extras below are for the nightly run
+	}
+	b.nightly(ctx)
+	if len(b.failures) > 0 {
+		b.alertFailed(ctx)
+		return fmt.Errorf("%d backup step(s) failed", len(b.failures))
+	}
+	h.remindRestoreTest(ctx)
+	h.remindKopiaRestoreTest(ctx)
+	h.remindVaultExport(ctx)
+	h.sendWeekly(ctx)
+	return nil
+}
+
+// backupRun is one homelab backup: its plan, then each step, counting
+// what failed and each app's result tonight.
+type backupRun struct {
+	h          *homelab
+	u          *ui.UI
+	keep       int             // the newest dumps kept of each database
+	selected   map[string]bool // --apps: only these; empty for a whole backup
+	client     *docker.Client
+	containers []docker.Container
+	report     *detect.Report
+	jobs       []dumpJob
+	volumes    []volumeJob
+	failures   []string
 	// Each app's result tonight, for Backups' fourteen nights (a whole run only).
-	night := backup.NightResults{}
+	night    backup.NightResults
+	now      time.Time
+	steps, n int
+}
+
+// dumpJob is a database dumped from its app's running container.
+type dumpJob struct {
+	app       *catalog.App
+	container string
+}
+
+// volumeJob is a named volume archived: its compose name, its Docker name
+// (<project>_<name>), and its app.
+type volumeJob struct{ name, full, app string }
+
+// whole says this is the nightly backup of everything, not the dump before
+// an update (--apps).
+func (b *backupRun) whole() bool { return len(b.selected) == 0 }
+
+// fail notes a step that failed.
+func (b *backupRun) fail(err error) {
+	b.failures = append(b.failures, err.Error())
+	b.u.Fail("%v", err)
+}
+
+// step numbers a whole backup's steps as they go.
+func (b *backupRun) step(format string, args ...any) {
+	if b.n++; b.whole() {
+		b.u.Step(b.n, b.steps, format, args...)
+	}
+}
+
+// plan finds what is dumped and archived, from the apps that run, and says
+// it, with the apps not running (not backed up) and what is copied besides.
+func (b *backupRun) plan() {
+	h, u, report := b.h, b.u, b.report
+	u.Title("Backup")
 	for _, a := range h.catalog.Apps {
-		if a.Meta.Dump == "" && len(a.Meta.Archive) == 0 || len(selected) > 0 && !selected[a.ID] {
+		if a.Meta.Dump == "" && len(a.Meta.Archive) == 0 || !b.whole() && !b.selected[a.ID] {
 			continue
 		}
 		ctr, ok := runningContainer(report, a.ID)
@@ -88,65 +159,60 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 			case detect.NotInstalled:
 				u.Info("%s %s", a.ID, u.Dim("(not installed, skipped)"))
 			case detect.External:
-				failures = append(failures, core.OutsideLine(a.ID))
-				night.Set(a.ID, backup.NightOutside)
+				b.failures = append(b.failures, core.OutsideLine(a.ID))
+				b.night.Set(a.ID, backup.NightOutside)
 				u.Warn("%s runs outside the homelab: not backed up (homelab adopt %s)", a.ID, a.ID)
 			default:
-				failures = append(failures, core.NotRunningLine(a.ID))
-				night.Set(a.ID, backup.NightStopped)
+				b.failures = append(b.failures, core.NotRunningLine(a.ID))
+				b.night.Set(a.ID, backup.NightStopped)
 				u.Warn("%s is not running: not backed up", a.ID)
 			}
 			continue
 		}
 		if a.Meta.Dump != "" {
-			jobs = append(jobs, job{a, ctr.Name})
+			b.jobs = append(b.jobs, dumpJob{a, ctr.Name})
 			u.Info("dump %s → %s", a.ID, h.rel(h.stagingDir("databases", a.ID)))
 		}
 		for _, v := range a.Meta.Archive {
-			volumes = append(volumes, volume{v, a.Project() + "_" + v, a.ID})
+			b.volumes = append(b.volumes, volumeJob{v, a.Project() + "_" + v, a.ID})
 			u.Info("archive volume %s → %s", v, h.rel(h.stagingDir("volumes", v)))
 		}
 	}
-	if len(selected) == 0 {
+	if b.whole() {
 		u.Info("note each app's image → %s", h.rel(h.stagingDir("databases", backup.ImagesFolder)))
 	}
 	u.Info("copy .env → %s", h.rel(h.stagingDir("secrets", "homelab.env")))
-	if len(selected) == 0 {
+	if b.whole() {
 		u.Info("copy the homelab's own records (data/*.json, people, sso, finance receipts and card pictures, members' Finances) → %s", h.rel(h.stagingDir("secrets", backup.RecordsFolder)))
 	}
-	u.Info("keep the newest %d dumps of each database", *keep)
-	if err := h.goAhead(*apply, "\nBack up now?"); err != nil {
-		return err
+	u.Info("keep the newest %d dumps of each database", b.keep)
+}
+
+// preflight: what would make tonight's off-site backups wrong without
+// Duplicati failing: its folder gone, or a drive's folder empty in place of
+// the photos it backed up before (duplicati.Preflight).
+func (b *backupRun) preflight() {
+	h := b.h
+	if st, _ := b.report.State("duplicati"); st == detect.NotInstalled {
+		return
 	}
-	now := time.Now()
-	if len(selected) == 0 {
-		// What would make tonight's off-site backups wrong without Duplicati
-		// failing: its folder gone, or a drive's folder empty in place of
-		// the photos it backed up before (duplicati.Preflight).
-		if st, _ := report.State("duplicati"); st != detect.NotInstalled {
-			env := h.envMap()
-			env["SYNC_ROOT"] = h.hostPath(cmp.Or(env["SYNC_ROOT"], "./data/sync"))
-			home, _ := os.UserHomeDir()
-			for _, line := range duplicati.Preflight(env, home, h.hostPath(cmp.Or(env["BACKUP_DESTINATION"], "./backups"))) {
-				failures = append(failures, line)
-				u.Fail("%s", line)
-			}
-		}
+	env := h.envMap()
+	env["SYNC_ROOT"] = h.hostPath(cmp.Or(env["SYNC_ROOT"], "./data/sync"))
+	home, _ := os.UserHomeDir()
+	for _, line := range duplicati.Preflight(env, home, h.hostPath(cmp.Or(env["BACKUP_DESTINATION"], "./backups"))) {
+		b.failures = append(b.failures, line)
+		b.u.Fail("%s", line)
 	}
-	// The steps of a whole backup; the dump before an update (--apps)
-	// is a part of that update's step, so it reports none.
-	steps, n := len(jobs)+len(volumes)+3, 0
-	step := func(format string, args ...any) {
-		if n++; len(selected) == 0 {
-			u.Step(n, steps, format, args...)
-		}
-	}
+}
+
+// dumps copies each database, keeping the newest of each.
+func (b *backupRun) dumps(ctx context.Context) {
+	h, u, jobs := b.h, b.u, b.jobs
 	for i, j := range jobs {
-		step("Copying %s's database", j.app.Name())
-		if strings.HasPrefix(j.app.Meta.Dump, "sqlite:") && !slices.ContainsFunc(jobs[:i], func(p job) bool { return strings.HasPrefix(p.app.Meta.Dump, "sqlite:") }) {
-			if err := h.ensureSQLiteImage(ctx, client); err != nil {
-				failures = append(failures, err.Error())
-				u.Fail("%v", err)
+		b.step("Copying %s's database", j.app.Name())
+		if strings.HasPrefix(j.app.Meta.Dump, "sqlite:") && !slices.ContainsFunc(jobs[:i], func(p dumpJob) bool { return strings.HasPrefix(p.app.Meta.Dump, "sqlite:") }) {
+			if err := h.ensureSQLiteImage(ctx, b.client); err != nil {
+				b.fail(err)
 			}
 		}
 		dir := h.stagingDir("databases", j.app.ID)
@@ -156,93 +222,99 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 		var path string
 		var err error
 		if db, ok := strings.CutPrefix(j.app.Meta.Dump, "sqlite:"); ok {
-			path, err = backup.SQLiteDump(dctx, client, j.container, db, dir, j.app.ID, now)
+			path, err = backup.SQLiteDump(dctx, b.client, j.container, db, dir, j.app.ID, b.now)
 		} else {
-			path, err = backup.PostgresDump(dctx, client, j.container, dir, j.app.ID, now)
+			path, err = backup.PostgresDump(dctx, b.client, j.container, dir, j.app.ID, b.now)
 		}
 		cancel()
 		if errors.Is(err, backup.ErrNoDatabase) {
-			night.Set(j.app.ID, backup.NightNone)
+			b.night.Set(j.app.ID, backup.NightNone)
 			u.Info("%s %s", j.app.ID, u.Dim("(no SQLite database yet, skipped)"))
 			continue
 		}
 		if err != nil {
-			night.Set(j.app.ID, backup.NightFailed)
-			failures = append(failures, err.Error())
-			u.Fail("%v", err)
+			b.night.Set(j.app.ID, backup.NightFailed)
+			b.fail(err)
 			continue
 		}
-		night.Set(j.app.ID, backup.NightCopied)
+		b.night.Set(j.app.ID, backup.NightCopied)
 		info, _ := os.Stat(path)
-		removed, _ := backup.Rotate(dir, j.app.ID, *keep)
+		removed, _ := backup.Rotate(dir, j.app.ID, b.keep)
 		u.OK("%s: %s (%s)%s", j.app.ID, filepath.Base(path), size(info.Size()), map[bool]string{true: fmt.Sprintf(", removed %d old", len(removed)), false: ""}[len(removed) > 0])
 	}
-	for _, vol := range volumes {
+}
+
+// archives copies each named volume, keeping the newest of each.
+func (b *backupRun) archives(ctx context.Context) {
+	for _, vol := range b.volumes {
 		name := vol.name
-		step("Copying the %s volume", name)
-		dir := h.stagingDir("volumes", name)
+		b.step("Copying the %s volume", name)
+		dir := b.h.stagingDir("volumes", name)
 		vctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
-		path, entries, err := backup.VolumeArchive(vctx, client, vol.full, dir, name, now)
+		path, entries, err := backup.VolumeArchive(vctx, b.client, vol.full, dir, name, b.now)
 		cancel()
 		if err != nil {
-			night.Set(vol.app, backup.NightFailed)
-			failures = append(failures, err.Error())
-			u.Fail("%v", err)
+			b.night.Set(vol.app, backup.NightFailed)
+			b.fail(err)
 			continue
 		}
-		night.Set(vol.app, backup.NightCopied)
+		b.night.Set(vol.app, backup.NightCopied)
 		info, _ := os.Stat(path)
-		_, _ = backup.Rotate(dir, name, *keep)
-		u.OK("%s: %s (%d files, %s)", name, filepath.Base(path), entries, size(info.Size()))
+		_, _ = backup.Rotate(dir, name, b.keep)
+		b.u.OK("%s: %s (%d files, %s)", name, filepath.Base(path), entries, size(info.Size()))
 	}
-	if len(selected) == 0 {
+}
+
+// copies: each app's image, .env, and the homelab's own records; and the
+// copies made before updates, once their rollback window closed, go.
+func (b *backupRun) copies(ctx context.Context) {
+	h, u := b.h, b.u
+	if b.whole() {
 		// The versions that wrote these dumps, for a restore to start first.
-		step("Noting each app's image")
-		if path, count, err := h.recordImages(ctx, client, report, now, *keep); err != nil {
-			failures = append(failures, err.Error())
-			u.Fail("%v", err)
+		b.step("Noting each app's image")
+		if path, count, err := h.recordImages(ctx, b.client, b.report, b.now, b.keep); err != nil {
+			b.fail(err)
 		} else {
 			u.OK("%d apps' images: %s", count, filepath.Base(path))
 		}
 	}
-	step("Copying the settings (.env)")
+	b.step("Copying the settings (.env)")
 	if _, err := os.Stat(h.envFile); err == nil {
 		if _, err := backup.CopyVerified(h.envFile, h.stagingDir("secrets", "homelab.env")); err != nil {
-			failures = append(failures, err.Error())
-			u.Fail("%v", err)
+			b.fail(err)
 		} else {
 			u.OK(".env copied and verified")
 		}
 	}
-	if len(selected) == 0 {
-		// The household, the paired phones, and the apps' sign-in settings
-		// live beside data/appdata, outside every Duplicati source; the
-		// Secrets job takes this copy off-site with .env.
-		step("Copying the homelab's own records")
-		if count, err := backup.CopyRecords(filepath.Join(h.root, "data"), h.stagingDir("secrets", backup.RecordsFolder)); err != nil {
-			failures = append(failures, err.Error())
-			u.Fail("copying the homelab's records: %v", err)
-		} else {
-			u.OK("%d of the homelab's own records copied", count)
-		}
+	if !b.whole() {
+		return
 	}
-	if len(selected) == 0 {
-		// The copies made before updates, once their rollback window closed.
-		if gone := backup.ExpireCopies(h.stagingDir(), now, updates.Keep); len(gone) > 0 {
-			u.Info("removed %d copies made before updates, past the week a rollback can use them", len(gone))
-		}
+	// The household, the paired phones, and the apps' sign-in settings
+	// live beside data/appdata, outside every Duplicati source; the
+	// Secrets job takes this copy off-site with .env.
+	b.step("Copying the homelab's own records")
+	if count, err := backup.CopyRecords(filepath.Join(h.root, "data"), h.stagingDir("secrets", backup.RecordsFolder)); err != nil {
+		b.failures = append(b.failures, err.Error())
+		u.Fail("copying the homelab's records: %v", err)
+	} else {
+		u.OK("%d of the homelab's own records copied", count)
 	}
-	if len(selected) > 0 {
-		if len(failures) > 0 {
-			return fmt.Errorf("%s", strings.Join(failures, "; "))
-		}
-		return nil // the nightly extras below are for the nightly run
+	// The copies made before updates, once their rollback window closed.
+	if gone := backup.ExpireCopies(h.stagingDir(), b.now, updates.Keep); len(gone) > 0 {
+		u.Info("removed %d copies made before updates, past the week a rollback can use them", len(gone))
 	}
-	if err := backup.RecordNight(backup.NightsPath(h.root), now, night); err != nil {
+}
+
+// nightly: what the nightly run keeps and does besides the copies: tonight's
+// results, the savings, the storage and what grew, the weekly clean, a look
+// for updates, Finances' reminders, and a backup job added since Setup.
+func (b *backupRun) nightly(ctx context.Context) {
+	h, u, client, report := b.h, b.u, b.client, b.report
+	if err := backup.RecordNight(backup.NightsPath(h.root), b.now, b.night); err != nil {
 		u.Warn("recording tonight's results: %v", err)
 	}
 	// The day's yearly saving, as Status shows it, for the app's trend.
-	if err := savings.Record(savings.HistoryPath(h.root), time.Now(), api.StatusOf(ctx, h.catalog, containers, h.envMap(), false).Savings); err != nil {
+	if err := savings.Record(savings.HistoryPath(h.root), time.Now(), api.StatusOf(ctx, h.catalog, b.containers, h.envMap(), false).Savings); err != nil {
 		u.Warn("recording the savings: %v", err)
 	}
 	// What each person's photos and each app's folder take, for Status.
@@ -260,7 +332,7 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 	// The same sizes, and Library's, kept a day at a time: what grew this week.
 	h.recordGrowth(rec, time.Now())
 	// Once a week, the homelab's own leftovers (DISK_CLEANUP).
-	h.weeklyClean(ctx, client, report, containers, time.Now())
+	h.weeklyClean(ctx, client, report, b.containers, time.Now())
 	// Ask GitHub once a day, so the app and the menu bar know of updates.
 	if c, err := upgrade.Inspect(ctx, h.root, true); err == nil && c.Behind > 0 {
 		u.Info("%d change(s) waiting on GitHub: homelab upgrade (or Setup › Update) gets them", c.Behind)
@@ -269,26 +341,22 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 	h.sendFinanceReminders(ctx, time.Now())
 	// A backup job added since Setup made the others (the synced Files).
 	h.addMissingBackupJobs(ctx)
-	if len(failures) > 0 {
-		// Failing for days (a copy two nights old) is serious: it sounds
-		// in the quiet hours too.
-		priority := 4
-		installed := func(a *catalog.App) bool {
-			st, _ := report.State(a.ID)
-			return st == detect.Running || st == detect.Stopped
-		}
-		waiting := func(a *catalog.App) string { return core.WaitingFor(report, a) }
-		if daysFailing(backup.Read(h.root, backup.SourcesFor(h.catalog, installed, waiting), h.envMap(), time.Now()), time.Now()) {
-			priority = notify.Serious
-		}
-		h.alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(failures, "\n"), Priority: priority, Tags: []string{"warning"}})
-		return fmt.Errorf("%d backup step(s) failed", len(failures))
+}
+
+// alertFailed tells the household what failed. Failing for days (a copy two
+// nights old) is serious: it sounds in the quiet hours too.
+func (b *backupRun) alertFailed(ctx context.Context) {
+	h, report := b.h, b.report
+	priority := 4
+	installed := func(a *catalog.App) bool {
+		st, _ := report.State(a.ID)
+		return st == detect.Running || st == detect.Stopped
 	}
-	h.remindRestoreTest(ctx)
-	h.remindKopiaRestoreTest(ctx)
-	h.remindVaultExport(ctx)
-	h.sendWeekly(ctx)
-	return nil
+	waiting := func(a *catalog.App) string { return core.WaitingFor(report, a) }
+	if daysFailing(backup.Read(h.root, backup.SourcesFor(h.catalog, installed, waiting), h.envMap(), time.Now()), time.Now()) {
+		priority = notify.Serious
+	}
+	h.alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
 }
 
 // ensureSQLiteImage builds the helper image for SQLite dumps once.
