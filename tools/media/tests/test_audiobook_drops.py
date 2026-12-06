@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import media_common as mc  # noqa: E402
 import audiobook_organizer  # noqa: E402
 import inbox  # noqa: E402
+import inbox_file  # noqa: E402
 from test_media import Base  # noqa: E402
 
 HOUR = 3600
@@ -267,7 +268,7 @@ class AudiobookDrops(Base):
             audiobook_organizer.Audiobooks().file(paths, apply=apply)
             res = self.results()[-1]
             return res.get("ok", True), res
-        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
 
     def lay_out(self, root, files):
         for rel, tags, seconds in files:
