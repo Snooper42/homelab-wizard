@@ -444,3 +444,66 @@ func (h *homelab) arrSearch(ctx context.Context, woke []string) {
 		}
 	}
 }
+
+// mediaArr hands the libraries to Tidy Up: Sonarr, Radarr, and Lidarr stop
+// renaming files and importing finished downloads; LazyLibrarian is told how.
+func (h *homelab) mediaArr(ctx context.Context, args []string) error {
+	fs := newFlags("media arr")
+	apply := applyFlag(fs)
+	if _, err := parseFlags(fs, args); err != nil {
+		return err
+	}
+	// Resting *arr apps are started first: the hand-over needs them up.
+	h.useArr(ctx, func(msg string) { h.ui.Info("%s", msg) })
+	client, err := h.docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	w := wiring.New(h.catalog, containers, h.envMap(), homeDir())
+	u := h.ui
+	plan := w.HandOverPlan()
+	if len(plan) == 0 {
+		u.Println("Nothing to hand over: none of Sonarr, Radarr, Lidarr, or LazyLibrarian is running.")
+		return nil
+	}
+	if u.JSON {
+		emit(u, "handover", plan)
+	} else {
+		u.Title("Library owns the libraries")
+		for _, l := range plan {
+			u.Info("%s", l.Text)
+		}
+	}
+	if err := h.goAhead(*apply, "\nChange these settings?"); err != nil {
+		return err
+	}
+	failed := 0
+	w.HandOver(ctx, func(l wiring.Link) {
+		if u.JSON {
+			emit(u, "link", l)
+		}
+		switch l.State {
+		case "failed":
+			failed++
+			if !u.JSON {
+				u.Fail("%s: %s", l.Text, l.Detail)
+			}
+		case "manual":
+			if !u.JSON {
+				u.Warn("%s: %s", l.Text, l.Detail)
+			}
+		default:
+			if !u.JSON {
+				u.OK("%s%s", l.Text, u.Dim(map[string]string{"already": " (already)"}[l.State]))
+			}
+		}
+	})
+	if failed > 0 {
+		return fmt.Errorf("%d setting(s) not changed", failed)
+	}
+	return nil
+}

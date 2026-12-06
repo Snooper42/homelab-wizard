@@ -1,0 +1,126 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+)
+
+// Tidy Up's timetable, run by the agent every minute.
+const (
+	scrubHour    = 3 // the nightly scrubber, daily at 03:00
+	collectEvery = 5 * time.Minute
+	// Audiobookshelf's podcasts are looked at every half hour: a missing
+	// episode is asked for soon after it comes out, and a podcast whose
+	// auto-download Audiobookshelf turned off is put back the same day.
+	podcastsEvery = 30 * time.Minute
+)
+
+// mediaTick is the agent's minute for Tidy Up: the inbox when Downloads
+// changed, Tdarr's finished work every few minutes, the scrubber daily at
+// 03:00, and Duplicati resumed after a job that crashed. Nothing while a
+// job holds the lock.
+func (h *homelab) mediaTick(ctx context.Context) error {
+	env := h.envMap()
+	if off(env["TIDY_UP"]) {
+		return nil
+	}
+	if media.Held(h.root) {
+		return nil
+	}
+	h.resumeDuplicati(ctx)
+	rec := media.LoadRecord(h.root)
+	now := time.Now()
+	home := homeDir()
+	var errs []error
+	if !off(env["TIDY_INBOX"]) {
+		sig := media.InboxSignature(media.InboxFolders(env, home), now)
+		if inboxDue(env["TIDY_INBOX_WHEN"], sig != rec.InboxSeen, now, rec.Last["inbox"]["scan"].At) {
+			if err := h.mediaEngine(ctx, "inbox", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
+				errs = append(errs, err)
+			}
+			rec = media.LoadRecord(h.root)
+			if last := rec.Last["inbox"]["scan"]; last.OK && len(anyList(last.Result["waiting"])) == 0 {
+				rec.InboxSeen = sig
+				_ = rec.Save(h.root)
+			}
+		}
+	}
+	for _, kind := range []string{"movies", "tv"} {
+		if media.HasTdarrWork(home, kind) && now.Sub(rec.Last[kind]["collect"].At) >= collectEvery {
+			if err := h.mediaEngine(ctx, kind, "collect", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+				errs = append(errs, err)
+			}
+		}
+	}
+	if podcastsDue(env, now, rec.Last["podcasts"]["tend"].At) {
+		if err := h.mediaEngine(ctx, "podcasts", "tend", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+			errs = append(errs, err)
+		}
+	}
+	h.restTdarr(ctx, env, home, now)
+	h.rescueStalled(ctx, env, now) // before the rest: a rescued download is no longer pending
+	h.mediaHealth(ctx, env, now)   // while they are up: a resting app says nothing
+	h.mediaDrive(ctx, env, now)
+	h.restArr(ctx, env, now)
+	if !off(env["TIDY_SCRUB"]) && scrubDue(now, rec.LastScrub) {
+		if err := h.mediaEngine(ctx, "scrubber", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// mediaRoom is the watchdog's levels for the media drive, for Library's
+// engines: its getting-full percent (DISK_WARN_PERCENT), and whether the
+// disk runway has it full within diskspace.RunwayWarnDays. While either
+// holds, Library empties its own trash on the drive, oldest day first.
+func mediaRoom(root, home string, env map[string]string, now time.Time) media.Room {
+	room := media.Room{Percent: diskspace.WarnPercent(env)}
+	hist := diskspace.LoadHistory(diskspace.HistoryPath(root))
+	for _, v := range diskspace.Check(diskspace.Locations(root, home, env)) {
+		if !slices.Contains(v.Names, "media") {
+			continue
+		}
+		if days, _, ok := diskspace.Runway(hist[v.Names[0]], now); ok && days <= diskspace.RunwayWarnDays {
+			room.Filling = true
+		}
+	}
+	return room
+}
+
+// podcastsDue: Audiobookshelf has an API key here (without one Library
+// can't read its podcasts), and the last look was half an hour ago.
+func podcastsDue(env map[string]string, now, last time.Time) bool {
+	return strings.TrimSpace(env["AUDIOBOOKSHELF_API_KEY"]) != "" && now.Sub(last) >= podcastsEvery
+}
+
+// inboxDue is whether the agent sweeps the watched folders now, by
+// TIDY_INBOX_WHEN: "daily" once after 03:00 (beside the nightly scrubber),
+// "manual" never (Tidy up now does), else as things arrive: when the
+// folders changed since the last sweep that left nothing waiting.
+func inboxDue(when string, changed bool, now, last time.Time) bool {
+	switch strings.ToLower(strings.TrimSpace(when)) {
+	case "manual":
+		return false
+	case "daily":
+		return scrubDue(now, last)
+	}
+	return changed
+}
+
+// scrubDue: 03:00 has passed today and the scrubber hasn't run since.
+func scrubDue(now, last time.Time) bool {
+	at := time.Date(now.Year(), now.Month(), now.Day(), scrubHour, 0, 0, 0, now.Location())
+	return !now.Before(at) && last.Before(at)
+}
+
+func anyList(v any) []any {
+	l, _ := v.([]any)
+	return l
+}
