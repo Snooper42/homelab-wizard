@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/docs"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -40,7 +41,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	d.drives(ctx)
 	d.jobs(ctx)
 	if d.hp.OS == "darwin" {
-		h.afterRestart(ctx, macCommand)
+		h.jobsCmd().AfterRestart(ctx, jobscmd.MacCommand)
 	}
 	d.upgrades(ctx)
 	if d.problems > 0 {
@@ -163,8 +164,8 @@ func (h *homelab) menu(ctx context.Context) error {
 		{"Add an optional app", func() error { return h.install(ctx, nil) }},
 		{"Set up the domain (proxy, DNS, tunnel)", func() error { return h.domainCmd().DomainSetup(ctx, nil) }},
 		{"Back up now", func() error { return h.backupCmd().Backup(ctx, nil) }},
-		{"Run the watchdog", func() error { return h.watchdog(ctx, nil) }},
-		{"Scheduled jobs", func() error { return h.schedule(ctx, []string{"status"}) }},
+		{"Run the watchdog", func() error { return h.jobsCmd().Watchdog(ctx, nil) }},
+		{"Scheduled jobs", func() error { return h.jobsCmd().Schedule(ctx, []string{"status"}) }},
 		{"Check " + h.Host.Machine + " (doctor)", func() error { return h.doctor(ctx, nil) }},
 	}
 	for {

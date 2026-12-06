@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -302,7 +303,7 @@ func TestRunwayChecks(t *testing.T) {
 		{Names: []string{"media"}, Free: 500 * gb, Total: 1000 * gb},
 		{Names: []string{"photos"}, Free: 5 * gb, Total: 1000 * gb}, // Low already
 	}
-	rs := runwayChecks(hist, vols, now)
+	rs := jobscmd.RunwayChecks(hist, vols, now)
 	if len(rs) != 3 {
 		t.Fatalf("%+v", rs)
 	}

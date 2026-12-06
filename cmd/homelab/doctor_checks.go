@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
@@ -428,7 +429,7 @@ func (d *doctorRun) disks() {
 func (d *doctorRun) drives(ctx context.Context) {
 	h, u := d.h, d.u
 	u.Title("Drive health")
-	switch drives, err := checkDrives(ctx); {
+	switch drives, err := jobscmd.CheckDrives(ctx); {
 	case errors.Is(err, diskhealth.ErrNoSmartctl):
 		u.Info("to check each drive's own health report (SMART), install smartctl: %s", diskhealth.Install(h.Host.OS, h.Host.SteamOS))
 	case err != nil:
@@ -459,24 +460,24 @@ func (d *doctorRun) drives(ctx context.Context) {
 // jobs: the scheduled jobs, lingering on Linux, and the machine's sleep.
 func (d *doctorRun) jobs(ctx context.Context) {
 	h, u := d.h, d.u
-	l, err := h.scheduler()
+	l, err := h.jobsCmd().Scheduler()
 	if err != nil {
 		return
 	}
 	m := d.env
 	u.Title("Scheduled jobs")
-	for _, j := range jobs() {
+	for _, j := range jobscmd.Jobs() {
 		if l.Status(j.Label).Loaded {
 			u.OK("%s (%s)", j.Label, j.When())
 		} else {
 			u.Warn("%s is not installed: homelab schedule install", j.Label)
 		}
 	}
-	if d.hp.Scheduler == "systemd" && !lingering() {
-		u.Warn("lingering is off, so jobs stop when you log out: loginctl enable-linger %s", loginName())
+	if d.hp.Scheduler == "systemd" && !jobscmd.Lingering() {
+		u.Warn("lingering is off, so jobs stop when you log out: loginctl enable-linger %s", jobscmd.LoginName())
 	}
 	// A sleeping machine takes every app with it.
-	if mins, ok := systemSleep(ctx); ok && mins > 0 {
+	if mins, ok := jobscmd.SystemSleep(ctx); ok && mins > 0 {
 		switch {
 		case strings.EqualFold(m["KEEP_AWAKE"], "false"):
 			u.Warn("this machine sleeps after %d minutes and KEEP_AWAKE is false: the apps go away while it sleeps", mins)

@@ -177,7 +177,7 @@ func TestHouseholdAddress(t *testing.T) {
 		{map[string]string{"TAILSCALE_HOST": "homelab.tail1.ts.net", "VAULTWARDEN_PORT": "8087"}, "https://homelab.tail1.ts.net:8087"},
 		{map[string]string{}, ""},
 	} {
-		if got := h.householdAddress("vaultwarden", tc.env); got != tc.want {
+		if got := h.jobsCmd().HouseholdAddress("vaultwarden", tc.env); got != tc.want {
 			t.Errorf("householdAddress(vaultwarden, %v) = %q, want %q", tc.env, got, tc.want)
 		}
 	}

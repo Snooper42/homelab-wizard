@@ -11,6 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
@@ -103,15 +104,15 @@ func (h *homelab) setupInputs(ctx context.Context) setup.Inputs {
 	} else {
 		in.RuntimeErr = err
 	}
-	if l, err := h.scheduler(); err == nil {
+	if l, err := h.jobsCmd().Scheduler(); err == nil {
 		in.Jobs = func() (int, int) {
 			n := 0
-			for _, j := range jobs() {
+			for _, j := range jobscmd.Jobs() {
 				if l.Status(j.Label).Loaded {
 					n++
 				}
 			}
-			return n, len(jobs())
+			return n, len(jobscmd.Jobs())
 		}
 	}
 	return in

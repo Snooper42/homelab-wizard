@@ -11,6 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
@@ -24,7 +25,7 @@ import (
 // installJobs installs the scheduled jobs; tests replace it so they never
 // touch this machine's scheduler.
 var installJobs = func(ctx context.Context, h *homelab) error {
-	return h.schedule(ctx, []string{"install", "--apply"})
+	return h.jobsCmd().Schedule(ctx, []string{"install", "--apply"})
 }
 
 // fixWait is how long fix gives the runtime to start and a restarted app
@@ -142,9 +143,9 @@ func (f *fixRun) find(ctx context.Context) error {
 		}
 	}
 	home, _ := os.UserHomeDir()
-	f.low = anyLow(cli.CheckDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
-	if l, err := f.h.scheduler(); err == nil {
-		for _, j := range jobs() {
+	f.low = jobscmd.AnyLow(cli.CheckDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
+	if l, err := f.h.jobsCmd().Scheduler(); err == nil {
+		for _, j := range jobscmd.Jobs() {
 			if !l.Status(j.Label).Loaded {
 				f.jobsMissing = append(f.jobsMissing, j.Label)
 			}
@@ -205,7 +206,7 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 		if err := f.client.Compose(ctx, p, pa.Profiles, append([]string{"restart"}, pa.IDs...)...); err != nil {
 			f.warn("restart %s: %v", strings.Join(pa.IDs, ", "), err)
 		} else {
-			f.h.noteStarted(started.Fix, pa.IDs...)
+			f.h.jobsCmd().NoteStarted(started.Fix, pa.IDs...)
 		}
 	}
 	if len(f.unwell) > 0 {
@@ -216,7 +217,7 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 			if err := f.client.Compose(ctx, p, pa.Profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.IDs...)...); err != nil {
 				f.warn("recreate %s: %v", strings.Join(pa.IDs, ", "), err)
 			} else {
-				f.h.noteStarted(started.Fix, pa.IDs...)
+				f.h.jobsCmd().NoteStarted(started.Fix, pa.IDs...)
 			}
 		}
 		if still = f.h.stillUnwell(ctx, still); len(still) > 0 {

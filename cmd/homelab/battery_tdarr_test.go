@@ -41,7 +41,7 @@ func TestBatterySaverLetsTdarrFinishItsVideo(t *testing.T) {
 			t.Fatal(err)
 		}
 		containers, _ := client.Containers(context.Background())
-		h.batterySaver(context.Background(), client, containers)
+		h.jobsCmd().BatterySaver(context.Background(), client, containers)
 		return clitest.ReadCalls(t, calls)
 	}
 	path := battery.Path(root)
