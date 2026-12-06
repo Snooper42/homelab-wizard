@@ -1,0 +1,329 @@
+// Library's smokes for the inbox: its folders and Tidy up now, What I did today, Needs a look and its sheets, and dropped
+// files.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { assertCleanLayout, tidy, tidyAt, tidyTab } from '../fixtures.mjs';
+
+export const libraryInboxSmokes = [
+  // Drop a bunch of files, and Library picks them up, once a day or by hand. Drop anything here, behind Folders and when… in the header: the folders
+  // watched (one gone with its drive said), Add… from the folder picker, Remove while another is left, when it tidies (kept
+  // at once); and the header's Tidy up now.
+  { name: 'Tidy Up: the Inbox card keeps its folders and when, and Tidy up now files what is waiting', screen: 'tidy', mock: { pickFolder: '/Volumes/Hobbies/Inbox', tidy: { ...tidy, inbox: { ...tidy.inbox, folders: ['/Users/you/Downloads'], gone: [] } } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const card = '#tidy .tidyinbox';
+    if (await page.$(card)) throw new Error('the folders show before Folders and when… is pressed');
+    await page.click('#tidy .tidyfoldersbtn');
+    await page.waitForSelector(`${card} h2:text-is("Drop anything here")`, { timeout: 5000 });
+    await page.waitForSelector(`${card} li:has(strong:text-is("Downloads")):has-text("Watched: tidied as things arrive")`, { timeout: 2000 });
+    if (await page.$(`${card} li:has(strong:text-is("Downloads")) button:text-is("Remove")`)) throw new Error('the only folder can be removed');
+    await page.click(`${card} button:text-is("Add…")`);
+    await page.waitForSelector(`${card} li:has(strong:text-is("Inbox")):has-text("/Volumes/Hobbies/Inbox")`, { timeout: 3000 });
+    await page.click(`${card} .seg button:text-is("Once a day, 3 AM")`);
+    await page.waitForSelector(`${card} .seg button[aria-checked="true"]:text-is("Once a day, 3 AM")`, { timeout: 3000 });
+    await page.click(`${card} li:has(strong:text-is("Downloads")) button:text-is("Remove")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyInbox || []).length === 3, null, { timeout: 3000 });
+    const kept = await page.evaluate(() => window.__MOCK.tidyInbox);
+    const want = [{ folders: ['/Users/you/Downloads', '/Volumes/Hobbies/Inbox'], when: 'arrive' }, { folders: ['/Users/you/Downloads', '/Volumes/Hobbies/Inbox'], when: 'daily' }, { folders: ['/Volumes/Hobbies/Inbox'], when: 'daily' }];
+    if (JSON.stringify(kept) !== JSON.stringify(want)) throw new Error(JSON.stringify(kept));
+    await page.click('#tidy .tidytools button:text-is("Tidy up now")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'scan', ['--apply']])) throw new Error(JSON.stringify(runs));
+  } },
+  // Tidy up now's log box was clunky and took over every library's tab. One line on the Inbox tab:
+  // running, then what it did with a dot, Review N waiting, Show/Hide details (the label follows), each download's
+  // fate, the raw log behind Technical log, and × to close it.
+  { name: 'Tidy Up: Tidy up now is one line, with its details on demand', screen: 'tidy', mock: { tidyEvents: { 'inbox scan': [
+    { type: 'progress', done: 1, total: 3, label: 'Downloads', note: 'Heat.1995.mkv' },
+    { type: 'ok', text: 'Filed 1 from the inbox; 1 waiting' },
+    { type: 'result', action: 'inbox', ok: true, filed: { movies: ['/Volumes/Hobbies/movies/Heat (1995)/Heat (1995).mkv'] },
+      waiting: [{ path: '/Users/you/Downloads/Song.mp3', why: 'still downloading' }], failed: [] },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.click('#tidy .tidytools button:text-is("Tidy up now")');
+    const bar = '#tidyJob.tidybar';
+    await page.waitForSelector(`${bar}.warn .tidybarline:has-text("Checked Downloads"):has-text("1 download filed, 1 waiting")`, { timeout: 8000 });
+    if (await page.isVisible(`${bar} .tidybardetails`)) throw new Error('the details show before they are asked for');
+    await page.waitForSelector(`${bar} button:text-is("Review 1 waiting")`, { timeout: 2000 });
+    await page.click(`${bar} button:text-is("Show details")`);
+    await page.waitForSelector(`${bar} button:text-is("Hide details")`, { timeout: 2000 });
+    await page.waitForSelector(`${bar} .tidybardetails li:has-text("Heat (1995).mkv"):has-text("Filed in Movies")`, { timeout: 2000 });
+    await page.waitForSelector(`${bar} .tidybardetails li:has-text("Song.mp3"):has-text("Still downloading")`, { timeout: 2000 });
+    if (await page.isVisible(`${bar} .jobdetails pre`)) throw new Error('the raw log shows without Technical log');
+    await page.click(`${bar} .jobdetails > summary:text-is("Technical log")`);
+    await page.waitForSelector(`${bar} .jobdetails button:text-is("Copy log")`, { timeout: 2000 });
+    await page.click(`${bar} button:text-is("Hide details")`);
+    if (await page.isVisible(`${bar} .tidybardetails`)) throw new Error('Hide details left them open');
+    // A library's own tab doesn't carry it.
+    await tidyTab(page, 'Movies');
+    if (await page.isVisible('#tidyJob')) throw new Error("Tidy up now's line is on Movies");
+    await tidyTab(page, 'Inbox');
+    await page.click(`${bar} .tidybarclose`);
+    await page.waitForSelector('#tidyJob', { state: 'detached', timeout: 2000 });
+  } },
+  { name: 'Tidy Up: a watched folder on a drive that is unplugged says so', screen: 'tidy', mock: { tidy: { ...tidy, inbox: { ...tidy.inbox, gone: ['/Volumes/Hobbies/downloads'] } } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.click('#tidy .tidyfoldersbtn');
+    await page.waitForSelector('#tidy .tidyinbox li:has(strong:text-is("downloads")) .warn:has-text("Not there now: plug in its drive")', { timeout: 5000 });
+  } },
+  // What I did today: each download the inbox filed, newest first, in plain words; Undo puts one back (one already put back
+  // says so, with no Undo); with nothing filed today, it says how to start.
+  { name: 'Tidy Up: What I did today says what each download became, and Undo puts one back', screen: 'tidy', mock: { tidy: { ...tidy, today: [
+    { id: 'c3', kind: 'tv', title: 'Show · 10 episodes', where: 'TV › Show › Season 03', did: ['renamed and filed'], from: '/Users/you/Downloads/Show.S03.WEB', undo: true, at: tidyAt(0.5) },
+    { id: 'b2', kind: 'music', title: 'Album · Artist', where: 'Music › Artist › Album', did: ['12 songs, tags cleaned', 'lyrics added where found'], from: '/Users/you/Downloads/Album', undo: true, at: tidyAt(1), undone: true },
+    { id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: ['too big, so Tdarr is shrinking it first'], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const card = '#tidy .tidytoday';
+    await page.waitForSelector(`${card} h2:text-is("What I did today")`, { timeout: 5000 });
+    const titles = await page.$$eval(`${card} li strong`, (e) => e.map((x) => x.textContent));
+    if (JSON.stringify(titles) !== JSON.stringify(['Show · 10 episodes', 'Album · Artist', 'Heat (1995)'])) throw new Error(JSON.stringify(titles));
+    await page.waitForSelector(`${card} li:has(strong:text-is("Heat (1995)")):has-text("Movies › Heat (1995) · too big, so Tdarr is shrinking it first")`, { timeout: 2000 });
+    const album = `${card} li:has(strong:text-is("Album · Artist"))`;
+    await page.waitForSelector(`${album}:has-text("Put back where it came from")`, { timeout: 2000 });
+    if (await page.$(`${album} button:text-is("Undo")`)) throw new Error('Undo on one put back already');
+    await page.click(`${card} li:has(strong:text-is("Heat (1995)")) button:text-is("Undo")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'undo', ['a1']])) throw new Error(JSON.stringify(runs));
+  } },
+  { name: 'Tidy Up: What I did today with nothing yet says how to start', screen: 'tidy', mock: { tidy: { ...tidy, today: [] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.waitForSelector('#tidy .tidytoday:has-text("Nothing yet today.")', { timeout: 5000 });
+    // A quiet day's card comes after Needs your OK, not first (Library audit L2).
+    const [today, ok] = await Promise.all([page.locator('#tidy .tidytoday').first().boundingBox(), page.locator('#tidy .tidyneeds').first().boundingBox()]);
+    if (!(today.y > ok.y)) throw new Error('Nothing yet today sits above Needs your OK');
+  } },
+  // Needs a look (beside What I did today): what Tidy Up couldn't place,
+  // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
+  // digits only), anything can be shown in the file manager or left be; with nothing waiting, the card isn't there.
+  // Songs already in the library wait in Needs a look with Keep both and Trash it, not Name these songs.
+  { name: 'Tidy Up: a song already in the library offers Keep both and Trash it', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneedslook li:has(strong:text-is("01. Mustard - Intro.mp3"))';
+    await page.waitForSelector(`${row} .warn:has-text("Already in your library: Intro (Perfect Ten)")`, { timeout: 5000 });
+    if (await page.isVisible(`${row} button:has-text("Name these songs")`)) throw new Error('asks to name songs it knows');
+    await page.click(`${row} button:text-is("Trash it")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Downloads/01. Mustard - Intro.mp3']])) throw new Error('ran ' + JSON.stringify(run));
+    if (!(await page.isVisible(`${row} button:text-is("Keep both")`))) throw new Error('no Keep both');
+  } },
+  { name: 'Tidy Up: Needs a look names a film or an episode, shows one, and leaves one be', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
+    { path: '/Users/you/Downloads/stuff', name: 'stuff', kind: 'tv', why: 'You put it back. Say what it is, or leave it.' },
+    { path: '/Users/you/Downloads/track01.mp3', name: 'track01.mp3', kind: 'music', why: "Couldn't file it." },
+  ] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const card = '#tidy .tidyneedslook';
+    await page.waitForSelector(`${card} h2:text-is("Needs a look")`, { timeout: 5000 });
+    const order = await page.$$eval('#tidy .tidybody .fx-board:first-child > .fx-widget h2', (e) => e.map((x) => x.firstChild.textContent.trim()));
+    // Nothing filed today in this preview: Needs a look has the top to itself, and What I did today waits below Needs your
+    // OK (Library audit L8; beside it, an empty card took two thirds of the top).
+    if (JSON.stringify(order) !== JSON.stringify(['Needs a look'])) throw new Error(JSON.stringify(order));
+    const [look, ok, today] = await Promise.all(['.tidyneedslook', '.tidyneeds', '.tidytoday'].map((c) => page.locator('#tidy ' + c).first().boundingBox()));
+    if (!(look.y < ok.y && ok.y < today.y)) throw new Error('not Needs a look, then Needs your OK, then What I did today');
+    await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov")) .warn:has-text("Couldn't tell which film it is from its name.")`, { timeout: 2000 });
+    const song = `${card} li:has(strong:text-is("track01.mp3"))`;
+    if (await page.$(`${song} button:text-is("It's a film…")`)) throw new Error('a song offered as a film');
+    // Slow frames, as a busy CI runner's are at times: a question cleared a frame after it's drawn wiped what was typed
+    // in that frame, and File it stayed greyed out (Nov 9: this check failed at random on main). Each sheet below is
+    // typed in at once, so that comes back every time, not one run in several.
+    await page.evaluate(() => { const r = window.requestAnimationFrame; window.requestAnimationFrame = (f) => setTimeout(() => r(f), 200); });
+    await page.click(`${card} li:has(strong:text-is("IMG_2041.mov")) button:text-is("It's a film…")`);
+    const sheet = '#tidySheet:not([hidden])';
+    await page.waitForSelector(`${sheet} h2:text-is("Which film is IMG_2041.mov?")`, { timeout: 3000 });
+    if (!await page.$(`${sheet} button:text-is("File it")[disabled]`)) throw new Error('File it before a title');
+    await page.fill(`${sheet} label:has-text("Film") input`, 'The Big Lebowski');
+    // The first box is typed in at once (above); the sheet then puts the cursor there itself, a slow frame later
+    // (parts/Sheet.tsx), which took a second box's typing with it (Nov 9: Season's "2" went to Show, and File it stayed
+    // grey). The second box waits for that: what's typed in the first is still checked when it's filed.
+    const settled = () => page.waitForFunction(() => document.activeElement === document.querySelector('#tidySheet .tidyfields input'), null, { timeout: 3000 });
+    await settled();
+    await page.fill(`${sheet} label:has-text("Year") input`, '19x8');
+    if (!await page.$(`${sheet} button:text-is("File it")[disabled]`)) throw new Error('a year that is not a number');
+    await page.fill(`${sheet} label:has-text("Year") input`, '1998');
+    await page.click(`${sheet} button:text-is("File it")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    let runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/IMG_2041.mov', 'movie', 'The Big Lebowski', '1998']])) throw new Error(JSON.stringify(runs));
+    await page.waitForSelector('#tidySheet', { state: 'hidden', timeout: 3000 });
+    await page.waitForSelector(`${card} button:text-is("It's an episode…"):not([disabled])`, { timeout: 8000 });
+    await page.click(`${card} li:has(strong:text-is("stuff")) button:text-is("It's an episode…")`);
+    await page.waitForSelector(`${sheet} h2:text-is("Which show is stuff?")`, { timeout: 3000 });
+    await page.fill(`${sheet} label:has-text("Show") input`, ' Severance ');
+    await settled();
+    await page.fill(`${sheet} label:has-text("Season") input`, '2');
+    await page.click(`${sheet} button:text-is("File it")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 2, null, { timeout: 5000 });
+    runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[1].slice(0, 3)) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/stuff', 'episode', 'Severance', '2']])) throw new Error(JSON.stringify(runs));
+    await page.click(`${song} button:has-text("Show ")`);
+    await page.waitForFunction(() => window.__MOCK.revealed === '/Users/you/Downloads/track01.mp3', null, { timeout: 3000 });
+    await page.waitForSelector(`${song} button:text-is("Leave it"):not([disabled])`, { timeout: 8000 });
+    await page.click(`${song} button:text-is("Leave it")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 3, null, { timeout: 5000 });
+    runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[2].slice(0, 3)) !== JSON.stringify(['inbox', 'leave', ['/Users/you/Downloads/track01.mp3']])) throw new Error(JSON.stringify(runs));
+  } },
+  // Songs with no names. Name these songs asks the album (and the artist, if
+  // known), looks it up on MusicBrainz, and files the songs as the one picked: File them waits for a pick, typing again
+  // asks to look again, and finding nothing, or not reaching MusicBrainz, says so in the sheet.
+  { name: 'Tidy Up: Name these songs looks the album up, and files the songs as the one picked', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/new stuff', name: 'new stuff', kind: 'music', why: "These songs don't say which artist or album they are." },
+    { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
+  ] }, tidyAlbums: [
+    { id: '0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Rumours', artist: 'Fleetwood Mac', year: '1977', songs: 11, format: 'Vinyl', country: 'US' },
+    { id: '2e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Rumours', artist: 'Fleetwood Mac', year: '2013', songs: 38, format: '3×CD' },
+    { id: '3e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Rumours Live', artist: 'Lindsey Buckingham & Christine McVie', songs: 18 },
+  ] }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const card = '#tidy .tidyneedslook';
+    const songs = `${card} li:has(strong:text-is("new stuff"))`;
+    await page.waitForSelector(`${songs} .warn:has-text("These songs don't say which artist or album they are.")`, { timeout: 5000 });
+    if (await page.$(`${card} li:has(strong:text-is("IMG_2041.mov")) button:text-is("Name these songs…")`)) throw new Error('a film offered as songs');
+    if (await page.$(`${songs} button:text-is("It's a film…")`)) throw new Error('songs offered as a film');
+    await page.click(`${songs} button:text-is("Name these songs…")`);
+    const sheet = '#tidySheet:not([hidden])';
+    await page.waitForSelector(`${sheet} h2:text-is("Which album is new stuff?")`, { timeout: 3000 });
+    // The sheet puts the cursor in its first box a frame after it shows (parts/Sheet.tsx). Typed into Album before that,
+    // a slow runner's late frame sent the word to Artist (Nov 9, CI dark: "Rumors" in Artist, Album empty): wait for it.
+    const settled = () => page.waitForFunction(() => document.activeElement === document.querySelector('#tidySheet .tidyfields input'), null, { timeout: 3000 });
+    await settled();
+    if (!await page.$(`${sheet} button:text-is("Look it up")[disabled]`)) throw new Error('Look it up before an album');
+    if (!await page.$(`${sheet} button:text-is("File them")[disabled]`)) throw new Error('File them before a pick');
+    await page.fill(`${sheet} label:has-text("Artist") input`, 'Fleetwood Mac');
+    await page.fill(`${sheet} label:has-text("Album") input`, 'Rumours');
+    await page.click(`${sheet} button:text-is("Look it up")`);
+    const found = `${sheet} [role="radiogroup"][aria-label="Albums found"]`;
+    await page.waitForSelector(`${found} label:has(strong:text-is("Rumours")):has-text("Fleetwood Mac · 1977 · 11 songs · Vinyl, US")`, { timeout: 3000 });
+    if ((await page.$$(`${found} input[type="radio"]`)).length !== 3) throw new Error('not every album found is listed');
+    if (!await page.$(`${sheet} button:text-is("File them")[disabled]`)) throw new Error('File them before one of three is picked');
+    await page.fill(`${sheet} label:has-text("Album") input`, 'Rumours ');
+    await page.waitForSelector(found, { state: 'detached', timeout: 2000 });
+    await page.click(`${sheet} button:text-is("Look it up")`);
+    await page.click(`${found} label:has-text("2013")`);
+    if (process.env.SMOKE_SHOTS) {
+      mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+      await page.locator('#tidySheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `name-these-songs-${await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
+    }
+    await page.click(`${sheet} button:text-is("File them"):not([disabled])`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/new stuff', 'album', '2e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d']])) throw new Error(JSON.stringify(runs));
+    await page.waitForSelector('#tidySheet', { state: 'hidden', timeout: 3000 });
+    // Nothing by that name, then MusicBrainz out of reach: each said in the sheet, and nothing filed.
+    await page.evaluate(() => { window.__MOCK.tidyAlbums = []; });
+    await page.waitForSelector(`${songs} button:text-is("Name these songs…"):not([disabled])`, { timeout: 8000 });
+    await page.click(`${songs} button:text-is("Name these songs…")`);
+    await settled();
+    await page.fill(`${sheet} label:has-text("Album") input`, 'Rumors');
+    await page.press(`${sheet} label:has-text("Album") input`, 'Enter');
+    await page.waitForSelector(`${sheet} p:text-is("MusicBrainz has no album by that name. Check the spelling, or leave the artist out.")`, { timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.tidyAlbumsFail = "couldn't reach MusicBrainz: is this computer online?"; });
+    await page.click(`${sheet} button:text-is("Look again")`);
+    await page.waitForSelector(`${sheet} .warn:text-is("couldn't reach MusicBrainz: is this computer online?")`, { timeout: 3000 });
+    if (!await page.$(`${sheet} button:text-is("File them")[disabled]`)) throw new Error('File them with nothing picked');
+    await page.click(`${sheet} button:text-is("Cancel")`);
+    if ((await page.evaluate(() => window.__MOCK.tidyRuns)).length !== 1) throw new Error('filed with nothing picked');
+  } },
+  // It's a film… and It's an episode… look what's typed up (Radarr, Sonarr, or
+  // Jellyfin), so a person picks The Big Lebowski (1998) rather than typing the year. Picking is a help, not a must:
+  // with nothing here to ask, the sheet says so and files what's typed. Typing the season keeps the show picked.
+  { name: "Tidy Up: It's a film… and It's an episode… look the name up, and file the one picked", screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
+    { path: '/Users/you/Downloads/stuff', name: 'stuff', kind: 'tv', why: "Couldn't tell which show and episode it is from its name." },
+  ] }, tidyTitles: {
+    movie: [{ name: 'The Big Lebowski', year: 1998, from: 'Radarr' }, { name: 'The Making of The Big Lebowski', year: 1998, from: 'Radarr' }],
+    show: [{ name: 'Severance', year: 2022, from: 'Sonarr' }],
+  } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const card = '#tidy .tidyneedslook';
+    const sheet = '#tidySheet:not([hidden])';
+    // The sheet puts the cursor in its first box a frame after it shows (parts/Sheet.tsx): type once it has.
+    const settled = () => page.waitForFunction(() => document.activeElement === document.querySelector('#tidySheet .tidyfields input'), null, { timeout: 3000 });
+    const ran = (n) => page.waitForFunction((n) => (window.__MOCK.tidyRuns || []).length === n, n, { timeout: 5000 }).then(() => page.evaluate(() => window.__MOCK.tidyRuns.at(-1).slice(0, 3)));
+    const film = `${card} li:has(strong:text-is("IMG_2041.mov")) button:text-is("It's a film…")`;
+    await page.click(film);
+    await page.waitForSelector(`${sheet} h2:text-is("Which film is IMG_2041.mov?")`, { timeout: 3000 });
+    await settled();
+    if (!await page.$(`${sheet} button:text-is("Look it up")[disabled]`)) throw new Error('Look it up before a name');
+    await page.fill(`${sheet} label:has-text("Film") input`, 'lebowski');
+    await page.click(`${sheet} button:text-is("Look it up")`);
+    const found = `${sheet} [role="radiogroup"][aria-label="Films found"]`;
+    await page.waitForSelector(`${found} label:has(strong:text-is("The Big Lebowski")):has-text("1998 · from Radarr")`, { timeout: 3000 });
+    if (await page.$(`${sheet} button:text-is("File it")[disabled]`)) throw new Error('File it waits for a pick it does not need');
+    await page.click(`${found} label:has(strong:text-is("The Big Lebowski"))`);
+    await page.click(`${sheet} button:text-is("File it")`);
+    let run = await ran(1);
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/IMG_2041.mov', 'movie', 'The Big Lebowski', '1998']])) throw new Error(JSON.stringify(run));
+    await page.waitForSelector('#tidySheet', { state: 'hidden', timeout: 3000 });
+    // A show: one found is picked already, and typing the season keeps it.
+    await page.waitForSelector(`${card} button:text-is("It's an episode…"):not([disabled])`, { timeout: 8000 });
+    await page.click(`${card} li:has(strong:text-is("stuff")) button:text-is("It's an episode…")`);
+    await page.waitForSelector(`${sheet} h2:text-is("Which show is stuff?")`, { timeout: 3000 });
+    await settled();
+    await page.fill(`${sheet} label:has-text("Show") input`, 'severance');
+    await page.click(`${sheet} button:text-is("Look it up")`);
+    const shows = `${sheet} [role="radiogroup"][aria-label="Shows found"]`;
+    await page.waitForSelector(`${shows} label.on:has(strong:text-is("Severance")):has-text("2022 · from Sonarr")`, { timeout: 3000 });
+    await page.fill(`${sheet} label:has-text("Season") input`, '2');
+    if (!await page.$(`${shows} label.on:has(strong:text-is("Severance"))`)) throw new Error('typing the season lost the show picked');
+    await page.click(`${sheet} button:text-is("File it")`);
+    run = await ran(2);
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/stuff', 'episode', 'Severance', '2']])) throw new Error(JSON.stringify(run));
+    await page.waitForSelector('#tidySheet', { state: 'hidden', timeout: 3000 });
+    // Nothing here to ask: said in the sheet, and what's typed is filed.
+    await page.evaluate(() => { window.__MOCK.tidyTitlesFail = 'nothing here can look titles up: Radarr (films), Sonarr (shows), or Jellyfin with its API key in Settings can. Type the name instead'; });
+    await page.waitForSelector(`${film}:not([disabled])`, { timeout: 8000 });
+    await page.click(film);
+    await settled();
+    await page.fill(`${sheet} label:has-text("Film") input`, 'Heat');
+    await page.press(`${sheet} label:has-text("Film") input`, 'Enter');
+    await page.waitForSelector(`${sheet} .warn:has-text("nothing here can look titles up")`, { timeout: 3000 });
+    await page.fill(`${sheet} label:has-text("Year") input`, '1995');
+    await page.click(`${sheet} button:text-is("File it")`);
+    run = await ran(3);
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/IMG_2041.mov', 'movie', 'Heat', '1995']])) throw new Error(JSON.stringify(run));
+  } },
+  { name: 'Tidy Up: with nothing to look at, Needs a look is not there', screen: 'tidy', mock: { tidy: { ...tidy, needs: [] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.waitForSelector('#tidy .tidytoday', { timeout: 5000 });
+    if (await page.$('#tidy .tidyneedslook')) throw new Error('an empty Needs a look');
+  } },
+  // Drag and drop: files dropped on another library's tab say so, with Switch to; Organize N files
+  // is the page's one main button while they wait (Tidy up now steps back); Organize files the IDs, × takes one off.
+  { name: 'Library: dropped files wait with their sizes, Switch to their library, and Organize is the one main button', screen: 'tidy', mock: {
+    staged: [{ id: 's1', name: 'Heat.1995.mkv', size: 4.2e9, dir: false, kind: 'movies' }, { id: 's2', name: 'Ronin.1998.mkv', size: 3.1e9, dir: false, kind: 'movies' }, { id: 's3', name: 'notes.txt', size: 2048, dir: false, kind: '' }] }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyStaging', { timeout: 5000 });
+    const primaries = await page.$$eval('#tidy button.primary:not([disabled])', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+    if (primaries.length !== 1 || primaries[0] !== 'Organize 3 files') throw new Error('main buttons: ' + primaries.join(', '));
+    if (!(await page.locator('#tidy .tidytools button:text-is("Tidy up now")').count())) throw new Error('Tidy up now is gone');
+    if ((await page.textContent('#tidyStaging .stagelist li:has-text("Heat.1995.mkv") .stagesize')).trim() !== '4.2 GB · Movies') throw new Error('its size: ' + (await page.textContent('#tidyStaging .stagelist li:has-text("Heat.1995.mkv") .stagesize')));
+    if ((await page.inputValue('#tidyStaging select')) !== 'music') throw new Error('on Music, it starts at ' + (await page.inputValue('#tidyStaging select')));
+    await page.click('#tidyStaging .stagenudge button:text-is("Switch to Movies")');
+    if ((await page.inputValue('#tidyStaging select')) !== 'movies') throw new Error('Switch to Movies did not');
+    if (await page.locator('#tidyStaging .stagenudge').count()) throw new Error('the nudge stays once switched');
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.locator('#tidyStaging').screenshot({ path: join(process.env.SMOKE_SHOTS, `job-card-staging-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
+    await page.click('#tidyStaging .stagelist li:has-text("notes.txt") .jobclose');
+    await page.waitForSelector('#tidyStaging button:text-is("Organize 2 files")', { timeout: 3000 });
+    await page.click('#tidyStaging button:text-is("Organize 2 files")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[1] === 'organize'), null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns.find((r) => r[1] === 'organize'));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'organize', ['movies', 's1', 's2', '--apply'], false])) throw new Error('ran ' + JSON.stringify(run));
+    await page.waitForSelector('#tidyStaging', { state: 'detached', timeout: 5000 });
+    // Organized: the tab's own next step is its one main button again (Tidy up now stays secondary).
+    await assertCleanLayout(page);
+  } },
+  // Library audit L15: an empty What I did today, below Needs your OK, touched it (no gap between the two boards).
+  { name: 'Library: What I did today keeps the gap below Needs your OK', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidytop .tidyneeds', { timeout: 5000 });
+    const gap = await page.evaluate(() => document.querySelector('#tidy .tidytoday').getBoundingClientRect().top - document.querySelector('#tidy .tidytop').getBoundingClientRect().bottom);
+    if (gap < 12) throw new Error(`What I did today sits ${gap}px below Needs your OK`);
+  } },
+];
