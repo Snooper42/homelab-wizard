@@ -185,127 +185,210 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 		return err
 	}
 	defer release()
-	scheduled := !*onDemand
-	env := h.envMap()
-	var results []health.Result
-	var unwell []string  // running apps a restart may help
-	var missing []string // apps whose container is gone
-	engineUp := true
-	var mem health.Memory // the apps' memory, when memOK
-	memOK := false
-	client, err := h.docker(ctx)
-	if err != nil {
-		engineUp = false
-		results = append(results, health.Result{Name: "docker engine", Err: fmt.Errorf("%s is not running", h.host.Runtime)})
+	w := &watchRun{h: h, scheduled: !*onDemand, env: h.envMap(), engineUp: true}
+	if w.client, err = h.docker(ctx); err != nil {
+		w.engineUp = false
+		w.results = append(w.results, health.Result{Name: "docker engine", Err: fmt.Errorf("%s is not running", h.host.Runtime)})
 	}
-	if engineUp {
-		// Apps Docker could not start because their drive was not mounted
-		// yet start once it is.
-		if started := h.startFailedIf(ctx, scheduled); len(started) > 0 {
-			h.ui.Info("started once their drive was there: %s", strings.Join(started, ", "))
-		}
-		containers, err := client.Containers(ctx)
-		if err != nil {
+	if w.engineUp {
+		if err := w.engineChecks(ctx); err != nil {
 			return err
 		}
-		// On battery, pause the heavy apps; on power, start them again.
-		if scheduled {
-			h.batterySaver(ctx, client, containers)
-			if containers, err = client.Containers(ctx); err != nil {
-				return err
-			}
-		}
-		// Updates: keep what each app ran before, and roll back one that
-		// stays unwell after its update.
-		if notes := h.trackUpdatesIf(ctx, client, containers, scheduled); len(notes) > 0 {
-			for _, n := range notes {
-				h.ui.Warn("%s", n)
-			}
-			h.alert(ctx, "watchtower", notify.Message{Title: "Homelab: an update was rolled back", Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
-			if containers, err = client.Containers(ctx); err != nil {
-				return err
-			}
-		}
-		apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.root)))
-		// An app Docker keeps restarting is stopped instead, and said once,
-		// with why: no longer a failing check, as one stopped by hand.
-		if loops, lines := h.stopRestartLoopsIf(ctx, client, containers, env, scheduled); len(loops) > 0 {
-			apps = slices.DeleteFunc(apps, func(r health.Result) bool { return slices.Contains(loops, r.Name) })
-			h.alert(ctx, "tunnel-watchdog", notify.Message{
-				Title:    "Homelab: stopped an app that kept restarting",
-				Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once its log says what to fix (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
-				Priority: 4,
-				Tags:     []string{"octagonal_sign"},
-				Actions:  notify.StoppedButtons(loops, h.isApp),
-			})
-		}
-		results, unwell, missing = append(results, apps...), sick, gone
-		report := detect.Analyze(h.catalog, containers)
-		mem, memOK = memoryNow(ctx, client, report)
-		results = append(results, h.dumpAgeChecks(report, time.Now())...)
-		results = append(results, h.duplicatiChecks(ctx, report, env, time.Now())...)
-		if checked, ok, msg := crowdsecBouncer(ctx, client, report, time.Now()); checked {
-			r := health.Result{Name: "crowdsec bouncer", Status: 200}
-			if !ok {
-				r.Err = errors.New(msg)
-			}
-			results = append(results, r)
-		}
-		// Stacks run outside the homelab (data/outside.json): checked and
-		// alerted about, never restarted.
-		results = append(results, h.outsideChecks(ctx, containers, time.Now())...)
-		// The router gave this machine a new address: the apps' names
-		// follow it, before the checks below look them up.
-		if moved := h.followHomeIf(ctx, env, scheduled); len(moved) > 0 {
-			for _, m := range moved {
-				h.ui.Info("%s", m)
-			}
-			body := strings.Join(moved, "\n") + "\nThis machine has a new address at home, so the apps' names now lead to it."
-			if domain.ResolverPresent(env["HOMELAB_DOMAIN"]) {
-				m := h.host.Machine
-				body += " Setup › " + strings.ToUpper(m[:1]) + m[1:] + " finds its apps by name needs doing again (it asks for the password)."
-			}
-			// The names moved, but the devices still ask the old address
-			// for DNS: the guard's check below says so, and how to fix it.
-			if _, ok := runningContainer(report, adguardID); ok {
-				body += " Phones and computers set to ask the old address for DNS (AdGuard Home) can't look anything up until it is this machine's again: Home says how to fix that."
-			}
-			h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: the apps' names moved with this machine", Body: body, Tags: []string{"house"}})
-		}
-		// Where the devices find AdGuard Home's DNS, and its settings.
-		results = append(results, h.dnsGuard(ctx, client, report, env, time.Now())...)
-		// Public names: only those domain setup published, for apps that
-		// run. With the engine down the tunnel is down too, and that one
-		// failure says enough.
-		if dom := env["HOMELAB_DOMAIN"]; dom != "" && env["TUNNEL_TOKEN"] != "" {
-			report := detect.Analyze(h.catalog, containers)
-			hc := publicDNSClient()
-			for _, a := range h.catalog.Apps {
-				if st, _ := report.State(a.ID); st != detect.Running || !publishable(a.ID, a.Public(), env) {
-					continue
-				}
-				host := a.Subdomain() + "." + dom
-				results = append(results, health.Check(ctx, hc, host, "https://"+host+a.WebPath()))
-			}
+	}
+	w.disks(ctx)
+	// Home-only apps checked to be home only, as the internet sees their
+	// names (homeOnlyChecks): whether or not the engine runs.
+	if dom := w.env["HOMELAB_DOMAIN"]; dom != "" {
+		w.results = append(w.results, h.homeOnlyChecks(ctx, dom)...)
+	}
+	if drives, err := checkDrives(ctx); err == nil {
+		w.results = append(w.results, driveChecks(drives)...)
+	}
+	w.saveState()
+	w.memoryAlerts(ctx)
+	if w.engineUp && w.scheduled {
+		if healed := h.heal(ctx, w.client, w.unwell, w.missing, w.state, w.env, time.Now()); len(healed) > 0 {
+			h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: restarted an app that hung", Body: strings.Join(healed, "\n") + "\nUnwell on two checks in a row, so the watchdog restarted it (once in 6 hours at most; Settings › Notifications › Restart an app that stops answering turns this off).", Tags: []string{"arrows_counterclockwise"}})
 		}
 	}
-	// Disks fill whether or not the engine runs, and a full one stops it.
+	w.heartbeat(ctx)
+	failing := w.print(*quiet)
+	w.alertChanges(ctx)
+	if failing > 0 {
+		return fmt.Errorf("%d check(s) failing", failing)
+	}
+	if !*quiet {
+		h.ui.Printf("\n  %s\n", h.ui.Green(fmt.Sprintf("All %d checks passed.", len(w.results))))
+	}
+	return nil
+}
+
+// watchRun is one watchdog run: each method is a stage, in the order they
+// run, adding to the results or acting on them.
+type watchRun struct {
+	h         *homelab
+	scheduled bool // the agent's run, not Check now (--now)
+	env       map[string]string
+	client    *docker.Client
+	engineUp  bool
+	results   []health.Result
+	unwell    []string      // running apps a restart may help
+	missing   []string      // apps whose container is gone
+	mem       health.Memory // the apps' memory, when memOK
+	memOK     bool
+	// After saveState: the state as saved, the checks that began to fail
+	// (alerted about), those that recovered, and memory's turns.
+	state            health.State
+	failed           []health.Result
+	recovered        []string
+	memHigh, memBack bool
+	now              time.Time
+}
+
+// engineChecks: with the engine up, what the watchdog looks after first
+// (drives mounted late, battery, updates), then every app, the services
+// around them, the home address, AdGuard Home's DNS, and the public names.
+func (w *watchRun) engineChecks(ctx context.Context) error {
+	h, client, env := w.h, w.client, w.env
+	containers, err := w.lookAfter(ctx)
+	if err != nil {
+		return err
+	}
+	apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.root)))
+	// An app Docker keeps restarting is stopped instead, and said once,
+	// with why: no longer a failing check, as one stopped by hand.
+	if loops, lines := h.stopRestartLoopsIf(ctx, client, containers, env, w.scheduled); len(loops) > 0 {
+		apps = slices.DeleteFunc(apps, func(r health.Result) bool { return slices.Contains(loops, r.Name) })
+		h.alert(ctx, "tunnel-watchdog", notify.Message{
+			Title:    "Homelab: stopped an app that kept restarting",
+			Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once its log says what to fix (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
+			Priority: 4,
+			Tags:     []string{"octagonal_sign"},
+			Actions:  notify.StoppedButtons(loops, h.isApp),
+		})
+	}
+	w.results, w.unwell, w.missing = append(w.results, apps...), sick, gone
+	report := detect.Analyze(h.catalog, containers)
+	w.mem, w.memOK = memoryNow(ctx, client, report)
+	w.results = append(w.results, h.dumpAgeChecks(report, time.Now())...)
+	w.results = append(w.results, h.duplicatiChecks(ctx, report, env, time.Now())...)
+	if checked, ok, msg := crowdsecBouncer(ctx, client, report, time.Now()); checked {
+		r := health.Result{Name: "crowdsec bouncer", Status: 200}
+		if !ok {
+			r.Err = errors.New(msg)
+		}
+		w.results = append(w.results, r)
+	}
+	// Stacks run outside the homelab (data/outside.json): checked and
+	// alerted about, never restarted.
+	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
+	w.followHome(ctx, report)
+	// Where the devices find AdGuard Home's DNS, and its settings.
+	w.results = append(w.results, h.dnsGuard(ctx, client, report, env, time.Now())...)
+	w.publicNames(ctx, containers)
+	return nil
+}
+
+// lookAfter starts the apps whose drive is there now, pauses or starts the
+// heavy apps for the battery, and rolls back an update that stays unwell;
+// it returns the containers as they are after.
+func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
+	h, client := w.h, w.client
+	// Apps Docker could not start because their drive was not mounted
+	// yet start once it is.
+	if started := h.startFailedIf(ctx, w.scheduled); len(started) > 0 {
+		h.ui.Info("started once their drive was there: %s", strings.Join(started, ", "))
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// On battery, pause the heavy apps; on power, start them again.
+	if w.scheduled {
+		h.batterySaver(ctx, client, containers)
+		if containers, err = client.Containers(ctx); err != nil {
+			return nil, err
+		}
+	}
+	// Updates: keep what each app ran before, and roll back one that
+	// stays unwell after its update.
+	if notes := h.trackUpdatesIf(ctx, client, containers, w.scheduled); len(notes) > 0 {
+		for _, n := range notes {
+			h.ui.Warn("%s", n)
+		}
+		h.alert(ctx, "watchtower", notify.Message{Title: "Homelab: an update was rolled back", Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
+		if containers, err = client.Containers(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return containers, nil
+}
+
+// followHome: the router gave this machine a new address: the apps' names
+// follow it, before the checks after it look them up, and the household
+// hears what that means.
+func (w *watchRun) followHome(ctx context.Context, report *detect.Report) {
+	h, env := w.h, w.env
+	moved := h.followHomeIf(ctx, env, w.scheduled)
+	if len(moved) == 0 {
+		return
+	}
+	for _, m := range moved {
+		h.ui.Info("%s", m)
+	}
+	body := strings.Join(moved, "\n") + "\nThis machine has a new address at home, so the apps' names now lead to it."
+	if domain.ResolverPresent(env["HOMELAB_DOMAIN"]) {
+		m := h.host.Machine
+		body += " Setup › " + strings.ToUpper(m[:1]) + m[1:] + " finds its apps by name needs doing again (it asks for the password)."
+	}
+	// The names moved, but the devices still ask the old address
+	// for DNS: the guard's check below says so, and how to fix it.
+	if _, ok := runningContainer(report, adguardID); ok {
+		body += " Phones and computers set to ask the old address for DNS (AdGuard Home) can't look anything up until it is this machine's again: Home says how to fix that."
+	}
+	h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: the apps' names moved with this machine", Body: body, Tags: []string{"house"}})
+}
+
+// publicNames: only those domain setup published, for apps that run. With
+// the engine down the tunnel is down too, and that one failure says enough.
+func (w *watchRun) publicNames(ctx context.Context, containers []docker.Container) {
+	h, env := w.h, w.env
+	dom := env["HOMELAB_DOMAIN"]
+	if dom == "" || env["TUNNEL_TOKEN"] == "" {
+		return
+	}
+	report := detect.Analyze(h.catalog, containers)
+	hc := publicDNSClient()
+	for _, a := range h.catalog.Apps {
+		if st, _ := report.State(a.ID); st != detect.Running || !publishable(a.ID, a.Public(), env) {
+			continue
+		}
+		host := a.Subdomain() + "." + dom
+		w.results = append(w.results, health.Check(ctx, hc, host, "https://"+host+a.WebPath()))
+	}
+}
+
+// disks: they fill whether or not the engine runs, and a full one
+// stops it. Low and getting full, today's free space kept a day at a time,
+// and how soon each disk is full at the rate it has been filling.
+func (w *watchRun) disks(ctx context.Context) {
+	h, env := w.h, w.env
 	home, _ := os.UserHomeDir()
 	vols := checkDisks(diskspace.Locations(h.root, home, env))
 	advice := diskspace.Advice
-	if engineUp && anyLow(vols) {
+	if w.engineUp && anyLow(vols) {
 		// Only then: sizing every image and volume takes a moment.
 		dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		if us, err := client.DiskUsage(dctx); err == nil {
+		if us, err := w.client.DiskUsage(dctx); err == nil {
 			if unused := unusedImages(us); unused != "" {
 				advice = diskspace.AdviceWithImages(unused)
 			}
 		}
 		cancel()
 	}
-	results = append(results, diskChecks(vols, advice)...)
+	w.results = append(w.results, diskChecks(vols, advice)...)
 	// Getting full (DISK_WARN_PERCENT, 15%): a heads-up, once, before the red.
-	if engineUp && scheduled {
+	if w.engineUp && w.scheduled {
 		h.alertFilling(ctx, vols, env)
 	}
 	// Today's free space, kept a day at a time, and how soon each disk is
@@ -316,79 +399,91 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	if err := diskspace.Record(diskHist, diskspace.Reclaimable(vols, media.TidyTrashBytes), time.Now()); err != nil {
 		h.ui.Warn("could not keep today's free space: %v", err)
 	}
-	results = append(results, runwayChecks(diskspace.LoadHistory(diskHist), vols, time.Now())...)
-	// Home-only apps checked to be home only, as the internet sees their
-	// names (homeOnlyChecks): whether or not the engine runs.
-	if dom := env["HOMELAB_DOMAIN"]; dom != "" {
-		results = append(results, h.homeOnlyChecks(ctx, dom)...)
-	}
-	if drives, err := checkDrives(ctx); err == nil {
-		results = append(results, driveChecks(drives)...)
-	}
-	// Under the state's lock: another watchdog run, or homelab remove
-	// forgetting an app, is never saved over.
-	var state health.State
-	var failed []health.Result
-	var recovered []string
-	var memHigh, memBack bool
-	now := time.Now()
-	if err := health.UpdateState(health.StatePath(h.root), func(s *health.State) {
-		if !scheduled {
-			recovered = s.Recheck(results, now)
-			state = *s
+	w.results = append(w.results, runwayChecks(diskspace.LoadHistory(diskHist), vols, time.Now())...)
+}
+
+// saveState keeps the results in the watchdog's state, under its lock:
+// another watchdog run, or homelab remove forgetting an app, is never saved
+// over. Check now only rechecks; the agent's run also says what began to
+// fail and how memory turned.
+func (w *watchRun) saveState() {
+	w.now = time.Now()
+	if err := health.UpdateState(health.StatePath(w.h.root), func(s *health.State) {
+		if !w.scheduled {
+			w.recovered = s.Recheck(w.results, w.now)
+			w.state = *s
 			return
 		}
-		failed, recovered = s.Update(results, now)
-		if memOK {
-			memHigh, memBack = s.StepMemory(mem, now)
+		w.failed, w.recovered = s.Update(w.results, w.now)
+		if w.memOK {
+			w.memHigh, w.memBack = s.StepMemory(w.mem, w.now)
 		}
-		state = *s
+		w.state = *s
 	}); err != nil {
-		h.ui.Warn("could not save watchdog state: %v", err)
+		w.h.ui.Warn("could not save watchdog state: %v", err)
 	}
-	// Memory pressure: once, when it has stayed high; once, when it is down.
+}
+
+// memoryAlerts: memory pressure, once, when it has stayed high; once, when
+// it is down.
+func (w *watchRun) memoryAlerts(ctx context.Context) {
 	switch {
-	case memHigh && state.Memory != nil:
-		h.ui.Warn("memory: the apps use %d%% of what Docker has", percent(*state.Memory))
-		h.alert(ctx, "tunnel-watchdog", memoryAlert(*state.Memory, now))
-	case memBack:
-		h.alert(ctx, "tunnel-watchdog", memoryBack(mem))
+	case w.memHigh && w.state.Memory != nil:
+		w.h.ui.Warn("memory: the apps use %d%% of what Docker has", percent(*w.state.Memory))
+		w.h.alert(ctx, "tunnel-watchdog", memoryAlert(*w.state.Memory, w.now))
+	case w.memBack:
+		w.h.alert(ctx, "tunnel-watchdog", memoryBack(w.mem))
 	}
-	if engineUp && scheduled {
-		if healed := h.heal(ctx, client, unwell, missing, state, env, time.Now()); len(healed) > 0 {
-			h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: restarted an app that hung", Body: strings.Join(healed, "\n") + "\nUnwell on two checks in a row, so the watchdog restarted it (once in 6 hours at most; Settings › Notifications › Restart an app that stops answering turns this off).", Tags: []string{"arrows_counterclockwise"}})
+}
+
+// heartbeat tells the outside check (HEARTBEAT_URL) this machine is up,
+// with what has failed for sure.
+func (w *watchRun) heartbeat(ctx context.Context) {
+	url := w.env["HEARTBEAT_URL"]
+	if url == "" || !w.scheduled {
+		return
+	}
+	var failures []string
+	for _, r := range w.results {
+		if !r.OK() && w.state.Confirmed(r.Name) {
+			failures = append(failures, r.Name+": "+r.Problem())
 		}
 	}
-	if url := env["HEARTBEAT_URL"]; url != "" && scheduled {
-		var failures []string
-		for _, r := range results {
-			if !r.OK() && state.Confirmed(r.Name) {
-				failures = append(failures, r.Name+": "+r.Problem())
-			}
-		}
-		hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		if err := health.Heartbeat(hctx, http.DefaultClient, url, failures); err != nil {
-			h.ui.Warn("could not reach the external heartbeat: %v", err)
-		}
-		cancel()
+	hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	if err := health.Heartbeat(hctx, http.DefaultClient, url, failures); err != nil {
+		w.h.ui.Warn("could not reach the external heartbeat: %v", err)
 	}
-	failing := 0
-	for _, r := range results {
+	cancel()
+}
+
+// print shows each check (only failing ones with --quiet), and returns how
+// many fail.
+func (w *watchRun) print(quiet bool) (failing int) {
+	for _, r := range w.results {
 		if !r.OK() {
 			failing++
 		}
-		if !*quiet || !r.OK() {
+		if !quiet || !r.OK() {
 			if r.OK() {
-				h.ui.OK("%s", r.Name)
+				w.h.ui.OK("%s", r.Name)
 			} else {
-				h.ui.Fail("%s: %s", r.Name, r.Problem())
+				w.h.ui.Fail("%s: %s", r.Name, r.Problem())
 			}
 		}
 	}
+	return failing
+}
+
+// alertChanges alerts about what began to fail and what recovered, less the
+// apps whose alerts are off and the snoozed checks; a snooze that woke on a
+// check still failing alerts about it then.
+func (w *watchRun) alertChanges(ctx context.Context) {
+	h, now := w.h, w.now
+	failed, recovered := w.failed, w.recovered
 	// Apps whose alerts are off (homelab notify off) are still checked,
 	// and shown, but not alerted about.
 	off := map[string]bool{}
-	for _, id := range notify.LoadQuiet(h.root, env) {
+	for _, id := range notify.LoadQuiet(h.root, w.env) {
 		off[id] = true
 	}
 	failed = slices.DeleteFunc(failed, func(r health.Result) bool { return off[r.Name] })
@@ -399,19 +494,19 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 	snoozed := notify.LoadSnoozes(h.root)
 	failed = slices.DeleteFunc(failed, func(r health.Result) bool { return snoozed.Active(r.Name, now) })
 	recovered = slices.DeleteFunc(recovered, func(name string) bool { return snoozed.Active(name, now) })
-	if woken, err := notify.Woken(h.root, now); err == nil && scheduled {
+	if woken, err := notify.Woken(h.root, now); err == nil && w.scheduled {
 		for _, name := range woken {
 			if off[name] || slices.ContainsFunc(failed, func(r health.Result) bool { return r.Name == name }) {
 				continue
 			}
-			for _, r := range results {
-				if r.Name == name && !r.OK() && state.Confirmed(name) {
+			for _, r := range w.results {
+				if r.Name == name && !r.OK() && w.state.Confirmed(name) {
 					failed = append(failed, r)
 				}
 			}
 		}
 	}
-	if len(failed) > 0 && engineUp {
+	if len(failed) > 0 && w.engineUp {
 		var lines []string
 		for _, r := range failed {
 			lines = append(lines, core.DownLine(r))
@@ -425,19 +520,12 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 		h.alert(ctx, "tunnel-watchdog", notify.Message{Title: core.DownTitle, Body: strings.Join(lines, "\n"), Priority: downPriority(failed), Tags: []string{"warning"},
 			Actions: notify.DownButtons(names, h.isApp), Checks: names})
 	}
-	if engineUp {
-		h.clearAlerts(results, now)
+	if w.engineUp {
+		h.clearAlerts(w.results, now)
 	}
-	if len(recovered) > 0 && engineUp {
+	if len(recovered) > 0 && w.engineUp {
 		h.alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: recovered", Body: strings.Join(recovered, ", ") + " answering again", Tags: []string{"white_check_mark"}})
 	}
-	if failing > 0 {
-		return fmt.Errorf("%d check(s) failing", failing)
-	}
-	if !*quiet {
-		h.ui.Printf("\n  %s\n", h.ui.Green(fmt.Sprintf("All %d checks passed.", len(results))))
-	}
-	return nil
 }
 
 // appChecks covers every app the homelab runs, so alerts do not depend on
