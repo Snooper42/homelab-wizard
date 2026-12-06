@@ -229,7 +229,7 @@ func (f *fixRun) recreateChanged(ctx context.Context) {
 	if len(f.changed) > 0 {
 		f.step("Recreating the apps whose settings changed")
 		// A copy first: what they hold just before they start on the new settings.
-		if err := f.h.dumpBefore(ctx, f.client, f.changed, "they start on their new settings"); err != nil {
+		if err := f.h.backupCmd().DumpBefore(ctx, f.client, f.changed, "they start on their new settings"); err != nil {
 			f.warn("%v", err)
 			f.changed = nil
 		}

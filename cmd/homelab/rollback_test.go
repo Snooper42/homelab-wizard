@@ -42,7 +42,7 @@ func TestUpdatesAreKeptAndRolledBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return h.trackUpdates(ctx, client, cs, true)
+		return h.backupCmd().TrackUpdates(ctx, client, cs, true)
 	}
 
 	look() // the first look notes the image
@@ -238,7 +238,7 @@ func TestAnUpdateThatStopsAnsweringIsRolledBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return h.trackUpdates(ctx, client, cs, true)
+		return h.backupCmd().TrackUpdates(ctx, client, cs, true)
 	}
 	look()
 	fake.Containers = []docker.FakeContainer{sonarr("sha256:new", "")} // no health check: it just runs
@@ -294,7 +294,7 @@ func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			return h.trackUpdates(ctx, client, cs, true)
+			return h.backupCmd().TrackUpdates(ctx, client, cs, true)
 		}
 		answers := api.Answers
 		api.Answers = func(_ context.Context, urls []string) map[string]string { return map[string]string{} }

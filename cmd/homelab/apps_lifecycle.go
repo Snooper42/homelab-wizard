@@ -80,7 +80,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 			if cs, err := client.Containers(ctx); err == nil {
 				ranBefore = h.imagesOf(cs)
 			}
-			if err := h.beforeUpdate(ctx, client, apps); err != nil {
+			if err := h.backupCmd().BeforeUpdate(ctx, client, apps); err != nil {
 				return err
 			}
 		}
@@ -121,7 +121,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 			// Keep what they ran before, to go back to (homelab rollback),
 			// and say what changed, in words.
 			if cs, err := client.Containers(ctx); err == nil {
-				h.trackUpdates(ctx, client, cs, false)
+				h.backupCmd().TrackUpdates(ctx, client, cs, false)
 				h.sayUpdated(ranBefore, h.imagesOf(cs), updated)
 			}
 		}
@@ -189,7 +189,7 @@ func (h *homelab) sayUpdateAll(ctx context.Context, tokens []string, o lifecycle
 		h.UI.Printf("These %d apps have updates: %s.\n", len(names), strings.Join(names, ", "))
 	}
 	if !o.apply {
-		if copied := h.copiedFirst(ctx, tokens); len(copied) > 0 {
+		if copied := h.backupCmd().CopiedFirst(ctx, tokens); len(copied) > 0 {
 			h.UI.Printf("Their data is copied first, so each update can be undone: %s.\n", strings.Join(copied, ", "))
 		}
 	}
@@ -250,7 +250,7 @@ func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, a
 		if err == nil {
 			// The new images are here: a copy of each app's
 			// data before it moves to its new one.
-			ids, notCp, copied := h.copyUpdating(ctx, client, pa.ids)
+			ids, notCp, copied := h.backupCmd().CopyUpdating(ctx, client, pa.ids)
 			notCopied = notCp
 			if len(ids) > 0 {
 				if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
@@ -258,7 +258,7 @@ func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, a
 				} else {
 					// Stopped for their copies, and not started on the new
 					// images: back on the ones they ran, not left stopped.
-					h.backAfterFailedUp(ctx, client, copied, err)
+					h.backupCmd().BackAfterFailedUp(ctx, client, copied, err)
 				}
 			}
 		}

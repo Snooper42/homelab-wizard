@@ -78,7 +78,7 @@ func (h *homelab) updates(ctx context.Context, args []string) error {
 		if !ok || a.Native() != nil {
 			return fmt.Errorf("unknown container app %q", rest[1])
 		}
-		if err := h.holdUpdates(a.ID, action == "hold"); err != nil {
+		if err := h.backupCmd().HoldUpdates(a.ID, action == "hold"); err != nil {
 			return err
 		}
 		if action == "hold" {

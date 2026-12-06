@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"bufio"
@@ -21,10 +21,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
-// dbCmd is homelab db upgrade: a PostgreSQL database to a new major
+// DbCmd is homelab db upgrade: a PostgreSQL database to a new major
 // version, the way the runbook did it by hand (dump, start the new
 // version, restore, check), and back again if any step fails.
-func (h *homelab) dbCmd(ctx context.Context, args []string) error {
+func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] != "upgrade" {
 		return fmt.Errorf("usage: homelab db upgrade <database> [--to <major>]")
 	}
@@ -97,13 +97,13 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	} else {
 		u.Info("PostgreSQL %d gets a folder of its own in %s; %d's stays there to go back to", *to, volume, cur)
 	}
-	u.Info("stop %s", strings.Join(append(ids(others), a.ID), ", "))
+	u.Info("stop %s", strings.Join(append(IDs(others), a.ID), ", "))
 	if layout == pgDataDir {
 		u.Info("empty the %s volume", volume)
 	}
 	u.Info("start %s on PostgreSQL %d (%s=%d in .env), load the dump, and check it", a.ID, *to, key, *to)
 	if len(others) > 0 {
-		u.Info("start %s again", strings.Join(ids(others), ", "))
+		u.Info("start %s again", strings.Join(IDs(others), ", "))
 	}
 	u.Info("if a step fails, go back to PostgreSQL %d as it was", cur)
 	if err := h.GoAhead(*apply, "\nUpgrade the database?"); err != nil {
@@ -137,7 +137,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	for _, o := range others {
 		profiles = append(profiles, o.Profiles...)
 	}
-	if err := client.Compose(ctx, p, profiles, append([]string{"stop"}, append(ids(others), a.ID)...)...); err != nil {
+	if err := client.Compose(ctx, p, profiles, append([]string{"stop"}, append(IDs(others), a.ID)...)...); err != nil {
 		return err
 	}
 	step := func() error {
@@ -155,7 +155,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 		if err := pgReady(ctx, client, ctr.Name, 3*time.Minute); err != nil {
 			return err
 		}
-		if out, err := restoreDump(ctx, client, ctr.Name, dump); err != nil {
+		if out, err := RestoreDump(ctx, client, ctr.Name, dump); err != nil {
 			return fmt.Errorf("loading the dump: %w\n%s", err, lastLines(out, 5))
 		}
 		n, err := client.Exec(ctx, ctr.Name, "sh", "-c", `psql -tA -U "$POSTGRES_USER" -d postgres -c "select count(*) from pg_database where not datistemplate and datname <> 'postgres'"`)
@@ -171,16 +171,16 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 			return fmt.Errorf("the upgrade failed (%v), and going back failed too: %w; the dump is %s and the archive %s (docs/Disaster Recovery.md)", err, berr, h.Rel(dump), h.Rel(archive))
 		}
 		if len(others) > 0 {
-			_ = client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, ids(others)...)...)
+			_ = client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...)
 		}
 		return fmt.Errorf("the upgrade failed and %s is back on PostgreSQL %d: %w", a.ID, cur, err)
 	}
 	u.OK("%s runs PostgreSQL %d with the data loaded", a.ID, *to)
 	if len(others) > 0 {
-		if err := client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, ids(others)...)...); err != nil {
+		if err := client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...); err != nil {
 			return err
 		}
-		u.OK("started %s again", strings.Join(ids(others), ", "))
+		u.OK("started %s again", strings.Join(IDs(others), ", "))
 	}
 	u.Info("check the app works; the dump (%s) stays in recovery-staging until the nightly backup rotates it", h.Rel(dump))
 	return nil
@@ -207,7 +207,7 @@ func pgVolume(a *catalog.App) (string, string) {
 	return "", ""
 }
 
-func ids(apps []*catalog.App) []string {
+func IDs(apps []*catalog.App) []string {
 	var out []string
 	for _, a := range apps {
 		out = append(out, a.ID)
@@ -234,7 +234,7 @@ func pgReady(ctx context.Context, client *docker.Client, ctr string, limit time.
 	}
 }
 
-// restoreDump loads a gzipped pg_dumpall into the database's container and
+// RestoreDump loads a gzipped pg_dumpall into the database's container and
 // checks that it loaded: psql carries on past an error and still exits 0,
 // so a dump that failed halfway (a database it could not drop while an app
 // held it open, tables that a newer version's migration had already
@@ -246,7 +246,7 @@ func pgReady(ctx context.Context, client *docker.Client, ctr string, limit time.
 // Immich's own restore instructions do, or its indexes on functions it
 // names without their schema fail to build. The errors every such load
 // prints are allowed (restoreDumpExpected); any other fails it.
-func restoreDump(ctx context.Context, client *docker.Client, ctr, dump string) ([]byte, error) {
+func RestoreDump(ctx context.Context, client *docker.Client, ctr, dump string) ([]byte, error) {
 	f, err := os.Open(dump)
 	if err != nil {
 		return nil, err
@@ -257,13 +257,13 @@ func restoreDump(ctx context.Context, client *docker.Client, ctr, dump string) (
 		return nil, err
 	}
 	_, _ = client.Exec(ctx, ctr, "sh", "-c", `psql -q -U "$POSTGRES_USER" -d postgres -c "select pg_terminate_backend(pid) from pg_stat_activity where pid <> pg_backend_pid() and datname is not null"`)
-	in := searchPathRelaxed(zr)
+	in := SearchPathRelaxed(zr)
 	out, err := client.ExecStdin(ctx, in, ctr, "sh", "-c", `psql -q -U "$POSTGRES_USER" -d postgres`)
 	in.CloseWithError(io.ErrClosedPipe) // psql gone early: the copier stops
 	if err != nil {
 		return out, err
 	}
-	if bad := dumpErrors(out); len(bad) > 0 {
+	if bad := DumpErrors(out); len(bad) > 0 {
 		return out, fmt.Errorf("the dump did not load cleanly: %d error(s), the first: %s", len(bad), bad[0])
 	}
 	return out, nil
@@ -277,8 +277,8 @@ var restoreDumpExpected = []*regexp.Regexp{
 	regexp.MustCompile(`role "[^"]*" already exists`),
 }
 
-// dumpErrors are psql's ERROR and FATAL lines in out, but the expected ones.
-func dumpErrors(out []byte) []string {
+// DumpErrors are psql's ERROR and FATAL lines in out, but the expected ones.
+func DumpErrors(out []byte) []string {
 	var bad []string
 	for _, line := range strings.Split(string(out), "\n") {
 		if !strings.Contains(line, "ERROR:") && !strings.Contains(line, "FATAL:") {
@@ -299,20 +299,20 @@ func dumpErrors(out []byte) []string {
 // restore instructions put in its place (outside a transaction it keeps the
 // default search_path).
 var (
-	searchPathEmpty   = []byte("SELECT pg_catalog.set_config('search_path', '', false);")
-	searchPathDefault = []byte("SELECT pg_catalog.set_config('search_path', 'public, pg_catalog', true);")
+	SearchPathEmpty   = []byte("SELECT pg_catalog.set_config('search_path', '', false);")
+	SearchPathDefault = []byte("SELECT pg_catalog.set_config('search_path', 'public, pg_catalog', true);")
 )
 
-// searchPathRelaxed is r with each searchPathEmpty line replaced, read a
+// SearchPathRelaxed is r with each SearchPathEmpty line replaced, read a
 // line at a time (a COPY line can be long), every other byte as it was.
-func searchPathRelaxed(r io.Reader) *io.PipeReader {
+func SearchPathRelaxed(r io.Reader) *io.PipeReader {
 	pr, pw := io.Pipe()
 	go func() {
 		br := bufio.NewReaderSize(r, 64<<10)
 		for {
 			line, err := br.ReadBytes('\n')
-			if body := bytes.TrimRight(line, "\r\n"); bytes.Equal(body, searchPathEmpty) {
-				line = append(append([]byte{}, searchPathDefault...), line[len(body):]...)
+			if body := bytes.TrimRight(line, "\r\n"); bytes.Equal(body, SearchPathEmpty) {
+				line = append(append([]byte{}, SearchPathDefault...), line[len(body):]...)
 			}
 			if len(line) > 0 {
 				if _, werr := pw.Write(line); werr != nil {
@@ -333,7 +333,7 @@ func searchPathRelaxed(r io.Reader) *io.PipeReader {
 
 // pgBack returns a database to the major version it had: the setting,
 // and, when its volume was emptied, the archive made before.
-func (h *homelab) pgBack(ctx context.Context, client *docker.Client, a *catalog.App, key string, version int, volume, archive string) error {
+func (h *Cmd) pgBack(ctx context.Context, client *docker.Client, a *catalog.App, key string, version int, volume, archive string) error {
 	p := h.Project(a.File)
 	// The archive replaces the volume's files: never under a database
 	// that may still be running.

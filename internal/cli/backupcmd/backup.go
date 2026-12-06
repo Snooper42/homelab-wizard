@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"cmp"
@@ -29,19 +29,19 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
 
-// daysFailing says an app's newest copy is two nights old or more: the
+// DaysFailing says an app's newest copy is two nights old or more: the
 // backup has been failing for days, not only tonight. A copy paused while
 // its app waits for a drive is not failing.
-func daysFailing(o backup.Overview, now time.Time) bool {
+func DaysFailing(o backup.Overview, now time.Time) bool {
 	return slices.ContainsFunc(o.Copies, func(c backup.Copy) bool {
 		return c.State == "stale" && now.Sub(c.Newest) >= 48*time.Hour
 	})
 }
 
-// backup dumps every running database marked `dump: postgres`, archives the
+// Backup dumps every running database marked `dump: postgres`, archives the
 // named volumes listed under `archive`, and copies .env into
 // recovery-staging, where Duplicati picks them up.
-func (h *homelab) backup(ctx context.Context, args []string) error {
+func (h *Cmd) Backup(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("backup")
 	apply := cli.ApplyFlag(fs)
 	keep := fs.Int("keep", 7, "")
@@ -91,16 +91,16 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 		return fmt.Errorf("%d backup step(s) failed", len(b.failures))
 	}
 	h.remindRestoreTest(ctx)
-	h.remindKopiaRestoreTest(ctx)
+	h.RemindKopiaRestoreTest(ctx)
 	h.remindVaultExport(ctx)
-	h.sendWeekly(ctx)
+	h.SendWeekly(ctx)
 	return nil
 }
 
 // backupRun is one homelab backup: its plan, then each step, counting
 // what failed and each app's result tonight.
 type backupRun struct {
-	h          *homelab
+	h          *Cmd
 	u          *ui.UI
 	keep       int             // the newest dumps kept of each database
 	selected   map[string]bool // --apps: only these; empty for a whole backup
@@ -273,7 +273,7 @@ func (b *backupRun) copies(ctx context.Context) {
 	if b.whole() {
 		// The versions that wrote these dumps, for a restore to start first.
 		b.step("Noting each app's image")
-		if path, count, err := h.recordImages(ctx, b.client, b.report, b.now, b.keep); err != nil {
+		if path, count, err := h.RecordImages(ctx, b.client, b.report, b.now, b.keep); err != nil {
 			b.fail(err)
 		} else {
 			u.OK("%d apps' images: %s", count, filepath.Base(path))
@@ -331,17 +331,17 @@ func (b *backupRun) nightly(ctx context.Context) {
 		u.Warn("recording the storage: %v", err)
 	}
 	// The same sizes, and Library's, kept a day at a time: what grew this week.
-	h.recordGrowth(rec, time.Now())
+	h.RecordGrowth(rec, time.Now())
 	// Once a week, the homelab's own leftovers (DISK_CLEANUP).
-	h.weeklyClean(ctx, client, report, b.containers, time.Now())
+	h.WeeklyClean(ctx, client, report, b.containers, time.Now())
 	// Ask GitHub once a day, so the app and the menu bar know of updates.
 	if c, err := upgrade.Inspect(ctx, h.Root, true); err == nil && c.Behind > 0 {
 		u.Info("%d change(s) waiting on GitHub: homelab upgrade (or Setup › Update) gets them", c.Behind)
 	}
 	// Finances' reminders go whatever became of the backup.
-	h.serveCmd().SendFinanceReminders(ctx, time.Now())
+	h.FinanceReminders(ctx, time.Now())
 	// A backup job added since Setup made the others (the synced Files).
-	h.addMissingBackupJobs(ctx)
+	h.AddMissingBackupJobs(ctx)
 }
 
 // alertFailed tells the household what failed. Failing for days (a copy two
@@ -354,14 +354,14 @@ func (b *backupRun) alertFailed(ctx context.Context) {
 		return st == detect.Running || st == detect.Stopped
 	}
 	waiting := func(a *catalog.App) string { return core.WaitingFor(report, a) }
-	if daysFailing(backup.Read(h.Root, backup.SourcesFor(h.Catalog, installed, waiting), h.EnvMap(), time.Now()), time.Now()) {
+	if DaysFailing(backup.Read(h.Root, backup.SourcesFor(h.Catalog, installed, waiting), h.EnvMap(), time.Now()), time.Now()) {
 		priority = notify.Serious
 	}
 	h.Alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
 }
 
 // ensureSQLiteImage builds the helper image for SQLite dumps once.
-func (h *homelab) ensureSQLiteImage(ctx context.Context, client *docker.Client) error {
+func (h *Cmd) ensureSQLiteImage(ctx context.Context, client *docker.Client) error {
 	if _, err := client.Runner.Output(ctx, client.Bin, "image", "inspect", backup.SQLiteImage); err == nil {
 		return nil
 	}
@@ -375,7 +375,7 @@ func (h *homelab) ensureSQLiteImage(ctx context.Context, client *docker.Client) 
 // remindVaultExport keeps an encrypted Bitwarden export next to the other
 // secrets: a monthly reminder to make one, and an alert every night while a
 // plain (readable) export sits in the backup. Only when Vaultwarden is set up.
-func (h *homelab) remindVaultExport(ctx context.Context) {
+func (h *Cmd) remindVaultExport(ctx context.Context) {
 	if _, err := os.Stat(appdata.Path(h.Root, "vaultwarden")); err != nil {
 		return
 	}
@@ -389,7 +389,7 @@ func (h *homelab) remindVaultExport(ctx context.Context) {
 			Tags:     []string{"warning"},
 		})
 	}
-	l := backup.LoadRestoreLog(h.restoreLogPath())
+	l := backup.LoadRestoreLog(h.RestoreLogPath())
 	if !l.VaultReminderDue(newest, time.Now()) {
 		return
 	}
@@ -405,5 +405,5 @@ func (h *homelab) remindVaultExport(ctx context.Context) {
 		Tags: []string{"key"},
 	})
 	l.LastVaultReminder = time.Now()
-	_ = l.Save(h.restoreLogPath())
+	_ = l.Save(h.RestoreLogPath())
 }

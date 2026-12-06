@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"cmp"
@@ -23,11 +23,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 )
 
-// restoreTest checks a Duplicati restore against the live files. With
+// RestoreTest checks a Duplicati restore against the live files. With
 // --auto it first asks Duplicati to restore a sample of settled files from
 // the newest version of a job: --job, else the one tested longest ago
-// (pickRestoreJob), so each job's backup takes its turn.
-func (h *homelab) restoreTest(ctx context.Context, args []string) error {
+// (PickRestoreJob), so each job's backup takes its turn.
+func (h *Cmd) RestoreTest(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("restore-test")
 	sample := fs.Int("sample", 25, "")
 	auto := fs.Bool("auto", false, "")
@@ -57,13 +57,13 @@ func (h *homelab) restoreTest(ctx context.Context, args []string) error {
 	return h.checkRestore(pos[0], pos[1], *sample, time.Time{}, backup.RestoreRun{})
 }
 
-// restoreSource is where job j's files are on this machine, for a restore
+// RestoreSource is where job j's files are on this machine, for a restore
 // test to compare its restore with: the folder, the path Duplicati reads it
 // at (/source/appdata/), and the top-level folders the job leaves out. ok is
 // false for a job whose files can't be compared: Homelab Databases' dumps
 // are made again every night, and Homelab Secrets is not restored into a
 // folder to be read (its own test is a rebuild).
-func (h *homelab) restoreSource(j duplicati.HomelabJob, env map[string]string) (dir, prefix string, skip []string, ok bool) {
+func (h *Cmd) RestoreSource(j duplicati.HomelabJob, env map[string]string) (dir, prefix string, skip []string, ok bool) {
 	if j.Secrets || j.Folder == "databases" || len(j.Sources) != 1 {
 		return "", "", nil, false
 	}
@@ -89,12 +89,12 @@ func (h *homelab) restoreSource(j duplicati.HomelabJob, env map[string]string) (
 	return dir, prefix, skip, true
 }
 
-// pickRestoreJob is the job a restore test without --job restores from:
+// PickRestoreJob is the job a restore test without --job restores from:
 // of the jobs Duplicati has run whose files can be compared, the one whose
 // last restore test is the oldest (never first, then in the night's
 // order), so Photos, Files and the rest are each tested in turn, not only
 // Homelab AppData (SRE audit M4).
-func (h *homelab) pickRestoreJob(jobs []duplicati.Job, env map[string]string) (duplicati.HomelabJob, error) {
+func (h *Cmd) PickRestoreJob(jobs []duplicati.Job, env map[string]string) (duplicati.HomelabJob, error) {
 	ran := map[string]bool{}
 	for _, j := range jobs {
 		if !j.LastFinished.IsZero() {
@@ -102,14 +102,14 @@ func (h *homelab) pickRestoreJob(jobs []duplicati.Job, env map[string]string) (d
 		}
 	}
 	last := map[string]time.Time{}
-	for _, r := range backup.LoadRestoreLog(h.restoreLogPath()).History {
+	for _, r := range backup.LoadRestoreLog(h.RestoreLogPath()).History {
 		if r.Engine == "" && r.When.After(last[strings.ToLower(r.Job)]) {
 			last[strings.ToLower(r.Job)] = r.When
 		}
 	}
 	var best *duplicati.HomelabJob
 	for i, j := range duplicati.HomelabJobs {
-		if _, _, _, ok := h.restoreSource(j, env); !ok || !ran[strings.ToLower(j.Name)] {
+		if _, _, _, ok := h.RestoreSource(j, env); !ok || !ran[strings.ToLower(j.Name)] {
 			continue
 		}
 		if best == nil || last[strings.ToLower(j.Name)].Before(last[strings.ToLower(best.Name)]) {
@@ -128,15 +128,15 @@ func (h *homelab) pickRestoreJob(jobs []duplicati.Job, env map[string]string) (d
 // this Mac: a monthly test must not pull down the whole library.
 const restoreDownloadLimit = 2 << 30
 
-// onlineOnly is how many bytes under dir the cloud drive keeps online only
-// (datalessFile), what hydrateBackup would download.
-func onlineOnly(dir string) int64 {
+// OnlineOnly is how many bytes under dir the cloud drive keeps online only
+// (DatalessFile), what hydrateBackup would download.
+func OnlineOnly(dir string) int64 {
 	var n int64
 	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
 		}
-		if fi, err := d.Info(); err == nil && datalessFile(fi) {
+		if fi, err := d.Info(); err == nil && DatalessFile(fi) {
 			n += fi.Size()
 		}
 		return nil
@@ -147,8 +147,8 @@ func onlineOnly(dir string) int64 {
 // autoRestoreTest has Duplicati restore a dozen settled files from a job
 // (spread across its folders) into recovery-staging/restore-test, checks
 // them against the live files, and removes the restore when it passes.
-// job "" is pickRestoreJob's.
-func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
+// job "" is PickRestoreJob's.
+func (h *Cmd) autoRestoreTest(ctx context.Context, job string) error {
 	env := h.EnvMap()
 	port := env["DUPLICATI_PORT"]
 	if port == "" {
@@ -164,7 +164,7 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 		if err != nil {
 			return err
 		}
-		if j, err = h.pickRestoreJob(jobs, env); err != nil {
+		if j, err = h.PickRestoreJob(jobs, env); err != nil {
 			return err
 		}
 		h.UI.Info("testing %s: its restore was tested longest ago (--job picks another)", j.Name)
@@ -174,22 +174,22 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 			if strings.EqualFold(hj.Name, job) {
 				j = hj
 			}
-			if _, _, _, ok := h.restoreSource(hj, env); ok {
+			if _, _, _, ok := h.RestoreSource(hj, env); ok {
 				names = append(names, hj.Name)
 			}
 		}
-		if _, _, _, ok := h.restoreSource(j, env); !ok {
+		if _, _, _, ok := h.RestoreSource(j, env); !ok {
 			return fmt.Errorf("--job is one of: %s", strings.Join(names, ", "))
 		}
 	}
 	job = j.Name
-	original, prefix, skip, _ := h.restoreSource(j, env)
+	original, prefix, skip, _ := h.RestoreSource(j, env)
 	started := time.Now()
 	// The job's backup whole on this machine first, as a rebuild has it
 	// (hydrateBackup): a cloud drive's placeholders are not a restore test
 	// of the backup, only of the drive's sync.
 	folder := filepath.Join(h.hostPath(cmp.Or(env["BACKUP_DESTINATION"], "./backups")), j.Folder)
-	if online := onlineOnly(folder); online > restoreDownloadLimit {
+	if online := OnlineOnly(folder); online > restoreDownloadLimit {
 		return fmt.Errorf("%s: %s of its backup is kept online only, more than a restore test downloads; set the cloud drive to keep %s on this computer, or test another job (--job)", job, diskspace.Size(uint64(online)), folder)
 	}
 	if err := h.hydrateBackup(ctx, folder); err != nil {
@@ -208,7 +208,7 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 		paths[i] = prefix + f // the folder as Duplicati sees it
 	}
 	staging := h.StagingDir("restore-test")
-	if err := clearRestore(staging); err != nil {
+	if err := ClearRestore(staging); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(staging, 0o755); err != nil {
@@ -226,13 +226,13 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 		h.UI.Info("the restored files stay in %s for a look", h.Rel(staging))
 		return err
 	}
-	return clearRestore(staging)
+	return ClearRestore(staging)
 }
 
-// clearRestore removes an earlier restore. A folder Kopia restored by
+// ClearRestore removes an earlier restore. A folder Kopia restored by
 // itself (from its page, or the run's folder restore) comes back
 // read-only, which its owner cannot empty until it is writable again.
-func clearRestore(dir string) error {
+func ClearRestore(dir string) error {
 	// Inside the folder only, so a link in it cannot point the chmod
 	// elsewhere.
 	if root, err := os.OpenRoot(dir); err == nil {
@@ -250,7 +250,7 @@ func clearRestore(dir string) error {
 // checkRestore compares a restored folder with the original, reports, and
 // records the test, timed from started when the engine's restore was part
 // of it (zero for a restore made by hand); run names the job and engine.
-func (h *homelab) checkRestore(restored, original string, sample int, started time.Time, run backup.RestoreRun) error {
+func (h *Cmd) checkRestore(restored, original string, sample int, started time.Time, run backup.RestoreRun) error {
 	run.When = started
 	if started.IsZero() {
 		run.When = time.Now()
@@ -296,10 +296,10 @@ func (h *homelab) checkRestore(restored, original string, sample int, started ti
 
 // recordRestore adds a restore test to the log the Backups screen, the
 // reminder, and the weekly summary read.
-func (h *homelab) recordRestore(run backup.RestoreRun) {
-	l := backup.LoadRestoreLog(h.restoreLogPath())
+func (h *Cmd) recordRestore(run backup.RestoreRun) {
+	l := backup.LoadRestoreLog(h.RestoreLogPath())
 	l.Record(run)
-	if err := l.Save(h.restoreLogPath()); err != nil {
+	if err := l.Save(h.RestoreLogPath()); err != nil {
 		h.UI.Warn("could not record the test: %v", err)
 	}
 }
@@ -314,11 +314,11 @@ func took(d time.Duration) string {
 	return fmt.Sprintf("%d minutes", int(d.Round(time.Minute).Minutes()))
 }
 
-func (h *homelab) restoreLogPath() string { return filepath.Join(h.LogsDir(), "restore-test.json") }
+func (h *Cmd) RestoreLogPath() string { return filepath.Join(h.LogsDir(), "restore-test.json") }
 
 // remindRestoreTest sends the monthly restore-test reminder when one is due.
-func (h *homelab) remindRestoreTest(ctx context.Context) {
-	l := backup.LoadRestoreLog(h.restoreLogPath())
+func (h *Cmd) remindRestoreTest(ctx context.Context) {
+	l := backup.LoadRestoreLog(h.RestoreLogPath())
 	if !l.ReminderDue(time.Now()) {
 		return
 	}
@@ -333,16 +333,16 @@ func (h *homelab) remindRestoreTest(ctx context.Context) {
 		Tags:  []string{"floppy_disk"},
 	})
 	l.LastReminder = time.Now()
-	_ = l.Save(h.restoreLogPath())
+	_ = l.Save(h.RestoreLogPath())
 }
 
-// remindKopiaRestoreTest is the same for Kopia, once it is set up (its
+// RemindKopiaRestoreTest is the same for Kopia, once it is set up (its
 // settings hold the repository it connected to).
-func (h *homelab) remindKopiaRestoreTest(ctx context.Context) {
+func (h *Cmd) RemindKopiaRestoreTest(ctx context.Context) {
 	if _, err := os.Stat(appdata.Path(h.Root, "kopia", "config", "repository.config")); err != nil {
 		return
 	}
-	l := backup.LoadRestoreLog(h.restoreLogPath())
+	l := backup.LoadRestoreLog(h.RestoreLogPath())
 	if !l.KopiaReminderDue(time.Now()) {
 		return
 	}
@@ -357,14 +357,14 @@ func (h *homelab) remindKopiaRestoreTest(ctx context.Context) {
 		Tags:  []string{"floppy_disk"},
 	})
 	l.LastKopiaReminder = time.Now()
-	_ = l.Save(h.restoreLogPath())
+	_ = l.Save(h.RestoreLogPath())
 }
 
 // kopiaRestoreTest is autoRestoreTest for Kopia, the second engine: the
 // same kind of sample from data/appdata, each file found in Kopia's newest
 // snapshot of it and restored into recovery-staging/restore-test, then
 // checked against the live files and recorded as Kopia's.
-func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
+func (h *Cmd) kopiaRestoreTest(ctx context.Context) error {
 	env := h.EnvMap()
 	port := env["KOPIA_PORT"]
 	if port == "" {
@@ -392,7 +392,7 @@ func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
 		return failed(err)
 	}
 	staging := h.StagingDir("restore-test")
-	if err := clearRestore(staging); err != nil {
+	if err := ClearRestore(staging); err != nil {
 		return err
 	}
 	h.UI.Step(2, 3, "Kopia restores %d files", len(files))
@@ -424,5 +424,5 @@ func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
 		h.UI.Info("the restored files stay in %s for a look", h.Rel(staging))
 		return err
 	}
-	return clearRestore(staging)
+	return ClearRestore(staging)
 }

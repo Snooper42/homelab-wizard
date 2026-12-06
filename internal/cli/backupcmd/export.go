@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"bytes"
@@ -24,10 +24,10 @@ import (
 // container: /data since 1.133, /usr/src/app/upload before.
 var immichPaths = []string{"/data/", "/usr/src/app/upload/"}
 
-// exportCmd writes every app's data in open formats into one folder:
+// ExportCmd writes every app's data in open formats into one folder:
 // database tables as CSV, Paperless's documents with their tags, Immich's
 // albums (and with --photos the originals), and encrypted vault exports.
-func (h *homelab) exportCmd(ctx context.Context, args []string) error {
+func (h *Cmd) ExportCmd(ctx context.Context, args []string) error {
 	e, err := h.newExport(ctx, args)
 	if err != nil {
 		return err
@@ -48,7 +48,7 @@ func (h *homelab) exportCmd(ctx context.Context, args []string) error {
 // exportRun is one export: what was asked, what is running to export from,
 // and the summary the README is written from.
 type exportRun struct {
-	h   *homelab
+	h   *Cmd
 	u   *ui.UI
 	ctx context.Context
 
@@ -73,7 +73,7 @@ type exportDB struct {
 }
 
 // newExport reads the flags and finds what is running to export from.
-func (h *homelab) newExport(ctx context.Context, args []string) (*exportRun, error) {
+func (h *Cmd) newExport(ctx context.Context, args []string) (*exportRun, error) {
 	fs := cli.NewFlags("export")
 	apply := cli.ApplyFlag(fs)
 	to := fs.String("to", "", "")

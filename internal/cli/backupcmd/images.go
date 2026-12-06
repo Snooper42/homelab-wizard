@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -14,10 +14,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
-// recordImages notes, beside the dumps, the image each running app runs
+// RecordImages notes, beside the dumps, the image each running app runs
 // and the digest that pulls it again, keeping the newest keep records like
-// the dumps. A restore starts those versions first (pinImages).
-func (h *homelab) recordImages(ctx context.Context, client *docker.Client, report *detect.Report, now time.Time, keep int) (string, int, error) {
+// the dumps. A restore starts those versions first (PinImages).
+func (h *Cmd) RecordImages(ctx context.Context, client *docker.Client, report *detect.Report, now time.Time, keep int) (string, int, error) {
 	im := backup.Images{Made: now, Apps: map[string]backup.AppImage{}}
 	for _, a := range h.Catalog.Apps {
 		ctr, ok := cli.RunningContainer(report, a.ID)
@@ -39,14 +39,14 @@ func (h *homelab) recordImages(ctx context.Context, client *docker.Client, repor
 	return path, len(im.Apps), nil
 }
 
-// pinImages puts the images the newest backup's apps ran under the names
+// PinImages puts the images the newest backup's apps ran under the names
 // their compose files use, so they start on the versions that wrote their
 // data rather than whatever is newest. Each comes from its digest; one the
 // compose file now names differently, or that is already here, is left.
 // It returns the apps it pinned; a failed pull leaves that app to start on
 // the newest image, which it says.
-func (h *homelab) pinImages(ctx context.Context, client *docker.Client) []string {
-	path := newestIn(h.StagingDir("databases", backup.ImagesFolder))
+func (h *Cmd) PinImages(ctx context.Context, client *docker.Client) []string {
+	path := NewestIn(h.StagingDir("databases", backup.ImagesFolder))
 	if path == "" {
 		return nil
 	}

@@ -90,7 +90,7 @@ func (h *homelab) setupInputs(ctx context.Context) setup.Inputs {
 	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
-	restore := backup.LoadRestoreLog(h.restoreLogPath())
+	restore := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath())
 	in.Restore = &restore
 	if runtime.GOOS == "darwin" {
 		in.ThisMac = setup.MacFinds

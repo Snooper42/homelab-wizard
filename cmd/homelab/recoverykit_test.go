@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -23,7 +24,7 @@ func TestRecoveryKit(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "recovery-kit"); code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	page, err := os.ReadFile(filepath.Join(root, kitFile))
+	page, err := os.ReadFile(filepath.Join(root, backupcmd.KitFile))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestRecoveryKitHoldsNoSecretAndNamesWhatARestoreNeeds(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "recovery-kit"); code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	page, err := os.ReadFile(filepath.Join(root, kitFile))
+	page, err := os.ReadFile(filepath.Join(root, backupcmd.KitFile))
 	if err != nil {
 		t.Fatal(err)
 	}

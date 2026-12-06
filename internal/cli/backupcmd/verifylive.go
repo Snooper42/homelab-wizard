@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -50,25 +50,25 @@ type liveResult struct {
 	Check, State, Detail string // State: PASS, FAIL, or SKIP
 }
 
-// liveRun holds what one run made, so cleanup removes exactly that.
-type liveRun struct {
-	h          *homelab
+// LiveRun holds what one run made, so cleanup removes exactly that.
+type LiveRun struct {
+	H          *Cmd
 	client     *docker.Client
 	tag        string // homelab-verify-<random>
-	ws         string // the workspace folder
+	WS         string // the workspace folder
 	containers []string
 	volumes    []string
-	results    []liveResult
+	Results    []liveResult
 	// cloud is the folder --cloud made in BACKUP_DESTINATION
 	// (homelab-verify-<random>), removed at the end; "" without --cloud.
 	cloud string
 }
 
-func (r *liveRun) add(check, state, detail string) {
-	r.results = append(r.results, liveResult{check, state, detail})
+func (r *LiveRun) add(check, state, detail string) {
+	r.Results = append(r.Results, liveResult{check, state, detail})
 }
 
-func (r *liveRun) result(check string, err error, ok string) {
+func (r *LiveRun) result(check string, err error, ok string) {
 	if err != nil {
 		r.add(check, "FAIL", err.Error())
 		return
@@ -77,7 +77,7 @@ func (r *liveRun) result(check string, err error, ok string) {
 }
 
 // docker runs one docker command, for this run's own containers and volumes.
-func (r *liveRun) docker(ctx context.Context, args ...string) (string, error) {
+func (r *LiveRun) docker(ctx context.Context, args ...string) (string, error) {
 	out, err := r.client.Runner.Output(ctx, r.client.Bin, args...)
 	return strings.TrimSpace(string(out)), err
 }
@@ -87,7 +87,7 @@ func (r *liveRun) docker(ctx context.Context, args ...string) (string, error) {
 // Nextcloud, Firefly III, Tandoor, Linkwarden: 18).
 const verifyPostgresImage = "postgres:18-alpine"
 
-func (h *homelab) verifyLive(ctx context.Context, args []string) error {
+func (h *Cmd) VerifyLive(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("verify-live")
 	keep := fs.Bool("keep", false, "")
 	cloud := fs.Bool("cloud", false, "")
@@ -98,7 +98,7 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 	u.Title("Live check of this machine (nothing of the household's is changed)")
 	b := make([]byte, 4)
 	_, _ = rand.Read(b)
-	r := &liveRun{h: h, tag: "homelab-verify-" + hex.EncodeToString(b)}
+	r := &LiveRun{H: h, tag: "homelab-verify-" + hex.EncodeToString(b)}
 	if err := os.MkdirAll(h.StagingDir(), 0o700); err != nil {
 		return err
 	}
@@ -106,7 +106,7 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	r.ws = ws
+	r.WS = ws
 	defer func() {
 		r.cleanup()
 		if !*keep {
@@ -124,7 +124,7 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		r.client = client
 		r.engine(ctx)
 	}
-	engineUp := len(r.results) > 0 && r.results[0].State == "PASS"
+	engineUp := len(r.Results) > 0 && r.Results[0].State == "PASS"
 	for _, s := range r.steps(*cloud) {
 		if !engineUp {
 			r.add(s.name, "SKIP", "needs the Docker engine")
@@ -139,7 +139,7 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		}
 		r.result(s.name, err, s.ok)
 	}
-	r.launchd(ctx)
+	r.Launchd(ctx)
 	if engineUp {
 		r.wiring(ctx)
 	}
@@ -160,7 +160,7 @@ type liveStep struct {
 
 // steps are the live checks that need the engine, in order; with cloud, a
 // blind restore from the backup folder too.
-func (r *liveRun) steps(cloud bool) []liveStep {
+func (r *LiveRun) steps(cloud bool) []liveStep {
 	steps := []liveStep{
 		{"Container start, stop, remove", r.lifecycle, "a throwaway container ran, stopped, and was removed"},
 		{"A folder shared with a container", r.sharedFolder, "a container wrote into the homelab folder as this account"},
@@ -178,11 +178,11 @@ func (r *liveRun) steps(cloud bool) []liveStep {
 
 // report prints the results as a table, with the counts, and returns how
 // many failed.
-func (r *liveRun) report() (failed int) {
-	u := r.h.UI
+func (r *LiveRun) report() (failed int) {
+	u := r.H.UI
 	var rows [][]string
 	passed, skipped := 0, 0
-	for _, x := range r.results {
+	for _, x := range r.Results {
 		state := x.State
 		switch x.State {
 		case "PASS":
@@ -208,16 +208,16 @@ var errLiveSkip = errors.New("skip")
 
 func skipLive(why string) error { return fmt.Errorf("%w: %s", errLiveSkip, why) }
 
-func (r *liveRun) engine(ctx context.Context) {
+func (r *LiveRun) engine(ctx context.Context) {
 	out, err := r.docker(ctx, "info", "--format", "{{.Name}} {{.ServerVersion}} {{.OperatingSystem}}")
 	if err != nil {
-		r.add("Docker engine", "FAIL", "docker info: "+err.Error()+": start "+r.h.Host.Runtime+", then run this again")
+		r.add("Docker engine", "FAIL", "docker info: "+err.Error()+": start "+r.H.Host.Runtime+", then run this again")
 		return
 	}
 	r.add("Docker engine", "PASS", "answers: "+out+" ("+r.client.Bin+")")
 }
 
-func (r *liveRun) lifecycle(ctx context.Context) error {
+func (r *LiveRun) lifecycle(ctx context.Context) error {
 	name := r.tag + "-life"
 	r.containers = append(r.containers, name)
 	if _, err := r.docker(ctx, "run", "-d", "--name", name, "--label", "homelab.verify=1", "alpine:3", "sleep", "120"); err != nil {
@@ -236,8 +236,8 @@ func (r *liveRun) lifecycle(ctx context.Context) error {
 	return nil
 }
 
-func (r *liveRun) sharedFolder(ctx context.Context) error {
-	dir := filepath.Join(r.ws, "shared")
+func (r *LiveRun) sharedFolder(ctx context.Context) error {
+	dir := filepath.Join(r.WS, "shared")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -247,24 +247,24 @@ func (r *liveRun) sharedFolder(ctx context.Context) error {
 	}
 	args := append(append([]string{"-v", dir + ":/w"}, user...), "alpine:3", "sh", "-c", "echo homelab > /w/probe")
 	if err := r.client.RunTo(ctx, io.Discard, args...); err != nil {
-		return fmt.Errorf("a container could not write into %s: %w (is the homelab folder shared with Docker?)", r.h.Rel(dir), err)
+		return fmt.Errorf("a container could not write into %s: %w (is the homelab folder shared with Docker?)", r.H.Rel(dir), err)
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "probe"))
 	if err != nil || strings.TrimSpace(string(data)) != "homelab" {
-		return fmt.Errorf("what the container wrote is not here (%v): Docker is not sharing %s", err, r.h.Rel(dir))
+		return fmt.Errorf("what the container wrote is not here (%v): Docker is not sharing %s", err, r.H.Rel(dir))
 	}
 	return nil
 }
 
 // treeHash is a listing of every file in a volume with its SHA-256, read
 // from inside a container, sorted: two equal listings are equal contents.
-func (r *liveRun) treeHash(ctx context.Context, volume string) (string, error) {
+func (r *LiveRun) treeHash(ctx context.Context, volume string) (string, error) {
 	var out strings.Builder
 	err := r.client.RunTo(ctx, &out, "-v", volume+":/v:ro", "alpine:3", "sh", "-c", "cd /v && find . -type f -exec sha256sum {} + | sort")
 	return out.String(), err
 }
 
-func (r *liveRun) volumeRoundTrip(ctx context.Context) error {
+func (r *LiveRun) volumeRoundTrip(ctx context.Context) error {
 	from, to := r.tag+"-from", r.tag+"-to"
 	r.volumes = append(r.volumes, from, to)
 	for _, v := range []string{from, to} {
@@ -276,7 +276,7 @@ func (r *liveRun) volumeRoundTrip(ctx context.Context) error {
 	if err := r.client.RunTo(ctx, io.Discard, "-v", from+":/v", "alpine:3", "sh", "-c", fill); err != nil {
 		return fmt.Errorf("filling the test volume: %w", err)
 	}
-	archive, n, err := backup.VolumeArchive(ctx, r.client, from, filepath.Join(r.ws, "volumes"), "verify", time.Now())
+	archive, n, err := backup.VolumeArchive(ctx, r.client, from, filepath.Join(r.WS, "volumes"), "verify", time.Now())
 	if err != nil {
 		return err
 	}
@@ -301,7 +301,7 @@ func (r *liveRun) volumeRoundTrip(ctx context.Context) error {
 // an index on a function that calls an extension's function. bare names
 // that function as Immich's schema (made for PostgreSQL 14) does,
 // unqualified: pg_dump writes an empty search_path before each database,
-// under which that index can't be built again, and restoreDump relaxes it
+// under which that index can't be built again, and RestoreDump relaxes it
 // as Immich's restore instructions do, which the Immich round proves.
 // PostgreSQL 17 and later build every index with a search path of their
 // own (pg_catalog), so a schema made for them names it in full.
@@ -319,7 +319,7 @@ create index photos_name on photos (f_unaccent(lower(name)));`
 
 // pgStart starts a throwaway database of image, with a password of its own,
 // and waits until it answers.
-func (r *liveRun) pgStart(ctx context.Context, image, name string) error {
+func (r *LiveRun) pgStart(ctx context.Context, image, name string) error {
 	if err := r.client.EnsureImage(ctx, image); err != nil {
 		return fmt.Errorf("getting %s: %w", image, err)
 	}
@@ -336,7 +336,7 @@ func (r *liveRun) pgStart(ctx context.Context, image, name string) error {
 
 // psql runs sql in a throwaway database, with no shell between (the SQL has
 // dollar signs and quotes), and returns what it printed, trimmed.
-func (r *liveRun) psql(ctx context.Context, ctr, sql string) (string, error) {
+func (r *LiveRun) psql(ctx context.Context, ctr, sql string) (string, error) {
 	out, err := r.client.Exec(ctx, ctr, "psql", "-tA", "-v", "ON_ERROR_STOP=1", "-U", "verify", "-d", "household", "-c", sql)
 	if err != nil {
 		return "", fmt.Errorf("%w %s", err, strings.TrimSpace(string(out)))
@@ -345,7 +345,7 @@ func (r *liveRun) psql(ctx context.Context, ctr, sql string) (string, error) {
 }
 
 // pgWant runs a query and says what it got when that is not want.
-func (r *liveRun) pgWant(ctx context.Context, ctr, sql, want, what string) error {
+func (r *LiveRun) pgWant(ctx context.Context, ctr, sql, want, what string) error {
 	got, err := r.psql(ctx, ctr, sql)
 	if err != nil || got != want {
 		return fmt.Errorf("after the restore, %s: got %q, want %q (%v)", what, got, want, err)
@@ -355,7 +355,7 @@ func (r *liveRun) pgWant(ctx context.Context, ctr, sql, want, what string) error
 
 // pgSeeded is the seed as the restore must give it back: every row, the
 // index, and the function it is built on working.
-func (r *liveRun) pgSeeded(ctx context.Context, ctr string) error {
+func (r *LiveRun) pgSeeded(ctx context.Context, ctr string) error {
 	if err := r.pgWant(ctx, ctr, "select count(*) from photos", "500", "the photos"); err != nil {
 		return err
 	}
@@ -365,7 +365,7 @@ func (r *liveRun) pgSeeded(ctx context.Context, ctr string) error {
 	return r.pgWant(ctx, ctr, "select count(*) from photos where f_unaccent(name) = 'IMG_1'", "1", "the function the index is built on")
 }
 
-func (r *liveRun) postgresRoundTrip(ctx context.Context) error {
+func (r *LiveRun) postgresRoundTrip(ctx context.Context) error {
 	from, to := r.tag+"-db-from", r.tag+"-db-to"
 	if err := r.pgStart(ctx, verifyPostgresImage, from); err != nil {
 		return err
@@ -373,14 +373,14 @@ func (r *liveRun) postgresRoundTrip(ctx context.Context) error {
 	if _, err := r.psql(ctx, from, pgSeedOf(false)); err != nil {
 		return fmt.Errorf("making the test database: %w", err)
 	}
-	dump, err := backup.PostgresDump(ctx, r.client, from, filepath.Join(r.ws, "databases"), "verify", time.Now())
+	dump, err := backup.PostgresDump(ctx, r.client, from, filepath.Join(r.WS, "databases"), "verify", time.Now())
 	if err != nil {
 		return err
 	}
 	if err := r.pgStart(ctx, verifyPostgresImage, to); err != nil {
 		return err
 	}
-	if out, err := restoreDump(ctx, r.client, to, dump); err != nil {
+	if out, err := RestoreDump(ctx, r.client, to, dump); err != nil {
 		return fmt.Errorf("%w\n%s", err, lastLines(out, 3))
 	}
 	return r.pgSeeded(ctx, to)
@@ -391,7 +391,7 @@ func (r *liveRun) postgresRoundTrip(ctx context.Context) error {
 // (a new column, a new table, a new row), an app's session still open on
 // the database, then the dump loaded back over it by the rollback's own
 // loader. The database must be the one from before the update, exactly.
-func (r *liveRun) postgresSchemaRollback(ctx context.Context) error {
+func (r *LiveRun) postgresSchemaRollback(ctx context.Context) error {
 	ctr := r.tag + "-db-rollback"
 	if err := r.pgStart(ctx, verifyPostgresImage, ctr); err != nil {
 		return err
@@ -399,7 +399,7 @@ func (r *liveRun) postgresSchemaRollback(ctx context.Context) error {
 	if _, err := r.psql(ctx, ctr, pgSeedOf(false)); err != nil {
 		return fmt.Errorf("making the test database: %w", err)
 	}
-	dump, err := backup.PostgresDump(ctx, r.client, ctr, filepath.Join(r.ws, "databases"), "verify-before", time.Now())
+	dump, err := backup.PostgresDump(ctx, r.client, ctr, filepath.Join(r.WS, "databases"), "verify-before", time.Now())
 	if err != nil {
 		return err
 	}
@@ -412,7 +412,7 @@ func (r *liveRun) postgresSchemaRollback(ctx context.Context) error {
 	if _, err := r.docker(ctx, "exec", "-d", ctr, "psql", "-U", "verify", "-d", "household", "-c", "select pg_sleep(600)"); err != nil {
 		return fmt.Errorf("holding a session open: %w", err)
 	}
-	if out, err := restoreDump(ctx, r.client, ctr, dump); err != nil {
+	if out, err := RestoreDump(ctx, r.client, ctr, dump); err != nil {
 		return fmt.Errorf("%w\n%s", err, lastLines(out, 3))
 	}
 	if err := r.pgSeeded(ctx, ctr); err != nil {
@@ -428,12 +428,12 @@ func (r *liveRun) postgresSchemaRollback(ctx context.Context) error {
 // vector extensions where the image has them: where a restore is most likely
 // to trip. Only where the image is already on this machine (Immich is
 // installed, or the nightly run fetched it): it is large to fetch for a check.
-func (r *liveRun) immichRoundTrip(ctx context.Context) error {
-	a, ok := r.h.Catalog.Get("immich-database")
+func (r *LiveRun) immichRoundTrip(ctx context.Context) error {
+	a, ok := r.H.Catalog.Get("immich-database")
 	if !ok {
 		return skipLive("the catalog has no Immich database")
 	}
-	image, err := compose.Interpolate(a.Image, compose.MapLookup(r.h.EnvMap()))
+	image, err := compose.Interpolate(a.Image, compose.MapLookup(r.H.EnvMap()))
 	if err != nil || image == "" {
 		return skipLive("Immich's database image can't be named")
 	}
@@ -454,14 +454,14 @@ func (r *liveRun) immichRoundTrip(ctx context.Context) error {
 			return fmt.Errorf("making the test faces: %w", err)
 		}
 	}
-	dump, err := backup.PostgresDump(ctx, r.client, from, filepath.Join(r.ws, "databases"), "verify-immich", time.Now())
+	dump, err := backup.PostgresDump(ctx, r.client, from, filepath.Join(r.WS, "databases"), "verify-immich", time.Now())
 	if err != nil {
 		return err
 	}
 	if err := r.pgStart(ctx, image, to); err != nil {
 		return err
 	}
-	if out, err := restoreDump(ctx, r.client, to, dump); err != nil {
+	if out, err := RestoreDump(ctx, r.client, to, dump); err != nil {
 		return fmt.Errorf("%w\n%s", err, lastLines(out, 3))
 	}
 	if err := r.pgSeeded(ctx, to); err != nil {
@@ -473,8 +473,8 @@ func (r *liveRun) immichRoundTrip(ctx context.Context) error {
 	return nil
 }
 
-func (r *liveRun) duplicatiRoundTrip(ctx context.Context) error {
-	return r.duplicatiRound(ctx, filepath.Join(r.ws, "dup-backup"), "dup")
+func (r *LiveRun) duplicatiRoundTrip(ctx context.Context) error {
+	return r.duplicatiRound(ctx, filepath.Join(r.WS, "dup-backup"), "dup")
 }
 
 // duplicatiCloudRoundTrip (--cloud) is the blind restore with its backup
@@ -483,16 +483,16 @@ func (r *liveRun) duplicatiRoundTrip(ctx context.Context) error {
 // what Duplicati wrote, and its placeholders fetched back. It writes only
 // into a new folder of its own there, homelab-verify-<random>, removed at
 // the end; the household's backups beside it are not read or changed.
-func (r *liveRun) duplicatiCloudRoundTrip(ctx context.Context) error {
-	env := r.h.EnvMap()
+func (r *LiveRun) duplicatiCloudRoundTrip(ctx context.Context) error {
+	env := r.H.EnvMap()
 	if env["BACKUP_DESTINATION"] == "" || env["BACKUP_DESTINATION"] == "./backups" {
 		return errors.New("BACKUP_DESTINATION is not the Proton Drive folder: Setup › Backups leave this machine, then run this again")
 	}
-	dest := r.h.hostPath(env["BACKUP_DESTINATION"])
+	dest := r.H.hostPath(env["BACKUP_DESTINATION"])
 	if st, err := os.Stat(dest); err != nil || !st.IsDir() {
 		return fmt.Errorf("BACKUP_DESTINATION %s does not exist (is Proton Drive running?)", dest)
 	}
-	if _, err := r.client.ImageID(ctx, r.h.duplicatiImage()); err != nil {
+	if _, err := r.client.ImageID(ctx, r.H.duplicatiImage()); err != nil {
 		return skipLive("Duplicati's image is not on this machine (install Duplicati first)")
 	}
 	dir, err := os.MkdirTemp(dest, r.tag+"-")
@@ -505,7 +505,7 @@ func (r *liveRun) duplicatiCloudRoundTrip(ctx context.Context) error {
 
 // removeCloud removes the folder --cloud made, and nothing else: it must be
 // this run's own homelab-verify-<random>-… folder.
-func (r *liveRun) removeCloud() {
+func (r *LiveRun) removeCloud() {
 	if r.cloud != "" && strings.HasPrefix(filepath.Base(r.cloud), r.tag+"-") {
 		_ = os.RemoveAll(r.cloud)
 	}
@@ -514,12 +514,12 @@ func (r *liveRun) removeCloud() {
 // duplicatiRound backs up a few files into dest with Duplicati's own
 // command line, then restores them from dest's files alone. name keeps
 // each round's folders in the workspace apart.
-func (r *liveRun) duplicatiRound(ctx context.Context, dest, name string) error {
-	image := r.h.duplicatiImage()
+func (r *LiveRun) duplicatiRound(ctx context.Context, dest, name string) error {
+	image := r.H.duplicatiImage()
 	if _, err := r.client.ImageID(ctx, image); err != nil {
 		return skipLive("Duplicati's image is not on this machine (install Duplicati first)")
 	}
-	src, into := filepath.Join(r.ws, name+"-source"), filepath.Join(r.ws, name+"-restore")
+	src, into := filepath.Join(r.WS, name+"-source"), filepath.Join(r.WS, name+"-restore")
 	for _, d := range []string{filepath.Join(src, "documents"), dest} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err
@@ -545,7 +545,7 @@ func (r *liveRun) duplicatiRound(ctx context.Context, dest, name string) error {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("Duplicati's backup: %w\n%s", err, lastLines(withoutTrace(out), 3))
 	}
-	if err := r.h.hydrateBackup(ctx, filepath.Join(dest, "verify")); err != nil {
+	if err := r.H.hydrateBackup(ctx, filepath.Join(dest, "verify")); err != nil {
 		return err
 	}
 	if err := restoreJob(ctx, r.client, image, dest, "verify", into, pass); err != nil {
@@ -574,13 +574,13 @@ func findRestored(into, rel string) ([]byte, error) {
 // plistPathRe is the PATH a plist gives its job.
 var plistPathRe = regexp.MustCompile(`<key>PATH</key>\s*<string>([^<]*)</string>`)
 
-// liveOS is the system verify-live checks as: tests take one path on every
+// LiveOS is the system verify-live checks as: tests take one path on every
 // machine, as a CI runner's own LaunchAgents are not the test's.
-var liveOS = runtime.GOOS
+var LiveOS = runtime.GOOS
 
-func (r *liveRun) launchd(ctx context.Context) {
+func (r *LiveRun) Launchd(ctx context.Context) {
 	const check = "The scheduled agent (launchd)"
-	if liveOS != "darwin" {
+	if LiveOS != "darwin" {
 		r.add(check, "SKIP", "not a Mac")
 		return
 	}
@@ -594,8 +594,8 @@ func (r *liveRun) launchd(ctx context.Context) {
 	}
 	// A plist as homelab schedule install writes it, checked by macOS's own
 	// parser; then the one installed.
-	fresh := filepath.Join(r.ws, job.Label+".plist")
-	if err := os.WriteFile(fresh, job.Plist("/Applications/Homelab Wizard.app/Contents/MacOS/homelab", r.h.Root, r.h.LogsDir(), r.h.Host.JobPath(home)), 0o644); err != nil {
+	fresh := filepath.Join(r.WS, job.Label+".plist")
+	if err := os.WriteFile(fresh, job.Plist("/Applications/Homelab Wizard.app/Contents/MacOS/homelab", r.H.Root, r.H.LogsDir(), r.H.Host.JobPath(home)), 0o644); err != nil {
 		r.add(check, "FAIL", err.Error())
 		return
 	}
@@ -618,7 +618,7 @@ func (r *liveRun) launchd(ctx context.Context) {
 		path = string(m[1])
 	}
 	// The agent adds JobPath's folders to an older plist's (mergePath).
-	dirs := filepath.SplitList(cli.MergePath(path, r.h.Host.JobPath(home)))
+	dirs := filepath.SplitList(cli.MergePath(path, r.H.Host.JobPath(home)))
 	found := func(name string) string {
 		for _, d := range dirs {
 			if st, err := os.Stat(filepath.Join(d, name)); err == nil && !st.IsDir() {
@@ -650,20 +650,20 @@ func (r *liveRun) launchd(ctx context.Context) {
 	r.add(check, "PASS", "the plist parses, only you can change it, it runs, and its PATH finds "+docker)
 }
 
-func (r *liveRun) wiring(ctx context.Context) {
+func (r *LiveRun) wiring(ctx context.Context) {
 	containers, err := r.client.Containers(ctx)
 	if err != nil {
 		r.add("Connected apps", "FAIL", err.Error())
 		return
 	}
-	report := detect.Analyze(r.h.Catalog, containers)
+	report := detect.Analyze(r.H.Catalog, containers)
 	home, _ := os.UserHomeDir()
-	env := r.h.EnvMap()
-	apps := wiring.AppsFrom(r.h.Catalog, func(id string) bool { _, ok := cli.RunningContainer(report, id); return ok }, env, home)
+	env := r.H.EnvMap()
+	apps := wiring.AppsFrom(r.H.Catalog, func(id string) bool { _, ok := cli.RunningContainer(report, id); return ok }, env, home)
 	hc := &http.Client{Timeout: 10 * time.Second}
 	var checked []string
 	for _, id := range slices.Sorted(maps.Keys(apps)) {
-		a, ok := r.h.Catalog.Get(id)
+		a, ok := r.H.Catalog.Get(id)
 		if !ok || a.Meta.KeyFile == "" || apps[id].URL == "" {
 			continue
 		}
@@ -686,15 +686,15 @@ func (r *liveRun) wiring(ctx context.Context) {
 		r.add(check, "PASS", "its key is readable and it answers at "+apps[id].URL)
 		checked = append(checked, id)
 	}
-	if len(checked) == 0 && !slices.ContainsFunc(r.results, func(x liveResult) bool { return strings.HasPrefix(x.Check, "Connected app: ") }) {
+	if len(checked) == 0 && !slices.ContainsFunc(r.Results, func(x liveResult) bool { return strings.HasPrefix(x.Check, "Connected app: ") }) {
 		r.add("Connected apps", "SKIP", "none of the apps homelab wire connects is running")
 	}
 }
 
-func (r *liveRun) runway() {
+func (r *LiveRun) runway() {
 	home, _ := os.UserHomeDir()
-	hist := diskspace.LoadHistory(diskspace.HistoryPath(r.h.Root))
-	for _, v := range diskspace.Check(diskspace.Locations(r.h.Root, home, r.h.EnvMap())) {
+	hist := diskspace.LoadHistory(diskspace.HistoryPath(r.H.Root))
+	for _, v := range diskspace.Check(diskspace.Locations(r.H.Root, home, r.H.EnvMap())) {
 		check := "Disk space: " + v.Label()
 		switch days, per, ok := diskspace.Runway(hist[v.Names[0]], time.Now()); {
 		case v.Low():
@@ -710,7 +710,7 @@ func (r *liveRun) runway() {
 }
 
 // cleanup removes exactly what this run made, whatever became of it.
-func (r *liveRun) cleanup() {
+func (r *LiveRun) cleanup() {
 	if r.client == nil {
 		return
 	}

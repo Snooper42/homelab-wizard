@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
@@ -186,7 +187,7 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 		}
 	}
 	// The newest backup's apps' images: a restore starts those (pinImages).
-	if p := newestIn(h.StagingDir("databases", backup.ImagesFolder)); p != "" {
+	if p := backupcmd.NewestIn(h.StagingDir("databases", backup.ImagesFolder)); p != "" {
 		if im, err := backup.LoadImages(p); err == nil {
 			for _, a := range im.Apps {
 				keep[a.ImageID] = true

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -138,14 +139,14 @@ func (h *homelab) jellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 	if !h.UI.Interactive {
 		return nil, errors.New("--jellyfin-user asks for the password: run homelab wire in a terminal")
 	}
-	hidden := echo(false)
+	hidden := backupcmd.Echo(false)
 	prompt := "Jellyfin password for " + user + " (used once to set up Seerr, not kept):"
 	if !hidden {
 		prompt += " (it shows as you type)"
 	}
 	p, err := h.UI.Ask(prompt)
 	if hidden {
-		echo(true)
+		backupcmd.Echo(true)
 		h.UI.Printf("\n")
 	}
 	if err != nil {

@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"cmp"
@@ -18,8 +18,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// duplicatiCmd is homelab duplicati setup|jobs.
-func (h *homelab) duplicatiCmd(ctx context.Context, args []string) error {
+// DuplicatiCmd is homelab duplicati setup|jobs.
+func (h *Cmd) DuplicatiCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: homelab duplicati destination [folder] | setup [--apply] [--no-run] | jobs")
 	}
@@ -27,7 +27,7 @@ func (h *homelab) duplicatiCmd(ctx context.Context, args []string) error {
 	case "destination":
 		return h.duplicatiDestination(args[1:])
 	case "setup":
-		return h.duplicatiSetup(ctx, args[1:])
+		return h.DuplicatiSetup(ctx, args[1:])
 	case "jobs":
 		c, err := h.DuplicatiLogin(ctx)
 		if err != nil {
@@ -61,7 +61,7 @@ func (h *homelab) duplicatiCmd(ctx context.Context, args []string) error {
 
 // duplicatiDestination sets BACKUP_DESTINATION: the folder given, or a
 // "Homelab Backups" folder in the Proton Drive this Mac keeps in sync.
-func (h *homelab) duplicatiDestination(args []string) error {
+func (h *Cmd) duplicatiDestination(args []string) error {
 	fs := cli.NewFlags("duplicati destination")
 	apply := cli.ApplyFlag(fs)
 	pos, err := cli.ParseFlags(fs, args)
@@ -115,10 +115,10 @@ func (h *homelab) duplicatiDestination(args []string) error {
 	return nil
 }
 
-// duplicatiSetup creates the backup jobs docs/Automation.md lists, with
+// DuplicatiSetup creates the backup jobs docs/Automation.md lists, with
 // generated passphrases kept in .env, alerts to ntfy, and a first run of
 // the small ones.
-func (h *homelab) duplicatiSetup(ctx context.Context, args []string) error {
+func (h *Cmd) DuplicatiSetup(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("duplicati setup")
 	apply := cli.ApplyFlag(fs)
 	noRun := fs.Bool("no-run", false, "")
@@ -134,7 +134,7 @@ func (h *homelab) duplicatiSetup(ctx context.Context, args []string) error {
 		if d.apply {
 			h.ensureGuards(ctx, d.c, d.existing)
 		}
-		return h.duplicatiAlerts(ctx, d.c, d.env, true)
+		return h.DuplicatiAlerts(ctx, d.c, d.env, true)
 	}
 	d.explain()
 	if err := h.GoAhead(d.apply, "\nCreate the jobs?"); err != nil {
@@ -152,7 +152,7 @@ func (h *homelab) duplicatiSetup(ctx context.Context, args []string) error {
 // duplicatiRun is one duplicati setup: what was asked, the backup folder,
 // Duplicati and its jobs, and the plan.
 type duplicatiRun struct {
-	h            *homelab
+	h            *Cmd
 	u            *ui.UI
 	apply, noRun bool
 
@@ -344,7 +344,7 @@ func (d *duplicatiRun) createJobs(ctx context.Context) error {
 			}
 		}
 	}
-	if err := d.h.duplicatiAlerts(ctx, d.c, d.env, false); err != nil {
+	if err := d.h.DuplicatiAlerts(ctx, d.c, d.env, false); err != nil {
 		d.u.Warn("alerts: %v", err)
 	}
 	if len(repairing) > 0 {
@@ -359,11 +359,11 @@ func (d *duplicatiRun) createJobs(ctx context.Context) error {
 // keepOutside says to keep the Secrets passphrase off this machine.
 func (d *duplicatiRun) keepOutside() {
 	d.u.Printf("\n  %s\n  %s\n", d.u.Bold("Keep "+duplicati.SecretsPassphraseKey+" outside this machine."),
-		d.u.Dim("Open .env ("+editEnv(d.h.Host.OS)+"), copy it into Vaultwarden, and write it on the recovery kit. It opens the Secrets backup, which holds .env with every other passphrase; without it nothing can be restored."))
+		d.u.Dim("Open .env ("+EditEnv(d.h.Host.OS)+"), copy it into Vaultwarden, and write it on the recovery kit. It opens the Secrets backup, which holds .env with every other passphrase; without it nothing can be restored."))
 }
 
-// editEnv is how to open .env on each system.
-func editEnv(goos string) string {
+// EditEnv is how to open .env on each system.
+func EditEnv(goos string) string {
 	switch goos {
 	case "darwin":
 		return "open -e .env"
@@ -375,7 +375,7 @@ func editEnv(goos string) string {
 
 // duplicatiSees says whether Duplicati sees each new job's folder in
 // /destination.
-func (h *homelab) duplicatiSees(ctx context.Context, c *duplicati.Client, plan []duplicati.Planned) (bool, error) {
+func (h *Cmd) duplicatiSees(ctx context.Context, c *duplicati.Client, plan []duplicati.Planned) (bool, error) {
 	seen, err := c.List(ctx, "/destination")
 	if err != nil {
 		return false, fmt.Errorf("asking Duplicati what is in /destination: %w", err)
@@ -390,7 +390,7 @@ func (h *homelab) duplicatiSees(ctx context.Context, c *duplicati.Client, plan [
 
 // recreateDuplicati recreates the Duplicati container from compose.yaml
 // (picking up a new BACKUP_DESTINATION) and signs in again once it answers.
-func (h *homelab) recreateDuplicati(ctx context.Context) (*duplicati.Client, error) {
+func (h *Cmd) recreateDuplicati(ctx context.Context) (*duplicati.Client, error) {
 	a, ok := h.Catalog.Get("duplicati")
 	if !ok {
 		return nil, fmt.Errorf("duplicati is not in the catalog")
@@ -416,7 +416,7 @@ func (h *homelab) recreateDuplicati(ctx context.Context) (*duplicati.Client, err
 // giveToPUID hands folders this made to the account the apps run as
 // (PUID, PGID) when this runs as root, so Duplicati, running as that
 // account, can write in them. As anyone else they are already theirs.
-func (h *homelab) giveToPUID(dirs ...string) {
+func (h *Cmd) giveToPUID(dirs ...string) {
 	if os.Geteuid() != 0 {
 		return
 	}
@@ -434,10 +434,10 @@ func (h *homelab) giveToPUID(dirs ...string) {
 // duplicatiStartWait is how long a recreated Duplicati may take to answer.
 var duplicatiStartWait = 90 * time.Second
 
-// duplicatiAlerts points every Duplicati job's warnings and errors at the
+// DuplicatiAlerts points every Duplicati job's warnings and errors at the
 // duplicati-alerts topic, as a server-wide option. quiet skips the
 // message when the alert token does not exist yet.
-func (h *homelab) duplicatiAlerts(ctx context.Context, c *duplicati.Client, env map[string]string, quiet bool) error {
+func (h *Cmd) DuplicatiAlerts(ctx context.Context, c *duplicati.Client, env map[string]string, quiet bool) error {
 	auth := env["NTFY_PUBLISH_AUTH"]
 	if auth == "" {
 		if !quiet {
@@ -457,7 +457,7 @@ func (h *homelab) duplicatiAlerts(ctx context.Context, c *duplicati.Client, env 
 
 // hostPath resolves a path from .env on this machine: ~ is the home
 // folder, and a relative path is under the homelab folder.
-func (h *homelab) hostPath(p string) string {
+func (h *Cmd) hostPath(p string) string {
 	switch {
 	case p == "":
 		return ""
@@ -474,7 +474,7 @@ func (h *homelab) hostPath(p string) string {
 // Duplicati, for jobs made before they had one: Duplicati then refuses to
 // back up an unplugged drive's empty folder (internal/duplicati/guard.go).
 // Best effort, said when it can't: the job runs as before.
-func (h *homelab) ensureGuards(ctx context.Context, c *duplicati.Client, existing []duplicati.Job) {
+func (h *Cmd) ensureGuards(ctx context.Context, c *duplicati.Client, existing []duplicati.Job) {
 	if err := duplicati.WriteGuards(h.StagingDir()); err != nil {
 		h.UI.Warn("the large backup jobs' guards: %v", err)
 		return
@@ -496,12 +496,12 @@ func (h *homelab) ensureGuards(ctx context.Context, c *duplicati.Client, existin
 	}
 }
 
-// addMissingBackupJobs makes the homelab's backup jobs added since Setup
+// AddMissingBackupJobs makes the homelab's backup jobs added since Setup
 // made the others (Homelab Files, N76), so a homelab set up before they
 // existed gets them too: only once Setup has made jobs, and only those
 // duplicati setup makes now (a large one once its folder has files, waiting
 // for its schedule). Best effort: the night goes on whatever happens.
-func (h *homelab) addMissingBackupJobs(ctx context.Context) {
+func (h *Cmd) AddMissingBackupJobs(ctx context.Context) {
 	c, err := h.DuplicatiLogin(ctx)
 	if err != nil {
 		return
@@ -526,7 +526,7 @@ func (h *homelab) addMissingBackupJobs(ctx context.Context) {
 	home, _ := os.UserHomeDir()
 	for _, p := range duplicati.Plan(env, home, existing, time.Now()) {
 		if p.Action == "create" {
-			if err := h.duplicatiSetup(ctx, []string{"--apply", "--no-run"}); err != nil {
+			if err := h.DuplicatiSetup(ctx, []string{"--apply", "--no-run"}); err != nil {
 				h.UI.Warn("adding the new backup jobs: %v", err)
 			}
 			return
