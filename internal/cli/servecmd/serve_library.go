@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -24,7 +24,7 @@ var libraryJob library.Job
 // mirror), answered from internal/library as the desktop app answers them on the host. What
 // removes media, every Undo, and what needs the host's own window (its pickers, Show in Finder,
 // a drop) stay on the host: companion.OnlyOnHost and companion.OnlyOnHostJobs.
-func (h *homelab) libraryMethods() map[string]companion.Method {
+func (h *Cmd) libraryMethods() map[string]companion.Method {
 	root := h.Root
 	// Library's settings, kept in .env, in the record of what was done with who asked.
 	save := func(ctx context.Context) library.Save {
@@ -165,7 +165,7 @@ func (h *homelab) libraryMethods() map[string]companion.Method {
 
 // runLibraryJob runs one of Library's jobs here for another computer: homelab media …, as the
 // desktop app runs it, with who asked in the record of what was done.
-func (h *homelab) runLibraryJob(ctx context.Context, kind, action string, args []string, yes bool, emit func(map[string]any)) error {
+func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []string, yes bool, emit func(map[string]any)) error {
 	if companion.IsHostOnlyJob(kind, action) {
 		return errors.New(companion.HostOnly)
 	}

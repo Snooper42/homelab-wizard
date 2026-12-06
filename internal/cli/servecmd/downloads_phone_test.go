@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -24,8 +24,8 @@ func TestDownloadsOnAPhone(t *testing.T) {
 	if !kiosk(wall) || kiosk(phone) || kiosk(context.Background()) {
 		t.Error("kiosk: a wall screen is one, a phone and the computer aren't")
 	}
-	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir()}}
-	m, ok := h.phoneMethods()["Downloads"]
+	h := &Cmd{Homelab: &cli.Homelab{Root: t.TempDir()}}
+	m, ok := h.PhoneMethods()["Downloads"]
 	if !ok || m.Member || m.Change {
 		t.Errorf("Downloads: %+v (a look-only call for the owner's phones and wall screens)", m)
 	}

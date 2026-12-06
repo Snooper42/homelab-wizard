@@ -23,7 +23,7 @@ func TestStatusFoldsFromAPhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	if m := methods["StatusFolds"]; m.Call == nil || m.Change || m.Member {
 		t.Fatalf("StatusFolds is the owner's phones', to look at: %+v", m)
 	}

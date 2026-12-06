@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 // homelab custom add on its input (custom.AddArgs).
 func TestWebAddCustomIsHTTPSOnly(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestWebAddCustomIsHTTPSOnly(t *testing.T) {
 // it as yours; removed, its apps stay installable. Both are changes.
 func TestWebSaveAndRemoveStack(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}

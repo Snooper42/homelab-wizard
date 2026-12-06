@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 )
 
 // phoneFinances are the phone methods for Finances, as far as each phone's finances level reaches.
-func (h *homelab) phoneFinances() map[string]companion.Method {
+func (h *Cmd) phoneFinances() map[string]companion.Method {
 	root := h.Root
 	return map[string]companion.Method{
 		// Finances, for the phones allowed them (Settings › Phones): the
@@ -89,7 +89,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			}
 			l := finance.LedgerOrNone(root)
 			now := time.Now()
-			return sharedFor(finance.ProjectWith(plan, l, now, finance.Ahead), p, now), nil, nil
+			return SharedFor(finance.ProjectWith(plan, l, now, finance.Ahead), p, now), nil, nil
 		}},
 		// The ledger, what actually happened, goes to the same phones the
 		// plan does, at the same levels, and is refused when stale as it is.
@@ -285,10 +285,10 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			}
 			if was == "new" {
 				if err := finance.RemovePlainFinances(froot); err != nil {
-					return sealedSaved{Rev: saved.Rev}, nil, fmt.Errorf("private now, but a plain file wasn't removed: %w", err)
+					return SealedSaved{Rev: saved.Rev}, nil, fmt.Errorf("private now, but a plain file wasn't removed: %w", err)
 				}
 			}
-			return sealedSaved{Rev: saved.Rev}, nil, nil
+			return SealedSaved{Rev: saved.Rev}, nil, nil
 		}},
 		// UnsealFinances(rev, plan, ledger): privacy turned off, from her phone
 		// (which read her sealed receipts first, and sends them back plain):

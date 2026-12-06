@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"bytes"
@@ -35,13 +35,13 @@ func TestMoneyIn(t *testing.T) {
 func TestSendFinanceReminders(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
-	h, err := newHomelab(&ui.UI{Out: out}, root)
+	h, err := newCmd(&ui.UI{Out: out}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	oct31 := time.Date(2026, 10, 31, 3, 30, 0, 0, time.Local)
-	h.sendFinanceReminders(context.Background(), oct31)
-	if strings.Contains(out.String(), "Finances") || h.financeLines(oct31) != nil {
+	h.SendFinanceReminders(context.Background(), oct31)
+	if strings.Contains(out.String(), "Finances") || h.FinanceLines(oct31) != nil {
 		t.Fatalf("with no plan: %s", out)
 	}
 	plan := finance.Plan{Updated: "2026-10-30",
@@ -51,15 +51,15 @@ func TestSendFinanceReminders(t *testing.T) {
 	if _, err := finance.Save(finance.Path(root), plan); err != nil {
 		t.Fatal(err)
 	}
-	h.sendFinanceReminders(context.Background(), oct31)
-	h.sendFinanceReminders(context.Background(), oct31.Add(time.Hour))
+	h.SendFinanceReminders(context.Background(), oct31)
+	h.SendFinanceReminders(context.Background(), oct31.Add(time.Hour))
 	if n := strings.Count(out.String(), "Finances: Due tomorrow: Mortgage $1,845.00"); n != 1 {
 		t.Fatalf("sent %d times:\n%s", n, out)
 	}
 	if data, err := os.ReadFile(filepath.Join(h.LogsDir(), "finance-reminders.json")); err != nil || !strings.Contains(string(data), "2026-10-31") {
 		t.Errorf("the day sent: %s %v", data, err)
 	}
-	lines := h.financeLines(oct31)
+	lines := h.FinanceLines(oct31)
 	if len(lines) < 2 || !strings.HasPrefix(lines[0], "Finances: the paycheck on Fri, Nov 6 leaves checking at $") || lines[1] != "Before it: Mortgage $1,845.00" {
 		t.Errorf("the weekly lines: %q", lines)
 	}
@@ -74,7 +74,7 @@ func TestSendFinanceReminders(t *testing.T) {
 	if _, err := finance.SaveLedger(finance.LedgerPath(root), finance.Ledger{Transactions: []finance.Transaction{{Date: "2026-10-29", Account: saved.Accounts[0].ID, Amount: -48.2, Payee: "Shell"}}}, saved); err != nil {
 		t.Fatal(err)
 	}
-	if lines := h.financeLines(oct31); lines[len(lines)-1] != "Spent this week: $48.20 in 1 transaction" {
+	if lines := h.FinanceLines(oct31); lines[len(lines)-1] != "Spent this week: $48.20 in 1 transaction" {
 		t.Errorf("with a transaction: %q", lines)
 	}
 }
@@ -83,7 +83,7 @@ func TestSendFinanceReminders(t *testing.T) {
 // and bills in it, amounts only when the plan says so; no key, no feed.
 func TestFinanceCalendar(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestFinanceCalendar(t *testing.T) {
 func TestHiddenAmountsStayHiddenInAlerts(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
-	h, err := newHomelab(&ui.UI{Out: out}, root)
+	h, err := newCmd(&ui.UI{Out: out}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,8 +143,8 @@ func TestHiddenAmountsStayHiddenInAlerts(t *testing.T) {
 	if _, err := finance.Save(finance.Path(root), plan); err != nil {
 		t.Fatal(err)
 	}
-	h.sendFinanceReminders(context.Background(), oct31)
-	sent := out.String() + strings.Join(h.financeLines(oct31), "\n")
+	h.SendFinanceReminders(context.Background(), oct31)
+	sent := out.String() + strings.Join(h.FinanceLines(oct31), "\n")
 	if strings.Contains(sent, "1,845") || strings.Contains(sent, "5,0") || !strings.Contains(sent, "Mortgage $•••") {
 		t.Fatalf("amounts went out with Hide amounts on:\n%s", sent)
 	}

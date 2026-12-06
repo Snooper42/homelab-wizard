@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 // The web page's parity with the computer, part 2: adding apps. Plan and
 // Install as Choose apps and an app's page to add call them on the computer,
@@ -38,7 +38,7 @@ type jsonLine struct {
 // runSelfJSON runs this homelab with --json, the settings on its input as
 // KEY=value lines, handing each JSON line to line and any other to text. It
 // returns the error line's message when there is one.
-func (h *homelab) runSelfJSON(ctx context.Context, limit time.Duration, set map[string]string, line func(jsonLine), text func(string), args ...string) error {
+func (h *Cmd) runSelfJSON(ctx context.Context, limit time.Duration, set map[string]string, line func(jsonLine), text func(string), args ...string) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -101,7 +101,7 @@ func (h *homelab) runSelfJSON(ctx context.Context, limit time.Duration, set map[
 
 // runSelfInput runs this homelab as runSelf does, with stdin on its input:
 // how a password reaches it without going on its command line.
-func (h *homelab) runSelfInput(ctx context.Context, limit time.Duration, stdin string, args ...string) ([]string, error) {
+func (h *Cmd) runSelfInput(ctx context.Context, limit time.Duration, stdin string, args ...string) ([]string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -140,7 +140,7 @@ func installArgs(args []json.RawMessage) ([]string, map[string]string, error) {
 }
 
 // webInstallMethods are part 2's methods.
-func (h *homelab) webInstallMethods() map[string]companion.Method {
+func (h *Cmd) webInstallMethods() map[string]companion.Method {
 	root := h.Root
 	wire := func(ctx context.Context, admin *wiring.JellyfinAdmin, event func(string, any)) ([]wiring.Link, error) {
 		c, err := core.Catalog(root)

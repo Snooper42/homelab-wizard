@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -22,8 +22,8 @@ import (
 // the catalog's login, keys and recovery, and a key an app keeps itself);
 // internal secrets such as database passwords are never sent.
 
-// phoneSignIn is one row of an app's Sign-in details, as a phone sees it.
-type phoneSignIn struct {
+// PhoneSignIn is one row of an app's Sign-in details, as a phone sees it.
+type PhoneSignIn struct {
 	App   string `json:"app"`
 	Key   string `json:"key"`
 	Label string `json:"label"`
@@ -34,23 +34,23 @@ type phoneSignIn struct {
 
 // signInRows are the Sign-in details of the installed apps (or only app,
 // when it isn't ""), with no value in them.
-func (h *homelab) signInRows(ctx context.Context, app string) ([]phoneSignIn, error) {
+func (h *Cmd) signInRows(ctx context.Context, app string) ([]PhoneSignIn, error) {
 	st, err := core.Status(ctx, h.Root)
 	if err != nil {
 		return nil, err
 	}
 	saved := kept.Load(h.Root)
-	out := []phoneSignIn{}
+	out := []PhoneSignIn{}
 	for _, s := range core.Secrets(h.Root, h.Catalog, &st) {
 		if app != "" && s.App != app {
 			continue
 		}
-		out = append(out, phoneSignIn{App: s.App, Key: s.Key, Label: s.Label, Section: h.signInSection(s), Saved: saved[s.Key]})
+		out = append(out, PhoneSignIn{App: s.App, Key: s.Key, Label: s.Label, Section: h.signInSection(s), Saved: saved[s.Key]})
 	}
 	return out, nil
 }
 
-func (h *homelab) signInSection(s kept.Secret) string {
+func (h *Cmd) signInSection(s kept.Secret) string {
 	if s.Recovery {
 		return "keep-safe"
 	}
@@ -63,12 +63,12 @@ func (h *homelab) signInSection(s kept.Secret) string {
 // copySignIn is one value from an app's Sign-in details, for the phone to
 // put on its clipboard; only a row signInRows lists, and every copy is kept
 // in the app's history with the phone's name (never the value).
-func (h *homelab) copySignIn(ctx context.Context, app, key string) (string, error) {
+func (h *Cmd) copySignIn(ctx context.Context, app, key string) (string, error) {
 	rows, err := h.signInRows(ctx, app)
 	if err != nil {
 		return "", err
 	}
-	var row *phoneSignIn
+	var row *PhoneSignIn
 	for i := range rows {
 		if rows[i].Key == key {
 			row = &rows[i]
@@ -97,12 +97,12 @@ func (h *homelab) copySignIn(ctx context.Context, app, key string) (string, erro
 }
 
 // markSignIn ticks (or unticks) one row as saved in the password manager.
-func (h *homelab) markSignIn(ctx context.Context, app, key string, saved bool) error {
+func (h *Cmd) markSignIn(ctx context.Context, app, key string, saved bool) error {
 	rows, err := h.signInRows(ctx, app)
 	if err != nil {
 		return err
 	}
-	if app == "" || !slices.ContainsFunc(rows, func(r phoneSignIn) bool { return r.Key == key }) {
+	if app == "" || !slices.ContainsFunc(rows, func(r PhoneSignIn) bool { return r.Key == key }) {
 		return fmt.Errorf("%q isn't in %s's Sign-in details", key, h.AppName(app))
 	}
 	return kept.Mark(h.Root, key, saved)

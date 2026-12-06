@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -12,8 +12,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
-// phoneCmd pairs phones with the companion and manages the paired ones.
-func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
+// PhoneCmd pairs phones with the companion and manages the paired ones.
+func (h *Cmd) PhoneCmd(ctx context.Context, args []string) error {
 	u := h.UI
 	store := companion.NewStore(companion.StorePath(h.Root))
 	sub := ""
@@ -158,7 +158,7 @@ func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
 		}
 		var until time.Time
 		if args[1] != "never" {
-			d, err := parseFor(args[1])
+			d, err := ParseFor(args[1])
 			if err != nil {
 				return err
 			}
@@ -177,8 +177,8 @@ func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
 	return fmt.Errorf("usage: homelab phone pair|list|allow|read-only|finances|person|until|remove|away")
 }
 
-// parseFor reads how long, as homelab phone until takes it: 12h, 7d, 2w.
-func parseFor(s string) (time.Duration, error) {
+// ParseFor reads how long, as homelab phone until takes it: 12h, 7d, 2w.
+func ParseFor(s string) (time.Duration, error) {
 	unit := map[byte]time.Duration{'h': time.Hour, 'd': 24 * time.Hour, 'w': 7 * 24 * time.Hour}
 	if len(s) >= 2 {
 		if u, ok := unit[s[len(s)-1]]; ok {

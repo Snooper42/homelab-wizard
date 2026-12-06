@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -18,7 +18,7 @@ import (
 // over https only, and the phone's own answer wins where both serve one.
 func TestWebMethods(t *testing.T) {
 	root, _ := clitest.RepoCopy(t, "NPM_API_PASSWORD=hunter2hunter2", "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,8 +38,8 @@ func TestWebMethods(t *testing.T) {
 			t.Errorf("%s is the owner's alone", name)
 		}
 	}
-	all := h.servedMethods()
-	for name := range h.phoneMethods() {
+	all := h.ServedMethods()
+	for name := range h.PhoneMethods() {
 		if _, ok := all[name]; !ok {
 			t.Errorf("the phone's %s is no longer served", name)
 		}
@@ -81,7 +81,7 @@ func TestWebMethods(t *testing.T) {
 // passwords go through it), and the selection is apps or sets, never a flag for the command it runs.
 func TestWebInstallMethods(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestWebInstallMethods(t *testing.T) {
 	if err := h.runSelfJSON(context.Background(), time.Second, map[string]string{"X": "a\nB=b"}, func(jsonLine) {}, func(string) {}, "plan"); err == nil || !strings.Contains(err.Error(), "one line") {
 		t.Errorf("a setting with a line break would set another: %v", err)
 	}
-	if all := h.servedMethods(); all["Install"].Stream == nil || all["Wire"].Stream == nil {
+	if all := h.ServedMethods(); all["Install"].Stream == nil || all["Wire"].Stream == nil {
 		t.Error("Install and Connect apps stream their progress")
 	}
 }
@@ -125,7 +125,7 @@ func TestWebInstallMethods(t *testing.T) {
 // change things over https; a phone paired, given more, and removed.
 func TestWebSettingsMethods(t *testing.T) {
 	root, _ := clitest.RepoCopy(t, "PHONE_COMPANION=true")
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestWebSettingsMethods(t *testing.T) {
 // change them; the calendar's link for one that may see them; never a member's.
 func TestWebFinanceMethods(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestWebFinanceMethods(t *testing.T) {
 // The web page's methods come from three tables: a name in two would
 // silently lose one of them.
 func TestWebMethodTablesDoNotOverlap(t *testing.T) {
-	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), UI: &ui.UI{Out: &strings.Builder{}}}}
+	h := &Cmd{Homelab: &cli.Homelab{Root: t.TempDir(), UI: &ui.UI{Out: &strings.Builder{}}}}
 	seen := map[string]int{}
 	for i, part := range []map[string]companion.Method{h.webStatusMethods(), h.webSecretMethods(), h.webSendMethods()} {
 		for name := range part {

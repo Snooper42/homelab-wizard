@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -28,7 +28,7 @@ func awayHost(sub, dom string) string { return sub + "-away." + dom }
 // front of the companion's own hostname, letting in only the household's
 // service token, gives the proxy a host for it, and publishes it through
 // the tunnel. Without --apply it says what it would do.
-func (h *homelab) phoneAway(ctx context.Context, args []string) error {
+func (h *Cmd) phoneAway(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("phone away")
 	apply := fs.Bool("apply", false, "")
 	if err := fs.Parse(args); err != nil {
@@ -128,7 +128,7 @@ func (h *homelab) phoneAway(ctx context.Context, args []string) error {
 }
 
 // setEnvs sets several .env keys, in order.
-func (h *homelab) setEnvs(keys []string, values map[string]string) error {
+func (h *Cmd) setEnvs(keys []string, values map[string]string) error {
 	for _, k := range keys {
 		if err := h.SetEnv(k, values[k]); err != nil {
 			return err

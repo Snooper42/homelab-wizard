@@ -6,14 +6,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..'); // app/preview, beside fixtures.mjs
 const root = join(here, '..', '..');
-// What a paired phone may call: the keys of phoneMethods, in its three groups (serve_phone_reads.go,
+// What a paired phone may call: the keys of PhoneMethods (internal/cli/servecmd), in its three groups (serve_phone_reads.go,
 // serve_phone_finances.go, serve_phone_changes.go), as homelab serve answers them; anything else is refused ("not on
 // the phone"). A phone shot's mock (phoneMock) refuses the rest the same way.
 const phoneMethods = (() => {
-  const names = ['reads', 'finances', 'changes'].flatMap((g) => [...readFileSync(join(root, 'cmd', 'homelab', `serve_phone_${g}.go`), 'utf8').matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]));
+  const names = ['reads', 'finances', 'changes'].flatMap((g) => [...readFileSync(join(root, 'internal', 'cli', 'servecmd', `serve_phone_${g}.go`), 'utf8').matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]));
   if (!names.includes('StatusBoard') || !names.includes('Host')) throw new Error('could not read the phone\'s methods from serve_phone_*.go: ' + names);
   // The web page's, beside them (serve_web.go, the owner's parity, Nov 26).
-  const web = ['serve_web.go', 'serve_web_install.go', 'serve_web_settings.go', 'serve_web_finances.go', 'serve_mirror.go'].map((f) => readFileSync(join(root, 'cmd', 'homelab', f), 'utf8')).join('\n');
+  const web = ['serve_web.go', 'serve_web_install.go', 'serve_web_settings.go', 'serve_web_finances.go', 'serve_mirror.go'].map((f) => readFileSync(join(root, 'internal', 'cli', 'servecmd', f), 'utf8')).join('\n');
   const more = [...web.matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]);
   if (!more.includes('Kept')) throw new Error('could not read the web page\'s methods from serve_web.go: ' + more);
   return [...names, ...more];

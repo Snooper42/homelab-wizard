@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -15,14 +15,14 @@ import (
 )
 
 // phoneChanges are the phone methods for changing the homelab, for a phone allowed to.
-func (h *homelab) phoneChanges() map[string]companion.Method {
+func (h *Cmd) phoneChanges() map[string]companion.Method {
 	root, read, run := h.Root, phoneRead, h.phoneRun
 	return map[string]companion.Method{
 		// The Settings form (.env), for the native app's Settings screen:
 		// read by any paired phone but a wall screen, over the https link
 		// only; everyday settings changed by one allowed to make changes.
 		// Secrets, and the settings a phone connects through, stay on the
-		// computer (phoneMayChange).
+		// computer (PhoneMayChange).
 		"Settings": {Private: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
 			v, err := listPhoneSettings(root)
 			return v, nil, err

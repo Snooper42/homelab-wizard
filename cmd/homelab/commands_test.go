@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 	"net/http"
 	"net/http/httptest"
@@ -282,7 +283,7 @@ func TestPhoneMethods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	ctx := context.Background()
 	call := func(name string, args ...any) (any, []string, error) {
 		t.Helper()
@@ -357,7 +358,7 @@ func TestPhoneMethods(t *testing.T) {
 	if v, _, err := call("AppIcon", "vikunja"); err != nil || !strings.HasPrefix(v.(string), "data:image/gif;base64,") {
 		t.Errorf("AppIcon kept: %v %v", v, err)
 	}
-	if v, _, _ := call("Host"); !v.(phoneHost).RuntimeOK {
+	if v, _, _ := call("Host"); !v.(servecmd.PhoneHost).RuntimeOK {
 		t.Error("Host: the runtime answers, but not OK")
 	}
 	for _, name := range []string{"DuplicatiJobs", "Alerts", "Protection"} {
@@ -437,7 +438,7 @@ func TestServe(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
-	if err := h.serve(ctx, []string{"--port", "0"}); err != nil {
+	if err := h.serveCmd().Serve(ctx, []string{"--port", "0"}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "phone companion on port 0") {

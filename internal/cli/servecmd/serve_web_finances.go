@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 // The web page's parity with the computer, part 4: Finances. Update balances
 // from Firefly III and Ghostfolio, Recurring from Wallos, a company's real
@@ -21,7 +21,7 @@ import (
 )
 
 // webFinanceMethods are part 4's methods.
-func (h *homelab) webFinanceMethods() map[string]companion.Method {
+func (h *Cmd) webFinanceMethods() map[string]companion.Method {
 	root := h.Root
 	edit := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
 		return companion.Method{Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {

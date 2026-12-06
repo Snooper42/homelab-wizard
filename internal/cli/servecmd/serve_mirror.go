@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 
 // mirrorMethods are the desktop app's methods the web page didn't need and the mirror does
 // (Homelab Wizard on another computer: companion.OnTheMirror), each as the computer's own.
-func (h *homelab) mirrorMethods() map[string]companion.Method {
+func (h *Cmd) mirrorMethods() map[string]companion.Method {
 	root := h.Root
 	read := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
 		return companion.Method{Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
@@ -51,7 +51,7 @@ func (h *homelab) mirrorMethods() map[string]companion.Method {
 			ctx, cancel := context.WithTimeout(ctx, time.Minute)
 			defer cancel()
 			d, _ := companion.Caller(ctx)
-			title, body, problems := h.weeklyWith(ctx, companion.FinancesAllow(d.Finances, companion.FinancesView))
+			title, body, problems := h.Weekly(ctx, companion.FinancesAllow(d.Finances, companion.FinancesView))
 			if title == "" && body == "" {
 				return nil, nil, errors.New("the weekly summary was empty")
 			}

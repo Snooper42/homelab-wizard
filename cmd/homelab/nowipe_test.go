@@ -25,7 +25,7 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	served := h.servedMethods()
+	served := h.serveCmd().ServedMethods()
 	for name := range served {
 		lower := strings.ToLower(name)
 		for _, bad := range []string{"uninstall", "wipe", "erase", "deletedata", "deletebackup", "purge"} {

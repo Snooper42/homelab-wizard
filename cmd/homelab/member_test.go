@@ -14,6 +14,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -46,7 +47,7 @@ func TestAMemberSeesOnlyTheirApps(t *testing.T) {
 		Stopped:       stopped.Record{"vaultwarden": {}, "audiobookshelf": {}},
 		Missing:       2,
 	}
-	got := onlyTheirs(st, sam)
+	got := servecmd.OnlyTheirs(st, sam)
 	if len(got.Apps) != 2 || got.Apps[0].ID != "immich-server" || got.Apps[1].ID != "audiobookshelf" {
 		t.Errorf("apps: %+v", got.Apps)
 	}
@@ -66,17 +67,17 @@ func TestAMemberSeesOnlyTheirApps(t *testing.T) {
 
 	h := memberHomelab(t, []people.Person{sam})
 	ctx := companion.WithCaller(context.Background(), companion.Device{ID: "p1", Person: "sam", PersonName: "Sam"})
-	if got, err := h.forCaller(ctx, st); err != nil || len(got.Apps) != 2 {
+	if got, err := h.serveCmd().ForCaller(ctx, st); err != nil || len(got.Apps) != 2 {
 		t.Errorf("forCaller, member: %d apps, %v", len(got.Apps), err)
 	}
 	owner := companion.WithCaller(context.Background(), companion.Device{ID: "p0"})
-	if got, err := h.forCaller(owner, st); err != nil || len(got.Apps) != 3 {
+	if got, err := h.serveCmd().ForCaller(owner, st); err != nil || len(got.Apps) != 3 {
 		t.Errorf("forCaller, owner: %d apps, %v", len(got.Apps), err)
 	}
 	// Removed from the household, or a name that can't be a folder: nothing.
 	for _, who := range []string{"ben", "../sam", ".", "Sam"} {
 		ctx := companion.WithCaller(context.Background(), companion.Device{ID: "p2", Person: who})
-		if _, err := h.forCaller(ctx, st); !errors.Is(err, errNotMember) {
+		if _, err := h.serveCmd().ForCaller(ctx, st); !errors.Is(err, servecmd.ErrNotMember) {
 			t.Errorf("%q: %v", who, err)
 		}
 	}
@@ -86,18 +87,18 @@ func TestAMemberSeesOnlyTheirApps(t *testing.T) {
 func TestAMemberFollowsOnlyTheirChanges(t *testing.T) {
 	h := memberHomelab(t, []people.Person{sam})
 	d := companion.Device{Person: "sam"}
-	if _, ok := h.forMember(d, engine.Change{Apps: []string{"vaultwarden"}}); ok {
+	if _, ok := h.serveCmd().ForMember(d, engine.Change{Apps: []string{"vaultwarden"}}); ok {
 		t.Error("another app's change reached a member")
 	}
 	st := api.Status{Apps: []api.AppStatus{{ID: "immich-server"}, {ID: "vaultwarden"}}}
-	c, ok := h.forMember(d, engine.Change{Apps: []string{"immich-server", "vaultwarden"}, Status: &st})
+	c, ok := h.serveCmd().ForMember(d, engine.Change{Apps: []string{"immich-server", "vaultwarden"}, Status: &st})
 	if !ok || len(c.Apps) != 1 || c.Status == nil || len(c.Status.Apps) != 1 {
 		t.Errorf("their change: %+v %v", c, ok)
 	}
-	if _, ok := h.forMember(d, engine.Change{Again: true}); !ok {
+	if _, ok := h.serveCmd().ForMember(d, engine.Change{Again: true}); !ok {
 		t.Error("read again (after a gap) didn't reach a member")
 	}
-	if _, ok := h.forMember(companion.Device{Person: "ben"}, engine.Change{Again: true}); ok {
+	if _, ok := h.serveCmd().ForMember(companion.Device{Person: "ben"}, engine.Change{Again: true}); ok {
 		t.Error("a phone for someone not in the household followed changes")
 	}
 }
@@ -106,7 +107,7 @@ func TestAMemberFollowsOnlyTheirChanges(t *testing.T) {
 func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	h := memberHomelab(t, []people.Person{sam})
 	ctx := companion.WithCaller(context.Background(), companion.Device{Person: "sam", Finances: companion.FinancesEdit})
-	froot, err := h.financeRoot(ctx)
+	froot, err := h.serveCmd().FinanceRoot(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,15 +121,15 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	}
 	// N53: a person whose username was edited into a path gets no folder at all.
 	bad := memberHomelab(t, []people.Person{{Username: "../../elsewhere", Name: "Elsewhere", Apps: []string{"immich"}}})
-	if froot, err := bad.financeRoot(companion.WithCaller(context.Background(), companion.Device{Person: "../../elsewhere", Finances: companion.FinancesEdit})); err == nil {
+	if froot, err := bad.serveCmd().FinanceRoot(companion.WithCaller(context.Background(), companion.Device{Person: "../../elsewhere", Finances: companion.FinancesEdit})); err == nil {
 		t.Errorf("a username edited into a path got a folder: %s", froot)
 	}
 	owner := companion.WithCaller(context.Background(), companion.Device{})
-	if froot, _ := h.financeRoot(owner); froot != h.Root {
+	if froot, _ := h.serveCmd().FinanceRoot(owner); froot != h.Root {
 		t.Errorf("owner's root %s", froot)
 	}
 	// Through the phone methods: Sam's save lands in Sam's file only.
-	m := h.phoneMethods()
+	m := h.serveCmd().PhoneMethods()
 	plan, _ := json.Marshal(finance.Plan{Rev: "new", Currency: "USD"})
 	if _, _, err := m["SaveFinances"].Call(ctx, []json.RawMessage{plan}); err != nil {
 		t.Fatalf("Sam's save: %v", err)
@@ -167,7 +168,7 @@ func TestWhatAMemberSeesOfTheHouseholds(t *testing.T) {
 		Next:    map[string]string{"rent": "2026-12-01", "netflix": "2026-11-24", "card": "2026-11-25", "save": "2026-11-21", "gift": "2026-11-22", "insure": "2027-03-01"},
 		Budgets: []finance.BudgetNow{{Category: "Groceries", Amount: 600, Spent: 410, Left: 190}},
 	}
-	got := sharedFor(v, sam, now)
+	got := servecmd.SharedFor(v, sam, now)
 	if len(got.Bills) != 1 || got.Bills[0].Name != "Rent" {
 		t.Errorf("bills: %+v", got.Bills)
 	}
@@ -180,11 +181,11 @@ func TestWhatAMemberSeesOfTheHouseholds(t *testing.T) {
 	if len(got.Shares) != 2 {
 		t.Errorf("shares: %v", got.Shares)
 	}
-	none := sharedFor(v, people.Person{Username: "kid"}, now)
+	none := servecmd.SharedFor(v, people.Person{Username: "kid"}, now)
 	if len(none.Bills)+len(none.Subscriptions)+len(none.Budgets) != 0 {
 		t.Errorf("nothing shared, something sent: %+v", none)
 	}
-	all := sharedFor(v, people.Person{Username: "sam", Shares: shareKinds}, now)
+	all := servecmd.SharedFor(v, people.Person{Username: "sam", Shares: servecmd.ShareKinds}, now)
 	if len(all.Subscriptions) != 1 || all.Subscriptions[0].Name != "Netflix" {
 		t.Errorf("subscriptions: %+v", all.Subscriptions)
 	}

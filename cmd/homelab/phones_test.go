@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -25,7 +26,7 @@ func TestPhonesListsThemAndOnlyGivesLess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	list, lower := methods["Phones"], methods["LowerPhone"]
 	for name, m := range map[string]companion.Method{"Phones": list, "LowerPhone": lower} {
 		if m.Call == nil || !m.Change || !m.Private || m.Member {
@@ -60,17 +61,17 @@ func TestPhonesListsThemAndOnlyGivesLess(t *testing.T) {
 	}
 
 	ctx := companion.WithCaller(context.Background(), me)
-	phones := func(v any) map[string]phonePhone {
+	phones := func(v any) map[string]servecmd.PhonePhone {
 		t.Helper()
 		b, _ := json.Marshal(v)
 		if strings.Contains(string(b), "token") || strings.Contains(strings.ToLower(string(b)), "tunnel") {
 			t.Fatalf("a secret sent: %s", b)
 		}
-		var got []phonePhone
+		var got []servecmd.PhonePhone
 		if err := json.Unmarshal(b, &got); err != nil {
 			t.Fatal(err)
 		}
-		out := map[string]phonePhone{}
+		out := map[string]servecmd.PhonePhone{}
 		for _, p := range got {
 			out[p.ID] = p
 		}
@@ -95,7 +96,7 @@ func TestPhonesListsThemAndOnlyGivesLess(t *testing.T) {
 		t.Errorf("ended: %+v", got[old.ID])
 	}
 
-	call := func(id, what string) (map[string]phonePhone, error) {
+	call := func(id, what string) (map[string]servecmd.PhonePhone, error) {
 		a, _ := json.Marshal(id)
 		b, _ := json.Marshal(what)
 		v, _, err := lower.Call(ctx, []json.RawMessage{a, b})

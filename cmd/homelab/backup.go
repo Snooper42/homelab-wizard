@@ -339,7 +339,7 @@ func (b *backupRun) nightly(ctx context.Context) {
 		u.Info("%d change(s) waiting on GitHub: homelab upgrade (or Setup › Update) gets them", c.Behind)
 	}
 	// Finances' reminders go whatever became of the backup.
-	h.sendFinanceReminders(ctx, time.Now())
+	h.serveCmd().SendFinanceReminders(ctx, time.Now())
 	// A backup job added since Setup made the others (the synced Files).
 	h.addMissingBackupJobs(ctx)
 }

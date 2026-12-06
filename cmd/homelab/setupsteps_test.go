@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -25,7 +26,7 @@ func TestPhoneSetupOffersOnlyWhatRunsByItself(t *testing.T) {
 		{ID: "twofactor", Title: "Two-step sign-in", Why: "w", State: "todo", Manual: true},
 		{ID: "heartbeat", Title: "Alerts when this machine is down", Why: "w", State: "todo", Later: true},
 	}
-	got := phoneSetup(steps)
+	got := servecmd.PhoneSetup(steps)
 	b, _ := json.Marshal(got)
 	if strings.Contains(string(b), "--apply") || strings.Contains(string(b), "mac-mini") {
 		t.Fatalf("a step's commands or details sent: %s", b)
@@ -46,7 +47,7 @@ func TestPhoneSetupOffersOnlyWhatRunsByItself(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	list, run := methods["Setup"], methods["RunSetupStep"]
 	if list.Call == nil || list.Change || !list.Private || list.Member {
 		t.Fatalf("Setup: change %v, private %v, member %v", list.Change, list.Private, list.Member)

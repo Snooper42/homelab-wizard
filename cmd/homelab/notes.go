@@ -156,7 +156,7 @@ func (h *homelab) explainLogs(ctx context.Context, client *docker.Client, a *cat
 	}
 	// Without .env's values, as the app and a phone send it: a log can print
 	// a password that no pattern finds (docs/SRE-Audit-2026-11.md, H4).
-	answer, err := explain.Explain(ctx, model, a.Name(), h.phoneLog(string(out)))
+	answer, err := explain.Explain(ctx, model, a.Name(), h.serveCmd().PhoneLog(string(out)))
 	if err != nil {
 		return err
 	}

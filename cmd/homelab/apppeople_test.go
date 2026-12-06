@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -34,7 +35,7 @@ func TestPhoneAppPeople(t *testing.T) {
 	if err := people.Save(people.Path(root), list); err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.phoneMethods()["AppPeople"]
+	m, ok := h.serveCmd().PhoneMethods()["AppPeople"]
 	if !ok || m.Call == nil {
 		t.Fatal("no AppPeople")
 	}
@@ -48,7 +49,7 @@ func TestPhoneAppPeople(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := v.(phoneAppPeople)
+	got := v.(servecmd.PhoneAppPeople)
 	var names []string
 	for _, p := range got.People {
 		names = append(names, p.Name)
@@ -66,7 +67,7 @@ func TestPhoneAppPeople(t *testing.T) {
 
 	// An app people don't sign in to: no card.
 	v, _, err = m.Call(ctx, args("homepage"))
-	if err != nil || v.(phoneAppPeople).Household || len(v.(phoneAppPeople).People) != 0 {
+	if err != nil || v.(servecmd.PhoneAppPeople).Household || len(v.(servecmd.PhoneAppPeople).People) != 0 {
 		t.Errorf("Homepage: %+v, %v", v, err)
 	}
 	for _, bad := range [][]json.RawMessage{nil, args(""), args("nothing-like-it"), {json.RawMessage(`1`)}} {

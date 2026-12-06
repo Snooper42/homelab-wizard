@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"context"
@@ -26,19 +26,19 @@ import (
 )
 
 // phoneReads are the phone methods for what every paired phone may read: Home, the logs, the history.
-func (h *homelab) phoneReads() map[string]companion.Method {
+func (h *Cmd) phoneReads() map[string]companion.Method {
 	root, read, member, run := h.Root, phoneRead, phoneMember, h.phoneRun
 	return map[string]companion.Method{
 		"Host": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			p := host.Current()
 			_, _, err := core.Containers(ctx)
-			return phoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: cli.Version}, nil
+			return PhoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: cli.Version}, nil
 		}),
 		"Screen": member(read(func(context.Context, []json.RawMessage) (any, error) { return "status", nil })),
 		// The agent's last reading, drawn at once while Status reads a fresh one.
 		"LastStatus": member(read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			if r, ok := core.LastStatus(ctx, root); ok {
-				st, err := h.forCaller(ctx, r.Status)
+				st, err := h.ForCaller(ctx, r.Status)
 				r.Status = st
 				return &r, err
 			}
@@ -57,7 +57,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			if err != nil {
 				return st, err
 			}
-			return h.forCaller(ctx, st)
+			return h.ForCaller(ctx, st)
 		})),
 		// Status with the cards beside it in one request, each sent as it
 		// is read; the cards the phone does not show say so.
@@ -72,7 +72,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			}
 			st, err := core.Status(ctx, root)
 			if err == nil {
-				st, err = h.forCaller(ctx, st)
+				st, err = h.ForCaller(ctx, st)
 			}
 			result(st, err)
 			if err != nil {
@@ -97,7 +97,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			send := func(c board.Card) {
 				// Read here or by the agent, the storage card goes without the household's names and addresses.
 				if c.Name == "storage" && c.Error == "" {
-					c.Data = phoneStorage(c.Data)
+					c.Data = PhoneStorage(c.Data)
 				}
 				// On a wall screen, the Downloads card goes without what's being downloaded.
 				if c.Name == "downloads" && c.Error == "" && kiosk(ctx) {
@@ -129,7 +129,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 		"DuplicatiJobs": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DuplicatiJobs(ctx, root) }),
 		"Alerts":        read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.RecentAlerts(ctx, root) }),
 		// Every alert the computer kept (internal/history), with when each cleared and who snoozed it, every
-		// line through phoneLog's redaction; a wall screen, which anyone walking past can read, isn't shown
+		// line through PhoneLog's redaction; a wall screen, which anyone walking past can read, isn't shown
 		// which phone snoozed one.
 		"AlertLog": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			list, err := history.AlertsIn(root, 0)
@@ -138,7 +138,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 				kiosk = true
 			}
 			for i := range list {
-				list[i].Title, list[i].Body, list[i].SnoozedBy = h.phoneLog(list[i].Title), h.phoneLog(list[i].Body), h.phoneLog(list[i].SnoozedBy)
+				list[i].Title, list[i].Body, list[i].SnoozedBy = h.PhoneLog(list[i].Title), h.PhoneLog(list[i].Body), h.PhoneLog(list[i].SnoozedBy)
 				if kiosk {
 					list[i].SnoozedBy = ""
 				}
@@ -211,7 +211,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 		}),
 		// What was done (internal/history), to look at: [app, search, before],
 		// each optional. The owner's phones only (a member's isn't one of
-		// them), every line through phoneLog's redaction.
+		// them), every line through PhoneLog's redaction.
 		"History": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			// It names the household's phones and what each did: not for a
 			// wall screen, which anyone walking past can read.
@@ -230,8 +230,8 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			}
 			entries, err := history.List(root, f)
 			for i := range entries {
-				entries[i].Text = h.phoneLog(entries[i].Text)
-				entries[i].Who = h.phoneLog(entries[i].Who)
+				entries[i].Text = h.PhoneLog(entries[i].Text)
+				entries[i].Who = h.PhoneLog(entries[i].Who)
 			}
 			return entries, err
 		}),
@@ -251,10 +251,10 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 				lines = 200
 			}
 			out, err := h.runSelf(ctx, "logs", id, "--tail", strconv.Itoa(lines))
-			return h.phoneLog(strings.Join(out, "\n")), err
+			return h.PhoneLog(strings.Join(out, "\n")), err
 		}),
 		// What an app's last lines of log say, in plain words, from the Ollama the computer uses (Explain these
-		// logs, as on the computer, app.go's ExplainLogs): the log goes through phoneLog's redaction (every .env
+		// logs, as on the computer, app.go's ExplainLogs): the log goes through PhoneLog's redaction (every .env
 		// secret, then anything shaped like a password or token) and stays on the homelab. Not on a wall screen,
 		// which anyone walking past could set the model working with, nor a household member's phone (as Logs).
 		// When Homelab Wizard itself last stopped unexpectedly (the crash note
@@ -301,7 +301,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			return phoneSetup(core.Setup(ctx, root)), nil, nil
+			return PhoneSetup(core.Setup(ctx, root)), nil, nil
 		}},
 		// Do one of the steps a phone may (phoneSetupRuns) with its own commands, as the computer's
 		// Setup does it; the phone sends only which step. Each command waits its turn (run).
@@ -325,10 +325,10 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 				lines, err := run(ctx, cmd...)
 				log = append(log, lines...)
 				if err != nil {
-					return phoneSetup(core.Setup(ctx, root)), log, err
+					return PhoneSetup(core.Setup(ctx, root)), log, err
 				}
 			}
-			return phoneSetup(core.Setup(ctx, root)), log, nil
+			return PhoneSetup(core.Setup(ctx, root)), log, nil
 		}},
 		// Who uses an app (its page's card): the household members who sign in
 		// to it, by name only. Private: the owner's phones, over https, never a
@@ -389,7 +389,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			if a, ok := h.Catalog.Get(id); ok {
 				name = a.Name()
 			}
-			text, err := explain.Explain(ctx, model, name, h.phoneLog(strings.Join(out, "\n")))
+			text, err := explain.Explain(ctx, model, name, h.PhoneLog(strings.Join(out, "\n")))
 			return map[string]string{"text": text, "model": model}, nil, err
 		}},
 		// A diagnostics report with every secret removed, for the phone to

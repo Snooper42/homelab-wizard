@@ -25,7 +25,7 @@ import (
 func (h *homelab) outsideChecks(ctx context.Context, containers []docker.Container, now time.Time) []health.Result {
 	stacks, err := outside.Load(h.Root)
 	if err != nil {
-		return []health.Result{{Name: "outside stacks", Err: errors.New(h.phoneLog(err.Error()))}}
+		return []health.Result{{Name: "outside stacks", Err: errors.New(h.serveCmd().PhoneLog(err.Error()))}}
 	}
 	if len(stacks) == 0 {
 		return nil
@@ -34,7 +34,7 @@ func (h *homelab) outsideChecks(ctx context.Context, containers []docker.Contain
 		HTTP: &http.Client{Timeout: 10 * time.Second}, Mounted: diskspace.Mounted})
 	for i, r := range results {
 		if r.Err != nil {
-			results[i].Err = errors.New(h.phoneLog(r.Err.Error()))
+			results[i].Err = errors.New(h.serveCmd().PhoneLog(r.Err.Error()))
 		}
 	}
 	return results

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -30,7 +31,7 @@ func TestSignInDetailsOnThePhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.phoneMethods()
+	methods := h.serveCmd().PhoneMethods()
 	list, copyOne, mark := methods["SignInDetails"], methods["CopySignIn"], methods["MarkSignInSaved"]
 	if list.Call == nil || list.Change || !list.Private || list.Member {
 		t.Fatalf("SignInDetails: the owner's phones, over https: %+v", list)
@@ -59,8 +60,8 @@ func TestSignInDetailsOnThePhone(t *testing.T) {
 			t.Fatalf("a value in the list: %s", b)
 		}
 	}
-	rows := map[string]phoneSignIn{}
-	for _, r := range v.([]phoneSignIn) {
+	rows := map[string]servecmd.PhoneSignIn{}
+	for _, r := range v.([]servecmd.PhoneSignIn) {
 		rows[r.Key] = r
 	}
 	if r := rows["DUPLICATI_PASSWORD"]; r.Section != "sign-in" || r.App != "duplicati" || r.Label == "" {
@@ -105,7 +106,7 @@ func TestSignInDetailsOnThePhone(t *testing.T) {
 		t.Error("ticked a row the sheet doesn't show")
 	}
 	v, _, _ = list.Call(ctx, nil)
-	for _, r := range v.([]phoneSignIn) {
+	for _, r := range v.([]servecmd.PhoneSignIn) {
 		if r.Key == "DUPLICATI_PASSPHRASE" && !r.Saved {
 			t.Error("the list doesn't show the tick")
 		}

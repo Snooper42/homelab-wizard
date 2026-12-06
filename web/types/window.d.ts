@@ -13,7 +13,7 @@ interface Window {
   runtime: WailsRuntime;
 }
 
-/** What only a phone can call: homelab serve answers it (phoneMethods in cmd/homelab/serve.go). */
+/** What only a phone can call: homelab serve answers it (PhoneMethods in internal/cli/servecmd). */
 interface Backend {
   /** A diagnostics report with every secret removed, and who to send it to. */
   Report?(): Promise<{ text: string; helper: string }>;

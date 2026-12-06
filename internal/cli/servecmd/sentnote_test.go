@@ -1,4 +1,4 @@
-package main
+package servecmd
 
 import (
 	"bytes"
@@ -19,7 +19,7 @@ import (
 func TestASentNoteThatCantBeSavedSaysSo(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
-	h, err := newHomelab(&ui.UI{Out: out}, root)
+	h, err := newCmd(&ui.UI{Out: out}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestASentNoteThatCantBeSavedSaysSo(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(h.LogsDir(), "finance-reminders.json", "x"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	h.sendFinanceReminders(context.Background(), time.Date(2026, 10, 31, 3, 30, 0, 0, time.Local))
+	h.SendFinanceReminders(context.Background(), time.Date(2026, 10, 31, 3, 30, 0, 0, time.Local))
 	if !strings.Contains(out.String(), "Finances: Due tomorrow: Mortgage") {
 		t.Fatalf("not sent:\n%s", out)
 	}

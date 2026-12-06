@@ -21,6 +21,7 @@ internal/catalog 71
 internal/claim 91
 internal/cli 25
 internal/cli/mediacmd 38
+internal/cli/servecmd 11
 internal/companion 83
 internal/compose 79
 internal/core 83

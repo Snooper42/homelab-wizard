@@ -30,7 +30,7 @@ func TestPhoneExplainLogsChecksTheDevice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.phoneMethods()["ExplainLogs"]
+	m, ok := h.serveCmd().PhoneMethods()["ExplainLogs"]
 	if !ok {
 		t.Fatal("no ExplainLogs")
 	}

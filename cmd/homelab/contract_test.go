@@ -54,7 +54,7 @@ func TestCompanionContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := companion.NewStore(filepath.Join(t.TempDir(), "phones.json"))
-	s := &companion.Server{Store: store, Methods: h.phoneMethods(), Version: "1.2.3"}
+	s := &companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods(), Version: "1.2.3"}
 	me := s.MeFor(companion.Device{ID: "a1b2c3", Name: "Phone", CanChange: true, Finances: companion.FinancesEdit})
 	if me.Computer == nil || !slices.Contains(me.Computer.Methods, "Status") {
 		t.Fatalf("the computer says it can do: %+v", me.Computer)
@@ -89,7 +89,7 @@ func TestParityNamesEveryPhoneCall(t *testing.T) {
 		t.Fatalf("docs/Parity.md, the map of what each device can do: %v", err)
 	}
 	var missing []string
-	for name := range h.phoneMethods() {
+	for name := range h.serveCmd().PhoneMethods() {
 		if !bytes.Contains(doc, []byte("`"+name+"`")) {
 			missing = append(missing, name)
 		}
