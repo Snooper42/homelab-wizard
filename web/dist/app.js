@@ -10047,6 +10047,136 @@
     window.runtime?.EventsOn?.("status:card", showCard);
   }
 
+  // web/src/status/actions.ts
+  var appListActions = {
+    act: (a4, action) => action === "update" ? showUpdate(a4) : runAppAction(a4, action),
+    openNative: (a4) => go().OpenNativeApp(a4.id).then(() => {
+      setTimeout(loadStatus, 3e3);
+    }, (err) => {
+      showError(err);
+      throw err;
+    }),
+    install: (a4) => openInstall([a4.id]),
+    adopt: (a4) => cliFlow(`Move ${a4.name} into the homelab`, "adopt", a4.id, "Move it"),
+    releaseNotes: (id2) => go().ReleaseNotes(id2),
+    open: (url) => go().Open(url),
+    page: (a4) => pageOpener.open(a4.id),
+    startAll: (apps2, progress2) => groupAct(apps2, "start", progress2),
+    groupAct: (apps2, action, progress2, until) => groupAct(apps2, action, progress2, until),
+    details: (a4) => showDetails(a4),
+    signIn: (a4) => showSignIn(a4),
+    // A row's own menu: what the app's page offers, from Status.
+    menu: {
+      open: (url) => go().Open(url),
+      phone: (a4) => showQR(a4),
+      // The app's clipboard, or the browser's on a phone.
+      copy: async (text3) => {
+        if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
+        else await navigator.clipboard.writeText(text3);
+      },
+      act: (a4, action) => runAppAction(a4, action),
+      stopFor: (a4, until) => runAppAction(a4, "stop", until),
+      // Its page, scrolled to its log once it is drawn.
+      logs: (a4) => {
+        pageOpener.open(a4.id);
+        requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
+      },
+      // Backups runs it, in its own panel with its progress.
+      backupNow: () => {
+        navigate("backups");
+        $("backupNow").click();
+      },
+      alerts: async (a4, on2) => {
+        try {
+          await inTurn(`${a4.name}'s alerts`, () => go().SetAppSetting(a4.id, "alerts", on2));
+        } catch (e3) {
+          showError(e3);
+        }
+        await loadStatus();
+      },
+      pin: async (a4, on2) => {
+        try {
+          await go().SetAppSetting(a4.id, "pinned", on2);
+        } catch (e3) {
+          showError(e3);
+        }
+        await loadStatus();
+      },
+      // Send to my phone: the phones its page can go to, and the send.
+      targets: (a4) => targetsFor("homelab://app/" + a4.id),
+      send: (a4, t3) => sendTo(t3, "homelab://app/" + a4.id, a4.name)
+    }
+  };
+  var rowActions = appListActions;
+  var batteryPausedNow = () => state3.batteryPaused;
+  async function groupAct(apps2, action, progress2, until) {
+    const done = [];
+    for (const a4 of apps2) setPending(a4.id, { action });
+    await inTurn(`${actionTitle[action]} ${apps2.length === 1 ? apps2[0].name : `${apps2.length} apps`}`, async () => {
+      for (const [i3, a4] of apps2.entries()) {
+        progress2(i3);
+        setPending(a4.id, { action });
+        try {
+          await (action === "stop" && until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
+        } catch (err) {
+          setPending(a4.id, { action, failed: errorText(err) });
+          break;
+        }
+        done.push(a4);
+      }
+    }, (behind) => {
+      for (const a4 of apps2) setPending(a4.id, { action, note: waitWords(behind) });
+    });
+    await loadStatus();
+    for (const a4 of apps2) if (!pending[a4.id]?.failed) setPending(a4.id, null);
+    if (action === "stop" && done.length) offerUndo(done, until);
+  }
+  var undoing = null;
+  function offerUndo(apps2, until) {
+    const catOf = (id2) => catalog?.apps.find((c4) => c4.id === id2)?.category;
+    const cats = new Set(apps2.map((a4) => catOf(a4.id)));
+    const label = cats.size === 1 ? catalog?.categories.find((c4) => c4.id === [...cats][0])?.label : "";
+    const what2 = apps2.length === 1 ? apps2[0].name : `${apps2.length} ${label ? label + " " : ""}apps`;
+    const words5 = `Stopped ${what2}` + (until ? " " + stoppedWords({ since: "", until }).replace(/^Stopped /, "") : "");
+    undoing = { apps: apps2 };
+    mountUndoNote($("undoNote"), { words: words5, undo: undoNow, close: dropUndo });
+  }
+  function dropUndo() {
+    undoing = null;
+    mountUndoNote($("undoNote"), null);
+  }
+  function undoNow() {
+    if (!undoing) return false;
+    const { apps: apps2 } = undoing;
+    dropUndo();
+    groupAct(apps2, "start", () => {
+    });
+    return true;
+  }
+  var pageOpener = { open: (_id) => {
+  } };
+  var dnsRelayer = { answer: () => {
+  } };
+  var appActions = { act: (a4, action) => appListActions.act(a4, action), stopFor: (a4, until) => runAppAction(a4, "stop", until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a4) => showDetails(a4) };
+  var heldNow = () => state3.held;
+  var pendingOf = (id2) => pending[id2];
+  var appsBusyNow = () => appsBusy;
+  var rowWatchers = [];
+  function watchRows(fn) {
+    rowWatchers.push(fn);
+  }
+  var appsBusy = false;
+  var pending = {};
+  function setPending(id2, p3) {
+    if (p3) pending[id2] = p3;
+    else delete pending[id2];
+    if (state3.appList) {
+      state3.appList = { ...state3.appList, pending: { ...pending } };
+      redrawApps();
+    }
+    rowWatchers.forEach((fn) => fn());
+  }
+
   // web/src/screens/status.ts
   var weekUp = {};
   var outages = {};
@@ -10451,139 +10581,11 @@
   setInterval(() => {
     if (!document.hidden && $("status").classList.contains("active")) loadUsage();
   }, 1e4);
-  var appListActions = {
-    act: (a4, action) => action === "update" ? showUpdate(a4) : runAppAction(a4, action),
-    openNative: (a4) => go().OpenNativeApp(a4.id).then(() => {
-      setTimeout(loadStatus, 3e3);
-    }, (err) => {
-      showError(err);
-      throw err;
-    }),
-    install: (a4) => openInstall([a4.id]),
-    adopt: (a4) => cliFlow(`Move ${a4.name} into the homelab`, "adopt", a4.id, "Move it"),
-    releaseNotes: (id2) => go().ReleaseNotes(id2),
-    open: (url) => go().Open(url),
-    page: (a4) => pageOpener.open(a4.id),
-    startAll: (apps2, progress2) => groupAct(apps2, "start", progress2),
-    groupAct: (apps2, action, progress2, until) => groupAct(apps2, action, progress2, until),
-    details: (a4) => showDetails(a4),
-    signIn: (a4) => showSignIn(a4),
-    // A row's own menu: what the app's page offers, from Status.
-    menu: {
-      open: (url) => go().Open(url),
-      phone: (a4) => showQR(a4),
-      // The app's clipboard, or the browser's on a phone.
-      copy: async (text3) => {
-        if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
-        else await navigator.clipboard.writeText(text3);
-      },
-      act: (a4, action) => runAppAction(a4, action),
-      stopFor: (a4, until) => runAppAction(a4, "stop", until),
-      // Its page, scrolled to its log once it is drawn.
-      logs: (a4) => {
-        pageOpener.open(a4.id);
-        requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
-      },
-      // Backups runs it, in its own panel with its progress.
-      backupNow: () => {
-        navigate("backups");
-        $("backupNow").click();
-      },
-      alerts: async (a4, on2) => {
-        try {
-          await inTurn(`${a4.name}'s alerts`, () => go().SetAppSetting(a4.id, "alerts", on2));
-        } catch (e3) {
-          showError(e3);
-        }
-        await loadStatus();
-      },
-      pin: async (a4, on2) => {
-        try {
-          await go().SetAppSetting(a4.id, "pinned", on2);
-        } catch (e3) {
-          showError(e3);
-        }
-        await loadStatus();
-      },
-      // Send to my phone: the phones its page can go to, and the send.
-      targets: (a4) => targetsFor("homelab://app/" + a4.id),
-      send: (a4, t3) => sendTo(t3, "homelab://app/" + a4.id, a4.name)
-    }
-  };
   function leftStatus() {
     if (!state3.lastStatus) return;
     saveSeen(state3.lastStatus.apps);
     seen = loadSeen();
     renderAppList(state3.lastStatus);
-  }
-  var rowActions = appListActions;
-  var batteryPausedNow = () => state3.batteryPaused;
-  async function groupAct(apps2, action, progress2, until) {
-    const done = [];
-    for (const a4 of apps2) setPending(a4.id, { action });
-    await inTurn(`${actionTitle[action]} ${apps2.length === 1 ? apps2[0].name : `${apps2.length} apps`}`, async () => {
-      for (const [i3, a4] of apps2.entries()) {
-        progress2(i3);
-        setPending(a4.id, { action });
-        try {
-          await (action === "stop" && until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
-        } catch (err) {
-          setPending(a4.id, { action, failed: errorText(err) });
-          break;
-        }
-        done.push(a4);
-      }
-    }, (behind) => {
-      for (const a4 of apps2) setPending(a4.id, { action, note: waitWords(behind) });
-    });
-    await loadStatus();
-    for (const a4 of apps2) if (!pending[a4.id]?.failed) setPending(a4.id, null);
-    if (action === "stop" && done.length) offerUndo(done, until);
-  }
-  var undoing = null;
-  function offerUndo(apps2, until) {
-    const catOf = (id2) => catalog?.apps.find((c4) => c4.id === id2)?.category;
-    const cats = new Set(apps2.map((a4) => catOf(a4.id)));
-    const label = cats.size === 1 ? catalog?.categories.find((c4) => c4.id === [...cats][0])?.label : "";
-    const what2 = apps2.length === 1 ? apps2[0].name : `${apps2.length} ${label ? label + " " : ""}apps`;
-    const words5 = `Stopped ${what2}` + (until ? " " + stoppedWords({ since: "", until }).replace(/^Stopped /, "") : "");
-    undoing = { apps: apps2 };
-    mountUndoNote($("undoNote"), { words: words5, undo: undoNow, close: dropUndo });
-  }
-  function dropUndo() {
-    undoing = null;
-    mountUndoNote($("undoNote"), null);
-  }
-  function undoNow() {
-    if (!undoing) return false;
-    const { apps: apps2 } = undoing;
-    dropUndo();
-    groupAct(apps2, "start", () => {
-    });
-    return true;
-  }
-  var pageOpener = { open: (_id) => {
-  } };
-  var dnsRelayer = { answer: () => {
-  } };
-  var appActions = { act: (a4, action) => appListActions.act(a4, action), stopFor: (a4, until) => runAppAction(a4, "stop", until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a4) => showDetails(a4) };
-  var heldNow = () => state3.held;
-  var pendingOf = (id2) => pending[id2];
-  var appsBusyNow = () => appsBusy;
-  var rowWatchers = [];
-  function watchRows(fn) {
-    rowWatchers.push(fn);
-  }
-  var appsBusy = false;
-  var pending = {};
-  function setPending(id2, p3) {
-    if (p3) pending[id2] = p3;
-    else delete pending[id2];
-    if (state3.appList) {
-      state3.appList = { ...state3.appList, pending: { ...pending } };
-      redrawApps();
-    }
-    rowWatchers.forEach((fn) => fn());
   }
   mountSheets($("sheets"), () => {
     if (missed) refreshStatus();
