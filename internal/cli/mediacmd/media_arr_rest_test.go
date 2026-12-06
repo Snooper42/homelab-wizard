@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"bytes"
@@ -117,7 +117,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 // keeps qBittorrent up; a person's start or stop is theirs.
 func TestArrRestsAndWakes(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 		t.Fatalf("seeding:\n%s", log)
 	}
 	for _, id := range []string{"sonarr", "radarr"} {
-		if s, ok := stopped.Load(path)[id]; !ok || s.Why != whyTidy {
+		if s, ok := stopped.Load(path)[id]; !ok || s.Why != WhyTidy {
 			t.Fatalf("stopped.json: %+v", stopped.Load(path))
 		}
 	}

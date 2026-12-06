@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
@@ -43,10 +44,12 @@ func TestMediaInstallFFmpeg(t *testing.T) {
 	}
 	pin := media.Pin{Version: "7.1", Source: "builds.example.org", Licence: "GPL",
 		Assets: []media.Asset{{URL: srv.URL + "/ffmpeg.zip", SHA256: hex.EncodeToString(h[:]), Size: int64(b.Len()), Take: take}}}
-	savedPin, savedClient, savedWorks, savedProbe := mediaPin, mediaClient, mediaWorks, mediaProbe
-	t.Cleanup(func() { mediaPin, mediaClient, mediaWorks, mediaProbe = savedPin, savedClient, savedWorks, savedProbe })
+	savedPin, savedClient, savedWorks, savedProbe := mediacmd.MediaPin, mediacmd.MediaClient, mediacmd.MediaWorks, mediacmd.MediaProbe
+	t.Cleanup(func() {
+		mediacmd.MediaPin, mediacmd.MediaClient, mediacmd.MediaWorks, mediacmd.MediaProbe = savedPin, savedClient, savedWorks, savedProbe
+	})
 	// A machine with no package manager (CI's runners have Homebrew or winget).
-	mediaProbe = func() media.Probe {
+	mediacmd.MediaProbe = func() media.Probe {
 		p := media.DefaultProbe()
 		p.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
 		p.Stat = func(name string) (os.FileInfo, error) {
@@ -57,10 +60,10 @@ func TestMediaInstallFFmpeg(t *testing.T) {
 		}
 		return p
 	}
-	mediaPin = func() (media.Pin, bool) { return pin, true }
-	mediaClient = srv.Client()
+	mediacmd.MediaPin = func() (media.Pin, bool) { return pin, true }
+	mediacmd.MediaClient = srv.Client()
 	ran := 0
-	mediaWorks = func(context.Context, string) error { ran++; return nil }
+	mediacmd.MediaWorks = func(context.Context, string) error { ran++; return nil }
 
 	root, _ := clitest.RepoCopy(t)
 	ffmpeg := filepath.Join(media.BinDir(home), take[0])
@@ -81,7 +84,7 @@ func TestMediaInstallFFmpeg(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "media", "install", "beets"); code == 0 || !strings.Contains(out, "only one it fetches is ffmpeg") {
 		t.Errorf("exit %d\n%s", code, out)
 	}
-	mediaPin = func() (media.Pin, bool) { return media.Pin{}, false }
+	mediacmd.MediaPin = func() (media.Pin, bool) { return media.Pin{}, false }
 	if out, code := homelabCmd(t, root, "", "media", "install", "ffmpeg", "--yes"); code == 0 || !strings.Contains(out, "no ffmpeg build is pinned") {
 		t.Errorf("nothing pinned here: exit %d\n%s", code, out)
 	}
@@ -99,9 +102,9 @@ func TestMediaInstallFFmpegWithHomebrew(t *testing.T) {
 	brew := filepath.Join(dir, "brew")
 	installed := filepath.Join(dir, "installed")
 	os.WriteFile(brew, []byte("#!/bin/sh\necho \"==> Pouring ffmpeg--7.1.arm64_sequoia.bottle.tar.gz\"\necho \"$NONINTERACTIVE $*\"\ntouch "+installed+"\n"), 0o755)
-	saved := mediaProbe
-	t.Cleanup(func() { mediaProbe = saved })
-	mediaProbe = func() media.Probe {
+	saved := mediacmd.MediaProbe
+	t.Cleanup(func() { mediacmd.MediaProbe = saved })
+	mediacmd.MediaProbe = func() media.Probe {
 		p := media.DefaultProbe()
 		p.GOOS = "darwin"
 		p.LookPath = func(name string) (string, error) {

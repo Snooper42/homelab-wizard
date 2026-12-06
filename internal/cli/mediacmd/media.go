@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -57,7 +57,7 @@ Whatever is thrown away goes to %[1]s, never straight away. One job moves files 
 `
 
 // media runs Tidy Up (internal/media and the engines in tools/media).
-func (h *homelab) media(ctx context.Context, args []string) error {
+func (h *Cmd) Media(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] == "status" {
 		return h.mediaStatus(ctx, args)
 	}
@@ -155,14 +155,14 @@ func lockFlags(rest []string) []string {
 }
 
 // mediaPython finds Python, or says how to get it.
-func (h *homelab) mediaPython(ctx context.Context) ([]string, error) {
+func (h *Cmd) mediaPython(ctx context.Context) ([]string, error) {
 	if py := os.Getenv("HOMELAB_PYTHON"); py != "" {
 		return strings.Fields(py), nil
 	}
-	p := mediaProbe()
+	p := MediaProbe()
 	py, _ := p.Python(ctx)
 	if py == nil {
-		for _, c := range media.Preflight(ctx, p, h.EnvMap(), homeDir()) {
+		for _, c := range media.Preflight(ctx, p, h.EnvMap(), HomeDir()) {
 			if c.ID == "python" {
 				return nil, fmt.Errorf("Library needs Python 3.8 or newer. %s", c.Fix)
 			}
@@ -172,15 +172,15 @@ func (h *homelab) mediaPython(ctx context.Context) ([]string, error) {
 }
 
 // mediaProbe looks at this machine for Tidy Up's checks; tests replace it.
-var mediaProbe = media.DefaultProbe
+var MediaProbe = media.DefaultProbe
 
-func homeDir() string {
+func HomeDir() string {
 	home, _ := os.UserHomeDir()
 	return home
 }
 
 // mediaSettings writes homelab_media.json from .env and what's installed.
-func (h *homelab) mediaSettings(ctx context.Context, py []string) error {
+func (h *Cmd) mediaSettings(ctx context.Context, py []string) error {
 	env := h.EnvMap()
 	installed := map[string]bool{}
 	if client, err := h.Docker(ctx); err == nil {
@@ -193,13 +193,13 @@ func (h *homelab) mediaSettings(ctx context.Context, py []string) error {
 			}
 		}
 	}
-	probe := mediaProbe()
+	probe := MediaProbe()
 	gpu, _ := probe.GPU(ctx)
-	in := media.Inputs{Root: h.Root, Env: env, Home: homeDir(), Installed: func(id string) bool { return installed[id] },
-		NativeJellyfin: !installed["jellyfin-container"] && portAnswers(or(env["JELLYFIN_PORT"], "8096")),
+	in := media.Inputs{Root: h.Root, Env: env, Home: HomeDir(), Installed: func(id string) bool { return installed[id] },
+		NativeJellyfin: !installed["jellyfin-container"] && PortAnswers(or(env["JELLYFIN_PORT"], "8096")),
 		GPU:            gpu, Record: media.LoadRecord(h.Root), LocalEngine: probe.LocalEngine(ctx, py)}
-	in.CalibreDir, _ = media.CalibreDir(probe, env, homeDir())
-	in.Room = mediaRoom(h.Root, homeDir(), env, time.Now())
+	in.CalibreDir, _ = media.CalibreDir(probe, env, HomeDir())
+	in.Room = mediaRoom(h.Root, HomeDir(), env, time.Now())
 	_, err := media.Write(h.Root, media.Settings(in))
 	return err
 }
@@ -212,7 +212,7 @@ func or(v, def string) string {
 }
 
 // portAnswers reports whether something listens on a port of this machine.
-var portAnswers = func(port string) bool {
+var PortAnswers = func(port string) bool {
 	c, err := net.DialTimeout("tcp", "127.0.0.1:"+port, 300*time.Millisecond)
 	if err != nil {
 		return false

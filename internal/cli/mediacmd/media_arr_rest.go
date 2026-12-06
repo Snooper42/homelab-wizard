@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -171,7 +171,7 @@ func qbitTorrents(ctx context.Context, client *http.Client, base string, env map
 
 // arrRunning is wiring's view of the catalog apps running now, and the
 // containers' start times by app.
-func (h *homelab) arrRunning(ctx context.Context) (map[string]wiring.App, map[string]time.Time, error) {
+func (h *Cmd) arrRunning(ctx context.Context) (map[string]wiring.App, map[string]time.Time, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -188,7 +188,7 @@ func (h *homelab) arrRunning(ctx context.Context) (map[string]wiring.App, map[st
 			started[c.Service()] = c.StartedAt
 		}
 	}
-	return wiring.AppsFrom(h.Catalog, running, h.EnvMap(), homeDir()), started, nil
+	return wiring.AppsFrom(h.Catalog, running, h.EnvMap(), HomeDir()), started, nil
 }
 
 // arrPendingNow is arrPending; tests replace it.
@@ -196,7 +196,7 @@ var arrPendingNow = arrPending
 
 // restArr, from the agent's minute, rests the *arr apps when nothing is
 // pending, and wakes them every 12 hours or for a Seerr request.
-func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.Time) {
+func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time) {
 	if off(env["TIDY_ARR_REST"]) || h.JobRunning() {
 		return
 	}
@@ -209,7 +209,7 @@ func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.T
 	if rec.ArrResting {
 		rest := stopped.Load(path)
 		for _, id := range rec.ArrStopped {
-			if s, ok := rest[id]; !ok || s.Why != whyTidy {
+			if s, ok := rest[id]; !ok || s.Why != WhyTidy {
 				// Someone started one, or said it's no longer stopped: up
 				// is theirs until the next 12-hour wake.
 				h.wakeArr(ctx, func(string) {}, false)
@@ -296,13 +296,13 @@ func onlySeerr(apps map[string]wiring.App) map[string]wiring.App {
 // stopForTidy stops ids in order, each noted in data/stopped.json as Tidy
 // Up's first (so nothing that starts apps starts it meanwhile), and returns
 // the ones it stopped. One that won't stop is taken out of the record again.
-func (h *homelab) stopForTidy(ctx context.Context, ids []string, now time.Time) []string {
+func (h *Cmd) stopForTidy(ctx context.Context, ids []string, now time.Time) []string {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
 	}
 	path := stopped.Path(h.Root)
-	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: whyTidy}
+	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: WhyTidy}
 	var done []string
 	for _, id := range ids {
 		a, ok := h.Catalog.Get(id)
@@ -322,7 +322,7 @@ func (h *homelab) stopForTidy(ctx context.Context, ids []string, now time.Time) 
 		if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 			h.UI.Warn("%s: couldn't stop it to rest: %v", a.Name(), err)
 			_ = stopped.Update(path, func(r stopped.Record) bool {
-				if s, ok := r[id]; ok && s.Why == whyTidy && s.Since.Equal(mine.Since) {
+				if s, ok := r[id]; ok && s.Why == WhyTidy && s.Since.Equal(mine.Since) {
 					delete(r, id)
 					return true
 				}
@@ -340,7 +340,7 @@ func (h *homelab) stopForTidy(ctx context.Context, ids []string, now time.Time) 
 // Radarr and Lidarr for an RSS sync and a search of what's missing. On
 // battery with the battery saver on, qBittorrent and Gluetun stay resting
 // until power, as the saver would pause them again.
-func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
+func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 	rec := media.LoadRecord(h.Root)
 	if !rec.ArrResting {
 		return
@@ -361,7 +361,7 @@ func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
 			continue
 		}
 		s, ok := stopped.Load(path)[id]
-		if !ok || s.Why != whyTidy {
+		if !ok || s.Why != WhyTidy {
 			continue // started by someone, or stopped by a person since
 		}
 		if saver && slices.Contains(arrTorrent, id) {
@@ -379,7 +379,7 @@ func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
 			continue
 		}
 		_ = stopped.Update(path, func(r stopped.Record) bool {
-			if s, ok := r[id]; ok && s.Why == whyTidy {
+			if s, ok := r[id]; ok && s.Why == WhyTidy {
 				delete(r, id)
 				return true
 			}
@@ -401,7 +401,7 @@ func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
 // useArr is called before Tidy Up's job that hands the *arr apps the
 // libraries: resting ones are started first, and they rest only a while
 // after.
-func (h *homelab) useArr(ctx context.Context, say func(string)) {
+func (h *Cmd) useArr(ctx context.Context, say func(string)) {
 	h.wakeArr(ctx, say, false)
 	rec := media.LoadRecord(h.Root)
 	rec.ArrBusy, rec.ArrLeftUp = time.Now().UTC(), false
@@ -410,7 +410,7 @@ func (h *homelab) useArr(ctx context.Context, say func(string)) {
 
 // arrSearch asks each woken app with a queue for an RSS sync and a search
 // of what's missing, once its API answers (up to arrStartWait).
-func (h *homelab) arrSearch(ctx context.Context, woke []string) {
+func (h *Cmd) arrSearch(ctx context.Context, woke []string) {
 	apps, _, err := h.arrRunning(ctx)
 	if err != nil {
 		return
@@ -448,7 +448,7 @@ func (h *homelab) arrSearch(ctx context.Context, woke []string) {
 
 // mediaArr hands the libraries to Tidy Up: Sonarr, Radarr, and Lidarr stop
 // renaming files and importing finished downloads; LazyLibrarian is told how.
-func (h *homelab) mediaArr(ctx context.Context, args []string) error {
+func (h *Cmd) mediaArr(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("media arr")
 	apply := cli.ApplyFlag(fs)
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -464,7 +464,7 @@ func (h *homelab) mediaArr(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	w := wiring.New(h.Catalog, containers, h.EnvMap(), homeDir())
+	w := wiring.New(h.Catalog, containers, h.EnvMap(), HomeDir())
 	u := h.UI
 	plan := w.HandOverPlan()
 	if len(plan) == 0 {

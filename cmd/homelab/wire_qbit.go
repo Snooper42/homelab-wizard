@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -26,7 +27,7 @@ func (h *homelab) qbitPassword(ctx context.Context) error {
 	if user == "" {
 		user = "admin"
 	}
-	dir := wiring.AppsFrom(h.Catalog, func(id string) bool { return id == "qbittorrent" }, env, homeDir())["qbittorrent"].ConfigDir
+	dir := wiring.AppsFrom(h.Catalog, func(id string) bool { return id == "qbittorrent" }, env, mediacmd.HomeDir())["qbittorrent"].ConfigDir
 	if dir == "" {
 		return errors.New("can't find qBittorrent's settings folder")
 	}

@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 // Tdarr wants a sign-in (accounts are on in Tdarr 2.4x and after). Before a
 // job that talks to Tdarr, a Tdarr with no account yet gets one made for
@@ -42,7 +42,7 @@ func tdarrJob(kind, action string) bool {
 // no key or login for it, and Tdarr takes a sign-up (it has no account yet).
 // Anything else (Tdarr not running, an account already there) changes
 // nothing: the engine says what Tdarr wants then.
-func (h *homelab) tdarrAccount(ctx context.Context, env map[string]string) {
+func (h *Cmd) tdarrAccount(ctx context.Context, env map[string]string) {
 	if env["TDARR_API_KEY"] != "" || env["TDARR_USER"] != "" {
 		return
 	}
@@ -84,7 +84,7 @@ func (h *homelab) tdarrAccount(ctx context.Context, env map[string]string) {
 // answers every one 403): TDARR_API_KEY, in Tdarr's own key shape, kept in
 // .env, and Tdarr made again so it reads it as its seededApiKey
 // (compose/media-automation.yaml). It waits until Tdarr answers with it.
-func (h *homelab) tdarrKey(ctx context.Context, env map[string]string) {
+func (h *Cmd) tdarrKey(ctx context.Context, env map[string]string) {
 	a, ok := h.Catalog.Get("tdarr")
 	if !ok {
 		return
@@ -124,21 +124,21 @@ func (h *homelab) tdarrKey(ctx context.Context, env map[string]string) {
 // tdarrAPI is Tdarr's API on this machine, with Tidy Up's key or login,
 // for the battery saver: whether Tdarr is converting a file, and its
 // transcode workers held at nought while it finishes one, then given back.
-type tdarrAPI struct {
+type TdarrAPI struct {
 	port   uint16
 	header http.Header
 }
 
 // newTdarrAPI signs in to Tdarr as Tidy Up does, with the homelab's
 // settings (env): its key, else its login.
-func newTdarrAPI(ctx context.Context, env map[string]string) *tdarrAPI {
+func NewTdarrAPI(ctx context.Context, env map[string]string) *TdarrAPI {
 	// Only ever this machine: the port is read as a number, and the address
 	// made from it alone.
 	port, err := strconv.ParseUint(cmp.Or(env["TDARR_PORT"], "8265"), 10, 16)
 	if err != nil || port == 0 {
 		port = 8265
 	}
-	t := &tdarrAPI{port: uint16(port), header: http.Header{}}
+	t := &TdarrAPI{port: uint16(port), header: http.Header{}}
 	if key := env["TDARR_API_KEY"]; key != "" {
 		t.header.Set("x-api-key", key)
 	} else if env["TDARR_USER"] != "" {
@@ -154,7 +154,7 @@ func newTdarrAPI(ctx context.Context, env map[string]string) *tdarrAPI {
 
 // do sends one call: data wrapped as Tdarr's API wants it ({"data": …}),
 // or raw sent as it is.
-func (t *tdarrAPI) do(ctx context.Context, method, path string, data, raw, out any) error {
+func (t *TdarrAPI) do(ctx context.Context, method, path string, data, raw, out any) error {
 	var body io.Reader
 	switch {
 	case data != nil:
@@ -198,7 +198,7 @@ func (n tdarrNode) limit(kind string) int {
 	return int(f)
 }
 
-func (t *tdarrAPI) nodes(ctx context.Context) (map[string]tdarrNode, error) {
+func (t *TdarrAPI) nodes(ctx context.Context) (map[string]tdarrNode, error) {
 	var nodes map[string]tdarrNode
 	err := t.do(ctx, http.MethodGet, "/api/v2/get-nodes", nil, nil, &nodes)
 	return nodes, err
@@ -206,7 +206,7 @@ func (t *tdarrAPI) nodes(ctx context.Context) (map[string]tdarrNode, error) {
 
 // busy reports whether any node is converting a file; ok is false when
 // Tdarr doesn't answer (and so can't be converting one).
-func (t *tdarrAPI) busy(ctx context.Context) (busy, ok bool) {
+func (t *TdarrAPI) Busy(ctx context.Context) (busy, ok bool) {
 	nodes, err := t.nodes(ctx)
 	if err != nil {
 		return false, false
@@ -226,7 +226,7 @@ var tdarrTranscode = []string{"transcodecpu", "transcodegpu"}
 // hold lowers each node's transcode workers to nought, one at a time as
 // Tdarr's API takes them: it starts no new file and finishes the ones it
 // has. What it lowered, by "node/kind", to give back.
-func (t *tdarrAPI) hold(ctx context.Context) map[string]int {
+func (t *TdarrAPI) Hold(ctx context.Context) map[string]int {
 	held := map[string]int{}
 	nodes, err := t.nodes(ctx)
 	if err != nil {
@@ -247,7 +247,7 @@ func (t *tdarrAPI) hold(ctx context.Context) map[string]int {
 
 // giveBack raises the workers hold lowered; false when Tdarr doesn't
 // answer yet (just started), for a later run.
-func (t *tdarrAPI) giveBack(ctx context.Context, held map[string]int) bool {
+func (t *TdarrAPI) GiveBack(ctx context.Context, held map[string]int) bool {
 	for key, n := range held {
 		id, kind, _ := strings.Cut(key, "/")
 		for range n {
@@ -271,7 +271,7 @@ func (t *tdarrAPI) giveBack(ctx context.Context, held map[string]int) bool {
 // a person is never undone here. TIDY_TDARR_REST=false keeps it up.
 
 // whyTidy is Tidy Up's stop of a resting Tdarr in data/stopped.json.
-const whyTidy = "tidy"
+const WhyTidy = "tidy"
 
 // tdarrRestAfter is how long after the last job that needed Tdarr it rests.
 var tdarrRestAfter = 15 * time.Minute
@@ -297,7 +297,7 @@ func needsTdarr(kind, action string, apply bool, rest []string, inboxVideo func(
 // tdarrAnswers is whether Tdarr's server answers at all on this machine
 // (one asking for a sign-in is up).
 func tdarrAnswers(ctx context.Context, env map[string]string) bool {
-	t := newTdarrAPI(ctx, map[string]string{"TDARR_PORT": env["TDARR_PORT"]}) // no key nor login: whether it answers at all
+	t := NewTdarrAPI(ctx, map[string]string{"TDARR_PORT": env["TDARR_PORT"]}) // no key nor login: whether it answers at all
 	err := t.do(ctx, http.MethodGet, "/api/v2/status", nil, nil, nil)
 	return err == nil || strings.Contains(err.Error(), "answered 4")
 }
@@ -305,7 +305,7 @@ func tdarrAnswers(ctx context.Context, env map[string]string) bool {
 // useTdarr is called before and after a job that needs Tdarr: a resting
 // Tdarr is started first (say tells the household), and the job counts as
 // Tidy Up's use of it, so it rests only a while after.
-func (h *homelab) useTdarr(ctx context.Context, say func(string)) {
+func (h *Cmd) useTdarr(ctx context.Context, say func(string)) {
 	h.wakeTdarr(ctx, say)
 	rec := media.LoadRecord(h.Root)
 	rec.TdarrUsed, rec.TdarrLeftUp = time.Now().UTC(), false
@@ -315,9 +315,9 @@ func (h *homelab) useTdarr(ctx context.Context, say func(string)) {
 // wakeTdarr starts a Tdarr that Tidy Up rested, and waits until it answers.
 // One that won't start stays as it was: the job then says Tdarr isn't
 // answering, as it would of any stopped Tdarr.
-func (h *homelab) wakeTdarr(ctx context.Context, say func(string)) {
+func (h *Cmd) wakeTdarr(ctx context.Context, say func(string)) {
 	path := stopped.Path(h.Root)
-	if s, ok := stopped.Load(path)["tdarr"]; !ok || s.Why != whyTidy {
+	if s, ok := stopped.Load(path)["tdarr"]; !ok || s.Why != WhyTidy {
 		return
 	}
 	// On battery the saver would pause it again: it rests until power, as
@@ -339,7 +339,7 @@ func (h *homelab) wakeTdarr(ctx context.Context, say func(string)) {
 		return
 	}
 	_ = stopped.Update(path, func(r stopped.Record) bool {
-		if s, ok := r["tdarr"]; ok && s.Why == whyTidy {
+		if s, ok := r["tdarr"]; ok && s.Why == WhyTidy {
 			delete(r, "tdarr")
 			return true
 		}
@@ -360,7 +360,7 @@ func (h *homelab) wakeTdarr(ctx context.Context, say func(string)) {
 // has nothing to do: no film or episode with it, not converting, no job and
 // no start for a while. One not set up for Tidy Up, one the battery saver
 // has, or one a person stopped or started, is left as it is.
-func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home string, now time.Time) {
+func (h *Cmd) restTdarr(ctx context.Context, env map[string]string, home string, now time.Time) {
 	if off(env["TIDY_TDARR_REST"]) || h.JobRunning() {
 		return
 	}
@@ -411,11 +411,11 @@ func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home str
 			return
 		}
 	}
-	if busy, ok := newTdarrAPI(ctx, env).busy(ctx); ok && busy {
+	if busy, ok := NewTdarrAPI(ctx, env).Busy(ctx); ok && busy {
 		return
 	}
 	// In the record first, so nothing that starts apps starts it meanwhile.
-	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: whyTidy}
+	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: WhyTidy}
 	added := false
 	if err := stopped.Update(path, func(r stopped.Record) bool {
 		if r.Has("tdarr") {
@@ -429,7 +429,7 @@ func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home str
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		h.UI.Warn("Tdarr: couldn't stop it to rest: %v", err)
 		_ = stopped.Update(path, func(r stopped.Record) bool {
-			if s, ok := r["tdarr"]; ok && s.Why == whyTidy && s.Since.Equal(mine.Since) {
+			if s, ok := r["tdarr"]; ok && s.Why == WhyTidy && s.Since.Equal(mine.Since) {
 				delete(r, "tdarr")
 				return true
 			}

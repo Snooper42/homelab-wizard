@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -135,7 +135,7 @@ func arrDo(ctx context.Context, client *http.Client, method, base, path, key str
 // rescueStalled is stall rescue in Tidy Up's pass (beside the *arr apps'
 // rest, which a stuck torrent would otherwise keep up for good): what it
 // does goes into Tidy Up's Recent activity.
-func (h *homelab) rescueStalled(ctx context.Context, env map[string]string, now time.Time) {
+func (h *Cmd) rescueStalled(ctx context.Context, env map[string]string, now time.Time) {
 	if stallAfter(env) == 0 {
 		return
 	}

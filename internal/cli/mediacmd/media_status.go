@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -12,9 +12,9 @@ import (
 
 // mediaStatus is Tidy Up at a glance, without Python: the record, the lock,
 // and each library's folder.
-func (h *homelab) mediaStatus(ctx context.Context, args []string) error {
+func (h *Cmd) mediaStatus(ctx context.Context, args []string) error {
 	env := h.EnvMap()
-	home := homeDir()
+	home := HomeDir()
 	lock, running := media.ReadLock(h.Root)
 	type lib struct {
 		Kind   string `json:"kind"`
@@ -71,8 +71,8 @@ func prefix(p, s string) string {
 }
 
 // mediaPreflight lists what Tidy Up needs and how this machine stands.
-func (h *homelab) mediaPreflight(ctx context.Context, args []string) error {
-	p := mediaProbe()
+func (h *Cmd) mediaPreflight(ctx context.Context, args []string) error {
+	p := MediaProbe()
 	p.Runtime = func(ctx context.Context) error {
 		c, err := h.Docker(ctx)
 		if err != nil {
@@ -81,7 +81,7 @@ func (h *homelab) mediaPreflight(ctx context.Context, args []string) error {
 		_, err = c.Info(ctx)
 		return err
 	}
-	checks := media.Preflight(ctx, p, h.EnvMap(), homeDir())
+	checks := media.Preflight(ctx, p, h.EnvMap(), HomeDir())
 	if h.UI.JSON || slices.Contains(args, "--json") {
 		data, _ := json.Marshal(checks)
 		fmt.Fprintln(h.UI.Out, string(data))

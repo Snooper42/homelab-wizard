@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -124,12 +124,12 @@ func writeTorrentHolds(ctx context.Context, root string, env map[string]string, 
 // inboxTorrents is writeTorrentHolds with qBittorrent as Docker sees it now.
 // Docker unread: as if qBittorrent weren't running (the inbox then files as
 // before, on what the files themselves say).
-func (h *homelab) inboxTorrents(ctx context.Context, env map[string]string) error {
+func (h *Cmd) inboxTorrents(ctx context.Context, env map[string]string) error {
 	var qbit *wiring.App
 	if apps, _, err := h.arrRunning(ctx); err == nil {
 		if a, ok := apps["qbittorrent"]; ok {
 			qbit = &a
 		}
 	}
-	return writeTorrentHolds(ctx, h.Root, env, homeDir(), qbit)
+	return writeTorrentHolds(ctx, h.Root, env, HomeDir(), qbit)
 }

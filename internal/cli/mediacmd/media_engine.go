@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 
 // mediaEngine runs one engine action: settings, the checks, the lock,
 // then the engine, its events shown and its result recorded.
-func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []string) error {
+func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []string) error {
 	act, err := media.Lookup(kind, action)
 	if err != nil {
 		return err
@@ -37,7 +37,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 	// A resting Tdarr is started for a run that needs it, said as the job's
 	// first line; after the run, Tdarr rests only a while later.
 	tdarr := action != "status" && needsTdarr(kind, action, f.apply, f.rest, func() bool {
-		return media.InboxHasVideo(media.InboxFolders(env, homeDir()))
+		return media.InboxHasVideo(media.InboxFolders(env, HomeDir()))
 	})
 	if tdarr {
 		h.useTdarr(ctx, h.mediaSay(f.events, "info"))
@@ -79,10 +79,10 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 	}
 	// A beets venv left pointing at a Python that was upgraded away fails
 	// every music job: it goes, and the engine makes it again.
-	if removed, rerr := media.RepairVenv(ctx, homeDir()); rerr != nil || removed {
+	if removed, rerr := media.RepairVenv(ctx, HomeDir()); rerr != nil || removed {
 		msg := "Library's beets setup stopped working (its Python was updated); it's installed again on this run, which takes about a minute"
 		if rerr != nil {
-			msg = fmt.Sprintf("Library's beets setup in %s doesn't work and couldn't be removed (%v). Delete that folder and run again", media.VenvPath(homeDir()), rerr)
+			msg = fmt.Sprintf("Library's beets setup in %s doesn't work and couldn't be removed (%v). Delete that folder and run again", media.VenvPath(HomeDir()), rerr)
 		}
 		warn(msg)
 	}
@@ -97,8 +97,8 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 
 // mediaReady runs the checks before a Library job (Python was found
 // already: HOMELAB_PYTHON, or the probe), and says what blocks it.
-func (h *homelab) mediaReady(ctx context.Context, kind, action string, act media.Action, f mediaFlags, env map[string]string) error {
-	checks := slices.DeleteFunc(media.Preflight(ctx, mediaProbe(), env, homeDir()), func(c media.Check) bool { return c.ID == "python" })
+func (h *Cmd) mediaReady(ctx context.Context, kind, action string, act media.Action, f mediaFlags, env map[string]string) error {
+	checks := slices.DeleteFunc(media.Preflight(ctx, MediaProbe(), env, HomeDir()), func(c media.Check) bool { return c.ID == "python" })
 	// Lyrics set right on this computer (--tidy), or counted (--check), are
 	// light: only asking LRCLIB about every song waits for power.
 	heavy := act.Power && !(kind == "music" && action == "lyrics" && (slices.Contains(f.rest, "--tidy") || slices.Contains(f.rest, "--check")))
@@ -125,7 +125,7 @@ func mediaLocks(kind, action string, act media.Action, f mediaFlags) bool {
 
 // mediaSay tells the household a line of the given type ("info" or "warn"):
 // in a terminal, or to the app as an event.
-func (h *homelab) mediaSay(events bool, typ string) func(string) {
+func (h *Cmd) mediaSay(events bool, typ string) func(string) {
 	return func(msg string) {
 		if events {
 			line, _ := json.Marshal(media.Event{Type: typ, Text: msg})
@@ -141,7 +141,7 @@ func (h *homelab) mediaSay(events bool, typ string) func(string) {
 }
 
 // mediaOut prints an engine's lines: as events for the app, or as text.
-func (h *homelab) mediaOut(events bool) func(media.Event, string) {
+func (h *Cmd) mediaOut(events bool) func(media.Event, string) {
 	return func(ev media.Event, line string) {
 		if events {
 			fmt.Fprintln(h.UI.Out, line)
@@ -162,7 +162,7 @@ func (h *homelab) mediaOut(events bool) func(media.Event, string) {
 // noteMediaRun keeps what a Library job did in Library's record, and, still
 // under the media lock the engines write the trash log under, trims what
 // Undo can no longer reach.
-func (h *homelab) noteMediaRun(kind string, run media.Run, apply, lock bool) {
+func (h *Cmd) noteMediaRun(kind string, run media.Run, apply, lock bool) {
 	rec := media.LoadRecord(h.Root)
 	rec.Note(kind, run)
 	if kind == "tdarr" && run.OK {
@@ -193,7 +193,7 @@ func (h *homelab) noteMediaRun(kind string, run media.Run, apply, lock bool) {
 
 // mediaBackground starts the same command detached: it outlives the
 // window and the app, writing its events to scripts/logs/media.
-func (h *homelab) mediaBackground(kind, action string, args []string) error {
+func (h *Cmd) mediaBackground(kind, action string, args []string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
@@ -244,9 +244,9 @@ func (h *homelab) mediaBackground(kind, action string, args []string) error {
 // pauseDuplicati holds Duplicati's scheduled backups while files move, so
 // no backup reads a library half-way through a swap. Best effort: a
 // homelab without Duplicati has nothing to pause.
-func (h *homelab) pauseDuplicati(ctx context.Context) {
+func (h *Cmd) pauseDuplicati(ctx context.Context) {
 	env := h.EnvMap()
-	if env["DUPLICATI_PASSWORD"] == "" || strings.HasPrefix(env["DUPLICATI_PASSWORD"], "__") || !portAnswers(or(env["DUPLICATI_PORT"], "8200")) {
+	if env["DUPLICATI_PASSWORD"] == "" || strings.HasPrefix(env["DUPLICATI_PASSWORD"], "__") || !PortAnswers(or(env["DUPLICATI_PORT"], "8200")) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -264,7 +264,7 @@ func (h *homelab) pauseDuplicati(ctx context.Context) {
 }
 
 // resumeDuplicati lets Duplicati run again, when the media lock paused it.
-func (h *homelab) resumeDuplicati(ctx context.Context) {
+func (h *Cmd) resumeDuplicati(ctx context.Context) {
 	rec := media.LoadRecord(h.Root)
 	if !rec.DuplicatiPaused || media.Held(h.Root) {
 		return

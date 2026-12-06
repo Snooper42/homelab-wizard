@@ -129,7 +129,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 			h.forgetRemoved(apps)
 		}
 		if action != "update" && action != "restart" {
-			h.afterChange(ctx)
+			h.mediaCmd().AfterChange(ctx)
 		}
 		if o.nightly {
 			h.nightlyAlert(ctx, updated, failed)

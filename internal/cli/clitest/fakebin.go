@@ -382,3 +382,26 @@ func FakeDockerMain(d string, args []string) int {
 	}
 	return 0
 }
+
+// AsFakeCommand runs the stand-in this process was started as (docker,
+// systemctl, loginctl, launchctl), and reports false when it is the test
+// binary itself. For any other name, otherwise runs, when given: a
+// package's own stand-ins.
+func AsFakeCommand(otherwise func()) bool {
+	dir := os.Getenv(FakeBinDir)
+	switch strings.TrimSuffix(strings.ToLower(filepath.Base(os.Args[0])), ".exe") {
+	case "docker":
+		if dir != "" {
+			os.Exit(FakeDockerMain(dir, os.Args[1:]))
+		}
+	case "systemctl", "loginctl", "launchctl":
+		if dir != "" {
+			os.Exit(0)
+		}
+	default:
+		if otherwise != nil {
+			otherwise()
+		}
+	}
+	return false
+}

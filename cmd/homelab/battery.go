@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -51,9 +52,9 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 		var finishing []string
 		var held map[string]int
 		if i := slices.IndexFunc(apps, func(a *catalog.App) bool { return a.ID == "tdarr" }); i >= 0 {
-			td := newTdarrAPI(ctx, h.EnvMap())
-			if busy, ok := td.busy(ctx); ok && busy {
-				held = td.hold(ctx)
+			td := mediacmd.NewTdarrAPI(ctx, h.EnvMap())
+			if busy, ok := td.Busy(ctx); ok && busy {
+				held = td.Hold(ctx)
 				finishing = []string{"tdarr"}
 				apps = slices.Delete(apps, i, i+1)
 			}
@@ -148,7 +149,7 @@ func (h *homelab) batterySaver(ctx context.Context, client *docker.Client, conta
 // work, once Tdarr is converting nothing (or doesn't answer, and so can't
 // be); one no longer running drops off the list.
 func (h *homelab) pauseFinished(ctx context.Context, client *docker.Client, containers []docker.Container, finishing []string) {
-	if busy, ok := newTdarrAPI(ctx, h.EnvMap()).busy(ctx); ok && busy {
+	if busy, ok := mediacmd.NewTdarrAPI(ctx, h.EnvMap()).Busy(ctx); ok && busy {
 		return
 	}
 	path := battery.Path(h.Root)
@@ -196,7 +197,7 @@ func (h *homelab) giveBackTdarr(ctx context.Context, path string, st battery.Sta
 		return
 	}
 	left := maps.Clone(st.Held)
-	gave := newTdarrAPI(ctx, h.EnvMap()).giveBack(ctx, left)
+	gave := mediacmd.NewTdarrAPI(ctx, h.EnvMap()).GiveBack(ctx, left)
 	if err := battery.Update(path, func(s *battery.State) bool {
 		s.Held = left
 		if len(left) == 0 {
