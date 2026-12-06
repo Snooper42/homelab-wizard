@@ -1,11 +1,17 @@
 package main
 
 import (
+	"context"
 	"io"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -28,6 +34,68 @@ func TestNtfyPhoneAddress(t *testing.T) {
 		got := h.ntfyPhoneAddress(tc.env)
 		if !strings.Contains(got, tc.want) || strings.Contains(got, "example.com") {
 			t.Errorf("%v: %q", tc.env, got)
+		}
+	}
+}
+
+func TestNotifySetupUsesAToken(t *testing.T) {
+	calls := fakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Project: "homelab_security", Service: "ntfy"},
+	})
+	root, _ := repoCopy(t)
+	out, code := homelabCmd(t, root, "", "notify", "setup", "--apply")
+	if code != 0 {
+		t.Fatalf("notify setup exit %d:\n%s", code, out)
+	}
+	env, _ := os.ReadFile(filepath.Join(root, ".env"))
+	if !strings.Contains(string(env), "NTFY_PUBLISH_TOKEN=tk_abc123def") || !strings.Contains(string(env), "NTFY_PUBLISH_AUTH=QmVhcmVyIHRrX2FiYzEyM2RlZg") {
+		t.Fatalf(".env:\n%s", env)
+	}
+	log := readCalls(t, calls)
+	for _, want := range []string{"access homelab watchtower write-only", "access --reset * watchtower", "token add --label=homelab homelab"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("missing %q in:\n%s", want, log)
+		}
+	}
+	if strings.Contains(out, "NTFY_PASSWORD=") {
+		t.Fatal("the publisher password was printed")
+	}
+	// The phone's account: its generated password in .env, passed to docker
+	// through the environment only.
+	phone := regexp.MustCompile(`NTFY_PHONE_PASSWORD=(\S{32})`).FindStringSubmatch(string(env))
+	if phone == nil {
+		t.Fatalf("no phone password in .env:\n%s", env)
+	}
+	if !strings.Contains(log, "exec -e NTFY_PASSWORD homelab_security-ntfy-1 ntfy user add phone") || !strings.Contains(log, "access phone duplicati-alerts read-only") {
+		t.Errorf("phone user not made:\n%s", log)
+	}
+	if strings.Contains(log, phone[1]) || strings.Contains(out, phone[1]) {
+		t.Error("the phone password reached a command line or the output")
+	}
+	// Run again: the password is kept, not regenerated.
+	if out, code := homelabCmd(t, root, "", "notify", "setup", "--apply"); code != 0 {
+		t.Fatalf("second run exit %d:\n%s", code, out)
+	}
+	if env2, _ := os.ReadFile(filepath.Join(root, ".env")); !strings.Contains(string(env2), "NTFY_PHONE_PASSWORD="+phone[1]) {
+		t.Error("the phone password changed on a second run")
+	}
+}
+
+func TestAlertsShowOnTheDesktop(t *testing.T) {
+	var shown []string
+	saved := desktopNotify
+	desktopNotify = func(_ context.Context, title, _ string) error { shown = append(shown, title); return nil }
+	t.Cleanup(func() { desktopNotify = saved })
+	for _, c := range []struct {
+		env  string
+		want int
+	}{{"", 1}, {"DESKTOP_ALERTS=false", 0}} {
+		shown = nil
+		root, _ := repoCopy(t, c.env)
+		h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}}
+		h.alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down"})
+		if len(shown) != c.want {
+			t.Errorf("%q: shown %v", c.env, shown)
 		}
 	}
 }
