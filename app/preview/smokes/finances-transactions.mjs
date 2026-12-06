@@ -1,0 +1,699 @@
+// Finances' smokes: the ledger: adding, finding, selecting, linking and receipts.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { finAdd, finCardPage, finMore, finTab, finances, ledger, reviewLedger } from '../fixtures.mjs';
+
+export const financesTransactionsSmokes = [
+  // Quick add: N from anywhere in
+  // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
+  { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
+    const costco = await page.evaluate(() => [...window.__MOCK.ledger.transactions].reverse().find((t) => t.payee === 'Costco'));
+    await page.keyboard.press('n');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    if (!(await page.evaluate(() => document.activeElement?.closest('label')?.textContent?.startsWith('Paid to')))) throw new Error('Paid to has not the cursor');
+    // The rest waits behind More details: none of it shows yet.
+    for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'button:text-is("Change logo")', 'label:has-text("Day") input', 'label:has-text("Category") input']) {
+      if (await page.locator(`#finSheet ${sel}`).count()) throw new Error(`${sel} shows before More details`);
+    }
+    await page.keyboard.type('Costco');
+    const line = page.locator('#finSheet .fx-quickline > span').first();
+    const acct = await page.evaluate((id) => window.__MOCK.finances.plan.accounts.find((a) => a.id === id).name, costco.account);
+    if ((await line.textContent()) !== `${costco.category} · ${acct} · Today`) throw new Error('the line says ' + (await line.textContent()));
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('12.50');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1));
+    const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    const want = { payee: 'Costco', amount: -12.5, category: costco.category, account: costco.account, date: today };
+    for (const [k, v] of Object.entries(want)) if (t[k] !== v) throw new Error(`${k}: ${t[k]}, not ${v}`);
+  } },
+  { name: 'Finances: More details opens the rest, and a transaction opened to edit shows it all', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await page.click('#finSheet button:text-is("More details")');
+    for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'label:has-text("Day") input']) {
+      await page.locator(`#finSheet ${sel}`).first().waitFor({ timeout: 3000 });
+    }
+    if (await page.locator('#finSheet button:text-is("More details")').count()) throw new Error('More details stays once open');
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.click('#finSheet button:text-is("Cancel")').catch(() => {});
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.click('.fx-txday li:has(.grow > strong:text-is("Costco")) button, .fx-txday li:has(.grow > strong:text-is("Costco"))');
+    await page.waitForSelector('#finSheet:not([hidden]) label:has-text("Note") input', { timeout: 5000 });
+    if (await page.locator('#finSheet button:text-is("More details")').count()) throw new Error('editing hides fields behind More details');
+  } },
+  // Transactions on a euro account: each in euros on its row, the month's totals and Reports in dollars at the rate,
+  // the export with each amount as typed and its currency.
+  { name: 'Finances: transactions in another currency add up at the rate', screen: 'finances', mock: {
+    finances: { ...finances, plan: { ...finances.plan, rates: { EUR: 1.1 }, accounts: finances.plan.accounts.map((a) => (a.id === 'sav' ? { ...a, currency: 'EUR' } : a)) } },
+    ledger: { ...ledger, transactions: [...ledger.transactions, { id: 'e1', date: '2026-10-29', account: 'sav', amount: -100, payee: 'Boulangerie', category: 'Eating out' }] },
+  }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Boulangerie") .when:has-text("−€100.00")', { timeout: 5000 });
+    await finCardPage(page, '.fx-txsum');
+    for (const [stat, want] of [['Money out', '$603'], ['7 transactions', '+$1,797']]) {
+      const text = (await page.textContent(`.fx-txsum .card-figure:has(.card-figurelabel:has-text("${stat}")) .card-figurevalue`, { timeout: 5000 })).replace(/\s+/g, '');
+      if (!text.includes(want)) throw new Error(`${stat}: ${text}`);
+    }
+    await finTab(page, 'Reports');
+    const out = (await page.textContent('.fx-reportsum .fx-stat:has(.fx-caption:has-text("Money out"))')).replace(/\s+/g, '');
+    if (!out.includes('$603')) throw new Error(`Reports' money out: ${out}`);
+    await page.waitForSelector('.fx-bycat li:has-text("Food"):has-text("Eating out $110.00")', { timeout: 5000 });
+    await page.click('.fx-reportsum button:text-is("Export CSV")');
+    await page.waitForSelector('.fx-exported:not(:empty)', { timeout: 5000 });
+    const lines = (await page.evaluate(() => window.__MOCK.exported.at(-1).text)).split('\r\n');
+    if (!lines[0].endsWith(',Transfer to,Currency') || !lines.includes('2026-10-29,BofA Savings,Boulangerie,Eating out,-100.00,,,,EUR') || !lines.includes("2026-10-24,Chase Checking,Trader Joe's,Groceries,-63.75,,,,USD")) throw new Error(`exported ${JSON.stringify(lines)}`);
+  } },
+  // ⌘F on Transactions goes to its search, its words picked to type over; elsewhere on Finances it does nothing.
+  { name: 'Keyboard: ⌘F searches Finances’ transactions', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finances.active', { timeout: 5000 });
+    await page.keyboard.press('Meta+f');
+    if (await page.evaluate(() => document.activeElement?.matches('input'))) throw new Error('⌘F on the Dashboard went to a box');
+    await finTab(page, 'Transactions');
+    await page.fill('.fx-txsearch', 'Shell');
+    await page.click('.fx-transactions h2');
+    await page.keyboard.press('Meta+f');
+    await page.waitForSelector('.fx-txsearch:focus', { timeout: 5000 });
+    if (await page.evaluate(() => { const b = document.querySelector('.fx-txsearch'); return b.selectionEnd - b.selectionStart; }) !== 5) throw new Error('the words typed before are not picked');
+  } },
+  // A long ledger (a year of bank files): the newest 200 drawn, Show more for the next 200, the count and totals of every one
+  // still; another filter starts again from the newest 200.
+  { name: 'Finances: a long ledger draws 200 transactions at a time', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: Array.from({ length: 450 }, (_, i) => ({ id: 'n' + i, date: `2026-${String(10 - Math.floor(i / 60)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`, account: 'chk', amount: -10, payee: i % 2 ? 'Costco' : 'Shell', category: i % 2 ? 'Groceries' : 'Gas' })) } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const rows = () => page.$$eval('.fx-txday li', (l) => l.length);
+    await page.waitForSelector('.fx-txmore:has-text("200 of 450 shown, newest first")', { timeout: 5000 });
+    if ((await rows()) !== 200) throw new Error(`${await rows()} drawn`);
+    await page.click('.fx-txmore button:text-is("Show 200 more")');
+    await page.waitForSelector('.fx-txmore:has-text("400 of 450 shown")', { timeout: 5000 });
+    await page.click('.fx-txmore button:text-is("Show 50 more")');
+    await page.waitForSelector('.fx-txmore', { state: 'detached', timeout: 5000 });
+    if ((await rows()) !== 450) throw new Error(`${await rows()} drawn after all`);
+    await page.fill('.fx-txsearch', 'Costco');
+    await page.waitForSelector('.fx-transactions h2:text-is("225 transactions of 450")', { timeout: 5000 });
+    await page.waitForSelector('.fx-txmore:has-text("200 of 225 shown")', { timeout: 5000 });
+    await page.waitForSelector('.fx-txtotal:has-text("−$2,250.00")', { timeout: 5000 });
+  } },
+  // A category with no colour (income) has no dot, and no room kept for one: its word starts where the others' dots do,
+  // in Transactions' table and in the Dashboard's and an account's one-line rows (off-centre names).
+  { name: 'Finances: income has no dot and no gap where one would be, in the table and the one-line rows', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const pay = '.fx-transactions li:has-text("Jordan\'s paycheck") .fx-cattag';
+    await page.waitForSelector(pay, { timeout: 5000 });
+    if (await page.locator(`${pay} .fx-cattagdot`).count()) throw new Error('income has a dot');
+    if (!(await page.locator('.fx-transactions li:has-text("Costco") .fx-cattag .fx-cattagdot').count())) throw new Error('Groceries lost its dot');
+    await finTab(page, 'Dashboard');
+    const row = '.fx-latest li:has-text("Jordan\'s paycheck") .fx-txcat';
+    await page.waitForSelector(row, { timeout: 5000 });
+    if (await page.locator(`${row} .fx-dot`).count()) throw new Error('income has a dot on the Dashboard');
+    if (!(await page.locator('.fx-latest li:has-text("Costco") .fx-txcat .fx-dot').count())) throw new Error('Groceries lost its dot on the Dashboard');
+  } },
+  // The picture's line over the table, and its dates as pay periods: how many are shown with what came
+  // in and went out; This paycheck and Last paycheck in the date picker, each with its days, filtering to them.
+  { name: "Finances: Transactions says how many with in and out, and picks this paycheck's days", screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const line = '.fx-transactions .fx-txsummary';
+    await page.waitForSelector(`${line}:has-text("transactions"):has-text("In"):has-text("Out")`, { timeout: 5000 });
+    const all = Number((await page.textContent(`${line} strong`)).replace(/,/g, ''));
+    const pay = await page.$$eval('.fx-txfilters select[aria-label="Month"] option', (o) => o.map((x) => [x.value, x.textContent]).find(([v]) => v === 'pay:0'));
+    if (!pay || !/^This paycheck · \w{3} \d+ – \w{3} \d+$/.test(pay[1])) throw new Error(`no This paycheck: ${JSON.stringify(pay)}`);
+    await page.selectOption('.fx-txfilters select[aria-label="Month"]', 'pay:0');
+    await page.waitForFunction((n) => { const s = document.querySelector('.fx-transactions .fx-txsummary strong'); return s && Number(s.textContent.replace(/,/g, '')) < n; }, all, { timeout: 5000 });
+    await page.waitForSelector(`${line} .fx-txtotal:has-text("Together")`);
+  } },
+  // Transactions' table as the picture: the category a tag in its colour, the account with its mark,
+  // Linked to the planned bill or paycheck a row paid, and each day's total, one row or more.
+  { name: "Finances: Transactions' table has the category's tag, the account's mark, Linked to, and each day's total", screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const row = (payee) => page.locator(`.fx-transactions .fx-txday li:has(.grow > strong:text-is("${payee}"))`);
+    await row('Costco').waitFor({ timeout: 5000 });
+    if ((await row('Costco').locator('.fx-cattag').textContent()) !== 'Groceries') throw new Error('Costco has no Groceries tag');
+    if (!/\bfx-h\d\b/.test(await row('Costco').locator('.fx-cattag').getAttribute('class'))) throw new Error("the tag isn't in its category's colour");
+    if (!(await row('Costco').locator('.fx-txacct .fmark').count())) throw new Error("the account has no mark");
+    if (!(await page.isVisible('.fx-txhead .fx-txcol-link'))) throw new Error('no Linked to heading');
+    if ((await row('Roth IRA').locator('.fx-txlinked').textContent()).trim() !== 'Roth IRA') throw new Error(`Roth IRA links to ${await row('Roth IRA').locator('.fx-txlinked').textContent()}`);
+    const band = (await page.textContent('.fx-txday:has(li:has-text("Costco")) h3 .fx-txdaysum')).replace(/\s+/g, ' ');
+    if (!band.startsWith('−$86.10')) throw new Error(`the day's total: ${band}`);
+  } },
+  { name: 'Finances: the Dashboard lists the latest transactions', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('.fx-latest li', { timeout: 5000 });
+    const rows = await page.$$eval('.fx-latest li .grow', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+    // One line each: the payee over its category; the day under the amount.
+    if (JSON.stringify(rows) !== JSON.stringify(['CostcoGroceries', 'ShellGas', 'Roth IRATransfer', "Jordan's paycheckIncome", "Trader Joe'sGroceries", 'Lumora ProSubscriptions', 'VerizonUtilities'])) throw new Error(`rows: ${JSON.stringify(rows)}`);
+    const days = await page.$$eval('.fx-latest li .fx-whenstack .fx-sub', (l) => l.map((x) => x.textContent));
+    if (days.join() !== 'Today,Oct 28,Oct 27,Oct 26,Oct 24,Oct 23,Oct 22') throw new Error(`days: ${days}`);
+    await page.click('.fx-latest li:has-text("Shell") button');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:has-text("Shell")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.click('.fx-latest button[aria-label="Open Transactions"]');
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+  } },
+  { name: 'The phone, view only: the latest transactions open nothing', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await page.waitForSelector('.fx-latest li', { timeout: 5000 });
+    if (await page.$('.fx-latest li button')) throw new Error('a row can be opened to change');
+  } },
+  { name: 'Finances: no ledger, no latest transactions', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [] } }, run: async (page) => {
+    await page.waitForSelector('.fx-lead', { timeout: 5000 });
+    if (await page.$('.fx-latest')) throw new Error('an empty card of latest transactions');
+  } },
+  // A charge found by what it came to: 86.10 finds Costco, and 2,400 with its comma Jordan's paycheck; Oct 28 finds that day's.
+  { name: 'Finances: a transaction found by its amount', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.fill('.fx-txsearch', '86.10');
+    await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
+    await page.fill('.fx-txsearch', '2,400');
+    await page.waitForSelector('.fx-txday li:has-text("Jordan\'s paycheck")', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
+    // And by its day as shown.
+    await page.fill('.fx-txsearch', 'oct 28');
+    await page.waitForSelector('.fx-txday li:has-text("Shell")', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
+  } },
+  // Transactions opened from another view has Back to it: from Reports (a payee), and from the Dashboard (See all); picked
+  // from its own tab, none.
+  { name: 'Finances: Transactions opened from a report or a card goes back to it', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    await page.click('.fx-payees li:has-text("Shell") button');
+    await page.click('#shellNav ol button.crumb:text-is("Reports")', { timeout: 5000 });
+    await page.waitForSelector('.fx-reportsum', { timeout: 5000 });
+    await finTab(page, 'Dashboard');
+    await page.click('.fx-latest button[aria-label="Open Transactions"]');
+    await page.click('#shellNav ol button.crumb:text-is("Dashboard")', { timeout: 5000 });
+    await page.waitForSelector('.fx-latest', { timeout: 5000 });
+    await finTab(page, 'Transactions');
+    await page.waitForSelector('.fx-txfilters', { timeout: 5000 });
+    // Opened from its own tab, the shell's bar names it with no trail back to where it wasn't opened from.
+    await page.waitForSelector('#shellNav .crumb.here', { timeout: 5000 });
+    if (await page.locator('#shellNav ol button.crumb').count()) throw new Error('Back from its own page: ' + (await page.textContent('#shellNav ol')));
+  } },
+  // Step 6: Transactions in columns on a wide screen (Payee, Category, Account, Amount, each
+  // in line down the rows), sorted by any column from the header above them: Amount most out first, again for most in;
+  // Payee A to Z; Date again gives the days back. Narrow (800px, a phone) it is the list as before, no header.
+  { name: 'Finances: Transactions in columns, sorted by any of them; the list again when narrow', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txhead button:text-is("Amount")', { timeout: 5000 });
+    const left = (sel) => page.$$eval(sel, (els) => [...new Set(els.slice(0, 12).map((e) => Math.round(e.getBoundingClientRect().left)))]);
+    for (const col of ['.fx-txcat', '.fx-txacct']) {
+      const xs = await left(`.fx-transactions li ${col}`);
+      if (xs.length !== 1) throw new Error(`${col} is not in one column: ${xs}`);
+    }
+    const amounts = () => page.$$eval('.fx-transactions li .when', (els) => els.map((e) => parseFloat(e.textContent.replace(/[−–]/g, '-').replace(/[^0-9.-]/g, ''))));
+    await page.click('.fx-txhead button:text-is("Amount")');
+    let a = await amounts();
+    if (a[0] !== Math.min(...a)) throw new Error(`Amount: the first is ${a[0]}, not the most out (${Math.min(...a)})`);
+    if (await page.$('.fx-transactions .fx-txday')) throw new Error('sorted by amount, still by day');
+    await page.click('.fx-txhead button:has-text("Amount")');
+    a = await amounts();
+    if (a[0] !== Math.max(...a)) throw new Error(`Amount again: the first is ${a[0]}, not the most in (${Math.max(...a)})`);
+    await page.click('.fx-txhead button:text-is("Payee")');
+    const names = await page.$$eval('.fx-transactions li .grow > strong', (els) => els.map((e) => e.textContent.trim().toLowerCase()));
+    if (names.some((n, i) => i && names[i - 1].localeCompare(n) > 0)) throw new Error(`Payee: not A to Z: ${names.slice(0, 6)}`);
+    await page.click('.fx-txhead button:text-is("Date")');
+    await page.waitForSelector('.fx-transactions .fx-txday', { timeout: 5000 });
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.waitForTimeout(200);
+    if (await page.isVisible('.fx-txhead')) throw new Error('at 800px, a header over the list');
+    const xs = await left('.fx-transactions li .fx-txcat');
+    const names2 = await left('.fx-transactions li .grow > strong');
+    if (xs.length === 1 && xs[0] > names2[0] + 200) throw new Error('at 800px, still in columns');
+  } },
+  { name: 'The phone: Transactions is the list, no columns to sort', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions .fx-txday', { timeout: 5000 });
+    if (await page.isVisible('.fx-txhead')) throw new Error('a header over the list on a phone');
+  } },
+  // The logo picker as the name is typed: the logo it picks comes into view, and a new payment's category follows the
+  // logo (Netflix a subscription, Toyota the car, Verizon a utility) until one is picked by hand.
+  { name: 'Finances: typing a payee picks its logo in view, and its category', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    const category = () => page.inputValue('#finSheet label:has-text("Category") select');
+    const inView = () => page.$eval('#finSheet .brandgrid', (g) => { const on = g.querySelector('.on'); if (!on) return false; const a = g.getBoundingClientRect(), b = on.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1; });
+    for (const [name, want] of [['Netflix', 'subscriptions'], ['Toyota payment', 'car'], ['Verizon', 'utilities'], ['Costco run', 'spending']]) {
+      await page.fill('#finSheet label:has-text("Name") input', name);
+      await page.waitForTimeout(100);
+      if ((await category()) !== want) throw new Error(`${name}: ${await category()}, not ${want}`);
+      if (!(await inView())) throw new Error(`${name}: its logo is out of view`);
+    }
+    await page.selectOption('#finSheet label:has-text("Category") select', 'other');
+    await page.fill('#finSheet label:has-text("Name") input', 'Netflix');
+    if ((await category()) !== 'other') throw new Error('a category picked by hand changed with the name');
+  } },
+  // Transactions: what actually happened, newest first by day; this month's money in and out (a transfer is
+  // neither); a row opens its form; a new one is added, one changed, one deleted, each saved to the ledger.
+  { name: 'Finances: transactions, newest first, with this month in and out', screen: 'finances', run: async (page) => {
+    await finCardPage(page, '.fx-txsum');
+    for (const [stat, want] of [['Money in', '$2,400'], ['Money out', '$493'], ['Kept · 6 transactions', '+$1,907']]) {
+      const text = (await page.textContent(`.fx-txsum .card-figure:has(.card-figurelabel:has-text("${stat}")) .card-figurevalue`, { timeout: 5000 })).replace(/\s+/g, '');
+      if (!text.includes(want)) throw new Error(`${stat}: ${text}`);
+    }
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const days = await page.$$eval('.fx-txday h3', (hs) => hs.map((h) => h.firstElementChild.textContent));
+    if (days[0] !== 'Fri, Oct 30, today' || days.at(-1) !== 'Thu, Oct 22') throw new Error(`days: ${days}`);
+    await page.waitForSelector('.fx-txday li:has-text("Roth IRA"):has-text("Transfer · Chase Checking → Roth IRA")', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Shell"):has-text("Road trip")', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Costco") .fmark.logo', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Jordan\'s paycheck") .fx-in:has-text("+$2,400.00")', { timeout: 5000 });
+  } },
+  // One account picked: what it held after each day, worked back from the balance typed in on its day (checking's $2,512.40
+  // on Oct 30) through each transaction in or out of it, a transfer out too; a card says what it owed, more after a charge.
+  // With every account, no balance shows.
+  { name: 'Finances: one account picked, each day says what it held after', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    if (await page.$('.fx-txday .fx-txbal')) throw new Error('a balance shows with every account');
+    await page.selectOption('.fx-txfilters select[aria-label="Account"]', 'chk');
+    const bal = (day) => page.textContent(`.fx-txday[aria-label="${day}"] .fx-txbal`, { timeout: 5000 }).then((t) => t.replace(/\s+/g, ' ').trim());
+    for (const [day, want] of [['Wed, Oct 28', '$2,512.40'], ['Tue, Oct 27', '$2,560.60'], ['Mon, Oct 26', '$2,810.60'], ['Sat, Oct 24', '$410.60'], ['Thu, Oct 22', '$474.35']]) {
+      const got = await bal(day);
+      if (!got.startsWith(want + ' ')) throw new Error(`${day}: ${got}, not ${want}`);
+    }
+    await page.waitForSelector('.fx-txrunning:has-text("worked from the $2,512.40 typed in on Oct 30")', { timeout: 5000 });
+    await page.selectOption('.fx-txfilters select[aria-label="Account"]', 'visa');
+    if (!(await bal('Fri, Oct 30')).startsWith('$1,240.55 owed') || !(await bal('Fri, Oct 23')).startsWith('$1,154.45 owed')) throw new Error(`the card: ${await bal('Fri, Oct 30')}, ${await bal('Fri, Oct 23')}`);
+  } },
+  // Finding transactions: words in the payee, category, or note; an account (a transfer into it counts as money in);
+  // a category; a month; in or out; the total of what shows; Show all clears them.
+  { name: 'Finances: transactions found by search and filters, with their total', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const names = () => page.$$eval('.fx-txday li .grow > strong', (ss) => ss.map((s) => s.textContent).join());
+    await page.fill('.fx-txsearch', 'groceries');
+    if ((await names()) !== "Costco,Trader Joe's") throw new Error(`groceries: ${await names()}`);
+    await page.waitForSelector('.fx-transactions h2:text-is("2 transactions of 7")', { timeout: 5000 });
+    await page.waitForSelector('.fx-txtotal:has-text("−$149.85")', { timeout: 5000 });
+    await page.fill('.fx-txsearch', 'road trip');
+    if ((await names()) !== 'Shell') throw new Error(`road trip: ${await names()}`);
+    await page.fill('.fx-txsearch', '');
+    await page.selectOption('.fx-txfilters select[aria-label="Account"]', 'roth');
+    if ((await names()) !== 'Roth IRA') throw new Error(`Roth IRA's: ${await names()}`);
+    await page.waitForSelector('.fx-txtotal:has-text("+$250.00")', { timeout: 5000 });
+    await page.selectOption('.fx-txfilters select[aria-label="Account"]', '');
+    await page.selectOption('.fx-txfilters select[aria-label="In or out"]', 'in');
+    if ((await names()) !== "Jordan's paycheck") throw new Error(`money in: ${await names()}`);
+    await page.selectOption('.fx-txfilters select[aria-label="In or out"]', 'out');
+    await page.selectOption('.fx-txfilters select[aria-label="Category"]', 'Subscriptions');
+    if ((await names()) !== 'Lumora Pro') throw new Error(`subscriptions out: ${await names()}`);
+    await page.fill('.fx-txsearch', 'nothing like this');
+    await page.waitForSelector('.fx-transactions :text("None match")', { timeout: 5000 });
+    await page.click('.fx-txfilters button:text-is("Show all")');
+    if ((await names()).split(',').length !== 7) throw new Error(`Show all: ${await names()}`);
+    if (await page.$('.fx-txtotal')) throw new Error('a total with nothing filtered');
+  } },
+  // A transaction split across categories, its parts coming to the whole, and tags; the list and the filters read both.
+  { name: 'Finances: a transaction split across categories, with tags', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Costco") button');
+    await page.click('#finSheet button:text-is("Split it")');
+    if ((await page.inputValue('#finSheet input[aria-label="Part 1 category"]')) !== 'Groceries' || (await page.inputValue('#finSheet input[aria-label="Part 1 amount"]')) !== '86.10') throw new Error('the first part is not the whole');
+    await page.fill('#finSheet input[aria-label="Part 1 amount"]', '60');
+    await page.fill('#finSheet input[aria-label="Part 2 category"]', 'Home');
+    await page.fill('#finSheet input[aria-label="Part 2 amount"]', '20');
+    await page.waitForSelector('#finSheet .formsub:has-text("$6.10 left to place")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("The parts come to $80.00, not $86.10")', { timeout: 5000 });
+    await page.fill('#finSheet input[aria-label="Part 2 amount"]', '26.10');
+    await page.waitForSelector('#finSheet .formsub:has-text("all of it placed")', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Tags") input', 'Household, costco run, household');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions.find((q) => q.id === 't7'));
+    if (JSON.stringify(t.splits) !== JSON.stringify([{ category: 'Groceries', amount: -60 }, { category: 'Home', amount: -26.1 }]) || t.category || t.tags.join() !== 'household,costco run') throw new Error(`saved ${JSON.stringify(t)}`);
+    await page.waitForSelector('.fx-txday li:has-text("Costco"):has-text("Groceries, Home · Chase Freedom")', { timeout: 5000 });
+    await page.selectOption('.fx-txfilters select[aria-label="Category"]', 'Home');
+    await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
+    await page.fill('.fx-txsearch', 'costco run');
+    await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
+  } },
+  // A tag: shown on its transaction, picked in Transactions to see only those, and in Reports, By tag, which narrows every report to it.
+  { name: 'Finances: a tag picked in Transactions and in Reports', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Shell") .fx-tag:text-is("road trip")', { timeout: 5000 });
+    await page.selectOption('.fx-txfilters select[aria-label="Tag"]', 'road trip');
+    const names = await page.$$eval('.fx-txday li .grow > strong', (ss) => ss.map((s) => s.textContent).join());
+    if (names !== 'Shell') throw new Error(`road trip: ${names}`);
+    await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
+    await page.click('.fx-txfilters button:text-is("Show all")');
+    if ((await page.inputValue('.fx-txfilters select[aria-label="Tag"]')) !== '') throw new Error('Show all kept the tag');
+    await finTab(page, 'Reports');
+    await page.waitForSelector('.fx-bytag li:has-text("road trip"):has-text("1 transaction"):has-text("$48.20")', { timeout: 5000 });
+    await page.click('.fx-bytag li:has-text("road trip") button');
+    await page.waitForSelector('.fx-reportsum h2:text-is("Reports, tagged road trip")', { timeout: 5000 });
+    const out = (await page.textContent('.fx-reportsum .fx-stat:has(.fx-caption:has-text("Money out"))')).replace(/\s+/g, '');
+    if (!out.includes('$48')) throw new Error(`money out, tagged: ${out}`);
+    if (await page.$('.fx-bytag')) throw new Error('By tag shown with a tag picked');
+    await page.selectOption('.fx-reportsum select[aria-label="Tag"]', '');
+    await page.waitForSelector('.fx-reportsum h2:text-is("Reports")', { timeout: 5000 });
+  } },
+  // A receipt: a photo made smaller here and kept at once, shown in the form, saved by its name, read back, and removed.
+  { name: 'Finances: a receipt kept with a transaction', screen: 'finances', run: async (page) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Costco") button');
+    await page.setInputFiles('#finSheet .receipt input[type=file]', { name: 'costco.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('#finSheet img.receiptview[alt="The receipt"]', { timeout: 5000 });
+    const sent = await page.evaluate(() => window.__MOCK.receiptsSaved);
+    if (sent?.length !== 1 || !sent[0].startsWith('data:image/jpeg;base64,')) throw new Error(`kept ${JSON.stringify(sent?.map((x) => x.slice(0, 30)))}`);
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    let t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.find((q) => q.id === 't7'));
+    if (t.receipt !== '0'.repeat(31) + '1.jpg') throw new Error(`saved ${JSON.stringify(t)}`);
+    await page.waitForSelector('.fx-txday li:has-text("Costco") .fx-txreceipt:has-text("Receipt")', { timeout: 5000 });
+    // Opened again, it is read back; removed, the transaction keeps none.
+    await page.click('.fx-txday li:has-text("Costco") button');
+    await page.waitForSelector('#finSheet img.receiptview', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Remove the receipt")');
+    if (await page.$('#finSheet img.receiptview')) throw new Error('a removed receipt still shows');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.find((q) => q.id === 't7'));
+    if (t.receipt) throw new Error(`still ${t.receipt}`);
+  } },
+  // A PDF is kept as it is and shown in a frame; one over 2 MB, or a file that is no picture, is refused with why.
+  { name: 'Finances: a PDF receipt, and one refused', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
+    await page.setInputFiles('#finSheet .receipt input[type=file]', { name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc((2 << 20) + 1, 'x') });
+    await page.waitForSelector('#finSheet .receipt .formerr:has-text("That PDF is over 2 MB")', { timeout: 5000 });
+    await page.setInputFiles('#finSheet .receipt input[type=file]', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+    await page.waitForSelector('#finSheet .receipt .formerr:has-text("not a picture this can read")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.receiptsSaved?.length)) throw new Error('a refused file was kept');
+    await page.setInputFiles('#finSheet .receipt input[type=file]', { name: 'hardware.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n a receipt') });
+    await page.waitForSelector('#finSheet object.receiptview.pdf', { timeout: 5000 });
+    if (await page.$('#finSheet .receipt .formerr')) throw new Error('the problem stayed after a good file');
+    const sent = await page.evaluate(() => window.__MOCK.receiptsSaved);
+    if (sent.length !== 1 || sent[0] !== 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n a receipt').toString('base64')) throw new Error(`kept ${sent}`);
+  } },
+  // Categories: a transaction with no logo shows its category's icon; a payee typed again brings its last category;
+  // the household's categories are offered as the category is typed.
+  { name: 'Finances: a transaction takes its category\'s icon, and its payee\'s last category', screen: 'finances', mock: { ledger: { ...ledger, transactions: [{ id: 'cm1', date: '2026-10-19', account: 'chk', amount: -31.2, payee: 'Corner Market', category: 'Groceries' }, ...ledger.transactions] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const icon = (name) => page.getAttribute(`.fx-txday li:has(.grow > strong:text-is("${name}")) .fmark.icon`, 'data-icon', { timeout: 5000 });
+    // A payee with no brand shows its category's icon (Corner Market, Groceries).
+    if ((await icon('Corner Market')) !== 'spending') throw new Error(`Corner Market shows ${await icon('Corner Market')}`);
+    if ((await icon("Jordan's paycheck")) !== 'savings') throw new Error(`the paycheck shows ${await icon("Jordan's paycheck")}`);
+    await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Corner Market');
+    if ((await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Groceries') throw new Error('the payee did not bring its category');
+    await page.waitForSelector('#finSheet .formhead .fmark.icon[data-icon="spending"]', { timeout: 5000 });
+    await page.waitForSelector('#finCategories option[value="Eating out"]', { state: 'attached', timeout: 5000 });
+    // Typed by hand, the category stays when the payee changes.
+    await page.fill('#finSheet label:has-text("Category") input', 'Gifts and giving');
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Shell');
+    if ((await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Gifts and giving') throw new Error('a category typed by hand changed with the payee');
+  } },
+  // The Dashboard shows a few to review and the way to all of them; Transactions takes them all at once, and Undo puts them back.
+  { name: 'Finances: the Dashboard shows a few to review, Transactions takes all at once, Undo puts them back', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
+    await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });
+    if (await page.locator('.fx-dash .fx-review li').count() !== 3) throw new Error('the Dashboard lists more or fewer than three');
+    if (await page.locator('.fx-dash .fx-review button:text-is("All look right")').count()) throw new Error('All look right is on the Dashboard');
+    // A transfer and a split take no category: no menu, no Always.
+    await page.click('.fx-dash .fx-review button[aria-label="Review them on Transactions"]');
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+    const tr = '.fx-review li:has-text("Chase Checking → ")';
+    await page.waitForSelector(tr, { timeout: 5000 });
+    if (await page.locator(`${tr} select, ${tr} button:text-is("Always for this payee")`).count()) throw new Error('a transfer is offered a category');
+    // Money in is offered income categories only.
+    const opts = await page.locator('.fx-review li:has-text("Venmo Sam") select option').allTextContents();
+    if (!opts.includes('Refunds') || opts.includes('Groceries')) throw new Error(`money in offered ${opts}`);
+    // Always for Kroger takes both of Kroger's.
+    await page.click('.fx-review li:has-text("Kroger"):has-text("Today") button:text-is("Always for this payee")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.filter((t) => t.payee === 'Kroger').some((t) => t.review || t.category !== 'Groceries')) throw new Error(`Always left ${JSON.stringify(txs.filter((t) => t.payee === 'Kroger'))}`);
+    await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
+    await page.click('.fx-review button:text-is("All look right")');
+    await page.waitForSelector('.fx-review', { state: 'detached', timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.some((t) => t.review)) throw new Error('All look right left some waiting');
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
+    // The Dashboard's card goes once none waits.
+    await page.click('.fx-review button:text-is("All look right")');
+    await page.waitForSelector('.fx-review', { state: 'detached', timeout: 5000 });
+    await finTab(page, 'Dashboard', { timeout: 5000 });
+    await page.waitForSelector('.fx-dash', { timeout: 5000 });
+    if (await page.locator('.fx-review').count()) throw new Error('the Dashboard still shows To review');
+  } },
+  // Deleted, they come back with Undo; and with Ctrl+Z (⌘Z) after another delete.
+  { name: 'Finances: deleted transactions come back with Undo', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const n = await page.locator('.fx-transactions .fx-txday li.opens').count();
+    const del = async (count) => {
+      await page.click('.fx-transactions button:text-is("Select")');
+      for (let i = 0; i < count; i++) await page.click(`.fx-transactions .fx-txday li.opens >> nth=${i}`);
+      await page.click(`.fx-txpick button:text-is("Delete ${count}")`);
+      await page.click(`.fx-txpick button:has-text("Click again to delete")`);
+      await page.waitForSelector(`#undoNote :text("Deleted ${count === 1 ? '1 transaction' : count + ' transactions'}")`, { timeout: 5000 });
+      await page.click('.fx-transactions button:text-is("Done")');
+    };
+    await del(2);
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction((n) => window.__MOCK.ledgerSaved?.at(-1)?.transactions.length === n, n, { timeout: 5000 });
+    await page.waitForSelector('#undoNote .undonote', { state: 'detached', timeout: 5000 });
+    await del(1);
+    await page.keyboard.press((await page.evaluate(() => navigator.platform.startsWith('Mac'))) ? 'Meta+z' : 'Control+z');
+    await page.waitForFunction((n) => window.__MOCK.ledgerSaved?.at(-1)?.transactions.length === n, n, { timeout: 5000 });
+  } },
+  // Shift+click picks a range; Move to puts them in another account, Undo puts them back; a category set is undone too.
+  { name: 'Finances: selected transactions move to another account, a Shift+click range, with Undo', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const rows = '.fx-transactions .fx-txday li.opens';
+    const ids = await page.evaluate(() => window.__MOCK.ledger?.transactions?.length);
+    await page.click('.fx-transactions button:text-is("Select")');
+    // The fifth to the seventh rows shown (Trader Joe's, Lumora Pro, Verizon): none a transfer.
+    await page.click(`${rows} >> nth=4`);
+    await page.click(`${rows} >> nth=6`, { modifiers: ['Shift'] });
+    await page.waitForSelector('.fx-txpick :text("3 transactions selected")', { timeout: 5000 });
+    await page.selectOption('.fx-txpick select[aria-label="Move the selected to an account"]', { label: 'Amex Gold' });
+    await page.waitForSelector('#undoNote :text("Moved 3 transactions to Amex Gold")', { timeout: 5000 });
+    let txs = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
+    const moved = txs.filter((t) => t.account === 'amex').map((t) => t.id);
+    if (moved.length !== 3) throw new Error(`moved ${JSON.stringify(txs)}`);
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction((m) => { const t = window.__MOCK.ledgerSaved?.at(-1)?.transactions; return t && !t.some((x) => m.includes(x.id) && x.account === 'amex'); }, moved, { timeout: 5000 });
+    // A category set, then undone: each back to its own.
+    await page.click(`${rows} >> nth=4`);
+    await page.fill('.fx-txpick input[aria-label="Category for the selected"]', 'Fun');
+    await page.click('.fx-txpick button:text-is("Set category")');
+    await page.waitForSelector('#undoNote :text("1 transaction put in Fun")', { timeout: 5000 });
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction(() => !window.__MOCK.ledgerSaved?.at(-1)?.transactions.some((t) => t.category === 'Fun'), null, { timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
+    if (ids && txs.length !== ids) throw new Error(`${txs.length} of ${ids}`);
+  } },
+  // While selecting, Ctrl+A (⌘A on a Mac) takes every row shown and Escape stops selecting.
+  { name: 'Finances: while selecting transactions, Ctrl+A selects them all and Escape stops', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const n = await page.locator('.fx-transactions .fx-txday li.opens').count();
+    await page.click('.fx-transactions button:text-is("Select")');
+    await page.waitForSelector('.fx-txpick :text("None selected")', { timeout: 5000 });
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.waitForSelector(`.fx-txpick :text("${n} transactions selected")`, { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.fx-txpick', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('.fx-transactions button:text-is("Select")', { timeout: 5000 });
+  } },
+  // Select: rows picked by a click, or every one a filter shows; Delete asks once more, then they go; a category given to each.
+  { name: 'Finances: transactions selected together are deleted or given a category', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const before = await page.locator('.fx-transactions .fx-txday li.opens').count();
+    await page.click('.fx-transactions button:text-is("Select")');
+    await page.click('.fx-transactions .fx-txday li.opens >> nth=0');
+    await page.click('.fx-transactions .fx-txday li.opens >> nth=1');
+    await page.waitForSelector('.fx-txpick :text("2 transactions selected")', { timeout: 5000 });
+    if (await page.locator('.fx-transactions .rowopen[aria-pressed=true]').count() !== 2) throw new Error('two rows should be pressed');
+    await page.fill('.fx-txpick input[aria-label="Category for the selected"]', 'Fun');
+    await page.click('.fx-txpick button:text-is("Set category")');
+    await page.waitForSelector('.fx-txpick :text("None selected")', { timeout: 5000 });
+    let txs = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
+    if (txs.filter((t) => t.category === 'Fun').length < 2) throw new Error(`categories ${JSON.stringify(txs)}`);
+    await page.click(`.fx-txpick button:text-is("Select all ${before}")`);
+    await page.click(`.fx-txpick button:text-is("Delete ${before}")`);
+    await page.click(`.fx-txpick button:text-is("Click again to delete ${before} transactions")`);
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions.length === 0, null, { timeout: 5000 });
+  } },
+  // An estimated bill paid three times or more in six months, its average 3% or more off the plan's: the Dashboard asks to
+  // use the average. Use keeps it; Keep is remembered on this device. Twice is too few to ask.
+  ...[['Use $152.00', 152], ['Keep $140.00', 140]].map(([button, want]) => ({ name: `Finances: a bill that changes, its average offered, ${button}`, screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: finances.plan.payments.map((x) => (x.id === 'water' ? { ...x, estimate: true } : x)) }, paid: [
+    { payment: 'electric', due: '2026-07-18', date: '2026-07-17', amount: 148, planned: 140, transaction: 'x1' },
+    { payment: 'electric', due: '2026-08-18', date: '2026-08-18', amount: 161, planned: 140, transaction: 'x2' },
+    { payment: 'electric', due: '2026-09-18', date: '2026-09-19', amount: 147, planned: 140, transaction: 'x3' },
+    { payment: 'water', due: '2026-09-20', date: '2026-09-20', amount: 150, planned: 120, transaction: 'x4' },
+    { payment: 'water', due: '2026-10-20', date: '2026-10-20', amount: 150, planned: 120, transaction: 'x5' }] } }, run: async (page) => {
+    await page.waitForSelector('.fx-averages li:has-text("Electric has averaged $152.00 over 3 months")', { timeout: 5000 });
+    if (await page.$('.fx-averages li:has-text("Water")')) throw new Error('two payments are taken as an average');
+    await page.click(`.fx-averages button:text-is("${button}")`);
+    if (want === 152) {
+      await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+      const x = await page.evaluate(() => window.__MOCK.financesSaved[0].payments.find((q) => q.id === 'electric'));
+      if (x.amount !== 152 || !x.estimate) throw new Error(`saved ${JSON.stringify(x)}`);
+    } else {
+      await page.waitForSelector('.fx-averages', { state: 'detached', timeout: 5000 });
+      if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('Keep saved the plan');
+    }
+  } })),
+  // Transactions already in the ledger that look like planned payments are offered, each to link or say Not it; once
+  // linked, a row says what it pays. Not it is kept, so it is not offered again.
+  { name: 'Finances: transactions that look like planned payments can be linked, or said not to be', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions,
+    { id: 'e1', date: '2026-10-17', account: 'chk', amount: -142.1, payee: 'Electric Co' },
+    { id: 'n1', date: '2026-10-29', account: 'chk', amount: -15.49, payee: 'NETFLIX.COM' },
+    { id: 'p1', date: '2026-10-29', account: 'chk', amount: -60, payee: 'Peloton' }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-links li:has-text("Electric Co"):has-text("looks like Electric, planned $140.00 for Oct 18")', { timeout: 5000 });
+    await page.waitForSelector('.fx-links li:has-text("NETFLIX.COM"):has-text("looks like Netflix")', { timeout: 5000 });
+    if (await page.$('.fx-links li:has-text("Peloton")')) throw new Error('$60 to Peloton, planned $44, is offered');
+    await page.waitForSelector('.fx-links button:text-is("Link all 2")', { timeout: 5000 });
+    await page.click('.fx-links li:has-text("NETFLIX.COM") button:text-is("Not it")');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 });
+    const n1 = await page.evaluate(() => window.__MOCK.ledgerSaved[0].transactions.find((t) => t.id === 'n1'));
+    if (!n1.notPlanned || n1.payment) throw new Error(`Not it saved ${JSON.stringify(n1)}`);
+    await page.waitForSelector('.fx-links li:has-text("NETFLIX.COM")', { state: 'detached', timeout: 5000 });
+    await page.click('.fx-links li:has-text("Electric Co") button:text-is("Link")');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 2, null, { timeout: 5000 });
+    const e1 = await page.evaluate(() => window.__MOCK.ledgerSaved[1].transactions.find((t) => t.id === 'e1'));
+    if (e1.payment !== 'electric') throw new Error(`Link saved ${JSON.stringify(e1)}`);
+    await page.waitForSelector('.fx-links', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Electric Co") :is(.fx-txpays, .fx-txlinked):visible:has-text("Electric")', { timeout: 5000 });
+  } },
+  // A transaction typed in links itself to what it plainly pays, saying so; picking None keeps it from being offered again.
+  { name: 'Finances: a typed transaction links itself to the planned payment it pays', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
+    await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Netflix');
+    await page.fill('#finSheet label:has-text("Amount") input', '15.49');
+    await page.fill('#finSheet label:has-text("Day") input', '2026-10-29');
+    await page.waitForSelector('#finSheet .fx-looks:has-text("Looks like Netflix, planned $15.49")', { timeout: 5000 });
+    if ((await page.inputValue('#finSheet label:has-text("Pays a planned payment") select')) !== 'netflix') throw new Error('the pick does not show the link');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    let t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.find((q) => q.payee === 'Netflix'));
+    if (t.payment !== 'netflix' || t.notPlanned) throw new Error(`saved ${JSON.stringify(t)}`);
+    // Peloton, with None picked: it pays nothing planned, and says so.
+    await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Peloton');
+    await page.fill('#finSheet label:has-text("Amount") input', '44');
+    await page.fill('#finSheet label:has-text("Day") input', '2026-11-04');
+    await page.waitForSelector('#finSheet .fx-looks:has-text("Looks like Peloton")', { timeout: 5000 });
+    await page.selectOption('#finSheet label:has-text("Pays a planned payment") select', '');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.find((q) => q.payee === 'Peloton'));
+    if (t.payment || !t.notPlanned) throw new Error(`saved ${JSON.stringify(t)}`);
+  } },
+  // Found in the ledger: a payee paid on a rhythm the plan does not have, added to it in one click.
+  { name: 'Finances: a bill found in the transactions is added to the plan', screen: 'finances', mock: { finances: { ...finances, found: [{ payee: 'Hulu', account: 'chk', amount: 17.99, every: 'month', since: '2026-06-03', last: '2026-10-03', next: '2026-11-03', times: 5, category: 'Streaming and music' }] } }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-found li:has-text("Hulu"):has-text("$17.99 monthly since Jun 3 · 5 times · next about Nov 3") .fmark.logo', { timeout: 5000 });
+    await page.click('.fx-found li:has-text("Hulu") button:text-is("Add to the plan")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length, null, { timeout: 5000 });
+    const x = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.find((p) => p.name === 'Hulu'));
+    if (x?.amount !== 17.99 || x.kind !== 'subscriptions' || x.schedule.every !== 'month' || x.schedule.start !== '2026-11-03' || x.from) throw new Error(`added ${JSON.stringify(x)}`);
+  } },
+  // A phone allowed only to look opens no form, but a row with a receipt opens it under the row; one no longer kept says so.
+  { name: 'The phone, view only: a receipt shown under its transaction', screen: 'finances', phone: ['companion', 'finances'], mock: {
+    finances: { ...finances, readOnly: true },
+    ledger: { ...ledger, transactions: ledger.transactions.map((t) => (t.id === 't7' ? { ...t, receipt: '0'.repeat(31) + '7.jpg' } : t.id === 't6' ? { ...t, receipt: '0'.repeat(31) + '8.pdf' } : t)) },
+    receipts: { ['0'.repeat(31) + '7.jpg']: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' },
+  }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Costco") button:has(.sr:text-is(", see the receipt"))', { timeout: 5000 });
+    if (await page.$('.fx-txday li:has-text("Trader Joe") button')) throw new Error('a row with no receipt opens on a phone allowed only to look');
+    await page.click('.fx-txday li:has-text("Costco") button');
+    await page.waitForSelector('.fx-receiptshown img.receiptview[alt="The receipt"]', { timeout: 5000 });
+    if (await page.$('#finSheet:not([hidden])')) throw new Error('a form opened on a phone allowed only to look');
+    await page.waitForSelector('.fx-txday li:has-text("Costco") button:has(.sr:text-is(", hide the receipt"))', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Costco") button');
+    await page.waitForSelector('.fx-receiptshown', { state: 'detached', timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Shell") button');
+    await page.waitForSelector('.fx-receiptshown .formerr:has-text("is not kept here any more")', { timeout: 5000 });
+  } },
+  { name: 'The phone, view only: nothing found is offered to add', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, found: [{ payee: 'Hulu', account: 'chk', amount: 17.99, every: 'month', since: '2026-06-03', last: '2026-10-03', next: '2026-11-03', times: 5 }] } }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-payments', { timeout: 5000 });
+    if (await page.$('.fx-found')) throw new Error('a phone allowed only to look is offered to add a payment');
+  } },
+  { name: 'Finances: add, change, and delete a transaction', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    await finMore(page); // the rest of a new one is behind More details (quick add)
+    // A planned payment fills in what is still empty.
+    await page.selectOption('#finSheet label:has-text("Pays a planned payment") select', 'netflix');
+    if ((await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Netflix' || (await page.inputValue('#finSheet label:has-text("Amount") input')) !== '15.49' || (await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Subscriptions') throw new Error('the planned payment did not fill the form');
+    await page.waitForSelector('#finSheet .formhead .fmark.logo', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    let saved = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
+    const nf = saved?.find((t) => t.payee === 'Netflix');
+    if (!nf || nf.amount !== -15.49 || nf.account !== 'chk' || nf.payment !== 'netflix' || saved.length !== 8) throw new Error(`saved ${JSON.stringify(nf)}, ${saved?.length}`);
+    // Costco changed to $90.
+    await page.click('.fx-txday li:has-text("Costco") button');
+    // The sheet open on Costco, its cursor put in its first field (a frame
+    // after it opens), before the amount is typed: on a slow runner the 90
+    // once went into the payee ("Costco90").
+    await page.waitForSelector('#finSheet:not([hidden]) #finSheetTitle:text-is("Costco")', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('finSheet')?.contains(document.activeElement), null, { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Amount") input', '90');
+    if ((await page.inputValue('#finSheet label:has-text("Amount") input')) !== '90' || (await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Costco') throw new Error('the amount was not typed into Amount alone');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    saved = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
+    if (saved.find((t) => t.id === 't7')?.amount !== -90) throw new Error(`Costco saved as ${JSON.stringify(saved.find((t) => t.id === 't7'))}`);
+    // Shell deleted, asked twice.
+    await page.click('.fx-txday li:has-text("Shell") button');
+    await page.click('#finSheet button:text-is("Delete")');
+    await page.click('#finSheet button:text-is("Click again to delete")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    saved = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
+    if (saved.some((t) => t.payee === 'Shell') || saved.length !== 7) throw new Error(`after delete: ${saved.map((t) => t.payee)}`);
+    // Between my accounts needs the account it went into.
+    await finAdd(page, 'Add a transaction');
+    await finMore(page); // the rest of a new one is behind More details (quick add)
+    await page.click('#finSheet .kindswap [role=radio]:text-is("Between my accounts")');
+    await page.fill('#finSheet label:has-text("Amount") input', '100');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("Pick the account it went into")', { timeout: 5000 });
+  } },
+  { name: 'Finances: a save of transactions after another device\'s reads the latest and keeps the form', screen: 'finances', mock: { ledgerConflict: true }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Bakery');
+    await page.fill('#finSheet label:has-text("Amount") input', '7');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#error:not([hidden]):has-text("changed on another device")', { timeout: 5000 });
+    if (!(await page.isVisible('#finSheet')) || (await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Bakery') throw new Error('the form closed or lost what was typed');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+  } },
+  { name: 'The phone, view only: transactions with nothing to add or open', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
+    if (await page.$('.fx-txday li button, #finRoot .toolbar button, .fx-budgets .fx-actions button, .fx-transactions .fx-actions button')) throw new Error('a phone allowed only to look can add or open a transaction, or edit budgets or categories');
+    // A budget only shows its transactions (the list filtered to it), and nothing is saved.
+    await page.click('.fx-budgets li:has(.grow > strong:text-is("Food")) button');
+    if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== 'Food') throw new Error('a budget did not show its transactions');
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length || window.__MOCK.ledgerSaved?.length)) throw new Error('a phone allowed only to look saved something');
+  } },
+  { name: 'Finances: no transactions yet says how to add one', screen: 'finances', mock: { ledger: null }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions :text("No transactions yet: add what you spend")', { timeout: 5000 });
+  } },
+  // A filter whose last transaction is deleted lets go: its menu would say Every category over an empty list.
+  { name: 'Finances: a transaction filter lets go when its last transaction goes', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.selectOption('.fx-txfilters select[aria-label="Category"]', 'Gas');
+    await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Shell") button');
+    await page.click('#finSheet button:text-is("Delete")');
+    await page.click('#finSheet button:text-is("Click again to delete")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.waitForSelector('.fx-transactions h2:text-is("Transactions")', { timeout: 5000 });
+    if (await page.$('.fx-transactions :text("None match")')) throw new Error('filtered by a category with nothing in it');
+    if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== '') throw new Error('the menu still has a pick');
+  } },
+];

@@ -1,0 +1,137 @@
+// Finances' smokes: goals, set aside, financial independence and what the homelab does.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { finAdd, finTab, finances } from '../fixtures.mjs';
+
+export const financesGoalsSmokes = [
+  // Financial independence: an estimate, said to be one; what is enough, how far there, and when, two growth points either way.
+  // The two assumptions are kept as they change, within reason.
+  { name: 'Finances: financial independence, an estimate and its two assumptions', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-fire .fx-firenote:text-is("An estimate from two assumptions below, not advice.")', { timeout: 5000 });
+    const says = (await page.textContent('.fx-fire .fx-firesays')).replace(/\s+/g, ' ').trim();
+    if (says !== "$1,579,429 would be enough: a year's spending of $63,177, drawing 4% of it a year. The investment and retirement accounts hold $61,300, 4% of it.") throw new Error(`says ${says}`);
+    await page.waitForSelector('.fx-fire .fx-firewhen:text-is("At $1,080 a month put by and 5% growth a year after rising prices, about Apr 2062 (Aug 2055 at 7%, Jan 2074 at 3%).")', { timeout: 5000 });
+    await page.fill('.fx-fire input[aria-label="Growth a year after rising prices, %"]', '25');
+    await page.press('.fx-fire input[aria-label="Growth a year after rising prices, %"]', 'Tab');
+    await page.waitForSelector('.fx-fire .formerr:text-is("Growth a year is between -10% and 20%.")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('growth of 25% was kept');
+    await page.fill('.fx-fire input[aria-label="Share to spend a year, %"]', '3.5');
+    await page.press('.fx-fire input[aria-label="Share to spend a year, %"]', 'Tab');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (plan.withdraw !== 3.5 || plan.growth) throw new Error(`kept ${plan.withdraw} ${plan.growth}`);
+  } },
+  { name: 'The phone, view only: the estimate shown, its assumptions not changed', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-fire .fx-firewhen', { timeout: 5000 });
+    if (await page.$('.fx-fireset')) throw new Error('a phone allowed only to look can change the estimate');
+  } },
+  // A payment an app running here does the job of (docs/Savings.md through the catalog): said with what it still costs a year;
+  // Cancelled it takes it out and keeps it, and the total of those cancelled because of the homelab shows under them.
+  { name: 'Finances: payments the homelab does the job of, and one cancelled', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-homelab li:has-text("Netflix"):has-text("Jellyfin is running: Netflix still costs $185.88 a year")', { timeout: 5000 });
+    const rows = await page.$$eval('.fx-homelab li', (ls) => ls.map((l) => l.querySelector('.grow > strong').textContent));
+    if (rows.join() !== 'Netflix,Spotify') throw new Error(`replaced: ${rows}`);
+    if (await page.$('.fx-homelab .fx-cancelled')) throw new Error('a total with nothing cancelled');
+    await page.click('.fx-homelab li:has-text("Netflix") button:text-is("Cancelled it")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    const c = plan.cancelled?.[0];
+    if (plan.payments.some((x) => x.id === 'netflix') || plan.cancelled.length !== 1 || c.name !== 'Netflix' || c.annual !== 185.88 || c.because !== 'Jellyfin' || !/^\d{4}-\d{2}-\d{2}$/.test(c.date)) throw new Error(`saved ${JSON.stringify(plan.cancelled)}`);
+    await page.waitForSelector('.fx-homelab .fx-cancelled:has-text("Cancelled because of the homelab: $185.88 a year (Netflix)")', { timeout: 5000 });
+  } },
+  { name: 'The phone, view only: the homelab says what it does, nothing to cancel', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-homelab li:has-text("Netflix")', { timeout: 5000 });
+    if (await page.$('.fx-homelab button')) throw new Error('a phone allowed only to look can cancel a payment');
+  } },
+  // Set aside on Pay: each bill that comes less often than monthly with what it needs a paycheck, and a payment into savings
+  // with each paycheck that covers them all, added, then brought up to date when a bill changed.
+  { name: 'Finances: set aside each paycheck for bills that come less often', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside .fx-setasidesays:text-is("$18.47 from each paycheck covers them as they come.")', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside li:has-text("Water and sewer"):has-text("$480.00 a year · next Jan 10, 2027"):has-text("$13.03 a paycheck")', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside li:has-text("Lumora Pro"):has-text("$200.00 a year · next Oct 23, 2027"):has-text("$5.43 a paycheck")', { timeout: 5000 });
+    await page.click('.fx-setaside button:text-is("Set it aside with each paycheck")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    let x = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.find((q) => q.name === 'Set aside for bills'));
+    if (x?.amount !== 18.47 || x.to !== 'sav' || x.kind !== 'savings' || x.schedule.every !== 'paycheck' || x.schedule.person) throw new Error(`added ${JSON.stringify(x)}`);
+    await page.waitForSelector('.fx-setaside .fx-setasidesays:has-text("“Set aside for bills” moves it into BofA Savings.")', { timeout: 5000 });
+    if (await page.$('.fx-setaside button')) throw new Error('offered again when it is up to date');
+  } },
+  { name: 'Finances: set aside brought up to date when the bills changed', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: [...finances.plan.payments, { id: 'aside', name: 'Set aside for bills', amount: 10, kind: 'savings', to: 'sav', schedule: { every: 'paycheck', start: '2026-10-30' } }] } } }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside .fx-setasidesays:has-text("“Set aside for bills” moves $10.00 now.")', { timeout: 5000 });
+    await page.click('.fx-setaside button:text-is("Make it $18.47 a paycheck")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const list = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.filter((q) => q.name === 'Set aside for bills'));
+    if (list.length !== 1 || list[0].id !== 'aside' || list[0].amount !== 18.47) throw new Error(`kept ${JSON.stringify(list)}`);
+  } },
+  // Goals on Net worth: each with what is left, what it needs a month and a paycheck by its day, and its pace (amber when that is late).
+  { name: 'Finances: goals say what is left, what they need, and their pace', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Goals', { timeout: 5000 });
+    // What it needs (a paycheck first) under its name; under its bar, what is saved and the pace lately.
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("$5,500.00 left"):has-text("$90.16 a paycheck ($274.91 a month) to be there by Jun 30, 2028")', { timeout: 5000 });
+    const saved = (await page.textContent('.fx-goals li:has-text("Emergency fund") .fx-goalsaved', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
+    if (saved !== '$6,500.00 of $12,000.00 · $889.78 a month lately: there by May 2027') throw new Error(`under the bar: ${saved}`);
+    await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-warn:has-text("there by Oct 2031")', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-budgetbar.warn', { timeout: 5000 });
+    if (await page.$('.fx-goals li:has-text("Emergency fund") .fx-warn')) throw new Error('a goal on pace is marked behind');
+  } },
+  // The goals together need more a month than the plan puts by: said over them. What if: another amount a paycheck, or another day.
+  { name: 'Finances: goals that need more than is put by, and what if', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals .fx-goalsshort:has-text("Together the goals need $1,060.78 a month to be there in time"):has-text("short")', { timeout: 5000 });
+    await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan');
+    await page.waitForSelector('.fx-whatif [role=status]:has-text("Nothing is saved")', { timeout: 5000 });
+    await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300');
+    await page.waitForSelector('.fx-whatif [role=status]:has-text("At $300.00 a paycheck (about $920.87 a month), Japan trip gets there by Mar 2027, 1 month before its day.")', { timeout: 5000 });
+    await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '');
+    await page.fill('.fx-whatif input[aria-label="Want it by"]', '2027-01-31');
+    await page.waitForSelector('.fx-whatif [role=status]:has-text("By Jan 31, 2027, it needs $438.89 a paycheck (9 paychecks).")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('What if saved something');
+  } },
+  { name: 'Finances: goals put by in time say nothing over them', screen: 'finances', mock: { finances: { ...finances, goals: finances.goals.map((g) => ({ ...g, needsMonth: 100 })) } }, run: async (page) => {
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund")', { timeout: 5000 });
+    if (await page.$('.fx-goalsshort')) throw new Error('goals needing $200 a month said to be short');
+  } },
+  // A goal added from shares of accounts: what other goals take of one is said, and more than the rest is refused.
+  { name: 'Finances: a goal added, and one deleted', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Goals', { timeout: 5000 });
+    // Goals' own screen: Add a goal is its main button (F12), not the card's.
+    await finAdd(page, 'Add a goal', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Add a goal")', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'New car');
+    await page.fill('#finSheet label:has-text("How much it needs") input', '8000');
+    await page.waitForSelector('#finSheet .goalshares li:has-text("Robinhood") small:text-is("25% for other goals")', { timeout: 5000 });
+    if (await page.$('#finSheet .goalshares li:has-text("Chase Freedom")')) throw new Error('a card is offered to a goal');
+    await page.click('#finSheet .goalshares li:has-text("Robinhood") input[type=checkbox]');
+    if ((await page.inputValue('#finSheet input[aria-label="Share of Robinhood, %"]')) !== '75') throw new Error('the share does not start at what is left of it');
+    await page.fill('#finSheet input[aria-label="Share of Robinhood, %"]', '80');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("Robinhood: the other goals have 25% of it, so this one can have 75% at most.")', { timeout: 5000 });
+    await page.fill('#finSheet input[aria-label="Share of Robinhood, %"]', '75');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    let plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    const car = plan.goals.find((g) => g.name === 'New car');
+    if (plan.goals.length !== 3 || car.target !== 8000 || car.date || JSON.stringify(car.shares) !== JSON.stringify([{ account: 'brk', percent: 75 }])) throw new Error(`saved ${JSON.stringify(plan.goals)}`);
+    await page.click('.fx-goals li:has-text("Japan trip") button');
+    await page.waitForSelector('#finSheet h2:text-is("Japan trip")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Delete")');
+    await page.click('#finSheet button:text-is("Click again to delete")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (plan.goals.some((g) => g.id === 'japan')) throw new Error('the trip was not deleted');
+  } },
+  { name: 'The phone, view only: goals shown, none added or opened', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    // The Dashboard's goals: none opened, only the ↗ to Goals.
+    await page.waitForSelector('.fx-board > .fx-goals li:has-text("Emergency fund")', { timeout: 5000 });
+    if (await page.$('.fx-goals li button, .fx-goals input, .fx-goals select')) throw new Error('a phone allowed only to look can open or type into a goal on the Dashboard');
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund")', { timeout: 5000 });
+    if (await page.$('.fx-goals button, .fx-goals input, .fx-goals select')) throw new Error('a phone allowed only to look can add, open, or type into a goal');
+  } },
+];

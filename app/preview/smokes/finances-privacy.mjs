@@ -1,0 +1,173 @@
+// Finances' smokes: private Finances, the household’s share, and hidden amounts.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { finTab, finances, householdShared, keptInPage, makePrivate } from '../fixtures.mjs';
+
+export const financesPrivacySmokes = [
+  // A change saved while private is sealed again on the phone: the computer gets a new envelope, never the plan; when
+  // another of her devices saved first, the save is refused in plain words and hers is shown again.
+  { name: 'Private Finances: a change is kept sealed, and one made elsewhere first is said plainly', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
+    await makePrivate(page, '');
+    const save = (cushion) => page.evaluate(async (c) => {
+      const v = await window.go.main.App.Finances();
+      try { const w = await window.go.main.App.SaveFinances({ ...v.plan, cushion: c }); return { cushion: w.plan.cushion, rev: w.plan.rev }; } catch (e) { return { error: String(e.message) }; }
+    }, cushion);
+    const before = await page.evaluate(() => window.__MOCK.sealedRev);
+    const was = await page.evaluate(() => window.__MOCK.sealed.sealed);
+    const r = await save(777);
+    const m = await page.evaluate(() => ({ rev: window.__MOCK.sealedRev, saved: window.__MOCK.financesSaved, sealed: window.__MOCK.sealed.sealed }));
+    if (r.cushion !== 777 || r.rev !== m.rev || m.rev === before || m.saved || m.sealed === was) throw new Error('the change was not kept sealed: ' + JSON.stringify({ r, before, rev: m.rev, saved: m.saved }));
+    await page.evaluate(() => { window.__MOCK.sealedConflict = true; });
+    const c = await save(888);
+    if (!/changed on another of your devices after this was read/.test(c.error || '')) throw new Error('a save another device beat was not said plainly: ' + JSON.stringify(c));
+  } },
+  // What the household shares with her (FinancesShared): read-only, beside her own, and still there while hers are
+  // locked, as it is the household's and never sealed with hers.
+  { name: 'A member’s phone: what the household shares shows read-only, locked or not', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true, shared: householdShared }, run: async (page) => {
+    const card = page.locator('#finShared');
+    await card.locator(':text("Shared with you")').waitFor({ timeout: 5000 });
+    for (const t of ['Coming up', 'Made-up Power', 'Subscriptions', 'Made-up Stream', 'Budgets this month', 'Groceries', '$400 left']) {
+      if (!(await card.locator(`:text("${t}")`).count())) throw new Error('the household card has no ' + t);
+    }
+    if (await card.locator('button, input, a').count()) throw new Error('the household card offers a change');
+    await makePrivate(page, '');
+    await page.click('#finPrivateOpen button:text-is("Lock")');
+    await page.waitForSelector('#finPrivateLocked', { timeout: 3000 });
+    if (!(await card.locator(':text("Made-up Power")').isVisible())) throw new Error('locked, the household card went too');
+  } },
+  { name: 'A member’s phone with nothing shared: no household card', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna' }, run: async (page) => {
+    await page.waitForSelector('#finances.active .fx-board .fx-widget', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.locator('#finShared .fx-household').count()) throw new Error('a household card with nothing shared');
+  } },
+  // Privacy turned off from her phone, after she confirms: her plan and ledger kept plain again, a sealed receipt
+  // opened on the phone and kept plain, the ledger naming it; then the offer to make them private comes back.
+  { name: 'Private Finances: turned off from her phone, receipts and all, after she confirms', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true, ledger: { rev: 'l1', transactions: [{ id: 't1', date: '2026-11-02', payee: 'Made-up Grocer', amount: -42.17, receipt: '0'.repeat(31) + '9.jpg' }] }, receipts: { ['0'.repeat(31) + '9.jpg']: 'data:image/jpeg;base64,AAAA' } }, run: async (page) => {
+    await makePrivate(page, '');
+    const sealed = await page.evaluate(() => Object.values(window.__MOCK.sealedReceipts || {}));
+    if (sealed.length !== 1 || sealed[0].includes('AAAA')) throw new Error('the receipt was not sealed: ' + JSON.stringify(sealed));
+    await page.click('#finPrivateOpen button:text-is("Turn privacy off…")');
+    const ask = page.locator('#finPrivateOff');
+    await ask.locator(':text("the person who runs it can read them")').waitFor({ timeout: 3000 });
+    if (await page.evaluate(() => window.__MOCK.unsealed)) throw new Error('turned off before she confirmed');
+    await ask.locator('button:text-is("Cancel")').click();
+    await page.waitForSelector('#finPrivateOpen', { timeout: 3000 });
+    await page.click('#finPrivateOpen button:text-is("Turn privacy off…")');
+    await page.click('#finPrivateOff button:text-is("Turn privacy off")');
+    await page.waitForSelector('#finPrivateOn button:text-is("Make them private…")', { timeout: 8000 });
+    const m = await page.evaluate(() => ({ sealed: window.__MOCK.sealed, unsealed: window.__MOCK.unsealed, ledger: window.__MOCK.ledger, saved: window.__MOCK.receiptsSaved }));
+    if (m.sealed || !m.unsealed) throw new Error('privacy is still on');
+    const t = m.ledger.transactions.find((x) => x.id === 't1');
+    if (!t || !/^[0-9a-f]{32}\.jpg$/.test(t.receipt || '') || (m.saved || []).at(-1) !== 'data:image/jpeg;base64,AAAA') throw new Error('the receipt did not come back plain: ' + JSON.stringify({ t, saved: m.saved }));
+    await page.waitForSelector('#finRoot:not([hidden]) .fx-board .fx-widget', { timeout: 5000 });
+  } },
+  // Offline (2E step 6, the page's half): her phone keeps only the sealed copy (IndexedDB), opens it with no
+  // connection, keeps a change on the phone and sends it when the homelab answers again.
+  { name: 'Private Finances offline: opened with no connection, a change kept and sent when home again', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
+    const words = await makePrivate(page, '');
+    await page.click('#finPrivateOpen button:text-is("Lock")');
+    // The page opened afresh away from home: no answer from the computer, nor from /api/me.
+    const m = await page.evaluate(() => ({ sealed: window.__MOCK.sealed, sealedRev: window.__MOCK.sealedRev, sealedSaves: window.__MOCK.sealedSaves }));
+    await page.evaluate((m) => sessionStorage.setItem('mock.next', JSON.stringify({ ...m, away: true, meAway: true })), m);
+    await page.reload();
+    await page.evaluate(() => document.documentElement.classList.add('preview', 'companion', 'finances'));
+    await page.click('nav button[data-screen="finances"]');
+    await page.waitForSelector('#finPrivateLocked', { timeout: 5000 });
+    await page.click('#finPrivateLocked button:text-is("Use your recovery code")');
+    await page.fill('#finPrivateWords', words.join(' '));
+    await page.click('#finPrivateLocked button:text-is("Unlock")');
+    await page.waitForSelector('#finPrivateOpen :text("Offline")', { timeout: 8000 });
+    await page.waitForSelector('#finRoot:not([hidden]) .fx-board .fx-widget', { timeout: 5000 });
+    const before = await page.evaluate(() => window.__MOCK.sealedRev);
+    const r = await page.evaluate(async () => { const v = await window.go.main.App.Finances(); const w = await window.go.main.App.SaveFinances({ ...v.plan, cushion: 777 }); return w.plan.cushion; });
+    if (r !== 777) throw new Error('the change was not kept on the phone');
+    await page.waitForSelector('#finPrivateOpen :text("1 change waits for the homelab")', { timeout: 3000 });
+    if ((await page.evaluate(() => window.__MOCK.sealedRev)) !== before) throw new Error('saved while away?');
+    const kept = await keptInPage(page);
+    // What's readable in it: its keys, numbers and plain strings, not what's sealed (base64) nor when it was read
+    // (a time ending .777 matched "777" by chance, Nov 13 on #686).
+    const readable = (json) => { const out = []; const walk = (v) => {
+      if (typeof v === 'string') { if (!/^[A-Za-z0-9+/=]+$/.test(v) && !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v)) out.push(v); }
+      else if (typeof v === 'number') out.push(String(v));
+      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.push(k); walk(x); }
+    }; walk(JSON.parse(json)); return out.join(' '); };
+    if (!/"pending"/.test(kept.sealed) || /cushion|777|Made-up/.test(readable(kept.sealed))) throw new Error('the waiting change is not kept sealed: ' + readable(kept.sealed).slice(0, 300));
+    // Home again: sent by itself, and the line goes.
+    await page.evaluate(() => { window.__MOCK.away = false; window.dispatchEvent(new Event('online')); });
+    await page.waitForFunction((b) => window.__MOCK.sealedRev !== b, before, { timeout: 5000 });
+    await page.waitForSelector('#finPrivateOpen:not(:has-text("Offline"))', { timeout: 5000 });
+    if (/"pending"/.test((await keptInPage(page)).sealed)) throw new Error('the change sent still waits');
+  } },
+  { name: 'Private Finances offline: a change another device made meanwhile is said plainly when home again', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
+    await makePrivate(page, '');
+    await page.evaluate(() => { window.__MOCK.away = true; });
+    await page.evaluate(async () => { const v = await window.go.main.App.Finances(); await window.go.main.App.SaveFinances({ ...v.plan, cushion: 777 }); });
+    await page.waitForSelector('#finPrivateOpen :text("1 change waits for the homelab")', { timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.sealedRev = 'sealed-elsewhere'; window.__MOCK.away = false; window.dispatchEvent(new Event('online')); });
+    await page.waitForSelector('#finPrivate [role=alert]:has-text("While you were away, your Finances were changed on another of your devices")', { timeout: 5000 });
+    if (/"pending"/.test((await keptInPage(page)).sealed)) throw new Error('the beaten change still waits');
+  } },
+  // Turned off: the sealed copy goes from the phone too.
+  { name: 'Private Finances: turned off, nothing kept on the phone', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
+    await makePrivate(page, '');
+    await page.click('#finPrivateOpen button:text-is("Turn privacy off…")');
+    await page.click('#finPrivateOff button:text-is("Turn privacy off")');
+    await page.waitForSelector('#finPrivateOn button:text-is("Make them private…")', { timeout: 8000 });
+    const kept = await keptInPage(page);
+    if (kept.sealed !== 'null') throw new Error('the sealed copy is still kept: ' + kept.sealed.slice(0, 100));
+  } },
+  // Finances: post-pay checking for the next paycheck first; picking another changes it.
+  // Hide amounts: Ctrl+Shift+H (⌘⇧H on a Mac) writes every amount as $••• on every view and in the sidebar, labels and
+  // tooltips included, saves it in the plan, and the eye shows them again; a figure keeps no sign or colour meanwhile.
+  { name: 'Finances: Hide amounts hides every amount, and the eye shows them again', screen: 'finances', run: async (page) => {
+    const shown = () => page.evaluate(() => {
+      const els = [document.getElementById('finRoot'), document.getElementById('finNav')];
+      const text = els.map((e) => [e.innerText, ...[...e.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') || ''} ${x.getAttribute('title') || ''}`)].join('\n')).join('\n');
+      return (text.match(/[$€£]\s?\d[\d,.]*k?/g) || []).slice(0, 5);
+    });
+    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+    if (!(await shown()).length) throw new Error('no amount shown to begin with');
+    const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+    await page.keyboard.press(mac ? 'Meta+Shift+H' : 'Control+Shift+H');
+    await page.waitForSelector('#finRoot .fx-eye[aria-pressed="true"]', { timeout: 3000 });
+    // Each figure is there, as $•••: not gone.
+    const figure = (await page.textContent('#finRoot .fx-lead .card-figurevalue')).trim();
+    if (figure !== '$•••') throw new Error(`the lead card's figure says "${figure}"`);
+    const narrow = await page.$$eval('#finRoot .fx-amount, #finNav .fx-amount', (els) => els.filter((e) => e.checkVisibility() && e.getBoundingClientRect().width < 8).length);
+    if (narrow) throw new Error(`${narrow} hidden amounts take no room: they cannot be seen`);
+    const groups = await page.$$eval('#finNav .fx-balance .fx-amount', (els) => els.map((e) => e.textContent.trim()));
+    if (!groups.length || groups.some((t) => t !== '$•••')) throw new Error(`the sidebar's groups say ${groups.join(', ')}`);
+    for (const tab of ['Dashboard', 'Calendar', 'Transactions', 'Reports', 'Recurring', 'Pay', 'Net worth']) {
+      await finTab(page, tab);
+      await page.waitForTimeout(150);
+      const left = await shown();
+      if (left.length) throw new Error(`${tab} still shows ${left.join(', ')}`);
+    }
+    if (!(await page.textContent('#finNav')).includes('$•••')) throw new Error('the sidebar does not say $•••');
+    if (await page.$('#finRoot .fx-amount.fx-out, #finRoot .fx-amount.fx-in')) throw new Error('a hidden amount still says which way it went');
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved || []);
+    if (!saved.length || !saved[saved.length - 1].hideAmounts) throw new Error('hidden amounts were not kept in the plan');
+    // The sidebar's eye by the accounts (on Finances only) shows them again.
+    await page.click('#finNav .fx-eye');
+    await page.waitForFunction(() => !(window.__MOCK.financesSaved.at(-1).hideAmounts), null, { timeout: 3000 });
+    if (!(await page.textContent('#finNav')).match(/\$\d/)) throw new Error('the sidebar did not show its amounts again');
+  } },
+  // A phone allowed only to look follows the plan: amounts hidden, saying so, with no eye to show them.
+  { name: 'The phone, view only: hidden amounts stay hidden', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, plan: { ...finances.plan, hideAmounts: true } } }, run: async (page) => {
+    await page.waitForSelector('#finRoot .pill:text-is("Amounts hidden")', { timeout: 5000 });
+    if (await page.$('.fx-eye')) throw new Error('a phone that may only look can show the amounts');
+    const text = await page.textContent('#finRoot');
+    if (/\$\d/.test(text) || !text.includes('$•••')) throw new Error('an amount shows on the phone');
+    await page.keyboard.press((await page.evaluate(() => /Mac/.test(navigator.platform))) ? 'Meta+Shift+H' : 'Control+Shift+H');
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => (window.__MOCK.financesSaved || []).length)) throw new Error('the shortcut saved from a phone that may only look');
+  } },
+  { name: 'With amounts hidden, a balance’s hover hides them too', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, hideAmounts: true } } }, run: async (page) => {
+    const cash = '#finNav .fx-balance:has-text("Cash")';
+    await page.waitForSelector(cash, { state: 'visible', timeout: 5000 });
+    await page.hover(cash);
+    const id = await page.$eval(cash, (b) => b.getAttribute('aria-describedby'));
+    await page.waitForSelector(`#${id}`, { state: 'visible', timeout: 3000 });
+    const shown = await page.$$eval(`#${id} .fx-amount`, (a) => a.map((e) => [e.classList.contains('fx-masked'), e.textContent]));
+    if (!shown.length || shown.some(([m, t]) => !m || /\d/.test(t))) throw new Error('amounts show: ' + JSON.stringify(shown));
+  } },
+];

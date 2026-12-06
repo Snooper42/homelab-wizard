@@ -1,0 +1,586 @@
+// Finances' smokes: payments, paychecks and the pay period, and their forms.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { acctForm, finAdd, finCardPage, finTab, finances, flowTypical, ledger, moneyIn, movedIn, paidCards, since } from '../fixtures.mjs';
+
+export const financesBillsSmokes = [
+  // A form opens at its top with the cursor in its first field; a command's sheet keeps the focus on its first button.
+  { name: 'Keyboard: a Finances form opens at its top, the cursor in its first field', screen: 'finances', run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 560 });
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    const s = await page.evaluate(() => {
+      const p = document.querySelector('.panel.sheet:not([hidden])'), f = document.activeElement, t = p.querySelector('h2');
+      return { top: p.scrollTop, field: f.matches('input, select, textarea') && p.contains(f), focus: `${f.tagName.toLowerCase()} "${(f.textContent || f.name || '').trim().slice(0, 20)}"`, title: t.getBoundingClientRect().top >= p.getBoundingClientRect().top - 1 };
+    });
+    if (!s.field) throw new Error(`the focus is on ${s.focus}, not a field`);
+    if (s.top > 1 || !s.title) throw new Error(`the form opens scrolled ${Math.round(s.top)} px down, its title out of sight`);
+  } },
+  // Checking now and after the next paycheck, each with how it adds up: resting on it, Tab, or a tap shows the start, every row, and the result.
+  { name: 'Finances: checking now and after the next paycheck say how they add up', screen: 'finances', mock: {
+    finances: { ...finances, checkingNow: { date: '2026-10-30', from: '2026-10-27', start: 2560.6, steps: [{ date: '2026-10-28', transaction: 't6', name: 'Shell', amount: -48.2, after: 2512.4 }], result: 2512.4 } },
+  }, run: async (page) => {
+    await page.waitForSelector('#finances.active .fx-clear #finAfterPay', { timeout: 5000 });
+    const now = await page.textContent('#finNow .fx-figure'), after = await page.textContent('#finAfterPay .fx-figure');
+    if (!now.includes('2,512') || !after.includes('2,557')) throw new Error(`checking now ${now}, after the paycheck ${after}`);
+    // The redesign's lead card (docs/Redesign.md): "After payday, Nov 6" under the chart; whose paycheck is in its working.
+    if (!(await page.textContent('#finAfterPay .fx-caption')).includes('After payday')) throw new Error('the figure does not say after payday');
+    await page.hover('#finAfterPay');
+    const card = '.fx-clear .hovercard:has(.fx-working):visible';
+    await page.waitForSelector(card, { timeout: 5000 });
+    const text = await page.textContent(card);
+    for (const want of ['Checking now', 'Groceries and gas', 'Mortgage', 'Netflix', 'Peloton', "Alex's paycheck", 'Once the paycheck is in', '2,557.91', 'One payment due']) {
+      if (!text.includes(want)) throw new Error(`how it adds up has no ${want}: ${text}`);
+    }
+    // The keyboard reaches the other: its working starts from the balance as typed in, with what has happened since.
+    await page.mouse.move(0, 0);
+    await page.focus('#finNow');
+    await page.waitForSelector(card, { timeout: 5000 });
+    const since = await page.textContent(card);
+    if (!since.includes('Checking, typed in') || !since.includes('Shell') || !since.includes('2,560.60')) throw new Error(`checking now's working: ${since}`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(card, { state: 'hidden', timeout: 5000 });
+  } },
+  { name: 'The phone, view only: a tap on checking after the paycheck shows how it adds up', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await page.waitForSelector('.fx-clear #finAfterPay', { timeout: 5000 });
+    await page.click('#finAfterPay');
+    await page.waitForSelector('.fx-clear .hovercard:has(.fx-working):visible', { timeout: 5000 });
+    const box = await page.$eval('.fx-clear .hovercard:has(.fx-working)', (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
+    if (box.l < 0 || box.r > box.w) throw new Error(`the card leaves the screen: ${JSON.stringify(box)}`);
+  } },
+  { name: 'Finances: the next paycheck, picking another, and every view', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+    const first = await page.textContent('.fx-lead .card-figurevalue');
+    if (!first.includes('739')) throw new Error(`post-pay checking after the next paycheck: ${first}`);
+    // The period bar atop the Dashboard steps to the paycheck after, and the one after that: Jordan's.
+    await page.click('#finPeriod button[aria-label="The pay period after"]');
+    await page.click('#finPeriod button[aria-label="The pay period after"]');
+    await page.waitForSelector('#finPeriod h2:has-text("Jordan")', { timeout: 5000 });
+    if ((await page.textContent('.fx-lead .card-figurevalue')) === first) throw new Error('picking another paycheck changed nothing');
+    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay', '.fx-person h2:has-text("Alex")'], ['Net worth', '.fx-ownlist li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
+      await finTab(page, tab);
+      await page.waitForSelector(sel, { timeout: 5000 });
+    }
+  } },
+  { name: 'Finances: add a payment', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Gym');
+    await page.fill('#finSheet label:has-text("Amount") input', '40');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]);
+    const gym = saved?.payments.find((x) => x.name === 'Gym');
+    if (!gym || gym.amount !== 40 || gym.schedule.every !== 'month') throw new Error(`saved ${JSON.stringify(gym)}`);
+  } },
+  // Usability task 15, item 3: the logo grid is one Tab stop (arrows inside), after Name and Amount, so Tab reaches Name at once.
+  { name: 'Finances: from opening Add a payment, Tab reaches Name in 5 presses or fewer, and the logos by arrow keys', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
+    const onName = () => page.evaluate(() => { const a = document.activeElement; return !!a && a.matches('#finSheet input') && !!a.closest('label')?.textContent?.startsWith('Name'); });
+    let presses = 0;
+    while (!(await onName()) && presses < 6) { await page.keyboard.press('Tab'); presses++; }
+    if (!(await onName())) throw new Error('Tab took more than 5 presses to reach Name');
+    // The grid: one stop, its picked tile (None, for a new one); the arrows move inside it, Space picks.
+    let stops = 0, inGrid = false;
+    for (let i = 0; i < 40 && !inGrid; i++) { await page.keyboard.press('Tab'); stops++; inGrid = await page.evaluate(() => !!document.activeElement?.closest('#finSheet .brandgrid')); }
+    if (!inGrid) throw new Error('Tab never reached the logos');
+    const at = () => page.evaluate(() => document.activeElement?.textContent || '');
+    if (await at() !== 'None') throw new Error(`the logos' Tab stop is ${await at()}, not the picked None`);
+    await page.keyboard.press('Home');
+    const first = await at();
+    await page.keyboard.press('ArrowRight');
+    const second = await at();
+    if (!first || !second || first === second) throw new Error(`the arrows didn't move in the logos: ${first}, ${second}`);
+    await page.keyboard.press('Space');
+    if (await page.evaluate(() => document.querySelector('#finSheet .brandgrid .on')?.textContent) !== second) throw new Error('Space did not pick the logo');
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(() => !!document.activeElement?.closest('#finSheet .brandgrid'))) throw new Error('Tab stayed in the logos');
+  } },
+  // Money in from someone outside the household: Comes in from someone asks who sends it, and keeps no account it comes out of.
+  { name: 'Finances: add money that comes in from someone', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });
+    await page.click('#finSheet .finway [role=radio]:text-is("Comes in from someone")');
+    if (await page.$('#finSheet label:has-text("Comes out of")') || await page.$('#finSheet label:has-text("Pays off a card")')) throw new Error('money in asks what it comes out of');
+    await page.fill('#finSheet label:has-text("Name") input', 'Mortgage share');
+    await page.fill('#finSheet label:has-text("Amount") input', '900');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("Say who sends it")', { timeout: 5000 });
+    await page.fill('#finSheet label:text-is("From") input', 'Sam');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1));
+    const x = saved?.payments.find((q) => q.name === 'Mortgage share');
+    if (!x || x.amount !== 900 || x.payer !== 'Sam' || x.from || x.card || x.to) throw new Error(`saved ${JSON.stringify(x)}`);
+  } },
+  { name: 'The phone, view only: money from someone shows, with nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...moneyIn, readOnly: true } }, run: async (page) => {
+    await page.waitForSelector('#finances.active .fx-paycheck', { timeout: 5000 });
+    await page.click('#finPeriod button[aria-label="The pay period before"]').catch(() => {});
+    await page.waitForSelector('.fx-paycheck li:has-text("Mortgage share"):has-text("from Sam"):has-text("+$900.00")', { timeout: 5000 });
+    if (await page.$('.fx-paycheck li:has-text("Mortgage share") button')) throw new Error('a phone that may only look can open the payment');
+  } },
+  // Money from Sam on the 3rd: in the pay period's rows, Recurring, the month, the money flow, and the calendar, as money in.
+  { name: 'Finances: money from someone shows as money in, everywhere it is planned', screen: 'finances', mock: { finances: moneyIn }, run: async (page) => {
+    await page.waitForSelector('#finances.active .fx-lead', { timeout: 5000 });
+    await page.click('#finPeriod button:text-is("Today")', { timeout: 2000 }).catch(() => {});
+    await finCardPage(page, '.fx-paycheck');
+    await page.waitForSelector('.fx-paycheck li:has-text("Mortgage share"):has-text("from Sam"):has-text("+$900.00")', { timeout: 5000 });
+    await finTab(page, 'Recurring');
+    await page.waitForSelector('.fx-payments li:has-text("Mortgage share"):has-text("from Sam"):has-text("+$900.00")', { timeout: 5000 });
+    // A typical month counts what Sam sends: Money flow's (on Reports), read from the plan.
+    await finTab(page, 'Reports');
+    await flowTypical(page);
+    await page.waitForSelector('.fx-moneyflow :text("Mortgage share, from Sam")', { timeout: 5000 });
+    await finTab(page, 'Calendar');
+    await page.waitForSelector('.fx-calendar h2:has-text("October 2026")', { timeout: 5000 });
+    await page.click('.fx-calendar button[aria-label="The month after"]');
+    await page.click('.fx-month button[data-day="2026-11-03"]');
+    await page.waitForSelector('.fx-dayone li:has-text("Mortgage share"):has-text("From Sam"):has-text("+$900.00")', { timeout: 5000 });
+  } },
+  // Another device saved after this one read: the save is refused, the
+  // latest is read, and the form stays open with what was typed, so Save
+  // again keeps both changes.
+  { name: 'Finances: a save after another device’s reads the latest and keeps the form', screen: 'finances', mock: { financesConflict: true }, run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Gym');
+    await page.fill('#finSheet label:has-text("Amount") input', '40');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#error:not([hidden]):has-text("changed on another device")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.financesReads >= 2, null, { timeout: 5000 });
+    if (!(await page.isVisible('#finSheet')) || (await page.inputValue('#finSheet label:has-text("Name") input')) !== 'Gym') throw new Error('the form closed or lost what was typed');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1));
+    if (saved?.cushion !== 750 || !saved.payments.some((x) => x.name === 'Gym')) throw new Error(`saved cushion ${saved?.cushion}, payments ${saved?.payments.map((x) => x.name)}`);
+  } },
+  { name: 'Finances: every account post-pay, paycheck by paycheck, and a column picks its paycheck', screen: 'finances', run: async (page) => {
+    // BofA Savings: $6,500 today; Alex's Nov 6 check moves $200 into it, and it earns its interest.
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const cell = async (row, col) => (await page.textContent(`.finpost tbody tr:has(th:has-text("${row}")) td:nth-of-type(${col})`)).replace(/\s+/g, ' ');
+    if (!(await cell('BofA Savings', 1)).includes('$6,500.00')) throw new Error(`savings today: ${await cell('BofA Savings', 1)}`);
+    const nov6 = await cell('BofA Savings', 3);
+    if (!nov6.includes('$6,712.22') || !nov6.includes('+$')) throw new Error(`savings after Nov 6: ${nov6}`);
+    if (!(await cell('Chase Checking', 3)).includes('$739.77')) throw new Error(`checking after Nov 6: ${await cell('Chase Checking', 3)}`);
+    await page.click('.finpost thead button:has-text("Nov 20")');
+    await page.waitForSelector('.finpost thead button[aria-pressed=true]:has-text("Nov 20")', { timeout: 5000 });
+    await finTab(page, 'Dashboard');
+    await page.waitForSelector('#finPeriod:has-text("Nov 20")', { timeout: 5000 });
+  } },
+  { name: 'Finances: a payment with each of someone\'s paychecks', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'To savings');
+    await page.fill('#finSheet label:has-text("Amount") input', '500');
+    await page.selectOption('#finSheet label:has-text("How often") select', 'paycheck:alex');
+    // Its start: none with each paycheck (an end, "Ends (if it does)", may be).
+    if (await page.isVisible('#finSheet input[type=date][name=start]')) throw new Error('asks for a start date with each paycheck');
+    await page.selectOption('#finSheet label:has-text("Goes into") select', 'sav');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const x = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.payments.find((p) => p.name === 'To savings'));
+    if (x?.schedule.every !== 'paycheck' || x.schedule.person !== 'alex' || x.to !== 'sav') throw new Error(`saved ${JSON.stringify(x)}`);
+    await finTab(page, 'Recurring');
+    await page.waitForSelector('.fx-payments li:has-text("To savings"):has-text("With each of Alex\'s paychecks")', { timeout: 5000 });
+  } },
+  { name: 'Finances: a paycheck\'s deductions show without its gross', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.map((e) => (e.id === 'alex' ? { ...e, gross: 0 } : e)) } } }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-person:has-text("Alex") li:has-text("401(k)"):has-text("into Fidelity 401(k)")', { timeout: 5000 });
+    if (await page.isVisible('.fx-person:has-text("Alex") li:has-text("Gross")')) throw new Error('a gross of $0 is listed');
+  } },
+  // A bank's logo, an icon, and a person's initial line up, and so do the
+  // names after them (a logo once took the sidebar's .brand margins).
+  ...['Dashboard', 'Net worth'].map((view) => ({ name: `Finances, ${view}: logos, icons and initials line up, and the names after them`, screen: 'finances', run: async (page) => {
+    await finTab(page, view, { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const bad = await page.evaluate(() => {
+      const out = [];
+      for (const m of document.querySelectorAll('#finances .fmark, #finances .fwho:not(.fwho + .fwho)')) {
+        const cs = getComputedStyle(m);
+        if (m.checkVisibility() && [cs.marginLeft, cs.marginRight, cs.marginBottom].some((v) => v !== '0px')) out.push(`${m.className} has margins ${cs.marginLeft} ${cs.marginRight} ${cs.marginBottom}`);
+      }
+      // A row that opens what it is holds its logo and name in its button.
+      for (const list of document.querySelectorAll('#finances ul.fx-rows')) {
+        const lefts = [...list.children].map((li) => li.querySelector(':scope > .rowopen') || li).filter((r) => r.firstElementChild?.matches('.fmark:not(.sm), .fwho:not(.sm)')).map((r) => [r.querySelector('.grow strong')?.textContent, Math.round(r.querySelector('.grow').getBoundingClientRect().left)]);
+        const want = lefts[0]?.[1];
+        for (const [name, x] of lefts) if (Math.abs(x - want) > 1) out.push(`${name} starts at ${x}px, the first at ${want}px`);
+      }
+      return out.slice(0, 4);
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  } })),
+  { name: 'Finances: a bill charged to a card', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Hulu');
+    await page.fill('#finSheet label:has-text("Amount") input', '18');
+    await page.selectOption('#finSheet label:has-text("charged to") select', 'visa');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const hulu = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.payments.find((x) => x.name === 'Hulu'));
+    if (hulu?.from !== 'visa' || hulu.amount !== 18) throw new Error(`saved ${JSON.stringify(hulu)}`);
+  } },
+  { name: 'Finances: a payment without an amount says so and is not saved', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Gym');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("how much")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('saved without an amount');
+    // Something is typed: the first Escape asks, the second drops it.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet .formerr:has-text("Nothing here is saved")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+  } },
+  { name: 'Finances: money moved in from savings comes in, and a check into savings says where it goes', screen: 'finances', mock: { finances: movedIn }, run: async (page) => {
+    await finCardPage(page, '.fx-paycheck');
+    await page.waitForSelector('.fx-paycheck li:has-text("From savings"):has-text("from BofA Savings") .fx-in:has-text("+$500.00")', { timeout: 5000 });
+    // It counts toward what the paycheck leaves: $331.86 without it.
+    await page.waitForSelector('.fx-paycheck .fx-badge.fx-in:has-text("+$831.86")', { timeout: 5000 });
+    await finTab(page, 'Pay');
+    await page.waitForSelector('.fx-paydays li:has-text("Sam (into BofA Savings)"):has-text("+$640.00")', { timeout: 5000 });
+  } },
+  { name: 'Finances: Recurring keeps saving apart from spending', screen: 'finances', run: async (page) => {
+    // Savings ($200 every 2 weeks, $433.33 a month) and the Roth IRA ($250) are kept, $683 a month; Alex's 401(k), $397 a
+    // month, is kept before the pay. A typical month is the Dashboard's Cash flow now (F12: said once, not on Recurring too):
+    // spending without them, left over after them, and saved as a share of the pay with the 401(k) in, ($683 + $397) of
+    // ($7,058 + $397), 14%.
+    const flow = (await page.textContent('.fx-dash .fx-flow', { timeout: 5000 })).replace(/\s+/g, '');
+    for (const want of ['+$1,110', 'Spending$5,265', 'Saved14%']) if (!flow.includes(want)) throw new Error(`Cash flow, ${want}: ${flow}`);
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('#finRoot .fx-payments .seg button:has-text("Spending")');
+    const names = await page.$$eval('.fx-payments li', (lis) => lis.map((li) => li.querySelector('.grow > strong')?.textContent));
+    if (names.join() !== 'Groceries and gas') throw new Error(`Spending shows ${names}`);
+  } },
+  // Pay's next paychecks month by month, each with how many and what they bring: December has four (Alex's Jan 1 moved
+  // to Dec 31), and January, read to its end, is whole.
+  { name: 'Finances: the next paychecks by month, each with its total', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    const heads = await page.$$eval('.fx-paydays .fx-paymonth h3', (hs) => hs.map((h) => h.textContent.replace(/\s+/g, ' ').trim()));
+    const want = ['November · 3 paychecks+$6,700.00', 'December · 4 paychecks+$8,850.00', 'January 2027 · 3 paychecks+$6,700.00'];
+    if (JSON.stringify(heads) !== JSON.stringify(want)) throw new Error(`months: ${JSON.stringify(heads)}`);
+    await page.waitForSelector('.fx-paymonth[aria-label="December"] li:has-text("Thu, Dec 31"):has-text("New Year")', { timeout: 5000 });
+  } },
+  // Recurring's payments say what those shown come to a month and a year (All: the typical month's spent and saved
+  // together), and follow the filter; Subscriptions has its own summary instead.
+  { name: 'Finances: the payments shown say what they come to a month', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    const said = () => page.textContent('.fx-payments .fx-paysum', { timeout: 5000 }).then((t) => t.replace(/\s+/g, ' ').trim());
+    if ((await said()) !== "18 payments: about $5,948.10 a month, $71,377 a year, with each card's balance as it is now.") throw new Error(`all: ${await said()}`);
+    await page.click('.fx-payments .seg button:has-text("Bills")');
+    if (!/^8 payments: about \$[\d,]+\.\d\d a month, \$[\d,]+ a year\.$/.test(await said())) throw new Error(`bills: ${await said()}`);
+    await page.click('.fx-payments .seg button:has-text("Subscriptions")');
+    if (await page.$('.fx-payments .fx-paytotal')) throw new Error('Subscriptions has a second total');
+  } },
+  // Net worth's paycheck-by-paycheck table, wider than its card: its right edge is shaded while more columns lie past it
+  // (a Mac hides its scroll bar), and the shade is gone once scrolled to the end.
+  { name: 'Finances: the paycheck-by-paycheck table shows there is more to its right', screen: 'finances', run: async (page) => {
+    // A window narrow enough that the table is wider than its card whatever the fonts (CI's are narrower than a Mac's).
+    await page.setViewportSize({ width: 900, height: 800 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const edge = () => page.$eval('.finpostscroll', (e) => {
+      const bg = getComputedStyle(e).backgroundImage;
+      return { more: e.scrollWidth > e.clientWidth + 1, end: e.scrollLeft + e.clientWidth >= e.scrollWidth - 1, layers: (bg.match(/gradient/g) || []).length, local: getComputedStyle(e).backgroundAttachment };
+    });
+    const a = await edge();
+    if (!a.more || a.end || a.layers !== 2 || !/local/.test(a.local)) throw new Error(`at the start: ${JSON.stringify(a)}`);
+    await page.$eval('.finpostscroll', (e) => { e.scrollLeft = e.scrollWidth; });
+    if (!(await edge()).end) throw new Error('it does not scroll to its end');
+  } },
+  // A payment's form lists its last few from the transactions linked to it, each with how far it was from the plan,
+  // and their average when they differ; one with none has no such list.
+  { name: 'Finances: a payment\'s form says what it was paid lately', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions,
+    { id: 'e1', date: '2026-08-18', account: 'chk', amount: -140, payee: 'FPL', payment: 'electric' },
+    { id: 'e2', date: '2026-09-18', account: 'chk', amount: -131.1, payee: 'FPL', payment: 'electric' },
+    { id: 'e3', date: '2026-10-18', account: 'chk', amount: -152.4, payee: 'FPL', payment: 'electric' }] } }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-payments li:has(.grow > strong:text-is("Electric")) button');
+    await page.waitForSelector('#finSheet .paidlately h3:has-text("Paid lately, $141.17 on average")', { timeout: 5000 });
+    const rows = await page.$$eval('#finSheet .paidlately li', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+    if (JSON.stringify(rows) !== JSON.stringify(['Sun, Oct 18FPL$12.40 more$152.40', 'Fri, Sep 18FPL$8.90 less$131.10', 'Tue, Aug 18FPL$140.00'])) throw new Error(`rows: ${JSON.stringify(rows)}`);
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.click('.fx-payments li:has(.grow > strong:text-is("Internet")) button');
+    await page.waitForSelector('#finSheet:not([hidden]) h2', { timeout: 5000 });
+    if (await page.$('#finSheet .paidlately')) throw new Error('a payment never paid lists what it was paid');
+  } },
+  // Pay: each person's take-home a year too; one with no gross or deductions typed in says what they would show, with
+  // Add them opening the form. None on a phone allowed only to look.
+  { name: 'Finances: Pay says a year\'s take-home, and asks for the gross where none is typed', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-person:has-text("Alex") .fx-caption:text-is("Take-home, each paycheck · about $55,900 a year")', { timeout: 5000 });
+    await page.waitForSelector('.fx-person:has-text("Jordan") .fx-caption:text-is("Take-home, each paycheck · about $28,800 a year")', { timeout: 5000 });
+    if (await page.$('.fx-person:has-text("Alex") .fx-payhint')) throw new Error('Alex, with a gross, is asked for one');
+    await page.click('.fx-person:has-text("Jordan") .fx-payhint button:text-is("Add them")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Jordan")', { timeout: 5000 });
+  } },
+  // Recurring's payments soonest first, or by what each costs a month, largest first (the mortgage, then the card paid in
+  // full, then groceries every Saturday: $866.67 a month).
+  { name: 'Finances: Recurring\'s payments largest first on asking', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    const names = () => page.$$eval('.fx-payments li .grow > strong', (s) => s.map((x) => x.textContent));
+    if ((await names())[0] !== 'Groceries and gas') throw new Error(`soonest: ${await names()}`);
+    // A payment not monthly says what it comes to a month; a monthly one does not.
+    const sub = (name) => page.textContent(`.fx-payments li:has(.grow > strong:text-is("${name}")) .grow`).then((t) => t.replace(/\s+/g, ' '));
+    if (!(await sub('Groceries and gas')).includes('Every Saturday · $866.67 a month') || !(await sub('Lumora Pro')).includes('Yearly on Oct 23 · $16.67 a month')) throw new Error(`${await sub('Groceries and gas')} | ${await sub('Lumora Pro')}`);
+    if ((await sub('Netflix')).includes('a month')) throw new Error(await sub('Netflix'));
+    await page.selectOption('.fx-payments select[aria-label="Order"]', 'size');
+    const big = await names();
+    if (JSON.stringify(big.slice(0, 3)) !== JSON.stringify(['Mortgage', 'Chase Freedom', 'Groceries and gas'])) throw new Error(`largest: ${big}`);
+  } },
+  // The pay period card says checking at the end of payday, once that day's own payments are out (what a spreadsheet
+  // counting paychecks against a month of bills comes to), beside the period's end; stepping on, the next payday's.
+  { name: 'Finances: the pay period says checking on payday, once its own payments are out', screen: 'finances', run: async (page) => {
+    const want = (day) => page.evaluate((d) => '$' + window.__MOCK.finances.days.find((x) => x.date === d).balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), day);
+    const said = () => page.textContent('.fx-paycheck .fx-onpayday', { timeout: 5000 }).then((t) => t.replace(/\s+/g, ' ').trim());
+    // This paycheck on Paychecks follows the period the Dashboard's bar picked.
+    await finCardPage(page, '.fx-paycheck');
+    if ((await said()) !== `On payday, Nov 6, once its own payments are out: ${await want('2026-11-06')}`) throw new Error(await said());
+    await finTab(page, 'Dashboard');
+    await page.click('#finPeriod button[aria-label="The pay period after"]');
+    await finCardPage(page, '.fx-paycheck');
+    await page.waitForFunction(() => document.querySelector('.fx-paycheck .fx-onpayday')?.textContent.includes('Nov 20'), null, { timeout: 5000 });
+    if ((await said()) !== `On payday, Nov 20, once its own payments are out: ${await want('2026-11-20')}`) throw new Error(await said());
+  } },
+  // One pay period card: whose paycheck and its days, each account after its bills with money in lit, ‹ › and Today;
+  // the grid of every account by paycheck is Net worth's, not the dashboard's.
+  { name: 'Finances: one pay period card steps through the paychecks, its accounts side by side', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finPeriod:has(h2:text-is("Alex\'s paycheck")):has(.fx-dates:text-matches("^Fri, Nov 6 "))', { timeout: 5000 });
+    if (await page.$('#finRoot .finpost, .fx-flow .fx-barcol')) throw new Error('the dashboard still has the grid or the paycheck bars');
+    // This paycheck, on Paychecks, follows the bar.
+    await finCardPage(page, '.fx-paycheck');
+    // The paycheck's row (a person) and its payments' rows (logos) start their titles at one place.
+    const lefts = await page.$$eval('.fx-paycheck .fx-rows > li .grow', (gs) => [...new Set(gs.map((g) => Math.round(g.getBoundingClientRect().left)))]);
+    if (lefts.length !== 1) throw new Error(`titles start at ${lefts}`);
+    await page.waitForSelector('.fx-paycheck .fx-dates:text-is("Nov 6 – Nov 19")', { timeout: 5000 });
+    const tile = (name) => `.fx-acctrow li:has(.fx-acctname:has-text("${name}"))`;
+    await page.waitForSelector(`${tile('Chase Checking')}:not(.fx-gets) .fx-amount:text-is("$739.77")`, { timeout: 5000 });
+    // Alex's Nov 6 check puts $200 into savings and $183 into the 401(k); the Roth gets nothing until the 27th.
+    await page.waitForSelector(`${tile('BofA Savings')}.fx-gets .fx-gotin:text-is("$200 in")`, { timeout: 5000 });
+    await page.waitForSelector(`${tile('Fidelity 401(k)')}.fx-gets .fx-gotin:text-is("$183 in")`, { timeout: 5000 });
+    await page.waitForSelector(`${tile('Roth IRA')}:not(.fx-gets)`, { timeout: 5000 });
+    await page.waitForSelector(`${tile('Cards')}`, { timeout: 5000 });
+    if (await page.$(`${tile('Mortgage')}, ${tile('Home')}`)) throw new Error('a loan or the home is in the row');
+    await finTab(page, 'Dashboard');
+    await page.click('#finPeriod button[aria-label="The pay period after"]');
+    await page.click('#finPeriod button[aria-label="The pay period after"]');
+    await page.waitForSelector('#finPeriod:has(h2:text-is("Jordan\'s paycheck")):has(.fx-dates:text-matches("^Wed, Nov 25 "))', { timeout: 5000 });
+    await finCardPage(page, '.fx-paycheck');
+    await page.waitForSelector(`${tile('Roth IRA')}.fx-gets .fx-gotin:text-is("$250 in")`, { timeout: 5000 });
+    await finTab(page, 'Dashboard');
+    await page.click('#finPeriod button:text-is("Today")');
+    await page.waitForSelector('#finPeriod:has(h2:text-is("Now")):has(.fx-dates:text-matches("Thu, Nov 5, from today$"))', { timeout: 5000 });
+    // Before now are the paychecks that happened (View.before): ‹ steps back into them.
+    if (await page.isDisabled('#finPeriod button[aria-label="The pay period before"]')) throw new Error('no period before now can be picked');
+    await finTab(page, 'Accounts');
+    await page.waitForSelector('.finpost tbody tr:has(th:has-text("Roth IRA"))', { timeout: 5000 });
+  } },
+  // Cards paid off in full with each paycheck: each payday into checking pays each card's whole balance (today's on Nov 6,
+  // then what went on it since), post-pay checking counts it, and a month's spending counts the cards once.
+  { name: 'Finances: cards paid off with each paycheck', screen: 'finances', mock: { finances: paidCards }, run: async (page) => {
+    await page.waitForSelector('.fx-lead .card-figurevalue:has-text("−$584")', { timeout: 5000 });
+    await finCardPage(page, '.fx-paycheck');
+    await page.waitForSelector('.fx-paycheck li:has-text("Chase Freedom"):has-text("Nov 6 · Cards"):has-text("−$1,324.65")', { timeout: 5000 });
+    await page.waitForSelector('.fx-paycheck li:has-text("Amex Gold"):has-text("−$386.20")', { timeout: 5000 });
+    await finTab(page, 'Dashboard');
+    await page.click('#finPeriod button[aria-label="The pay period after"]');
+    await finCardPage(page, '.fx-paycheck');
+    await page.waitForSelector('.fx-paycheck li:has-text("Chase Freedom"):has-text("−$450.00")', { timeout: 5000 });
+    await finTab(page, 'Dashboard');
+    // Alex's 26 checks a year and Jordan's 12 into checking: $600 of card spending each, $1,900 a month, not the $1,200 of card
+    // payments. A typical month is said on the Dashboard's Cash flow (F12: not on Recurring too).
+    const spent = (await page.textContent('.fx-dash .fx-flow', { timeout: 5000 })).replace(/\s+/g, '');
+    if (!spent.includes('Spending$5,965')) throw new Error(`Spent: ${spent}`);
+    await finTab(page, 'Recurring');
+    await page.waitForSelector('.fx-payments li:has-text("Chase Freedom"):has-text("With each paycheck · the card\'s balance")', { timeout: 5000 });
+    await page.click('.fx-payments li:has-text("Chase Freedom") button');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Chase Freedom")', { timeout: 5000 });
+    if (!(await page.isChecked('#finSheet label:has-text("I pay it off in full with each paycheck") input'))) throw new Error('the card is not paid off with each paycheck');
+    if ((await page.inputValue('#finSheet label:has-text("Spending on it between paychecks") input')) !== '450') throw new Error('its spending is not 450');
+  } },
+  { name: 'Finances: a card paid off by a payment cannot be paid off with each paycheck too', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await acctForm(page, '.fx-owelist li:has-text("Chase Freedom") button');
+    await page.check('#finSheet label:has-text("I pay it off in full with each paycheck") input');
+    await page.fill('#finSheet label:has-text("Spending on it between paychecks") input', '450');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("“Chase Freedom” pays it off already")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('saved a card paid off twice');
+  } },
+  // A box ticked by a real click stays ticked: the form drawn again between its input and change events once undid it.
+  { name: 'Finances: a box ticked with the mouse stays ticked and is saved', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Electric');
+    await page.fill('#finSheet label:has-text("Amount") input', '140');
+    await page.click('#finSheet label:has-text("The amount changes each time") input');
+    if (!(await page.isChecked('#finSheet label:has-text("The amount changes each time") input'))) throw new Error('the box did not stay ticked');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.payments.at(-1));
+    if (!saved?.estimate) throw new Error(`saved ${JSON.stringify(saved)}`);
+  } },
+  // Saving with each paycheck, whoever is paid; savings and the Roth show today's balance and the one after the paycheck that pays them.
+  { name: 'Finances: saving with each paycheck, and the accounts it goes into today and after', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Savings")) .fx-kept:text-is("BofA Savings: $6,500.00 today, $6,712.22 after Nov 19")', { timeout: 5000 });
+    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Roth IRA")) .fx-kept:text-is("Roth IRA: $14,600.00 today, $14,850.00 after Dec 3")', { timeout: 5000 });
+    if (await page.$('.fx-payments li:has(.grow > strong:text-is("Netflix")) .fx-kept')) throw new Error('a bill shows an account it goes into');
+    await finAdd(page, 'Add a payment');
+    await page.fill('#finSheet label:has-text("Name") input', 'Emergency fund');
+    await page.fill('#finSheet label:has-text("Amount") input', '500');
+    await page.selectOption('#finSheet label:has-text("Category") select', 'savings');
+    await page.selectOption('#finSheet label:has-text("How often") select', { label: 'With each paycheck, whoever is paid' });
+    await page.selectOption('#finSheet label:has-text("Goes into") select', { label: 'BofA Savings' });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.payments.at(-1));
+    if (saved?.schedule.every !== 'paycheck' || saved.schedule.person || saved.to !== 'sav') throw new Error(`saved ${JSON.stringify(saved)}`);
+  } },
+  // Paid, from the ledger: a planned payment a transaction paid says so on its row, and by how much it differed.
+  { name: 'Finances: Recurring says what the ledger paid, and by how much it differed', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    for (const [name, said] of [['Verizon', 'Paid Oct 22'], ['Lumora Pro', 'Paid Oct 23'], ['Roth IRA', 'Paid Oct 27']]) await page.waitForSelector(`.fx-payments li:has(.grow > strong:text-is("${name}")) .fx-paidline:text-is("${said}")`, { timeout: 5000 });
+    if (await page.$('.fx-payments li:has(.grow > strong:text-is("Netflix")) .fx-paidline')) throw new Error('Netflix says paid with nothing in the ledger for it');
+  } },
+  { name: 'Finances: a payment paid late and for more says both', screen: 'finances', mock: { finances: { ...finances, paid: [{ payment: 'phones', due: '2026-10-22', date: '2026-10-24', amount: 110, planned: 95, transaction: 't1' }] } }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Verizon")) .fx-paidline:has-text("Paid Oct 24, for Oct 22: $110.00, $15.00 more than planned")', { timeout: 5000 });
+  } },
+  // A sheet puts its cursor in its first field a frame after it opens, but not once the cursor is already in one of its
+  // fields: a click into Category as it opens stays there, and what is typed goes into Category, not onto Paid to.
+  { name: 'A sheet leaves the cursor in the field it was put in as it opened', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'c1', date: '2026-10-20', account: 'chk', amount: -12, payee: 'Corner Cafe' },
+  ] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const where = await page.evaluate(async () => {
+      document.querySelector('.fx-txday li button').click();
+      const cat = [...document.querySelectorAll('#finSheet label.field')].find((l) => /^Category/.test(l.textContent.trim()))?.querySelector('input');
+      if (!cat) return 'no Category field';
+      cat.focus();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return document.activeElement === cat ? 'Category' : document.activeElement?.closest('label')?.textContent.trim() || document.activeElement?.tagName;
+    });
+    if (where !== 'Category') throw new Error(`the cursor moved to ${where}`);
+    await page.keyboard.type('Eating out');
+    const payee = await page.locator('#finSheet label.field').filter({ hasText: /^Paid to/ }).locator('input').inputValue();
+    if (payee !== 'Corner Cafe') throw new Error(`Paid to became ${payee}`);
+  } },
+  // A bill paid in the ledger before with nothing for its last day, three days on: the Dashboard says so. One not followed
+  // in the ledger, or due two days ago, is not said.
+  { name: 'Finances: a bill paid before but not seen yet is said on the Dashboard', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
+    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' },
+    { payment: 'hoa', due: '2026-09-28', date: '2026-09-28', amount: 310, planned: 310, transaction: 'x2' }] } }, run: async (page) => {
+    await page.waitForSelector('.fx-missing li:has-text("Electric"):has-text("Due Sun, Oct 18, 12 days ago")', { timeout: 5000 });
+    if ((await page.$$('.fx-missing li')).length !== 1) throw new Error('more than Electric is said: ' + await page.textContent('.fx-missing'));
+    await page.click('.fx-missing button:text-is("Transactions")');
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+  } },
+  // A subscription charged the same new price twice in a row: the Dashboard asks to update the plan; Keep is remembered on
+  // this device, Update keeps the new amount. Charged a new price once, it asks nothing.
+  ...[['Update to $17.99', 17.99], ['Keep $15.49', 15.49]].map(([button, want]) => ({ name: `Finances: a subscription's new price, ${button}`, screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
+    { payment: 'netflix', due: '2026-09-03', date: '2026-09-03', amount: 17.99, planned: 15.49, transaction: 'x1' },
+    { payment: 'netflix', due: '2026-10-03', date: '2026-10-03', amount: 17.99, planned: 15.49, transaction: 'x2' },
+    { payment: 'spotify', due: '2026-10-12', date: '2026-10-12', amount: 12.99, planned: 11.99, transaction: 'x3' }] } }, run: async (page) => {
+    await page.waitForSelector('.fx-prices li:has-text("Netflix is now $17.99, was $15.49")', { timeout: 5000 });
+    if (await page.$('.fx-prices li:has-text("Spotify")')) throw new Error('one new charge asks to change the plan');
+    await page.click(`.fx-prices button:text-is("${button}")`);
+    if (want === 17.99) {
+      await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+      const x = await page.evaluate(() => window.__MOCK.financesSaved[0].payments.find((q) => q.id === 'netflix'));
+      if (x.amount !== 17.99) throw new Error(`saved ${JSON.stringify(x)}`);
+    } else {
+      await page.waitForSelector('.fx-prices', { state: 'detached', timeout: 5000 });
+      if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('Keep saved the plan');
+      // Opened again: what this device kept is what it starts with. Carried over by hand, as Status's place is: a reloaded
+      // file:// page in this browser can start with empty storage when the machine is busy.
+      const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+      if (!Object.keys(JSON.parse(kept)).some((k) => k.startsWith('homelab.finances.keptPrice.netflix.'))) throw new Error('Keep kept nothing on this device');
+      await page.addInitScript((k) => { for (const [key, value] of Object.entries(JSON.parse(k))) localStorage.setItem(key, value); }, kept);
+      await page.reload();
+      await page.waitForSelector('#finances.active .fx-lead', { timeout: 5000 });
+      if (await page.$('.fx-prices')) throw new Error('Keep was not remembered');
+    }
+  } })),
+  { name: 'Finances: twice a month on the same day twice says so and is not saved', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Rent');
+    await page.fill('#finSheet label:has-text("Amount") input', '900');
+    await page.selectOption('#finSheet label:has-text("How often") select', 'twice a month');
+    await page.fill('#finSheet input[type=date][name=start]', '2026-11-15');
+    await page.fill('#finSheet label:has-text("And on day") input', '15');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("the first one again")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('saved the 15th and the 15th');
+  } },
+  { name: 'Finances: a payment that ends: before it starts says so and is not saved, then on its day it is', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Car lease');
+    await page.fill('#finSheet label:has-text("Amount") input', '389');
+    await page.fill('#finSheet input[type=date][name=start]', '2026-12-15');
+    await page.fill('#finSheet input[type=date][name=until]', '2026-11-15');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("It ends before it starts")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('saved one that ends before it starts');
+    await page.fill('#finSheet input[type=date][name=until]', '2027-01-15');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[0].payments.find((x) => x.name === 'Car lease'));
+    if (saved?.schedule?.until !== '2027-01-15') throw new Error('the end not saved: ' + JSON.stringify(saved?.schedule));
+  } },
+  { name: 'Finances: what is taken as done since the balances were typed in can be marked Not yet', screen: 'finances', mock: { finances: since }, run: async (page) => {
+    await page.waitForSelector('.fx-since li:has-text("Jordan\'s paycheck"):has-text("since the balance") [role=radio][aria-checked=true]:text-is("In")', { timeout: 5000 });
+    await page.waitForSelector('.fx-since li:has-text("HOA"):has-text("not yet: it comes today") [role=radio][aria-checked=true]:text-is("Not yet")', { timeout: 5000 });
+    await page.click('.fx-since li:has-text("Jordan\'s paycheck") [role=radio]:text-is("Not yet")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
+    if (saved.waiting?.join() !== 'payment:hoa:2026-10-28,pay:jordan:2026-10-26' || saved.notYet) throw new Error(`waiting ${saved.waiting}, notYet ${saved.notYet}`);
+  } },
+  // A bill due the day the balances were typed in comes out that day; Already in says the balance has it, and is kept.
+  { name: 'Finances: a bill on the day the balances were typed comes out, unless Already in', screen: 'finances', mock: { finances: { ...since, plan: { ...since.plan, waiting: ['payment:hoa:2026-10-28'] }, since: [
+    { key: 'payment:netflix:2026-10-25', date: '2026-10-25', payment: 'netflix', amount: 15.49, typed: true },
+    ...since.since,
+  ] } }, run: async (page) => {
+    await page.waitForSelector('.fx-since li:has-text("Netflix"):has-text("due the day the balance was typed") [role=radio][aria-checked=true]:text-is("Comes out")', { timeout: 5000 });
+    if (!(await page.textContent('.fx-since .fx-lead')).includes('A bill due that day still comes out')) throw new Error('the list does not say a bill that day comes out');
+    await page.click('.fx-since li:has-text("Netflix") [role=radio]:text-is("Already in")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
+    // What waits stays waiting; the bill is now in the balance.
+    if (saved.inBalance?.join() !== 'payment:netflix:2026-10-25' || saved.waiting?.join() !== 'payment:hoa:2026-10-28') throw new Error(`in the balance ${saved.inBalance}, waiting ${saved.waiting}`);
+  } },
+  { name: 'The phone, view only: what is taken as done is shown, with nothing to mark', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...since, readOnly: true, since: [{ key: 'payment:netflix:2026-10-25', date: '2026-10-25', payment: 'netflix', amount: 15.49, typed: true, inBalance: true }, ...since.since] } }, run: async (page) => {
+    await page.waitForSelector('.fx-since li:has-text("Netflix"):has-text("already in the balance")', { timeout: 5000 });
+    if (await page.$('.fx-since [role=radio]')) throw new Error('a phone that may only look can mark what is taken as done');
+  } },
+  { name: 'Finances: typed changes are not dropped by one Cancel or Escape', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Gym');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet:not([hidden]) .formerr:has-text("Nothing here is saved")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved)) throw new Error('saved on Cancel');
+    // Nothing typed: one Cancel closes.
+    await finAdd(page, 'Add a payment');
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+  } },
+  // Cancel asked about, then Save: what stops the save is what shows, not the Cancel's question.
+  { name: 'Finances: a Save after Cancel says what stops it', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Name") input', 'Gym');
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.waitForSelector('#finSheet .formerr:has-text("Nothing here is saved")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet:not([hidden]) .formerr:text-is("Type how much it is.")', { timeout: 5000 });
+    // And Cancel asks again before it drops what was typed.
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.waitForSelector('#finSheet:not([hidden]) .formerr:has-text("Nothing here is saved")', { timeout: 5000 });
+  } },
+  { name: 'Finances: Pay keeps the bank holidays and currency picked', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.selectOption('.finsettings select >> nth=0', 'uk');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    await page.selectOption('.finsettings select >> nth=1', 'GBP');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 2, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[1]);
+    if (saved.holidays !== 'uk' || saved.currency !== 'GBP') throw new Error(`saved ${saved.holidays} ${saved.currency}`);
+    await page.waitForSelector('.fx-person:has-text("£")', { timeout: 5000 });
+  } },
+];
