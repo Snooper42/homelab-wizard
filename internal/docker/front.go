@@ -13,11 +13,12 @@ package docker
 // household wrote stays as it was.
 
 import (
-	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"os"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/Snooper42/homelab-wizard/internal/appdata"
 )
 
 // HomeAssistantConfig is Home Assistant's configuration.yaml in the homelab
