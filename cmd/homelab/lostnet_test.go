@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -12,12 +13,12 @@ import (
 // (Gluetun after an update) can't simply start: Docker looks for the old
 // one. Start makes it again instead; the others start as before.
 func TestStartRemakesLostNetwork(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-prowlarr-1", Image: "x", Project: "homelab_media_automation", Service: "prowlarr", NetworkMode: "container:cd2425abc947"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Project: "homelab_media_automation", Service: "radarr", NetworkMode: "container:id0"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "start", "prowlarr", "sonarr", "radarr", "--apply"); code != 0 {
 		t.Fatalf("start (exit %d):\n%s", code, out)
 	}

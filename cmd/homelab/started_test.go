@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/started"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -20,13 +21,13 @@ func TestStartsKeepWhy(t *testing.T) {
 	t.Setenv("FAKE_START_FAILS", "lidarr")
 	battery.Power = func() (bool, bool) { return false, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Project: "homelab_media_automation", Service: "radarr"},
 		{Name: "homelab_media_automation-lidarr-1", Image: "x", Project: "homelab_media_automation", Service: "lidarr"},
 		{Name: "homelab_media_automation-bazarr-1", Image: "x", Project: "homelab_media_automation", Service: "bazarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	before := time.Now().Add(-time.Second)
 	if out, code := homelabCmd(t, root, "", "restart", "sonarr"); code != 0 {
 		t.Fatalf("restart (exit %d):\n%s", code, out)

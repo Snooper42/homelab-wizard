@@ -1,0 +1,384 @@
+package clitest
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
+)
+
+// The fake commands the end-to-end tests put on PATH (docker, systemctl,
+// loginctl, launchctl) are this test binary under another name, so they
+// run the same on macOS, Linux, and Windows, where a shell script would
+// not. fakeBinDir is where the fake docker keeps its state (its containers,
+// networks, and the calls it was given).
+const FakeBinDir = "HOMELAB_FAKE_BIN"
+
+// InstallFake puts this test binary on PATH as each of names, in dir: a
+// hard link where the file system allows one (no copy of the binary per
+// test), else a copy.
+func InstallFake(t *testing.T, dir string, names ...string) {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		dst := filepath.Join(dir, name+ExeSuffix())
+		if os.Link(self, dst) == nil {
+			continue
+		}
+		data, err := os.ReadFile(self)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, data, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+func ExeSuffix() string {
+	if filepath.Separator == '\\' {
+		return ".exe"
+	}
+	return ""
+}
+
+// FakeDockerMain answers as docker would for the end-to-end tests: the
+// containers fakeDocker wrote, networks as files, pg_dumpall and the other
+// commands run in containers, and every call appended to calls.log.
+func FakeDockerMain(d string, args []string) int {
+	all := strings.Join(args, " ")
+	if f, err := os.OpenFile(filepath.Join(d, "calls.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		fmt.Fprintln(f, all)
+		f.Close()
+	}
+	arg := func(i int) string {
+		if i < len(args) {
+			return args[i]
+		}
+		return ""
+	}
+	cat := func(name string) {
+		data, _ := os.ReadFile(filepath.Join(d, name))
+		os.Stdout.Write(data)
+	}
+	has := func(s string) bool { return strings.Contains(all, s) }
+	// FAKE_ON_RESTART=src>dst: a restart copies src over dst, as another
+	// process saving a record while this one restarts an app.
+	if hook := os.Getenv("FAKE_ON_RESTART"); hook != "" && has(" restart ") {
+		if src, dst, ok := strings.Cut(hook, ">"); ok {
+			if data, err := os.ReadFile(src); err == nil {
+				_ = os.WriteFile(dst, data, 0o644)
+			}
+		}
+	}
+	// FAKE_AFTER_UP=src: a Compose up puts src over the containers inspect
+	// gives, as they then run their new images (an update that changed them).
+	if src := os.Getenv("FAKE_AFTER_UP"); src != "" && has(" up ") {
+		if data, err := os.ReadFile(src); err == nil {
+			_ = os.WriteFile(filepath.Join(d, "inspect.json"), data, 0o644)
+		}
+	}
+	// FAKE_REGISTRY_BUSY=n: no image is here until a pull gets through,
+	// and the registry is busy for the first n pulls, and for a run that
+	// would pull its image itself, as ghcr.io's per-minute limit is.
+	if n, err := strconv.Atoi(os.Getenv("FAKE_REGISTRY_BUSY")); err == nil {
+		pulled := filepath.Join(d, "pulled")
+		_, here := os.Stat(pulled)
+		busy := "toomanyrequests: retry-after: 205.338µs, allowed: 44000/minute"
+		switch {
+		case arg(0) == "pull":
+			data, _ := os.ReadFile(filepath.Join(d, "pulls"))
+			tries := len(data) + 1
+			_ = os.WriteFile(filepath.Join(d, "pulls"), append(data, '.'), 0o644)
+			if tries <= n {
+				fmt.Fprintln(os.Stderr, "Error response from daemon: "+busy)
+				return 1
+			}
+			_ = os.WriteFile(pulled, nil, 0o644)
+			return 0
+		case arg(0) == "image" && arg(1) == "inspect" && here != nil:
+			fmt.Fprintln(os.Stderr, "Error response from daemon: No such image: "+args[len(args)-1])
+			return 1
+		case arg(0) == "run" && here != nil:
+			fmt.Fprintln(os.Stderr, "docker: error pulling image configuration: download failed after attempts=1: "+busy)
+			return 125
+		}
+	}
+	switch arg(0) {
+	case "info":
+		// A file named down: the runtime is not running yet.
+		if _, err := os.Stat(filepath.Join(d, "down")); err == nil {
+			fmt.Fprintln(os.Stderr, "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?")
+			return 1
+		}
+		cat("info.json")
+	case "stats":
+		cat("stats.txt") // written by a test that measures memory
+	case "ps":
+		cat("ids.txt")
+	case "inspect":
+		// verify-live's own throwaway containers run.
+		if has("{{.State.Running}}") && has("homelab-verify-") {
+			fmt.Println("true")
+			break
+		}
+		cat("inspect.json")
+	case "network":
+		net := filepath.Join(d, "net-"+arg(2))
+		switch arg(1) {
+		case "inspect":
+			if _, err := os.Stat(net); err != nil {
+				return 1
+			}
+		case "create":
+			_ = os.WriteFile(net, nil, 0o644)
+		case "ls":
+			cat("networks.txt")
+		}
+	case "exec":
+		switch {
+		case arg(1) == "-i" && has("psql -q"):
+			// A dump loaded into PostgreSQL: what it was sent is kept in
+			// psql-stdin.sql; FAKE_PSQL_OUT is what psql printed (\n for
+			// each line), its errors among it, as it still exits 0.
+			if data, err := io.ReadAll(os.Stdin); err == nil {
+				_ = os.WriteFile(filepath.Join(d, "psql-stdin.sql"), data, 0o644)
+			}
+			fmt.Print(strings.ReplaceAll(os.Getenv("FAKE_PSQL_OUT"), `\n`, "\n"))
+		case has("pg_dumpall"):
+			fmt.Print("CREATE ROLE x;\n-- PostgreSQL database cluster dump complete\n")
+		case has("from pg_database"):
+			n := os.Getenv("FAKE_PG_DATABASES")
+			if n == "" {
+				n = "1"
+			}
+			fmt.Println(n)
+		// verify-live's restored database, as a clean restore leaves it.
+		case has("f_unaccent(name) ="), has("indexname = 'photos_name'"):
+			fmt.Println("1")
+		case has("information_schema.columns"):
+			fmt.Println("0")
+		case has("to_regclass"):
+			fmt.Println("gone")
+		case has("from photos"):
+			fmt.Println("500")
+		case has("from pg_tables"):
+			fmt.Println("public|tx|public.tx")
+		case has("(select * from"):
+			fmt.Print("id,note\n1,coffee\n")
+		case has("albumName"):
+			fmt.Print("Summer,anna@example.com,IMG_1.HEIC,/data/library/anna/IMG_1.HEIC\n")
+		case has("token add"):
+			// ntfy writes it on stderr; a shell's 2>&1 brings it to stdout.
+			w := os.Stderr
+			if has("2>&1") {
+				w = os.Stdout
+			}
+			fmt.Fprintln(w, "token tk_abc123def created for user homelab, never expires")
+		case has("tailscale status --json"):
+			if p := os.Getenv("FAKE_TS_STATUS"); p != "" {
+				if data, err := os.ReadFile(p); err == nil {
+					os.Stdout.Write(data)
+					_ = os.WriteFile(p+".read", nil, 0o644) // a test may wait for this
+					return 0
+				}
+			}
+			fmt.Println(`{"BackendState":"Running","CertDomains":["homelab.tail1.ts.net"],"Self":{"DNSName":"homelab.tail1.ts.net.","TailscaleIPs":["100.101.102.103"]}}`)
+		case has("bouncers list"):
+			// A stale bouncer, with the entry CrowdSec made when the proxy
+			// called from a new address.
+			fmt.Println(`[{"name":"nginx_proxy_manager","revoked":false,"last_pull":"2020-01-01T00:00:00Z"},{"name":"nginx_proxy_manager@172.18.0.9","revoked":false,"last_pull":"2020-01-02T00:00:00Z"}]`)
+		}
+	case "image":
+		// FAKE_IMAGE_ID: the image a reference names after the pull.
+		switch arg(1) {
+		case "inspect":
+			fmt.Println(os.Getenv("FAKE_IMAGE_ID"))
+		case "ls":
+			cat("images.txt")
+		}
+	case "volume":
+		if arg(1) == "ls" {
+			// volumes.txt: "<name> <compose project>" a line; --quiet, the names.
+			if !has("--quiet") {
+				cat("volumes.txt")
+				break
+			}
+			data, _ := os.ReadFile(filepath.Join(d, "volumes.txt"))
+			for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+				if f := strings.Fields(line); len(f) > 0 {
+					fmt.Println(f[0])
+				}
+			}
+		}
+	case "run":
+		// FAKE_LOAD_FAILS: putting a folder or volume back from its archive
+		// fails halfway (a short read), after it was emptied.
+		if os.Getenv("FAKE_LOAD_FAILS") != "" && has("tar xzf") {
+			fmt.Fprintln(os.Stderr, "tar: short read")
+			return 2
+		}
+		// A container writing into a folder shared with it (verify-live).
+		if has("/w/probe") {
+			for i, a := range args {
+				if a == "-v" && i+1 < len(args) && strings.HasSuffix(args[i+1], ":/w") {
+					_ = os.WriteFile(filepath.Join(strings.TrimSuffix(args[i+1], ":/w"), "probe"), []byte("homelab\n"), 0o644)
+				}
+			}
+			return 0
+		}
+		if has("sha256sum") {
+			fmt.Println("2f1e…  ./receipt.pdf") // the same listing for every volume
+			return 0
+		}
+		// Duplicati's backup with its command line: the source's files in the
+		// stand-in's layout (<job>/files, <job>/passphrase), as restore reads it.
+		if has("duplicati-cli") && has(" backup ") {
+			var src, dest, job string
+			for i, a := range args {
+				if a == "-v" && i+1 < len(args) {
+					switch v := args[i+1]; {
+					case strings.HasSuffix(v, ":/source:ro"):
+						src = strings.TrimSuffix(v, ":/source:ro")
+					case strings.HasSuffix(v, ":/destination"):
+						dest = strings.TrimSuffix(v, ":/destination")
+					}
+				}
+				if j, ok := strings.CutPrefix(a, "file:///destination/"); ok {
+					job = j
+				}
+			}
+			if err := cli.CopyTree(src, filepath.Join(dest, job, "files"), false); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			_ = os.WriteFile(filepath.Join(dest, job, "passphrase"), []byte(os.Getenv("PASSPHRASE")), 0o600)
+			_ = os.WriteFile(filepath.Join(dest, job, "duplicati-20261127T050000Z.dlist.zip.aes"), nil, 0o600)
+			return 0
+		}
+		if has("duplicati-cli") && has(" restore ") {
+			// Duplicati's restore, from the backup folder's <job>/files into
+			// the restore folder; <job>/passphrase is the one that opens it.
+			var from, into, job string
+			for i, a := range args {
+				if a == "-v" && i+1 < len(args) {
+					switch v := args[i+1]; {
+					case strings.HasSuffix(v, ":/destination:ro"):
+						from = strings.TrimSuffix(v, ":/destination:ro")
+					case strings.HasSuffix(v, ":/restore"):
+						into = strings.TrimSuffix(v, ":/restore")
+					}
+				}
+				if j, ok := strings.CutPrefix(a, "file:///destination/"); ok {
+					job = j
+				}
+			}
+			want, _ := os.ReadFile(filepath.Join(from, job, "passphrase"))
+			if os.Getenv("PASSPHRASE") != strings.TrimSpace(string(want)) {
+				fmt.Println("Failed to process file: duplicati-1.dlist.zip.aes => Failed to decrypt data (invalid passphrase?): Invalid password or corrupted data")
+				fmt.Println("   at Duplicati.Library.Main.Operation.RestoreHandler.Run()")
+				return 100
+			}
+			if _, err := os.Stat(filepath.Join(from, job, "files")); err != nil {
+				// A backup of an empty folder: Duplicati says so and fails.
+				fmt.Println("Restore completed without errors but no files or folders were restored")
+				return 2
+			}
+			if err := cli.CopyTree(filepath.Join(from, job, "files"), into, false); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			return 0
+		}
+		if has("du -sk") {
+			kb := os.Getenv("FAKE_DU_KB")
+			if kb == "" {
+				kb = "8"
+			}
+			fmt.Printf("%s\t/data\n", kb)
+		}
+		if has("tar czf -") {
+			// A volume's archive: one file, as tar czf would write it.
+			gz := gzip.NewWriter(os.Stdout)
+			tw := tar.NewWriter(gz)
+			body := "receipt\n"
+			_ = tw.WriteHeader(&tar.Header{Name: "./receipt.pdf", Mode: 0o644, Size: int64(len(body))})
+			_, _ = io.WriteString(tw, body)
+			_ = tw.Close()
+			_ = gz.Close()
+		}
+		if has(backup.SQLiteImage) {
+			// A live SQLite database's copy, as sqlite3's .backup writes it.
+			fmt.Print("SQLite format 3\x00the rest of the database")
+		}
+	case "compose":
+		// An app's log through Compose, with a secret it printed bare
+		// (FAKE_LOG_SECRET), as no pattern would find it.
+		if has(" logs ") || strings.HasSuffix(all, " logs") {
+			fmt.Println("ntfy  | starting")
+			fmt.Println("ntfy  | could not sign in with " + os.Getenv("FAKE_LOG_SECRET") + " for the upstream server")
+		}
+		if arg(1) == "version" {
+			fmt.Println("2.40.3")
+		}
+		if has("config --hash") {
+			// As printf '%b' would: the test writes \n for each line.
+			fmt.Print(strings.ReplaceAll(os.Getenv("FAKE_CONFIG_HASHES"), `\n`, "\n"))
+		}
+		// FAKE_START_STOPS=<stopped.json>=<svc>: while a start runs, another
+		// homelab process (a phone's Stop for a while) stops svc on purpose.
+		if v := os.Getenv("FAKE_START_STOPS"); v != "" && has(" start ") {
+			if i := strings.LastIndex(v, "="); i > 0 {
+				r := stopped.Load(v[:i])
+				r[v[i+1:]] = stopped.Stop{Since: time.Now().Truncate(time.Second)}
+				_ = r.Save(v[:i])
+			}
+		}
+		// FAKE_UP_FAILS=svc: an update's up of svc on its new image fails (a
+		// port taken, a dependency unwell); a rollback's up, which recreates
+		// it on the image before, still works.
+		if svc := os.Getenv("FAKE_UP_FAILS"); svc != "" && has(" up ") && has(" "+svc) && !has("--force-recreate") {
+			fmt.Fprintln(os.Stderr, "Error response from daemon: driver failed programming external connectivity: Bind for 127.0.0.1:2586 failed: port is already allocated")
+			return 1
+		}
+		// FAKE_START_FAILS=svc: a start that names the service fails.
+		if svc := os.Getenv("FAKE_START_FAILS"); svc != "" && has(" start ") && has(" "+svc) {
+			return 1
+		}
+		// FAKE_STOPS_FAIL_AFTER=n: every stop after the first n fails.
+		if has(" stop ") {
+			stops := filepath.Join(d, "stops")
+			data, _ := os.ReadFile(stops)
+			n, _ := strconv.Atoi(strings.TrimSpace(string(data)))
+			n++
+			_ = os.WriteFile(stops, []byte(strconv.Itoa(n)), 0o644)
+			if limit, err := strconv.Atoi(os.Getenv("FAKE_STOPS_FAIL_AFTER")); err == nil && n > limit {
+				return 1
+			}
+		}
+	case "logs":
+		// An app's crash, on its stderr as most say it, and a secret it printed.
+		fmt.Println("Starting server")
+		fmt.Fprintln(os.Stderr, "Error: could not open the database at postgres://immich:"+os.Getenv("FAKE_LOG_SECRET")+"@db/immich")
+	case "system":
+		if arg(1) == "df" {
+			fmt.Println(`{"Type":"Images","Size":"24.1GB","Reclaimable":"12.3GB (51%)"}`)
+			fmt.Println(`{"Type":"Build Cache","Size":"0B","Reclaimable":"0B"}`)
+		}
+	}
+	return 0
+}

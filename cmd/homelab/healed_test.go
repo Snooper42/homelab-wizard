@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -15,10 +16,10 @@ import (
 // app is kept (two runs at once: the agent's, and the one after sleep).
 // Lost, that app could be restarted again before healEvery is up.
 func TestWatchdogKeepsAnotherRunsRestartNote(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	homelabCmd(t, root, "", "watchdog") // the first failing check
 	other := filepath.Join(t.TempDir(), "healed.json")
 	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)

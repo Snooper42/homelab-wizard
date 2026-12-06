@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 // https only, as Plan and Install are (Q review of #911), and sends them to
 // homelab custom add on its input (custom.AddArgs).
 func TestWebAddCustomIsHTTPSOnly(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -31,7 +32,7 @@ func TestWebAddCustomIsHTTPSOnly(t *testing.T) {
 // A stack you made, from the web page or a mirror: kept, then the catalog has
 // it as yours; removed, its apps stay installable. Both are changes.
 func TestWebSaveAndRemoveStack(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

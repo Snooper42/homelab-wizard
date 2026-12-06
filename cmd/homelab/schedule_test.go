@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -32,7 +33,7 @@ func TestTransientPath(t *testing.T) {
 }
 
 func TestScheduleCopiesTransientCLI(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	appDir := t.TempDir()
 	bin := filepath.Join(appDir, "usr", "bin", "homelab")
 	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {

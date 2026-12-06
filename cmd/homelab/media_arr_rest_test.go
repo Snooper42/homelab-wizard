@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -115,7 +116,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 // there is something actually pending", waking every 12 hours; seeding
 // keeps qBittorrent up; a person's start or stop is theirs.
 func TestArrRestsAndWakes(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -134,12 +135,12 @@ func TestArrRestsAndWakes(t *testing.T) {
 	}
 	tick := func(ctrs []docker.FakeContainer, env map[string]string, at time.Time) string {
 		t.Helper()
-		calls := fakeDocker(t, ctrs)
+		calls := clitest.FakeDocker(t, ctrs)
 		if env == nil {
 			env = h.EnvMap()
 		}
 		h.restArr(context.Background(), env, at)
-		return readCalls(t, calls)
+		return clitest.ReadCalls(t, calls)
 	}
 	path := stopped.Path(root)
 

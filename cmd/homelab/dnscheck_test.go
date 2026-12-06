@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
@@ -138,10 +139,10 @@ func adguardRunning() []docker.FakeContainer {
 // What happened on Nov 28, 2026: AdGuard Home up, its page fine, its DNS
 // gone. The watchdog says so, and restarts it on its second run.
 func TestWatchdogRestartsAdguardWhenItsDNSStops(t *testing.T) {
-	calls := fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	fakeProbe(t, "127.0.0.1:53")
-	restarts := func() int { return strings.Count(readCalls(t, calls), "restart adguard-home") }
+	restarts := func() int { return strings.Count(clitest.ReadCalls(t, calls), "restart adguard-home") }
 
 	out, _ := homelabCmd(t, root, "", "watchdog")
 	if !strings.Contains(out, "adguard-home: not answering DNS") {
@@ -159,8 +160,8 @@ func TestWatchdogRestartsAdguardWhenItsDNSStops(t *testing.T) {
 // The internet down: AdGuard Home's check fails and says why, but a restart
 // would not help, so there is none.
 func TestWatchdogLeavesAdguardWhenTheInternetIsDown(t *testing.T) {
-	calls := fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	fakeProbe(t, append([]string{"127.0.0.1:53"}, publicResolvers...)...)
 
 	homelabCmd(t, root, "", "watchdog")
@@ -168,14 +169,14 @@ func TestWatchdogLeavesAdguardWhenTheInternetIsDown(t *testing.T) {
 	if !strings.Contains(out, "this machine's internet looks down") {
 		t.Errorf("why not said:\n%s", out)
 	}
-	if strings.Contains(readCalls(t, calls), "restart adguard-home") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "restart adguard-home") {
 		t.Error("restarted AdGuard Home with the internet down")
 	}
 }
 
 func TestWatchdogPassesAdguardWhenItsDNSAnswers(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	asked := fakeProbe(t)
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)

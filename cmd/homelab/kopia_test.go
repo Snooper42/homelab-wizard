@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -75,7 +76,7 @@ func fakeKopia(t *testing.T, appdata, staging string, corrupt *bool) (*httptest.
 }
 
 func TestKopiaRestoreTest(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	appdata := filepath.Join(root, "data", "appdata")
 	old := time.Now().Add(-72 * time.Hour)
 	for _, f := range []string{"vikunja/db/vikunja.db", "mealie/data/settings.json", "karakeep/data/db.db", "duplicati/Duplicati-server.sqlite", "kopia/config/repository.config"} {
@@ -136,7 +137,7 @@ func TestKopiaRestoreTest(t *testing.T) {
 }
 
 func TestRemindKopiaRestoreTest(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
 	h, err := newHomelab(&ui.UI{Out: out}, root)
 	if err != nil {

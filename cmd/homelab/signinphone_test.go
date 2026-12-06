@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -19,12 +20,12 @@ import (
 // (never a database password); every copy is kept in the app's history with
 // the phone's name; the Saved tick is set the same way.
 func TestSignInDetailsOnThePhone(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati:latest", Running: true, Project: "homelab_system", Service: "duplicati"},
 	})
 	t.Setenv(asCLI, "1")
 	const pass, phrase, internal = "s3cret-sign-in", "s3cret-recovery", "s3cret-internal"
-	root, _ := repoCopy(t, "DUPLICATI_PASSWORD="+pass, "DUPLICATI_PASSPHRASE="+phrase, "IMMICH_DB_PASSWORD="+internal, "DUPLICATI_SECRETS_PASSPHRASE=")
+	root, _ := clitest.RepoCopy(t, "DUPLICATI_PASSWORD="+pass, "DUPLICATI_PASSPHRASE="+phrase, "IMMICH_DB_PASSWORD="+internal, "DUPLICATI_SECRETS_PASSPHRASE=")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -20,7 +21,7 @@ import (
 // files can't be compared (tonight's dumps, the secrets) are not offered.
 func TestRestoreSource(t *testing.T) {
 	jellyfin := filepath.Join(t.TempDir(), "jellyfin") // absolute on every system
-	root, media := repoCopy(t, "JELLYFIN_DATA_DIR="+jellyfin, "SYNC_ROOT=./data/sync")
+	root, media := clitest.RepoCopy(t, "JELLYFIN_DATA_DIR="+jellyfin, "SYNC_ROOT=./data/sync")
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +56,7 @@ func TestRestoreSource(t *testing.T) {
 // longest ago, never-tested first in the night's order, among the jobs
 // Duplicati has run: each job takes its turn (SRE audit M4).
 func TestPickRestoreJobRotates(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)

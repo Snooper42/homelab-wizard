@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -26,14 +27,14 @@ func asOtherThanMac(t *testing.T) {
 
 func TestVerifyLiveChecksAndCleansUp(t *testing.T) {
 	asOtherThanMac(t)
-	root, _ := repoCopy(t)
-	calls := fakeDocker(t, []docker.FakeContainer{
+	root, _ := clitest.RepoCopy(t)
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 	})
 	t.Setenv("FAKE_IMAGE_ID", "sha256:here")
 	t.Setenv("FAKE_PSQL_OUT", `psql:<stdin>:3: ERROR:  current user cannot be dropped\n`)
 	out, code := homelabCmd(t, root, "", "doctor", "--live")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
 	}
@@ -78,15 +79,15 @@ func TestVerifyLiveChecksAndCleansUp(t *testing.T) {
 // it still removes what it made.
 func TestVerifyLiveSaysWhatFailed(t *testing.T) {
 	asOtherThanMac(t)
-	root, _ := repoCopy(t)
-	calls := fakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
+	calls := clitest.FakeDocker(t, nil)
 	t.Setenv("FAKE_IMAGE_ID", "sha256:here")
 	t.Setenv("FAKE_PSQL_OUT", `psql:<stdin>:9: ERROR:  relation "photos" already exists\n`)
 	out, code := homelabCmd(t, root, "", "verify-live")
 	if code == 0 || !strings.Contains(out, "FAIL") || !strings.Contains(out, `relation "photos" already exists`) || !strings.Contains(out, "3 failed") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	if !strings.Contains(readCalls(t, calls), "rm -f -v homelab-verify-") {
+	if !strings.Contains(clitest.ReadCalls(t, calls), "rm -f -v homelab-verify-") {
 		t.Error("a failed run left its containers")
 	}
 
@@ -106,7 +107,7 @@ func TestVerifyLiveLaunchdNotInstalled(t *testing.T) {
 	t.Cleanup(func() { liveOS = was })
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -130,16 +131,16 @@ func TestVerifyLiveCloud(t *testing.T) {
 	if err := os.WriteFile(household, []byte("the household's backup"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	root, _ := repoCopy(t, "BACKUP_DESTINATION="+dest)
-	calls := fakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION="+dest)
+	calls := clitest.FakeDocker(t, nil)
 	t.Setenv("FAKE_IMAGE_ID", "sha256:here")
 	t.Setenv("FAKE_PSQL_OUT", `psql:<stdin>:3: ERROR:  current user cannot be dropped\n`)
 	out, code := homelabCmd(t, root, "", "doctor", "--live", "--cloud")
 	if code != 0 || !regexp.MustCompile(`PASS\S*\s+Duplicati: a blind restore from the backup folder`).MatchString(out) {
-		t.Fatalf("exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+		t.Fatalf("exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
-	if !strings.Contains(readCalls(t, calls), dest+string(os.PathSeparator)+"homelab-verify-") {
-		t.Errorf("the backup was not written into BACKUP_DESTINATION:\n%s", readCalls(t, calls))
+	if !strings.Contains(clitest.ReadCalls(t, calls), dest+string(os.PathSeparator)+"homelab-verify-") {
+		t.Errorf("the backup was not written into BACKUP_DESTINATION:\n%s", clitest.ReadCalls(t, calls))
 	}
 	entries, _ := os.ReadDir(dest)
 	if len(entries) != 1 || entries[0].Name() != "Homelab AppData" {
@@ -155,7 +156,7 @@ func TestVerifyLiveCloud(t *testing.T) {
 	}
 
 	// The local ./backups folder is no cloud folder: the row says what to set.
-	local, _ := repoCopy(t, "BACKUP_DESTINATION=./backups")
+	local, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION=./backups")
 	out, code = homelabCmd(t, local, "", "doctor", "--live", "--cloud")
 	if code == 0 || !strings.Contains(out, "BACKUP_DESTINATION is not the Proton Drive folder") {
 		t.Fatalf("with ./backups: exit %d\n%s", code, out)

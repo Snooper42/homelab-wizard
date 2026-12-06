@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
@@ -61,7 +62,7 @@ func TestMediaInstallFFmpeg(t *testing.T) {
 	ran := 0
 	mediaWorks = func(context.Context, string) error { ran++; return nil }
 
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	ffmpeg := filepath.Join(media.BinDir(home), take[0])
 	out, code := homelabCmd(t, root, "", "media", "install", "ffmpeg")
 	if code != 0 || !strings.Contains(out, "ffmpeg 7.1 from builds.example.org") || !strings.Contains(out, "Preview only") {
@@ -116,7 +117,7 @@ func TestMediaInstallFFmpegWithHomebrew(t *testing.T) {
 		}
 		return p
 	}
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "media", "install", "ffmpeg")
 	if code != 0 || !strings.Contains(out, "Install would run brew install ffmpeg (Homebrew is installed here)") {
 		t.Fatalf("the preview: exit %d\n%s", code, out)

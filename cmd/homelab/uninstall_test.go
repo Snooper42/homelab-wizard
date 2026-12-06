@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
@@ -16,12 +17,12 @@ import (
 )
 
 func TestUninstall(t *testing.T) {
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(os.Getenv("HOME"), ".config"))
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	appdata := filepath.Join(root, "data", "appdata", "ntfy")
 	if err := os.MkdirAll(appdata, 0o755); err != nil {
 		t.Fatal(err)
@@ -30,14 +31,14 @@ func TestUninstall(t *testing.T) {
 		t.Fatalf("without --apply it only shows the plan (exit %d):\n%s", code, out)
 	}
 	out, code := homelabCmd(t, root, "", "uninstall", "--apply")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "down --remove-orphans --rmi all") || strings.Contains(log, "--volumes") || !strings.Contains(log, "network rm homelab") {
 		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
 	}
 	if _, err := os.Stat(appdata); err != nil {
 		t.Error("the data went without --data")
 	}
-	if _, code = homelabCmd(t, root, "", "uninstall", "--data", "--apply"); !strings.Contains(readCalls(t, calls), "--volumes") {
+	if _, code = homelabCmd(t, root, "", "uninstall", "--data", "--apply"); !strings.Contains(clitest.ReadCalls(t, calls), "--volumes") {
 		t.Errorf("--data keeps the volumes (exit %d)", code)
 	}
 	if _, err := os.Stat(appdata); !os.IsNotExist(err) {
@@ -53,7 +54,7 @@ func TestUninstall(t *testing.T) {
 // backup's helper, and a homelab project no compose file lists any more.
 // Whatever is not the homelab's stays, and uninstall names it.
 func TestUninstallLeftovers(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		// The fake's IDs follow the order: id0, id1, id2.
 		{Name: "homelab_old-gone-1", Image: "example/gone:latest", Project: "homelab_old", Service: "gone"},
 		{Name: "budget-tracker-prod-db-1", Image: "postgres:16", Running: true, Project: "budget-tracker-prod", Service: "db"},
@@ -71,10 +72,10 @@ func TestUninstallLeftovers(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 
 	out, code := homelabCmd(t, root, "", "uninstall", "--apply")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"image rm homelab-rollback/grocy:previous", "image rm homelab/sqlite:1", "rm --force id0\n"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("no %q (exit %d):\n%s\n%s", want, code, out, log)
@@ -90,7 +91,7 @@ func TestUninstallLeftovers(t *testing.T) {
 	}
 
 	homelabCmd(t, root, "", "uninstall", "--data", "--apply")
-	log = readCalls(t, calls)
+	log = clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "volume rm homelab_old_db") || strings.Contains(log, "volume rm budget_db") || strings.Contains(log, "volume rm loose") {
 		t.Errorf("--data removes only the homelab's volumes:\n%s", log)
 	}
@@ -100,12 +101,12 @@ func TestUninstallLeftovers(t *testing.T) {
 // folder cannot be deleted as you (found by the nightly run): a container
 // empties it first.
 func TestUninstallDataOwnedByRoot(t *testing.T) {
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	data := filepath.Join(root, "data")
 	if err := os.MkdirAll(filepath.Join(data, "appdata", "nginx-proxy-manager"), 0o755); err != nil {
 		t.Fatal(err)
@@ -113,7 +114,7 @@ func TestUninstallDataOwnedByRoot(t *testing.T) {
 	emptied := false
 	saved := removeAll
 	removeAll = func(p string) error {
-		if p == data && !strings.Contains(readCalls(t, calls), "-v "+data+":/v alpine:3 sh -c rm -rf") {
+		if p == data && !strings.Contains(clitest.ReadCalls(t, calls), "-v "+data+":/v alpine:3 sh -c rm -rf") {
 			return &os.PathError{Op: "unlinkat", Path: p, Err: os.ErrPermission}
 		}
 		emptied = emptied || p == data
@@ -122,7 +123,7 @@ func TestUninstallDataOwnedByRoot(t *testing.T) {
 	t.Cleanup(func() { removeAll = saved })
 	out, code := homelabCmd(t, root, "", "uninstall", "--data", "--apply")
 	if code != 0 || !emptied {
-		t.Fatalf("exit %d, emptied %v:\n%s\n%s", code, emptied, out, readCalls(t, calls))
+		t.Fatalf("exit %d, emptied %v:\n%s\n%s", code, emptied, out, clitest.ReadCalls(t, calls))
 	}
 	if _, err := os.Stat(data); !os.IsNotExist(err) {
 		t.Error("the data folder is still there")
@@ -185,14 +186,14 @@ func mkdirs(t *testing.T, dirs ...string) {
 // Mac that shared a Proton Drive folder). With the data gone, the
 // homelab's Tailscale signs out, so its device leaves the tailnet.
 func TestUninstallFolderAndBackups(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
 	})
 	home := uninstallHome(t)
 	local := filepath.Join(t.TempDir(), "Homelab Backups")
 	cloud := filepath.Join(home, "Dropbox", "Homelab Kopia")
 	mkdirs(t, local, cloud)
-	root, media := repoCopy(t, "BACKUP_DESTINATION="+local, "KOPIA_REPOSITORY="+cloud)
+	root, media := clitest.RepoCopy(t, "BACKUP_DESTINATION="+local, "KOPIA_REPOSITORY="+cloud)
 
 	out, code := homelabCmd(t, root, "", "uninstall", "--folder", "--backups")
 	if !strings.Contains(out, "DELETE the backups in "+local) || !strings.Contains(out, "keep "+cloud+": it is in Dropbox") || !strings.Contains(out, "DELETE the homelab folder") {
@@ -216,7 +217,7 @@ func TestUninstallFolderAndBackups(t *testing.T) {
 			t.Errorf("%s went: %v", kept, err)
 		}
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "exec homelab_network-tailscale-1 tailscale logout") || !strings.Contains(log, "--volumes") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "exec homelab_network-tailscale-1 tailscale logout") || !strings.Contains(log, "--volumes") {
 		t.Errorf("no sign-out, or the volumes stayed:\n%s", log)
 	}
 	if !strings.Contains(out, "the backups in the cloud drive") {
@@ -227,13 +228,13 @@ func TestUninstallFolderAndBackups(t *testing.T) {
 // Without --data nothing of the tailnet changes: Start the homelab brings
 // it all back, on the same device.
 func TestUninstallKeepsTheTailnetWithTheData(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
 	})
 	uninstallHome(t)
-	root, _ := repoCopy(t)
-	if out, code := homelabCmd(t, root, "", "uninstall", "--apply"); code != 0 || strings.Contains(readCalls(t, calls), "logout") {
-		t.Fatalf("exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+	root, _ := clitest.RepoCopy(t)
+	if out, code := homelabCmd(t, root, "", "uninstall", "--apply"); code != 0 || strings.Contains(clitest.ReadCalls(t, calls), "logout") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 }
 
@@ -241,7 +242,7 @@ func TestUninstallKeepsTheTailnetWithTheData(t *testing.T) {
 // drive, whatever --root says.
 func TestHomelabFolderSafe(t *testing.T) {
 	home := uninstallHome(t)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if err := homelabFolderSafe(root); err != nil {
 		t.Errorf("a homelab folder: %v", err)
 	}
@@ -270,7 +271,7 @@ func TestUninstallEverythingElse(t *testing.T) {
 		{Name: "budget-tracker-prod-db-1", Image: "postgres:16", Running: true, Project: "budget-tracker-prod", Service: "db"},
 		{Name: "beets", Image: "lscr.io/linuxserver/beets:latest"},
 	}
-	calls := fakeDocker(t, ctrs)
+	calls := clitest.FakeDocker(t, ctrs)
 	dir := filepath.Dir(calls)
 	for name, data := range map[string]string{
 		"images.txt":   "postgres:16\nlscr.io/linuxserver/beets:latest\n",
@@ -282,19 +283,19 @@ func TestUninstallEverythingElse(t *testing.T) {
 		}
 	}
 	uninstallHome(t)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 
 	// Typed wrong in a terminal: nothing happens.
 	u := &ui.UI{Out: &bytes.Buffer{}, In: bufio.NewReader(strings.NewReader("y\nyes\n")), Interactive: true}
 	if code := run(context.Background(), u, []string{"--root", root, "uninstall", "--everything-else"}); code == 0 {
 		t.Fatalf("went ahead without delete everything typed:\n%s", u.Out)
 	}
-	if log := readCalls(t, calls); strings.Contains(log, "compose") || strings.Contains(log, "rm --force") {
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "compose") || strings.Contains(log, "rm --force") {
 		t.Fatalf("changed something:\n%s", log)
 	}
 
 	out, code := homelabCmd(t, root, "", "uninstall", "--everything-else", "--apply")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"rm --force id0", "rm --force id1", "volume rm --force budget-tracker-prod_db_data", "volume rm --force 278fff12b30b",
 		"image rm --force postgres:16", "image rm --force lscr.io/linuxserver/beets:latest", "network rm budget-tracker", "network rm npm_net", "builder prune --all --force"} {
 		if !strings.Contains(log, want) {
@@ -317,9 +318,9 @@ func TestUninstallApp(t *testing.T) {
 		started = append(started, name+" "+strings.Join(args, " "))
 		return nil
 	}
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	home := uninstallHome(t)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	appFiles := appFolders(host.Current().OS)
 	for _, f := range appFiles {
 		mkdirs(t, f)
@@ -383,9 +384,9 @@ func TestRemoveRuntimeOnEachSystem(t *testing.T) {
 // homelab folder (./backups, ./backups-kopia): --folder without --backups
 // keeps them, as the plan says, and takes the rest of the folder.
 func TestUninstallFolderKeepsTheBackupsInIt(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	uninstallHome(t)
-	root, _ := repoCopy(t, "BACKUP_DESTINATION=./backups", "KOPIA_REPOSITORY=./backups-kopia")
+	root, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION=./backups", "KOPIA_REPOSITORY=./backups-kopia")
 	dup, kopia := filepath.Join(root, "backups", "secrets"), filepath.Join(root, "backups-kopia")
 	mkdirs(t, dup, kopia)
 	for _, f := range []string{filepath.Join(dup, "duplicati-1.dblock.zip.aes"), filepath.Join(kopia, "kopia.repository.f")} {
@@ -414,14 +415,14 @@ func TestUninstallFolderKeepsTheBackupsInIt(t *testing.T) {
 // Kopia repository goes as a whole; a folder that holds the homelab folder
 // is never a backup folder to delete.
 func TestUninstallBackupsDeletesOnlyTheBackups(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	uninstallHome(t)
 	drive, kopia := t.TempDir(), filepath.Join(t.TempDir(), "kopia")
 	mkdirs(t, filepath.Join(drive, "secrets"), filepath.Join(drive, "databases"), filepath.Join(drive, "Family Photos"), filepath.Join(kopia, "p"))
 	if err := os.WriteFile(filepath.Join(kopia, "kopia.repository.f"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	root, _ := repoCopy(t, "BACKUP_DESTINATION="+drive, "KOPIA_REPOSITORY="+kopia)
+	root, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION="+drive, "KOPIA_REPOSITORY="+kopia)
 	out, code := homelabCmd(t, root, "", "uninstall", "--backups", "--apply")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -435,7 +436,7 @@ func TestUninstallBackupsDeletesOnlyTheBackups(t *testing.T) {
 		t.Errorf("the household's own folder beside the backups: %v\n%s", err, out)
 	}
 
-	root2, _ := repoCopy(t, "BACKUP_DESTINATION=..")
+	root2, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION=..")
 	out, _ = homelabCmd(t, root2, "", "uninstall", "--backups")
 	if strings.Contains(out, "DELETE the backups in") || !strings.Contains(out, "keep "+filepath.Dir(root2)+": it holds the") {
 		t.Errorf("a folder holding the homelab folder is to be deleted as the backups:\n%s", out)

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -13,14 +14,14 @@ func TestFixRestartsThenRecreatesAnUnwellApp(t *testing.T) {
 	t.Cleanup(func() { fixWait = 90 * time.Second })
 	var ctrs []docker.FakeContainer
 	for _, id := range []string{"nginx-proxy-manager", "adguard-home", "crowdsec", "vaultwarden", "uptime-kuma", "ntfy", "duplicati", "navidrome", "feishin", "audiobookshelf", "calibre-web", "komga"} {
-		a, _ := catalogOf(t).Get(id)
+		a, _ := clitest.CatalogOf(t).Get(id)
 		ctrs = append(ctrs, docker.FakeContainer{Name: a.Project() + "-" + id + "-1", Image: "x", Running: true, Health: "healthy", Project: a.Project(), Service: id})
 	}
 	ctrs[7].Health = "unhealthy" // navidrome
-	calls := fakeDocker(t, ctrs)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	calls := clitest.FakeDocker(t, ctrs)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, code := homelabCmd(t, root, "", "fix", "--apply")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	// Navidrome stays unwell, so the fix did not work: it says so and fails.
 	if code != 1 || !strings.Contains(out, "restart the apps that are unwell") || !strings.Contains(out, "Navidrome") || !strings.Contains(out, "1 of the fixes did not work") || strings.Contains(out, "✓ done") {
 		t.Fatalf("fix exit %d:\n%s", code, out)

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -18,7 +19,7 @@ import (
 // digest can't be read go ahead as before.
 func TestTheNightlyUpdateHoldsANewRelease(t *testing.T) {
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	var out strings.Builder
 	h, err := newHomelab(&ui.UI{Out: &out}, root)
 	if err != nil {

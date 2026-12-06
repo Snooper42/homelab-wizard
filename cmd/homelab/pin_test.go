@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
@@ -13,8 +14,8 @@ import (
 // nothing changes. A list still in .env from before is carried over into
 // the record by the first pin, and the key leaves .env.
 func TestPinAndUnpin(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	f, err := envfile.Load(root + "/.env")
 	if err != nil {
 		t.Fatal(err)

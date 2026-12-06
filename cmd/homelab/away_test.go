@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -91,7 +92,7 @@ func (f *fakeTunnel) public() []string {
 // its hostname comes out of the tunnel and Cloudflare's DNS, and nothing
 // else does; on puts it back. An app that is never public has no switch.
 func TestAwayOffKeepsAnAppHomeOnly(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 	})
 	f := newFakeTunnel(t)
@@ -104,7 +105,7 @@ func TestAwayOffKeepsAnAppHomeOnly(t *testing.T) {
 	f.dns["passwords.example.com"] = "tun-1.cfargotunnel.com"
 	f.dns["photos.example.com"] = "tun-1.cfargotunnel.com"
 	token := base64.StdEncoding.EncodeToString([]byte(`{"a":"acct","t":"tun-1","s":"c2VjcmV0"}`))
-	root, _ := repoCopy(t, "TUNNEL_TOKEN="+token, "CLOUDFLARE_API_TOKEN=cf-token", "HOMELAB_DOMAIN=example.com")
+	root, _ := clitest.RepoCopy(t, "TUNNEL_TOKEN="+token, "CLOUDFLARE_API_TOKEN=cf-token", "HOMELAB_DOMAIN=example.com")
 
 	out, code := homelabCmd(t, root, "", "away", "off", "vaultwarden")
 	if code != 0 || !strings.Contains(out, "Vaultwarden is home only: passwords.example.com opens on the home network, and nowhere else") {
@@ -148,8 +149,8 @@ func TestAwayOffKeepsAnAppHomeOnly(t *testing.T) {
 
 // Without the tunnel set up, the switch is kept for when it is.
 func TestAwayWithoutTheTunnelIsKept(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "away", "off", "paperless")
 	if code != 0 || !strings.Contains(out, "Paperless-ngx is home only: the internet's DNS doesn't reach it") {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -162,10 +163,10 @@ func TestAwayWithoutTheTunnelIsKept(t *testing.T) {
 // A public app installed new starts home only; one already there, and an
 // app that is never public, are left as they were.
 func TestANewPublicAppStartsHomeOnly(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server", Running: false, Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "install", "audiobookshelf", "vaultwarden", "uptime-kuma", "--apply")
 	if code != 0 {
 		t.Fatalf("install exit %d:\n%s", code, out)
@@ -179,8 +180,8 @@ func TestANewPublicAppStartsHomeOnly(t *testing.T) {
 // asks the internet instead of claiming the app is off it. A name still
 // answering from the internet (a tunnel hostname from before) is said so.
 func TestAwayOffWithoutTheTokenAsksTheInternet(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", "TUNNEL_TOKEN=", "CLOUDFLARE_API_TOKEN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "TUNNEL_TOKEN=", "CLOUDFLARE_API_TOKEN=")
 	t.Setenv("FAKE_PUBLIC_DNS", "docs.example.com=104.21.32.1,172.67.150.2")
 	out, code := homelabCmd(t, root, "", "away", "off", "paperless")
 	if code != 0 || !strings.Contains(out, "docs.example.com still answers from the internet (104.21.32.1, 172.67.150.2)") || strings.Contains(out, "doesn't reach it") {
@@ -197,7 +198,7 @@ func TestAwayOffWithoutTheTokenAsksTheInternet(t *testing.T) {
 // failing while it answers from a public address; a name that can't be
 // looked up now has no check at all, rather than a pass.
 func TestHomeOnlyChecks(t *testing.T) {
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

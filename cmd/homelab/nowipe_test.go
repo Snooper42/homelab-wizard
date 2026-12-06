@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -19,7 +20,7 @@ import (
 // names a deleting command or flag, and the one action that could reach a
 // volume refuses before it runs anything.
 func TestNoWipeFromThePhone(t *testing.T) {
-	root, _ := repoCopy(t, "PHONE_COMPANION=true")
+	root, _ := clitest.RepoCopy(t, "PHONE_COMPANION=true")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -52,7 +53,7 @@ func TestFollowHome(t *testing.T) {
 	fakeLAN(t, &ip)
 
 	agURL, _ := url.Parse(agSrv.URL)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)

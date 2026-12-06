@@ -9,10 +9,11 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 )
 
 func TestGiveToPUID(t *testing.T) {
-	root, _ := repoCopy(t, "PUID=4242", "PGID=4343")
+	root, _ := clitest.RepoCopy(t, "PUID=4242", "PGID=4343")
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env")}}
 	dir := t.TempDir()
 	h.giveToPUID(dir)

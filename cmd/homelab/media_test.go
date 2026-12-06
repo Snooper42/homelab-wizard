@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/media"
@@ -61,7 +62,7 @@ func fakePythonMain(fixture string, args []string) int {
 // "Python" prints, and every check passes.
 func mediaHomelab(t *testing.T, fx pythonFixture, env ...string) (root, calls string) {
 	t.Helper()
-	root, _ = repoCopy(t, env...)
+	root, _ = clitest.RepoCopy(t, env...)
 	// Its own home: a run looks at the beets venv under it.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -112,7 +113,7 @@ func pythonCalls(t *testing.T, path string) []map[string]any {
 }
 
 func TestMediaRunsAnEngineAndRecordsItsResult(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{
 		`{"type": "title", "text": "Movies library", "sub": "scan only"}`,
 		`{"type": "step", "n": 1, "total": 2, "text": "Reading 3 videos"}`,
@@ -165,7 +166,7 @@ func TestMediaRunsAnEngineAndRecordsItsResult(t *testing.T) {
 
 // An engine's status --json is one object of its own: printed as it is.
 func TestMediaStatusJSONIsPrintedAsItIs(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	line := `{"library": "/music", "files": 3}`
 	root, _ := mediaHomelab(t, pythonFixture{Lines: []string{line}})
 	out, code := homelabCmd(t, root, "", "media", "music", "status", "--json")
@@ -175,7 +176,7 @@ func TestMediaStatusJSONIsPrintedAsItIs(t *testing.T) {
 }
 
 func TestMediaEventsPassThroughForTheApp(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	line := `{"type": "progress", "label": "Reading", "done": 4, "total": 10}`
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{line, `{"type": "result", "action": "finalize", "ok": true}`}})
 	out, code := homelabCmd(t, root, "", "media", "music", "finalize", "--events", "json", "--yes")
@@ -197,7 +198,7 @@ func TestMediaRemovesABrokenBeetsVenv(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("a venv's Python is a link only off Windows")
 	}
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "scan", "ok": true}`}})
 	for _, events := range []bool{false, true} {
 		venv := media.VenvPath(homeDir())
@@ -232,7 +233,7 @@ func TestMediaRemovesABrokenBeetsVenv(t *testing.T) {
 // A job that takes over the lock a stopped one left says so, in a terminal
 // and to the app (a warn event with --events json), and runs on.
 func TestMediaSaysAJobCarriesOnFromAStoppedOne(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "run", "ok": true}`}})
 	for _, events := range []bool{false, true} {
 		// A job cut off: its process is gone (a PID no process has).
@@ -263,7 +264,7 @@ func TestMediaSaysAJobCarriesOnFromAStoppedOne(t *testing.T) {
 }
 
 func TestMediaLockIsOneJobAtATime(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	hold := filepath.Join(t.TempDir(), "release")
 	root, _ := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "run", "ok": true}`}, Hold: hold})
 	done := make(chan string)
@@ -293,11 +294,11 @@ func TestMediaLockIsOneJobAtATime(t *testing.T) {
 }
 
 func TestMediaNightlyUpdateLeavesTheMediaAppsWhileLocked(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy"},
 		{Name: "homelab_media-navidrome-1", Image: "deluan/navidrome:latest", Running: true, Health: "healthy", Project: "homelab_media", Service: "navidrome"},
 	})
-	root, _ := repoCopy(t, "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "TUNNEL_TOKEN=")
 	// A running job's lock (this test process stands in for it).
 	l, _ := json.Marshal(media.Lock{PID: os.Getpid(), Kind: "music", Action: "finalize", Start: time.Now()})
 	_ = os.MkdirAll(filepath.Join(root, "data"), 0o755)
@@ -312,7 +313,7 @@ func TestMediaNightlyUpdateLeavesTheMediaAppsWhileLocked(t *testing.T) {
 }
 
 func TestMediaBatteryWaitsForPower(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{})
 	mediaProbe = func() media.Probe {
 		return media.Probe{GOOS: "linux", LookPath: func(s string) (string, error) { return s, nil }, Stat: os.Stat,
@@ -336,7 +337,7 @@ func TestMediaBatteryWaitsForPower(t *testing.T) {
 // (--check) are minutes of light work: they run on battery, as a scan does;
 // asking LRCLIB for thousands of songs waits for power.
 func TestMediaLyricsTidyRunsOnBattery(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "lyrics", "ok": true}`}})
 	mediaProbe = func() media.Probe {
 		return media.Probe{GOOS: "linux", LookPath: func(s string) (string, error) { return s, nil }, Stat: os.Stat,
@@ -357,7 +358,7 @@ func TestMediaLyricsTidyRunsOnBattery(t *testing.T) {
 }
 
 func TestMediaTickRunsTheInboxOnlyWhenDownloadsChanged(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "inbox", "ok": true, "filed": {}, "waiting": []}`}},
 		"TIDY_SCRUB=false")
 	inbox := filepath.Join(t.TempDir(), "Downloads")
@@ -386,7 +387,7 @@ func TestMediaTickRunsTheInboxOnlyWhenDownloadsChanged(t *testing.T) {
 // What I did today's Undo runs inbox.py undo <id>, holding the lock: it
 // moves files, with no --apply to ask for.
 func TestMediaInboxUndo(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "undo", "ok": true}`}})
 	if out, code := homelabCmd(t, root, "", "media", "inbox", "undo", "0123456789ab"); code != 0 {
 		t.Fatalf("undo (exit %d):\n%s", code, out)
@@ -416,7 +417,7 @@ func TestScrubDue(t *testing.T) {
 }
 
 func TestMediaUsage(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "media", "help")
 	if code != 0 || !strings.Contains(out, "homelab media <library> <action>") {
 		t.Errorf("exit %d:\n%s", code, out)
@@ -434,7 +435,7 @@ func TestMediaUsage(t *testing.T) {
 // The agent's tick sweeps the inbox anyway, and a job takes the lock over,
 // rather than every one waiting for a job that is gone.
 func TestALeftoverLockStopsNothing(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "inbox", "ok": true, "filed": {}, "waiting": []}`}},
 		"TIDY_SCRUB=false")
 	inbox := filepath.Join(t.TempDir(), "Downloads")
@@ -511,7 +512,7 @@ func TestPodcastsDue(t *testing.T) {
 
 // Only when I press it: a new download waits for Tidy up now.
 func TestMediaTickLeavesTheInboxWhenManual(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "inbox", "ok": true, "filed": {}, "waiting": []}`}},
 		"TIDY_SCRUB=false", "TIDY_INBOX_WHEN=manual")
 	inbox := filepath.Join(t.TempDir(), "Downloads")
@@ -581,7 +582,7 @@ func TestMediaRoom(t *testing.T) {
 
 // homelab media podcasts takes status or tend, and says so for anything else.
 func TestMediaPodcastsUsage(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	for _, args := range [][]string{{"media", "podcasts"}, {"media", "podcasts", "fix"}} {
 		if out, code := homelabCmd(t, root, "", args...); code == 0 || !strings.Contains(out, "homelab media podcasts status|tend") {
 			t.Errorf("%v: %d %s", args, code, out)

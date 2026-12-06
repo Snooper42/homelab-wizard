@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -27,8 +28,8 @@ import (
 // alerts set up or not; one that can carry money is kept only as its
 // plain line, never its amount.
 func TestAlertIsKept(t *testing.T) {
-	root, _ := repoCopy(t, "NTFY_PUBLISH_TOKEN=")
-	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
+	root, _ := clitest.RepoCopy(t, "NTFY_PUBLISH_TOKEN=")
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	ctx := context.Background()
 	h.alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
 	h.alert(ctx, digestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
@@ -59,10 +60,10 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 	saved := desktopNotify
 	desktopNotify = func(context.Context, string, string) error { return nil }
 	t.Cleanup(func() { desktopNotify = saved })
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
 	for range 3 { // a failure is confirmed on a later check
 		homelabCmd(t, root, "", "watchdog")
 	}
@@ -71,7 +72,7 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 	if i < 0 || got[i].ClearedAt != nil || got[i].Topic != "tunnel-watchdog" {
 		t.Fatalf("the down alert with its checks, open: %+v", got)
 	}
-	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	results := []health.Result{{Name: "vaultwarden", Status: 200}}
 	for _, c := range got[i].Checks {
 		if c != "vaultwarden" {
@@ -91,9 +92,9 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 // A phone reads the record with AlertLog: a read, the household's; a
 // snooze from a phone says which phone, and a wall screen isn't shown who.
 func TestAlertLogFromAPhone(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "DUPLICATI_PASSWORD=quinceS3cretValue9")
+	root, _ := clitest.RepoCopy(t, "DUPLICATI_PASSWORD=quinceS3cretValue9")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

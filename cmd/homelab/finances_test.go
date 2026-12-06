@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -32,7 +33,7 @@ func TestMoneyIn(t *testing.T) {
 // From the nightly job: no plan, nothing; with one, today's reminders,
 // once a day; and the weekly summary's Finances lines.
 func TestSendFinanceReminders(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
 	h, err := newHomelab(&ui.UI{Out: out}, root)
 	if err != nil {
@@ -81,7 +82,7 @@ func TestSendFinanceReminders(t *testing.T) {
 // homelab serve's calendar: the plan's key and nothing else, the paydays
 // and bills in it, amounts only when the plan says so; no key, no feed.
 func TestFinanceCalendar(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -128,7 +129,7 @@ func TestFinanceCalendar(t *testing.T) {
 // lock screen shows them, and ntfy keeps them. Finances' own promise is
 // every amount hidden, on the phones too.
 func TestHiddenAmountsStayHiddenInAlerts(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
 	h, err := newHomelab(&ui.UI{Out: out}, root)
 	if err != nil {

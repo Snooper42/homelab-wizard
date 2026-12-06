@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -58,7 +59,7 @@ func TestServeListensOnEveryAddress(t *testing.T) {
 		l.Close()
 		binds = append(binds, "::1")
 	}
-	root, _ := repoCopy(t, "LAN_BIND_IP=0.0.0.0", "COMPANION_BIND_IP="+strings.Join(binds, ","))
+	root, _ := clitest.RepoCopy(t, "LAN_BIND_IP=0.0.0.0", "COMPANION_BIND_IP="+strings.Join(binds, ","))
 	var out strings.Builder
 	h, err := newHomelab(&ui.UI{Out: &out}, root)
 	if err != nil {
@@ -116,7 +117,7 @@ func TestServeStopsOnATakenAddress(t *testing.T) {
 	}
 	defer taken.Close()
 	port := taken.Addr().(*net.TCPAddr).Port
-	root, _ := repoCopy(t, "COMPANION_BIND_IP=127.0.0.1")
+	root, _ := clitest.RepoCopy(t, "COMPANION_BIND_IP=127.0.0.1")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +127,7 @@ func TestServeStopsOnATakenAddress(t *testing.T) {
 	if err := h.serve(ctx, []string{"--port", strconv.Itoa(port)}); err == nil || ctx.Err() != nil {
 		t.Fatalf("serve on a taken port: %v (context: %v)", err, ctx.Err())
 	}
-	root, _ = repoCopy(t, "COMPANION_BIND_IP=not-an-address")
+	root, _ = clitest.RepoCopy(t, "COMPANION_BIND_IP=not-an-address")
 	if out, code := homelabCmd(t, root, "", "serve"); code == 0 || !strings.Contains(out, `"not-an-address" is not an address`) {
 		t.Errorf("a bad COMPANION_BIND_IP (exit %d):\n%s", code, out)
 	}

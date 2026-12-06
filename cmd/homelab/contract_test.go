@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -45,9 +46,9 @@ func sampleAlertLog() []history.Alert {
 // The file the iPhone app's tests read is what the computer answers today
 // (go test ./cmd/homelab -run TestCompanionContract -update-contract writes it).
 func TestCompanionContract(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{})
+	clitest.FakeDocker(t, []docker.FakeContainer{})
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -76,9 +77,9 @@ func TestCompanionContract(t *testing.T) {
 // each device can do, so a new phone call can't go unmapped: name it there
 // (in backticks) in the row of the feature it serves.
 func TestParityNamesEveryPhoneCall(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{})
+	clitest.FakeDocker(t, []docker.FakeContainer{})
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

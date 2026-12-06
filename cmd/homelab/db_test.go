@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
@@ -14,8 +15,8 @@ func ghostfolioDB() []docker.FakeContainer {
 }
 
 func TestDBUpgrade(t *testing.T) {
-	calls := fakeDocker(t, ghostfolioDB())
-	root, _ := repoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+	calls := clitest.FakeDocker(t, ghostfolioDB())
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
 	if out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--to", "16"); code == 0 || !strings.Contains(out, "later major version") {
 		t.Errorf("going down (exit %d):\n%s", code, out)
 	}
@@ -26,7 +27,7 @@ func TestDBUpgrade(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"pull --quiet docker.io/library/postgres:18", "pg_dumpall", "tar czf -", "stop ghostfolio-db", "rm -rf /v/*", "up --detach --no-deps ghostfolio-db", "pg_isready", "exec -i homelab_ghostfolio-ghostfolio-db-1"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("missing %q in:\n%s", want, log)
@@ -39,15 +40,15 @@ func TestDBUpgrade(t *testing.T) {
 }
 
 func TestDBUpgradeGoesBackWhenTheRestoreIsEmpty(t *testing.T) {
-	calls := fakeDocker(t, ghostfolioDB())
+	calls := clitest.FakeDocker(t, ghostfolioDB())
 	t.Setenv("FAKE_PG_DATABASES", "0")
-	root, _ := repoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
 	out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
 	if code == 0 || !strings.Contains(out, "back on PostgreSQL 17") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 	// Put back by loadScript, which reads the archive whole before the volume's files go.
-	if log := readCalls(t, calls); !strings.Contains(log, `tar xzf - -C "$new"`) || !strings.Contains(log, ".homelab-loading") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, `tar xzf - -C "$new"`) || !strings.Contains(log, ".homelab-loading") {
 		t.Errorf("the volume was not restored:\n%s", log)
 	}
 	env, _ := envfile.Load(filepath.Join(root, ".env"))
@@ -57,15 +58,15 @@ func TestDBUpgradeGoesBackWhenTheRestoreIsEmpty(t *testing.T) {
 }
 
 func TestDBUpgradeLeavesTheVolumeWhenTheDatabaseDoesNotStop(t *testing.T) {
-	calls := fakeDocker(t, ghostfolioDB())
+	calls := clitest.FakeDocker(t, ghostfolioDB())
 	t.Setenv("FAKE_PG_DATABASES", "0")
 	t.Setenv("FAKE_STOPS_FAIL_AFTER", "1") // the upgrade's stop works, going back's does not
-	root, _ := repoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
 	out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
 	if code == 0 || !strings.Contains(out, "could not stop ghostfolio-db") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	if log := readCalls(t, calls); strings.Contains(log, "tar xzf - -C /v") {
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "tar xzf - -C /v") {
 		t.Errorf("the volume was replaced under a database that did not stop:\n%s", log)
 	}
 }

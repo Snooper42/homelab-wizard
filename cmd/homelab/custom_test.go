@@ -5,11 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 )
 
 func TestCustomAppLifecycle(t *testing.T) {
-	calls := fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	calls := clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	// The test copy has no docs; give it the folder the generator writes into.
 	out, code := homelabCmd(t, root, "", "custom", "add", "whiteboard", "--image", "docker.io/excalidraw/excalidraw:latest", "--port", "80", "--name", "Whiteboard", "--volume", "/data", "--apply")
 	if code != 0 || !strings.Contains(out, "added whiteboard") {
@@ -19,8 +21,8 @@ func TestCustomAppLifecycle(t *testing.T) {
 		t.Fatalf("list exit %d:\n%s", code, out)
 	}
 	out, code = homelabCmd(t, root, "", "install", "whiteboard", "--apply")
-	if code != 0 || !strings.Contains(readCalls(t, calls), "up --detach --no-recreate whiteboard") {
-		t.Fatalf("install exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+	if code != 0 || !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-recreate whiteboard") {
+		t.Fatalf("install exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 	if out, code := homelabCmd(t, root, "", "custom", "remove", "whiteboard", "--apply"); code != 0 || !strings.Contains(out, "removed whiteboard") {
 		t.Fatalf("remove exit %d:\n%s", code, out)
@@ -30,8 +32,8 @@ func TestCustomAppLifecycle(t *testing.T) {
 // custom add --env-stdin reads your own app's settings as KEY=value lines,
 // as the desktop app and the web page send them, off the command line.
 func TestCustomAddReadsSettingsFromItsInput(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "DB_PASSWORD=s3cret-pw\n\n# a note\nTZ=Europe/Lisbon\n", "custom", "add", "whiteboard", "--image", "docker.io/excalidraw/excalidraw:latest", "--port", "80", "--env-stdin", "--apply")
 	if code != 0 || !strings.Contains(out, "added whiteboard") {
 		t.Fatalf("add exit %d:\n%s", code, out)

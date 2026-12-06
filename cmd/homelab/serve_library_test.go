@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -28,7 +29,7 @@ type libraryHost struct {
 
 func newLibraryHost(t *testing.T, fx pythonFixture) *libraryHost {
 	t.Helper()
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	root, calls := mediaHomelab(t, fx, "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
 	// What homelab serve runs (homelab media …) is this test binary, answering as the CLI.
 	t.Setenv(asCLI, "1")

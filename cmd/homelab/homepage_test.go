@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"io"
 	"os"
@@ -16,12 +17,12 @@ import (
 )
 
 func TestHomepageListsRunningApps(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_system-homepage-1", Image: "ghcr.io/gethomepage/homepage:latest", Running: true, Project: "homelab_system", Service: "homepage"},
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		{Name: "homelab_household-mealie-1", Image: "ghcr.io/mealie-recipes/mealie:latest", Running: false, Project: "homelab_household", Service: "mealie"},
 	})
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com")
 	out, code := homelabCmd(t, root, "", "homepage")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -52,10 +53,10 @@ func TestHomepageListsRunningApps(t *testing.T) {
 }
 
 func TestHomepageNotInstalled(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "homepage"); code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
@@ -65,10 +66,10 @@ func TestHomepageNotInstalled(t *testing.T) {
 }
 
 func TestDigestPreview(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "digest")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -81,7 +82,7 @@ func TestDigestPreview(t *testing.T) {
 }
 
 func TestReportSectionsAndRedaction(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		{Name: "homelab_security-crowdsec-1", Image: "crowdsecurity/crowdsec:latest", Running: true, Status: "restarting", Project: "homelab_security", Service: "crowdsec"},
 	})
@@ -95,7 +96,7 @@ func TestReportSectionsAndRedaction(t *testing.T) {
 	for k, v := range secrets {
 		env = append(env, k+"="+v)
 	}
-	root, _ := repoCopy(t, env...)
+	root, _ := clitest.RepoCopy(t, env...)
 	out, code := homelabCmd(t, root, "", "report", "--stdout")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -113,12 +114,12 @@ func TestReportSectionsAndRedaction(t *testing.T) {
 }
 
 func TestHomepageTabsPerPerson(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_system-homepage-1", Image: "ghcr.io/gethomepage/homepage:latest", Running: true, Project: "homelab_system", Service: "homepage"},
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		{Name: "homelab_household-mealie-1", Image: "ghcr.io/mealie-recipes/mealie:latest", Running: true, Project: "homelab_household", Service: "mealie"},
 	})
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com")
 	list := `[{"username":"anna","name":"Anna Smith","pocketId":"u-1","added":"2026-10-01T00:00:00Z","removed":"0001-01-01T00:00:00Z"},
 {"username":"ben","name":"Ben Smith","pocketId":"u-2","added":"2026-10-01T00:00:00Z","removed":"0001-01-01T00:00:00Z"}]`
 	_ = os.MkdirAll(filepath.Join(root, "data"), 0o700)
@@ -148,8 +149,8 @@ func TestHomepageTabsPerPerson(t *testing.T) {
 }
 
 func TestReportHasTheNewestCrash(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	logs := filepath.Join(root, "scripts", "logs")
 	_ = os.MkdirAll(logs, 0o755)
 	crashLog := "== the background agent 0.9.7-beta, started 2026-10-25T03:00:00Z, process 41\nstopped unexpectedly 2026-10-25T03:30:12Z\nwhile in main.(*homelab).watchdog\n\npanic: assignment to entry in nil map\n\ngoroutine 7 [running]:\n"
@@ -176,7 +177,7 @@ func TestReportHasTheNewestCrash(t *testing.T) {
 // of a log sent to a phone, whatever shape its value has: a generated
 // value is plain text that no token pattern would catch.
 func TestEverySecretIsRedacted(t *testing.T) {
-	example, err := os.ReadFile(filepath.Join(repoDir(), ".env.example"))
+	example, err := os.ReadFile(filepath.Join(clitest.RepoDir(), ".env.example"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,8 +196,8 @@ func TestEverySecretIsRedacted(t *testing.T) {
 	if len(secrets) < 20 {
 		t.Fatalf("read only %d secrets from .env.example", len(secrets))
 	}
-	root, _ := repoCopy(t, env...)
-	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
+	root, _ := clitest.RepoCopy(t, env...)
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	var all []string
 	for _, v := range secrets {
 		all = append(all, "value: "+v)
@@ -215,8 +216,8 @@ func TestEverySecretIsRedacted(t *testing.T) {
 // in it leaves out the money lines (a bill's payee and amount, what was spent), which only the household's own alert
 // shows.
 func TestReportCarriesNoFinances(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	plan := finance.Plan{Accounts: []finance.Account{{Name: "Checking", Kind: finance.Checking, Balance: 5000}},
 		People:   []finance.Earner{{Name: "Alex", Net: 2000, Schedule: finance.Schedule{Every: finance.Biweekly, Start: "2026-01-02"}}},
 		Payments: []finance.Payment{{Name: "Zorblax Landlord", Amount: 1845.37, Schedule: finance.Schedule{Every: finance.Weekly, Start: "2026-01-01"}}}}

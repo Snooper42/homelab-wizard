@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 )
 
 // The scheduled jobs installed on the machine this runs on, through the
@@ -37,7 +39,7 @@ func TestJobsInstalledForReal(t *testing.T) {
 
 	// The media folder is not there, so the agent's startup waits for it
 	// and starts no apps on the runner.
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	media := filepath.Join(t.TempDir(), "not-mounted")
 	env, _ := os.ReadFile(filepath.Join(root, ".env"))
 	env = regexp.MustCompile(`(?m)^MEDIA_ROOT=.*$`).ReplaceAll(env, []byte("MEDIA_ROOT="+filepath.ToSlash(media)))

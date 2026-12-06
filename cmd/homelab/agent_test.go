@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -110,7 +111,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 // Started as the app's login item, the agent has no --root and runs from
 // /: it finds the homelab folder as the app does (here HOMELAB_ROOT).
 func TestFindsTheAppsFolderWithoutRoot(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)

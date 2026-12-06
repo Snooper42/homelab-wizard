@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -45,13 +46,13 @@ var newApps = []struct {
 func TestNewAppsInstallAndBackUp(t *testing.T) {
 	for _, app := range newApps {
 		t.Run(app.id, func(t *testing.T) {
-			calls := fakeDocker(t, nil)
-			root, _ := repoCopy(t, app.env...)
+			calls := clitest.FakeDocker(t, nil)
+			root, _ := clitest.RepoCopy(t, app.env...)
 			out, code := homelabCmd(t, root, "", "install", app.id, "--apply")
 			if code != 0 {
 				t.Fatalf("install exit %d:\n%s", code, out)
 			}
-			log := readCalls(t, calls)
+			log := clitest.ReadCalls(t, calls)
 			_, started, _ := strings.Cut(log, "--profile optional up --detach --no-recreate ")
 			started, _, _ = strings.Cut(started, "\n")
 			// The services it needs start with it, before it.
@@ -72,7 +73,7 @@ func TestNewAppsInstallAndBackUp(t *testing.T) {
 			for _, s := range running {
 				ctrs = append(ctrs, docker.FakeContainer{Name: app.project + "-" + s + "-1", Image: "example/" + s, Running: true, Project: app.project, Service: s})
 			}
-			fakeDocker(t, ctrs)
+			clitest.FakeDocker(t, ctrs)
 			out, code = homelabCmd(t, root, "", "backup", "--apply")
 			if code != 0 {
 				t.Fatalf("backup exit %d:\n%s", code, out)

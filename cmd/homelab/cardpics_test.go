@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -17,7 +18,7 @@ import (
 // The Collection's pictures on a phone: seen at Finances' look level, kept
 // (a card's own photo) at its change level, and never a member's.
 func TestPhoneCardPictures(t *testing.T) {
-	root, _ := repoCopy(t, "")
+	root, _ := clitest.RepoCopy(t, "")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

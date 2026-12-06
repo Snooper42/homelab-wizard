@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
@@ -14,36 +15,36 @@ import (
 // A homelab from before the agent ran the nightly updates still has
 // Watchtower's container: up removes it, and its image.
 func TestUpRemovesWatchtower(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_system-watchtower-1", Image: "nickfedor/watchtower:1.23.2", Running: true, Project: "homelab_system", Service: "watchtower"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "up", "--apply")
 	if code != 0 || !strings.Contains(out, "removed homelab_system-watchtower-1: the background agent runs the nightly updates now") {
 		t.Fatalf("up (exit %d):\n%s", code, out)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "rm --force id0") || !strings.Contains(log, "image rm nickfedor/watchtower:1.23.2") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "rm --force id0") || !strings.Contains(log, "image rm nickfedor/watchtower:1.23.2") {
 		t.Errorf("docker calls:\n%s", log)
 	}
 	// A preview removes nothing.
-	calls = fakeDocker(t, []docker.FakeContainer{
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_system-watchtower-1", Image: "nickfedor/watchtower:1.23.2", Running: true, Project: "homelab_system", Service: "watchtower"},
 	})
 	homelabCmd(t, root, "", "up")
-	if strings.Contains(readCalls(t, calls), "rm --force") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "rm --force") {
 		t.Error("a preview removed Watchtower")
 	}
 }
 
 func TestUpStartsTheBaselineAcrossProjects(t *testing.T) {
-	calls := fakeDocker(t, nil)
-	root, media := repoCopy(t)
+	calls := clitest.FakeDocker(t, nil)
+	root, media := clitest.RepoCopy(t)
 
 	out, code := homelabCmd(t, root, "", "up")
 	if code != 0 || !strings.Contains(out, "Preview only") {
 		t.Fatalf("up without --apply outside a terminal must only preview (exit %d):\n%s", code, out)
 	}
-	if strings.Contains(readCalls(t, calls), "compose --project-directory") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "compose --project-directory") {
 		t.Fatal("a preview must not start anything")
 	}
 
@@ -54,7 +55,7 @@ func TestUpStartsTheBaselineAcrossProjects(t *testing.T) {
 	if !strings.Contains(out, "cloudflared") || !strings.Contains(out, "set TUNNEL_TOKEN in .env first") {
 		t.Errorf("the tunnel should wait for its token:\n%s", out)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{
 		"network create homelab",
 		"-p homelab_network --env-file " + filepath.Join(root, ".env") + " up --detach --no-recreate nginx-proxy-manager adguard-home",
@@ -83,11 +84,11 @@ func TestUpStartsTheBaselineAcrossProjects(t *testing.T) {
 }
 
 func TestInstallSkipsRunningApps(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr", Running: true, Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "radarr", Image: "hotio/radarr", Running: true},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "install", "sonarr", "radarr", "overseerr", "lidarr", "--apply")
 	if code != 0 {
 		t.Fatalf("install exit %d:\n%s", code, out)
@@ -97,14 +98,14 @@ func TestInstallSkipsRunningApps(t *testing.T) {
 			t.Errorf("output is missing %q:\n%s", want, out)
 		}
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "--profile optional up --detach --no-recreate lidarr seerr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "--profile optional up --detach --no-recreate lidarr seerr") {
 		t.Fatalf("compose was not called as expected:\n%s", log)
 	}
 }
 
 func TestJSONInstallWithFormSettings(t *testing.T) {
-	calls := fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	calls := clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "# from the form\nPROTONVPN_WIREGUARD_PRIVATE_KEY=s3cret\n", "--json", "install", "qbittorrent", "--set-stdin", "--apply")
 	if code != 0 {
 		t.Fatalf("install exit %d:\n%s", code, out)
@@ -147,7 +148,7 @@ func TestJSONInstallWithFormSettings(t *testing.T) {
 	if !strings.Contains(string(env), "PROTONVPN_WIREGUARD_PRIVATE_KEY=s3cret") {
 		t.Fatalf(".env is missing the setting:\n%s", env)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "up --detach --no-recreate gluetun qbittorrent") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach --no-recreate gluetun qbittorrent") {
 		t.Fatalf("compose was not called as expected:\n%s", log)
 	}
 

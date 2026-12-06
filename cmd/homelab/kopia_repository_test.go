@@ -6,13 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
 func TestKopiaRepository(t *testing.T) {
-	calls := fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	calls := clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	env, _ := envfile.Load(filepath.Join(root, ".env"))
 	dup, _ := env.Get("BACKUP_DESTINATION")
 	for _, c := range []struct {
@@ -47,13 +48,13 @@ func TestKopiaRepository(t *testing.T) {
 	if got, _ := saved.Get("KOPIA_REPOSITORY"); got != repo {
 		t.Fatalf("KOPIA_REPOSITORY=%q, want %q", got, repo)
 	}
-	if strings.Contains(readCalls(t, calls), "--force-recreate") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "--force-recreate") {
 		t.Error("Kopia is not installed, yet it was recreated")
 	}
 
 	// Installed: moved to a folder that already holds a repository, it
 	// says it connects there, keeps the old copies, and starts again.
-	calls = fakeDocker(t, []docker.FakeContainer{{Name: "kopia", Image: "kopia/kopia:0.23.1", Running: true, Project: "homelab_system", Service: "kopia"}})
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{{Name: "kopia", Image: "kopia/kopia:0.23.1", Running: true, Project: "homelab_system", Service: "kopia"}})
 	_ = os.WriteFile(filepath.Join(repo, "kopia.repository.f"), []byte("{}"), 0o600)
 	next := t.TempDir()
 	_ = os.WriteFile(filepath.Join(next, "kopia.repository.f"), []byte("{}"), 0o600)
@@ -61,7 +62,7 @@ func TestKopiaRepository(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "already there") || !strings.Contains(out, "stay there") || !strings.Contains(out, "started again") {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
-	if got := readCalls(t, calls); !strings.Contains(got, "--force-recreate kopia") {
+	if got := clitest.ReadCalls(t, calls); !strings.Contains(got, "--force-recreate kopia") {
 		t.Errorf("Kopia was not recreated:\n%s", got)
 	}
 }

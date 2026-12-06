@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
@@ -39,7 +40,7 @@ func TestDuplicatiChecks(t *testing.T) {
 	defer srv.Close()
 	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
 
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +80,7 @@ func TestDuplicatiChecks(t *testing.T) {
 // that restores like the real one: the requested files, under the restore
 // folder, below the paths' common prefix.
 func TestAutoRestoreTest(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	appdata := filepath.Join(root, "data", "appdata")
 	old := time.Now().Add(-72 * time.Hour)
 	for _, f := range []string{"vikunja/db/vikunja.db", "mealie/data/settings.json", "karakeep/data/db.db", "duplicati/Duplicati-server.sqlite"} {
@@ -175,7 +176,7 @@ func TestDuplicatiSetup(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	dest := t.TempDir()
-	calls := fakeDocker(t, []docker.FakeContainer{{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati:latest", Running: true, Project: "homelab_system", Service: "duplicati"}})
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati:latest", Running: true, Project: "homelab_system", Service: "duplicati"}})
 	recreated := func() bool {
 		data, _ := os.ReadFile(calls)
 		return strings.Contains(string(data), "--force-recreate duplicati")
@@ -224,7 +225,7 @@ func TestDuplicatiSetup(t *testing.T) {
 	}))
 	defer srv.Close()
 	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
-	root, _ := repoCopy(t, "BACKUP_DESTINATION="+dest, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=pw", "NTFY_PUBLISH_AUTH=QmVhcmVyIHRrX2FiYw")
+	root, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION="+dest, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=pw", "NTFY_PUBLISH_AUTH=QmVhcmVyIHRrX2FiYw")
 	out := &bytes.Buffer{}
 	h, err := newHomelab(&ui.UI{Out: out}, root)
 	if err != nil {
@@ -250,8 +251,8 @@ func TestDuplicatiSetup(t *testing.T) {
 	if len(ran) != 3 || len(repaired) != 1 || repaired[0] != "/api/v1/backup/3/repair" {
 		t.Errorf("first runs %v, repairs %v: the AppData job (ID 3) should be repaired, not run", ran, repaired)
 	}
-	if !strings.Contains(readCalls(t, calls), "up --detach --force-recreate duplicati") || !strings.Contains(out.String(), "Duplicati sees the backup folder") {
-		t.Errorf("Duplicati was not recreated for the new folder:\n%s\n%s", readCalls(t, calls), out)
+	if !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --force-recreate duplicati") || !strings.Contains(out.String(), "Duplicati sees the backup folder") {
+		t.Errorf("Duplicati was not recreated for the new folder:\n%s\n%s", clitest.ReadCalls(t, calls), out)
 	}
 	if options["--send-http-url"] != "http://ntfy:80/duplicati-alerts?auth=QmVhcmVyIHRrX2FiYw" || options["--send-http-level"] != "Warning,Error,Fatal" {
 		t.Errorf("alerts: %v", options)
@@ -277,7 +278,7 @@ func TestDuplicatiDestination(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "duplicati", "destination", "--apply"); code == 0 || !strings.Contains(out, "no Proton Drive folder") {
 		t.Fatalf("without Proton Drive: exit %d\n%s", code, out)
 	}
@@ -351,7 +352,7 @@ func TestTheNightAddsANewBackupJob(t *testing.T) {
 	}))
 	defer srv.Close()
 	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
-	root, _ := repoCopy(t, "BACKUP_DESTINATION="+dest, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=pw",
+	root, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION="+dest, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=pw",
 		"DUPLICATI_PASSPHRASE=0123456789abcdef0123456789abcdef", "DUPLICATI_SECRETS_PASSPHRASE=fedcba9876543210fedcba9876543210")
 	if err := os.MkdirAll(filepath.Join(root, "data", "sync", "Documents"), 0o755); err != nil {
 		t.Fatal(err)

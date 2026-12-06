@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -37,11 +38,11 @@ func TestTdarrAccount(t *testing.T) {
 	t.Cleanup(func() { tdarrClient = saved })
 	tdarrClient = srv.Client()
 
-	fakeDocker(t, nil) // a closed sign-up makes Tdarr again
+	clitest.FakeDocker(t, nil) // a closed sign-up makes Tdarr again
 	waited := tdarrStartWait
 	t.Cleanup(func() { tdarrStartWait = waited })
 	tdarrStartWait = 0
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -87,11 +88,11 @@ func TestTdarrGetsAKeyWhenItTakesNoSignUp(t *testing.T) {
 	saved := tdarrClient
 	t.Cleanup(func() { tdarrClient = saved })
 	tdarrClient = srv.Client()
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	waited := tdarrStartWait
 	t.Cleanup(func() { tdarrStartWait = waited })
 	tdarrStartWait = 0
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -103,8 +104,8 @@ func TestTdarrGetsAKeyWhenItTakesNoSignUp(t *testing.T) {
 	if !strings.HasPrefix(key, "tapi_") || len(key) < 30 || env["TDARR_API_KEY"] != key {
 		t.Fatalf("key %q, the engine's %q", key, env["TDARR_API_KEY"])
 	}
-	if !strings.Contains(readCalls(t, calls), "--force-recreate tdarr") {
-		t.Errorf("Tdarr wasn't made again to read its key:\n%s", readCalls(t, calls))
+	if !strings.Contains(clitest.ReadCalls(t, calls), "--force-recreate tdarr") {
+		t.Errorf("Tdarr wasn't made again to read its key:\n%s", clitest.ReadCalls(t, calls))
 	}
 	// A key already: nothing changes.
 	h.tdarrAccount(context.Background(), env)

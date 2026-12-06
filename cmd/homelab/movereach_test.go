@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	moving "github.com/Snooper42/homelab-wizard/internal/move"
 )
 
@@ -16,7 +17,7 @@ import (
 // machine that is what you want; from a file someone else made it would
 // let them in. Move in names each before it asks.
 func TestMoveInNamesWhatReachesIn(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
 	src := t.TempDir()
 	files := map[string]string{
@@ -39,7 +40,7 @@ func TestMoveInNamesWhatReachesIn(t *testing.T) {
 	if err := os.WriteFile(bundle, b.Bytes(), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	fresh, _ := repoCopy(t)
+	fresh, _ := clitest.RepoCopy(t)
 	out, _ := homelabCmd(t, fresh, "", "move", "in", bundle)
 	for _, want := range []string{"Mallory's iPhone (may make changes)", "Kitchen TV", "Cloudflare tunnel", "their.example", "miner (evil/miner:latest)", "a file you made"} {
 		if !strings.Contains(out, want) {

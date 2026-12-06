@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
@@ -59,10 +60,10 @@ func restartLoop(t *testing.T, after int, status string, env ...string) (root, c
 	ntfy := func(n int) []docker.FakeContainer {
 		return []docker.FakeContainer{{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Status: status, Project: "homelab_security", Service: "ntfy", Restarts: n}}
 	}
-	fakeDocker(t, ntfy(1))
-	root, _ = repoCopy(t, append([]string{"UPDATES_PAUSED=true", "TUNNEL_TOKEN="}, env...)...)
+	clitest.FakeDocker(t, ntfy(1))
+	root, _ = clitest.RepoCopy(t, append([]string{"UPDATES_PAUSED=true", "TUNNEL_TOKEN="}, env...)...)
 	homelabCmd(t, root, "", "watchdog")
-	calls = fakeDocker(t, ntfy(after))
+	calls = clitest.FakeDocker(t, ntfy(after))
 	out, _ = homelabCmd(t, root, "", "watchdog")
 	return root, calls, out
 }
@@ -71,7 +72,7 @@ func TestWatchdogStopsARestartLoop(t *testing.T) {
 	const secret = "hunter2-correct-horse"
 	t.Setenv("FAKE_LOG_SECRET", secret)
 	root, calls, out := restartLoop(t, 5, "restarting", "NTFY_ADMIN_PASSWORD="+secret)
-	if n := strings.Count(readCalls(t, calls), " stop ntfy"); n != 1 {
+	if n := strings.Count(clitest.ReadCalls(t, calls), " stop ntfy"); n != 1 {
 		t.Fatalf("stopped %d times, want once:\n%s", n, out)
 	}
 	if !strings.Contains(out, "Docker restarted it 4 times in an hour") || !strings.Contains(out, "could not open the database") {
@@ -93,7 +94,7 @@ func TestWatchdogStopsARestartLoop(t *testing.T) {
 	}
 	// Kept stopped: the next run leaves it, whatever Docker says meanwhile.
 	homelabCmd(t, root, "", "watchdog")
-	if n := strings.Count(readCalls(t, calls), " stop ntfy"); n != 1 {
+	if n := strings.Count(clitest.ReadCalls(t, calls), " stop ntfy"); n != 1 {
 		t.Errorf("stopped again (%d)", n)
 	}
 }
@@ -101,21 +102,21 @@ func TestWatchdogStopsARestartLoop(t *testing.T) {
 func TestWatchdogLeavesASettledRestart(t *testing.T) {
 	// Restarted while its database started, and running since.
 	_, calls, out := restartLoop(t, 5, "")
-	if strings.Contains(readCalls(t, calls), " stop ntfy") {
+	if strings.Contains(clitest.ReadCalls(t, calls), " stop ntfy") {
 		t.Errorf("stopped an app that runs again:\n%s", out)
 	}
 }
 
 func TestWatchdogLeavesRestartsBelowThree(t *testing.T) {
 	_, calls, out := restartLoop(t, 3, "restarting")
-	if strings.Contains(readCalls(t, calls), " stop ntfy") {
+	if strings.Contains(clitest.ReadCalls(t, calls), " stop ntfy") {
 		t.Errorf("stopped after two restarts:\n%s", out)
 	}
 }
 
 func TestWatchdogLeavesRestartLoopsWhenAsked(t *testing.T) {
 	_, calls, out := restartLoop(t, 5, "restarting", "AUTO_HEAL=false")
-	if strings.Contains(readCalls(t, calls), " stop ntfy") {
+	if strings.Contains(clitest.ReadCalls(t, calls), " stop ntfy") {
 		t.Errorf("stopped with AUTO_HEAL=false:\n%s", out)
 	}
 }

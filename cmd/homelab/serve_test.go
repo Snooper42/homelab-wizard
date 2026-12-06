@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio"
@@ -22,7 +23,7 @@ import (
 )
 
 func TestPhoneCommands(t *testing.T) {
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com")
 	out, code := homelabCmd(t, root, "", "phone", "pair", "--name", "Kitchen iPad")
 	m := regexp.MustCompile(`https://homelab\.example\.com/#pair=([A-Z0-9]{8})`).FindStringSubmatch(out)
 	if code != 0 || m == nil || !strings.Contains(out, "█") || !strings.Contains(out, "does not see Finances") {
@@ -80,7 +81,7 @@ func TestPhoneCommands(t *testing.T) {
 // gets it marked read-only, one allowed to edit saves it, and a save from
 // a plan read before another device's is refused.
 func TestPhoneFinances(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	path := finance.Path(root)
 	if _, err := finance.Save(path, finance.Plan{Cushion: 300, Accounts: []finance.Account{{Name: "Checking", Kind: finance.Checking, Balance: 1200}}}); err != nil {
 		t.Fatal(err)
@@ -212,7 +213,7 @@ func TestPhoneFinances(t *testing.T) {
 // or not; everyday settings change; secrets and the settings a phone
 // connects through are the computer's, and a refused change saves nothing.
 func TestPhoneSettings(t *testing.T) {
-	root, _ := repoCopy(t, "TZ=Europe/Lisbon", "HOMELAB_DOMAIN=example.com", "NPM_API_PASSWORD=hunter2hunter2", "PHONE_COMPANION=true")
+	root, _ := clitest.RepoCopy(t, "TZ=Europe/Lisbon", "HOMELAB_DOMAIN=example.com", "NPM_API_PASSWORD=hunter2hunter2", "PHONE_COMPANION=true")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -325,7 +326,7 @@ func TestPhoneInvestments(t *testing.T) {
 	saved := ghostfolio.Base
 	t.Cleanup(func() { ghostfolio.Base = saved })
 	ghostfolio.Base = func(map[string]string) string { return f.Base }
-	root, _ := repoCopy(t, "GHOSTFOLIO_SECURITY_TOKEN="+ghostfoliotest.Token)
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_SECURITY_TOKEN="+ghostfoliotest.Token)
 	if _, err := finance.Save(finance.Path(root), finance.Plan{Accounts: []finance.Account{
 		{ID: "chk", Name: "Checking", Kind: finance.Checking, Balance: 1200},
 		{ID: "brk", Name: "Robinhood", Kind: finance.Investment, Balance: 0},
@@ -435,7 +436,7 @@ func TestPhoneInvestments(t *testing.T) {
 // N52: each everyday setting a phone may change is one .env.example has,
 // and none is a secret, so the list can't name a key that isn't there.
 func TestThePhonesEverydaySettingsAreReal(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	list, err := settings.List(root)
 	if err != nil {
 		t.Fatal(err)

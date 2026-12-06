@@ -1,13 +1,13 @@
-package cli
+package cli_test
 
 import (
 	"bytes"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/progress"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -16,13 +16,13 @@ import (
 // place while its download moves, ended when it runs, and anything else
 // Compose says kept below.
 func TestAppRows(t *testing.T) {
-	c, err := catalog.Load(repoDir())
+	c, err := catalog.Load(clitest.RepoDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
 	u := &ui.UI{Out: &out, Live: true}
-	r := NewAppRows(u, progress.New(c, nil))
+	r := cli.NewAppRows(u, progress.New(c, nil))
 	for _, l := range []string{
 		`{"id":"Image deluan/navidrome:latest","status":"Working","text":"Pulling"}`,
 		`{"id":"39c2ddfd6010","parent_id":"Image deluan/navidrome:latest","status":"Working","text":"Downloading","details":"8.389MB","current":8388608,"total":15522356,"percent":54}`,
@@ -52,10 +52,4 @@ func TestAppRows(t *testing.T) {
 	if strings.Contains(got, "39c2ddfd6010") {
 		t.Errorf("a layer's line got through:\n%q", got)
 	}
-}
-
-// repoDir is the repository's folder, two up from this one.
-func repoDir() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..")
 }

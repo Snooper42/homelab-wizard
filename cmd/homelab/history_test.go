@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -18,10 +19,10 @@ import (
 // HOMELAB_ACTOR as runSelf sets it), each read back as a line with who did
 // it; homelab history shows them.
 func TestHistoryRecordsWhatWasDone(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr", Running: true, Project: "homelab_media_automation", Service: "sonarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "restart", "sonarr"); code != 0 {
 		t.Fatalf("restart (exit %d):\n%s", code, out)
 	}
@@ -47,9 +48,9 @@ func TestHistoryRecordsWhatWasDone(t *testing.T) {
 // A phone's settings are named, never their values; its History is
 // redacted; a member's Finances are never recorded.
 func TestHistoryFromAPhone(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "NTFY_PUBLISH_TOKEN=tk_supersecretvalue123")
+	root, _ := clitest.RepoCopy(t, "NTFY_PUBLISH_TOKEN=tk_supersecretvalue123")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

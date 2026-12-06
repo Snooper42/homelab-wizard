@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -27,7 +28,7 @@ func sonarr(imageID, health string) docker.FakeContainer {
 }
 
 func TestUpdatesAreKeptAndRolledBack(t *testing.T) {
-	root, _ := repoCopy(t, "AUTO_ROLLBACK=true")
+	root, _ := clitest.RepoCopy(t, "AUTO_ROLLBACK=true")
 	c, err := catalog.Load(root)
 	if err != nil {
 		t.Fatal(err)
@@ -82,8 +83,8 @@ func TestUpdatesAreKeptAndRolledBack(t *testing.T) {
 }
 
 func TestRollbackCommand(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{sonarr("sha256:new", "")})
-	root, _ := repoCopy(t)
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{sonarr("sha256:new", "")})
+	root, _ := clitest.RepoCopy(t)
 	hist := updates.LoadHistory(updates.HistoryPath(root))
 	hist.Apps["sonarr"] = &updates.Record{Ref: "lscr.io/linuxserver/sonarr:latest", Current: "sha256:new", Previous: "sha256:old", Updated: time.Now().Add(-2 * time.Hour)}
 	if err := hist.Save(updates.HistoryPath(root)); err != nil {
@@ -93,8 +94,8 @@ func TestRollbackCommand(t *testing.T) {
 		t.Errorf("radarr is not installed (exit %d):\n%s", code, out)
 	}
 	out, code := homelabCmd(t, root, "", "rollback", "sonarr", "--apply")
-	if code != 0 || !strings.Contains(readCalls(t, calls), "up --detach --no-deps --force-recreate sonarr") {
-		t.Fatalf("exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+	if code != 0 || !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps --force-recreate sonarr") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 	if out, _ := homelabCmd(t, root, "", "updates"); !strings.Contains(out, "Held (not updated): sonarr") {
 		t.Errorf("updates status:\n%s", out)
@@ -109,16 +110,16 @@ func TestRollbackCommand(t *testing.T) {
 }
 
 func TestUpdateDumpsTheDatabaseFirst(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:p1", Running: true, Project: "homelab_paperless", Service: "paperless"},
 		{Name: "paperless-db", Image: "postgres:16", ImageID: "sha256:d1", Running: true, Project: "homelab_paperless", Service: "paperless-db"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "update", "paperless")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	dump, pull := strings.Index(log, "pg_dumpall"), strings.Index(log, " pull ")
 	if dump < 0 || pull < 0 || dump > pull {
 		t.Fatalf("the dump must come before the pull:\n%s", log)
@@ -129,12 +130,12 @@ func TestUpdateDumpsTheDatabaseFirst(t *testing.T) {
 }
 
 func TestUpdateAll(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		sonarr("sha256:s1", ""),
 		{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:p1", Running: true, Project: "homelab_paperless", Service: "paperless"},
 		{Name: "paperless-db", Image: "postgres:16", ImageID: "sha256:d1", Running: true, Project: "homelab_paperless", Service: "paperless-db"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, _ := homelabCmd(t, root, "", "update", "--all")
 	// In plain words, by name (usability task 4, item 11): the two nightly
 	// apps, not the database; whose data is copied first; nothing a terminal
@@ -150,8 +151,8 @@ func TestUpdateAll(t *testing.T) {
 			t.Errorf("the plan says %q before anything happened:\n%s", mark, out)
 		}
 	}
-	if strings.Contains(readCalls(t, calls), " pull ") {
-		t.Fatalf("pulled without --apply:\n%s", readCalls(t, calls))
+	if strings.Contains(clitest.ReadCalls(t, calls), " pull ") {
+		t.Fatalf("pulled without --apply:\n%s", clitest.ReadCalls(t, calls))
 	}
 
 	env, _ := envfile.Load(filepath.Join(root, ".env"))
@@ -163,7 +164,7 @@ func TestUpdateAll(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	pulled := false
 	for _, line := range strings.Split(log, "\n") {
 		if strings.Contains(line, "pull --ignore-buildable") {
@@ -190,7 +191,7 @@ func TestUpdateSaysWhatChanged(t *testing.T) {
 	}
 	db := docker.FakeContainer{Name: "paperless-db", Image: "postgres:16", ImageID: "sha256:d1", Running: true, Project: "homelab_paperless", Service: "paperless-db"}
 	before := []docker.FakeContainer{sonarr("sha256:s1", ""), paperless("2.11.0", "sha256:p1"), db}
-	fakeDocker(t, before)
+	clitest.FakeDocker(t, before)
 	after := []docker.FakeContainer{sonarr("sha256:s1", ""), paperless("2.12.1", "sha256:p2"), db}
 	inspect, _ := (&docker.FakeRunner{Containers: after}).Output(context.Background(), "docker", "inspect")
 	src := filepath.Join(t.TempDir(), "after.json")
@@ -198,7 +199,7 @@ func TestUpdateSaysWhatChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FAKE_AFTER_UP", src)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "update", "--all", "--apply")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -223,7 +224,7 @@ func TestUpdateSaysWhatChanged(t *testing.T) {
 }
 
 func TestAnUpdateThatStopsAnsweringIsRolledBack(t *testing.T) {
-	root, _ := repoCopy(t, "AUTO_ROLLBACK=true")
+	root, _ := clitest.RepoCopy(t, "AUTO_ROLLBACK=true")
 	c, err := catalog.Load(root)
 	if err != nil {
 		t.Fatal(err)
@@ -278,8 +279,8 @@ func TestAnUpdateThatStopsAnsweringIsRolledBack(t *testing.T) {
 // person otherwise (ADR-0020).
 func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 	for _, wellFirst := range []bool{false, true} {
-		root, _ := repoCopy(t, "AUTO_ROLLBACK=true")
-		calls := fakeDocker(t, nil) // the docker on PATH, for loading the copy back
+		root, _ := clitest.RepoCopy(t, "AUTO_ROLLBACK=true")
+		calls := clitest.FakeDocker(t, nil) // the docker on PATH, for loading the copy back
 		c, err := catalog.Load(root)
 		if err != nil {
 			t.Fatal(err)
@@ -327,10 +328,10 @@ func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 		if len(notes) != 1 || !strings.Contains(notes[0], "went back to the image it ran before") {
 			t.Fatalf("well first %v: %v", wellFirst, notes)
 		}
-		loaded := strings.Contains(readCalls(t, calls), "tar xzf")
+		loaded := strings.Contains(clitest.ReadCalls(t, calls), "tar xzf")
 		switch {
 		case !wellFirst && (!loaded || !strings.Contains(notes[0], "with its data from just before the update")):
-			t.Errorf("never well: the data should go back (%v): %v\n%s", loaded, notes, readCalls(t, calls))
+			t.Errorf("never well: the data should go back (%v): %v\n%s", loaded, notes, clitest.ReadCalls(t, calls))
 		case wellFirst && (loaded || !strings.Contains(notes[0], "homelab rollback sonarr --data")):
 			t.Errorf("well for a while: today's data stays, and --data is offered (%v): %v", loaded, notes)
 		}

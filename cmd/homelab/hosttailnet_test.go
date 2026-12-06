@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -85,7 +86,7 @@ func TestFollowHomeOnTailnet(t *testing.T) {
 	host, hostErr := tailnet.Host{Self: tailnet.Self{Running: true, IP: "100.64.0.7"}}, error(nil)
 	fakeHostTailnet(t, &host, &hostErr)
 
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +148,7 @@ func TestAdguardNames(t *testing.T) {
 	fakeLAN(t, &ip)
 	host, hostErr := tailnet.Host{Self: tailnet.Self{Running: true, IP: "100.64.0.7"}, AcceptsDNS: true}, error(nil)
 	fakeHostTailnet(t, &host, &hostErr)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", "ADGUARD_PORT="+ag.Port(), "ADGUARD_USER=admin", "ADGUARD_PASSWORD=pw")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "ADGUARD_PORT="+ag.Port(), "ADGUARD_USER=admin", "ADGUARD_PASSWORD=pw")
 	if err := (domain.Home{Address: "192.168.1.10", Network: "192.168.1.0/24", AdGuard: true, Cloudflare: true}).Save(domain.HomePath(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +192,7 @@ func TestAdguardNames(t *testing.T) {
 }
 
 func TestAdguardNamesNeedsADomain(t *testing.T) {
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PASSWORD=pw")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PASSWORD=pw")
 	if out, code := homelabCmd(t, root, "", "adguard", "names", "tailnet"); code == 0 || !strings.Contains(out, "no domain is set") {
 		t.Fatalf("code %d\n%s", code, out)
 	}
@@ -224,13 +225,13 @@ func TestTailnetDNSPrefersTheMacsOwn(t *testing.T) {
 // plan says that address, never the home-network one, and with Tailscale
 // off it says the names are left as they are.
 func TestDomainSetupPlansTheTailnetNames(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_network-nginx-proxy-manager-1", Image: "homelab/nginx-proxy-manager-crowdsec", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"},
 		{Name: "homelab_network-adguard-home-1", Image: "adguard/adguardhome", Running: true, Project: "homelab_network", Service: "adguard-home"},
 	})
 	host, hostErr := tailnet.Host{Self: tailnet.Self{Running: true, IP: "100.64.0.7"}}, error(nil)
 	fakeHostTailnet(t, &host, &hostErr)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", tailnet.NamesKey+"=true", "ADGUARD_PASSWORD=pw")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", tailnet.NamesKey+"=true", "ADGUARD_PASSWORD=pw")
 	out, code := homelabCmd(t, root, "", "domain", "setup", "example.com", "--ip", "192.168.1.10", "--dry-run", "--ssl=false")
 	if code != 0 || !strings.Contains(out, "AdGuard Home: *.example.com → 100.64.0.7") || strings.Contains(out, "AdGuard Home: *.example.com → 192.168.1.10") {
 		t.Fatalf("exit %d:\n%s", code, out)

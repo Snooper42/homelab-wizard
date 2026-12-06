@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -19,7 +20,7 @@ import (
 // In Home mode the phone's ntfy app needs ntfy's tailnet address, never the
 // template's example domain.
 func TestNtfyPhoneAddress(t *testing.T) {
-	c, err := catalog.Load(repoDir())
+	c, err := catalog.Load(clitest.RepoDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,10 +41,10 @@ func TestNtfyPhoneAddress(t *testing.T) {
 }
 
 func TestNotifySetupUsesAToken(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Project: "homelab_security", Service: "ntfy"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "notify", "setup", "--apply")
 	if code != 0 {
 		t.Fatalf("notify setup exit %d:\n%s", code, out)
@@ -52,7 +53,7 @@ func TestNotifySetupUsesAToken(t *testing.T) {
 	if !strings.Contains(string(env), "NTFY_PUBLISH_TOKEN=tk_abc123def") || !strings.Contains(string(env), "NTFY_PUBLISH_AUTH=QmVhcmVyIHRrX2FiYzEyM2RlZg") {
 		t.Fatalf(".env:\n%s", env)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"access homelab watchtower write-only", "access --reset * watchtower", "token add --label=homelab homelab"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("missing %q in:\n%s", want, log)
@@ -92,7 +93,7 @@ func TestAlertsShowOnTheDesktop(t *testing.T) {
 		want int
 	}{{"", 1}, {"DESKTOP_ALERTS=false", 0}} {
 		shown = nil
-		root, _ := repoCopy(t, c.env)
+		root, _ := clitest.RepoCopy(t, c.env)
 		h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}}}
 		h.alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down"})
 		if len(shown) != c.want {

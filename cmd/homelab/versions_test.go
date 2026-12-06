@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -18,7 +19,7 @@ import (
 // .env keeps the version each app the nightly update moves forward runs,
 // and a start puts that version back under the compose file's name.
 func TestEnvKeepsEachAppsVersion(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	c, err := catalog.Load(root)
 	if err != nil {
 		t.Fatal(err)

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -17,7 +18,7 @@ import (
 // refused before it runs; a page it may not see itself, and a link that
 // isn't the app's own, are refused by it.
 func TestOpenOnComputer(t *testing.T) {
-	root, _ := repoCopy(t, "")
+	root, _ := clitest.RepoCopy(t, "")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 )
 
@@ -12,9 +13,9 @@ import (
 // start once (OrbStack's or Docker Desktop's app, the user's Docker
 // service), on every system, then carries on.
 func TestStartupAsksTheRuntimeToStart(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
-	down := filepath.Join(os.Getenv(fakeBinDir), "down")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
+	down := filepath.Join(os.Getenv(clitest.FakeBinDir), "down")
 	if err := os.WriteFile(down, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}

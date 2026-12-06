@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
@@ -17,9 +18,9 @@ import (
 // Snoozing a failing check's alerts from a phone, as the computer's Snooze… does: a change, so only a phone allowed
 // to change things may; up to a week; 0 hours wakes it again. What a phone snoozes, Watchdog's snoozed shows.
 func TestSnoozeFromAPhone(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "")
+	root, _ := clitest.RepoCopy(t, "")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -64,9 +65,9 @@ func TestSnoozeFromAPhone(t *testing.T) {
 // it). A name the watchdog never gave, an app that is fine, is refused, so
 // a phone allowed changes can't fill the snoozes with made-up names.
 func TestPhoneSnoozesOnlyTheWatchdogsChecks(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "")
+	root, _ := clitest.RepoCopy(t, "")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

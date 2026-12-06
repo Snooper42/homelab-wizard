@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"os"
 	"path/filepath"
@@ -48,8 +49,8 @@ func countPrefix(list []string, prefix string) int {
 // The owner's Mac on Dec 2: the media drive at 10% free and doctor said ✓.
 // Now the watchdog says it once, with what grew, and not every 15 minutes.
 func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	media := filepath.Join(root, "media")
 	if err := os.MkdirAll(filepath.Join(media, "tv"), 0o755); err != nil {
 		t.Fatal(err)
@@ -108,8 +109,8 @@ func TestWatchdogSaysADiskIsGettingFullOnce(t *testing.T) {
 
 // Switched off (DISK_WARN_PERCENT=0): nothing said, by the watchdog or doctor.
 func TestGettingFullSwitchedOff(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DISK_WARN_PERCENT=0")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DISK_WARN_PERCENT=0")
 	checkDisks = func([]diskspace.Location) []diskspace.Volume {
 		return []diskspace.Volume{{Names: []string{"media"}, Path: root, Free: 97 << 30, Total: 931 << 30}}
 	}
@@ -148,7 +149,7 @@ func TestGrowthMeasures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".homelab-media", "sizes.json"), []byte(sizes), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), Catalog: catalogOf(t)}}
+	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), Catalog: clitest.CatalogOf(t)}}
 	got := h.growthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
 	by := map[string]int64{}
 	for _, m := range got {
@@ -165,12 +166,12 @@ func TestGrowthMeasures(t *testing.T) {
 // The Sunday summary names what grew this week; DIGEST_GROWTH=false leaves it out.
 func TestSundaySummarySaysWhatGrew(t *testing.T) {
 	for _, on := range []bool{true, false} {
-		fakeDocker(t, nil)
+		clitest.FakeDocker(t, nil)
 		env := []string{"UPDATES_PAUSED=true", "TUNNEL_TOKEN="}
 		if !on {
 			env = append(env, "DIGEST_GROWTH=false")
 		}
-		root, _ := repoCopy(t, env...)
+		root, _ := clitest.RepoCopy(t, env...)
 		g := diskspace.GrowthPath(root)
 		if err := diskspace.RecordGrowth(g, time.Now().AddDate(0, 0, -7), []diskspace.Measure{{Name: "TV", Path: root, Bytes: 400e9}, {Name: "Music", Path: root, Bytes: 90e9}}); err != nil {
 			t.Fatal(err)

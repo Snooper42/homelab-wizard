@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -29,8 +30,8 @@ func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
 	prev := relayLetGo
 	relayLetGo = 0
 	t.Cleanup(func() { relayLetGo = prev })
-	calls := fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "10.0.0.16"
 	fakeLAN(t, &lan)
 
@@ -41,8 +42,8 @@ func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
 	if env := envOf(t, root); env[relayKey] != "true" || env["ADGUARD_DNS_BIND_IP"] != "127.0.0.1" {
 		t.Fatalf("on: %s=%q ADGUARD_DNS_BIND_IP=%q", relayKey, env[relayKey], env["ADGUARD_DNS_BIND_IP"])
 	}
-	if !strings.Contains(readCalls(t, calls), "up --detach --no-deps adguard-home") {
-		t.Fatalf("AdGuard Home not started again on its new address:\n%s", readCalls(t, calls))
+	if !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps adguard-home") {
+		t.Fatalf("AdGuard Home not started again on its new address:\n%s", clitest.ReadCalls(t, calls))
 	}
 	adguardConf(t, root, adguardYAML)
 	fakeProbe(t)
@@ -64,8 +65,8 @@ func TestAdguardRelayLeavesAnAddressTheHouseholdChose(t *testing.T) {
 	prev := relayLetGo
 	relayLetGo = 0
 	t.Cleanup(func() { relayLetGo = prev })
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_DNS_BIND_IP=192.168.1.5")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_DNS_BIND_IP=192.168.1.5")
 	out, code := homelabCmd(t, root, "", "adguard", "relay", "on")
 	if code == 0 || !strings.Contains(out, "ADGUARD_DNS_BIND_IP is 192.168.1.5") {
 		t.Fatalf("on over a chosen address (exit %d):\n%s", code, out)
@@ -90,7 +91,7 @@ func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 	relayPort = 0
 	t.Cleanup(func() { relayPort = prev })
 	run := func(env ...string) string {
-		root, _ := repoCopy(t, env...)
+		root, _ := clitest.RepoCopy(t, env...)
 		var out strings.Builder
 		h, err := newHomelab(&ui.UI{Out: &out}, root)
 		if err != nil {
@@ -126,7 +127,7 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	prevPort, prevTick, prevRetry := relayPort, relayTick, relayRetry
 	relayPort, relayTick, relayRetry = 0, 10*time.Millisecond, 20*time.Millisecond
 	t.Cleanup(func() { relayPort, relayTick, relayRetry = prevPort, prevTick, prevRetry })
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
