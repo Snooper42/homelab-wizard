@@ -1,6 +1,6 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes, diskBytes } from '../format';
-import { drawFoot, healthData, hostData, loadHost } from './setup';
+import { drawFoot, hostData } from './setup';
 import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
@@ -9,23 +9,8 @@ import { stoppedWords } from '../status/stopFor';
 import { mountWallCard } from '../status/WallCard';
 import { type AppListActions, type AppListProps, type Pending, sayChanges, stateOf } from '../status/AppList';
 import { mountCategoryPanel } from '../status/CategoryPanel';
-import { mountSubscriptions, type Offer } from '../status/Subscriptions';
-/** What each app replaces, at its price (docs/Savings.md), read once Subscriptions opens. */
-let offers: Offer[] | null = null;
-let offersAsked = false;
-/** Each service's real logo, kept on the computer (SubscriptionLogos); asked again while a round finds them. */
-let subLogos: Record<string, string> = {};
-let subLogosTries = 0;
-function askSubLogos() {
-  Promise.resolve((go() as any).SubscriptionLogos?.()).then((l: servicelogo.Logos | null) => {
-    if (!l) return;
-    const had = Object.keys(subLogos).length;
-    subLogos = l.logos || {};
-    if (Object.keys(subLogos).length !== had && statusHere === 'subscriptions') drawStatusPart();
-    // A round on the computer: ask again in a few seconds, for two minutes at most, while Subscriptions is open.
-    if (l.finding && subLogosTries++ < 24) setTimeout(() => { if (statusHere === 'subscriptions') askSubLogos(); else subLogosTries = 0; }, 5000);
-  }, () => {});
-}
+import { mountSubscriptions } from '../status/Subscriptions';
+import { subscriptionsNow } from '../status/subscriptionsData';
 import { store } from '../store';
 import { icons, onIcon, wantIcons } from '../status/appIcons';
 import { shippedLogo } from '../parts/AppMark';
@@ -37,9 +22,10 @@ import { mountStatusNote } from '../parts/Notes';
 import { mountSheets } from '../sheets/Sheet';
 import { inTurn, waitWords } from '../job/queue';
 import { mountCrashNote } from '../status/CrashNote';
+import { watchDisks, wireCheckNow } from '../status/checkNow';
+import { closeMenu, wireMoreMenu } from '../status/moreMenu';
 import { type History as UsageHistory, record as recordUsage } from '../status/Usage';
 import { memoryByApp, parseMem } from '../status/memory';
-import { fitMenu } from '../parts/place';
 import { showSettingsPage } from './settings';
 import { catalog, leaveStore, openCustom, openInstall, openStack, renderApps, showStore } from './choose';
 import { suggested } from '../choose/Choose';
@@ -322,12 +308,11 @@ function drawStatusPart() {
   if (statusHere === 'subscriptions') {
     section.dataset.part = 'subscriptions';
     usePart('subscriptions');
-    if (!offersAsked) { offersAsked = true; Promise.resolve((go() as any).SavingsRows?.()).then((o) => { offers = o || []; if (statusHere === 'subscriptions') drawStatusPart(); }, () => { offers = []; }); }
-    if (!subLogosTries) { subLogosTries = 1; askSubLogos(); }
+    const { offers, logos } = subscriptionsNow(() => statusHere === 'subscriptions', drawStatusPart);
     mountSubscriptions($('statusPart'), {
       trail: home, offers, running: new Set((lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: savingsHistory,
       open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
-      logos: subLogos,
+      logos,
     });
     return;
   }
@@ -614,7 +599,7 @@ let lastWatch: health.Summary | null = null;
 // go across Home's top, as they say what changed and how to fix it for good.
 const homeDNSCheck = 'home dns';
 let dnsTrouble = '';
-function showWatchdog(w: health.Summary | null) {
+export function showWatchdog(w: health.Summary | null) {
   lastWatch = w;
   const apps = new Set((catalog?.apps || []).map((a) => a.id));
   setHealthChecks((w?.failing || []).map((f) => (f.name === homeDNSCheck ? "the devices' DNS" : f.name)).filter((name) => !apps.has(name)));
@@ -780,38 +765,8 @@ mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
 $('cleanup').onclick = () => cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them');
 $('fixIt').onclick = () => cliFlow('Fix it', 'fix', '', 'Fix these');
 $('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 'Update them', true);
-// Check now: every check of the watchdog's at once (homelab watchdog --now), then Home read again, the apps, this
-// computer's disks and the agent with them, so a warning fixed since the last run goes in seconds, not 15 minutes.
-// One at a time; its icon turns while it runs. Nothing pops up (the owner, Dec 3): all well says nothing, a problem
-// found shows where its warning goes, and checks that couldn't run turn the icon yellow, with why on hover.
-let checkingNow = false;
-let checkFailed = ''; // why the last Check now couldn't run, until one does
-export async function checkNow() {
-  if (checkingNow) return;
-  checkingNow = true;
-  drawChecking();
-  try {
-    showWatchdog(await go().CheckNow());
-    checkFailed = '';
-    disksAt = Date.now();
-    // The web page reads Home's apps again; the disks and the agent are the computer window's own.
-    await Promise.all([loadStatus(), ...(remote() ? [] : [hostData.load(), healthData.load()])]);
-  } catch (err) {
-    checkFailed = errorText(err) || 'The checks couldn’t run';
-  } finally {
-    checkingNow = false;
-    drawChecking();
-  }
-}
-function drawChecking() {
-  const b = $('checkNow') as HTMLButtonElement;
-  b.disabled = checkingNow;
-  b.classList.toggle('checking', checkingNow);
-  b.classList.toggle('failed', !checkingNow && !!checkFailed);
-  b.title = checkingNow ? 'Checking…' : checkFailed ? `Couldn’t check: ${checkFailed}` : 'Check now';
-  b.setAttribute('aria-label', b.title);
-}
-$('checkNow').onclick = () => checkNow();
+// Check now (status/checkNow.ts).
+wireCheckNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.
 $('pauseUpdates').onclick = async () => {
   closeMenu();
@@ -821,43 +776,8 @@ $('pauseUpdates').onclick = async () => {
 };
 function labelPause(st: api.Status) { $('pauseUpdates').textContent = st.updates?.paused ? 'Resume updates' : 'Pause updates'; }
 
-const menuItems = () => ([...$('statusMenu').querySelectorAll('[role=menuitem]')] as HTMLButtonElement[]).filter((b) => !b.hidden && !b.disabled);
-function closeMenu() { $('statusMenu').hidden = true; $('statusMore').setAttribute('aria-expanded', 'false'); }
-function openMenu(at?: 'first' | 'last') {
-  $('statusMenu').hidden = false;
-  $('statusMore').setAttribute('aria-expanded', 'true');
-  fitMenu($('statusMenu'), $('statusMore'));
-  const items = menuItems();
-  if (at && items.length) items[at === 'first' ? 0 : items.length - 1].focus();
-}
-$('statusMore').onclick = (e) => {
-  e.stopPropagation();
-  // A click from the keyboard (Enter, Space) has no pointer: it opens on the first item.
-  if ($('statusMenu').hidden) openMenu(e.detail === 0 ? 'first' : undefined); else closeMenu();
-};
-$('statusMore').addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(e.key === 'ArrowDown' ? 'first' : 'last'); }
-});
-$('statusMenu').addEventListener('keydown', (e) => {
-  const items = menuItems(), at = items.indexOf(document.activeElement as HTMLButtonElement);
-  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
-  if (to === undefined || !items.length) return;
-  e.preventDefault();
-  items[(to + items.length) % items.length].focus();
-});
-$('statusMenu').addEventListener('click', closeMenu);
-document.addEventListener('click', (e) => { if (!$('statusMenu').hidden && !(e.target as Element).closest('.menuwrap')) closeMenu(); });
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || $('statusMenu').hidden) return;
-  const inside = $('statusMenu').contains(document.activeElement);
-  closeMenu();
-  if (inside) $('statusMore').focus();
-});
-// The focus moving on (Tab, or a click elsewhere) closes it; the window
-// losing the focus to another app does not.
-$('statusMore').closest('.menuwrap')!.addEventListener('focusout', () => setTimeout(() => {
-  if (!$('statusMenu').hidden && document.hasFocus() && !$('statusMore').closest('.menuwrap')!.contains(document.activeElement)) closeMenu();
-}));
+// The More… menu (status/moreMenu.ts).
+wireMoreMenu();
 let missed = false; // a change came while a sheet was open
 export function refreshStatus(c?: engine.Change) {
   const behind = document.documentElement.classList.contains('sheet-open');
@@ -866,14 +786,8 @@ export function refreshStatus(c?: engine.Change) {
   if ($('status').classList.contains('active') && !behind) loadStatus(); else statusData.stale();
 }
 setInterval(refreshStatus, 60000);
-// The disks again every 5 minutes while Home shows (on the computer): a disk with room again loses its yellow
-// "getting full" without a restart or a visit to Settings (it read them only then, before).
-let disksAt = Date.now();
-setInterval(() => {
-  if (remote() || !$('status').classList.contains('active') || Date.now() - disksAt < 5 * 60000) return;
-  disksAt = Date.now();
-  loadHost().catch(() => {}); // a failed read keeps the last one
-}, 60000);
+// The disks again every 5 minutes while Home shows (status/checkNow.ts).
+watchDisks();
 
 // On the phone: a diagnostics report to share (Mail, Messages) with a helper.
 $('phoneReport').onclick = async (e) => {

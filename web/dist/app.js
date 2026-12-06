@@ -8323,6 +8323,41 @@
   }
   var mountSubscriptions = (el3, p3) => Q(p3 && /* @__PURE__ */ a3(Subscriptions, { ...p3 }), el3);
 
+  // web/src/status/subscriptionsData.ts
+  var offers = null;
+  var offersAsked2 = false;
+  var subLogos = {};
+  var subLogosTries = 0;
+  function askSubLogos(isOpen2, redraw) {
+    Promise.resolve(go().SubscriptionLogos?.()).then((l3) => {
+      if (!l3) return;
+      const had = Object.keys(subLogos).length;
+      subLogos = l3.logos || {};
+      if (Object.keys(subLogos).length !== had && isOpen2()) redraw();
+      if (l3.finding && subLogosTries++ < 24) setTimeout(() => {
+        if (isOpen2()) askSubLogos(isOpen2, redraw);
+        else subLogosTries = 0;
+      }, 5e3);
+    }, () => {
+    });
+  }
+  function subscriptionsNow(isOpen2, redraw) {
+    if (!offersAsked2) {
+      offersAsked2 = true;
+      Promise.resolve(go().SavingsRows?.()).then((o4) => {
+        offers = o4 || [];
+        if (isOpen2()) redraw();
+      }, () => {
+        offers = [];
+      });
+    }
+    if (!subLogosTries) {
+      subLogosTries = 1;
+      askSubLogos(isOpen2, redraw);
+    }
+    return { offers, logos: subLogos };
+  }
+
   // web/src/status/RowMenu.tsx
   var wide = () => matchMedia("(min-width: 701px)").matches;
   function RowMenu({ a: a4, x: x2, y: y3, up, native, busy: busy2, companion: companion2, on: on2, close: close3, said: said2 }) {
@@ -9011,6 +9046,94 @@
     Q(/* @__PURE__ */ a3(CrashNote, { ...props }), el3);
   }
 
+  // web/src/status/checkNow.ts
+  var checkingNow = false;
+  var checkFailed = "";
+  var disksAt = Date.now();
+  async function checkNow() {
+    if (checkingNow) return;
+    checkingNow = true;
+    drawChecking();
+    try {
+      showWatchdog(await go().CheckNow());
+      checkFailed = "";
+      disksAt = Date.now();
+      await Promise.all([loadStatus(), ...remote() ? [] : [hostData.load(), healthData.load()]]);
+    } catch (err) {
+      checkFailed = errorText(err) || "The checks couldn’t run";
+    } finally {
+      checkingNow = false;
+      drawChecking();
+    }
+  }
+  function drawChecking() {
+    const b = $("checkNow");
+    b.disabled = checkingNow;
+    b.classList.toggle("checking", checkingNow);
+    b.classList.toggle("failed", !checkingNow && !!checkFailed);
+    b.title = checkingNow ? "Checking…" : checkFailed ? `Couldn’t check: ${checkFailed}` : "Check now";
+    b.setAttribute("aria-label", b.title);
+  }
+  function wireCheckNow() {
+    $("checkNow").onclick = () => checkNow();
+  }
+  function watchDisks() {
+    disksAt = Date.now();
+    setInterval(() => {
+      if (remote() || !$("status").classList.contains("active") || Date.now() - disksAt < 5 * 6e4) return;
+      disksAt = Date.now();
+      loadHost().catch(() => {
+      });
+    }, 6e4);
+  }
+
+  // web/src/status/moreMenu.ts
+  var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
+  function closeMenu() {
+    $("statusMenu").hidden = true;
+    $("statusMore").setAttribute("aria-expanded", "false");
+  }
+  function openMenu(at2) {
+    $("statusMenu").hidden = false;
+    $("statusMore").setAttribute("aria-expanded", "true");
+    fitMenu($("statusMenu"), $("statusMore"));
+    const items = menuItems();
+    if (at2 && items.length) items[at2 === "first" ? 0 : items.length - 1].focus();
+  }
+  function wireMoreMenu() {
+    $("statusMore").onclick = (e3) => {
+      e3.stopPropagation();
+      if ($("statusMenu").hidden) openMenu(e3.detail === 0 ? "first" : void 0);
+      else closeMenu();
+    };
+    $("statusMore").addEventListener("keydown", (e3) => {
+      if (e3.key === "ArrowDown" || e3.key === "ArrowUp") {
+        e3.preventDefault();
+        openMenu(e3.key === "ArrowDown" ? "first" : "last");
+      }
+    });
+    $("statusMenu").addEventListener("keydown", (e3) => {
+      const items = menuItems(), at2 = items.indexOf(document.activeElement);
+      const to = { ArrowDown: at2 + 1, ArrowUp: at2 - 1, Home: 0, End: items.length - 1 }[e3.key];
+      if (to === void 0 || !items.length) return;
+      e3.preventDefault();
+      items[(to + items.length) % items.length].focus();
+    });
+    $("statusMenu").addEventListener("click", closeMenu);
+    document.addEventListener("click", (e3) => {
+      if (!$("statusMenu").hidden && !e3.target.closest(".menuwrap")) closeMenu();
+    });
+    document.addEventListener("keydown", (e3) => {
+      if (e3.key !== "Escape" || $("statusMenu").hidden) return;
+      const inside = $("statusMenu").contains(document.activeElement);
+      closeMenu();
+      if (inside) $("statusMore").focus();
+    });
+    $("statusMore").closest(".menuwrap").addEventListener("focusout", () => setTimeout(() => {
+      if (!$("statusMenu").hidden && document.hasFocus() && !$("statusMore").closest(".menuwrap").contains(document.activeElement)) closeMenu();
+    }));
+  }
+
   // web/src/status/Usage.tsx
   var keep = 30;
   function record(history2, stats) {
@@ -9605,23 +9728,6 @@
   }
 
   // web/src/screens/status.ts
-  var offers = null;
-  var offersAsked2 = false;
-  var subLogos = {};
-  var subLogosTries = 0;
-  function askSubLogos() {
-    Promise.resolve(go().SubscriptionLogos?.()).then((l3) => {
-      if (!l3) return;
-      const had = Object.keys(subLogos).length;
-      subLogos = l3.logos || {};
-      if (Object.keys(subLogos).length !== had && statusHere === "subscriptions") drawStatusPart();
-      if (l3.finding && subLogosTries++ < 24) setTimeout(() => {
-        if (statusHere === "subscriptions") askSubLogos();
-        else subLogosTries = 0;
-      }, 5e3);
-    }, () => {
-    });
-  }
   var statusById = {};
   var batteryPaused = /* @__PURE__ */ new Set();
   var held = {};
@@ -9921,28 +10027,16 @@
     if (statusHere === "subscriptions") {
       section.dataset.part = "subscriptions";
       usePart("subscriptions");
-      if (!offersAsked2) {
-        offersAsked2 = true;
-        Promise.resolve(go().SavingsRows?.()).then((o4) => {
-          offers = o4 || [];
-          if (statusHere === "subscriptions") drawStatusPart();
-        }, () => {
-          offers = [];
-        });
-      }
-      if (!subLogosTries) {
-        subLogosTries = 1;
-        askSubLogos();
-      }
+      const { offers: offers2, logos } = subscriptionsNow(() => statusHere === "subscriptions", drawStatusPart);
       mountSubscriptions($("statusPart"), {
         trail: home,
-        offers,
+        offers: offers2,
         running: new Set((lastStatus?.apps || []).filter((a4) => a4.state === "running").map((a4) => a4.id)),
         catalog,
         icons: icons2,
         history: savingsHistory,
         open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2),
-        logos: subLogos
+        logos
       });
       return;
     }
@@ -10469,33 +10563,7 @@
   $("cleanup").onclick = () => cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
-  var checkingNow = false;
-  var checkFailed = "";
-  async function checkNow() {
-    if (checkingNow) return;
-    checkingNow = true;
-    drawChecking();
-    try {
-      showWatchdog(await go().CheckNow());
-      checkFailed = "";
-      disksAt = Date.now();
-      await Promise.all([loadStatus(), ...remote() ? [] : [hostData.load(), healthData.load()]]);
-    } catch (err) {
-      checkFailed = errorText(err) || "The checks couldn’t run";
-    } finally {
-      checkingNow = false;
-      drawChecking();
-    }
-  }
-  function drawChecking() {
-    const b = $("checkNow");
-    b.disabled = checkingNow;
-    b.classList.toggle("checking", checkingNow);
-    b.classList.toggle("failed", !checkingNow && !!checkFailed);
-    b.title = checkingNow ? "Checking…" : checkFailed ? `Couldn’t check: ${checkFailed}` : "Check now";
-    b.setAttribute("aria-label", b.title);
-  }
-  $("checkNow").onclick = () => checkNow();
+  wireCheckNow();
   $("pauseUpdates").onclick = async () => {
     closeMenu();
     const paused = !!lastStatus?.updates?.paused;
@@ -10509,49 +10577,7 @@
   function labelPause(st) {
     $("pauseUpdates").textContent = st.updates?.paused ? "Resume updates" : "Pause updates";
   }
-  var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
-  function closeMenu() {
-    $("statusMenu").hidden = true;
-    $("statusMore").setAttribute("aria-expanded", "false");
-  }
-  function openMenu(at2) {
-    $("statusMenu").hidden = false;
-    $("statusMore").setAttribute("aria-expanded", "true");
-    fitMenu($("statusMenu"), $("statusMore"));
-    const items = menuItems();
-    if (at2 && items.length) items[at2 === "first" ? 0 : items.length - 1].focus();
-  }
-  $("statusMore").onclick = (e3) => {
-    e3.stopPropagation();
-    if ($("statusMenu").hidden) openMenu(e3.detail === 0 ? "first" : void 0);
-    else closeMenu();
-  };
-  $("statusMore").addEventListener("keydown", (e3) => {
-    if (e3.key === "ArrowDown" || e3.key === "ArrowUp") {
-      e3.preventDefault();
-      openMenu(e3.key === "ArrowDown" ? "first" : "last");
-    }
-  });
-  $("statusMenu").addEventListener("keydown", (e3) => {
-    const items = menuItems(), at2 = items.indexOf(document.activeElement);
-    const to = { ArrowDown: at2 + 1, ArrowUp: at2 - 1, Home: 0, End: items.length - 1 }[e3.key];
-    if (to === void 0 || !items.length) return;
-    e3.preventDefault();
-    items[(to + items.length) % items.length].focus();
-  });
-  $("statusMenu").addEventListener("click", closeMenu);
-  document.addEventListener("click", (e3) => {
-    if (!$("statusMenu").hidden && !e3.target.closest(".menuwrap")) closeMenu();
-  });
-  document.addEventListener("keydown", (e3) => {
-    if (e3.key !== "Escape" || $("statusMenu").hidden) return;
-    const inside = $("statusMenu").contains(document.activeElement);
-    closeMenu();
-    if (inside) $("statusMore").focus();
-  });
-  $("statusMore").closest(".menuwrap").addEventListener("focusout", () => setTimeout(() => {
-    if (!$("statusMenu").hidden && document.hasFocus() && !$("statusMore").closest(".menuwrap").contains(document.activeElement)) closeMenu();
-  }));
+  wireMoreMenu();
   var missed = false;
   function refreshStatus(c4) {
     const behind = document.documentElement.classList.contains("sheet-open");
@@ -10564,13 +10590,7 @@
     else statusData.stale();
   }
   setInterval(refreshStatus, 6e4);
-  var disksAt = Date.now();
-  setInterval(() => {
-    if (remote() || !$("status").classList.contains("active") || Date.now() - disksAt < 5 * 6e4) return;
-    disksAt = Date.now();
-    loadHost().catch(() => {
-    });
-  }, 6e4);
+  watchDisks();
   $("phoneReport").onclick = async (e3) => {
     const btn = e3.target;
     btn.disabled = true;
