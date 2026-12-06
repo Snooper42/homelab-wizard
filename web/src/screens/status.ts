@@ -1,20 +1,20 @@
 import { sendTo, targetsFor } from '../phone/send';
 import { ago, bytes, diskBytes } from '../format';
 import { drawFoot, hostData } from './setup';
-import { attention, mountTiles, troubled, type MachineFacts } from '../status/Tiles';
+import { attention, mountTiles, troubled } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
 import { mountUndoNote } from '../status/UndoNote';
 import { stoppedWords } from '../status/stopFor';
 import { mountWallCard } from '../status/WallCard';
-import { type AppListActions, type AppListProps, type Pending, sayChanges, stateOf } from '../status/AppList';
+import { type AppListActions, type Pending, sayChanges, stateOf } from '../status/AppList';
 import { mountCategoryPanel } from '../status/CategoryPanel';
 import { mountSubscriptions } from '../status/Subscriptions';
 import { subscriptionsNow } from '../status/subscriptionsData';
 import { store } from '../store';
 import { icons, onIcon, wantIcons } from '../status/appIcons';
 import { shippedLogo } from '../parts/AppMark';
-import { goToPart, mountSideDropdown, mountSideMenu, type SideItem, sideIcons } from '../parts/SideMenu';
+import { goToPart, mountSideDropdown, mountSideMenu, sideIcons } from '../parts/SideMenu';
 import { mountCategoryPage } from '../status/CategoryPage';
 import { keepsTabs, tabChanged } from '../tabs';
 import { mountAnalytics, recordTotals, type Totals } from '../status/Analytics';
@@ -37,22 +37,19 @@ import { actionTitle, cliFlow, runAppAction, showDetails, showQR, showSignIn, sh
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { setStatusById, state, statusById } from '../status/state';
+// The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
+export { statusById };
 
-// Status
-export let statusById: Record<string, api.AppStatus> = {}; // the latest status, best effort: empty while the runtime is down
-
-// The apps the battery saver paused, and those stopped on purpose, from the last Status.
-let batteryPaused = new Set<string>();
-let held: Record<string, stopped.Stop> = {};
 // Each app's share of the watchdog's passing checks this week (0 to 1).
 let weekUp = {};
 let outages: Record<string, health.Outage[]> = {};
 let backupsAsked = 0;
 // The Backups and This Mac cards redraw as their reads come in.
-backupsData.watch(() => { if (lastStatus) renderTiles(lastStatus); });
+backupsData.watch(() => { if (state.lastStatus) renderTiles(state.lastStatus); });
 // A warning closed with ×: the card, the rows and Fix's count drop it at once.
-onDismiss(() => { if (lastStatus) { renderTiles(lastStatus); renderAppList(lastStatus); } });
-onMachine(() => { if (lastStatus) renderTiles(lastStatus); });
+onDismiss(() => { if (state.lastStatus) { renderTiles(state.lastStatus); renderAppList(state.lastStatus); } });
+onMachine(() => { if (state.lastStatus) renderTiles(state.lastStatus); });
 /** Last night's copies for the Backups card: how many are fresh of those not waiting for a drive, when, and which were skipped. */
 function lastNight() {
   const o = backupsData.value;
@@ -69,14 +66,13 @@ function lastNight() {
 // Each app as you last saw it on Status, for the dots on what changed since (status/changed.ts).
 let seen = loadSeen();
 
-let savingsHistory: savings.Point[] = [];
 let lastAttention = -1;
 function weekSquares(): { days: string[]; titles: string[]; checked: string } | null {
-  if (!lastWatch) return null;
-  const run = lastWatch.lastRun && !lastWatch.lastRun.startsWith('0001') ? `Checked ${ago(lastWatch.lastRun)}` : '';
-  const daily = lastWatch.daily || [];
+  if (!state.lastWatch) return null;
+  const run = state.lastWatch.lastRun && !state.lastWatch.lastRun.startsWith('0001') ? `Checked ${ago(state.lastWatch.lastRun)}` : '';
+  const daily = state.lastWatch.daily || [];
   if (daily.length) {
-    const downNow = (lastWatch.failing || []).length > 0;
+    const downNow = (state.lastWatch.failing || []).length > 0;
     const days = daily.map((d, i) => (!d.failed ? (d.runs ? 'ok' : 'none') : i === daily.length - 1 && downNow ? 'bad' : 'warn'));
     const titles = daily.map((d) => {
       const day = new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -84,7 +80,7 @@ function weekSquares(): { days: string[]; titles: string[]; checked: string } | 
     });
     return { days, titles, checked: run };
   }
-  const all = Object.values(lastWatch.outages || {}).flat();
+  const all = Object.values(state.lastWatch.outages || {}).flat();
   const days = Array.from({ length: 7 }, (_, i) => {
     const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (6 - i));
     const end = new Date(start); end.setDate(end.getDate() + 1);
@@ -97,13 +93,13 @@ function renderTiles(st: api.Status) {
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   mountTiles($('tiles'), {
     status: st,
-    history: savingsHistory,
+    history: state.savingsHistory,
     onPause: async (paused) => {
       try { await go().SetUpdatesPaused(paused); } catch (err) { showError(err); }
       await loadStatus();
     },
     onChoose: () => pickStatusPart('find'),
-    words: (a) => stateOf(a, batteryPaused, held)[1],
+    words: (a) => stateOf(a, state.batteryPaused, state.held)[1],
     start: (a) => appActions.act(a, 'start'),
     logs: (a) => { pageOpener.open(a.id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); },
     open: (a) => pageOpener.open(a.id),
@@ -116,9 +112,9 @@ function renderTiles(st: api.Status) {
     // On a wall screen the card's title is its name, not a button (the wall shows none).
     openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
     mac: machineNow(),
-    machine: remote() || phoneMachine?.memory ? phoneMachine : null,
+    machine: remote() || state.phoneMachine?.memory ? state.phoneMachine : null,
     pauseInCard: onPhone(),
-    appsMemory: lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
+    appsMemory: state.lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
     dnsActions: remote() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
@@ -128,7 +124,7 @@ function renderTiles(st: api.Status) {
   const n = trouble.length;
   $('statusCount').textContent = n ? String(n) : '';
   // Health in one line, at the top of the other screens: these, in their rows' words.
-  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, batteryPaused, held)[1] })), () => { navigate('status'); pickStatusPart('overview'); });
+  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })), () => { navigate('status'); pickStatusPart('overview'); });
   // The same count on the Dock icon (the Mac), as Mail shows unread mail;
   // a phone has no Dock.
   if (n !== lastAttention && !document.documentElement.classList.contains('companion')) {
@@ -150,9 +146,6 @@ function renderTiles(st: api.Status) {
 // Before the first reading (a first run, with no last reading to show): said, not a blank page (Home audit F6).
 mountStatusNote($('statusNote'), { text: 'Reading the apps…' });
 
-// The app list from the status last loaded; opening or folding a category
-// is the list's own (AppList.tsx), so it never asks the runtime.
-let lastStatus: api.Status | null = null;
 /** The catalog's category of the apps between Seerr and Jellyfin, and what its folded line says. */
 const automation = 'media-automation';
 const automationSummary = 'Finds and downloads what you ask for in Seerr';
@@ -182,15 +175,15 @@ function renderAppList(st: api.Status) {
     ...[...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation))
       .map((c) => ({ label: c.id === automation ? 'Media automation' : c.label, id: c.id, apps: st.apps.filter((a) => rest(a) && catOf[a.id] === c.id), summary: summaries[c.id] })),
     { label: 'Other', id: 'other', apps: st.apps.filter((a) => rest(a) && !(catalog?.categories || []).some((c) => c.id === catOf[a.id])) }].filter((g) => g.apps.length);
-  appList = { groups, pending, catalog, weekUp, outages, seen, batteryPaused, held, busy: appsBusy, companion: document.documentElement.classList.contains('companion'), os: osName, on: appListActions, memory, unkept, icons };
+  state.appList = { groups, pending, catalog, weekUp, outages, seen, batteryPaused: state.batteryPaused, held: state.held, busy: appsBusy, companion: document.documentElement.classList.contains('companion'), os: osName, on: appListActions, memory: state.memory, unkept, icons };
   // The first three of each category's icons, each read once while the app is open (the list redraws as they arrive).
   wantIcons(groups.flatMap((g) => g.apps.slice(0, 3).filter((x) => x.state !== 'missing' && !shippedLogo(x.id)).map((x) => x.id)));
-  sayChanges(appList);
+  sayChanges(state.appList);
   if (!unkept) refreshUnkept();
   const cats = [...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation));
   const own = st.apps.filter((a) => !cats.some((c) => c.id === catOf[a.id]));
   const installed = new Set(st.apps.map((a) => a.id));
-  statusParts = [
+  state.statusParts = [
     ...(pinned.length ? [{ id: 'pinned', label: 'Pinned', apps: pinned, add: [] as api.App[] }] : []),
     ...cats.map((c) => ({ id: c.id, label: c.id === automation ? 'Media automation' : c.label, apps: st.apps.filter((a) => catOf[a.id] === c.id),
       add: (catalog?.apps || []).filter((x) => x.category === c.id && x.kind !== 'helper' && !installed.has(x.id) && !(c.id === automation && x.id === 'seerr')) })),
@@ -198,9 +191,9 @@ function renderAppList(st: api.Status) {
   ];
   // Seerr sits in Media (above): its shelf too.
   const seerr = (catalog?.apps || []).find((x) => x.id === 'seerr');
-  const media = statusParts.find((p) => p.id === 'media');
+  const media = state.statusParts.find((p) => p.id === 'media');
   if (seerr && media && !installed.has('seerr') && !media.add.includes(seerr)) media.add.push(seerr);
-  statusSide = statusParts.map((p) => ({ key: p.id, label: p.label, icon: sideIcons[p.id] || sideIcons.other, total: p.apps.length,
+  state.statusSide = state.statusParts.map((p) => ({ key: p.id, label: p.label, icon: sideIcons[p.id] || sideIcons.other, total: p.apps.length,
     dot: p.apps.some((a) => troubled(a, st.stopped)) }));
   drawStatusSide();
   drawStatusPart();
@@ -209,10 +202,10 @@ function renderAppList(st: api.Status) {
 
 // The overview's apps: its categories, one row each (the owner, Dec 4: no list of every app under them).
 function drawPanel() {
-  const rows = statusParts.filter((p) => p.id !== 'pinned' && p.apps.length);
+  const rows = state.statusParts.filter((p) => p.id !== 'pinned' && p.apps.length);
   $('statusAppsHead').hidden = !rows.length;
   mountCategoryPanel($('statusPanel'), !rows.length ? null : {
-    rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => lastStatus && troubled(a, lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
+    rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => state.lastStatus && troubled(a, state.lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
     icons, open: (id) => pickStatusPart(id), fix: fixGroup, still: document.documentElement.classList.contains('kiosk'),
   });
 }
@@ -221,7 +214,7 @@ function drawPanel() {
 let wasKiosk = document.documentElement.classList.contains('kiosk');
 new MutationObserver(() => {
   const now = document.documentElement.classList.contains('kiosk');
-  if (now !== wasKiosk) { wasKiosk = now; if (lastStatus) { renderTiles(lastStatus); drawPanel(); } }
+  if (now !== wasKiosk) { wasKiosk = now; if (state.lastStatus) { renderTiles(state.lastStatus); drawPanel(); } }
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 // The yellow's action (the owner, Dec 1): restart the apps it names, which applies new settings and is the fix for
@@ -236,16 +229,10 @@ function fixGroup(apps: api.AppStatus[]) {
 
 /** A category's page (or All apps) drawn again with the apps' latest: an icon arrived, a button's action, memory. */
 function redrawApps() {
-  if (statusHere === 'find' || statusParts.some((p) => p.id === statusHere)) drawStatusPart();
-  else if (statusHere === 'overview') drawPanel();
+  if (state.statusHere === 'find' || state.statusParts.some((p) => p.id === state.statusHere)) drawStatusPart();
+  else if (state.statusHere === 'overview') drawPanel();
 }
 
-// Status's menu in the sidebar (parts/SideMenu): Overview, then each category, your own apps last; a pick shows that
-// category's page (status/CategoryPage) in place of the overview.
-interface StatusPart { id: string; label: string; apps: api.AppStatus[]; add: api.App[] }
-let statusParts: StatusPart[] = [];
-let statusSide: SideItem[] = [];
-let statusHere = 'overview';
 /** What Backups counts (screens/backups.ts): copies gone stale for a reason of their own, on Backups' item in the menu. */
 let backupProblems = 0;
 export function setBackupProblems(n: number) { if (n !== backupProblems) { backupProblems = n; drawStatusSide(); } }
@@ -254,13 +241,13 @@ export function statusSideChanged() { drawStatusSide(); }
 function drawStatusSide() {
   const onBackups = $('backups').classList.contains('active');
   const menu = {
-    label: 'Home', here: onBackups ? 'backups' : statusHere, pick: pickStatusPart,
+    label: 'Home', here: onBackups ? 'backups' : state.statusHere, pick: pickStatusPart,
     items: [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
-      { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }, ...statusSide],
+      { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }, ...state.statusSide],
   };
   // The sidebar's, and on a phone's narrow page the same items as a row of chips atop Status (the tab bar has no room).
   mountSideMenu($('statusSide'), menu);
-  mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Home’s pages', here: statusHere.startsWith('add:') ? '' : statusHere,
+  mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Home’s pages', here: state.statusHere.startsWith('add:') ? '' : state.statusHere,
     } : null);
 }
 /** Shows the overview, or the category picked, with the apps as last read. */
@@ -282,63 +269,63 @@ function usePart(kind: typeof partKind) {
 }
 function drawStatusPart() {
   const section = $('status');
-  if (statusHere.startsWith('add:')) {
+  if (state.statusHere.startsWith('add:')) {
     section.dataset.part = 'add';
     usePart('');
-    const fromLabel = storeFrom === 'find' ? 'All apps' : statusParts.find((p) => p.id === storeFrom)?.label;
+    const fromLabel = storeFrom === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === storeFrom)?.label;
     const trail = [{ label: 'Home', go: () => pickStatusPart('overview') }, ...(fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : [])];
-    showStore(statusHere.slice(4), trail);
+    showStore(state.statusHere.slice(4), trail);
     return;
   }
   leaveStore();
-  if (statusHere === 'analytics') {
+  if (state.statusHere === 'analytics') {
     section.dataset.part = 'analytics';
     usePart('analytics');
-    const disk = remote() ? phoneMachine : machineNow()?.i.disks?.[0] || null;
+    const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
-      trail: home, stats: lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
-      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: lastStorage,
-      apps: lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
+      trail: home, stats: state.lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
+      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: state.lastStorage,
+      apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
-      pressure: lastWatch?.memory || null,
-      stop: (id) => { const a = lastStatus?.apps.find((x) => x.id === id); if (a) void runAppAction(a, 'stop'); },
+      pressure: state.lastWatch?.memory || null,
+      stop: (id) => { const a = state.lastStatus?.apps.find((x) => x.id === id); if (a) void runAppAction(a, 'stop'); },
     });
     return;
   }
-  if (statusHere === 'subscriptions') {
+  if (state.statusHere === 'subscriptions') {
     section.dataset.part = 'subscriptions';
     usePart('subscriptions');
-    const { offers, logos } = subscriptionsNow(() => statusHere === 'subscriptions', drawStatusPart);
+    const { offers, logos } = subscriptionsNow(() => state.statusHere === 'subscriptions', drawStatusPart);
     mountSubscriptions($('statusPart'), {
-      trail: home, offers, running: new Set((lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: savingsHistory,
+      trail: home, offers, running: new Set((state.lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: state.savingsHistory,
       open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
       logos,
     });
     return;
   }
   // Find an app (the overview's box, or no apps yet): every app here and every one to add, the sets first.
-  if (statusHere === 'find' && appList && lastStatus) {
+  if (state.statusHere === 'find' && state.appList && state.lastStatus) {
     section.dataset.part = 'find';
     usePart('category');
-    const installed = new Set(lastStatus.apps.map((a) => a.id));
+    const installed = new Set(state.lastStatus.apps.map((a) => a.id));
     const sets = (catalog?.presets || []).filter((p) => !p.id.startsWith('stack:')).sort((x, y) => Number(!!y.starter) - Number(!!x.starter));
     mountCategoryPage($('statusPart'), {
-      label: 'All apps', trail: home, apps: lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: appList,
+      label: 'All apps', trail: home, apps: state.lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
-      here: appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
+      here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
       newStack: () => openStack(),
     });
     return;
   }
-  const part = statusHere === 'overview' ? undefined : statusParts.find((p) => p.id === statusHere);
+  const part = state.statusHere === 'overview' ? undefined : state.statusParts.find((p) => p.id === state.statusHere);
   if (part) section.dataset.part = part.id; else delete section.dataset.part;
-  if (!part || !appList) { usePart(''); return; }
+  if (!part || !state.appList) { usePart(''); return; }
   wantIcons(part.apps.filter((a) => a.state !== 'missing' && !shippedLogo(a.id)).map((a) => a.id));
   usePart('category');
   mountCategoryPage($('statusPart'), {
-    label: part.label, apps: part.apps, add: part.add, list: appList, trail: home,
-    here: appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
+    label: part.label, apps: part.apps, add: part.add, list: state.appList, trail: home,
+    here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
   });
@@ -374,9 +361,9 @@ export function pickStatusPart(key: string, find = '') {
   if (key === 'backups') { navigate('backups'); focusScreen('backups'); return; }
   findText = find;
   if (!$('status').classList.contains('active')) navigate('status');
-  if (key === statusHere && key !== 'find') { goToPart('status', null); return; }
-  if (key.startsWith('add:') && !statusHere.startsWith('add:')) storeFrom = statusHere;
-  statusHere = key;
+  if (key === state.statusHere && key !== 'find') { goToPart('status', null); return; }
+  if (key.startsWith('add:') && !state.statusHere.startsWith('add:')) storeFrom = state.statusHere;
+  state.statusHere = key;
   drawStatusSide();
   drawStatusPart();
   goToPart('status', null);
@@ -384,21 +371,21 @@ export function pickStatusPart(key: string, find = '') {
 }
 // Each of Status' pages (Overview, Analytics, a category, All apps) a step for Back and Forward, and the app's page
 // knows which one it was opened from (its breadcrumbs: Status › Media › Navidrome).
-keepsTabs('status', () => statusHere, (key) => { statusHere = key; drawStatusSide(); drawStatusPart(); });
+keepsTabs('status', () => state.statusHere, (key) => { state.statusHere = key; drawStatusSide(); drawStatusPart(); });
 /** The Status page an app's page was opened from, for its breadcrumbs: its name and how to go back to it. */
 export function statusCrumb(): { label: string; go: () => void } | null {
-  if (statusHere === 'overview') return null;
-  const label = statusHere === 'analytics' ? 'Analytics' : statusHere === 'find' ? 'All apps' : statusParts.find((p) => p.id === statusHere)?.label;
+  if (state.statusHere === 'overview') return null;
+  const label = state.statusHere === 'analytics' ? 'Analytics' : state.statusHere === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === state.statusHere)?.label;
   return label ? { label, go: () => { navigate('status'); } } : null;
 }
 
 // The passwords and keys of each app not ticked Saved yet: a dot on its ⚙
 // (Sign-in details), read once Status shows and again after each tick.
-onIcon(() => { if (appList) { appList = { ...appList, icons: { ...icons } }; redrawApps(); } });
+onIcon(() => { if (state.appList) { state.appList = { ...state.appList, icons: { ...icons } }; redrawApps(); } });
 export let unkept: Record<string, number> | undefined;
 export async function refreshUnkept() {
   try { unkept = (await go().Unkept()) || {}; } catch { unkept = {}; }
-  if (appList) { appList = { ...appList, unkept }; redrawApps(); }
+  if (state.appList) { state.appList = { ...state.appList, unkept }; redrawApps(); }
   unkeptChanged.forEach((f) => f());
 }
 /** Called when the dots change (an app's page redraws its own). */
@@ -410,7 +397,7 @@ async function answerPages(st: api.Status) {
   applyAnswers(st, why);
 }
 function applyAnswers(st: api.Status, why: Record<string, string>) {
-  if (lastStatus !== st) return;
+  if (state.lastStatus !== st) return;
   let changed = false;
   for (const a of st.apps) {
     if (!(a.id in why) || (a.notAnswering || '') === why[a.id]) continue;
@@ -458,19 +445,15 @@ statusData.watch(() => redrawBackups());
 export function loadStatus() { return statusData.load(); }
 
 let boardNo = 0; // the latest board asked for
-/** The computer's free space and power, on a phone (the machine card), for This machine; null until read, or from a computer that doesn't send it. */
-let phoneMachine: MachineFacts | null = null;
 let machineAt = 0; // when the computer last asked for the machine card
-let boardStatus: api.Status | null = null; // its Status, once in
 let boardFailed = false; // its Status could not be read
-let boardAnswers: Record<string, string> | null = null; // its pages' answers, once in
 async function readStatus() {
   const want = ['watchdog', 'crash', 'storage'];
   if (remote() || Date.now() - machineAt > 60000) { machineAt = Date.now(); want.push('machine'); }
-  if (!savingsHistory.length) want.push('savings');
-  if (Date.now() - usageAt >= 9000) { usageAt = Date.now(); want.push('usage'); }
+  if (!state.savingsHistory.length) want.push('savings');
+  if (Date.now() - state.usageAt >= 9000) { state.usageAt = Date.now(); want.push('usage'); }
   const n = ++boardNo;
-  boardStatus = boardAnswers = null;
+  state.boardStatus = state.boardAnswers = null;
   boardFailed = false;
   try {
     const st = boardServed
@@ -480,12 +463,12 @@ async function readStatus() {
         return statusAlone(n, want);
       })
       : await statusAlone(n, want);
-    if (n === boardNo) boardStatus = st;
+    if (n === boardNo) state.boardStatus = st;
     return st;
   } catch (e) {
     if (n === boardNo) boardFailed = true;
     // The cards that ask the runtime were not read: due again next time.
-    if (want.includes('usage')) usageAt = 0;
+    if (want.includes('usage')) state.usageAt = 0;
     throw e;
   }
 }
@@ -510,24 +493,24 @@ function showCard(c) {
     case 'watchdog': showWatchdog(err ? null : data); break;
     case 'crash': showCrash(err ? null : data); break;
     case 'savings':
-      savingsHistory = (!err && data) || [];
-      if (lastStatus) renderTiles(lastStatus);
+      state.savingsHistory = (!err && data) || [];
+      if (state.lastStatus) renderTiles(state.lastStatus);
       break;
-    case 'storage': lastStorage = err ? null : data; if (statusHere === 'analytics') drawStatusPart(); break;
+    case 'storage': state.lastStorage = err ? null : data; if (state.statusHere === 'analytics') drawStatusPart(); break;
     case 'machine':
-      phoneMachine = err ? null : data;
+      state.phoneMachine = err ? null : data;
       // The web page's foot says what the computer's does: its free space and power, with how it is.
-      if (onPhone() && phoneMachine?.total) {
-        const m = phoneMachine;
+      if (onPhone() && state.phoneMachine?.total) {
+        const m = state.phoneMachine;
         drawFoot({ machine: { words: `${diskBytes(m.free)} free${m.power === 'battery' ? ' · on battery' : m.power === 'plugged' ? ' · plugged in' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
       }
-      if (lastStatus) renderTiles(lastStatus);
+      if (state.lastStatus) renderTiles(state.lastStatus);
       break;
     case 'usage': showUsage((!err && data) || []); break;
     case 'answers':
       if (c.board !== boardNo) return;
-      boardAnswers = data || {};
-      if (boardStatus) applyAnswers(boardStatus, boardAnswers);
+      state.boardAnswers = data || {};
+      if (state.boardStatus) applyAnswers(state.boardStatus, state.boardAnswers);
   }
 }
 
@@ -547,9 +530,9 @@ function drawStatus() {
   if (kept) $('statusAge').textContent = `As it was ${Date.now() - new Date(remembered!.at).getTime() < 60000 ? 'a few seconds ago' : ago(remembered!.at)}; checking now…`;
   if (statusData.error) {
     // Most often the container runtime is not running: say so plainly.
-    statusById = {};
+    setStatusById({});
     if (catalog) renderApps();
-    appList = lastStatus = null;
+    state.appList = state.lastStatus = null;
     mountCategoryPanel($('statusPanel'), null);
     $('statusAppsHead').hidden = true;
     $('tiles').replaceChildren();
@@ -558,22 +541,22 @@ function drawStatus() {
     return;
   }
   const st = statusData.value!;
-  statusById = Object.fromEntries(st.apps.map((a) => [a.id, a]));
+  setStatusById(Object.fromEntries(st.apps.map((a) => [a.id, a])));
   if (catalog) renderApps(); // Choose apps ticks what runs
-  batteryPaused = new Set(st.batteryPaused || []);
-  held = st.stopped || {};
+  state.batteryPaused = new Set(st.batteryPaused || []);
+  state.held = st.stopped || {};
   forgetMended(st.apps);
   renderTiles(st);
   showWall();
-  lastStatus = st;
+  state.lastStatus = st;
   renderAppList(st);
   if (st.checking && !kept) {
-    if (st !== boardStatus) answerPages(st);
-    else if (boardAnswers) applyAnswers(st, boardAnswers);
+    if (st !== state.boardStatus) answerPages(st);
+    else if (state.boardAnswers) applyAnswers(st, state.boardAnswers);
   }
   const waiting = [...new Set(st.apps.filter((a) => a.state === 'stopped' && a.waitingFor).map((a) => a.waitingFor.replace(/^\/Volumes\//, '')))];
   mountStatusNote($('statusNote'), { text: [waiting.length ? `Plug in ${waiting.join(' and ')}: the apps waiting for ${waiting.length === 1 ? 'it' : 'them'} start within 15 minutes of ${waiting.length === 1 ? 'it' : 'them'} appearing.` : '',
-    batteryPaused.size ? `On battery: ${batteryPaused.size} app${batteryPaused.size === 1 ? '' : 's'} paused until this computer is plugged in (Settings › Battery saver).` : '',
+    state.batteryPaused.size ? `On battery: ${state.batteryPaused.size} app${state.batteryPaused.size === 1 ? '' : 's'} paused until this computer is plugged in (Settings › Battery saver).` : '',
     st.unmatched === 1 ? '1 other container on this machine isn’t a catalog app.' : st.unmatched ? `${st.unmatched} other containers on this machine aren’t catalog apps.` : ''].filter(Boolean).join(' ') });
 }
 
@@ -592,34 +575,26 @@ async function showWall() {
 }
 setInterval(() => { if (!$('wallCard').hidden) { wallAt = 0; showWall(); } }, 60000);
 
-// The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's
-// week and outages, for its row.
-let lastWatch: health.Summary | null = null;
 // The watchdog's check of how the household's devices reach AdGuard Home's DNS (cmd/homelab/dnsguard.go): its words
 // go across Home's top, as they say what changed and how to fix it for good.
 const homeDNSCheck = 'home dns';
 let dnsTrouble = '';
 export function showWatchdog(w: health.Summary | null) {
-  lastWatch = w;
+  state.lastWatch = w;
   const apps = new Set((catalog?.apps || []).map((a) => a.id));
   setHealthChecks((w?.failing || []).map((f) => (f.name === homeDNSCheck ? "the devices' DNS" : f.name)).filter((name) => !apps.has(name)));
   const dns = (w?.failing || []).find((f) => f.name === homeDNSCheck)?.problem || '';
-  if (dns !== dnsTrouble) { dnsTrouble = dns; if (lastStatus) renderTiles(lastStatus); }
+  if (dns !== dnsTrouble) { dnsTrouble = dns; if (state.lastStatus) renderTiles(state.lastStatus); }
   if (!w) return;
   weekUp = w.week || {};
   outages = w.outages || {};
-  if (appList && lastStatus) renderAppList(lastStatus); // the week on the rows
-  if (statusHere === 'analytics') drawStatusPart(); // Memory nearly full
+  if (state.appList && state.lastStatus) renderAppList(state.lastStatus); // the week on the rows
+  if (state.statusHere === 'analytics') drawStatusPart(); // Memory nearly full
 }
 
-// What each person keeps in Immich, as the nightly backup last read it (Analytics' drives).
-let lastStorage: storage.Record | null = null;
-
-// Each running app's processor and memory now (docker stats), read at most every 9 seconds, for Analytics.
-let usageAt = 0;
 async function loadUsage() {
-  if (Date.now() - usageAt < 9000) return;
-  usageAt = Date.now();
+  if (Date.now() - state.usageAt < 9000) return;
+  state.usageAt = Date.now();
   let stats: docker.Stat[];
   // A read that fails (the runtime busy, or a phone's computer from before it served Usage) keeps the last reading
   // for a minute rather than blanking Analytics' figures between them.
@@ -630,17 +605,14 @@ function showUsage(stats: docker.Stat[]) {
   recordUsage(usageHistory, stats);
   recordTotals(totals, stats, catalog);
   if (stats.length) statsAt = Date.now();
-  lastStats = stats;
-  if (statusHere === 'analytics') drawStatusPart();
+  state.lastStats = stats;
+  if (state.statusHere === 'analytics') drawStatusPart();
   // Each group's memory on its heading and in its menu.
-  memory = memoryByApp(stats, catalog);
-  if (appList) { appList = { ...appList, memory }; redrawApps(); }
+  state.memory = memoryByApp(stats, catalog);
+  if (state.appList) { state.appList = { ...state.appList, memory: state.memory }; redrawApps(); }
   // The machine card's memory bar: what the apps hold now.
-  if (lastStatus) renderTiles(lastStatus);
+  if (state.lastStatus) renderTiles(state.lastStatus);
 }
-let memory: Record<string, number> | undefined;
-/** The latest stats, and the whole machine's since Status opened (Analytics). */
-let lastStats: docker.Stat[] = [];
 let statsAt = 0; // when a reading last had the apps in it
 const totals: Totals = { at: [], cpu: [], mem: [] };
 // While Status is open (and the window shown), usage is sampled every 10
@@ -688,16 +660,16 @@ const appListActions: AppListActions = {
   },
 };
 export function leftStatus() {
-  if (!lastStatus) return;
-  saveSeen(lastStatus.apps);
+  if (!state.lastStatus) return;
+  saveSeen(state.lastStatus.apps);
   seen = loadSeen();
-  renderAppList(lastStatus);
+  renderAppList(state.lastStatus);
 }
 
 /** The rows' actions, for the command palette. */
 export const rowActions = appListActions;
 /** The apps the battery saver paused, from the last Status. */
-export const batteryPausedNow = () => batteryPaused;
+export const batteryPausedNow = () => state.batteryPaused;
 async function groupAct(apps: api.AppStatus[], action: 'start' | 'stop' | 'restart', progress: (i: number) => void, until?: string) {
   const done: api.AppStatus[] = [];
   for (const a of apps) setPending(a.id, { action });
@@ -744,20 +716,19 @@ export const pageOpener = { open: (_id: string) => {} };
 export const dnsRelayer = { answer: () => {} };
 export const appActions = { act: (a: api.AppStatus, action: string) => appListActions.act(a, action), stopFor: (a: api.AppStatus, until: string) => runAppAction(a, 'stop', until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a: api.AppStatus) => showDetails(a) };
 /** The apps stopped on purpose, from the last Status. */
-export const heldNow = () => held;
+export const heldNow = () => state.held;
 export const pendingOf = (id: string): Pending | undefined => pending[id];
 export const appsBusyNow = () => appsBusy;
 const rowWatchers: (() => void)[] = [];
 /** Calls fn when a row's action starts, ends, or fails. */
 export function watchRows(fn: () => void) { rowWatchers.push(fn); }
-let appList: AppListProps | null = null;
 const appsBusy = false;
 // A click answers at once: the row says what it is doing ("Starting…")
 // until Status confirms it, or goes back as it was and says why it failed.
 export const pending: Record<string, Pending> = {};
 export function setPending(id: string, p: Pending | null) {
   if (p) pending[id] = p; else delete pending[id];
-  if (appList) { appList = { ...appList, pending: { ...pending } }; redrawApps(); }
+  if (state.appList) { state.appList = { ...state.appList, pending: { ...pending } }; redrawApps(); }
   rowWatchers.forEach((fn) => fn());
 }
 
@@ -770,7 +741,7 @@ wireCheckNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.
 $('pauseUpdates').onclick = async () => {
   closeMenu();
-  const paused = !!lastStatus?.updates?.paused;
+  const paused = !!state.lastStatus?.updates?.paused;
   try { await go().SetUpdatesPaused(!paused); } catch (err) { showError(err); }
   await loadStatus();
 };
