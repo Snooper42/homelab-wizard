@@ -3,11 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -209,5 +211,31 @@ func TestDrivesWaitedFor(t *testing.T) {
 	}
 	if driveBack([]string{"/Volumes/Hobbies"}, mounted) || driveBack(nil, mounted) {
 		t.Error("a drive still away seen as back")
+	}
+}
+
+func TestDriveHealth(t *testing.T) {
+	fakeDocker(t, nil)
+	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	saved := checkDrives
+	checkDrives = func(context.Context) ([]diskhealth.Disk, error) {
+		return []diskhealth.Disk{
+			{Device: "/dev/disk0", Model: "APPLE SSD", Readable: true, Passed: true, TempC: 38},
+			{Device: "/dev/disk4", Model: "WDC WD40EFRX", Readable: true, Passed: false},
+			{Device: "/dev/disk5", Why: "Unknown USB bridge"},
+		}, nil
+	}
+	t.Cleanup(func() { checkDrives = saved })
+	out, code := homelabCmd(t, root, "", "watchdog")
+	if code == 0 || !strings.Contains(out, "drive health (WDC WD40EFRX): WDC WD40EFRX (/dev/disk4) FAILING") || !strings.Contains(out, "✓ drive health (APPLE SSD)") || strings.Contains(out, "disk5") {
+		t.Errorf("watchdog (exit %d):\n%s", code, out)
+	}
+	out, _ = homelabCmd(t, root, "", "doctor")
+	if !strings.Contains(out, "WDC WD40EFRX (/dev/disk4): FAILING") || !strings.Contains(out, "/dev/disk5): no health report: Unknown USB bridge") {
+		t.Errorf("doctor:\n%s", out)
+	}
+	checkDrives = func(context.Context) ([]diskhealth.Disk, error) { return nil, diskhealth.ErrNoSmartctl }
+	if out, _ := homelabCmd(t, root, "", "doctor"); !strings.Contains(out, diskhealth.Install(runtime.GOOS, false)) {
+		t.Errorf("doctor without smartctl:\n%s", out)
 	}
 }
