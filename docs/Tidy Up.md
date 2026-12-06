@@ -75,7 +75,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 | `music_tidy.py` | What Tidy Up adds around the organizer: free the space once verify says every song is there, Navidrome's full scan and missing entries, a smart playlist (`.nsp`) a genre, LRCLIB lyrics, and new music from Downloads. The app runs `music_tidy.py`; each job is in a `music_tidy_*.py` of its own |
 | `movies_organizer.py`, `tv_organizer.py`, `video_engine.py` (with `video_scan.py`, `video_run.py`, `video_file.py`, `video_genres.py`, `video_common.py`) | Find the videos that waste space, hand them to Tdarr, and swap each checked result in; file new films as `Title (Year)/Title (Year).mkv` and episodes as `Show/Season 01/Show - S01E01.mkv` (`S01E01-E02` for two in one file, `Show - 112` for anime numbered from its first episode) |
 | `audiobook_organizer.py` | Merge a book in many files into one `.m4b` with a chapter a file and one cover (m4b-tool, else ffmpeg); its scan also counts the books that are one file already, so a library with nothing to merge says so |
-| `inbox.py` | Watch Downloads and hand each finished download to its engine |
+| `inbox.py` (with `inbox_classify.py`, `inbox_file.py`, `inbox_needs.py`) | Watch Downloads and hand each finished download to its engine |
 | `podcasts.py` | Ask Audiobookshelf for each podcast episode it missed, and put back the auto-download a failing feed turned off (*Podcasts*) |
 | `scrubber.py` | The nightly sweep of leftovers |
 | `tdarr_setup.py` | Tidy Up's two libraries in Tdarr, with the space-saving plugins |

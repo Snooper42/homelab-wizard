@@ -29,6 +29,7 @@ import tv_organizer  # noqa: E402
 import audiobook_organizer  # noqa: E402
 import scrubber  # noqa: E402
 import inbox  # noqa: E402
+import inbox_file  # noqa: E402
 import music_tidy_album  # noqa: E402
 import music_tidy_common  # noqa: E402
 import music_tidy_file  # noqa: E402
@@ -1407,7 +1408,7 @@ class Inbox(Base):
         self.touch(d / "setup.dmg", age=old)
         mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
         calls = []
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
         inbox.sweep(apply=True)
         kinds = sorted(calls)
         self.assertEqual(kinds, [("audiobooks", ["Some Audiobook (Unabridged)"]), ("movies", ["Heat.1995.mkv"]),
@@ -1426,7 +1427,7 @@ class Inbox(Base):
         self.touch(desk / "notes.txt")
         mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
         calls, noted = [], []
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append((k, [x.name for x in p])), (True, {"filed": ["x"]}))[1]).start()
         mock.patch.object(mc, "note_filed", side_effect=lambda e: noted.append(e)).start()
         inbox.organize("music", [str(desk / "Artist - Album"), str(desk / "Heat.1995.mkv")], apply=False)
         self.assertEqual(calls, [], "a preview files nothing")
@@ -1458,7 +1459,7 @@ class Inbox(Base):
         self.touch(d / "Ronin.1998.mkv", age=600)
         self.touch(d / "Ronin.1998.mkv.aria2", age=600)
         calls = []
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
         inbox.sweep(apply=True)
         self.assertEqual(calls, [])
         waiting = sorted(Path(w["path"]).name for w in self.results()[-1]["waiting"])
@@ -1478,7 +1479,7 @@ class Inbox(Base):
         self.touch(d / "Ronin.1998" / "Ronin.1998.mkv", age=600)
         self.torrents(held=[(d / "Ronin.1998", "qBittorrent is still sharing it")])
         calls = []
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append([x.name for x in p]), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append([x.name for x in p]), (True, {"filed": ["x"]}))[1]).start()
         inbox.sweep(apply=True)
         self.assertEqual(calls, [["Heat.1995.mkv"]])
         waiting = self.results()[-1]["waiting"]
@@ -1490,7 +1491,7 @@ class Inbox(Base):
         self.touch(d / "tv" / "Show.S01E02.mkv", age=600)
         self.torrents(held=[(d / "tv" / "Show.S01E02.mkv", "still downloading in qBittorrent")])
         calls = []
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
         inbox.sweep(apply=True)
         self.assertEqual(calls, [])
         self.assertEqual(self.results()[-1]["waiting"][0]["why"], "still downloading in qBittorrent")
@@ -1500,7 +1501,7 @@ class Inbox(Base):
         self.touch(d / "Heat.1995.mkv", age=600)
         why = "waiting: qBittorrent couldn't be read (sign-in refused), so its downloads stay put"
         self.torrents(unread={"root": str(d), "why": why})
-        mock.patch.object(inbox, "engine", side_effect=AssertionError("nothing is filed")).start()
+        mock.patch.object(inbox_file, "engine", side_effect=AssertionError("nothing is filed")).start()
         inbox.sweep(apply=True)
         self.assertEqual(self.results()[-1]["waiting"], [{"path": str(d / "Heat.1995.mkv"), "why": why}])
 
@@ -1509,7 +1510,7 @@ class Inbox(Base):
         self.touch(d / "Heat.1995.mkv", age=600)
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(self.tmp / "absent.json")}).start()
         calls = []
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (calls.append(k), (True, {"filed": ["x"]}))[1]).start()
         inbox.sweep(apply=True)
         self.assertEqual(calls, ["movies"])
 
@@ -1522,7 +1523,7 @@ class Inbox(Base):
         os.utime(str(zp), (time.time() - 600, time.time() - 600))
         seen = []
         mock.patch.object(mc, "ffprobe", return_value=facts_info()).start()
-        mock.patch.object(inbox, "engine", side_effect=lambda k, p, a: (seen.append((k, [str(x) for x in p])), (True, {}))[1]).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda k, p, a: (seen.append((k, [str(x) for x in p])), (True, {}))[1]).start()
         inbox.sweep(apply=True)
         self.assertEqual(seen[0][0], "movies")
         self.assertIn(".tidy-unzip", seen[0][1][0])
@@ -1549,7 +1550,7 @@ class Inbox(Base):
                 shutil.move(str(f), str(dest))
                 out.append(str(dest))
             return True, {"songs_filed": out, "filed": [str(lib)]}
-        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
         inbox.sweep(apply=True)
         entries = [json.loads(l) for l in log.read_text().splitlines()]
         self.assertEqual(len(entries), 1, "the album has its line in What I did today")
@@ -1619,7 +1620,7 @@ class Inbox(Base):
         d = self.tmp / "Downloads"
         self.touch(d / "Heat.1995.mkv", age=600)
         mock.patch.object(mc, "ffprobe", return_value=facts_info()).start()
-        eng = mock.patch.object(inbox, "engine", return_value=(False, {})).start()
+        eng = mock.patch.object(inbox_file, "engine", return_value=(False, {})).start()
         with self.assertRaises(SystemExit):
             inbox.sweep(apply=True)
         inbox.sweep(apply=True)
@@ -3078,7 +3079,7 @@ class InboxToday(Base):
                         shutil.move(str(ep), str(dest))
                         out.append(str(dest))
             return True, {"filed": out, "replaced": 0, "discarded": 0, "shrinking": 1 if kind == "movies" else 0}
-        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
         self.touch(self.d / "Heat.1995.1080p.mkv", age=600)
         self.touch(self.d / "Show.S03.WEB" / "Show.S03E01.mkv", age=600)
         self.touch(self.d / "Show.S03.WEB" / "Show.S03E02.mkv", age=600)
@@ -3109,9 +3110,9 @@ class InboxToday(Base):
         self.assertFalse((self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv").exists())
         undone = [e["undone"] for e in self.entries() if "undone" in e]
         self.assertEqual(sorted(undone), sorted([show["id"], film["id"]]))
-        inbox.engine.reset_mock()
+        inbox_file.engine.reset_mock()
         inbox.sweep(apply=True)
-        self.assertEqual(inbox.engine.call_count, 0, "put back by Undo, then filed again")
+        self.assertEqual(inbox_file.engine.call_count, 0, "put back by Undo, then filed again")
 
     def test_undo_of_one_already_undone_or_unknown_says_so(self):
         inbox.sweep(apply=True)
@@ -3177,7 +3178,7 @@ class InboxNeeds(Base):
                     out.append(str(dest))
                 return True, {"filed": out}
             return False, {"filed": [], "why": "Can't tell what %s is from its name; left where it is" % p.name}
-        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
         mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="h264", size=9_000_000_000)).start()
         self.touch(self.d / "vid_0042.mkv", age=600)
 
@@ -3620,11 +3621,11 @@ class NameTheseSongs(Base):
                 shutil.move(str(f), str(lib / f.name))
                 out.append(str(lib / f.name))
             return True, {"filed": [str(lib)], "songs_filed": out}
-        mock.patch.object(inbox, "engine", side_effect=engine).start()
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
         return calls
 
     def test_the_sweep_leaves_them_in_needs_a_look_with_why(self):
-        mock.patch.object(inbox, "engine", return_value=(False, {"filed": [], "why": music_tidy_file.UNNAMED})).start()
+        mock.patch.object(inbox_file, "engine", return_value=(False, {"filed": [], "why": music_tidy_file.UNNAMED})).start()
         mock.patch.object(mc, "ffprobe", return_value=facts_info(codec=None, audio=("mp3",), duration=200)).start()
         try:
             inbox.sweep(apply=True)
@@ -3668,7 +3669,7 @@ class InboxArchives(Base):
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
         self.d = self.tmp / "Downloads"
         self.calls = []
-        mock.patch.object(inbox, "engine", side_effect=lambda *a, **k: self.calls.append(a) or (True, {"filed": []})).start()
+        mock.patch.object(inbox_file, "engine", side_effect=lambda *a, **k: self.calls.append(a) or (True, {"filed": []})).start()
 
     def sweep(self):
         try:
@@ -3759,7 +3760,7 @@ class InboxWaitingIsShown(Base):
         self.needs = self.tmp / "media-needs.json"
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
         self.d = self.tmp / "Downloads"
-        mock.patch.object(inbox, "engine", return_value=(True, {"filed": []})).start()
+        mock.patch.object(inbox_file, "engine", return_value=(True, {"filed": []})).start()
 
     def got(self):
         return {Path(n["path"]).name: n for n in json.loads(self.needs.read_text())}
@@ -3804,7 +3805,7 @@ class InboxKeepOrDiscard(Base):
         self.assertEqual(self.trashed, [str(self.song)])
 
     def test_keep_both_files_it_with_keep_both(self):
-        with mock.patch.object(inbox, "engine", return_value=(True, {"songs_filed": [str(self.lib["music"] / "a.mp3")]})) as eng:
+        with mock.patch.object(inbox_file, "engine", return_value=(True, {"songs_filed": [str(self.lib["music"] / "a.mp3")]})) as eng:
             inbox.keep_both(str(self.song))
         self.assertEqual(eng.call_args[1]["extra"], ["--keep-both"])
 
