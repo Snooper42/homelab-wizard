@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Music, after and around music_organizer.py: what Tidy Up adds to the vendored engine without
+Music, after and around music_organizer.py: what Tidy Up adds to the organizer without
 changing it. Its genre map, tag helpers and APE handling are the organizer's own, imported.
 
   python3 music_tidy.py free-space          verify, then put the originals' backup and the duplicates
@@ -28,6 +28,7 @@ import urllib.parse
 from pathlib import Path
 
 import media_common as mc
+import music_setup  # the organizer's setup, where bootstrap reads relaunch
 
 mo = mc.mo
 ui = mc.ui
@@ -79,12 +80,13 @@ def need(modules):
         shutil.rmtree(str(venv), ignore_errors=True)
     if not py.exists():
         # The organizer's own one-time setup: a venv with beets, mutagen and the rest.
-        real = mo.relaunch
-        mo.relaunch = lambda _py: None  # install, but don't restart as the organizer
+        # (relaunch is swapped where bootstrap reads it, in music_setup.)
+        real = music_setup.relaunch
+        music_setup.relaunch = lambda _py: None  # install, but don't restart as the organizer
         try:
             mo.bootstrap()
         finally:
-            mo.relaunch = real
+            music_setup.relaunch = real
     env = dict(os.environ, MUSIC_TIDY_CHILD="1")
     sys.exit(subprocess.call([str(py), os.path.abspath(__file__)] + sys.argv[1:], env=env))
 
@@ -97,10 +99,10 @@ def music_lib(args=None):
 
 
 def organizer(*argv):
-    """Run the vendored organizer as itself (its own process, its own checks) and read its result."""
+    """Run the organizer as itself (its own process, its own checks) and read its result."""
     cmd = [sys.executable, str(mc.HERE / "music_organizer.py")] + list(argv) + ["--events", "json"]
-    if mo.CFG_PATH:
-        cmd += ["--config", str(mo.CFG_PATH)]
+    if mo.config.CFG_PATH:
+        cmd += ["--config", str(mo.config.CFG_PATH)]
     result, rc = None, 0
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
     for line in p.stdout:
@@ -1090,7 +1092,7 @@ def main():
     args = ap.parse_args()
     mc.begin(args, "music", "music %s" % args.action)
     if args.library:
-        mo.CFG["music"]["library"] = args.library
+        mo.config.CFG["music"]["library"] = args.library
     if args.action == "free-space":
         return free_space(args)
     if args.action == "navidrome-cleanup":

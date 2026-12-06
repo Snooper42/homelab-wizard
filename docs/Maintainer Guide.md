@@ -43,7 +43,7 @@ The facts, code layout, and rules for anyone changing this repository.
 | `compose.yaml`, `compose/`, `stacks/` | The catalog (see above) |
 | `internal/` | The engine, one package per job (below) |
 | `mobile/finance` | The same projection for the phone (WebAssembly and an iOS framework, `gomobile bind`), outside `internal/` so the phone can import it |
-| `tools/media` | Tidy Up's engines in Python (music and books organizers, vendored; films, TV, audiobooks, the inbox, the nightly sweep), run by `internal/media` |
+| `tools/media` | Tidy Up's engines in Python (music and books organizers, from outside and pinned by hash, the music one split into `music_*.py`; films, TV, audiobooks, the inbox, the nightly sweep), run by `internal/media` |
 | `apple-client/` | The native iPhone and iPad app (SwiftUI), a client of the phone companion; its own README says how to build it. On hold (Nov 29, 2026; `CLAUDE.md`, *Scope freeze*) |
 
 | Package | What it does |

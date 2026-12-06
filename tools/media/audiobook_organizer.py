@@ -347,7 +347,7 @@ def main():
     if args.action == "status":
         mc.load_settings(args.config, events=args.events)
         if args.library:
-            mc.mo.CFG.setdefault("audiobooks", {})["library"] = args.library
+            mc.mo.config.CFG.setdefault("audiobooks", {})["library"] = args.library
         return eng.status(args.json)
     mc.begin(args, "audiobooks", "audiobooks %s" % args.action)
     if args.action == "scan":

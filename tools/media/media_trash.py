@@ -91,7 +91,7 @@ def media_roots():
     """The folders Tidy Up throws things away from: each library, the inbox folders, the scrubber's
     own roots, and the reports folder (where a music cleanup sets duplicates aside)."""
     roots = list(mc.cfg("scrubber", "roots") or [])
-    roots.append(os.environ.get("HOMELAB_MEDIA_REPORTS") or mc.mo.CFG.get("reports_dir") or "~/Downloads")
+    roots.append(os.environ.get("HOMELAB_MEDIA_REPORTS") or mc.mo.config.CFG.get("reports_dir") or "~/Downloads")
     return mc.library_roots() + mc.inbox_roots() + [mc.expand(r) for r in roots if r]
 
 

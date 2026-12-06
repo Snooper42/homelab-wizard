@@ -1,5 +1,6 @@
 // Package media is Tidy Up: the homelab's side of the media engines in
-// tools/media (the music and books organizers, vendored unchanged,
+// tools/media (the music and books organizers, from outside and changed only
+// on purpose, the music one split by job into music_*.py,
 // and the movies, TV, audiobooks, inbox, and scrubber engines beside them).
 // It writes their settings from .env, finds Python, holds the one media
 // lock while files move, reads their JSON events, and keeps what each run

@@ -108,7 +108,7 @@ def build():
     notes = lib / ".calnotes"
     moving = tops + ([notes] if notes.exists() else [])
     ui.kv("Books", mc.fmt_n(len(folders)))
-    if not mo.YES:
+    if not mo.config.YES:
         ui.say("Asks first. Then %s go to %s (on the same drive, so nothing is copied), Calibre adds each "
                "book with its metadata.opf and cover, and every one is counted in. The copy aside stays."
                % (mc.fmt_n(len(moving)) + " folders", mc.pretty_path(aside)))

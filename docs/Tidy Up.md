@@ -68,7 +68,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 
 | Script | What it does |
 |---|---|
-| `music_organizer.py` | A music organizer, vendored with two Windows fixes: scan, build a cleaned copy with beets (MusicBrainz, your 14 genres, artwork), swap it in with Navidrome paused and backed up, verify, undo |
+| `music_organizer.py` | A music organizer from outside, with two Windows fixes, split by job: its commands here, and beside it `music_ui.py` (screen and events), `music_config.py` (settings), `music_docker.py` (pausing the apps), `music_tags.py` (reading tags, your genres), `music_setup.py` (beets and where it runs), `music_plan.py`, `music_beets.py`, `music_build.py` (the cleaned copy), `music_swap.py` (swap, verify, undo) and `music_genres.py`. It does: scan, build a cleaned copy with beets (MusicBrainz, your 14 genres, artwork), swap it in with Navidrome paused and backed up, verify, undo |
 | `books_organizer.py` | A books organizer, vendored with one Windows fix: review (titles, series, publishers, genres, covers, misfiled books), apply with Calibre-Web paused, undo |
 | `books_run.py` | How the books jobs start `books_organizer.py`: unchanged, but with a time limit on each tool it runs (a minute for `sips` on a cover, an hour for anything else), so a file built to hang one can't hold Tidy Up |
 | `books_tidy.py` | Beside it: genre counts from Calibre's database, and **Make a Calibre library** (`build`) for a books folder with no `metadata.db`: each folder holding a book's files moves aside to `<folder> (before Calibre)` on the same drive, `calibredb add --recurse --one-book-per-directory` adds each as one book (its formats together, its `metadata.opf` and cover read) with Calibre-Web paused, and every book is counted in; the copy aside is kept |
@@ -80,7 +80,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 | `scrubber.py` | The nightly sweep of leftovers |
 | `tdarr_setup.py` | Tidy Up's two libraries in Tdarr, with the space-saving plugins |
 
-`media_common.py` holds what they share, with a file a job beside it: the Trash on each system (`media_trash.py`), ffprobe (`media_probe.py`), Tdarr's API (`media_tdarr.py`), and the media servers' refreshes (`media_servers.py`). The vendored scripts are otherwise never edited: `tools/media/tests` fails if either changes. They carry two fixes: on Windows, Docker Desktop's names for a mounted folder (`/run/desktop/mnt/host/m/music` for `M:\music`) are read as drive letters, so Navidrome and Calibre-Web are paused while files move; and beets runs on this machine there, since its container can't open Windows folders.
+`media_common.py` holds what they share, with a file a job beside it: the Trash on each system (`media_trash.py`), ffprobe (`media_probe.py`), Tdarr's API (`media_tdarr.py`), and the media servers' refreshes (`media_servers.py`). The two organizers change only on purpose: `tools/media/tests` pins each of their files by hash (`VENDORED`), so an edit fails there until its hash is updated. They carry two fixes: on Windows, Docker Desktop's names for a mounted folder (`/run/desktop/mnt/host/m/music` for `M:\music`) are read as drive letters, so Navidrome and Calibre-Web are paused while files move; and beets runs on this machine there, since its container can't open Windows folders.
 
 ## Settings
 

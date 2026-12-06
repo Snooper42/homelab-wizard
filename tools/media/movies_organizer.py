@@ -120,7 +120,7 @@ def main():
     if args.action == "status":
         mc.load_settings(args.config, events=args.events)
         if args.library:
-            mc.mo.CFG.setdefault("movies", {})["library"] = args.library
+            mc.mo.config.CFG.setdefault("movies", {})["library"] = args.library
         return eng.status(args.json)
     mc.begin(args, "movies", "movies %s" % args.action)
     if args.action == "scan":
