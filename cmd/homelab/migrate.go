@@ -6,33 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
-
-// move is a container still in an old project, and where its app lives now.
-type move struct {
-	app       *catalog.App
-	container docker.Container
-}
-
-// moves lists the containers to move into their apps' current projects.
-func moves(c *catalog.Catalog, containers []docker.Container) []move {
-	var out []move
-	for _, ctr := range containers {
-		if !catalog.LegacyProjects[ctr.Project()] {
-			continue
-		}
-		a, ok := c.Get(ctr.Service())
-		if !ok || a.ID != ctr.Service() || a.Native() != nil || a.Project() == ctr.Project() {
-			continue
-		}
-		out = append(out, move{a, ctr})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].app.ID < out[j].app.ID })
-	return out
-}
 
 // migrate moves apps from an old Compose project into the one they belong
 // to now: a fresh backup first, then each old container is removed and the
@@ -53,7 +29,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ms := moves(h.Catalog, containers)
+	ms := cli.Moves(h.Catalog, containers)
 	if len(ms) == 0 {
 		u.OK("every app is in its category's project; nothing to move")
 		return nil
@@ -62,9 +38,9 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 	byProject := map[string][]string{}
 	var start []string
 	for _, m := range ms {
-		byProject[m.app.Project()] = append(byProject[m.app.Project()], m.app.Name())
-		if m.container.Running {
-			start = append(start, m.app.ID)
+		byProject[m.App.Project()] = append(byProject[m.App.Project()], m.App.Name())
+		if m.Container.Running {
+			start = append(start, m.App.ID)
 		}
 	}
 	var projects []string
@@ -85,10 +61,10 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 		return fmt.Errorf("the backup before moving failed, so nothing was moved: %w", err)
 	}
 	for _, m := range ms {
-		if _, err := client.Runner.Output(ctx, client.Bin, "rm", "--force", m.container.Name); err != nil {
-			return fmt.Errorf("removing %s: %w (the apps moved so far start with homelab up)", m.container.Name, err)
+		if _, err := client.Runner.Output(ctx, client.Bin, "rm", "--force", m.Container.Name); err != nil {
+			return fmt.Errorf("removing %s: %w (the apps moved so far start with homelab up)", m.Container.Name, err)
 		}
-		u.OK("removed %s (%s moves to %s)", m.container.Name, m.app.Name(), m.app.Project())
+		u.OK("removed %s (%s moves to %s)", m.Container.Name, m.App.Name(), m.App.Project())
 	}
 	if len(start) > 0 {
 		containers, err = client.Containers(ctx)
@@ -97,7 +73,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 		}
 		removed := map[string]bool{}
 		for _, m := range ms {
-			removed[m.container.Name] = true
+			removed[m.Container.Name] = true
 		}
 		var left []docker.Container
 		for _, c := range containers {

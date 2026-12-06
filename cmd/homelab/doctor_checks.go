@@ -149,8 +149,8 @@ func (d *doctorRun) apps(ctx context.Context) {
 	if st, _ := report.State("adguard-home"); st == detect.Running {
 		h.domainCmd().WarnHostDNS(ctx)
 	}
-	if ms := moves(h.Catalog, containers); len(ms) > 0 {
-		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
+	if ms := cli.Moves(h.Catalog, containers); len(ms) > 0 {
+		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].Container.Project())
 	}
 	d.tailscale(ctx, report)
 	if checked, ok, msg := cli.CrowdsecBouncer(ctx, client, report, time.Now()); checked && ok {
@@ -451,7 +451,7 @@ func (d *doctorRun) drives(ctx context.Context) {
 	if d.client != nil {
 		dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		if us, err := d.client.DiskUsage(dctx); err == nil && len(us) > 0 {
-			u.Info("%s keeps %s", d.hp.Runtime, dockerUsage(us))
+			u.Info("%s keeps %s", d.hp.Runtime, cli.DockerUsage(us))
 		}
 		cancel()
 	}
