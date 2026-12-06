@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/started"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // installJobs installs the scheduled jobs; tests replace it so they never
@@ -40,175 +41,232 @@ func (h *homelab) fix(ctx context.Context, args []string) error {
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
-	u.Title("Fix it")
-
-	if _, err := h.docker(ctx); err != nil {
-		if docker.NoAccess(err) {
-			return errors.New(h.host.Unreachable(err)) // running already: starting it does not help
-		}
-		u.Warn("%s is not running", h.host.Runtime)
-		if err := h.goAhead(*apply, "Start "+h.host.Runtime+"?"); err != nil {
-			return err
-		}
-		if err := host.StartRuntime(h.host); err != nil {
-			return fmt.Errorf("start %s: %w (%s)", h.host.Runtime, err, h.host.StartRuntime)
-		}
-		if !h.waitRuntime(ctx) {
-			return fmt.Errorf("%s did not start within %s: %s", h.host.Runtime, fixWait, h.host.StartRuntime)
-		}
-		u.OK("%s is running", h.host.Runtime)
-		*apply = true // they said yes to fixing
+	f := &fixRun{h: h, u: h.ui, apply: *apply}
+	f.u.Title("Fix it")
+	if err := f.startRuntime(ctx); err != nil {
+		return err
 	}
-
-	st, err := h.statusOf(ctx, false)
+	if err := f.find(ctx); err != nil {
+		return err
+	}
+	if !f.makePlan() {
+		f.u.OK("nothing to fix: every one of the homelab's own apps is running and well with its current settings, there is room on the disks, and the jobs are installed")
+		return nil
+	}
+	for _, p := range f.plan {
+		f.u.Info("%s", p)
+	}
+	if err := h.goAhead(f.apply, "\nFix these?"); err != nil {
+		return err
+	}
+	client, err := h.docker(ctx)
 	if err != nil {
 		return err
 	}
-	held := stopped.Load(stopped.Path(h.root))
-	var down, unwell, changed []*catalog.App
+	f.client = client
+	f.startDown(ctx)
+	f.restartUnwell(ctx)
+	f.recreateChanged(ctx)
+	f.reconnect(ctx)
+	f.freeSpace(ctx)
+	f.installMissingJobs(ctx)
+	if f.failed > 0 {
+		return fmt.Errorf("%d of the fixes did not work (see above); homelab report makes a file to ask for help", f.failed)
+	}
+	f.u.OK("done; homelab doctor checks the rest")
+	return nil
+}
+
+// fixRun is one fix: what was found wrong, the plan, and how its steps went.
+type fixRun struct {
+	h     *homelab
+	u     *ui.UI
+	apply bool
+
+	down, unwell, changed []*catalog.App
+	low                   bool // a disk is low on space
+	bouncer               bool // the proxy no longer pulls CrowdSec's bans
+	jobsMissing           []string
+
+	plan      []string
+	client    *docker.Client
+	n, failed int // steps taken, and fixes that did not work
+}
+
+func (f *fixRun) warn(format string, args ...any) { f.failed++; f.u.Warn(format, args...) }
+func (f *fixRun) step(text string)                { f.n++; f.u.Step(f.n, len(f.plan), "%s", text) }
+
+// startRuntime starts the container runtime when it is not running.
+func (f *fixRun) startRuntime(ctx context.Context) error {
+	if _, err := f.h.docker(ctx); err != nil {
+		if docker.NoAccess(err) {
+			return errors.New(f.h.host.Unreachable(err)) // running already: starting it does not help
+		}
+		f.u.Warn("%s is not running", f.h.host.Runtime)
+		if err := f.h.goAhead(f.apply, "Start "+f.h.host.Runtime+"?"); err != nil {
+			return err
+		}
+		if err := host.StartRuntime(f.h.host); err != nil {
+			return fmt.Errorf("start %s: %w (%s)", f.h.host.Runtime, err, f.h.host.StartRuntime)
+		}
+		if !f.h.waitRuntime(ctx) {
+			return fmt.Errorf("%s did not start within %s: %s", f.h.host.Runtime, fixWait, f.h.host.StartRuntime)
+		}
+		f.u.OK("%s is running", f.h.host.Runtime)
+		f.apply = true // they said yes to fixing
+	}
+	return nil
+}
+
+// find looks for what is wrong: apps down, unwell or on changed settings,
+// a low disk, missing jobs, and the proxy's link to CrowdSec.
+func (f *fixRun) find(ctx context.Context) error {
+	st, err := f.h.statusOf(ctx, false)
+	if err != nil {
+		return err
+	}
+	held := stopped.Load(stopped.Path(f.h.root))
 	for _, s := range st.Apps {
-		a, ok := h.catalog.Get(s.ID)
+		a, ok := f.h.catalog.Get(s.ID)
 		if !ok || a.Native() != nil {
 			continue
 		}
 		switch {
 		case s.State == "running" && s.SettingsChanged:
-			changed = append(changed, a) // recreating it restarts it too
+			f.changed = append(f.changed, a) // recreating it restarts it too
 		case s.State == "running" && (s.Health == "unhealthy" || s.Health == "restarting" || s.NotAnswering != ""):
-			unwell = append(unwell, a)
+			f.unwell = append(f.unwell, a)
 		case !a.Optional() && s.State != "running" && s.State != "elsewhere" && !(s.State == "stopped" && held.Has(a.ID)):
-			down = append(down, a) // not one stopped on purpose: that stays stopped
+			f.down = append(f.down, a) // not one stopped on purpose: that stays stopped
 		}
 	}
 	home, _ := os.UserHomeDir()
-	low := anyLow(checkDisks(diskspace.Locations(h.root, home, h.envMap())))
-	var jobsMissing []string
-	if l, err := h.scheduler(); err == nil {
+	f.low = anyLow(checkDisks(diskspace.Locations(f.h.root, home, f.h.envMap())))
+	if l, err := f.h.scheduler(); err == nil {
 		for _, j := range jobs() {
 			if !l.Status(j.Label).Loaded {
-				jobsMissing = append(jobsMissing, j.Label)
+				f.jobsMissing = append(f.jobsMissing, j.Label)
 			}
 		}
 	}
 
 	// The proxy no longer pulling CrowdSec's bans (a rejected key, or a
 	// bouncer that stopped after CrowdSec restarted).
-	bouncer := false
-	if client, err := h.docker(ctx); err == nil {
+	if client, err := f.h.docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			checked, ok, _ := crowdsecBouncer(ctx, client, detect.Analyze(h.catalog, containers), time.Now())
-			bouncer = checked && !ok
+			checked, ok, _ := crowdsecBouncer(ctx, client, detect.Analyze(f.h.catalog, containers), time.Now())
+			f.bouncer = checked && !ok
 		}
 	}
-
-	var plan []string
-	if len(down) > 0 {
-		plan = append(plan, "start the homelab's own apps that are down: "+names(down))
-	}
-	if len(unwell) > 0 {
-		plan = append(plan, "restart the apps that are unwell, and recreate any that stay unwell: "+names(unwell))
-	}
-	if len(changed) > 0 {
-		plan = append(plan, "recreate the apps whose settings changed since they started, so they use them: "+names(changed))
-	}
-	if bouncer {
-		plan = append(plan, "reconnect the proxy to CrowdSec, so its bans are enforced again (CrowdSec and Nginx Proxy Manager restart)")
-	}
-	if low {
-		plan = append(plan, "free space by removing unused images and build cache (no data, no running app)")
-	}
-	if len(jobsMissing) > 0 {
-		plan = append(plan, "install the scheduled jobs that are missing: "+strings.Join(jobsMissing, ", "))
-	}
-	if len(plan) == 0 {
-		u.OK("nothing to fix: every one of the homelab's own apps is running and well with its current settings, there is room on the disks, and the jobs are installed")
-		return nil
-	}
-	for _, p := range plan {
-		u.Info("%s", p)
-	}
-	if err := h.goAhead(*apply, "\nFix these?"); err != nil {
-		return err
-	}
-
-	client, err := h.docker(ctx)
-	if err != nil {
-		return err
-	}
-	n, failed := 0, 0
-	warn := func(format string, args ...any) { failed++; u.Warn(format, args...) }
-	step := func(text string) { n++; u.Step(n, len(plan), "%s", text) }
-	if len(down) > 0 {
-		step("Starting the apps that are down")
-		if err := h.up(ctx, []string{"--apply"}); err != nil {
-			warn("homelab up: %v", err)
-		}
-	}
-	if len(unwell) > 0 {
-		step("Restarting the apps that are unwell")
-	}
-	for _, pa := range h.byProject(unwell) {
-		p := h.project(pa.file)
-		if err := client.Compose(ctx, p, pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
-			warn("restart %s: %v", strings.Join(pa.ids, ", "), err)
-		} else {
-			h.noteStarted(started.Fix, pa.ids...)
-		}
-	}
-	if len(unwell) > 0 {
-		still := h.stillUnwell(ctx, unwell)
-		for _, pa := range h.byProject(still) {
-			p := h.project(pa.file)
-			u.Info("still unwell after a restart, recreating: %s", strings.Join(pa.ids, ", "))
-			if err := client.Compose(ctx, p, pa.profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.ids...)...); err != nil {
-				warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
-			} else {
-				h.noteStarted(started.Fix, pa.ids...)
-			}
-		}
-		if still = h.stillUnwell(ctx, still); len(still) > 0 {
-			warn("still unwell: %s. Its log usually says why (homelab logs %s); make a report (homelab report) to ask for help", names(still), still[0].ID)
-		}
-	}
-	if len(changed) > 0 {
-		step("Recreating the apps whose settings changed")
-		// A copy first: what they hold just before they start on the new settings.
-		if err := h.dumpBefore(ctx, client, changed, "they start on their new settings"); err != nil {
-			warn("%v", err)
-			changed = nil
-		}
-		for _, pa := range h.byProject(changed) {
-			if err := client.Compose(ctx, h.project(pa.file), pa.profiles, append([]string{"up", "--detach", "--no-deps"}, pa.ids...)...); err != nil {
-				warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
-			}
-		}
-	}
-	if bouncer {
-		step("Reconnecting the proxy to CrowdSec")
-		h.reconnectBouncer(ctx, client)
-	}
-	if low {
-		step("Freeing space")
-		for _, args := range [][]string{{"image", "prune", "--force"}, {"builder", "prune", "--force"}} {
-			if out, err := client.Runner.Output(ctx, client.Bin, args...); err != nil {
-				warn("docker %s: %v", strings.Join(args, " "), err)
-			} else if s := strings.TrimSpace(string(out)); s != "" {
-				u.Info("%s", lastLine(s))
-			}
-		}
-	}
-	if len(jobsMissing) > 0 {
-		step("Installing the scheduled jobs")
-		if err := installJobs(ctx, h); err != nil {
-			warn("homelab schedule install: %v", err)
-		}
-	}
-	if failed > 0 {
-		return fmt.Errorf("%d of the fixes did not work (see above); homelab report makes a file to ask for help", failed)
-	}
-	u.OK("done; homelab doctor checks the rest")
 	return nil
+}
+
+// makePlan says what will be fixed; false when nothing needs it.
+func (f *fixRun) makePlan() bool {
+	if len(f.down) > 0 {
+		f.plan = append(f.plan, "start the homelab's own apps that are down: "+names(f.down))
+	}
+	if len(f.unwell) > 0 {
+		f.plan = append(f.plan, "restart the apps that are unwell, and recreate any that stay unwell: "+names(f.unwell))
+	}
+	if len(f.changed) > 0 {
+		f.plan = append(f.plan, "recreate the apps whose settings changed since they started, so they use them: "+names(f.changed))
+	}
+	if f.bouncer {
+		f.plan = append(f.plan, "reconnect the proxy to CrowdSec, so its bans are enforced again (CrowdSec and Nginx Proxy Manager restart)")
+	}
+	if f.low {
+		f.plan = append(f.plan, "free space by removing unused images and build cache (no data, no running app)")
+	}
+	if len(f.jobsMissing) > 0 {
+		f.plan = append(f.plan, "install the scheduled jobs that are missing: "+strings.Join(f.jobsMissing, ", "))
+	}
+	return len(f.plan) > 0
+}
+
+func (f *fixRun) startDown(ctx context.Context) {
+	if len(f.down) > 0 {
+		f.step("Starting the apps that are down")
+		if err := f.h.up(ctx, []string{"--apply"}); err != nil {
+			f.warn("homelab up: %v", err)
+		}
+	}
+}
+
+// restartUnwell restarts the apps that are unwell, then recreates any that
+// stay unwell.
+func (f *fixRun) restartUnwell(ctx context.Context) {
+	if len(f.unwell) > 0 {
+		f.step("Restarting the apps that are unwell")
+	}
+	for _, pa := range f.h.byProject(f.unwell) {
+		p := f.h.project(pa.file)
+		if err := f.client.Compose(ctx, p, pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
+			f.warn("restart %s: %v", strings.Join(pa.ids, ", "), err)
+		} else {
+			f.h.noteStarted(started.Fix, pa.ids...)
+		}
+	}
+	if len(f.unwell) > 0 {
+		still := f.h.stillUnwell(ctx, f.unwell)
+		for _, pa := range f.h.byProject(still) {
+			p := f.h.project(pa.file)
+			f.u.Info("still unwell after a restart, recreating: %s", strings.Join(pa.ids, ", "))
+			if err := f.client.Compose(ctx, p, pa.profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.ids...)...); err != nil {
+				f.warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
+			} else {
+				f.h.noteStarted(started.Fix, pa.ids...)
+			}
+		}
+		if still = f.h.stillUnwell(ctx, still); len(still) > 0 {
+			f.warn("still unwell: %s. Its log usually says why (homelab logs %s); make a report (homelab report) to ask for help", names(still), still[0].ID)
+		}
+	}
+}
+
+func (f *fixRun) recreateChanged(ctx context.Context) {
+	if len(f.changed) > 0 {
+		f.step("Recreating the apps whose settings changed")
+		// A copy first: what they hold just before they start on the new settings.
+		if err := f.h.dumpBefore(ctx, f.client, f.changed, "they start on their new settings"); err != nil {
+			f.warn("%v", err)
+			f.changed = nil
+		}
+		for _, pa := range f.h.byProject(f.changed) {
+			if err := f.client.Compose(ctx, f.h.project(pa.file), pa.profiles, append([]string{"up", "--detach", "--no-deps"}, pa.ids...)...); err != nil {
+				f.warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
+			}
+		}
+	}
+}
+
+func (f *fixRun) reconnect(ctx context.Context) {
+	if f.bouncer {
+		f.step("Reconnecting the proxy to CrowdSec")
+		f.h.reconnectBouncer(ctx, f.client)
+	}
+}
+
+func (f *fixRun) freeSpace(ctx context.Context) {
+	if f.low {
+		f.step("Freeing space")
+		for _, args := range [][]string{{"image", "prune", "--force"}, {"builder", "prune", "--force"}} {
+			if out, err := f.client.Runner.Output(ctx, f.client.Bin, args...); err != nil {
+				f.warn("docker %s: %v", strings.Join(args, " "), err)
+			} else if s := strings.TrimSpace(string(out)); s != "" {
+				f.u.Info("%s", lastLine(s))
+			}
+		}
+	}
+}
+
+func (f *fixRun) installMissingJobs(ctx context.Context) {
+	if len(f.jobsMissing) > 0 {
+		f.step("Installing the scheduled jobs")
+		if err := installJobs(ctx, f.h); err != nil {
+			f.warn("homelab schedule install: %v", err)
+		}
+	}
 }
 
 // reconnectBouncer removes the proxy's bouncer from CrowdSec, with the
