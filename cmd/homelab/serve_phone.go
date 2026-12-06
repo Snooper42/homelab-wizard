@@ -378,10 +378,7 @@ type phoneInvestments struct {
 }
 
 func investmentsRead(root string, r ghostfolio.Read) phoneInvestments {
-	l, err := finance.LoadLedger(finance.LedgerPath(root))
-	if err != nil {
-		l = finance.Ledger{}
-	}
+	l := finance.LedgerOrNone(root)
 	return phoneInvestments{View: finance.ProjectWith(r.Plan, l, time.Now(), finance.Ahead), Unmatched: r.Unmatched, Accounts: r.Accounts, Holdings: r.Holdings}
 }
 

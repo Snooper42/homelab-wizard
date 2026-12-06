@@ -39,11 +39,7 @@ func (a *App) FinancesWall() (finance.Wall, error) {
 // ledger is what the ledger says happened, for reading the plan forward;
 // one that cannot be read is left out here (Transactions says why).
 func (a *App) ledger() finance.Ledger {
-	l, err := finance.LoadLedger(finance.LedgerPath(a.root))
-	if err != nil {
-		return finance.Ledger{}
-	}
-	return l
+	return finance.LedgerOrNone(a.root)
 }
 
 // SaveFinances keeps the plan (in data/finance.json, which the nightly

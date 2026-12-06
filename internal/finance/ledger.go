@@ -97,6 +97,17 @@ func LoadLedger(path string) (Ledger, error) {
 	return ParseLedger(data)
 }
 
+// LedgerOrNone is the ledger kept in the homelab folder at root, or none
+// when it can't be read: the plan still reads forward without it, and the
+// ledger's own reading (Transactions) says why.
+func LedgerOrNone(root string) Ledger {
+	l, err := LoadLedger(LedgerPath(root))
+	if err != nil {
+		return Ledger{}
+	}
+	return l
+}
+
 // ParseLedger reads a ledger from what its file holds, as LoadLedger does.
 func ParseLedger(data []byte) (Ledger, error) {
 	var l Ledger

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"math"
 	"os"
+	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -382,4 +384,37 @@ func TestATransactionKeepsThatItWaitsToBeReviewed(t *testing.T) {
 	if err != nil || len(got.Transactions) != 2 || !got.Transactions[0].Review || got.Transactions[1].Review {
 		t.Fatalf("%+v %v", got.Transactions, err)
 	}
+}
+
+// LedgerOrNone: the ledger as LoadLedger reads it, none yet included; one
+// that can't be read is no ledger at all, not half of one.
+func TestLedgerOrNone(t *testing.T) {
+	root := t.TempDir()
+	if got, want := LedgerOrNone(root), mustLoad(t, LedgerPath(root)); !reflect.DeepEqual(got, want) {
+		t.Fatalf("no ledger yet: %+v, want what LoadLedger reads, %+v", got, want)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "data"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(LedgerPath(root), []byte(`{"transactions":[{"id":"t1","date":"2026-11-02","account":"chk","amount":-12.5,"payee":"Bakery"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := LedgerOrNone(root); len(got.Transactions) != 1 || got.Transactions[0].Payee != "Bakery" {
+		t.Fatalf("a ledger kept: %+v", got)
+	}
+	if err := os.WriteFile(LedgerPath(root), []byte(`{"transactions":[{"id":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := LedgerOrNone(root); !reflect.DeepEqual(got, Ledger{}) {
+		t.Fatalf("a ledger that can't be read: %+v, want none", got)
+	}
+}
+
+func mustLoad(t *testing.T, path string) Ledger {
+	t.Helper()
+	l, err := LoadLedger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
 }
