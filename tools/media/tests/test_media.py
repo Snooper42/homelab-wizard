@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE))
 
 import media_common as mc  # noqa: E402
 import video_engine as ve  # noqa: E402
+import video_run  # noqa: E402
 import movies_organizer  # noqa: E402
 import tv_organizer  # noqa: E402
 import audiobook_organizer  # noqa: E402
@@ -2235,7 +2236,7 @@ class TdarrHanding(Base):
         self.settings["tdarr"]["cache"] = str(self.cache)
         self.cfg_path.write_text(json.dumps(self.settings))
         mc.load_settings(str(self.cfg_path))
-        mock.patch.object(ve, "TAKE_WAIT", 0).start()
+        mock.patch.object(video_run, "TAKE_WAIT", 0).start()
 
         def http(method, url, body=None, headers=None, timeout=None):
             data = (body or {}).get("data") or {}
