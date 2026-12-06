@@ -10,14 +10,12 @@ import { store } from '../store';
 import { icons, onIcon, wantIcons } from '../status/appIcons';
 import { shippedLogo } from '../parts/AppMark';
 import { sideIcons } from '../parts/SideMenu';
-import { recordTotals, type Totals } from '../status/Analytics';
 import { mountStatusNote } from '../parts/Notes';
 import { mountSheets } from '../sheets/Sheet';
 import { mountCrashNote } from '../status/CrashNote';
 import { watchDisks, wireCheckNow } from '../status/checkNow';
 import { closeMenu, wireMoreMenu } from '../status/moreMenu';
-import { type History as UsageHistory, record as recordUsage } from '../status/Usage';
-import { memoryByApp, parseMem } from '../status/memory';
+import { parseMem } from '../status/memory';
 import { showSettingsPage } from './settings';
 import { catalog, renderApps } from './choose';
 import { navigate } from '../app';
@@ -35,6 +33,7 @@ import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusS
 // Home's menu (status/side.ts): the other screens take these from here, as before.
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 import { readStatus, wireBoard } from '../status/board';
+import { wireUsage } from '../status/appUsage';
 import { appActions, appListActions, appsBusy, dnsRelayer, groupAct, pageOpener, pending } from '../status/actions';
 // The rows' actions (status/actions.ts): the other screens take these from here, as before.
 export { appActions, appsBusyNow, batteryPausedNow, dnsRelayer, heldNow, offerUndo, pageOpener, pending, pendingOf, rowActions, setPending, undoNow, watchRows } from '../status/actions';
@@ -374,33 +373,8 @@ export function showWatchdog(w: health.Summary | null) {
   if (state.statusHere === 'analytics') drawStatusPart(); // Memory nearly full
 }
 
-async function loadUsage() {
-  if (Date.now() - state.usageAt < 9000) return;
-  state.usageAt = Date.now();
-  let stats: docker.Stat[];
-  // A read that fails (the runtime busy, or a phone's computer from before it served Usage) keeps the last reading
-  // for a minute rather than blanking Analytics' figures between them.
-  try { stats = await go().Usage(); } catch { if (Date.now() - statsAt < 60000) return; stats = []; }
-  showUsage(stats);
-}
-export function showUsage(stats: docker.Stat[]) {
-  recordUsage(usageHistory, stats);
-  recordTotals(totals, stats, catalog);
-  if (stats.length) statsAt = Date.now();
-  state.lastStats = stats;
-  if (state.statusHere === 'analytics') drawStatusPart();
-  // Each group's memory on its heading and in its menu.
-  state.memory = memoryByApp(stats, catalog);
-  if (state.appList) { state.appList = { ...state.appList, memory: state.memory }; redrawApps(); }
-  // The machine card's memory bar: what the apps hold now.
-  if (state.lastStatus) renderTiles(state.lastStatus);
-}
-let statsAt = 0; // when a reading last had the apps in it
-export const totals: Totals = { at: [], cpu: [], mem: [] };
-// While Status is open (and the window shown), usage is sampled every 10
-// seconds for the card's lines.
-export const usageHistory: UsageHistory = new Map();
-setInterval(() => { if (!document.hidden && $('status').classList.contains('active')) loadUsage(); }, 10000);
+// The apps' processor and memory (status/appUsage.ts).
+wireUsage();
 
 
 export function leftStatus() {

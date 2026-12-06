@@ -4,7 +4,8 @@
 import { errorText, go, notOnPhone, onPhone, remote } from '../core';
 import { diskBytes } from '../format';
 import { drawFoot } from '../screens/setup';
-import { applyAnswers, renderTiles, showCrash, showUsage, showWatchdog } from '../screens/status';
+import { applyAnswers, renderTiles, showCrash, showWatchdog } from '../screens/status';
+import { showUsage } from './appUsage';
 import { drawStatusPart } from './side';
 import { state } from './state';
 

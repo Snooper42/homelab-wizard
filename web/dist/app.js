@@ -8094,220 +8094,6 @@
   }
   var mountCategoryPanel = (el3, p3) => Q(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
 
-  // web/src/Spark.tsx
-  function Spark({ values, w: w3 = 96, h: h3 = 24, title }) {
-    const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
-    const points = values.map((v3, i3) => `${(i3 / Math.max(1, values.length - 1) * w3).toFixed(1)},${(h3 - 2 - (v3 - lo) / span * (h3 - 4)).toFixed(1)}`).join(" ");
-    return /* @__PURE__ */ a3("svg", { class: "spark", viewBox: `0 0 ${w3} ${h3}`, role: title ? "img" : void 0, "aria-label": title, children: /* @__PURE__ */ a3("polyline", { points, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }) });
-  }
-
-  // web/src/status/memory.ts
-  var units = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
-  function parseMem(s3) {
-    const m3 = /^\s*([\d.]+)\s*([a-z]+)?\s*$/i.exec(s3 || "");
-    if (!m3) return 0;
-    return parseFloat(m3[1]) * (units[(m3[2] || "b").toLowerCase()] ?? 0);
-  }
-  function formatMem(bytes5) {
-    if (bytes5 >= 1e9) return `${(bytes5 / 1e9).toFixed(bytes5 >= 1e10 ? 0 : 1)} GB`;
-    if (bytes5 >= 1e6) return `${Math.round(bytes5 / 1e6)} MB`;
-    return bytes5 > 0 ? "<1 MB" : "0 MB";
-  }
-  function memoryByApp(stats, catalog2) {
-    const bytes5 = new Map(stats.map((s3) => [s3.name, parseMem(s3.mem)]));
-    const kind = new Map((catalog2?.apps || []).map((a4) => [a4.id, a4.kind]));
-    const out = {};
-    const claimed = /* @__PURE__ */ new Set();
-    for (const a4 of catalog2?.apps || []) {
-      if (a4.kind === "helper") continue;
-      let n3 = bytes5.get(a4.id) || 0;
-      for (const d3 of a4.dependsOn || []) {
-        if (kind.get(d3) === "helper" && !claimed.has(d3)) {
-          n3 += bytes5.get(d3) || 0;
-          claimed.add(d3);
-        }
-      }
-      if (bytes5.has(a4.id) || n3) out[a4.id] = n3;
-    }
-    return out;
-  }
-
-  // web/src/status/Analytics.tsx
-  var keepTotals = 360;
-  function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
-    if (!stats.length) return;
-    const mem = Object.values(memoryByApp(stats, catalog2)).reduce((s3, n3) => s3 + n3, 0);
-    t3.at.push(now2);
-    t3.cpu.push(stats.reduce((s3, x2) => s3 + x2.cpu, 0));
-    t3.mem.push(mem);
-    for (const k3 of ["at", "cpu", "mem"]) if (t3[k3].length > keepTotals) t3[k3].shift();
-  }
-  var memText = (n3) => n3 >= 2 ** 30 ? `${(n3 / 2 ** 30).toFixed(1)} GB` : `${Math.round(n3 / 2 ** 20)} MB`;
-  function Pressure({ m: m3, stop: stop2 }) {
-    const share4 = m3.total ? Math.round(m3.used / m3.total * 100) : 0;
-    return /* @__PURE__ */ a3(Card, { kind: "antpressure", id: "memoryPressure", role: "status", children: [
-      /* @__PURE__ */ a3("div", { class: "anthead", children: [
-        /* @__PURE__ */ a3("h2", { class: "bad", children: "Memory nearly full" }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: m3.since ? `since ${ago(m3.since)}` : "" })
-      ] }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: [
-        "The apps use ",
-        share4,
-        "% of the ",
-        memText(m3.total),
-        " Docker has. Stop one you don't need now."
-      ] }),
-      /* @__PURE__ */ a3(Rows, { children: (m3.biggest || []).map((a4) => /* @__PURE__ */ a3(Row, { dot: "warn", title: a4.name, end: /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("span", { class: "muted", children: memText(a4.bytes) }),
-        a4.id && stop2 && /* @__PURE__ */ a3("button", { class: "small memstop", "aria-label": `Stop ${a4.name}`, onClick: () => stop2(a4.id), children: "Stop" })
-      ] }) }, a4.name)) })
-    ] });
-  }
-  var formatDisk = (b) => diskBytes(Math.max(0, b));
-  var pct = (n3) => n3 >= 10 ? Math.round(n3) : Math.round(n3 * 10) / 10;
-  var minutesOf = (t3) => t3.at.length > 1 ? Math.max(1, Math.round((t3.at[t3.at.length - 1] - t3.at[0]) / 6e4)) : 0;
-  function Chart({ values, kind, label, mark }) {
-    const w3 = 600, h3 = 110;
-    const top = Math.max(...values, kind === "cpu" ? 10 : 1) * 1.15;
-    const x2 = (i3) => i3 / Math.max(1, values.length - 1) * w3, y3 = (v3) => h3 - v3 / top * h3;
-    const line = values.map((v3, i3) => `${x2(i3).toFixed(1)},${y3(v3).toFixed(1)}`).join(" ");
-    return /* @__PURE__ */ a3("figure", { class: "antimeline " + kind, children: [
-      /* @__PURE__ */ a3("figcaption", { children: label }),
-      /* @__PURE__ */ a3("div", { class: "antplot", children: [
-        /* @__PURE__ */ a3("svg", { viewBox: `0 0 ${w3} ${h3}`, preserveAspectRatio: "none", role: "img", "aria-label": `${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`, children: [
-          [0.25, 0.5, 0.75].map((f4) => /* @__PURE__ */ a3("line", { class: "grid", x1: "0", x2: w3, y1: h3 * f4, y2: h3 * f4 }, f4)),
-          /* @__PURE__ */ a3("polygon", { class: "area", points: `0,${h3} ${line} ${w3},${h3}` }),
-          /* @__PURE__ */ a3("polyline", { class: "line", points: line, "vector-effect": "non-scaling-stroke" })
-        ] }),
-        /* @__PURE__ */ a3("span", { class: "antmarks", "aria-hidden": "true", children: [0.75, 0.5, 0.25].map((f4) => /* @__PURE__ */ a3("span", { children: mark(top * f4) }, f4)) })
-      ] })
-    ] });
-  }
-  function Analytics({ trail: trail2, stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
-    const [all, setAll] = d2(false);
-    const byId = Object.fromEntries(apps2.map((a4) => [a4.id, a4]));
-    const nameOf = (id2) => byId[id2]?.name || catalog2?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const mem = memoryByApp(stats, catalog2);
-    const helpers = Object.fromEntries((catalog2?.apps || []).filter((a4) => a4.kind !== "helper").flatMap((a4) => (a4.dependsOn || []).filter((d3) => catalog2?.apps.find((x2) => x2.id === d3)?.kind === "helper").map((d3) => [d3, a4.id])));
-    const cpu = {};
-    const past = {};
-    for (const s3 of stats) {
-      const id2 = helpers[s3.name] || s3.name;
-      cpu[id2] = (cpu[id2] || 0) + s3.cpu;
-      if (!helpers[s3.name]) past[id2] = history2.get(s3.name) || [];
-    }
-    const disked = Object.fromEntries((storage?.apps || []).map((f4) => [f4.app, f4.bytes]));
-    const ids = [.../* @__PURE__ */ new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id2) => byId[id2] || catalog2?.apps.some((a4) => a4.id === id2));
-    const rows = ids.sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0) || (cpu[b] || 0) - (cpu[a4] || 0));
-    const sparks = rows.some((id2) => (past[id2]?.length || 0) > 2);
-    const most = Math.max(1, ...rows.map((id2) => mem[id2] || 0));
-    const totalCpu = stats.reduce((s3, x2) => s3 + x2.cpu, 0), totalMem = Object.values(mem).reduce((s3, n3) => s3 + n3, 0);
-    const busiest = [...rows].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
-    const heaviest = rows[0];
-    const read = stats.length > 0;
-    const mins = minutesOf(totals3);
-    const share4 = (v3) => cores ? v3 / cores : v3;
-    const span = mins ? mins === 1 ? "The last minute" : `The last ${mins} minutes` : "Now";
-    const who = (id2, words5) => id2 ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
-      /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
-      /* @__PURE__ */ a3("span", { class: "antname", children: nameOf(id2) }),
-      /* @__PURE__ */ a3("span", { class: "antfigs", children: words5 })
-    ] }) : /* @__PURE__ */ a3("span", { class: "antwho", children: "Not read yet" });
-    const used = disk2 && disk2.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - disk2.free / disk2.total)))) : 0;
-    const folders = (storage?.apps || []).reduce((s3, f4) => s3 + f4.bytes, 0);
-    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
-    return /* @__PURE__ */ a3("div", { class: "antpage", children: [
-      trail2 && /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: "Analytics" }),
-      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Analytics" }) }) }),
-      /* @__PURE__ */ a3("div", { class: "anttiles", children: [
-        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antCpu", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Processor" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? `${cores} cores` : "" })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
-            cores ? pct(totalCpu / cores) : pct(totalCpu),
-            /* @__PURE__ */ a3("small", { children: "%" }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? "in use" : "of a core" })
-          ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.1 ? who(busiest, `· ${pct(share4(cpu[busiest]))}%`) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : who(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: totals3.cpu.length > 2 ? /* @__PURE__ */ a3(Spark, { values: totals3.cpu, w: 240, h: 36, title: `The apps' processor, ${span.toLowerCase()}` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
-        ] }),
-        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antMem", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Memory" }),
-            /* @__PURE__ */ a3("span", { class: "muted" })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
-            formatMem(totalMem).replace(/ (\w+)$/, ""),
-            /* @__PURE__ */ a3("small", { children: formatMem(totalMem).replace(/^[^ ]+/, "") }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "muted", children: "in use" })
-          ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && heaviest ? who(heaviest, `· ${formatMem(mem[heaviest] || 0)}`) : who(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: totals3.mem.length > 2 ? /* @__PURE__ */ a3(Spark, { values: totals3.mem, w: 240, h: 36, title: `The apps' memory, ${span.toLowerCase()}` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
-        ] }),
-        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antDisk", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Drives" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: disk2?.total ? formatDisk(disk2.total) : "" })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig" + (disk2?.low ? " bad" : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
-            formatDisk(disk2.free).replace(/ (\w+)$/, ""),
-            /* @__PURE__ */ a3("small", { children: formatDisk(disk2.free).replace(/^[^ ]+/, "") }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "muted", children: "free" })
-          ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: folders ? `The apps' data ${formatDisk(folders)}${photos ? ` · photos ${formatDisk(photos)}` : ""}` : disk2 ? `${formatDisk(disk2.total - disk2.free)} used` : "Not read yet" }) }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3("div", { class: "antbar", role: "img", "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
-        ] })
-      ] }),
-      pressure && pressure.total > 0 && /* @__PURE__ */ a3(Pressure, { m: pressure, stop: stop2 }),
-      totals3.cpu.length > 2 && /* @__PURE__ */ a3(Card, { kind: "antweek", id: "antTime", children: [
-        /* @__PURE__ */ a3("div", { class: "anthead", children: [
-          /* @__PURE__ */ a3("h2", { children: span }),
-          /* @__PURE__ */ a3("span", { class: "muted" })
-        ] }),
-        /* @__PURE__ */ a3(Chart, { values: totals3.cpu, kind: "cpu", label: "Processor", mark: (v3) => `${Math.round(cores ? v3 / cores : v3)}%` }),
-        /* @__PURE__ */ a3(Chart, { values: totals3.mem, kind: "mem", label: "Memory", mark: (v3) => formatMem(v3) })
-      ] }),
-      /* @__PURE__ */ a3(Card, { kind: "antapps", id: "antApps", children: [
-        /* @__PURE__ */ a3("div", { class: "anthead", children: [
-          /* @__PURE__ */ a3("h2", { children: "What each app uses" }),
-          /* @__PURE__ */ a3("span", { class: "muted" })
-        ] }),
-        rows.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
-          /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-            /* @__PURE__ */ a3("th", { children: "App" }),
-            /* @__PURE__ */ a3("th", { children: "Memory now" }),
-            sparks && /* @__PURE__ */ a3("th", { class: "antspark", children: "Recent" }),
-            /* @__PURE__ */ a3("th", { class: "num", children: "Processor" }),
-            /* @__PURE__ */ a3("th", { class: "num", children: "On disk" })
-          ] }) }),
-          /* @__PURE__ */ a3("tbody", { children: (all ? rows : rows.slice(0, 8)).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
-            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
-              /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
-              nameOf(id2)
-            ] }) }),
-            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
-              /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most * 100)) : 0}%` } }) }),
-              formatMem(mem[id2] || 0)
-            ] }) }),
-            sparks && /* @__PURE__ */ a3("td", { class: "antspark", children: (past[id2]?.length || 0) > 2 ? /* @__PURE__ */ a3(Spark, { values: past[id2], w: 120, h: 18, title: `${nameOf(id2)}'s processor, ${span.toLowerCase()}` }) : null }),
-            /* @__PURE__ */ a3("td", { class: "num", children: [
-              pct(share4(cpu[id2] || 0)),
-              "%"
-            ] }),
-            /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" })
-          ] }, id2)) })
-        ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: "Not read yet" }),
-        rows.length > 8 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${rows.length}` })
-      ] })
-    ] });
-  }
-  var mountAnalytics = (el3, props) => Q(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
-
   // web/src/sheets/Sheet.tsx
   function CommandSheet({ onClose }) {
     return /* @__PURE__ */ a3(Sheet, { id: "cliPanel", titleId: "cliTitle", onClose, children: [
@@ -8562,17 +8348,35 @@
     }));
   }
 
-  // web/src/status/Usage.tsx
-  var keep = 30;
-  function record(history2, stats) {
-    const now2 = new Set(stats.map((s3) => s3.name));
-    for (const name of history2.keys()) if (!now2.has(name)) history2.delete(name);
-    for (const s3 of stats) {
-      const h3 = history2.get(s3.name) || [];
-      h3.push(s3.cpu);
-      if (h3.length > keep) h3.shift();
-      history2.set(s3.name, h3);
+  // web/src/status/memory.ts
+  var units = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
+  function parseMem(s3) {
+    const m3 = /^\s*([\d.]+)\s*([a-z]+)?\s*$/i.exec(s3 || "");
+    if (!m3) return 0;
+    return parseFloat(m3[1]) * (units[(m3[2] || "b").toLowerCase()] ?? 0);
+  }
+  function formatMem(bytes5) {
+    if (bytes5 >= 1e9) return `${(bytes5 / 1e9).toFixed(bytes5 >= 1e10 ? 0 : 1)} GB`;
+    if (bytes5 >= 1e6) return `${Math.round(bytes5 / 1e6)} MB`;
+    return bytes5 > 0 ? "<1 MB" : "0 MB";
+  }
+  function memoryByApp(stats, catalog2) {
+    const bytes5 = new Map(stats.map((s3) => [s3.name, parseMem(s3.mem)]));
+    const kind = new Map((catalog2?.apps || []).map((a4) => [a4.id, a4.kind]));
+    const out = {};
+    const claimed = /* @__PURE__ */ new Set();
+    for (const a4 of catalog2?.apps || []) {
+      if (a4.kind === "helper") continue;
+      let n3 = bytes5.get(a4.id) || 0;
+      for (const d3 of a4.dependsOn || []) {
+        if (kind.get(d3) === "helper" && !claimed.has(d3)) {
+          n3 += bytes5.get(d3) || 0;
+          claimed.add(d3);
+        }
+      }
+      if (bytes5.has(a4.id) || n3) out[a4.id] = n3;
     }
+    return out;
   }
 
   // web/src/status/healthLine.ts
@@ -9189,6 +8993,237 @@
     lastStats: [],
     appList: null
   };
+
+  // web/src/Spark.tsx
+  function Spark({ values, w: w3 = 96, h: h3 = 24, title }) {
+    const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+    const points = values.map((v3, i3) => `${(i3 / Math.max(1, values.length - 1) * w3).toFixed(1)},${(h3 - 2 - (v3 - lo) / span * (h3 - 4)).toFixed(1)}`).join(" ");
+    return /* @__PURE__ */ a3("svg", { class: "spark", viewBox: `0 0 ${w3} ${h3}`, role: title ? "img" : void 0, "aria-label": title, children: /* @__PURE__ */ a3("polyline", { points, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }) });
+  }
+
+  // web/src/status/Analytics.tsx
+  var keepTotals = 360;
+  function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
+    if (!stats.length) return;
+    const mem = Object.values(memoryByApp(stats, catalog2)).reduce((s3, n3) => s3 + n3, 0);
+    t3.at.push(now2);
+    t3.cpu.push(stats.reduce((s3, x2) => s3 + x2.cpu, 0));
+    t3.mem.push(mem);
+    for (const k3 of ["at", "cpu", "mem"]) if (t3[k3].length > keepTotals) t3[k3].shift();
+  }
+  var memText = (n3) => n3 >= 2 ** 30 ? `${(n3 / 2 ** 30).toFixed(1)} GB` : `${Math.round(n3 / 2 ** 20)} MB`;
+  function Pressure({ m: m3, stop: stop2 }) {
+    const share4 = m3.total ? Math.round(m3.used / m3.total * 100) : 0;
+    return /* @__PURE__ */ a3(Card, { kind: "antpressure", id: "memoryPressure", role: "status", children: [
+      /* @__PURE__ */ a3("div", { class: "anthead", children: [
+        /* @__PURE__ */ a3("h2", { class: "bad", children: "Memory nearly full" }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: m3.since ? `since ${ago(m3.since)}` : "" })
+      ] }),
+      /* @__PURE__ */ a3("p", { class: "muted", children: [
+        "The apps use ",
+        share4,
+        "% of the ",
+        memText(m3.total),
+        " Docker has. Stop one you don't need now."
+      ] }),
+      /* @__PURE__ */ a3(Rows, { children: (m3.biggest || []).map((a4) => /* @__PURE__ */ a3(Row, { dot: "warn", title: a4.name, end: /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "muted", children: memText(a4.bytes) }),
+        a4.id && stop2 && /* @__PURE__ */ a3("button", { class: "small memstop", "aria-label": `Stop ${a4.name}`, onClick: () => stop2(a4.id), children: "Stop" })
+      ] }) }, a4.name)) })
+    ] });
+  }
+  var formatDisk = (b) => diskBytes(Math.max(0, b));
+  var pct = (n3) => n3 >= 10 ? Math.round(n3) : Math.round(n3 * 10) / 10;
+  var minutesOf = (t3) => t3.at.length > 1 ? Math.max(1, Math.round((t3.at[t3.at.length - 1] - t3.at[0]) / 6e4)) : 0;
+  function Chart({ values, kind, label, mark }) {
+    const w3 = 600, h3 = 110;
+    const top = Math.max(...values, kind === "cpu" ? 10 : 1) * 1.15;
+    const x2 = (i3) => i3 / Math.max(1, values.length - 1) * w3, y3 = (v3) => h3 - v3 / top * h3;
+    const line = values.map((v3, i3) => `${x2(i3).toFixed(1)},${y3(v3).toFixed(1)}`).join(" ");
+    return /* @__PURE__ */ a3("figure", { class: "antimeline " + kind, children: [
+      /* @__PURE__ */ a3("figcaption", { children: label }),
+      /* @__PURE__ */ a3("div", { class: "antplot", children: [
+        /* @__PURE__ */ a3("svg", { viewBox: `0 0 ${w3} ${h3}`, preserveAspectRatio: "none", role: "img", "aria-label": `${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`, children: [
+          [0.25, 0.5, 0.75].map((f4) => /* @__PURE__ */ a3("line", { class: "grid", x1: "0", x2: w3, y1: h3 * f4, y2: h3 * f4 }, f4)),
+          /* @__PURE__ */ a3("polygon", { class: "area", points: `0,${h3} ${line} ${w3},${h3}` }),
+          /* @__PURE__ */ a3("polyline", { class: "line", points: line, "vector-effect": "non-scaling-stroke" })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "antmarks", "aria-hidden": "true", children: [0.75, 0.5, 0.25].map((f4) => /* @__PURE__ */ a3("span", { children: mark(top * f4) }, f4)) })
+      ] })
+    ] });
+  }
+  function Analytics({ trail: trail2, stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
+    const [all, setAll] = d2(false);
+    const byId = Object.fromEntries(apps2.map((a4) => [a4.id, a4]));
+    const nameOf = (id2) => byId[id2]?.name || catalog2?.apps.find((a4) => a4.id === id2)?.name || id2;
+    const mem = memoryByApp(stats, catalog2);
+    const helpers = Object.fromEntries((catalog2?.apps || []).filter((a4) => a4.kind !== "helper").flatMap((a4) => (a4.dependsOn || []).filter((d3) => catalog2?.apps.find((x2) => x2.id === d3)?.kind === "helper").map((d3) => [d3, a4.id])));
+    const cpu = {};
+    const past = {};
+    for (const s3 of stats) {
+      const id2 = helpers[s3.name] || s3.name;
+      cpu[id2] = (cpu[id2] || 0) + s3.cpu;
+      if (!helpers[s3.name]) past[id2] = history2.get(s3.name) || [];
+    }
+    const disked = Object.fromEntries((storage?.apps || []).map((f4) => [f4.app, f4.bytes]));
+    const ids = [.../* @__PURE__ */ new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id2) => byId[id2] || catalog2?.apps.some((a4) => a4.id === id2));
+    const rows = ids.sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0) || (cpu[b] || 0) - (cpu[a4] || 0));
+    const sparks = rows.some((id2) => (past[id2]?.length || 0) > 2);
+    const most = Math.max(1, ...rows.map((id2) => mem[id2] || 0));
+    const totalCpu = stats.reduce((s3, x2) => s3 + x2.cpu, 0), totalMem = Object.values(mem).reduce((s3, n3) => s3 + n3, 0);
+    const busiest = [...rows].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
+    const heaviest = rows[0];
+    const read = stats.length > 0;
+    const mins = minutesOf(totals3);
+    const share4 = (v3) => cores ? v3 / cores : v3;
+    const span = mins ? mins === 1 ? "The last minute" : `The last ${mins} minutes` : "Now";
+    const who = (id2, words5) => id2 ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
+      /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
+      /* @__PURE__ */ a3("span", { class: "antname", children: nameOf(id2) }),
+      /* @__PURE__ */ a3("span", { class: "antfigs", children: words5 })
+    ] }) : /* @__PURE__ */ a3("span", { class: "antwho", children: "Not read yet" });
+    const used = disk2 && disk2.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - disk2.free / disk2.total)))) : 0;
+    const folders = (storage?.apps || []).reduce((s3, f4) => s3 + f4.bytes, 0);
+    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
+    return /* @__PURE__ */ a3("div", { class: "antpage", children: [
+      trail2 && /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: "Analytics" }),
+      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Analytics" }) }) }),
+      /* @__PURE__ */ a3("div", { class: "anttiles", children: [
+        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antCpu", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Processor" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? `${cores} cores` : "" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
+            cores ? pct(totalCpu / cores) : pct(totalCpu),
+            /* @__PURE__ */ a3("small", { children: "%" }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? "in use" : "of a core" })
+          ] }) : "—" }),
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.1 ? who(busiest, `· ${pct(share4(cpu[busiest]))}%`) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : who(void 0, "") }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: totals3.cpu.length > 2 ? /* @__PURE__ */ a3(Spark, { values: totals3.cpu, w: 240, h: 36, title: `The apps' processor, ${span.toLowerCase()}` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] }),
+        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antMem", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Memory" }),
+            /* @__PURE__ */ a3("span", { class: "muted" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
+            formatMem(totalMem).replace(/ (\w+)$/, ""),
+            /* @__PURE__ */ a3("small", { children: formatMem(totalMem).replace(/^[^ ]+/, "") }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "muted", children: "in use" })
+          ] }) : "—" }),
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && heaviest ? who(heaviest, `· ${formatMem(mem[heaviest] || 0)}`) : who(void 0, "") }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: totals3.mem.length > 2 ? /* @__PURE__ */ a3(Spark, { values: totals3.mem, w: 240, h: 36, title: `The apps' memory, ${span.toLowerCase()}` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] }),
+        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antDisk", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Drives" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: disk2?.total ? formatDisk(disk2.total) : "" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "antfig" + (disk2?.low ? " bad" : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
+            formatDisk(disk2.free).replace(/ (\w+)$/, ""),
+            /* @__PURE__ */ a3("small", { children: formatDisk(disk2.free).replace(/^[^ ]+/, "") }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "muted", children: "free" })
+          ] }) : "—" }),
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: folders ? `The apps' data ${formatDisk(folders)}${photos ? ` · photos ${formatDisk(photos)}` : ""}` : disk2 ? `${formatDisk(disk2.total - disk2.free)} used` : "Not read yet" }) }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3("div", { class: "antbar", role: "img", "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] })
+      ] }),
+      pressure && pressure.total > 0 && /* @__PURE__ */ a3(Pressure, { m: pressure, stop: stop2 }),
+      totals3.cpu.length > 2 && /* @__PURE__ */ a3(Card, { kind: "antweek", id: "antTime", children: [
+        /* @__PURE__ */ a3("div", { class: "anthead", children: [
+          /* @__PURE__ */ a3("h2", { children: span }),
+          /* @__PURE__ */ a3("span", { class: "muted" })
+        ] }),
+        /* @__PURE__ */ a3(Chart, { values: totals3.cpu, kind: "cpu", label: "Processor", mark: (v3) => `${Math.round(cores ? v3 / cores : v3)}%` }),
+        /* @__PURE__ */ a3(Chart, { values: totals3.mem, kind: "mem", label: "Memory", mark: (v3) => formatMem(v3) })
+      ] }),
+      /* @__PURE__ */ a3(Card, { kind: "antapps", id: "antApps", children: [
+        /* @__PURE__ */ a3("div", { class: "anthead", children: [
+          /* @__PURE__ */ a3("h2", { children: "What each app uses" }),
+          /* @__PURE__ */ a3("span", { class: "muted" })
+        ] }),
+        rows.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
+          /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+            /* @__PURE__ */ a3("th", { children: "App" }),
+            /* @__PURE__ */ a3("th", { children: "Memory now" }),
+            sparks && /* @__PURE__ */ a3("th", { class: "antspark", children: "Recent" }),
+            /* @__PURE__ */ a3("th", { class: "num", children: "Processor" }),
+            /* @__PURE__ */ a3("th", { class: "num", children: "On disk" })
+          ] }) }),
+          /* @__PURE__ */ a3("tbody", { children: (all ? rows : rows.slice(0, 8)).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
+            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
+              /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
+              nameOf(id2)
+            ] }) }),
+            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
+              /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most * 100)) : 0}%` } }) }),
+              formatMem(mem[id2] || 0)
+            ] }) }),
+            sparks && /* @__PURE__ */ a3("td", { class: "antspark", children: (past[id2]?.length || 0) > 2 ? /* @__PURE__ */ a3(Spark, { values: past[id2], w: 120, h: 18, title: `${nameOf(id2)}'s processor, ${span.toLowerCase()}` }) : null }),
+            /* @__PURE__ */ a3("td", { class: "num", children: [
+              pct(share4(cpu[id2] || 0)),
+              "%"
+            ] }),
+            /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" })
+          ] }, id2)) })
+        ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: "Not read yet" }),
+        rows.length > 8 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${rows.length}` })
+      ] })
+    ] });
+  }
+  var mountAnalytics = (el3, props) => Q(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
+
+  // web/src/status/Usage.tsx
+  var keep = 30;
+  function record(history2, stats) {
+    const now2 = new Set(stats.map((s3) => s3.name));
+    for (const name of history2.keys()) if (!now2.has(name)) history2.delete(name);
+    for (const s3 of stats) {
+      const h3 = history2.get(s3.name) || [];
+      h3.push(s3.cpu);
+      if (h3.length > keep) h3.shift();
+      history2.set(s3.name, h3);
+    }
+  }
+
+  // web/src/status/appUsage.ts
+  async function loadUsage() {
+    if (Date.now() - state3.usageAt < 9e3) return;
+    state3.usageAt = Date.now();
+    let stats;
+    try {
+      stats = await go().Usage();
+    } catch {
+      if (Date.now() - statsAt < 6e4) return;
+      stats = [];
+    }
+    showUsage(stats);
+  }
+  function showUsage(stats) {
+    record(usageHistory, stats);
+    recordTotals(totals, stats, catalog);
+    if (stats.length) statsAt = Date.now();
+    state3.lastStats = stats;
+    if (state3.statusHere === "analytics") drawStatusPart();
+    state3.memory = memoryByApp(stats, catalog);
+    if (state3.appList) {
+      state3.appList = { ...state3.appList, memory: state3.memory };
+      redrawApps();
+    }
+    if (state3.lastStatus) renderTiles(state3.lastStatus);
+  }
+  var statsAt = 0;
+  var totals = { at: [], cpu: [], mem: [] };
+  var usageHistory = /* @__PURE__ */ new Map();
+  function wireUsage() {
+    setInterval(() => {
+      if (!document.hidden && $("status").classList.contains("active")) loadUsage();
+    }, 1e4);
+  }
 
   // web/src/status/RowMenu.tsx
   var wide = () => matchMedia("(min-width: 701px)").matches;
@@ -10550,37 +10585,7 @@
     if (state3.appList && state3.lastStatus) renderAppList(state3.lastStatus);
     if (state3.statusHere === "analytics") drawStatusPart();
   }
-  async function loadUsage() {
-    if (Date.now() - state3.usageAt < 9e3) return;
-    state3.usageAt = Date.now();
-    let stats;
-    try {
-      stats = await go().Usage();
-    } catch {
-      if (Date.now() - statsAt < 6e4) return;
-      stats = [];
-    }
-    showUsage(stats);
-  }
-  function showUsage(stats) {
-    record(usageHistory, stats);
-    recordTotals(totals, stats, catalog);
-    if (stats.length) statsAt = Date.now();
-    state3.lastStats = stats;
-    if (state3.statusHere === "analytics") drawStatusPart();
-    state3.memory = memoryByApp(stats, catalog);
-    if (state3.appList) {
-      state3.appList = { ...state3.appList, memory: state3.memory };
-      redrawApps();
-    }
-    if (state3.lastStatus) renderTiles(state3.lastStatus);
-  }
-  var statsAt = 0;
-  var totals = { at: [], cpu: [], mem: [] };
-  var usageHistory = /* @__PURE__ */ new Map();
-  setInterval(() => {
-    if (!document.hidden && $("status").classList.contains("active")) loadUsage();
-  }, 1e4);
+  wireUsage();
   function leftStatus() {
     if (!state3.lastStatus) return;
     saveSeen(state3.lastStatus.apps);
