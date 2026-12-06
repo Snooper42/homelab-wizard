@@ -9966,6 +9966,87 @@
     });
   }
 
+  // web/src/status/board.ts
+  var boardNo = 0;
+  var machineAt = 0;
+  var boardFailed = false;
+  async function readStatus() {
+    const want = ["watchdog", "crash", "storage"];
+    if (remote() || Date.now() - machineAt > 6e4) {
+      machineAt = Date.now();
+      want.push("machine");
+    }
+    if (!state3.savingsHistory.length) want.push("savings");
+    if (Date.now() - state3.usageAt >= 9e3) {
+      state3.usageAt = Date.now();
+      want.push("usage");
+    }
+    const n3 = ++boardNo;
+    state3.boardStatus = state3.boardAnswers = null;
+    boardFailed = false;
+    try {
+      const st = boardServed ? await go().StatusBoard(n3, want).catch((e3) => {
+        if (!notOnPhone(e3)) throw e3;
+        boardServed = false;
+        return statusAlone(n3, want);
+      }) : await statusAlone(n3, want);
+      if (n3 === boardNo) state3.boardStatus = st;
+      return st;
+    } catch (e3) {
+      if (n3 === boardNo) boardFailed = true;
+      if (want.includes("usage")) state3.usageAt = 0;
+      throw e3;
+    }
+  }
+  var boardServed = true;
+  var singly = { watchdog: "Watchdog", savings: "SavingsHistory" };
+  async function statusAlone(n3, want) {
+    const st = await go().Status();
+    for (const name of want.filter((w3) => singly[w3])) {
+      go()[singly[name]]().then((data2) => showCard({ board: n3, name, data: data2 }), (e3) => showCard({ board: n3, name, data: null, error: errorText(e3) }));
+    }
+    return st;
+  }
+  function showCard(c4) {
+    if (c4.board === boardNo && boardFailed && c4.name !== "crash") return;
+    const err = c4.error ? new Error(c4.error) : null;
+    const data2 = c4.data;
+    switch (c4.name) {
+      case "watchdog":
+        showWatchdog(err ? null : data2);
+        break;
+      case "crash":
+        showCrash(err ? null : data2);
+        break;
+      case "savings":
+        state3.savingsHistory = !err && data2 || [];
+        if (state3.lastStatus) renderTiles(state3.lastStatus);
+        break;
+      case "storage":
+        state3.lastStorage = err ? null : data2;
+        if (state3.statusHere === "analytics") drawStatusPart();
+        break;
+      case "machine":
+        state3.phoneMachine = err ? null : data2;
+        if (onPhone() && state3.phoneMachine?.total) {
+          const m3 = state3.phoneMachine;
+          drawFoot({ machine: { words: `${diskBytes(m3.free)} free${m3.power === "battery" ? " · on battery" : m3.power === "plugged" ? " · plugged in" : ""}`, tone: m3.low ? "bad" : m3.power === "battery" ? "warn" : "ok" } });
+        }
+        if (state3.lastStatus) renderTiles(state3.lastStatus);
+        break;
+      case "usage":
+        showUsage(!err && data2 || []);
+        break;
+      case "answers":
+        if (c4.board !== boardNo) return;
+        state3.boardAnswers = data2 || {};
+        if (state3.boardStatus) applyAnswers(state3.boardStatus, state3.boardAnswers);
+    }
+  }
+  function wireBoard() {
+    window.runtime?.EventsOn?.("status:card", showCard);
+  }
+
   // web/src/screens/status.ts
   var weekUp = {};
   var outages = {};
@@ -10256,83 +10337,7 @@
   function loadStatus() {
     return statusData.load();
   }
-  var boardNo = 0;
-  var machineAt = 0;
-  var boardFailed = false;
-  async function readStatus() {
-    const want = ["watchdog", "crash", "storage"];
-    if (remote() || Date.now() - machineAt > 6e4) {
-      machineAt = Date.now();
-      want.push("machine");
-    }
-    if (!state3.savingsHistory.length) want.push("savings");
-    if (Date.now() - state3.usageAt >= 9e3) {
-      state3.usageAt = Date.now();
-      want.push("usage");
-    }
-    const n3 = ++boardNo;
-    state3.boardStatus = state3.boardAnswers = null;
-    boardFailed = false;
-    try {
-      const st = boardServed ? await go().StatusBoard(n3, want).catch((e3) => {
-        if (!notOnPhone(e3)) throw e3;
-        boardServed = false;
-        return statusAlone(n3, want);
-      }) : await statusAlone(n3, want);
-      if (n3 === boardNo) state3.boardStatus = st;
-      return st;
-    } catch (e3) {
-      if (n3 === boardNo) boardFailed = true;
-      if (want.includes("usage")) state3.usageAt = 0;
-      throw e3;
-    }
-  }
-  var boardServed = true;
-  var singly = { watchdog: "Watchdog", savings: "SavingsHistory" };
-  async function statusAlone(n3, want) {
-    const st = await go().Status();
-    for (const name of want.filter((w3) => singly[w3])) {
-      go()[singly[name]]().then((data2) => showCard({ board: n3, name, data: data2 }), (e3) => showCard({ board: n3, name, data: null, error: errorText(e3) }));
-    }
-    return st;
-  }
-  window.runtime?.EventsOn?.("status:card", showCard);
-  function showCard(c4) {
-    if (c4.board === boardNo && boardFailed && c4.name !== "crash") return;
-    const err = c4.error ? new Error(c4.error) : null;
-    const data2 = c4.data;
-    switch (c4.name) {
-      case "watchdog":
-        showWatchdog(err ? null : data2);
-        break;
-      case "crash":
-        showCrash(err ? null : data2);
-        break;
-      case "savings":
-        state3.savingsHistory = !err && data2 || [];
-        if (state3.lastStatus) renderTiles(state3.lastStatus);
-        break;
-      case "storage":
-        state3.lastStorage = err ? null : data2;
-        if (state3.statusHere === "analytics") drawStatusPart();
-        break;
-      case "machine":
-        state3.phoneMachine = err ? null : data2;
-        if (onPhone() && state3.phoneMachine?.total) {
-          const m3 = state3.phoneMachine;
-          drawFoot({ machine: { words: `${diskBytes(m3.free)} free${m3.power === "battery" ? " · on battery" : m3.power === "plugged" ? " · plugged in" : ""}`, tone: m3.low ? "bad" : m3.power === "battery" ? "warn" : "ok" } });
-        }
-        if (state3.lastStatus) renderTiles(state3.lastStatus);
-        break;
-      case "usage":
-        showUsage(!err && data2 || []);
-        break;
-      case "answers":
-        if (c4.board !== boardNo) return;
-        state3.boardAnswers = data2 || {};
-        if (state3.boardStatus) applyAnswers(state3.boardStatus, state3.boardAnswers);
-    }
-  }
+  wireBoard();
   async function startRuntime() {
     await go().StartRuntime();
     for (let i3 = 0; i3 < 45 && statusData.error; i3++) {
