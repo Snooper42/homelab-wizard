@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -42,8 +43,8 @@ func failingNow(root string) []string {
 // it recovered, as it would have from that run.
 func TestCheckNowClearsAWarningFixedSinceTheLastRun(t *testing.T) {
 	quietDesktop(t)
-	fakeDocker(t, vaultwarden("unhealthy"))
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	clitest.FakeDocker(t, vaultwarden("unhealthy"))
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
 	for range 2 { // confirmed on its second failing run
 		homelabCmd(t, root, "", "watchdog")
 	}
@@ -51,7 +52,7 @@ func TestCheckNowClearsAWarningFixedSinceTheLastRun(t *testing.T) {
 		t.Fatalf("vaultwarden failing after two runs: %v", failingNow(root))
 	}
 	last := health.LoadState(health.StatePath(root)).LastRun
-	fakeDocker(t, vaultwarden("healthy"))
+	clitest.FakeDocker(t, vaultwarden("healthy"))
 	if out, _ := homelabCmd(t, root, "", "watchdog", "--now", "--quiet"); strings.Contains(out, "flag provided but not defined") {
 		t.Fatalf("no --now: %s", out)
 	}
@@ -79,8 +80,8 @@ func TestCheckNowClearsAWarningFixedSinceTheLastRun(t *testing.T) {
 // owner, Dec 3), marked found.
 func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 	quietDesktop(t)
-	fakeDocker(t, vaultwarden("unhealthy"))
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	clitest.FakeDocker(t, vaultwarden("unhealthy"))
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
 	for range 2 {
 		homelabCmd(t, root, "", "watchdog")
 	}
@@ -100,8 +101,8 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 
 	// A new failure: seen once by the schedule, then Check now twice.
 	quietDesktop(t)
-	calls := fakeDocker(t, vaultwarden("unhealthy"))
-	fresh, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	calls := clitest.FakeDocker(t, vaultwarden("unhealthy"))
+	fresh, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	homelabCmd(t, fresh, "", "watchdog")
 	for range 2 {
 		homelabCmd(t, fresh, "", "watchdog", "--now", "--quiet")
@@ -116,8 +117,8 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 	if got, _ := history.AlertsIn(fresh, 0); len(got) != 0 {
 		t.Fatalf("Check now alerted: %+v", got)
 	}
-	if strings.Contains(readCalls(t, calls), "restart") {
-		t.Fatalf("Check now restarted an app:\n%s", readCalls(t, calls))
+	if strings.Contains(clitest.ReadCalls(t, calls), "restart") {
+		t.Fatalf("Check now restarted an app:\n%s", clitest.ReadCalls(t, calls))
 	}
 	if s := health.LoadState(health.StatePath(fresh)); s.Pending["vaultwarden"] != 1 {
 		t.Fatalf("the schedule's count changed: %+v", s.Pending)
@@ -176,15 +177,15 @@ func TestWatchdogRunsOneAtATime(t *testing.T) {
 // only looks can't: it is a change, as Pause updates is.
 func TestCheckNowFromAPhone(t *testing.T) {
 	quietDesktop(t)
-	fakeDocker(t, vaultwarden("unhealthy"))
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	clitest.FakeDocker(t, vaultwarden("unhealthy"))
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
 	for range 2 {
 		homelabCmd(t, root, "", "watchdog")
 	}
 	if !slices.Contains(failingNow(root), "vaultwarden") {
 		t.Fatalf("vaultwarden failing after two runs: %v", failingNow(root))
 	}
-	fakeDocker(t, vaultwarden("healthy"))
+	clitest.FakeDocker(t, vaultwarden("healthy"))
 	t.Setenv(asCLI, "1")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {

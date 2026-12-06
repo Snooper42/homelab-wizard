@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -16,11 +17,11 @@ import (
 // homelab stop keeps the app as stopped on purpose, until a time when one
 // is given; start, restart, and remove forget it.
 func TestStopKeepsWhatWasStoppedOnPurpose(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "radarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	path := stopped.Path(root)
 	before := time.Now().Truncate(time.Second)
 
@@ -43,8 +44,8 @@ func TestStopKeepsWhatWasStoppedOnPurpose(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "stop", "sonarr", "radarr", "--until", "tonight"); code == 0 || !strings.Contains(out, "--until takes") {
 		t.Fatalf("a bad --until (exit %d):\n%s", code, out)
 	}
-	if n := strings.Count(readCalls(t, calls), "stop sonarr"); n != 1 {
-		t.Fatalf("stopped %d times, want once:\n%s", n, readCalls(t, calls))
+	if n := strings.Count(clitest.ReadCalls(t, calls), "stop sonarr"); n != 1 {
+		t.Fatalf("stopped %d times, want once:\n%s", n, clitest.ReadCalls(t, calls))
 	}
 	if out, code := homelabCmd(t, root, "", "start", "sonarr"); code != 0 {
 		t.Fatalf("start (exit %d):\n%s", code, out)
@@ -65,11 +66,11 @@ func TestStopKeepsWhatWasStoppedOnPurpose(t *testing.T) {
 func TestBatterySaverLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 	battery.Power = func() (bool, bool) { return false, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Project: "homelab_media_automation", Service: "radarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if err := (battery.State{Paused: []string{"radarr", "sonarr"}, Since: time.Now()}).Save(battery.Path(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +87,7 @@ func TestBatterySaverLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 	}
 	containers, _ := client.Containers(context.Background())
 	h.batterySaver(context.Background(), client, containers)
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "start radarr") || strings.Contains(log, "sonarr") {
 		t.Fatalf("calls:\n%s", log)
 	}
@@ -101,16 +102,16 @@ func TestBatterySaverLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 // The watchdog makes a gone app again, but not one stopped on purpose.
 func TestWatchdogLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 	vaultwarden := docker.FakeContainer{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"}
-	fakeDocker(t, []docker.FakeContainer{vaultwarden})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, []docker.FakeContainer{vaultwarden})
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	homelabCmd(t, root, "", "watchdog")
 	if err := (stopped.Record{"vaultwarden": {Since: time.Now()}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
 	}
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	homelabCmd(t, root, "", "watchdog")
 	homelabCmd(t, root, "", "watchdog")
-	if log := readCalls(t, calls); strings.Contains(log, "vaultwarden") && strings.Contains(log, "up --detach") {
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "vaultwarden") && strings.Contains(log, "up --detach") {
 		t.Fatalf("made an app stopped on purpose again:\n%s", log)
 	}
 }
@@ -120,14 +121,14 @@ func TestWatchdogLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 // forgotten; one that will not start is tried again next time.
 func TestStartWhenDue(t *testing.T) {
 	t.Setenv("FAKE_START_FAILS", "lidarr")
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Project: "homelab_media_automation", Service: "radarr"},
 		{Name: "homelab_media_automation-lidarr-1", Image: "x", Project: "homelab_media_automation", Service: "lidarr"},
 		{Name: "homelab_media_automation-bazarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "bazarr"},
 		{Name: "homelab_media_automation-prowlarr-1", Image: "x", Project: "homelab_media_automation", Service: "prowlarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	now := time.Now()
 	if err := (stopped.Record{
 		"sonarr":   {Since: now.Add(-2 * time.Hour), Until: now.Add(-time.Minute)},
@@ -149,7 +150,7 @@ func TestStartWhenDue(t *testing.T) {
 	}
 	containers, _ := client.Containers(context.Background())
 	h.startWhenDue(context.Background(), client, containers, now)
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"start sonarr", "start lidarr"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("no %q in:\n%s", want, log)
@@ -174,10 +175,10 @@ func TestResumeStopped(t *testing.T) {
 	was := powerEvery
 	powerEvery = 10 * time.Millisecond
 	t.Cleanup(func() { powerEvery = was })
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if err := (stopped.Record{"sonarr": {Since: time.Now(), Until: time.Now().Add(100 * time.Millisecond)}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +198,7 @@ func TestResumeStopped(t *testing.T) {
 	}
 	cancel()
 	<-done
-	if log := readCalls(t, calls); !strings.Contains(log, "start sonarr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("calls:\n%s", log)
 	}
 }
@@ -205,8 +206,8 @@ func TestResumeStopped(t *testing.T) {
 // homelab up (which the agent runs at login) leaves a baseline app stopped
 // on purpose stopped, and says so.
 func TestUpLeavesWhatWasStoppedOnPurpose(t *testing.T) {
-	calls := fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	calls := clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	if err := (stopped.Record{"navidrome": {Since: time.Now()}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +216,7 @@ func TestUpLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 		t.Fatalf("up exit %d:\n%s", code, out)
 	}
 	// Feishin needs Navidrome: starting it would start Navidrome with it.
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "up --detach --no-recreate audiobookshelf calibre-web komga") || strings.Contains(log, "navidrome") || strings.Contains(log, "feishin") {
 		t.Fatalf("navidrome or feishin was started, or the rest of Media was not:\n%s", log)
 	}
@@ -225,11 +226,11 @@ func TestUpLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 func TestFixLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 	var ctrs []docker.FakeContainer
 	for _, id := range []string{"nginx-proxy-manager", "adguard-home", "crowdsec", "vaultwarden", "uptime-kuma", "ntfy", "duplicati", "navidrome", "feishin", "audiobookshelf", "calibre-web", "komga"} {
-		a, _ := catalogOf(t).Get(id)
+		a, _ := clitest.CatalogOf(t).Get(id)
 		ctrs = append(ctrs, docker.FakeContainer{Name: a.Project() + "-" + id + "-1", Image: "x", Running: id != "navidrome", Health: "healthy", Project: a.Project(), Service: id})
 	}
-	fakeDocker(t, ctrs)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, ctrs)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, _ := homelabCmd(t, root, "", "fix")
 	if !strings.Contains(out, "start the homelab's own apps that are down") || !strings.Contains(out, "Navidrome") {
 		t.Fatalf("without a record, a stopped Navidrome should be down:\n%s", out)
@@ -248,11 +249,11 @@ func TestFixLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 // the record: the awake job does not save its older copy over it, which
 // would let the watchdog start the app the person just stopped.
 func TestStartWhenDueKeepsAStopMadeMeanwhile(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "radarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	now := time.Now()
 	path := stopped.Path(root)
 	if err := (stopped.Record{"sonarr": {Since: now.Add(-2 * time.Hour), Until: now.Add(-time.Minute)}}).Save(path); err != nil {
@@ -269,7 +270,7 @@ func TestStartWhenDueKeepsAStopMadeMeanwhile(t *testing.T) {
 	}
 	containers, _ := client.Containers(context.Background())
 	h.startWhenDue(context.Background(), client, containers, now)
-	if log := readCalls(t, calls); !strings.Contains(log, "start sonarr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("sonarr was not started:\n%s", log)
 	}
 	if got := strings.Join(stopped.Load(path).IDs(), ","); got != "radarr" {

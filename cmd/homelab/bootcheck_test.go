@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -13,7 +14,7 @@ import (
 // screen after a restart, what to do for a planned one, and how the owner
 // hears of it (the heartbeat).
 func TestAfterRestartSaysWhatHappens(t *testing.T) {
-	root, _ := repoCopy(t, "HEARTBEAT_URL=https://hc-ping.com/abc")
+	root, _ := clitest.RepoCopy(t, "HEARTBEAT_URL=https://hc-ping.com/abc")
 	var out strings.Builder
 	h, err := newHomelab(&ui.UI{Out: &out}, root)
 	if err != nil {

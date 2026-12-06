@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -39,20 +40,20 @@ func backupJob(t *testing.T, folder, job, passphrase string, files map[string]st
 // docker run, unlike Compose, never tried again. The image is pulled first
 // now, waiting out a busy registry.
 func TestRebuildWaitsOutABusyRegistry(t *testing.T) {
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
 	old := docker.RegistryBusyWaits
 	docker.RegistryBusyWaits = []time.Duration{time.Millisecond, time.Millisecond, time.Millisecond}
 	t.Cleanup(func() { docker.RegistryBusyWaits = old })
 	t.Setenv("FAKE_REGISTRY_BUSY", "2")
-	src, _ := repoCopy(t)
+	src, _ := clitest.RepoCopy(t)
 	env, err := os.ReadFile(filepath.Join(src, ".env"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	folder := t.TempDir()
 	backupJob(t, folder, "secrets", "sesame", map[string]string{"homelab.env": string(env) + "\nDUPLICATI_PASSPHRASE=open-the-rest\n"})
-	fresh, _ := repoCopy(t)
+	fresh, _ := clitest.RepoCopy(t)
 	_ = os.Remove(filepath.Join(fresh, ".env"))
 	t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "sesame")
 	out, _ := homelabCmd(t, fresh, "", "rebuild", folder, "--apply")
@@ -62,8 +63,8 @@ func TestRebuildWaitsOutABusyRegistry(t *testing.T) {
 	if got := envMapOf(t, fresh)["DUPLICATI_PASSPHRASE"]; got != "open-the-rest" {
 		t.Errorf(".env not restored (%q):\n%s", got, out)
 	}
-	if n := strings.Count(readCalls(t, calls), "pull --quiet lscr.io/linuxserver/duplicati"); n != 3 {
-		t.Errorf("Duplicati's image pulled %d times, want 3 (busy twice):\n%s", n, readCalls(t, calls))
+	if n := strings.Count(clitest.ReadCalls(t, calls), "pull --quiet lscr.io/linuxserver/duplicati"); n != 3 {
+		t.Errorf("Duplicati's image pulled %d times, want 3 (busy twice):\n%s", n, clitest.ReadCalls(t, calls))
 	}
 }
 
@@ -73,9 +74,9 @@ func TestRebuildWaitsOutABusyRegistry(t *testing.T) {
 // a wrong passphrase stops it before anything is written, and the
 // passphrase never goes on a command line.
 func TestRebuild(t *testing.T) {
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
-	old, media := repoCopy(t)
+	old, media := clitest.RepoCopy(t)
 	for _, d := range []string{"photos", "downloads"} {
 		_ = os.MkdirAll(filepath.Join(media, d), 0o755)
 	}
@@ -93,7 +94,7 @@ func TestRebuild(t *testing.T) {
 	backupJob(t, folder, "appdata", "open-the-rest", map[string]string{"mealie/mealie.db": "recipes"})
 	backupJob(t, folder, "infrastructure", "open-the-rest", map[string]string{"custom/myapp/compose.yaml": "services: {}\n", "media/compose.yaml": "not mine"})
 
-	fresh, _ := repoCopy(t)
+	fresh, _ := clitest.RepoCopy(t)
 	_ = os.Remove(filepath.Join(fresh, ".env"))
 	t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "not it")
 	if out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply"); code == 0 || !strings.Contains(out, "the passphrase does not open it") {
@@ -106,7 +107,7 @@ func TestRebuild(t *testing.T) {
 	t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "sesame")
 	out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply")
 	if code != 0 {
-		t.Fatalf("rebuild: exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+		t.Fatalf("rebuild: exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 	// .env, its restored copy, and the household's records are this
 	// account's alone (a mode Windows does not keep).
@@ -134,7 +135,7 @@ func TestRebuild(t *testing.T) {
 	if data, _ := os.ReadFile(filepath.Join(fresh, "stacks", "media", "compose.yaml")); string(data) == "not mine" {
 		t.Error("the backup's stacks replaced the homelab's own files")
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if strings.Contains(log, "sesame") || strings.Contains(log, "open-the-rest") {
 		t.Errorf("a passphrase went on a command line:\n%s", log)
 	}
@@ -155,7 +156,7 @@ func TestRebuild(t *testing.T) {
 	}
 	empty := t.TempDir()
 	backupJob(t, empty, "secrets", "sesame", nil)
-	again, _ := repoCopy(t)
+	again, _ := clitest.RepoCopy(t)
 	_ = os.Remove(filepath.Join(again, ".env"))
 	if out, code := homelabCmd(t, again, "", "rebuild", empty, "--apply"); code == 0 || !strings.Contains(out, "holds no files") {
 		t.Errorf("a Secrets backup of an empty folder (exit %d):\n%s", code, out)
@@ -174,7 +175,7 @@ func TestCopyTreeLeavesLinks(t *testing.T) {
 	if err := os.Symlink(filepath.Join(outside, "secret"), filepath.Join(src, "link")); err != nil {
 		t.Skip("no links here:", err)
 	}
-	if err := copyTree(src, dst, true); err != nil {
+	if err := cli.CopyTree(src, dst, true); err != nil {
 		t.Fatal(err)
 	}
 	if b, err := os.ReadFile(filepath.Join(dst, "kept")); err != nil || string(b) != "kept" {
@@ -183,7 +184,7 @@ func TestCopyTreeLeavesLinks(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(dst, "link")); !os.IsNotExist(err) {
 		t.Fatalf("the link was copied: %v", err)
 	}
-	if err := copyTree(filepath.Join(src, "missing"), dst, false); err != nil {
+	if err := cli.CopyTree(filepath.Join(src, "missing"), dst, false); err != nil {
 		t.Fatalf("a missing folder: %v", err)
 	}
 }

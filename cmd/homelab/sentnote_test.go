@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -16,7 +17,7 @@ import (
 // A note that a message went out which can't be saved is said: the next
 // night would send the message again, and nothing told anyone why.
 func TestASentNoteThatCantBeSavedSaysSo(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
 	h, err := newHomelab(&ui.UI{Out: out}, root)
 	if err != nil {

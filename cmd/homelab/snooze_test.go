@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
@@ -35,10 +36,10 @@ func TestSnoozeAnAlert(t *testing.T) {
 		defer mu.Unlock()
 		return len(titles) // down alerts that name Vaultwarden
 	}
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
 
 	if out, code := homelabCmd(t, root, "", "notify", "snooze", "vaultwarden", "1h"); code != 0 || !strings.Contains(out, "no alerts about vaultwarden until") {
 		t.Fatalf("snooze (exit %d):\n%s", code, out)
@@ -84,8 +85,8 @@ func TestDownAlertHasButtons(t *testing.T) {
 	}))
 	defer srv.Close()
 	u, _ := url.Parse(srv.URL)
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
 	homelabCmd(t, root, "", "watchdog")
 	homelabCmd(t, root, "", "watchdog")
 	mu.Lock()

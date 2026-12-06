@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	appusage "github.com/Snooper42/homelab-wizard/internal/usage"
@@ -28,7 +29,7 @@ func TestUsageDue(t *testing.T) {
 
 // Lane D, D2: the agent's sample is docker stats' processor and memory, each app by its compose service.
 func TestSampleUsage(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		{Name: "homelab_cloud-immich-server-1", Image: "ghcr.io/immich-app/immich-server:release", Running: true, Project: "homelab_cloud", Service: "immich-server"},
 	})

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
@@ -35,12 +36,12 @@ func TestWatchdogChecksAnOutsideStack(t *testing.T) {
 	plex := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	defer plex.Close()
 	u, _ := url.Parse(ntfy.URL)
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "rusty-plex", Image: "plexinc/pms-docker", Running: true, Health: "healthy", Project: "rusty", Service: "plex"},
 		{Name: "rusty-radarr", Image: "lscr.io/linuxserver/radarr", Running: true, Health: "unhealthy", Project: "rusty", Service: "radarr"},
 		{Name: "rusty-kometa", Image: "kometateam/kometa", Running: false, Project: "rusty", Service: "kometa"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DESKTOP_ALERTS=false", "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
 	status := filepath.Join(t.TempDir(), "checker.json")
 	if err := os.WriteFile(status, []byte(`{"finished": "`+time.Now().UTC().Format(time.RFC3339)+`", "ok": true}`), 0o600); err != nil {
 		t.Fatal(err)
@@ -74,7 +75,7 @@ func TestWatchdogChecksAnOutsideStack(t *testing.T) {
 	if !strings.Contains(alerted, "Rusty: radarr") {
 		t.Errorf("no down alert names Rusty's Radarr: %q", alerted)
 	}
-	if log := readCalls(t, calls); strings.Contains(log, "restart") || strings.Contains(log, "rusty-radarr up") {
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "restart") || strings.Contains(log, "rusty-radarr up") {
 		t.Errorf("the watchdog touched an outside stack:\n%s", log)
 	}
 	if out, _ := homelabCmd(t, root, "", "status"); strings.Contains(out, "rusty-radarr") {
@@ -83,8 +84,8 @@ func TestWatchdogChecksAnOutsideStack(t *testing.T) {
 }
 
 func TestOutsideCommand(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "outside"); code != 0 || !strings.Contains(out, "no outside stacks") {
 		t.Errorf("without data/outside.json (exit %d):\n%s", code, out)
 	}
@@ -106,8 +107,8 @@ func TestOutsideCommand(t *testing.T) {
 // An outside job's own words go to an alert: a password or token in them,
 // or one of .env's secrets, is hidden first.
 func TestOutsideChecksHideSecrets(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "NTFY_PUBLISH_TOKEN=tk_outside_secret_value")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "NTFY_PUBLISH_TOKEN=tk_outside_secret_value")
 	status := filepath.Join(t.TempDir(), "sync.json")
 	detail := `upload refused: token=abcd1234efgh5678 for https://me:hunter2pass@example.com (tk_outside_secret_value)`
 	if err := os.WriteFile(status, []byte(`{"finished": "`+time.Now().UTC().Format(time.RFC3339)+`", "ok": false, "detail": `+quote(detail)+`}`), 0o600); err != nil {

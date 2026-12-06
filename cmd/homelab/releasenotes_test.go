@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -15,11 +16,11 @@ import (
 // screen, never a household member's phone, and only for an app the homelab
 // runs in a container. Each is refused before anything is read.
 func TestPhoneReleaseNotesChecksTheDevice(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy", Running: true, Project: "homelab_security", Service: "ntfy"},
 	})
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "NTFY_PORT=1")
+	root, _ := clitest.RepoCopy(t, "NTFY_PORT=1")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

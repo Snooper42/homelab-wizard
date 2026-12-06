@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -24,7 +25,7 @@ import (
 // (openMacApps, from up --wait-media), and its server answering on 8096.
 // One already running is left alone.
 func TestNativeAppsOpenAfterARestartForReal(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	c, err := catalog.Load(root)
 	if err != nil {
 		t.Fatal(err)

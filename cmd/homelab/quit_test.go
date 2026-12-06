@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
@@ -17,14 +18,14 @@ import (
 // asks the menu bar item to quit, and remembers what it stopped; resume
 // starts those again and forgets them.
 func TestQuitAndResume(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati", Running: true, Project: "homelab_system", Service: "duplicati"},
 		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr", Running: true, Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "lscr.io/linuxserver/radarr", Running: false, Project: "homelab_media_automation", Service: "radarr"},
 		{Name: "someone-elses-1", Image: "nginx", Running: true, Project: "theirs", Service: "web"},
 	})
 	fakeSystemctl(t)
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	stopped := filepath.Join(root, "scripts", "logs", "stopped.json")
 	// Windows' scheduler (the Run key) has no stand-in here.
 	jobs := runtime.GOOS != "windows"
@@ -34,7 +35,7 @@ func TestQuitAndResume(t *testing.T) {
 		}
 	}
 
-	if out, code := homelabCmd(t, root, "", "quit"); code != 0 || !strings.Contains(out, "Preview only") || strings.Contains(readCalls(t, calls), "stop") {
+	if out, code := homelabCmd(t, root, "", "quit"); code != 0 || !strings.Contains(out, "Preview only") || strings.Contains(clitest.ReadCalls(t, calls), "stop") {
 		t.Fatalf("quit without --apply must only preview (exit %d):\n%s", code, out)
 	}
 
@@ -63,7 +64,7 @@ func TestQuitAndResume(t *testing.T) {
 	if line := <-asked; line != "quit" {
 		t.Errorf("the menu bar item was sent %q", line)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "stop homelab_system-duplicati-1 homelab_media_automation-sonarr-1\n") {
 		t.Fatalf("quit stopped the wrong containers:\n%s", log)
 	}
@@ -79,16 +80,16 @@ func TestQuitAndResume(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "started 2 containers") {
 		t.Fatalf("resume (exit %d):\n%s", code, out)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "start homelab_system-duplicati-1 homelab_media_automation-sonarr-1\n") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start homelab_system-duplicati-1 homelab_media_automation-sonarr-1\n") {
 		t.Fatalf("resume started:\n%s", log)
 	}
 	if _, err := os.Stat(stopped); !os.IsNotExist(err) {
 		t.Fatal("resume kept stopped.json, so the homelab still counts as quit")
 	}
 	// Nothing quit: resume (the app runs it at each start) starts nothing.
-	before := readCalls(t, calls)
-	if out, code := homelabCmd(t, root, "", "resume"); code != 0 || readCalls(t, calls) != before {
-		t.Fatalf("resume with nothing quit (exit %d):\n%s\ncalls:\n%s", code, out, strings.TrimPrefix(readCalls(t, calls), before))
+	before := clitest.ReadCalls(t, calls)
+	if out, code := homelabCmd(t, root, "", "resume"); code != 0 || clitest.ReadCalls(t, calls) != before {
+		t.Fatalf("resume with nothing quit (exit %d):\n%s\ncalls:\n%s", code, out, strings.TrimPrefix(clitest.ReadCalls(t, calls), before))
 	}
 }
 
@@ -98,12 +99,12 @@ func TestQuitWithoutTheRuntime(t *testing.T) {
 	saved := core.TrayAddr
 	core.TrayAddr = "127.0.0.1:1" // no menu bar item
 	t.Cleanup(func() { core.TrayAddr = saved })
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
 	if err := os.WriteFile(filepath.Join(filepath.Dir(calls), "down"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "quit", "--apply")
 	if code != 0 || !strings.Contains(out, "no apps to stop") {
 		t.Fatalf("quit without the runtime (exit %d):\n%s", code, out)

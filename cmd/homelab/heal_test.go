@@ -4,16 +4,17 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/started"
 )
 
 func TestWatchdogRestartsAHungApp(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
-	restarts := func() int { return strings.Count(readCalls(t, calls), "restart vaultwarden") }
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	restarts := func() int { return strings.Count(clitest.ReadCalls(t, calls), "restart vaultwarden") }
 
 	homelabCmd(t, root, "", "watchdog")
 	if n := restarts(); n != 0 {
@@ -35,42 +36,42 @@ func TestWatchdogRestartsAHungApp(t *testing.T) {
 
 func TestWatchdogLeavesACrashLoop(t *testing.T) {
 	// Docker restarts it already; another restart does not help.
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Status: "restarting", Health: "starting", Project: "homelab_security", Service: "ntfy"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	homelabCmd(t, root, "", "watchdog")
 	homelabCmd(t, root, "", "watchdog")
-	if strings.Contains(readCalls(t, calls), "restart ntfy") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "restart ntfy") {
 		t.Error("restarted an app in a crash loop")
 	}
 }
 
 func TestWatchdogHealsOnlyWhenAllowed(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
 	homelabCmd(t, root, "", "watchdog")
 	homelabCmd(t, root, "", "watchdog")
-	if strings.Contains(readCalls(t, calls), "restart vaultwarden") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "restart vaultwarden") {
 		t.Error("restarted with AUTO_HEAL=false")
 	}
 }
 
 func TestWatchdogMakesAGoneAppAgain(t *testing.T) {
 	vaultwarden := docker.FakeContainer{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"}
-	fakeDocker(t, []docker.FakeContainer{vaultwarden})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, []docker.FakeContainer{vaultwarden})
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	homelabCmd(t, root, "", "watchdog") // it runs, and the watchdog sees it
 
-	calls := fakeDocker(t, nil) // then its container is removed
+	calls := clitest.FakeDocker(t, nil) // then its container is removed
 	homelabCmd(t, root, "", "watchdog")
-	if strings.Contains(readCalls(t, calls), "up --detach --no-deps vaultwarden") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps vaultwarden") {
 		t.Fatal("made again after one failing check")
 	}
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "up --detach --no-deps vaultwarden") || !strings.Contains(out, "its container was gone") {
 		t.Fatalf("not made again on the second failing check:\n%s\n%s", out, log)
 	}
@@ -80,12 +81,12 @@ func TestWatchdogMakesAGoneAppAgain(t *testing.T) {
 }
 
 func TestFixRecreatesAppsWithChangedSettings(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy", ConfigHash: "old"},
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden", ConfigHash: "same"},
 	})
 	t.Setenv("FAKE_CONFIG_HASHES", "ntfy new\\nvaultwarden same\\n")
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, _ := homelabCmd(t, root, "", "status")
 	if !strings.Contains(out, "settings changed") || !strings.Contains(out, "1 app(s) still run the settings they started with") {
 		t.Errorf("status:\n%s", out)
@@ -94,7 +95,7 @@ func TestFixRecreatesAppsWithChangedSettings(t *testing.T) {
 	if !strings.Contains(out, "recreate the apps whose settings changed since they started, so they use them: ntfy") {
 		t.Errorf("fix plan:\n%s", out)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "up --detach --no-deps ntfy") || strings.Contains(log, "--no-deps vaultwarden") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach --no-deps ntfy") || strings.Contains(log, "--no-deps vaultwarden") {
 		t.Errorf("recreated:\n%s", log)
 	}
 }
@@ -104,29 +105,29 @@ func TestFixRecreatesAppsWithChangedSettings(t *testing.T) {
 // outlived it (the owner's AdGuard Home, Dec 1). An app whose settings
 // didn't change is restarted as before.
 func TestRestartAppliesChangedSettings(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy", ConfigHash: "old"},
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden", ConfigHash: "same"},
 	})
 	t.Setenv("FAKE_CONFIG_HASHES", "ntfy new\\nvaultwarden same\\n")
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, code := homelabCmd(t, root, "", "restart", "ntfy")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if code != 0 || !strings.Contains(log, "up --detach --no-deps ntfy") || strings.Contains(log, " restart ntfy") || !strings.Contains(out, "made again with them") {
 		t.Fatalf("changed (exit %d):\n%s\n%s", code, out, log)
 	}
 	out, code = homelabCmd(t, root, "", "restart", "vaultwarden")
-	log = readCalls(t, calls)
+	log = clitest.ReadCalls(t, calls)
 	if code != 0 || !strings.Contains(log, "restart vaultwarden") || strings.Contains(log, "--no-deps vaultwarden") {
 		t.Fatalf("unchanged (exit %d):\n%s\n%s", code, out, log)
 	}
 }
 
 func TestStatusTiming(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, code := homelabCmd(t, root, "", "status", "--timing")
 	for _, want := range []string{"reaching the runtime", "reading through the docker command", "the containers (list and inspect, 1)", "asking the apps' pages", "docker compose config", "(stats)", " ms"} {
 		if code != 0 || !strings.Contains(out, want) {
@@ -140,26 +141,26 @@ func TestStatusTiming(t *testing.T) {
 // found by the nightly run; one taken out with homelab remove is not.
 func TestWatchdogMakesAGoneOptionalAppAgain(t *testing.T) {
 	wallos := docker.FakeContainer{Name: "homelab_finance-wallos-1", Image: "bellamy/wallos:latest", Running: true, Health: "healthy", Project: "homelab_finance", Service: "wallos"}
-	fakeDocker(t, []docker.FakeContainer{wallos})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, []docker.FakeContainer{wallos})
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	homelabCmd(t, root, "", "watchdog") // it runs, and the watchdog sees it
 
-	calls := fakeDocker(t, nil) // then its container is removed
+	calls := clitest.FakeDocker(t, nil) // then its container is removed
 	homelabCmd(t, root, "", "watchdog")
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if log := readCalls(t, calls); !strings.Contains(log, "up --detach --no-deps wallos") || !strings.Contains(out, "Wallos (its container was gone") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach --no-deps wallos") || !strings.Contains(out, "Wallos (its container was gone") {
 		t.Fatalf("not made again on the second failing check:\n%s\n%s", out, log)
 	}
 
-	fakeDocker(t, []docker.FakeContainer{wallos})
+	clitest.FakeDocker(t, []docker.FakeContainer{wallos})
 	homelabCmd(t, root, "", "watchdog")
 	if out, code := homelabCmd(t, root, "", "remove", "wallos", "--apply"); code != 0 {
 		t.Fatalf("remove exit %d:\n%s", code, out)
 	}
-	calls = fakeDocker(t, nil)
+	calls = clitest.FakeDocker(t, nil)
 	homelabCmd(t, root, "", "watchdog")
 	out, _ = homelabCmd(t, root, "", "watchdog")
-	if strings.Contains(readCalls(t, calls), "no-deps wallos") || strings.Contains(out, "wallos: not running") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "no-deps wallos") || strings.Contains(out, "wallos: not running") {
 		t.Errorf("an app taken out with remove was brought back or missed:\n%s", out)
 	}
 }
@@ -167,13 +168,13 @@ func TestWatchdogMakesAGoneOptionalAppAgain(t *testing.T) {
 // TestFixCopiesBeforeNewSettings: an app whose settings changed since it
 // started has its database dumped before Fix it recreates it on them.
 func TestFixCopiesBeforeNewSettings(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "karakeep", Image: "ghcr.io/karakeep-app/karakeep:release", Running: true, Health: "healthy", Project: "homelab_karakeep", Service: "karakeep", ConfigHash: "old"},
 	})
 	t.Setenv("FAKE_CONFIG_HASHES", "karakeep new\\n")
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, _ := homelabCmd(t, root, "", "fix", "--apply")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	dump, up := strings.Index(log, "--volumes-from karakeep homelab/sqlite"), strings.Index(log, "up --detach --no-deps karakeep")
 	if dump < 0 || up < 0 || dump > up || !strings.Contains(out, "dumping karakeep first, before they start on their new settings") {
 		t.Errorf("no dump before the recreate (dump at %d, recreate at %d):\n%s\n%s", dump, up, out, log)

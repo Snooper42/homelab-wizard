@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -20,11 +21,11 @@ import (
 // member's phone (member_test.go). Each is refused before the log is read or
 // the model is asked.
 func TestPhoneExplainLogsChecksTheDevice(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy", Running: true, Project: "homelab_security", Service: "ntfy"},
 	})
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "NTFY_PORT=1")
+	root, _ := clitest.RepoCopy(t, "NTFY_PORT=1")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -69,8 +70,8 @@ func TestExplainLogsSendsNoSecretFromEnv(t *testing.T) {
 	defer ollama.Close()
 	t.Setenv("OLLAMA_HOST", ollama.URL)
 	t.Setenv("FAKE_LOG_SECRET", secret)
-	root, _ := repoCopy(t, "NTFY_UPSTREAM_PASSWORD="+secret)
-	fakeDocker(t, []docker.FakeContainer{
+	root, _ := clitest.RepoCopy(t, "NTFY_UPSTREAM_PASSWORD="+secret)
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy", Running: true, Project: "homelab_security", Service: "ntfy"},
 	})
 	out, code := homelabCmd(t, root, "", "logs", "ntfy", "--explain")

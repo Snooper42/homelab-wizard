@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -21,11 +22,11 @@ import (
 )
 
 func TestWatchdogChecksEveryApp(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, code := homelabCmd(t, root, "", "watchdog")
 	if code == 0 {
 		t.Fatalf("watchdog passed with failures:\n%s", out)
@@ -47,12 +48,12 @@ func TestWatchdogChecksEveryApp(t *testing.T) {
 // it; before, every stopped app was skipped as stopped by hand. It is not
 // restarted. One stopped cleanly, or stopped on purpose, is still left.
 func TestWatchdogSaysWhenAnAppStoppedByItself(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Project: "homelab_security", Service: "vaultwarden", ExitCode: 137, OOMKilled: true},
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Project: "homelab_security", Service: "ntfy", ExitCode: 143},
 		{Name: "homelab_household-mealie-1", Image: "mealie", Project: "homelab_household", Service: "mealie", ExitCode: 1},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	if err := (stopped.Record{"mealie": {Since: time.Now()}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -74,14 +75,14 @@ func TestWatchdogSaysWhenAnAppStoppedByItself(t *testing.T) {
 // is restarted.
 func TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab(t *testing.T) {
 	hourAgo, justNow := time.Now().Add(-time.Hour), time.Now().Add(-2*time.Minute)
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_network-adguard-home-1", Image: "adguard/adguardhome:latest", Project: "homelab_network", Service: "adguard-home", FinishedAt: hourAgo},
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Project: "homelab_security", Service: "vaultwarden", ExitCode: 143, FinishedAt: hourAgo},
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Project: "homelab_security", Service: "ntfy", ExitCode: 143, FinishedAt: justNow},
 		{Name: "homelab_household-mealie-1", Image: "mealie", Project: "homelab_household", Service: "mealie", FinishedAt: hourAgo},
 		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr:latest", Project: "homelab_media_automation", Service: "sonarr", FinishedAt: hourAgo},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	// Vaultwarden by homelab stop, Sonarr resting for Library.
 	if err := (stopped.Record{"vaultwarden": {Since: hourAgo}, "sonarr": {Since: hourAgo, Why: whyTidy}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
@@ -110,7 +111,7 @@ func TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab(t *testing.T) {
 // own check), and one whose stop time Docker doesn't know.
 func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
 	root := t.TempDir()
-	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	long := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
 	app := func(id string) api.AppStatus { return api.AppStatus{ID: id, State: "stopped", StoppedAt: long} }
 	if !h.strayStops()(app("mealie")) {
@@ -151,10 +152,10 @@ func TestWatchdogLeavesQuietAppsOutOfItsAlerts(t *testing.T) {
 		return nil
 	}
 	t.Cleanup(func() { desktopNotify = saved })
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
 	if out, code := homelabCmd(t, root, "", "notify", "off", "vaultwarden"); code != 0 || !strings.Contains(out, "no longer alerts about Vaultwarden") {
 		t.Fatalf("notify off (exit %d):\n%s", code, out)
 	}
@@ -199,10 +200,10 @@ func TestWatchdogLeavesQuietAppsOutOfItsAlerts(t *testing.T) {
 func TestWatchdogNoticesACrashLoop(t *testing.T) {
 	// Docker reports a container waiting to be restarted as running; its
 	// health check may still say starting.
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Status: "restarting", Health: "starting", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, _ := homelabCmd(t, root, "", "watchdog")
 	if !strings.Contains(out, "vaultwarden: keeps restarting (homelab logs vaultwarden says why)") {
 		t.Errorf("the crash loop was not reported:\n%s", out)
@@ -210,11 +211,11 @@ func TestWatchdogNoticesACrashLoop(t *testing.T) {
 }
 
 func TestWatchdogNoticesStaleBouncer(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_network-nginx-proxy-manager-1", Image: "homelab/nginx-proxy-manager-crowdsec:2.16.0", Running: true, Health: "healthy", Project: "homelab_network", Service: "nginx-proxy-manager"},
 		{Name: "homelab_security-crowdsec-1", Image: "crowdsecurity/crowdsec:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "crowdsec"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	out, _ := homelabCmd(t, root, "", "watchdog")
 	if !strings.Contains(out, "crowdsec bouncer: the proxy's bouncer last pulled CrowdSec's decisions") {
 		t.Errorf("stale bouncer not reported:\n%s", out)
@@ -222,8 +223,8 @@ func TestWatchdogNoticesStaleBouncer(t *testing.T) {
 }
 
 func TestWatchdogNoticesALowDisk(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	var asked []diskspace.Location
 	checkDisks = func(locs []diskspace.Location) []diskspace.Volume {
 		asked = locs

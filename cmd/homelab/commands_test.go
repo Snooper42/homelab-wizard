@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 	"net/http"
 	"net/http/httptest"
@@ -90,9 +91,9 @@ func released(t *testing.T, root string) {
 // An upgrade with --apply takes the new commit and runs the new version's
 // migrate and up; --back returns to where it was.
 func TestUpgradeAppliesThenGoesBack(t *testing.T) {
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	git, dev := gitRepo(t, root)
 	os.MkdirAll(filepath.Join(dev, "docs"), 0o755)
 	os.WriteFile(filepath.Join(dev, "docs", "New.md"), []byte("# New\n"), 0o644)
@@ -109,7 +110,7 @@ func TestUpgradeAppliesThenGoesBack(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "docs", "New.md")); err != nil {
 		t.Fatal("the new commit's file is not there")
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "up --detach") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach") {
 		t.Fatalf("the new version's up did not run:\n%s", log)
 	}
 	out, code = homelabCmd(t, root, "", "upgrade")
@@ -127,14 +128,14 @@ func TestUpgradeAppliesThenGoesBack(t *testing.T) {
 }
 
 func TestUpgradeBackWithNothingToGoBackTo(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "upgrade", "--back"); code == 0 || !strings.Contains(out, "no earlier version") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 }
 
 func TestKitCommand(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	git, _ := gitRepo(t, root)
 	if out, code := homelabCmd(t, root, "", "kit"); code != 0 || !strings.Contains(out, "is a git checkout") {
 		t.Fatalf("kit in a checkout (exit %d):\n%s", code, out)
@@ -183,12 +184,12 @@ func TestKitCommand(t *testing.T) {
 }
 
 func TestWire(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "wire"); code != 0 || !strings.Contains(out, "Nothing to connect") {
 		t.Fatalf("nothing running (exit %d):\n%s", code, out)
 	}
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr", Running: true, Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-prowlarr-1", Image: "lscr.io/linuxserver/prowlarr", Running: true, Project: "homelab_media_automation", Service: "prowlarr"},
 	})
@@ -221,8 +222,8 @@ func TestWire(t *testing.T) {
 // --jellyfin-user asks for the password in a terminal and nowhere else: not
 // a flag (shell history), not the environment; and never prints it.
 func TestWireAsksForJellyfinPassword(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	if out, code := homelabCmd(t, root, "", "wire", "--apply", "--jellyfin-user", "alex"); code == 0 || !strings.Contains(out, "in a terminal") {
 		t.Fatalf("no terminal (exit %d):\n%s", code, out)
 	}
@@ -246,7 +247,7 @@ func TestWireAsksForJellyfinPassword(t *testing.T) {
 // Docker in the home folder is set up only on Linux, as the user; where
 // Docker already answers there is nothing to do.
 func TestRuntimeInstall(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	var out strings.Builder
 	u := &ui.UI{Out: &out}
 	if err := runtimeCmd(context.Background(), u, nil); err == nil || !strings.Contains(err.Error(), "usage") {
@@ -272,11 +273,11 @@ func TestRuntimeInstall(t *testing.T) {
 
 // The phone's methods, each as a paired phone calls it.
 func TestPhoneMethods(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy", Running: true, Project: "homelab_security", Service: "ntfy"},
 	})
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "NTFY_PORT=1")
+	root, _ := clitest.RepoCopy(t, "NTFY_PORT=1")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -303,7 +304,7 @@ func TestPhoneMethods(t *testing.T) {
 	}
 	// Status › Subscriptions and Analytics on a phone: the prices, each with its apps, and the usage history
 	// (empty before the computer kept any, never an error). The prices are docs/Savings.md, as a homelab has it.
-	if b, err := os.ReadFile(filepath.Join(repoDir(), "docs", "Savings.md")); err != nil {
+	if b, err := os.ReadFile(filepath.Join(clitest.RepoDir(), "docs", "Savings.md")); err != nil {
 		t.Fatal(err)
 	} else if err := os.MkdirAll(filepath.Join(root, "docs"), 0o755); err != nil {
 		t.Fatal(err)
@@ -424,11 +425,11 @@ func TestPhoneMethods(t *testing.T) {
 }
 
 func TestServe(t *testing.T) {
-	root, _ := repoCopy(t, "PHONE_COMPANION=false")
+	root, _ := clitest.RepoCopy(t, "PHONE_COMPANION=false")
 	if out, code := homelabCmd(t, root, "", "serve"); code != 0 || !strings.Contains(out, "phone companion is off") {
 		t.Fatalf("off (exit %d):\n%s", code, out)
 	}
-	root, _ = repoCopy(t, "LAN_BIND_IP=127.0.0.1")
+	root, _ = clitest.RepoCopy(t, "LAN_BIND_IP=127.0.0.1")
 	var out strings.Builder
 	h, err := newHomelab(&ui.UI{Out: &out}, root)
 	if err != nil {
@@ -456,11 +457,11 @@ func homelabTTY(t *testing.T, root, input string, args ...string) (string, int) 
 
 // The everyday commands, each run once against the fake docker.
 func TestCommandTour(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy", Running: true, Project: "homelab_security", Service: "ntfy"},
 		{Name: "old-pihole", Image: "pihole/pihole", Running: true, Ports: []docker.PublishedPort{{HostPort: 8053, Port: 80, Protocol: "tcp"}}},
 	})
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", "LAN_BIND_IP=127.0.0.1")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "LAN_BIND_IP=127.0.0.1")
 	for _, c := range []struct {
 		args []string
 		want string
@@ -486,7 +487,7 @@ func TestCommandTour(t *testing.T) {
 			t.Errorf("%q (exit %d), want %q:\n%s", c.args, code, c.want, out)
 		}
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "-p homelab_security") || !strings.Contains(log, " ps") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "-p homelab_security") || !strings.Contains(log, " ps") {
 		t.Errorf("compose was not run in the app's project:\n%s", log)
 	}
 	if out, code := homelabCmd(t, repoCopyNoDomain(t), "", "domain", "status"); code != 0 || !strings.Contains(out, "No domain set") {
@@ -516,7 +517,7 @@ func TestCommandTour(t *testing.T) {
 }
 
 func repoCopyNoDomain(t *testing.T) string {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	return root
 }
 
@@ -536,11 +537,11 @@ func TestUpdatesSignupsAndDigest(t *testing.T) {
 	}))
 	defer srv.Close()
 	u, _ := url.Parse(srv.URL)
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy", Running: true, Project: "homelab_security", Service: "ntfy"},
 		{Name: "homelab_security-watchtower-1", Image: "nickfedor/watchtower", Running: true, Project: "homelab_security", Service: "watchtower"},
 	})
-	root, _ := repoCopy(t, "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
+	root, _ := clitest.RepoCopy(t, "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub")
 	for _, c := range []struct {
 		args []string
 		want string
@@ -584,13 +585,13 @@ func TestUpdatesSignupsAndDigest(t *testing.T) {
 // In a terminal, a question answered no changes nothing; and the homelab
 // folder is found from where the command runs.
 func TestAskedInATerminal(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-watchtower-1", Image: "nickfedor/watchtower", Running: true, Project: "homelab_security", Service: "watchtower"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabTTY(t, root, "n\n", "updates", "pause")
-	if code == 0 || strings.Contains(readCalls(t, calls), "stop") {
-		t.Fatalf("a no still paused (exit %d):\n%s\n%s", code, out, readCalls(t, calls))
+	if code == 0 || strings.Contains(clitest.ReadCalls(t, calls), "stop") {
+		t.Fatalf("a no still paused (exit %d):\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 	if out, code := homelabTTY(t, root, "\n", "updates", "pause"); code != 0 || !strings.Contains(out, "paused") {
 		t.Fatalf("Enter takes the default, yes (exit %d):\n%s", code, out)

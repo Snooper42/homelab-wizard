@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/proc"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -19,10 +20,10 @@ import (
 // phone's restart, the app) holds the turn: a Restart from here waits for
 // it, says what for, and goes once it ends; a preview never waits.
 func TestAChangeWaitsForAnotherProcesssTurn(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	t.Setenv(turn.Env, "")
 	// This test's parent process runs: its ticket is one no one may skip.
 	if err := os.MkdirAll(turn.Dir(root), 0o700); err != nil {
@@ -55,7 +56,7 @@ func TestAChangeWaitsForAnotherProcesssTurn(t *testing.T) {
 		t.Fatalf("restarted while the nightly update ran (exit %d):\n%s", r.code, r.out)
 	case <-time.After(1500 * time.Millisecond):
 	}
-	if strings.Contains(readCalls(t, calls), "restart sonarr") {
+	if strings.Contains(clitest.ReadCalls(t, calls), "restart sonarr") {
 		t.Fatal("Docker was asked to restart while the nightly update ran")
 	}
 	_ = os.Remove(other) // the nightly update ends
@@ -63,8 +64,8 @@ func TestAChangeWaitsForAnotherProcesssTurn(t *testing.T) {
 	if r.code != 0 || !strings.Contains(r.out, "Waiting for “the nightly update” to finish first…") {
 		t.Fatalf("restart (exit %d):\n%s", r.code, r.out)
 	}
-	if !strings.Contains(readCalls(t, calls), "restart sonarr") {
-		t.Fatalf("not restarted after its turn:\n%s", readCalls(t, calls))
+	if !strings.Contains(clitest.ReadCalls(t, calls), "restart sonarr") {
+		t.Fatalf("not restarted after its turn:\n%s", clitest.ReadCalls(t, calls))
 	}
 	if q := turn.Queue(root); len(q) != 0 {
 		t.Errorf("tickets left: %+v", q)
@@ -73,7 +74,7 @@ func TestAChangeWaitsForAnotherProcesssTurn(t *testing.T) {
 
 // What another job waiting sees a command as.
 func TestTurnWhat(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(nil, root)
 	if err != nil {
 		t.Fatal(err)
@@ -124,10 +125,10 @@ func TestTurnWhat(t *testing.T) {
 // While another job changes the homelab (an update takes an app down and up
 // again), the watchdog leaves its apps alone, and heals on a later round.
 func TestWatchdogWaitsOutAJob(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "unhealthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	t.Setenv(turn.Env, "")
 	if err := os.MkdirAll(turn.Dir(root), 0o700); err != nil {
 		t.Fatal(err)
@@ -138,7 +139,7 @@ func TestWatchdogWaitsOutAJob(t *testing.T) {
 	if err := os.WriteFile(other, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	restarts := func() int { return strings.Count(readCalls(t, calls), "restart vaultwarden") }
+	restarts := func() int { return strings.Count(clitest.ReadCalls(t, calls), "restart vaultwarden") }
 	homelabCmd(t, root, "", "watchdog")
 	homelabCmd(t, root, "", "watchdog")
 	if n := restarts(); n != 0 {
@@ -156,9 +157,9 @@ func TestWatchdogWaitsOutAJob(t *testing.T) {
 // drive changes nothing, and every other change (a phone's Restart,
 // removing the agent) would wait behind it.
 func TestUpWaitsForTheDriveBeforeItsTurn(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	media := filepath.Join(t.TempDir(), "not-mounted")
-	root, _ := repoCopy(t, "MEDIA_ROOT="+filepath.ToSlash(media))
+	root, _ := clitest.RepoCopy(t, "MEDIA_ROOT="+filepath.ToSlash(media))
 	t.Setenv(turn.Env, "")
 	type result struct {
 		out  string
@@ -222,8 +223,8 @@ func TestWatchdogLeavesRestartLoopsToAJob(t *testing.T) {
 	ntfy := func(n int) []docker.FakeContainer {
 		return []docker.FakeContainer{{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Status: "restarting", Project: "homelab_security", Service: "ntfy", Restarts: n}}
 	}
-	fakeDocker(t, ntfy(1))
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, ntfy(1))
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	t.Setenv(turn.Env, "")
 	homelabCmd(t, root, "", "watchdog")
 	if err := os.MkdirAll(turn.Dir(root), 0o700); err != nil {
@@ -235,14 +236,14 @@ func TestWatchdogLeavesRestartLoopsToAJob(t *testing.T) {
 	if err := os.WriteFile(other, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	calls := fakeDocker(t, ntfy(5))
+	calls := clitest.FakeDocker(t, ntfy(5))
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if strings.Contains(readCalls(t, calls), " stop ntfy") || stopped.Load(stopped.Path(root)).Has("ntfy") {
+	if strings.Contains(clitest.ReadCalls(t, calls), " stop ntfy") || stopped.Load(stopped.Path(root)).Has("ntfy") {
 		t.Fatalf("stopped as a restart loop while another job ran:\n%s", out)
 	}
 	_ = os.Remove(other)
 	out, _ = homelabCmd(t, root, "", "watchdog")
-	if n := strings.Count(readCalls(t, calls), " stop ntfy"); n != 1 {
+	if n := strings.Count(clitest.ReadCalls(t, calls), " stop ntfy"); n != 1 {
 		t.Errorf("not stopped once the job ended (%d):\n%s", n, out)
 	}
 }

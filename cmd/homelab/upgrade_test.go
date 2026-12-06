@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
@@ -27,7 +28,7 @@ func TestUpgradePreview(t *testing.T) {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	origin, dev := filepath.Join(t.TempDir(), "origin.git"), filepath.Join(t.TempDir(), "dev")
 	git(root, "init", "--bare", "-b", "main", origin)
 	git(root, "init", "-q", "-b", "main")

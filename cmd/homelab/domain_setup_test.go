@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -23,7 +24,7 @@ import (
 )
 
 func TestDomainSetupEndToEnd(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_network-nginx-proxy-manager-1", Image: "homelab/nginx-proxy-manager-crowdsec", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"},
 		{Name: "homelab_network-adguard-home-1", Image: "adguard/adguardhome", Running: true, Project: "homelab_network", Service: "adguard-home"},
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server", Running: true, Project: "homelab_security", Service: "vaultwarden"},
@@ -113,7 +114,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	defer immichSrv.Close()
 	immichURL, _ := url.Parse(immichSrv.URL)
 	token := base64.StdEncoding.EncodeToString([]byte(`{"a":"acct","t":"tun-1","s":"c2VjcmV0"}`))
-	root, _ := repoCopy(t, "IMMICH_PORT="+immichURL.Port(),
+	root, _ := clitest.RepoCopy(t, "IMMICH_PORT="+immichURL.Port(),
 		"NPM_ADMIN_PORT="+npmURL.Port(), "NPM_API_EMAIL=homelab@example.com", "NPM_API_PASSWORD=npm-pw",
 		"ADGUARD_PORT="+agURL.Port(), "ADGUARD_USER=admin", "ADGUARD_PASSWORD=ag-pw",
 		"TUNNEL_TOKEN="+token, "CLOUDFLARE_API_TOKEN=cf-token", "HOMELAB_DOMAIN=example.com")
@@ -145,7 +146,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	if err := npmClient.Login(context.Background(), "homelab@example.com", "npm-pw"); err != nil {
 		t.Fatal(err)
 	}
-	mealieApp, _ := catalogOf(t).Get("mealie")
+	mealieApp, _ := clitest.CatalogOf(t).Get("mealie")
 	for _, r := range domain.Routes([]*catalog.App{mealieApp}, "example.com", compose.MapLookup(nil)) {
 		if _, err := npmClient.CreateProxyHost(context.Background(), npm.ProxyHost{DomainNames: []string{r.Host}, ForwardHost: r.ForwardHost, ForwardPort: r.ForwardPort}); err != nil {
 			t.Fatal(err)

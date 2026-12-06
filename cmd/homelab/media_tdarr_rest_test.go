@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -20,7 +21,7 @@ import (
 // started, or stopped, stays as they left it.
 func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 	td := &fakeTdarr{limit: 1}
-	root, _ := repoCopy(t, "TDARR_PORT="+td.serve(t), "TDARR_API_KEY=tdarr-key")
+	root, _ := clitest.RepoCopy(t, "TDARR_PORT="+td.serve(t), "TDARR_API_KEY=tdarr-key")
 	home := t.TempDir()
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
@@ -29,14 +30,14 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 	now := time.Now()
 	tick := func(env map[string]string) string {
 		t.Helper()
-		calls := fakeDocker(t, []docker.FakeContainer{
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{
 			{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "tdarr"},
 		})
 		if env == nil {
 			env = h.EnvMap()
 		}
 		h.restTdarr(context.Background(), env, home, now)
-		return readCalls(t, calls)
+		return clitest.ReadCalls(t, calls)
 	}
 	setRecord := func(change func(*media.Record)) {
 		t.Helper()
@@ -101,12 +102,12 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 	}
 
 	// A job that needs it starts it, and takes it out of stopped.json.
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: false, Project: "homelab_media_automation", Service: "tdarr"},
 	})
 	var said []string
 	h.useTdarr(context.Background(), func(s string) { said = append(said, s) })
-	if log := readCalls(t, calls); !strings.Contains(log, "start tdarr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start tdarr") {
 		t.Fatalf("a job didn't start the resting Tdarr:\n%s", log)
 	}
 	if stopped.Load(path).Has("tdarr") || len(said) == 0 || !strings.Contains(said[0], "Starting Tdarr") {
@@ -129,7 +130,7 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 	if log := tick(nil); strings.Contains(log, "stop") {
 		t.Fatalf("stopped a Tdarr someone started, on the next minute:\n%s", log)
 	}
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	h.useTdarr(context.Background(), func(string) {})
 	if rec := media.LoadRecord(root); rec.TdarrLeftUp {
 		t.Fatalf("a job's use didn't make it Tidy Up's again: %+v", rec)
@@ -144,12 +145,12 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 		t.Fatal(err)
 	}
 	setRecord(func(r *media.Record) { r.TdarrResting = false })
-	calls = fakeDocker(t, []docker.FakeContainer{
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: false, Project: "homelab_media_automation", Service: "tdarr"},
 	})
 	h.useTdarr(context.Background(), func(string) {})
 	h.restTdarr(context.Background(), h.EnvMap(), home, now)
-	if log := readCalls(t, calls); strings.Contains(log, "tdarr") {
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "tdarr") {
 		t.Fatalf("touched a Tdarr a person stopped:\n%s", log)
 	}
 	if s := stopped.Load(path)["tdarr"]; s.Why != "" {

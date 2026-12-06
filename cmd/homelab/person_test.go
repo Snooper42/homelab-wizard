@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/people"
@@ -19,14 +20,14 @@ import (
 )
 
 func TestPersonAddAndRemove(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"},
 		{Name: "immich-server", Image: "ghcr.io/immich-app/immich-server:v3", Running: true, Project: "homelab_immich", Service: "immich-server"},
 		{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 	})
 	users := map[string]map[string]any{}
 	u, _ := url.Parse(fakePocketID(t, users).URL)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
 
 	out, code := homelabCmd(t, root, "", "person", "add", "Anna Smith", "--email", "anna@example.com", "--apply")
 	if code != 0 {
@@ -139,7 +140,7 @@ func fakePocketID(t *testing.T, users map[string]map[string]any) *httptest.Serve
 }
 
 func TestPersonAppAccounts(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"},
 		{Name: "navidrome", Image: "deluan/navidrome:latest", Running: true, Project: "homelab_media", Service: "navidrome"},
 	})
@@ -203,7 +204,7 @@ func TestPersonAppAccounts(t *testing.T) {
 	}))
 	defer ndSrv.Close()
 	ndURL, _ := url.Parse(ndSrv.URL)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+pocket.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789",
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+pocket.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789",
 		"JELLYFIN_API_KEY=jf-key", "NAVIDROME_ADMIN_USER=homelab", "NAVIDROME_ADMIN_PASSWORD=nd-admin", "NAVIDROME_PORT="+ndURL.Port())
 	page := func() string { b, _ := os.ReadFile(people.WelcomePath(root, "anna")); return string(b) }
 
@@ -266,7 +267,7 @@ func TestPersonAppAccountsOnSteamOS(t *testing.T) {
 	jfURL, _ := url.Parse(jfSrv.URL)
 	jellyfinAPI = "http://127.0.0.1:1" // the native app's, which SteamOS has not
 	defer func() { jellyfinAPI = "http://127.0.0.1:8096" }()
-	c := catalogOf(t)
+	c := clitest.CatalogOf(t)
 	c.ForSteamOS()
 	var out strings.Builder
 	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out}, Catalog: c}}

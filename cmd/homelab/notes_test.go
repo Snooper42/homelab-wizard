@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 func TestUpdatesNotes(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:v2.32.0", Running: true, Project: "homelab_security", Service: "ntfy"}})
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:v2.32.0", Running: true, Project: "homelab_security", Service: "ntfy"}})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/repos/binwiederhier/ntfy/releases" {
 			http.NotFound(w, r)
@@ -30,7 +31,7 @@ func TestUpdatesNotes(t *testing.T) {
 	releases.API = srv.URL
 	defer func() { releases.API = "http://127.0.0.1:1" }()
 
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out := &bytes.Buffer{}
 	h, err := newHomelab(&ui.UI{Out: out}, root)
 	if err != nil {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/turn"
@@ -44,11 +45,11 @@ func TestStartersWaitOutAJob(t *testing.T) {
 	on := true
 	battery.Power = func() (bool, bool) { return on, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_media_automation-radarr-1", Image: "x", Project: "homelab_media_automation", Service: "radarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	now := time.Now()
 	if err := (stopped.Record{"radarr": {Since: now.Add(-2 * time.Hour), Until: now.Add(-time.Minute)}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
@@ -68,12 +69,12 @@ func TestStartersWaitOutAJob(t *testing.T) {
 	}
 	end := holdTurn(t, root, "the nightly update")
 	run()
-	if log := readCalls(t, calls); strings.Contains(log, "stop sonarr") || strings.Contains(log, "start radarr") {
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "stop sonarr") || strings.Contains(log, "start radarr") {
 		t.Fatalf("changed apps while the nightly update ran:\n%s", log)
 	}
 	end()
 	run()
-	if log := readCalls(t, calls); !strings.Contains(log, "stop sonarr") || !strings.Contains(log, "start radarr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "stop sonarr") || !strings.Contains(log, "start radarr") {
 		t.Errorf("did nothing once the job was over:\n%s", log)
 	}
 }

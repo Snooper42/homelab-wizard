@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -19,10 +20,10 @@ func TestNightlyUpdateAlerts(t *testing.T) {
 	saved := desktopNotify
 	desktopNotify = func(_ context.Context, title, body string) error { shown = append(shown, title+": "+body); return nil }
 	t.Cleanup(func() { desktopNotify = saved })
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy"},
 	})
-	root, _ := repoCopy(t, "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "TUNNEL_TOKEN=")
 	if out, code := homelabCmd(t, root, "", "update", "ntfy", "--nightly", "--apply"); code == 0 || !strings.Contains(out, "--nightly goes with --all") {
 		t.Fatalf("--nightly without --all (exit %d):\n%s", code, out)
 	}
@@ -38,7 +39,7 @@ func TestNightlyUpdateAlerts(t *testing.T) {
 		t.Fatalf("the night's alert: %q", shown)
 	}
 	shown = nil
-	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	h.nightlyAlert(context.Background(), nil, nil)
 	h.nightlyAlert(context.Background(), []string{"ntfy", "vikunja"}, nil)
 	h.nightlyAlert(context.Background(), []string{"ntfy"}, []string{"immich-server"})

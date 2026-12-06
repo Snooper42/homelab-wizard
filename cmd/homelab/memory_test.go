@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -19,7 +20,7 @@ import (
 // name), the three biggest kept, and the alert names them, how long, and
 // how to stop the biggest.
 func TestMemoryAlert(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +75,7 @@ func TestMemoryAlert(t *testing.T) {
 // biggest app, and again once when it is back down; Status's summary
 // carries the biggest only while the alert stands.
 func TestWatchdogMemoryPressure(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
 	dir := filepath.Dir(calls)
@@ -85,7 +86,7 @@ func TestWatchdogMemoryPressure(t *testing.T) {
 	}
 	write("info.json", `{"ServerVersion":"27.0.0","OperatingSystem":"OrbStack","MemTotal":8589934592}`)
 	write("stats.txt", `{"Name":"homelab_security-vaultwarden-1","CPUPerc":"1.0%","MemUsage":"7.5GiB / 8GiB"}`+"\n")
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	state := func() health.State { return health.LoadState(health.StatePath(root)) }
 
 	if out, _ := homelabCmd(t, root, "", "watchdog"); strings.Contains(out, "memory:") {

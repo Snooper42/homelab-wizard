@@ -6,13 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
 func TestExport(t *testing.T) {
 	ctrs := append(ghostfolioDB(), docker.FakeContainer{Name: "homelab_immich-immich-database-1", Image: "postgres", Running: true, Project: "homelab_immich", Service: "immich-database"})
-	calls := fakeDocker(t, ctrs)
-	root, _ := repoCopy(t, "IMMICH_UPLOAD_LOCATION=/Volumes/Photos")
+	calls := clitest.FakeDocker(t, ctrs)
+	root, _ := clitest.RepoCopy(t, "IMMICH_UPLOAD_LOCATION=/Volumes/Photos")
 	vault := filepath.Join(root, "recovery-staging", "secrets", "bitwarden_encrypted_export_20261001.json")
 	if err := os.MkdirAll(filepath.Dir(vault), 0o700); err != nil {
 		t.Fatal(err)
@@ -26,7 +27,7 @@ func TestExport(t *testing.T) {
 	}
 	o, code := homelabCmd(t, root, "", "export", "--to", out, "--apply")
 	if code != 0 {
-		t.Fatalf("exit %d:\n%s\n%s", code, o, readCalls(t, calls))
+		t.Fatalf("exit %d:\n%s\n%s", code, o, clitest.ReadCalls(t, calls))
 	}
 	for path, want := range map[string]string{
 		"tables/ghostfolio-db/1/tx.csv":                      "1,coffee",

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -27,7 +29,7 @@ import (
 // update history and held updates, Setup's steps, the restore tests, the
 // watchdog's state, the savings, and the household all read back.
 func TestEachReleasesFolderUpgrades(t *testing.T) {
-	sets, _ := filepath.Glob(filepath.Join(repoDir(), "testdata", "upgrades", "v*"))
+	sets, _ := filepath.Glob(filepath.Join(clitest.RepoDir(), "testdata", "upgrades", "v*"))
 	if len(sets) < 8 {
 		t.Fatalf("testdata/upgrades holds %d releases, want 0.2.0 to 0.9.0-beta: %v", len(sets), sets)
 	}
@@ -36,9 +38,9 @@ func TestEachReleasesFolderUpgrades(t *testing.T) {
 	for _, set := range sets {
 		t.Run(filepath.Base(set), func(t *testing.T) {
 			// Nothing running yet, as after a restart into the new version.
-			calls := fakeDocker(t, nil)
-			root, _ := repoCopy(t)
-			if err := copyTree(set, root, false); err != nil {
+			calls := clitest.FakeDocker(t, nil)
+			root, _ := clitest.RepoCopy(t)
+			if err := cli.CopyTree(set, root, false); err != nil {
 				t.Fatal(err)
 			}
 			if err := os.Rename(filepath.Join(root, "homelab.env"), filepath.Join(root, ".env")); err != nil {
@@ -58,7 +60,7 @@ func TestEachReleasesFolderUpgrades(t *testing.T) {
 				}
 			}
 
-			if log := readCalls(t, calls); !strings.Contains(log, "up --detach") {
+			if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach") {
 				t.Errorf("install started nothing:\n%s", log)
 			}
 			after := envMapOf(t, root)

@@ -9,17 +9,18 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 func TestTailnetSetupServesTheRunningApps(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "tailscale", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
 		{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 
 	out, code := homelabCmd(t, root, "", "tailnet", "setup")
 	if code != 0 {
@@ -39,11 +40,11 @@ func TestTailnetSetupServesTheRunningApps(t *testing.T) {
 	if v, _ := env.Get("VAULTWARDEN_URL"); v != "https://homelab.tail1.ts.net:8087" {
 		t.Errorf("VAULTWARDEN_URL = %q", v)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "up --detach --no-deps vaultwarden") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach --no-deps vaultwarden") {
 		t.Errorf("vaultwarden was not recreated with its address:\n%s", log)
 	}
 	// A copy first: its database is dumped before it starts on its new address.
-	if log := readCalls(t, calls); strings.Index(log, "--volumes-from vaultwarden homelab/sqlite") < 0 || strings.Index(log, "--volumes-from vaultwarden homelab/sqlite") > strings.Index(log, "up --detach --no-deps vaultwarden") {
+	if log := clitest.ReadCalls(t, calls); strings.Index(log, "--volumes-from vaultwarden homelab/sqlite") < 0 || strings.Index(log, "--volumes-from vaultwarden homelab/sqlite") > strings.Index(log, "up --detach --no-deps vaultwarden") {
 		t.Errorf("no dump before vaultwarden restarted on its tailnet address:\n%s", log)
 	}
 
@@ -54,12 +55,12 @@ func TestTailnetSetupServesTheRunningApps(t *testing.T) {
 }
 
 func TestTailnetSetupCanKeepAdminAppsOff(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "tailscale", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
 		{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		{Name: "duplicati", Image: "lscr.io/linuxserver/duplicati:latest", Running: true, Project: "homelab_system", Service: "duplicati"},
 	})
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=", "TAILNET_ADMIN_APPS=false")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=", "TAILNET_ADMIN_APPS=false")
 	if out, code := homelabCmd(t, root, "", "tailnet", "setup"); code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
@@ -70,8 +71,8 @@ func TestTailnetSetupCanKeepAdminAppsOff(t *testing.T) {
 }
 
 func TestTailnetSetupWithoutTailscale(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 	if out, code := homelabCmd(t, root, "", "tailnet", "setup"); code == 0 || !strings.Contains(out, "homelab install tailscale") {
 		t.Errorf("exit %d:\n%s", code, out)
 	}
@@ -81,7 +82,7 @@ func TestTailnetSetupWithoutTailscale(t *testing.T) {
 }
 
 func TestTailnetLoginWithoutAKey(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}})
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}})
 	t.Setenv("HOMELAB_NO_BROWSER", "1")
 	status := filepath.Join(t.TempDir(), "status.json")
 	t.Setenv("FAKE_TS_STATUS", status)
@@ -101,7 +102,7 @@ func TestTailnetLoginWithoutAKey(t *testing.T) {
 		}
 		_ = os.WriteFile(status, []byte(`{"BackendState":"Running","Self":{"DNSName":"homelab.tail1.ts.net."}}`), 0o644)
 	}()
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 	out, code := homelabCmd(t, root, "", "tailnet", "login")
 	if code != 0 || !strings.Contains(out, "https://login.tailscale.com/a/abc123") || !strings.Contains(out, "signed in as homelab.tail1.ts.net") {
 		t.Errorf("exit %d:\n%s", code, out)
@@ -112,7 +113,7 @@ func TestTailnetLoginWithoutAKey(t *testing.T) {
 // auth key, Tailscale still waits for its login a moment after it starts,
 // with no link, then signs itself in.
 func TestTailnetSetupWaitsForTheAuthKeysSignIn(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}})
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}})
 	t.Setenv("HOMELAB_NO_BROWSER", "1")
 	status := filepath.Join(t.TempDir(), "status.json")
 	t.Setenv("FAKE_TS_STATUS", status)
@@ -130,7 +131,7 @@ func TestTailnetSetupWaitsForTheAuthKeysSignIn(t *testing.T) {
 		}
 		_ = os.WriteFile(status, []byte(`{"BackendState":"Running","Self":{"DNSName":"homelab.tail1.ts.net."}}`), 0o644)
 	}()
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=", "TAILSCALE_AUTHKEY=tskey-auth-abc")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=", "TAILSCALE_AUTHKEY=tskey-auth-abc")
 	out, code := homelabCmd(t, root, "", "tailnet", "setup")
 	if code != 0 || !strings.Contains(out, "signed in as homelab.tail1.ts.net") {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -142,7 +143,7 @@ func TestTailnetSetupWaitsForTheAuthKeysSignIn(t *testing.T) {
 }
 
 func TestTailnetLoginGivesUpWithoutALink(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}})
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_network-tailscale-1", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}})
 	t.Setenv("HOMELAB_NO_BROWSER", "1")
 	status := filepath.Join(t.TempDir(), "status.json")
 	t.Setenv("FAKE_TS_STATUS", status)
@@ -152,7 +153,7 @@ func TestTailnetLoginGivesUpWithoutALink(t *testing.T) {
 	poll, wait := loginPoll, linkWait
 	loginPoll, linkWait = 10*time.Millisecond, 100*time.Millisecond
 	defer func() { loginPoll, linkWait = poll, wait }()
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 	if out, code := homelabCmd(t, root, "", "tailnet", "login"); code == 0 || !strings.Contains(out, "no sign-in link yet") {
 		t.Errorf("exit %d:\n%s", code, out)
 	}
@@ -161,7 +162,7 @@ func TestTailnetLoginGivesUpWithoutALink(t *testing.T) {
 // Sign-ups and the phone's ntfy name the household's address: on the
 // domain, on the tailnet in Home mode, and none before either is set up.
 func TestHouseholdAddress(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	c, err := catalog.Load(root)
 	if err != nil {
 		t.Fatal(err)

@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -86,14 +87,14 @@ func TestBatterySaverLetsTdarrFinishItsVideo(t *testing.T) {
 	battery.Power = func() (bool, bool) { return on, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
 	td := &fakeTdarr{limit: 2, working: true}
-	root, _ := repoCopy(t, "TDARR_PORT="+td.serve(t), "TDARR_API_KEY=tdarr-key")
+	root, _ := clitest.RepoCopy(t, "TDARR_PORT="+td.serve(t), "TDARR_API_KEY=tdarr-key")
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	saver := func(sonarr, tdarr bool) string {
 		t.Helper()
-		calls := fakeDocker(t, []docker.FakeContainer{
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{
 			{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: sonarr, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 			{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: tdarr, Health: "healthy", Project: "homelab_media_automation", Service: "tdarr"},
 		})
@@ -103,7 +104,7 @@ func TestBatterySaverLetsTdarrFinishItsVideo(t *testing.T) {
 		}
 		containers, _ := client.Containers(context.Background())
 		h.batterySaver(context.Background(), client, containers)
-		return readCalls(t, calls)
+		return clitest.ReadCalls(t, calls)
 	}
 	path := battery.Path(root)
 

@@ -9,12 +9,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
 func TestAdGuardSetupAnswersTheWizard(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "adguard-home", Image: "adguard/adguardhome:latest", Running: true, Project: "homelab_network", Service: "adguard-home"},
 		{Name: "tailscale", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
 		{Name: "tailnet-dns", Image: "alpine/socat:latest", Running: true, Project: "homelab_network", Service: "tailnet-dns"},
@@ -40,7 +41,7 @@ func TestAdGuardSetupAnswersTheWizard(t *testing.T) {
 	}))
 	defer admin.Close()
 	port := func(s *httptest.Server) string { u, _ := url.Parse(s.URL); return u.Port() }
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PORT="+port(admin), "ADGUARD_SETUP_PORT="+port(setupSrv), "ADGUARD_PASSWORD=")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PORT="+port(admin), "ADGUARD_SETUP_PORT="+port(setupSrv), "ADGUARD_PASSWORD=")
 
 	out, code := homelabCmd(t, root, "", "adguard", "setup")
 	if code != 0 {
@@ -61,8 +62,8 @@ func TestAdGuardSetupAnswersTheWizard(t *testing.T) {
 }
 
 func TestAdGuardSetupWithoutAdGuard(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 	if out, code := homelabCmd(t, root, "", "adguard", "setup"); code == 0 || !strings.Contains(out, "@adblock") {
 		t.Errorf("exit %d:\n%s", code, out)
 	}

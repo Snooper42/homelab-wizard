@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -16,7 +17,7 @@ import (
 // The web page's methods (serve_web.go): what changes needs a device allowed to change things, passwords and keys go
 // over https only, and the phone's own answer wins where both serve one.
 func TestWebMethods(t *testing.T) {
-	root, _ := repoCopy(t, "NPM_API_PASSWORD=hunter2hunter2", "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
+	root, _ := clitest.RepoCopy(t, "NPM_API_PASSWORD=hunter2hunter2", "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +80,7 @@ func TestWebMethods(t *testing.T) {
 // Adding apps from the web page (serve_web_install.go): a device allowed to change things, over https (the form's
 // passwords go through it), and the selection is apps or sets, never a flag for the command it runs.
 func TestWebInstallMethods(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +124,7 @@ func TestWebInstallMethods(t *testing.T) {
 // Settings and Phones on the web page (serve_web_settings.go): the computer's powers, each for a device allowed to
 // change things over https; a phone paired, given more, and removed.
 func TestWebSettingsMethods(t *testing.T) {
-	root, _ := repoCopy(t, "PHONE_COMPANION=true")
+	root, _ := clitest.RepoCopy(t, "PHONE_COMPANION=true")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +171,7 @@ func TestWebSettingsMethods(t *testing.T) {
 // Finances on the web page (serve_web_finances.go): reading the apps and a logo change Finances, so a device that may
 // change them; the calendar's link for one that may see them; never a member's.
 func TestWebFinanceMethods(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

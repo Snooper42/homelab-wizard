@@ -8,6 +8,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 )
 
@@ -15,7 +16,7 @@ import (
 // homelab with no DUPLICATI_VERSION runs the same tag the rebuild falls back
 // to and .env.example names, and DUPLICATI_VERSION moves it on.
 func TestDuplicatiIsPinned(t *testing.T) {
-	c, err := catalog.Load(repoDir())
+	c, err := catalog.Load(clitest.RepoDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +35,7 @@ func TestDuplicatiIsPinned(t *testing.T) {
 	if err != nil || chosen != "lscr.io/linuxserver/duplicati:v9.9" {
 		t.Errorf("DUPLICATI_VERSION=v9.9 runs %q (%v)", chosen, err)
 	}
-	example, err := os.ReadFile(filepath.Join(repoDir(), ".env.example"))
+	example, err := os.ReadFile(filepath.Join(clitest.RepoDir(), ".env.example"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,7 @@ func TestDuplicatiIsPinned(t *testing.T) {
 	if !strings.Contains(string(example), "\nDUPLICATI_VERSION="+tag+"\n") {
 		t.Errorf(".env.example does not name DUPLICATI_VERSION=%s", tag)
 	}
-	h := &homelab{Homelab: &cli.Homelab{Root: repoDir(), Catalog: c, EnvFile: filepath.Join(t.TempDir(), ".env")}}
+	h := &homelab{Homelab: &cli.Homelab{Root: clitest.RepoDir(), Catalog: c, EnvFile: filepath.Join(t.TempDir(), ".env")}}
 	if got := h.duplicatiImage(); got != duplicatiPinned {
 		t.Errorf("the rebuild's image is %q, want %q", got, duplicatiPinned)
 	}

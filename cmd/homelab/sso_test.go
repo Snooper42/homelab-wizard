@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/sso"
 )
 
 func TestSSOSetup(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"},
 		{Name: "karakeep", Image: "ghcr.io/karakeep-app/karakeep:release", Running: true, Project: "homelab_karakeep", Service: "karakeep"},
 		{Name: "immich-server", Image: "ghcr.io/immich-app/immich-server:v3", Running: true, Project: "homelab_immich", Service: "immich-server"},
@@ -37,7 +38,7 @@ func TestSSOSetup(t *testing.T) {
 	}))
 	defer srv.Close()
 	u, _ := url.Parse(srv.URL)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
 
 	if out, code := homelabCmd(t, root, "", "sso"); code != 0 || !strings.Contains(out, "homelab sso setup connects the rest") {
 		t.Fatalf("status (exit %d):\n%s", code, out)
@@ -54,7 +55,7 @@ func TestSSOSetup(t *testing.T) {
 		t.Errorf("callbacks: %v", callbacks)
 	}
 	// A copy first: Karakeep's database is dumped before it starts again signing in with Pocket ID.
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	dump, up := strings.Index(log, "--volumes-from karakeep homelab/sqlite"), strings.Index(log, "--force-recreate karakeep")
 	if dump < 0 || up < 0 || dump > up || !strings.Contains(out, "dumping karakeep first, before Karakeep signs in with Pocket ID") {
 		t.Errorf("no dump before the recreate (dump at %d, recreate at %d):\n%s", dump, up, out)
@@ -62,8 +63,8 @@ func TestSSOSetup(t *testing.T) {
 	if dumps, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "databases", "karakeep", "karakeep-*.sqlite.gz")); len(dumps) != 1 {
 		t.Errorf("dumps kept: %v", dumps)
 	}
-	if !strings.Contains(readCalls(t, calls), "up --detach --no-deps --force-recreate karakeep") {
-		t.Errorf("karakeep was not recreated:\n%s", readCalls(t, calls))
+	if !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps --force-recreate karakeep") {
+		t.Errorf("karakeep was not recreated:\n%s", clitest.ReadCalls(t, calls))
 	}
 	if !strings.Contains(out, "Immich › Administration") {
 		t.Errorf("no steps for Immich:\n%s", out)
@@ -78,8 +79,8 @@ func TestSSOSetup(t *testing.T) {
 }
 
 func TestSSOInHomeMode(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "HOMELAB_DOMAIN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
 	if out, code := homelabCmd(t, root, "", "sso"); code == 0 || !strings.Contains(out, "needs a domain") {
 		t.Errorf("exit %d:\n%s", code, out)
 	}

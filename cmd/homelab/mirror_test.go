@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -123,7 +124,7 @@ func TestTheServerRefusesWhatIsOnlyOnTheHost(t *testing.T) {
 
 func newTestHomelab(t *testing.T) *homelab {
 	t.Helper()
-	root, _ := repoCopy(t, "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
+	root, _ := clitest.RepoCopy(t, "TZ=Europe/Lisbon", "PHONE_COMPANION=true")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)

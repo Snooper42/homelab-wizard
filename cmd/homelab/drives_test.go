@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -61,11 +62,11 @@ func TestBatterySaver(t *testing.T) {
 	on := true
 	battery.Power = func() (bool, bool) { return on, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_security-vaultwarden-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
@@ -79,12 +80,12 @@ func TestBatterySaver(t *testing.T) {
 	if st := battery.Load(battery.Path(root)); strings.Join(st.Paused, ",") != "sonarr" {
 		t.Fatalf("paused %v", st.Paused)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "stop sonarr") || strings.Contains(log, "stop vaultwarden") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "stop sonarr") || strings.Contains(log, "stop vaultwarden") {
 		t.Fatalf("calls:\n%s", log)
 	}
 	on = false
 	// Plugged in, with sonarr stopped as the saver left it.
-	calls = fakeDocker(t, []docker.FakeContainer{
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 		{Name: "homelab_security-vaultwarden-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
@@ -93,7 +94,7 @@ func TestBatterySaver(t *testing.T) {
 	if st := battery.Load(battery.Path(root)); len(st.Paused) != 0 {
 		t.Fatalf("still paused %v", st.Paused)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "start sonarr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("calls:\n%s", log)
 	}
 }
@@ -111,8 +112,8 @@ func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
 		{Name: "homelab_media_automation-lidarr-1", Image: "x", Project: "homelab_media_automation", Service: "lidarr"},
 		{Name: "homelab_media_automation-bazarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "bazarr"},
 	}
-	calls := fakeDocker(t, ctrs)
-	root, _ := repoCopy(t)
+	calls := clitest.FakeDocker(t, ctrs)
+	root, _ := clitest.RepoCopy(t)
 	if err := (battery.State{Paused: []string{"bazarr", "lidarr", "radarr", "sonarr"}, Since: time.Now()}).Save(battery.Path(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +130,7 @@ func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
 	if st := battery.Load(battery.Path(root)); strings.Join(st.Paused, ",") != "radarr" {
 		t.Fatalf("paused %v, want only radarr", st.Paused)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"start sonarr", "start lidarr"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("no %q in:\n%s", want, log)
@@ -148,10 +149,10 @@ func TestResumeOnPower(t *testing.T) {
 	was := powerEvery
 	powerEvery = 10 * time.Millisecond
 	t.Cleanup(func() { powerEvery = was })
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	if err := (battery.State{Paused: []string{"sonarr"}, Since: time.Now()}).Save(battery.Path(root)); err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +172,7 @@ func TestResumeOnPower(t *testing.T) {
 	}
 	cancel()
 	<-done
-	if log := readCalls(t, calls); !strings.Contains(log, "start sonarr") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("calls:\n%s", log)
 	}
 }
@@ -215,8 +216,8 @@ func TestDrivesWaitedFor(t *testing.T) {
 }
 
 func TestDriveHealth(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	saved := checkDrives
 	checkDrives = func(context.Context) ([]diskhealth.Disk, error) {
 		return []diskhealth.Disk{

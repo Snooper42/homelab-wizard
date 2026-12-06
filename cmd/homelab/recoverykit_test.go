@@ -6,13 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
 func TestRecoveryKit(t *testing.T) {
-	fakeDocker(t, nil)
-	root, _ := repoCopy(t)
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t)
 	env := filepath.Join(root, ".env")
 	data, _ := os.ReadFile(env)
 	data = append(data, "\nBACKUP_DESTINATION=/Volumes/Backups/homelab\nDUPLICATI_SECRETS_PASSPHRASE=do-not-print-me\n"...)
@@ -43,8 +44,8 @@ func TestRecoveryKit(t *testing.T) {
 // reads (the backup folder, every backup job, and the line for the Secrets
 // passphrase written by hand).
 func TestRecoveryKitHoldsNoSecretAndNamesWhatARestoreNeeds(t *testing.T) {
-	fakeDocker(t, nil)
-	example, err := envfile.Load(filepath.Join(repoDir(), ".env.example"))
+	clitest.FakeDocker(t, nil)
+	example, err := envfile.Load(filepath.Join(clitest.RepoDir(), ".env.example"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +59,7 @@ func TestRecoveryKitHoldsNoSecretAndNamesWhatARestoreNeeds(t *testing.T) {
 	if len(secrets) < 10 {
 		t.Fatalf("only %d secrets in .env.example: %q", len(secrets), secrets)
 	}
-	root, _ := repoCopy(t, append(lines, "BACKUP_DESTINATION=/Volumes/Backups/homelab")...)
+	root, _ := clitest.RepoCopy(t, append(lines, "BACKUP_DESTINATION=/Volumes/Backups/homelab")...)
 	if out, code := homelabCmd(t, root, "", "recovery-kit"); code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}

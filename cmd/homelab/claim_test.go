@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -29,11 +30,11 @@ func TestAnUnclaimedAppStaysOffTheInternet(t *testing.T) {
 	}))
 	defer srv.Close()
 	u, _ := url.Parse(srv.URL)
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_immich-immich-server-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_immich", Service: "immich-server"},
 	})
 	token := base64.StdEncoding.EncodeToString([]byte(`{"a":"acct","t":"tun-1","s":"c2VjcmV0"}`))
-	root, _ := repoCopy(t, "IMMICH_PORT="+u.Port(), "TUNNEL_TOKEN="+token, "HOMELAB_DOMAIN=example.com")
+	root, _ := clitest.RepoCopy(t, "IMMICH_PORT="+u.Port(), "TUNNEL_TOKEN="+token, "HOMELAB_DOMAIN=example.com")
 	out, _ := homelabCmd(t, root, "", "domain", "status")
 	if strings.Contains(out, "public apps: photos.example.com") || !strings.Contains(out, "Immich stays off the internet until it has its first account") {
 		t.Fatalf("an Immich no one has signed up to is public:\n%s", out)

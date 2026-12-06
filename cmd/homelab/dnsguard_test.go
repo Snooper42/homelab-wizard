@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"net/http"
 	"net/http/httptest"
@@ -51,8 +52,8 @@ func adguardConf(t *testing.T, root, content string) string {
 // watchdog says what changed and how to fix it for good, on Home (the
 // watchdog's problems) and in an alert.
 func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	fakeProbe(t)
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
@@ -91,8 +92,8 @@ func TestWatchdogSaysWhenTheMacsAddressMoved(t *testing.T) {
 
 // AdGuard Home answers on the Mac, but not at the address the devices ask.
 func TestWatchdogSaysWhenAdguardStopsAnsweringAtTheHomeAddress(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
 	fakeProbe(t)
@@ -108,8 +109,8 @@ func TestWatchdogSaysWhenAdguardStopsAnsweringAtTheHomeAddress(t *testing.T) {
 // Nothing recorded, and AdGuard Home not answering at the home address:
 // nothing is recorded that the devices could not use.
 func TestWatchdogRecordsOnlyAnAddressAdguardAnswers(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
 	fakeProbe(t, "192.168.1.10:53")
@@ -124,8 +125,8 @@ func TestWatchdogRecordsOnlyAnAddressAdguardAnswers(t *testing.T) {
 // watchdog said nothing while a device pointed at the Mac got no answers.
 // Now Home says so, with OrbStack's own switch (the fake engine is OrbStack).
 func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
 	fakeProbe(t, "192.168.1.10:53")
@@ -153,8 +154,8 @@ func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
 // AdGuard Home's DNS published on one address (ADGUARD_DNS_BIND_IP) that is
 // no longer this machine's: it can't answer the devices at all.
 func TestWatchdogSaysWhenAdguardIsPublishedOnAnAddressThatLeft(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_DNS_BIND_IP=192.168.1.10")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_DNS_BIND_IP=192.168.1.10")
 	lan := "192.168.1.23"
 	fakeLAN(t, &lan)
 	fakeProbe(t)
@@ -168,8 +169,8 @@ func TestWatchdogSaysWhenAdguardIsPublishedOnAnAddressThatLeft(t *testing.T) {
 // its page): a copy from before is kept, and the alert says what changed.
 // restore shows the copy before, and with --apply puts it back.
 func TestWatchdogKeepsAdguardSettingsAndRestorePutsThemBack(t *testing.T) {
-	calls := fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	fakeProbe(t)
 	dir := adguardConf(t, root, adguardYAML)
 
@@ -223,7 +224,7 @@ func TestWatchdogKeepsAdguardSettingsAndRestorePutsThemBack(t *testing.T) {
 	if data, _ := os.ReadFile(dnsguard.ConfigFile(dir)); string(data) != adguardYAML {
 		t.Fatalf("not put back:\n%s", data)
 	}
-	c := readCalls(t, calls)
+	c := clitest.ReadCalls(t, calls)
 	if stop, start := strings.Index(c, "stop homelab_network-adguard-home-1"), strings.LastIndex(c, "start homelab_network-adguard-home-1"); stop < 0 || start < stop {
 		t.Fatalf("AdGuard Home not stopped, then started:\n%s", c)
 	}
@@ -242,8 +243,8 @@ func TestWatchdogKeepsAdguardSettingsAndRestorePutsThemBack(t *testing.T) {
 // The owner's one-minute look: everything that decides whether the devices
 // can look names up, changing nothing.
 func TestAdguardCheckPrintsWhereTheDevicesFindDNS(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	dir := adguardConf(t, root, adguardYAML)
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
@@ -283,8 +284,8 @@ func TestAdguardCheckPrintsWhereTheDevicesFindDNS(t *testing.T) {
 // The check ends with what to give the phones and computers: the address
 // when the house reaches it, or Automatic until it does.
 func TestAdguardCheckSaysWhichAddressToGiveTheDevices(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	adguardConf(t, root, adguardYAML)
 	lan := "10.0.0.16"
 	fakeLAN(t, &lan)
@@ -310,8 +311,8 @@ func TestAdguardCheckSaysWhichAddressToGiveTheDevices(t *testing.T) {
 // One upstream carries the house, and it keeps dropping (the owner's log,
 // Nov 29): doctor says both, with what to do.
 func TestDoctorSaysWhenOneUpstreamCarriesTheHouse(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	adguardConf(t, root, adguardYAML) // its one upstream: Quad9 over HTTPS
 	prev := adguardLogs
 	t.Cleanup(func() { adguardLogs = prev })
@@ -336,7 +337,7 @@ func TestDoctorSaysWhenOneUpstreamCarriesTheHouse(t *testing.T) {
 // when it still has only its wizard's one; upstreams the household chose
 // stay as they are.
 func TestAdguardSetupGivesItRedundantUpstreamsOnlyInPlaceOfTheDefault(t *testing.T) {
-	fakeDocker(t, adguardRunning())
+	clitest.FakeDocker(t, adguardRunning())
 	for _, c := range []struct {
 		name     string
 		has      []string
@@ -356,7 +357,7 @@ func TestAdguardSetupGivesItRedundantUpstreamsOnlyInPlaceOfTheDefault(t *testing
 			}
 		}))
 		u, _ := url.Parse(srv.URL)
-		root, _ := repoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PORT="+u.Port(), "ADGUARD_SETUP_PORT=1", "ADGUARD_PASSWORD=pw")
+		root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_PORT="+u.Port(), "ADGUARD_SETUP_PORT=1", "ADGUARD_PASSWORD=pw")
 		out, code := homelabCmd(t, root, "", "adguard", "setup")
 		srv.Close()
 		if code != 0 {
@@ -382,8 +383,8 @@ func TestAdguardSetupGivesItRedundantUpstreamsOnlyInPlaceOfTheDefault(t *testing
 // devices had just been moved off. The recorded address answering a lookup is
 // the devices having DNS; one that doesn't answer is still said.
 func TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove(t *testing.T) {
-	fakeDocker(t, adguardRunning())
-	root, _ := repoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
 	prevSelf := tailnetSelfIP

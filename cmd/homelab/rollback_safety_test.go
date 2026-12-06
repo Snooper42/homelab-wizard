@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -80,12 +81,12 @@ func gzipped(t *testing.T, path, text string) {
 // other sessions are ended before it, and what psql gets has the relaxed
 // search_path.
 func TestRestoreDumpChecksThatItLoaded(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	calls := fakeDocker(t, nil)
+	calls := clitest.FakeDocker(t, nil)
 	client, err := h.Docker(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +98,7 @@ func TestRestoreDumpChecksThatItLoaded(t *testing.T) {
 	if out, err := restoreDump(context.Background(), client, "immich_postgres", dump); err != nil {
 		t.Fatalf("a clean load failed: %v\n%s", err, out)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	end, load := strings.Index(log, "pg_terminate_backend"), strings.Index(log, "exec -i immich_postgres")
 	if end < 0 || load < end {
 		t.Fatalf("the other sessions are ended before the load:\n%s", log)
@@ -120,9 +121,9 @@ func TestRestoreDumpChecksThatItLoaded(t *testing.T) {
 // leaves the app stopped, on neither image, and says where today's data is,
 // rather than starting the older image on a mix of both days.
 func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	_ = os.MkdirAll(filepath.Join(root, "data", "appdata", "ntfy"), 0o755)
-	fakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
+	clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
 	t.Setenv("FAKE_IMAGE_ID", "sha256:new")
 	if out, code := homelabCmd(t, root, "", "update", "ntfy"); code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -133,11 +134,11 @@ func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
 	if err := hist.Save(path); err != nil {
 		t.Fatal(err)
 	}
-	calls := fakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:new")})
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:new")})
 	t.Setenv("FAKE_LOAD_FAILS", "1")
 
 	out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--apply")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if code == 0 || !strings.Contains(out, "left stopped") || !strings.Contains(out, "recovery-staging/rolled-back/ntfy") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
@@ -158,10 +159,10 @@ func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
 	if err := hist.Save(path); err != nil {
 		t.Fatal(err)
 	}
-	calls = fakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
 	out, code = homelabCmd(t, root, "", "rollback", "ntfy", "--data", "--apply")
-	if code == 0 || !strings.Contains(out, "left stopped") || strings.Contains(readCalls(t, calls), "up --detach --no-deps ntfy") {
-		t.Fatalf("--data: exit %d\n%s\n%s", code, out, readCalls(t, calls))
+	if code == 0 || !strings.Contains(out, "left stopped") || strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps ntfy") {
+		t.Fatalf("--data: exit %d\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 }
 
@@ -169,12 +170,12 @@ func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
 // dump made for that update. An older one, left from a night when the
 // database ran, would take the database back to that night on a rollback.
 func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	client, err := h.Docker(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -224,8 +225,8 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 // up an unplugged drive's empty folder as every photo deleted.
 func TestBackupFailsWhenDuplicatiWouldBackUpNothing(t *testing.T) {
 	dest, photos := t.TempDir(), t.TempDir()
-	root, _ := repoCopy(t, "BACKUP_DESTINATION="+filepath.Join(dest, "unplugged"), "IMMICH_UPLOAD_LOCATION="+photos)
-	fakeDocker(t, []docker.FakeContainer{
+	root, _ := clitest.RepoCopy(t, "BACKUP_DESTINATION="+filepath.Join(dest, "unplugged"), "IMMICH_UPLOAD_LOCATION="+photos)
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "duplicati", Image: "lscr.io/linuxserver/duplicati:latest", Running: true, Project: "homelab_system", Service: "duplicati"},
 	})
 	out, code := homelabCmd(t, root, "", "backup", "--apply")
@@ -255,13 +256,13 @@ func TestBackupFailsWhenDuplicatiWouldBackUpNothing(t *testing.T) {
 // then can't start, it goes back on the image it ran, with that copy, rather
 // than staying stopped with no earlier image any rollback knew of.
 func TestAnUpdateWhoseNewImageCannotStartGoesBack(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	_ = os.MkdirAll(filepath.Join(root, "data", "appdata", "ntfy"), 0o755)
-	calls := fakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
 	t.Setenv("FAKE_IMAGE_ID", "sha256:new")
 	t.Setenv("FAKE_UP_FAILS", "ntfy")
 	out, code := homelabCmd(t, root, "", "update", "ntfy")
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	if code == 0 {
 		t.Fatalf("a failed update reads as done:\n%s", out)
 	}
@@ -316,7 +317,7 @@ func TestRunwayChecks(t *testing.T) {
 // only the household's core apps, and --json says each one's tier; no app
 // is removed for it.
 func TestAppsSaysEachTier(t *testing.T) {
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "apps", "--gold")
 	if code != 0 || !strings.Contains(out, "vaultwarden") || !strings.Contains(out, "immich-server") || strings.Contains(out, "frigate") || strings.Contains(out, "Finance") {
 		t.Fatalf("--gold: exit %d\n%s", code, out)

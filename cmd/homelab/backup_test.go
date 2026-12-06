@@ -7,15 +7,16 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
 func TestBackupWritesVerifiedFiles(t *testing.T) {
-	calls := fakeDocker(t, []docker.FakeContainer{
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_paperless-paperless-db-1", Image: "postgres:18", Running: true, Project: "homelab_paperless", Service: "paperless-db"},
 		{Name: "homelab_budget_tracker-moneymatter-backend-1", Image: "letehaha/budget-tracker-be:sha-f862f3d", Running: true, Project: "homelab_budget_tracker", Service: "moneymatter-backend"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	// The homelab's own records, outside every Duplicati source.
 	for rel, content := range map[string]string{"phones.json": `{"phones":[]}`, "sso/karakeep.env": "OAUTH_CLIENT_SECRET=s"} {
 		p := filepath.Join(root, "data", filepath.FromSlash(rel))
@@ -43,7 +44,7 @@ func TestBackupWritesVerifiedFiles(t *testing.T) {
 		t.Fatal(".env should be copied into recovery-staging/secrets")
 	}
 	archives, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "volumes", "moneymatter-attachments", "moneymatter-attachments-*.tar.gz"))
-	if len(archives) != 1 || !strings.Contains(readCalls(t, calls), "run --rm --cpu-shares 256 -v homelab_budget_tracker_moneymatter-attachments:/data:ro alpine:3 tar czf - -C /data .") {
+	if len(archives) != 1 || !strings.Contains(clitest.ReadCalls(t, calls), "run --rm --cpu-shares 256 -v homelab_budget_tracker_moneymatter-attachments:/data:ro alpine:3 tar czf - -C /data .") {
 		t.Fatalf("attachments archive: %v\n%s", archives, out)
 	}
 	// Tonight, for Backups' fourteen nights (quality-loop Q4 (a)): each app copied says so; one not installed isn't there.
@@ -57,10 +58,10 @@ func TestBackupWritesVerifiedFiles(t *testing.T) {
 }
 
 func TestBackupFailsWhenADatabaseIsStopped(t *testing.T) {
-	fakeDocker(t, []docker.FakeContainer{
+	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_paperless-paperless-db-1", Image: "postgres:18", Running: false, Project: "homelab_paperless", Service: "paperless-db"},
 	})
-	root, _ := repoCopy(t)
+	root, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, root, "", "backup", "--apply")
 	if code == 0 || !strings.Contains(out, "paperless-db is not running: not backed up") {
 		t.Fatalf("a stopped database must fail the backup, exit %d:\n%s", code, out)

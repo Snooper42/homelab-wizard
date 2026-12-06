@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 )
 
 // fakeSystemctl stands in for systemctl, so installing and removing the
@@ -13,10 +15,10 @@ import (
 func fakeSystemctl(t *testing.T) {
 	t.Helper()
 	dir := t.TempDir()
-	if os.Getenv(fakeBinDir) == "" {
-		t.Setenv(fakeBinDir, dir)
+	if os.Getenv(clitest.FakeBinDir) == "" {
+		t.Setenv(clitest.FakeBinDir, dir)
 	}
-	installFake(t, dir, "systemctl", "loginctl", "launchctl")
+	clitest.InstallFake(t, dir, "systemctl", "loginctl", "launchctl")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
@@ -24,9 +26,9 @@ func fakeSystemctl(t *testing.T) {
 }
 
 func TestMoveOutAndIn(t *testing.T) {
-	calls := fakeDocker(t, ghostfolioDB())
+	calls := clitest.FakeDocker(t, ghostfolioDB())
 	fakeSystemctl(t)
-	old, media := repoCopy(t)
+	old, media := clitest.RepoCopy(t)
 	for _, d := range []string{"photos", "downloads"} {
 		_ = os.MkdirAll(filepath.Join(media, d), 0o755)
 	}
@@ -43,20 +45,20 @@ func TestMoveOutAndIn(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("move out: exit %d:\n%s", code, out)
 	}
-	if log := readCalls(t, calls); !strings.Contains(log, "pg_dumpall") || !strings.Contains(log, " stop") {
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "pg_dumpall") || !strings.Contains(log, " stop") {
 		t.Errorf("move out did not back up and stop:\n%s", log)
 	}
 
-	fresh, _ := repoCopy(t)
+	fresh, _ := clitest.RepoCopy(t)
 	_ = os.Remove(filepath.Join(fresh, ".env"))
 	out, code = homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
 	if code != 0 {
-		t.Fatalf("move in: exit %d:\n%s\n%s", code, out, readCalls(t, calls))
+		t.Fatalf("move in: exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 	if data, _ := os.ReadFile(filepath.Join(fresh, "data", "appdata", "mealie", "mealie.db")); string(data) != "recipes" {
 		t.Errorf("the data did not come along: %q", data)
 	}
-	log := readCalls(t, calls)
+	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"up --detach --no-deps ghostfolio-db", "exec -i homelab_ghostfolio-ghostfolio-db-1"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("missing %q in:\n%s", want, log)
@@ -71,14 +73,14 @@ func TestMoveOutAndIn(t *testing.T) {
 }
 
 func TestMoveInStopsForMissingFolders(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
-	old, _ := repoCopy(t, "MEDIA_ROOT=/Volumes/NotHere")
+	old, _ := clitest.RepoCopy(t, "MEDIA_ROOT=/Volumes/NotHere")
 	bundle := filepath.Join(t.TempDir(), "move.tar")
 	if out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply"); code != 0 {
 		t.Fatalf("move out: exit %d:\n%s", code, out)
 	}
-	fresh, _ := repoCopy(t)
+	fresh, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
 	if code == 0 || !strings.Contains(out, "MEDIA_ROOT") {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -90,14 +92,14 @@ func TestMoveInStopsForMissingFolders(t *testing.T) {
 }
 
 func TestMoveInFromAnotherSystem(t *testing.T) {
-	fakeDocker(t, nil)
+	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
-	old, _ := repoCopy(t, `MEDIA_ROOT=Q:\Hobbies`, "ADGUARD_DNS_BIND_IP=10.9.9.9", "PUID=4242", "PGID=4242")
+	old, _ := clitest.RepoCopy(t, `MEDIA_ROOT=Q:\Hobbies`, "ADGUARD_DNS_BIND_IP=10.9.9.9", "PUID=4242", "PGID=4242")
 	bundle := filepath.Join(t.TempDir(), "move.tar")
 	if out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply"); code != 0 {
 		t.Fatalf("move out: exit %d:\n%s", code, out)
 	}
-	fresh, _ := repoCopy(t)
+	fresh, _ := clitest.RepoCopy(t)
 	out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
 	if code == 0 || !strings.Contains(out, `MEDIA_ROOT (the media drive) is Q:\Hobbies, which is not on this machine`) {
 		t.Fatalf("a Windows drive moved here (exit %d):\n%s", code, out)
@@ -141,9 +143,9 @@ func TestNewestInBreaksATieByName(t *testing.T) {
 // The apps' data kept outside the homelab folder (APPDATA_ROOT, quality-loop D3) would be left behind by a move: Move
 // out says so and packs nothing.
 func TestMoveOutRefusesDataKeptElsewhere(t *testing.T) {
-	fakeDocker(t, ghostfolioDB())
+	clitest.FakeDocker(t, ghostfolioDB())
 	fakeSystemctl(t)
-	old, _ := repoCopy(t)
+	old, _ := clitest.RepoCopy(t)
 	elsewhere := t.TempDir()
 	env, err := os.ReadFile(filepath.Join(old, ".env"))
 	if err != nil {

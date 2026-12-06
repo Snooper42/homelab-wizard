@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -19,7 +20,7 @@ import (
 // never the phone asking.
 func TestPhonesListsThemAndOnlyGivesLess(t *testing.T) {
 	t.Setenv(asCLI, "1")
-	root, _ := repoCopy(t, "")
+	root, _ := clitest.RepoCopy(t, "")
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
 	if err != nil {
 		t.Fatal(err)
