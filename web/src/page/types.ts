@@ -1,0 +1,113 @@
+// An app's page: what it is given (AppPageProps) and what it does (AppPageActions).
+import { type Pending } from '../status/AppList';
+
+/** What the page does; screens/apppage.ts runs each. */
+export interface AppPageActions {
+  back: () => void;
+  /** What CrowdSec stopped today's Clear, on every screen; none on a device that only looks. */
+  clearStopped?: () => void;
+  /** The Status page it was opened from (a category, Analytics, All apps), between Status and the app: none from the overview. */
+  from?: { label: string; go: () => void } | null;
+  /** Status' overview. */
+  overview?: () => void;
+  /** start, stop, restart, or rollback. */
+  act: (action: string) => void;
+  /** The output of its last command, in a sheet (after a failure). */
+  details: () => void;
+  /** Stop for a while: it starts again by itself at until. */
+  stopFor: (until: string) => void;
+  /** Update: what it brings first, then Update. */
+  update: () => void;
+  open: (url: string) => void;
+  phone: () => void;
+  /** Its sign-in details (the ⚙): address, logins, keys, what opens the backups, each to copy. */
+  signIn: () => void;
+  /** Copies text and says what was copied. */
+  /** Opens an app's page to add it (Home › its tile). */
+  addApp?: (id: string) => void;
+  /** AdGuard Home's page, on this computer: the house's DNS answered by this computer itself, on or off. */
+  relay?: (on: boolean) => void;
+  /** AdGuard Home's page, on this computer: read the house's DNS again (the setup's "check a device"). */
+  checkDNS?: () => void;
+  copy: (text: string) => Promise<string>;
+  /** The end of its log: its last lines. */
+  logs: (lines: number) => Promise<string>;
+  /** What was done to it (internal/history), newest first. */
+  done: () => Promise<history.Entry[]>;
+  /** What was done to any app, or anything else, matching search. */
+  allDone: (search: string) => Promise<history.Entry[]>;
+  /** What the Ollama on this machine says of its log. */
+  explain: () => Promise<string>;
+  backupNow: () => void;
+  openBackups: () => void;
+  /** Turns one of its settings on or off: "updates", "sundays", "alerts",
+   * or "away" (a public app reached away from home through the tunnel, or
+   * home only). */
+  setting: (setting: string, on: boolean) => void;
+  /** Remove: a backup of it first, then its container goes; its data stays. */
+  remove: () => void;
+  openPeople: () => void;
+  /** Connect apps (qBittorrent's page, when it ties qBittorrent to the VPN's tunnel), then asks again. */
+  connect: () => void;
+}
+
+/** One day of the week's bars: the watchdog's passing and total runs. */
+export interface Day {
+  /** M, T, W…, as the system's calendar writes a weekday in one letter. */
+  letter: string;
+  /** Monday 27 Oct. */
+  name: string;
+  /** Monday. */
+  weekday: string;
+  ok: number;
+  all: number;
+  today: boolean;
+}
+
+export interface AppPageProps {
+  a: api.AppStatus;
+  /** Its passwords and keys not ticked Saved yet: a dot on its ⚙. */
+  unkept?: number;
+  entry?: api.App;
+  /** The dot's class and the words for its state (AppList's stateOf). */
+  state: [string, string];
+  /** Why it isn't running and what to do (stopFor's stoppedNext): empty while it runs. */
+  next?: [string, string];
+  /** Its action since the click, until the runtime confirms it. */
+  pending?: Pending;
+  /** An app's command runs: the buttons wait. */
+  busy: boolean;
+  /** docker stats for it, while it runs: undefined until read, null when stats did not list it. */
+  usage?: docker.Stat | null;
+  /** What it keeps on disk, as the nightly backup last measured it. */
+  disk?: number;
+  days: Day[];
+  /** The watchdog's outages of it this week (none from an older agent). */
+  outages?: health.Outage[];
+  /** The watchdog has run: its checks are on. */
+  watching?: boolean;
+  backup: backup.Overview | null;
+  /** The household members who use it; null when it is not one people sign in to. */
+  people: people.Person[] | null;
+  /** Dozzle's address while it runs, for following the log live; "" when not (or on a phone). */
+  dozzle: string;
+  /** The Ollama model that explains a log, "" when there is none. */
+  explainer: string;
+  /** This machine as the system calls it: "this Mac", "this PC". */
+  machine: string;
+  /** Its settings switched since the click, until Status says so. */
+  switching: Record<string, boolean>;
+  /** The app's own icon as a data: URL (its favicon, kept by the Go side); "" for none. */
+  icon: string;
+  /** The web page (homelab serve): its Dozzle is kept to the computer. */
+  companion: boolean;
+  /** The proxy's and CrowdSec's pages: what CrowdSec stopped ('reading' until it answers, null when it could not be read). Left out on other apps' pages. */
+  stopped?: crowdsec.Protection | null | 'reading';
+  /** qBittorrent's page, on this computer: whether its downloads leave only through the VPN ('reading' until it answers, null when it could not be read). Left out elsewhere. */
+  privacy?: wiring.Privacy | null | 'reading';
+  /** AdGuard Home's page, on this computer: the address to give the phones and computers, and whether the house reaches it ('reading' until it answers, null when it could not be read). Left out elsewhere. */
+  dns?: dnsguard.Devices | null | 'reading';
+  /** The relay being switched on AdGuard Home's page, until the house's DNS settles: 'on' or 'off'; '' when not. */
+  relaySwitching?: '' | 'on' | 'off';
+  on: AppPageActions;
+}

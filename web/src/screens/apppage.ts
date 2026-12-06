@@ -1,5 +1,6 @@
 import { inTurn } from '../job/queue';
-import { type Day, mountAppPage } from '../page/AppPage';
+import { mountAppPage } from '../page/AppPage';
+import type { Day } from '../page/types';
 import { stateOf } from '../status/AppList';
 import { icons, readIcon } from '../status/appIcons';
 import { stoppedNext } from '../status/stopFor';
