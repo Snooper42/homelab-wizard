@@ -34,14 +34,6 @@ func TestLoginNameWithoutUSER(t *testing.T) {
 	}
 }
 
-func TestParseSize(t *testing.T) {
-	for in, want := range map[string]float64{"512KiB": 512 << 10, "1.5GiB": 1.5 * (1 << 30), "300MB": 300e6, " 20MiB ": 20 << 20, "0B": 0, "junk": 0} {
-		if got := parseSize(in); got != want {
-			t.Errorf("parseSize(%q) = %v, want %v", in, got, want)
-		}
-	}
-}
-
 func TestTailscaleVerdict(t *testing.T) {
 	cases := []struct {
 		status, routes string

@@ -139,3 +139,12 @@ func RunningContainer(report *detect.Report, id string) (docker.Container, bool)
 	}
 	return docker.Container{}, false
 }
+
+// BaselineIDs are the apps a homelab starts with: the catalog's baseline.
+func (h *Homelab) BaselineIDs() []string {
+	var ids []string
+	for _, a := range h.Catalog.Baseline() {
+		ids = append(ids, a.ID)
+	}
+	return ids
+}

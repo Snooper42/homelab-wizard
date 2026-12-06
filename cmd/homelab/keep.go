@@ -16,6 +16,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
@@ -35,10 +36,10 @@ func (h *homelab) updateCopyLimit() int64 {
 	if s == "0" {
 		return 0
 	}
-	if n := int64(parseSize(s)); n > 0 {
+	if n := int64(cli.ParseSize(s)); n > 0 {
 		return n
 	}
-	return int64(parseSize(defaultCopyLimit))
+	return int64(cli.ParseSize(defaultCopyLimit))
 }
 
 // dataMounts are the app's own data a copy keeps: the folders inside the
@@ -142,7 +143,7 @@ func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a
 			kind = "volume"
 		}
 		if limit > 0 && sizes[i] > limit {
-			cp.Skipped = append(cp.Skipped, backup.SkippedMount{Kind: kind, Source: mountRef(m), Bytes: sizes[i], Why: "larger than UPDATE_COPY_LIMIT (" + size(limit) + ")"})
+			cp.Skipped = append(cp.Skipped, backup.SkippedMount{Kind: kind, Source: mountRef(m), Bytes: sizes[i], Why: "larger than UPDATE_COPY_LIMIT (" + cli.Size(limit) + ")"})
 			continue
 		}
 		name := fmt.Sprintf("%d-%s.tar.gz", i+1, unsafeName.ReplaceAllString(filepath.Base(mountRef(m)), "_"))
@@ -209,7 +210,7 @@ func (h *homelab) copySaid(cp backup.UpdateCopy) string {
 			s += "; not kept: " + sk.Source + "'s dump (" + sk.Why + ")"
 			continue
 		}
-		s += "; not copied: " + h.Rel(sk.Source) + " (" + size(sk.Bytes) + ", " + sk.Why + ")"
+		s += "; not copied: " + h.Rel(sk.Source) + " (" + cli.Size(sk.Bytes) + ", " + sk.Why + ")"
 	}
 	return s
 }

@@ -122,7 +122,7 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 		stop("start")
 		return fmt.Errorf("packing (the apps are started again): %w", err)
 	}
-	u.OK("packed %d files (%s) into %s", r.Files, size(r.Size), out)
+	u.OK("packed %d files (%s) into %s", r.Files, cli.Size(r.Size), out)
 	if len(r.Skipped) > 0 {
 		u.Warn("%d file(s) could not be read and were left out: %s", len(r.Skipped), strings.Join(first(r.Skipped, 5), ", "))
 	}
@@ -269,7 +269,7 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 	if err := h.restoreDatabases(ctx, client); err != nil {
 		return nil, err
 	}
-	ids := h.baselineIDs()
+	ids := h.BaselineIDs()
 	for _, id := range apps {
 		if _, ok := h.Catalog.Get(id); ok && !slices.Contains(ids, id) {
 			ids = append(ids, id)

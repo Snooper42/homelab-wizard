@@ -203,28 +203,9 @@ func containerMemory(ctx context.Context, client *docker.Client) (float64, error
 	total := 0.0
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		used, _, _ := strings.Cut(line, "/")
-		total += parseSize(used)
+		total += cli.ParseSize(used)
 	}
 	return total, nil
-}
-
-// parseSize reads docker's sizes: "512KiB", "1.5GiB", "300MB".
-func parseSize(s string) float64 {
-	s = strings.TrimSpace(s)
-	units := []struct {
-		suffix string
-		mult   float64
-	}{{"KiB", 1 << 10}, {"MiB", 1 << 20}, {"GiB", 1 << 30}, {"TiB", 1 << 40}, {"kB", 1e3}, {"MB", 1e6}, {"GB", 1e9}, {"TB", 1e12}, {"B", 1}}
-	for _, u := range units {
-		if strings.HasSuffix(s, u.suffix) {
-			v, err := strconv.ParseFloat(strings.TrimSuffix(s, u.suffix), 64)
-			if err != nil {
-				return 0
-			}
-			return v * u.mult
-		}
-	}
-	return 0
 }
 
 // crowdsecBouncer asks CrowdSec whether the proxy's bouncer pulls its ban

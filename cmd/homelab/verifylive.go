@@ -618,7 +618,7 @@ func (r *liveRun) launchd(ctx context.Context) {
 		path = string(m[1])
 	}
 	// The agent adds JobPath's folders to an older plist's (mergePath).
-	dirs := filepath.SplitList(mergePath(path, r.h.Host.JobPath(home)))
+	dirs := filepath.SplitList(cli.MergePath(path, r.h.Host.JobPath(home)))
 	found := func(name string) string {
 		for _, d := range dirs {
 			if st, err := os.Stat(filepath.Join(d, name)); err == nil && !st.IsDir() {

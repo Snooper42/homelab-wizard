@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -139,7 +138,7 @@ func (a *agentRun) loginItem() (*os.File, error) {
 // install again.
 func (a *agentRun) olderPlist() {
 	home, _ := os.UserHomeDir()
-	os.Setenv("PATH", mergePath(os.Getenv("PATH"), a.h.Host.JobPath(home)))
+	os.Setenv("PATH", cli.MergePath(os.Getenv("PATH"), a.h.Host.JobPath(home)))
 }
 
 // run runs homelab with args as its own process, into the job log name.
@@ -386,16 +385,4 @@ func loadAgentState(path string) agentState {
 func saveAgentState(path string, s agentState) error {
 	data, _ := json.MarshalIndent(s, "", "  ")
 	return lockedfile.Write(path, data, 0o600)
-}
-
-// mergePath is have's folders in their order, then each of more's that have
-// lacks: nothing have finds first changes.
-func mergePath(have, more string) string {
-	dirs := filepath.SplitList(have)
-	for _, d := range filepath.SplitList(more) {
-		if d != "" && !slices.Contains(dirs, d) {
-			dirs = append(dirs, d)
-		}
-	}
-	return strings.Join(dirs, string(os.PathListSeparator))
 }

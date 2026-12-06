@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -46,7 +47,7 @@ func appsMemory(stats []docker.Stat, report *detect.Report, total int64) health.
 	var order []string
 	for _, s := range stats {
 		used, _, _ := strings.Cut(s.Mem, "/")
-		n := int64(parseSize(used))
+		n := int64(cli.ParseSize(used))
 		m.Used += n
 		o, known := of[s.Name]
 		if !known {

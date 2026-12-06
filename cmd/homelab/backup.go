@@ -241,7 +241,7 @@ func (b *backupRun) dumps(ctx context.Context) {
 		b.night.Set(j.app.ID, backup.NightCopied)
 		info, _ := os.Stat(path)
 		removed, _ := backup.Rotate(dir, j.app.ID, b.keep)
-		u.OK("%s: %s (%s)%s", j.app.ID, filepath.Base(path), size(info.Size()), map[bool]string{true: fmt.Sprintf(", removed %d old", len(removed)), false: ""}[len(removed) > 0])
+		u.OK("%s: %s (%s)%s", j.app.ID, filepath.Base(path), cli.Size(info.Size()), map[bool]string{true: fmt.Sprintf(", removed %d old", len(removed)), false: ""}[len(removed) > 0])
 	}
 }
 
@@ -262,7 +262,7 @@ func (b *backupRun) archives(ctx context.Context) {
 		b.night.Set(vol.app, backup.NightCopied)
 		info, _ := os.Stat(path)
 		_, _ = backup.Rotate(dir, name, b.keep)
-		b.u.OK("%s: %s (%d files, %s)", name, filepath.Base(path), entries, size(info.Size()))
+		b.u.OK("%s: %s (%d files, %s)", name, filepath.Base(path), entries, cli.Size(info.Size()))
 	}
 }
 

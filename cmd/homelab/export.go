@@ -190,7 +190,7 @@ func (e *exportRun) documents() {
 		} else if n, sz, err := export.CopyTree(filepath.Join(e.h.Root, "appdata", "paperless", "export"), filepath.Join(e.out, "documents")); err != nil {
 			e.fail("Paperless-ngx: copying its export: %v", err)
 		} else {
-			e.u.OK("Paperless-ngx: %d files (%s)", n, size(sz))
+			e.u.OK("Paperless-ngx: %d files (%s)", n, cli.Size(sz))
 			e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "documents/", Title: "Documents (Paperless-ngx)",
 				What:      "Every original document, its archived PDF with the recognised text, and manifest.json with each one's title, date, tags, correspondent, and type.",
 				Elsewhere: "Another Paperless-ngx takes the folder as it is (document_importer). Anything else takes the PDFs; manifest.json says which tags each had."})
@@ -234,7 +234,7 @@ func (e *exportRun) photos() {
 					break
 				}
 			}
-			e.u.OK("Immich: %d originals copied (%s)", copied, size(total))
+			e.u.OK("Immich: %d originals copied (%s)", copied, cli.Size(total))
 			what = fmt.Sprintf("The %d original photos and videos as they were taken, in a folder per person, and ", copied) + what
 		}
 		e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "photos/", Title: "Photos (Immich)", What: what,
