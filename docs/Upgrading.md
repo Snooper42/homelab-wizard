@@ -38,6 +38,31 @@ cd ~/Homelab
   <img alt="Status with one line at the top: Homelab Wizard, the next version, is ready, with What's new, Later, and Update now" src="images/app-update.png">
 </picture>
 
+## 5 December 2026: main's history was rewritten
+
+The commit messages on `main` were cleaned up. Every file, author, and date is the same, but each commit has a new name. A homelab folder from before then sees its old commits as changes of its own, so the update line says *The homelab folder has changes of its own, so it cannot update by itself*, and `./homelab upgrade` stops. Line it up once, in Terminal.
+
+Look first. This changes nothing:
+
+```sh
+cd ~/Homelab
+git fetch origin
+git status --short
+git log origin/main --format='%T %h %s' | grep "$(git rev-parse 'HEAD^{tree}')"
+```
+
+- `git status --short` lists files you edited. Lines starting `??` are files git doesn't track (a log, an old script): the reset leaves them alone.
+- The last command prints one line when your folder holds exactly the files of a commit on the new `main`, so nothing of yours is only in your folder.
+
+When it printed that line, and `git status` shows no edited file (no line without `??`):
+
+```sh
+git reset --hard origin/main
+./homelab up
+```
+
+`.env`, `data/`, `appdata/`, and your own apps (`stacks/custom`) are not in git, so they stay as they are. **Update now** and `./homelab upgrade` work again from then on. When `git status` lists a file you edited, `git stash` before the reset keeps it, and `git stash pop` after brings it back. When the last command printed nothing, the folder has commits of its own: don't reset, and ask in an issue. A folder made with **Set it up for me** has no git and needs nothing.
+
 ## After 0.15.0: Finances, and a rebuild in one command
 
 **Update now** as usual; nothing else is required. What to expect:
