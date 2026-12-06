@@ -242,16 +242,8 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 		return err
 	}
 	env := h.envMap()
-	// Python was found above (HOMELAB_PYTHON, or the probe): the other checks.
-	checks := slices.DeleteFunc(media.Preflight(ctx, mediaProbe(), env, homeDir()), func(c media.Check) bool { return c.ID == "python" })
-	// Lyrics set right on this computer (--tidy), or counted (--check), are
-	// light: only asking LRCLIB about every song waits for power.
-	heavy := act.Power && !(kind == "music" && action == "lyrics" && (slices.Contains(f.rest, "--tidy") || slices.Contains(f.rest, "--check")))
-	if c := media.Blocking(checks, kind, heavy); c != nil {
-		if c.ID == "power" {
-			return media.ErrOnBattery
-		}
-		return fmt.Errorf("%s: %s. %s", c.Name, c.Note, c.Fix)
+	if err := h.mediaReady(ctx, kind, action, act, f, env); err != nil {
+		return err
 	}
 	// A resting Tdarr is started for a run that needs it, said as the job's
 	// first line; after the run, Tdarr rests only a while later.
@@ -259,14 +251,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 		return media.InboxHasVideo(media.InboxFolders(env, homeDir()))
 	})
 	if tdarr {
-		h.useTdarr(ctx, func(msg string) {
-			if f.events {
-				line, _ := json.Marshal(media.Event{Type: "info", Text: msg})
-				fmt.Fprintln(h.ui.Out, string(line))
-				return
-			}
-			h.ui.Info("%s", msg)
-		})
+		h.useTdarr(ctx, h.mediaSay(f.events, "info"))
 		defer h.useTdarr(context.WithoutCancel(ctx), func(string) {})
 	}
 	if tdarrJob(kind, action) {
@@ -281,27 +266,14 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 			return fmt.Errorf("what qBittorrent still has couldn't be noted for the inbox: %w", err)
 		}
 	}
-	// The inbox's sweep and the scrubber only preview without --apply: no
-	// lock then. The inbox's Undo, name, and leave act at once.
-	preview := kind == "inbox" && action == "scan" || kind == "scrubber" || kind == "tdarr"
-	lock := act.Lock && (f.apply || !preview)
-	if kind == "music" && action == "genres" && !f.apply || kind == "music" && action == "lyrics" && slices.Contains(f.rest, "--check") {
-		lock = false
-	}
+	lock := mediaLocks(kind, action, act, f)
 	logf, err := media.LogFile(h.root, kind, action)
 	if err != nil {
 		return err
 	}
 	defer logf.Close()
 	// warn tells the household: in a terminal, or to the app as an event.
-	warn := func(msg string) {
-		if f.events {
-			line, _ := json.Marshal(media.Event{Type: "warn", Text: msg})
-			fmt.Fprintln(h.ui.Out, string(line))
-			return
-		}
-		h.ui.Warn("%s", msg)
-	}
+	warn := h.mediaSay(f.events, "warn")
 	if lock {
 		stale, err := media.Acquire(h.root, kind, action, logf.Name(), lockFlags(f.rest)...)
 		if err != nil {
@@ -326,53 +298,108 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 		warn(msg)
 	}
 	job := media.Job{Root: h.root, Kind: kind, Action: action, Args: f.rest, Env: env, Python: py, Yes: f.yes, Log: logf,
-		Out: func(ev media.Event, line string) {
-			if f.events {
-				fmt.Fprintln(h.ui.Out, line)
-				return
-			}
-			// status --json: printed as it is. An engine's own info events
-			// are JSON lines too, and are shown as text like the rest.
-			if ev.Raw == nil && strings.HasPrefix(strings.TrimSpace(line), "{") {
-				fmt.Fprintln(h.ui.Out, line)
-				return
-			}
-			if l := ev.Line(); l != "" {
-				fmt.Fprintln(h.ui.Out, l)
-			}
-		}}
+		Out: h.mediaOut(f.events)}
 	run, err := media.Execute(ctx, job)
 	if action != "status" {
-		rec := media.LoadRecord(h.root)
-		rec.Note(kind, run)
-		if kind == "tdarr" && run.OK {
-			if libs, ok := run.Result["libraries"].(map[string]any); ok {
-				rec.TdarrLibraries = map[string]string{}
-				for k, v := range libs {
-					if s, _ := v.(string); s != "" {
-						rec.TdarrLibraries[k] = s
-					}
+		h.noteMediaRun(kind, run, f.apply, lock)
+	}
+	return err
+}
+
+// mediaReady runs the checks before a Library job (Python was found
+// already: HOMELAB_PYTHON, or the probe), and says what blocks it.
+func (h *homelab) mediaReady(ctx context.Context, kind, action string, act media.Action, f mediaFlags, env map[string]string) error {
+	checks := slices.DeleteFunc(media.Preflight(ctx, mediaProbe(), env, homeDir()), func(c media.Check) bool { return c.ID == "python" })
+	// Lyrics set right on this computer (--tidy), or counted (--check), are
+	// light: only asking LRCLIB about every song waits for power.
+	heavy := act.Power && !(kind == "music" && action == "lyrics" && (slices.Contains(f.rest, "--tidy") || slices.Contains(f.rest, "--check")))
+	if c := media.Blocking(checks, kind, heavy); c != nil {
+		if c.ID == "power" {
+			return media.ErrOnBattery
+		}
+		return fmt.Errorf("%s: %s. %s", c.Name, c.Note, c.Fix)
+	}
+	return nil
+}
+
+// mediaLocks says whether a Library job holds the media lock. The inbox's
+// sweep and the scrubber only preview without --apply: no lock then. The
+// inbox's Undo, name, and leave act at once.
+func mediaLocks(kind, action string, act media.Action, f mediaFlags) bool {
+	preview := kind == "inbox" && action == "scan" || kind == "scrubber" || kind == "tdarr"
+	lock := act.Lock && (f.apply || !preview)
+	if kind == "music" && action == "genres" && !f.apply || kind == "music" && action == "lyrics" && slices.Contains(f.rest, "--check") {
+		lock = false
+	}
+	return lock
+}
+
+// mediaSay tells the household a line of the given type ("info" or "warn"):
+// in a terminal, or to the app as an event.
+func (h *homelab) mediaSay(events bool, typ string) func(string) {
+	return func(msg string) {
+		if events {
+			line, _ := json.Marshal(media.Event{Type: typ, Text: msg})
+			fmt.Fprintln(h.ui.Out, string(line))
+			return
+		}
+		if typ == "warn" {
+			h.ui.Warn("%s", msg)
+			return
+		}
+		h.ui.Info("%s", msg)
+	}
+}
+
+// mediaOut prints an engine's lines: as events for the app, or as text.
+func (h *homelab) mediaOut(events bool) func(media.Event, string) {
+	return func(ev media.Event, line string) {
+		if events {
+			fmt.Fprintln(h.ui.Out, line)
+			return
+		}
+		// status --json: printed as it is. An engine's own info events
+		// are JSON lines too, and are shown as text like the rest.
+		if ev.Raw == nil && strings.HasPrefix(strings.TrimSpace(line), "{") {
+			fmt.Fprintln(h.ui.Out, line)
+			return
+		}
+		if l := ev.Line(); l != "" {
+			fmt.Fprintln(h.ui.Out, l)
+		}
+	}
+}
+
+// noteMediaRun keeps what a Library job did in Library's record, and, still
+// under the media lock the engines write the trash log under, trims what
+// Undo can no longer reach.
+func (h *homelab) noteMediaRun(kind string, run media.Run, apply, lock bool) {
+	rec := media.LoadRecord(h.root)
+	rec.Note(kind, run)
+	if kind == "tdarr" && run.OK {
+		if libs, ok := run.Result["libraries"].(map[string]any); ok {
+			rec.TdarrLibraries = map[string]string{}
+			for k, v := range libs {
+				if s, _ := v.(string); s != "" {
+					rec.TdarrLibraries[k] = s
 				}
 			}
 		}
-		if kind == "inbox" && f.apply {
-			rec.LastInbox = time.Now().UTC()
-		}
-		if kind == "scrubber" && f.apply {
-			rec.LastScrub = time.Now().UTC()
-		}
-		if serr := rec.Save(h.root); serr != nil {
-			h.ui.Warn("Library's record: %v", serr)
-		}
-		// Still under the media lock, which the engines write the trash
-		// log under: what Undo can no longer reach goes.
-		if lock {
-			if terr := media.TrimTrashLog(h.root, rec, time.Now()); terr != nil {
-				h.ui.Warn("Library's trash log: %v", terr)
-			}
+	}
+	if kind == "inbox" && apply {
+		rec.LastInbox = time.Now().UTC()
+	}
+	if kind == "scrubber" && apply {
+		rec.LastScrub = time.Now().UTC()
+	}
+	if serr := rec.Save(h.root); serr != nil {
+		h.ui.Warn("Library's record: %v", serr)
+	}
+	if lock {
+		if terr := media.TrimTrashLog(h.root, rec, time.Now()); terr != nil {
+			h.ui.Warn("Library's trash log: %v", terr)
 		}
 	}
-	return err
 }
 
 // mediaBackground starts the same command detached: it outlives the
