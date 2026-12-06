@@ -65,7 +65,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			h.recordFinances(froot, cli.WhoAsked(ctx), "Changed the Finances plan")
+			h.RecordFinances(froot, cli.WhoAsked(ctx), "Changed the Finances plan")
 			l := finance.LedgerOrNone(froot)
 			return finance.ProjectWith(saved, l, time.Now(), finance.Ahead), nil, nil
 		}},
@@ -118,7 +118,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			h.recordFinances(froot, cli.WhoAsked(ctx), "Changed Finances' transactions")
+			h.RecordFinances(froot, cli.WhoAsked(ctx), "Changed Finances' transactions")
 			return saved, nil, nil
 		}},
 		// Investments, as the card on the computer has them (internal/ghostfolio):

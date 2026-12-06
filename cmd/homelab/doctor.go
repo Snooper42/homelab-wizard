@@ -272,7 +272,7 @@ func tailscaleVerdict(status []byte, routes string, namesOnTailnet bool) (tsVerd
 		return tsBad, fmt.Sprintf("Tailscale is %s, not connected: homelab tailnet login opens its sign-in page", strings.ToLower(st.BackendState))
 	}
 	var want, missing []string
-	for _, r := range splitList(routes) {
+	for _, r := range cli.SplitList(routes) {
 		if r = strings.TrimSpace(r); r != "" {
 			want = append(want, r)
 			if !slices.Contains(st.Self.PrimaryRoutes, r) {

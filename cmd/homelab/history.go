@@ -30,14 +30,6 @@ func (h *homelab) recordLifecycle(action string, nightly bool, ids []string) {
 	}
 }
 
-// recordFinances keeps a Finances change, in words only (never an amount),
-// and only for the household's own Finances: a member's are theirs.
-func (h *homelab) recordFinances(froot, who, text string) {
-	if froot == h.Root {
-		h.Record("finances", "", who, text)
-	}
-}
-
 // history is homelab history: what was done, newest first.
 func (h *homelab) history(_ context.Context, args []string) error {
 	fs := cli.NewFlags("history")

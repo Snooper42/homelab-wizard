@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -162,7 +163,7 @@ func (h *homelab) lastLogLines(ctx context.Context, client *docker.Client, name 
 		return ""
 	}
 	var lines []string
-	for _, l := range strings.Split(strings.TrimRight(redact(string(out), h.secretValues()), "\n"), "\n") {
+	for _, l := range strings.Split(strings.TrimRight(cli.Redact(string(out), h.SecretValues()), "\n"), "\n") {
 		if l = strings.TrimSpace(l); l == "" {
 			continue
 		}

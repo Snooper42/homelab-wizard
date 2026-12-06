@@ -58,7 +58,7 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 		o.ssl = true
 	}
 	if o.ssl && o.cfToken == "" {
-		return fmt.Errorf("--ssl issues a wildcard Let's Encrypt certificate through Cloudflare DNS; set CLOUDFLARE_API_TOKEN in .env (%s) or pass --cloudflare-token", cloudflarePermissions)
+		return fmt.Errorf("--ssl issues a wildcard Let's Encrypt certificate through Cloudflare DNS; set CLOUDFLARE_API_TOKEN in .env (%s) or pass --cloudflare-token", cli.CloudflarePermissions)
 	}
 
 	p, err := h.planDomain(ctx, dom, &o)
@@ -154,7 +154,7 @@ func (h *homelab) planDomain(ctx context.Context, dom string, o *domainOptions) 
 		// Only where Set up the domain has run: the proxy is up with its
 		// certificate. DNS needs nothing (AdGuard's *.domain rewrite covers
 		// new names; /etc/hosts would ask for a password).
-		if !p.running(npmID) || !h.hasWildcard(ctx, p.envMap, dom) {
+		if !p.running(cli.NpmID) || !h.hasWildcard(ctx, p.envMap, dom) {
 			h.UI.Info("new apps get their %s addresses once Setup › Set up the domain has run", dom)
 			return nil, nil
 		}
@@ -180,7 +180,7 @@ func (p *domainPlan) planRoutes() error {
 	h := p.h
 	var targets []*catalog.App
 	if p.o.apps != "" {
-		sel, err := selector.Resolve(h.Catalog, splitList(p.o.apps), nil)
+		sel, err := selector.Resolve(h.Catalog, cli.SplitList(p.o.apps), nil)
 		if err != nil {
 			return err
 		}
@@ -191,7 +191,7 @@ func (p *domainPlan) planRoutes() error {
 		}
 	} else {
 		for _, a := range h.Catalog.Apps {
-			if a.ID == npmID || a.Native() != nil || p.running(a.ID) {
+			if a.ID == cli.NpmID || a.Native() != nil || p.running(a.ID) {
 				targets = append(targets, a)
 			}
 		}
@@ -278,7 +278,7 @@ func (p *domainPlan) planTunnel(ctx context.Context) error {
 func (p *domainPlan) show(ctx context.Context) {
 	h, o, u, dom := p.h, p.o, p.h.UI, p.dom
 	u.Title("Domain plan: " + dom)
-	if p.running(npmID) {
+	if p.running(cli.NpmID) {
 		u.Info("use the running Nginx Proxy Manager")
 	} else {
 		u.Info("start Nginx Proxy Manager (and CrowdSec)")
@@ -382,8 +382,8 @@ func (p *domainPlan) startProxy(ctx context.Context) error {
 	if err := h.recreate(ctx, p.client, p.report, fromTailnet, "with its address on "+p.dom); err != nil {
 		return err
 	}
-	if !p.running(npmID) {
-		if err := h.installApps(ctx, p.client, p.containers, []string{npmID, "crowdsec"}); err != nil {
+	if !p.running(cli.NpmID) {
+		if err := h.installApps(ctx, p.client, p.containers, []string{cli.NpmID, "crowdsec"}); err != nil {
 			return err
 		}
 		// Installing can move a port that was taken; use what it saved.
@@ -531,7 +531,7 @@ func (p *domainPlan) lanDNS(ctx context.Context) error {
 	}
 	if p.home {
 		cf := domain.NewCloudflare(p.o.cfToken)
-		cf.BaseURL = cloudflareAPI
+		cf.BaseURL = cli.CloudflareAPI
 		if action, err := domain.HomeRecord(ctx, cf, dom, lanIP); err != nil {
 			u.Warn("Cloudflare DNS: %v; the apps open at home only on devices that ask AdGuard Home", err)
 		} else {
@@ -559,11 +559,11 @@ func (p *domainPlan) publish(ctx context.Context) error {
 		hosts = append(hosts, r.Host)
 	}
 	cf := domain.NewCloudflare(p.o.cfToken)
-	cf.BaseURL = cloudflareAPI
-	pub, err := domain.Publish(ctx, cf, p.tunnel, p.dom, hosts, tunnelService)
+	cf.BaseURL = cli.CloudflareAPI
+	pub, err := domain.Publish(ctx, cf, p.tunnel, p.dom, hosts, cli.TunnelService)
 	if err != nil {
 		if strings.Contains(err.Error(), "Authentication error") {
-			return fmt.Errorf("publishing through the tunnel: the Cloudflare token was refused; it needs %s: %w", cloudflarePermissions, err)
+			return fmt.Errorf("publishing through the tunnel: the Cloudflare token was refused; it needs %s: %w", cli.CloudflarePermissions, err)
 		}
 		return fmt.Errorf("publishing through the tunnel: %w", err)
 	}
@@ -591,8 +591,8 @@ func (p *domainPlan) unpublishKept(ctx context.Context) error {
 		hosts = append(hosts, r.Host)
 	}
 	cf := domain.NewCloudflare(p.o.cfToken)
-	cf.BaseURL = cloudflareAPI
-	un, err := domain.Unpublish(ctx, cf, p.tunnel, p.dom, hosts, tunnelService)
+	cf.BaseURL = cli.CloudflareAPI
+	un, err := domain.Unpublish(ctx, cf, p.tunnel, p.dom, hosts, cli.TunnelService)
 	if err != nil {
 		return fmt.Errorf("taking the home-only apps off the internet: %w", err)
 	}

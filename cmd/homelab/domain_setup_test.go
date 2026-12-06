@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -101,8 +102,8 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 		}
 	}))
 	defer cfSrv.Close()
-	cloudflareAPI = cfSrv.URL
-	defer func() { cloudflareAPI = "https://api.cloudflare.com/client/v4" }()
+	cli.CloudflareAPI = cfSrv.URL
+	defer func() { cli.CloudflareAPI = "https://api.cloudflare.com/client/v4" }()
 
 	npmURL, _ := url.Parse(npmSrv.URL)
 	agURL, _ := url.Parse(agSrv.URL)

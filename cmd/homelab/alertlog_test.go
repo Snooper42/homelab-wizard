@@ -32,8 +32,8 @@ func TestAlertIsKept(t *testing.T) {
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	ctx := context.Background()
 	h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
-	h.Alert(ctx, digestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
-	h.Alert(ctx, digestTopic, weeklyAlert(h, "This week: $9,876.54 out", "Spent $9,876.54"))
+	h.Alert(ctx, cli.DigestTopic, reminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
+	h.Alert(ctx, cli.DigestTopic, weeklyAlert(h, "This week: $9,876.54 out", "Spent $9,876.54"))
 	got, err := history.AlertsIn(root, 0)
 	if err != nil || len(got) != 3 {
 		t.Fatalf("three kept without ntfy's token: %+v %v", got, err)

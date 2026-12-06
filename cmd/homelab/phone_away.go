@@ -74,7 +74,7 @@ func (h *homelab) phoneAway(ctx context.Context, args []string) error {
 	}
 
 	cf := domain.NewCloudflare(env["CLOUDFLARE_API_TOKEN"])
-	cf.BaseURL = cloudflareAPI
+	cf.BaseURL = cli.CloudflareAPI
 	away, err := domain.SetUpAway(ctx, cf, tunnel.AccountID, route.Host, domain.Away{ClientID: env["COMPANION_ACCESS_CLIENT_ID"], Secret: env["COMPANION_ACCESS_CLIENT_SECRET"]})
 	// The token's secret is shown once: kept before anything else can fail.
 	if away.ClientID != "" && away.Secret != "" && away.ClientID != env["COMPANION_ACCESS_CLIENT_ID"] {
@@ -108,10 +108,10 @@ func (h *homelab) phoneAway(ctx context.Context, args []string) error {
 	for _, r := range results {
 		u.OK("proxy host %s → the phone companion (%s)", r.Route.Host, r.Action)
 	}
-	pub, err := domain.Publish(ctx, cf, tunnel, dom, []string{route.Host}, tunnelService)
+	pub, err := domain.Publish(ctx, cf, tunnel, dom, []string{route.Host}, cli.TunnelService)
 	if err != nil {
 		if strings.Contains(err.Error(), "Authentication error") {
-			return fmt.Errorf("publishing through the tunnel: the Cloudflare token was refused; it needs %s: %w", cloudflarePermissions, err)
+			return fmt.Errorf("publishing through the tunnel: the Cloudflare token was refused; it needs %s: %w", cli.CloudflarePermissions, err)
 		}
 		return fmt.Errorf("publishing through the tunnel: %w", err)
 	}

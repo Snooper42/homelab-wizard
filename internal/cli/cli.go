@@ -206,3 +206,7 @@ func (h *Homelab) GoAhead(apply bool, question string) error {
 	}
 	return nil
 }
+
+// Version is this build's version: main sets it from the one the release
+// stamps in (-X main.version), "dev" otherwise.
+var Version = "dev"

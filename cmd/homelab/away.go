@@ -8,6 +8,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 )
@@ -56,9 +57,9 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 		return nil
 	}
 	cf := domain.NewCloudflare(env["CLOUDFLARE_API_TOKEN"])
-	cf.BaseURL = cloudflareAPI
+	cf.BaseURL = cli.CloudflareAPI
 	if !on {
-		un, err := domain.Unpublish(ctx, cf, tunnel, dom, []string{host}, tunnelService)
+		un, err := domain.Unpublish(ctx, cf, tunnel, dom, []string{host}, cli.TunnelService)
 		if err != nil {
 			return fmt.Errorf("%s is kept home only, but Cloudflare could not be changed (%w): Set up the domain again takes it off the internet", a.Name(), err)
 		}
@@ -81,7 +82,7 @@ func (h *homelab) away(ctx context.Context, args []string) error {
 		u.Info("%s", why)
 		return nil
 	}
-	if _, err := domain.Publish(ctx, cf, tunnel, dom, []string{host}, tunnelService); err != nil {
+	if _, err := domain.Publish(ctx, cf, tunnel, dom, []string{host}, cli.TunnelService); err != nil {
 		return fmt.Errorf("%s may be reached away from home, but Cloudflare could not be changed (%w): Set up the domain again puts it there", a.Name(), err)
 	}
 	u.OK("%s opens away from home at https://%s, through Cloudflare, which can see what passes", a.Name(), host)

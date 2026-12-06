@@ -326,7 +326,7 @@ const updateAllFor = 3 * time.Hour
 // anything shaped like a password or token, since every paired device may
 // read logs, a read-only one and a kiosk TV included.
 func (h *homelab) phoneLog(log string) string {
-	return explain.Redact(redact(log, h.secretValues()))
+	return explain.Redact(cli.Redact(log, h.SecretValues()))
 }
 
 // containerApp checks that id is an app the homelab runs in a container.

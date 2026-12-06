@@ -343,10 +343,3 @@ func runningContainer(report *detect.Report, id string) (docker.Container, bool)
 	}
 	return docker.Container{}, false
 }
-
-func splitList(s string) []string {
-	if s == "" {
-		return nil
-	}
-	return strings.Split(s, ",")
-}

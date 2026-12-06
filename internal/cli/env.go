@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
@@ -32,4 +33,12 @@ func (h *Homelab) SetEnv(key, value string) error {
 	}
 	f.Set(key, value)
 	return f.Save()
+}
+
+// SplitList is a comma-separated list from .env, nil for an empty one.
+func SplitList(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, ",")
 }

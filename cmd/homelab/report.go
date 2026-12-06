@@ -180,7 +180,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 	}
 
-	text := personal(redact(b.String(), h.secretValues()))
+	text := personal(cli.Redact(b.String(), h.SecretValues()))
 	if *stdout {
 		h.UI.Printf("%s", text)
 		return nil
@@ -195,41 +195,6 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	h.UI.OK("report written to %s", h.Rel(path))
 	h.UI.Info("secrets, token-like strings, your account name, and email addresses are replaced; read it through before sharing it")
 	return nil
-}
-
-// secretValues are the values in .env that must never leave this machine.
-func (h *homelab) secretValues() map[string]string {
-	return settings.SecretValues(h.Root, h.EnvMap())
-}
-
-var tokenPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`tk_[A-Za-z0-9]{8,}`),                         // ntfy access tokens
-	regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)*`), // JWTs and tunnel tokens
-	regexp.MustCompile(`(?i)((?:bearer|basic)\s+)[A-Za-z0-9._~+/=-]{12,}`),
-	regexp.MustCompile(`(?i)(hc-ping\.com/)[A-Za-z0-9-]{8,}`), // healthchecks.io ping URLs
-	regexp.MustCompile(`(://)[^/\s:@]+:[^/\s@]+@`),            // passwords in URLs
-	regexp.MustCompile(`(?i)(auth=)[A-Za-z0-9_-]{12,}`),       // ntfy's auth query parameter
-	// An app's own secrets, which .env does not hold: a password it made
-	// and prints (qBittorrent's "A temporary password is provided for this
-	// session: …"), and key=value or JSON forms (Jellyfin's ?api_key=…).
-	regexp.MustCompile(`(?i)((?:temporary|initial|generated|default|admin|administrator)\s+password\b[^:\n]{0,60}:\s*)[^\s"'\[]+`),
-	regexp.MustCompile(`(?i)((?:password|passwd|secret|token|api[_-]?key|apikey)["']?\s*[:=]\s*["']?)[^\s"',;&\[]+`),
-}
-
-// redact replaces each secret value, and anything shaped like a token,
-// with a marker naming what was there.
-func redact(text string, secrets map[string]string) string {
-	text = settings.Hide(text, secrets)
-	for _, re := range tokenPatterns {
-		text = re.ReplaceAllStringFunc(text, func(m string) string {
-			sub := re.FindStringSubmatch(m)
-			if len(sub) > 1 && sub[1] != "" && strings.HasPrefix(m, sub[1]) {
-				return sub[1] + "[redacted]"
-			}
-			return "[redacted]"
-		})
-	}
-	return text
 }
 
 // A cloud drive's folder is named after its account (ProtonDrive-you@…);

@@ -136,7 +136,7 @@ func (r *personRun) add(ctx context.Context) error {
 	if _, ok := people.Find(r.list, user); ok {
 		return fmt.Errorf("%s is in the household already (homelab person welcome %s makes a new sign-in link)", user, user)
 	}
-	uses, err := r.h.householdIDs(splitList(r.appList))
+	uses, err := r.h.householdIDs(cli.SplitList(r.appList))
 	if err != nil {
 		return err
 	}
@@ -370,7 +370,7 @@ func (h *homelab) personApps(ctx context.Context, list []people.Person, pos []st
 	p := &list[i]
 	var ids []string
 	for _, arg := range pos[1:] {
-		ids = append(ids, splitList(arg)...)
+		ids = append(ids, cli.SplitList(arg)...)
 	}
 	if len(ids) == 0 && !all {
 		if len(p.Apps) == 0 {

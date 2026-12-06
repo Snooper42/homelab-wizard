@@ -44,3 +44,11 @@ func (h *Homelab) AppName(id string) string {
 	}
 	return id
 }
+
+// RecordFinances keeps a Finances change, in words only (never an amount),
+// and only for the household's own Finances: a member's are theirs.
+func (h *Homelab) RecordFinances(froot, who, text string) {
+	if froot == h.Root {
+		h.Record("finances", "", who, text)
+	}
+}

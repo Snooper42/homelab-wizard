@@ -79,8 +79,8 @@ func TestFollowHomeOnTailnet(t *testing.T) {
 		}
 	}))
 	defer cfSrv.Close()
-	cloudflareAPI = cfSrv.URL
-	defer func() { cloudflareAPI = "https://api.cloudflare.com/client/v4" }()
+	cli.CloudflareAPI = cfSrv.URL
+	defer func() { cli.CloudflareAPI = "https://api.cloudflare.com/client/v4" }()
 	ip := "192.168.1.10"
 	fakeLAN(t, &ip)
 	host, hostErr := tailnet.Host{Self: tailnet.Self{Running: true, IP: "100.64.0.7"}}, error(nil)

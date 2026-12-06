@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -71,9 +72,9 @@ func newFakeTunnel(t *testing.T) *fakeTunnel {
 		}
 	}))
 	t.Cleanup(srv.Close)
-	saved := cloudflareAPI
-	cloudflareAPI = srv.URL
-	t.Cleanup(func() { cloudflareAPI = saved })
+	saved := cli.CloudflareAPI
+	cli.CloudflareAPI = srv.URL
+	t.Cleanup(func() { cli.CloudflareAPI = saved })
 	return f
 }
 
@@ -97,8 +98,8 @@ func TestAwayOffKeepsAnAppHomeOnly(t *testing.T) {
 	})
 	f := newFakeTunnel(t)
 	f.ingress = []map[string]any{
-		{"hostname": "passwords.example.com", "service": tunnelService},
-		{"hostname": "photos.example.com", "service": tunnelService},
+		{"hostname": "passwords.example.com", "service": cli.TunnelService},
+		{"hostname": "photos.example.com", "service": cli.TunnelService},
 		{"hostname": "homelab-away.example.com", "service": "http://host.docker.internal:8099"},
 		{"service": "http_status:404"},
 	}

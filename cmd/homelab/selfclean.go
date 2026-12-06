@@ -74,7 +74,7 @@ func (h *homelab) weeklyClean(ctx context.Context, client *docker.Client, report
 	h.UI.Info("the weekly clean: the homelab's own leftovers")
 	c := h.selfClean(ctx, client, report, containers, now)
 	st.Last = now
-	h.noteSent(h.cleanStatePath(), "the weekly clean", st)
+	h.NoteSent(h.cleanStatePath(), "the weekly clean", st)
 	if c.Freed == 0 && c.Logs == 0 {
 		h.UI.OK("the weekly clean: nothing to clear")
 		return
