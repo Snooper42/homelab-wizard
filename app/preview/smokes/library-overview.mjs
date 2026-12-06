@@ -1,0 +1,346 @@
+// Library's smokes for Overview and the whole screen: what needs your OK, the first line, the shelf, every card's edges and
+// headings, the theme, a narrow window, VoiceOver and the health line.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { tidy, tidyItem, tidyRun, tidyTab } from '../fixtures.mjs';
+
+export const libraryOverviewSmokes = [
+  // Every card on Tidy Up holds its words and buttons inside its edges, as Status's do (its own cards once had none),
+  // on every tab and while a job runs.
+  { name: 'Tidy Up: every card keeps its contents off its edges', screen: 'tidy', mock: { tidyHold: true, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true } : l)) }, tidyEvents: { 'audiobooks scan': [{ type: 'step', n: 1, total: 2, text: 'Reading' }, { type: 'progress', label: 'Books', done: 5, total: 20, note: 'Dune' }] } }, run: async (page) => {
+    await page.waitForSelector('#tidy .fx-board', { timeout: 5000 });
+    const bad = [];
+    const look = async (where) => bad.push(...(await page.evaluate((where) => {
+      const out = [];
+      for (const card of document.querySelectorAll('#tidy .card')) {
+        if (!card.checkVisibility()) continue;
+        const c = card.getBoundingClientRect();
+        const name = card.querySelector('h2')?.textContent || card.className;
+        for (const e of card.children) {
+          if (!e.checkVisibility()) continue;
+          const r = e.getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          if (r.left - c.left < 12 || c.right - r.right < 12 && r.width > 40 && e.tagName !== 'DETAILS' || r.top - c.top < 10 && e === card.firstElementChild) out.push(`${where}: ${name}: ${e.tagName.toLowerCase()}.${e.className} sits ${Math.round(r.left - c.left)}px from the left, ${Math.round(r.top - c.top)}px from the top`);
+        }
+      }
+      return out;
+    }, where)));
+    for (const tab of ['Inbox', 'Music', 'Movies', 'TV', 'Books', 'Audiobooks']) {
+      await tidyTab(page, tab);
+      await page.waitForTimeout(120);
+      await look(tab);
+    }
+    // A job's card, at the top of the tab.
+    await page.click('#tidy .tidyneeds button:text-is("Scan")');
+    await page.waitForSelector('#tidyJob .jobtrack', { timeout: 5000 });
+    await look('A job running');
+    if (bad.length) throw new Error(bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : ''));
+  } },
+  // Every card's heading sits at the same height, whether it stands alone or beside a button or a dropdown.
+  { name: 'Tidy Up: every card’s heading sits at the same height', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .fx-board', { timeout: 5000 });
+    const bad = [];
+    for (const tab of ['Inbox', 'Music', 'Movies', 'TV', 'Books', 'Audiobooks']) {
+      await tidyTab(page, tab);
+      await page.waitForTimeout(120);
+      bad.push(...(await page.evaluate((tab) => [...document.querySelectorAll('#tidy .card:not(.notice)')].filter((c) => c.checkVisibility()).flatMap((c) => {
+        const h = c.querySelector('h2');
+        if (!h) return [];
+        const top = h.getBoundingClientRect().top - c.getBoundingClientRect().top;
+        return top > 24 ? [`${tab}: ${h.textContent.trim()} starts ${Math.round(top)}px down its card`] : [];
+      }), tab)));
+    }
+    if (bad.length) throw new Error(bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : ''));
+  } },
+  // Overview's list is what each library waits on, in order, each with the button that does it; the heading counts
+  // the same things the card does, and a drive that is away is said, not counted.
+  { name: 'Tidy Up: Overview lists what needs your OK, each with its button, and the counts agree', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
+    const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
+    if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
+    if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
+    const head = (await page.textContent('#tidy .header .lead')).trim(), card = (await page.textContent('#tidy .tidyneeds .fx-actions')).trim();
+    if (!head.includes('6 things need your OK') || !card.startsWith('6 things')) throw new Error(`the heading says “${head}”, the card “${card}”`);
+    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'scan', [], false])) throw new Error(JSON.stringify(runs));
+  } },
+  // ffmpeg missing, where the app can fetch it: Overview's row has Install; a TV scan that stops for want of it says
+  // why (not "exit status 1") with Install ffmpeg, which fetches it and then runs the scan again by itself.
+  { name: 'Tidy Up: ffmpeg missing: Install fetches it, and the scan that stopped carries on', screen: 'tidy', mock: (() => {
+    const fix = 'Install gets ffmpeg 7.1 from ffmpeg.martin-riedl.de (about 52 MB, GPL), checked before it runs; or install ffmpeg: brew install ffmpeg in Terminal (Homebrew is at brew.sh)';
+    const missing = { ...tidy, checks: tidy.checks.map((c) => (c.id === 'ffmpeg' ? { ...c, ok: false, note: 'Not installed', fix, install: 'ffmpeg' } : c)) };
+    return { tidy: missing, tidyFails: { 'tv scan': `ffmpeg and ffprobe: Not installed. ${fix}` },
+      tidyEvents: { 'install ffmpeg': [{ type: 'step', n: 1, total: 2, text: 'Downloading ffmpeg 7.1' }, { type: 'progress', label: 'MB', done: 52, total: 52 }, { type: 'ok', text: 'ffmpeg 7.1 is ready: Tidy Up uses it from now on' }] },
+      tidyAfter: { 'install ffmpeg': { tidy, tidyFails: {} } } };
+  })(), run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneeds li:has-text("Install ffmpeg")';
+    await page.waitForSelector(`${row} button:text-is("Install")`, { timeout: 5000 });
+    if (!(await page.textContent(row)).includes('from ffmpeg.martin-riedl.de')) throw new Error('the row does not say where it comes from');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: didn\'t finish")', { timeout: 5000 });
+    const why = (await page.textContent('#tidyJob .jobcause')).trim();
+    if (!why.startsWith('ffmpeg and ffprobe: Not installed.')) throw new Error('the card says ' + why);
+    await page.click('#tidyJob .jobproblems button:text-is("Install ffmpeg")');
+    await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: done")', { timeout: 8000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => r.slice(0, 2).join(' ')));
+    if (runs.join() !== 'tv scan,install ffmpeg,tv scan') throw new Error('ran: ' + runs.join());
+    await page.waitForFunction(() => !document.querySelector('#tidy .tidyneeds li button')?.closest('li')?.textContent.includes('Install ffmpeg'), null, { timeout: 5000 })
+      .catch(() => { throw new Error('the Install row stayed after ffmpeg was fetched'); });
+  } },
+  // Calibre missing: its row opens Calibre's download page (it's a whole app, so the app doesn't fetch it).
+  { name: 'Tidy Up: Calibre missing: its row opens Calibre’s download page', screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'calibredb' ? { ...c, ok: false, note: 'Not installed', fix: "Install the Calibre app (Calibre-Web doesn't include its tools)" } : c)) } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.click('#tidy .tidyneeds li:has-text("Calibre’s tools") button:text-is("Get Calibre"), #tidy .tidyneeds li:has-text("Calibre\'s tools") button:text-is("Get Calibre")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://calibre-ebook.com/download', null, { timeout: 3000 })
+      .catch(async () => { throw new Error('opened ' + (await page.evaluate(() => window.__MOCK.opened))); });
+  } },
+  // Every song has lyrics, but some show two languages on one line (a translation after a caret): Overview still
+  // offers to set them apart, which the lyrics job does.
+  { name: 'Tidy Up: songs with two languages on one line are offered on Overview', screen: 'tidy', mock: {
+    tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 13932, none: 0, to_clean: 12 }) } } : l)) },
+    tidyEvents: { 'music lyrics': [{ type: 'ok', text: 'Lyrics added to 0 songs; 0 plain ones replaced by time-synced' },
+      { type: 'note', text: '12 had a translation after a caret on each line: each is on its own line under its original now' }, { type: 'result', action: 'lyrics', ok: true }] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneeds li:has-text("two languages on one line")';
+    await page.waitForSelector(row, { timeout: 5000 });
+    const text = await page.textContent(row);
+    if (!text.includes('12 songs show two languages on one line')) throw new Error('the row says ' + text);
+    await page.click(`${row} button:text-is("Tidy lyrics")`);
+    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
+    const ran = await page.evaluate(() => window.__MOCK.tidyRuns || []);
+    // Set right on this computer: never a wait on LRCLIB.
+    if (!ran.some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--tidy'))) throw new Error('ran ' + JSON.stringify(ran));
+  } },
+  // Thousands of songs with no lyrics yet, and some with two languages on one line: setting those
+  // apart is offered on its own, not only inside Add lyrics, which asks LRCLIB about every song first.
+  { name: 'Tidy Up: two languages on one line are tidied even with songs still to ask LRCLIB about', screen: 'tidy', mock: {
+    tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, none: 2402, to_clean: 3150 }) } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const tidyRow = '#tidy .tidyneeds li:has-text("two languages on one line")';
+    await page.waitForSelector(tidyRow, { timeout: 5000 });
+    if (!(await page.textContent(tidyRow)).includes('3,150 songs show two languages on one line')) throw new Error('the row says ' + (await page.textContent(tidyRow)));
+    if (!(await page.isVisible('#tidy .tidyneeds li:has-text("2,402 songs could get lyrics") button:text-is("Add lyrics")'))) throw new Error('no Add lyrics beside it');
+    await page.click(`${tidyRow} button:text-is("Tidy lyrics")`);
+    const ran = await page.evaluate(() => window.__MOCK.tidyRuns || []);
+    if (!ran.some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--tidy'))) throw new Error('ran ' + JSON.stringify(ran));
+  } },
+  // A lyrics check from before the count of songs with two languages on one line: Overview offers one more check,
+  // which changes nothing, so those songs are found.
+  { name: 'Tidy Up: an older lyrics check is offered again on Overview', screen: 'tidy', mock: {
+    tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { synced: 13932, none: 0, cleaned: 0 }) } } : l)) },
+    tidyEvents: { 'music lyrics': [{ type: 'result', action: 'lyrics', ok: true, check: true, to_clean: 12 }] } }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = '#tidy .tidyneeds li:has-text("Look over the lyrics again")';
+    await page.waitForSelector(row, { timeout: 5000 });
+    await page.click(`${row} button:text-is("Check lyrics")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--check')), null, { timeout: 5000 });
+  } },
+  // With nothing waiting, Overview says everything is tidy, and the heading says it too.
+  { name: 'Tidy Up: with nothing to do, Overview says everything is tidy', screen: 'tidy', mock: { tidy: { ...tidy, libraries: [
+    { ...tidy.libraries[0], stage: 'freed', last: { ...tidy.libraries[0].last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 13932, none: 0, to_clean: 0 }) } },
+    { ...tidy.libraries[1], last: { review: tidyRun('review', 1, { books: 412, changes: 0 }) } },
+    { ...tidy.libraries[2], counts: { lean: 352 }, waiting: 0, last: { scan: tidyRun('scan', 3, { files: 352, bloated: 0 }) } },
+    { ...tidy.libraries[3], last: { scan: tidyRun('scan', 3, { files: 800, bloated: 0 }) } },
+    { ...tidy.libraries[4], found: true, last: { scan: tidyRun('scan', 3, { files: 40, books: 0 }) } },
+  ] }, tidyReview: [] }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.waitForSelector('#tidy .tidyneeds .tidyclear:has-text("Everything\'s tidy")', { timeout: 5000 });
+    if (await page.$('#tidy .tidyneeds li')) throw new Error('a row waits with nothing to do');
+    const head = (await page.textContent('#tidy .header .lead')).trim();
+    if (!head.endsWith('Everything is tidy')) throw new Error('the heading says ' + head);
+  } },
+  // Overview's books row opens the Books tab, with its review.
+  { name: 'Tidy Up: Overview’s books row opens Books and its review', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.click('#tidy .tidyneeds li:has-text("could look tidier") button:text-is("Look…")');
+    await page.waitForSelector('#tidyReview li:has-text("Project Hail Mary")', { timeout: 5000 });
+    if (!(await page.$(tidyItem('Books') + '.on'))) throw new Error('the Books tab is not the one picked');
+  } },
+  // A tab kept from before the tabs changed opens where its things are now.
+  { name: 'Tidy Up: a tab kept from before opens where its things are now', screen: 'tidy', mock: { tidyTab: 'inbox' }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
+    if (!(await page.$(tidyItem('Overview') + '.on'))) throw new Error('New downloads did not open on Inbox');
+  } },
+  // Rows as Finances lists them (L5): each caption on one line at 860px where it fits, said shorter where it ran on.
+  { name: 'Tidy Up: rows say their caption on one line at 860px', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind !== 'music' ? l
+    : { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, plain: 2210, none: 2402, to_clean: 0 }) } })) } }, run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 900 });
+    const wraps = [];
+    for (const [tab, rows] of [['Inbox', ['smaller']], ['Music', ['could get lyrics', 'Lyrics']], ['Movies', ['Auto-file new movie downloads']], ['TV', ['Auto-file new TV downloads']]]) {
+      await tidyTab(page, tab);
+      for (const r of rows) {
+        const li = page.locator(`#tidy .tidyneeds li:has(strong:text-is("${r}")), #tidy .tidyneeds li:has(strong:has-text("${r}"))`).first();
+        await li.waitFor({ timeout: 5000 });
+        const lines = await li.evaluate((l) => { const e = l.querySelector('.grow > .muted, .grow > .line'); if (!e) return -1; return Math.round(e.getBoundingClientRect().height / (parseFloat(getComputedStyle(e).lineHeight) || 20)); });
+        // A row may have no caption now (no lines that only explain); one that has one keeps it to one line.
+        if (lines > 1) wraps.push(`${tab} › ${r}: ${lines} lines`);
+      }
+    }
+    if (wraps.length) throw new Error(wraps.join('; '));
+  } },
+  // L7: Tidy Up in the dark is Finances' night (a near-black ground, cards a step lighter with a thin line and no
+  // shadow), not the rest of the app's grey; in the light, and with more contrast, both keep the app's own colours.
+  { name: 'Tidy Up: its ground and cards are the same as Finances’ in each theme', screen: 'tidy', run: async (page) => {
+    const look = () => page.evaluate(() => {
+      const main = getComputedStyle(document.querySelector('main')), card = getComputedStyle(document.querySelector('section.active .card'));
+      return { ground: main.backgroundColor, card: card.backgroundColor, line: card.borderTopColor, shadow: card.boxShadow };
+    });
+    await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
+    const tidyLook = await look();
+    await page.click('nav button[data-screen=finances]');
+    await page.waitForSelector('#finances.active .card', { timeout: 5000 });
+    const finLook = await look();
+    if (JSON.stringify(tidyLook) !== JSON.stringify(finLook)) throw new Error(`Tidy Up ${JSON.stringify(tidyLook)}, Finances ${JSON.stringify(finLook)}`);
+  } },
+  // One figure, one way: the screen counts sizes as the engines do (1000 to a KB, as the Finder counts a drive).
+  { name: 'Tidy Up: a size reads the same on the first line, the drive, and Recently done', screen: 'tidy', run: async (page) => {
+    const lead = await page.textContent('#tidy .header .lead', { timeout: 5000 });
+    if (!lead.startsWith('412 GB won back so far')) throw new Error(`the first line: ${lead}`);
+    const done = page.locator('#tidy .tidydone .fx-rows li:has-text("12 files replaced")');
+    if ((await done.locator('.tidygain').textContent({ timeout: 5000 })) !== '412 GB') throw new Error(`Recently done: ${await done.textContent()}`);
+    const drive = await page.textContent('#tidy .tidydrive');
+    if (!drive.includes('Of 4 TB · 412 GB won back so far')) throw new Error(`the drive: ${drive}`);
+    const gain = await page.textContent('#tidy .tidyneeds .tidygain');
+    if (gain !== '380 GB') throw new Error(`what Shrink wins back: ${gain} (the scan's saving is 380e9)`);
+  } },
+  // Install counts as a thing to OK on Overview, so the first line counts it too.
+  { name: 'Tidy Up: the first line counts what Overview lists, a tool to install included', screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'ffmpeg' ? { ...c, ok: false, note: 'Not installed', fix: 'Install runs brew install ffmpeg for you', install: true } : c)) } }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds button:text-is("Install")', { timeout: 5000 });
+    const card = (await page.textContent('#tidy .tidyneeds .muted')).split(' · ')[0];
+    const lead = await page.textContent('#tidy .header .lead');
+    if (card !== '7 things' || !lead.includes('7 things need your OK')) throw new Error(`card: ${card}; first line: ${lead}`);
+  } },
+  // A record that can't be read says nothing changed, with Try again.
+  { name: 'Tidy Up: a record that can’t be read has Try again', screen: 'tidy', mock: { tidyUpFails: 1 }, run: async (page) => {
+    await page.waitForSelector('#tidyError strong:text-is("Library\'s record couldn\'t be read")', { timeout: 5000 }); // Tidy Up is Library
+    await page.click('#tidyError button:text-is("Try again")');
+    await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
+    if (await page.locator('#tidyError').count()) throw new Error('the error stayed');
+  } },
+  // What the screen says first: one main button, on the first thing to do, never on a step that throws things away.
+  { name: 'Tidy Up: Overview has one main button, and never on a step that throws things away', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds button:text-is("Free it…")', { timeout: 5000 });
+    const main = await page.$$eval('#tidy .tidyneeds button.primary', (b) => b.map((x) => x.textContent));
+    if (main.length !== 1 || main[0] !== 'Add lyrics') throw new Error(`main buttons: ${JSON.stringify(main)}`);
+  } },
+  // A window as narrow as a phone: the six sections are the sidebar's strip of icons, one under another (the tabs were
+  // two rows of three before the menu).
+  { name: 'Tidy Up: in a window as narrow as a phone, the six sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForSelector(tidyItem('Audiobooks'), { timeout: 5000 });
+    const at = await page.$$eval('#tidyMenu .tidymenuitem', (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width > 0 && r.height > 0]; }));
+    if (at.length !== 6 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
+    if (new Set(at.map(([l]) => l)).size !== 1 || at.some(([, t], i) => i && t <= at[i - 1][1])) throw new Error(`not one under another: ${JSON.stringify(at)}`);
+    // Needs your OK's count reads as its subtitle, from the heading's left edge, not alone at the right.
+    const [h, c] = await page.$$eval('#tidy .tidyneeds > .row h2, #tidy .tidyneeds > .row .fx-actions > *', (e) => e.map((x) => Math.round(x.getBoundingClientRect().left)));
+    if (h !== c) throw new Error(`the heading starts at ${h}, its count at ${c}`);
+  } },
+  // VoiceOver: a running job is read when its step changes and when it ends, not on every file; a line's dot has words.
+  { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick, and what each line’s dot means', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.click('#tidy .tidyshrink button:text-is("Apply smaller files")');
+    await page.waitForSelector('#tidyJob h2:has-text("didn\'t finish")', { timeout: 5000 });
+    const live = await page.$$eval('#tidyJob [role=status], #tidyJob [aria-live], #tidyJob[role]', (e) => e.map((x) => `${x.className}: ${x.textContent}`));
+    if (live.length !== 1 || !/^sr: Collecting Tdarr's work: didn't finish/.test(live[0])) throw new Error(`what is read out: ${JSON.stringify(live)}`);
+    await page.click('#tidyJob .joblog summary');
+    await page.waitForSelector('#tidyJob .tidylines li strong', { timeout: 3000 });
+    const said = await page.textContent('#tidyJob .tidylines li strong');
+    if (said !== 'Failed: Tdarr isn\'t answering') throw new Error(`a failed line reads "${said}"`);
+  } },
+  // Take 2: the thing to do next leads Needs your OK, above a step that throws things away;
+  // the libraries sit on a shelf, each with what it holds, how far along it is (only what the record can say), and
+  // what it waits on; a tile opens its tab, which opens on that library.
+  { name: 'Tidy Up: Overview leads with the next thing to do, and the shelf opens each library', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
+    if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
+    const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksFolder not found"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
+    if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
+    if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
+    await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
+    await page.waitForSelector(tidyItem('Movies') + '.on', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidyhero h2:has-text("Movies")', { timeout: 3000 });
+  } },
+  // A new Mac with the media drive unplugged and no Python, ffmpeg, or Calibre had nine rows under
+  // Needs your OK. Now two: plug in the drive (the libraries on it named, Choose another… for media elsewhere), and the
+  // tools a library here needs, in one row (Python only, while every library is away). Once the drive is back, the
+  // tools row names all three; Calibre's also sits on Books' tab.
+  ...(() => {
+    const fresh = { ...tidy, activity: [], freed: 0, drive: null,
+      libraries: ['music', 'movies', 'tv', 'books', 'audiobooks'].map((kind) => ({ kind, folder: `/Volumes/Media/${kind === 'books' ? 'Books' : kind}`, found: false, stage: 'new', freed: 0 })),
+      checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, name: 'The Media drive', ok: false, note: "/Volumes/Media isn't there", fix: 'Plug in the media drive (or set MEDIA_ROOT in Settings)' }
+        : c.id === 'python' ? { ...c, ok: false, note: 'Not found', fix: 'Install Python 3: brew install python (or the installer from python.org)' }
+        : c.id === 'ffmpeg' ? { ...c, ok: false, note: 'Not installed', fix: 'Install ffmpeg: brew install ffmpeg in Terminal (Homebrew is at brew.sh)' }
+        : c.id === 'calibredb' ? { ...c, ok: false, note: 'Not installed', fix: "Install the Calibre app (Calibre-Web doesn't include its tools)" } : c)) };
+    const back = { ...fresh, checks: fresh.checks.map((c) => (c.id === 'drive' ? { ...c, ok: true, note: '/Volumes/Media' } : c)),
+      libraries: fresh.libraries.map((l) => ({ ...l, found: true })) };
+    const rows = (page) => page.$$eval('.tidyneeds li', (li) => li.map((r) => r.querySelector('.title, strong')?.textContent.trim() || r.textContent.trim().slice(0, 60)));
+    return [
+      { name: 'Tidy Up on a new Mac with the drive away: two things, not nine', screen: 'tidy', mock: { tidy: fresh }, run: async (page) => {
+        await page.waitForSelector('.tidyneeds li', { timeout: 5000 });
+        const got = await rows(page);
+        if (JSON.stringify(got) !== JSON.stringify(['Plug in the Media drive', 'Install Python 3'])) throw new Error(`Needs your OK lists: ${JSON.stringify(got)}`);
+        await page.waitForSelector('.tidyneeds li:has-text("Music, Movies, TV, Books and Audiobooks are on it")');
+        await page.waitForSelector('.tidyneeds li:has-text("Install Python 3"):has-text("brew install python (or the installer from python.org)")');
+        // Choose another… opens Where should your libraries live?, as the Inbox's link does.
+        await page.click('.tidyneeds li:has-text("Plug in the Media drive") button:has-text("Choose another…")');
+        await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 3000 });
+        // Its drives come a moment after it opens and push Cancel down: a click aimed before they're in can land on a
+        // drive instead (smoke (light) on #595, smoke (dark) on main, Nov 11). Cancel once they're listed.
+        await page.waitForSelector('#tidy .tidyplaces .tidydrives', { timeout: 3000 });
+        await page.click('#tidy .tidyplaces button:text-is("Cancel")');
+        await page.waitForSelector('.tidyneeds li:has-text("Plug in the Media drive")', { timeout: 3000 });
+      } },
+      { name: 'Tidy Up once the drive is back: the tools in one row, Calibre on Books too', screen: 'tidy', mock: { tidy: back }, run: async (page) => {
+        await page.waitForSelector('.tidyneeds li', { timeout: 5000 });
+        const got = await rows(page);
+        if (got[0] !== "Install Python 3, ffmpeg and Calibre's tools" || got.some((t) => /drive/.test(t))) throw new Error(`Needs your OK lists: ${JSON.stringify(got)}`);
+        await tidyTab(page, 'Books');
+        await page.waitForSelector(".tidyneeds li:has-text(\"Install Python 3 and Calibre's tools\")", { timeout: 3000 });
+      } },
+    ];
+  })(),
+  // The lyrics option was hard to find. Never checked: Overview offers the check (it was on the Music tab
+  // only). Checked, with nothing to tidy or add: the Music tab still has a Lyrics row, what the check found, and Check
+  // again (before, no lyrics option was left anywhere).
+  ...(() => {
+    const withLyrics = (result) => ({ ...tidy, libraries: tidy.libraries.map((l) => (l.kind !== 'music' ? l
+      : { ...l, last: Object.fromEntries(Object.entries(l.last).filter(([k]) => k !== 'lyrics').concat(result ? [['lyrics', tidyRun('lyrics', 5, result)]] : [])) })) });
+    return [
+      { name: 'Lyrics never checked: Overview offers the check', screen: 'tidy', mock: { tidy: withLyrics(null) }, run: async (page) => {
+        await tidyTab(page, 'Inbox');
+        await page.waitForSelector('#tidy .tidyneeds li:has-text("See how many songs have lyrics") button:text-is("Check lyrics")', { timeout: 5000 });
+        await page.click('#tidy .tidyneeds li:has-text("See how many songs have lyrics") button:text-is("Check lyrics")');
+        await page.waitForFunction(() => window.__MOCK.tidyRuns.some((r) => r.slice(0, 3).join(' ') === 'music lyrics --check'), null, { timeout: 5000 });
+      } },
+      // Said little (CLAUDE.md, Say little): when it was checked under the name, what the check counted behind ⓘ.
+      { name: 'Lyrics checked, nothing to do: Music still has a Lyrics row and Check again', screen: 'tidy', mock: { tidy: withLyrics({ check: true, synced: 13700, plain: 228, none: 0, to_clean: 0, instrumental: 4 }) }, run: async (page) => {
+        await tidyTab(page, 'Music');
+        const row = '#tidy .tidyneeds li:has(strong:text-is("Lyrics"))';
+        await page.waitForSelector(`${row}:has-text("Checked 5 hours ago") button:text-is("Check again")`, { timeout: 5000 });
+        if (await page.locator(`${row} .muted:has-text("time-synced")`).count()) throw new Error('the counts are still a line under Lyrics');
+        await page.hover(`${row} .tidyhint`);
+        const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+        await tip.waitFor({ state: 'visible', timeout: 3000 });
+        if ((await tip.textContent()) !== '13,700 songs time-synced · 228 plain · none with two languages on one line') throw new Error('ⓘ says ' + (await tip.textContent()));
+      } },
+    ];
+  })(),
+  // Library and Finances keep to their own: no health line across Library's top; on Settings, stopped
+  // apps alone are amber, as their dots are, and an unwell one red.
+  { name: 'Health in one line: none on Library, amber for a stopped app, red for an unwell one', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#oneLine')) throw new Error('the health line shows on Library');
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForSelector('#oneLine.trouble.mild:has-text("Mealie: Stopped") #oneText.warn', { timeout: 5000 });
+    await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));
+    await page.waitForSelector('#oneLine.trouble:not(.mild) #oneText.bad', { timeout: 5000 });
+  } },
+];
