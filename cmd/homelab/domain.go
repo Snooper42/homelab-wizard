@@ -166,20 +166,7 @@ type domainOptions struct {
 
 func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	env0 := h.envMap()
-	fs := newFlags("domain setup")
-	o := domainOptions{apply: applyFlag(fs)}
-	fs.StringVar(&o.apps, "apps", "", "")
-	fs.StringVar(&o.dns, "dns", "", "")
-	fs.BoolVar(&o.ssl, "ssl", false, "")
-	fs.StringVar(&o.cfToken, "cloudflare-token", env0["CLOUDFLARE_API_TOKEN"], "")
-	fs.StringVar(&o.ip, "ip", "", "")
-	fs.BoolVar(&o.noTunnel, "no-tunnel", false, "")
-	fs.BoolVar(&o.noHome, "no-home-record", false, "")
-	fs.BoolVar(&o.dryRun, "dry-run", false, "")
-	// --auto: after an install, give the new apps their hostnames without
-	// asking, once the domain has been set up (the certificate exists).
-	fs.BoolVar(&o.auto, "auto", false, "")
-	pos, err := parseFlags(fs, args)
+	o, pos, sslSet, err := domainFlags(args, env0)
 	if err != nil {
 		return err
 	}
@@ -205,8 +192,6 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	}
 	// With a Cloudflare token the certificate comes along unless --ssl=false:
 	// HTTP-only hostnames would fail on every device pointed at the proxy.
-	sslSet := false
-	fs.Visit(func(f *flag.Flag) { sslSet = sslSet || f.Name == "ssl" })
 	if !sslSet && o.cfToken != "" {
 		o.ssl = true
 	}
@@ -214,43 +199,126 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 		return fmt.Errorf("--ssl issues a wildcard Let's Encrypt certificate through Cloudflare DNS; set CLOUDFLARE_API_TOKEN in .env (%s) or pass --cloudflare-token", cloudflarePermissions)
 	}
 
+	p, err := h.planDomain(ctx, dom, &o)
+	if err != nil || p == nil {
+		return err
+	}
+	p.show(ctx)
+	if o.dryRun {
+		h.ui.Printf("\n%s\n", h.ui.Dim("Dry run: nothing was changed."))
+		return nil
+	}
+	if err := h.goAhead(*o.apply, "\nApply?"); err != nil {
+		return err
+	}
+	return p.apply(ctx)
+}
+
+// domainFlags reads domain setup's flags; sslSet says whether --ssl was given.
+func domainFlags(args []string, env0 map[string]string) (o domainOptions, pos []string, sslSet bool, err error) {
+	fs := newFlags("domain setup")
+	o = domainOptions{apply: applyFlag(fs)}
+	fs.StringVar(&o.apps, "apps", "", "")
+	fs.StringVar(&o.dns, "dns", "", "")
+	fs.BoolVar(&o.ssl, "ssl", false, "")
+	fs.StringVar(&o.cfToken, "cloudflare-token", env0["CLOUDFLARE_API_TOKEN"], "")
+	fs.StringVar(&o.ip, "ip", "", "")
+	fs.BoolVar(&o.noTunnel, "no-tunnel", false, "")
+	fs.BoolVar(&o.noHome, "no-home-record", false, "")
+	fs.BoolVar(&o.dryRun, "dry-run", false, "")
+	// --auto: after an install, give the new apps their hostnames without
+	// asking, once the domain has been set up (the certificate exists).
+	fs.BoolVar(&o.auto, "auto", false, "")
+	if pos, err = parseFlags(fs, args); err != nil {
+		return o, nil, false, err
+	}
+	fs.Visit(func(f *flag.Flag) { sslSet = sslSet || f.Name == "ssl" })
+	return o, pos, sslSet, nil
+}
+
+// domainPlan is what domain setup found and will do for one domain: shown as
+// the plan, then applied step by step.
+type domainPlan struct {
+	h          *homelab
+	o          *domainOptions
+	dom        string
+	client     *docker.Client
+	containers []docker.Container
+	report     *detect.Report
+	env        *envfile.File
+	envChanges []envfile.Change
+	envMap     map[string]string
+	lookup     compose.Lookup
+	routes     []domain.Route
+	// lanIP is this machine's home-network address, when DNS or the home
+	// record needs it; home says the home record goes in Cloudflare's DNS.
+	lanIP string
+	home  bool
+	// public go through the tunnel; kept are home only, taken off it.
+	public, kept []domain.Route
+	tunnel       domain.Tunnel
+	tunnelNote   string
+	scheme       string
+}
+
+func (p *domainPlan) running(id string) bool {
+	st, _ := p.report.State(id)
+	return st == detect.Running
+}
+
+// planDomain finds what domain setup will do: the apps' hostnames, how the
+// home network finds them, and what goes through the tunnel. With --auto
+// before the domain has been set up, it says so and returns no plan.
+func (h *homelab) planDomain(ctx context.Context, dom string, o *domainOptions) (*domainPlan, error) {
 	client, err := h.docker(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	containers, err := client.Containers(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	report := detect.Analyze(h.catalog, containers)
-	env, envChanges, err := envfile.Prepare(h.envFile, filepath.Join(h.root, ".env.example"), domain.HostIdentity())
-	if err != nil {
-		return err
+	p := &domainPlan{h: h, o: o, dom: dom, client: client, containers: containers}
+	p.report = detect.Analyze(h.catalog, containers)
+	if p.env, p.envChanges, err = envfile.Prepare(h.envFile, filepath.Join(h.root, ".env.example"), domain.HostIdentity()); err != nil {
+		return nil, err
 	}
-	if cur, _ := env.Get("HOMELAB_DOMAIN"); cur != dom {
-		env.Set("HOMELAB_DOMAIN", dom)
+	if cur, _ := p.env.Get("HOMELAB_DOMAIN"); cur != dom {
+		p.env.Set("HOMELAB_DOMAIN", dom)
 	}
-	envMap := env.Map()
-	lookup := compose.MapLookup(envMap)
-	running := func(id string) bool { st, _ := report.State(id); return st == detect.Running }
+	p.envMap = p.env.Map()
+	p.lookup = compose.MapLookup(p.envMap)
 	if o.auto {
 		// Only where Set up the domain has run: the proxy is up with its
 		// certificate. DNS needs nothing (AdGuard's *.domain rewrite covers
 		// new names; /etc/hosts would ask for a password).
-		if !running(npmID) || !h.hasWildcard(ctx, envMap, dom) {
+		if !p.running(npmID) || !h.hasWildcard(ctx, p.envMap, dom) {
 			h.ui.Info("new apps get their %s addresses once Setup › Set up the domain has run", dom)
-			return nil
+			return nil, nil
 		}
 		// LAN only: new apps get their proxy hosts; publishing to the
 		// internet stays a deliberate Set up the domain with a tunnel.
 		o.dns, o.noTunnel, *o.apply = "none", true, true
 	}
+	if err := p.planRoutes(); err != nil {
+		return nil, err
+	}
+	if err := p.planDNS(); err != nil {
+		return nil, err
+	}
+	if err := p.planTunnel(ctx); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
 
-	// Which apps get a hostname: everything running with a web UI (plus the
-	// proxy itself and native apps), or the --apps selection.
+// planRoutes: which apps get a hostname: everything running with a web UI
+// (plus the proxy itself and native apps), or the --apps selection.
+func (p *domainPlan) planRoutes() error {
+	h := p.h
 	var targets []*catalog.App
-	if o.apps != "" {
-		sel, err := selector.Resolve(h.catalog, splitList(o.apps), nil)
+	if p.o.apps != "" {
+		sel, err := selector.Resolve(h.catalog, splitList(p.o.apps), nil)
 		if err != nil {
 			return err
 		}
@@ -261,17 +329,22 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 		}
 	} else {
 		for _, a := range h.catalog.Apps {
-			if a.ID == npmID || a.Native() != nil || running(a.ID) {
+			if a.ID == npmID || a.Native() != nil || p.running(a.ID) {
 				targets = append(targets, a)
 			}
 		}
 	}
-	routes := domain.Routes(targets, dom, lookup)
+	p.routes = domain.Routes(targets, p.dom, p.lookup)
+	return nil
+}
 
-	// LAN DNS: AdGuard when it runs and the CLI can sign in, otherwise /etc/hosts.
+// planDNS: LAN DNS is AdGuard when it runs and the CLI can sign in,
+// otherwise /etc/hosts; and whether the home record goes in Cloudflare.
+func (p *domainPlan) planDNS() error {
+	o := p.o
 	if o.dns == "" {
 		o.dns = "hosts"
-		if running(adguardID) && envMap["ADGUARD_PASSWORD"] != "" {
+		if p.running(adguardID) && p.envMap["ADGUARD_PASSWORD"] != "" {
 			o.dns = "adguard"
 		}
 	}
@@ -280,36 +353,39 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	default:
 		return fmt.Errorf("--dns must be adguard, hosts, or none")
 	}
-	lanIP := o.ip
-	if o.dns == "adguard" && lanIP == "" {
-		if lanIP, err = lanAddress(); err != nil {
-			return fmt.Errorf("could not detect %s's LAN address; pass --ip: %w", h.host.Machine, err)
+	var err error
+	p.lanIP = o.ip
+	if o.dns == "adguard" && p.lanIP == "" {
+		if p.lanIP, err = lanAddress(); err != nil {
+			return fmt.Errorf("could not detect %s's LAN address; pass --ip: %w", p.h.host.Machine, err)
 		}
 	}
 	// The home record: *.domain in Cloudflare's DNS leads to this machine's
 	// address at home, so the apps open at home whatever DNS a device
 	// asks (a VPN's, the router's). --auto leaves it: the wildcard already
 	// covers a new app's name.
-	home := o.cfToken != "" && !o.noHome && !o.auto
-	if home && lanIP == "" {
-		if lanIP, err = lanAddress(); err != nil {
-			home = false
+	p.home = o.cfToken != "" && !o.noHome && !o.auto
+	if p.home && p.lanIP == "" {
+		if p.lanIP, err = lanAddress(); err != nil {
+			p.home = false
 		}
 	}
+	return nil
+}
 
-	// Public hostnames through the tunnel; the household's home-only apps
-	// are kept off it, and taken off when they are on it.
-	var public, kept []domain.Route
-	var tunnel domain.Tunnel
-	tunnelNote := ""
+// planTunnel: public hostnames through the tunnel; the household's home-only
+// apps are kept off it, and taken off when they are on it.
+func (p *domainPlan) planTunnel(ctx context.Context) error {
+	h, o := p.h, p.o
 	switch {
 	case o.noTunnel:
-	case envMap["TUNNEL_TOKEN"] == "":
-		tunnelNote = "TUNNEL_TOKEN is empty, so no app is published to the internet"
+	case p.envMap["TUNNEL_TOKEN"] == "":
+		p.tunnelNote = "TUNNEL_TOKEN is empty, so no app is published to the internet"
 	case o.cfToken == "":
-		tunnelNote = "CLOUDFLARE_API_TOKEN is empty, so the tunnel's public hostnames are left as they are"
+		p.tunnelNote = "CLOUDFLARE_API_TOKEN is empty, so the tunnel's public hostnames are left as they are"
 	default:
-		if tunnel, err = domain.ParseTunnelToken(envMap["TUNNEL_TOKEN"]); err != nil {
+		var err error
+		if p.tunnel, err = domain.ParseTunnelToken(p.envMap["TUNNEL_TOKEN"]); err != nil {
 			return err
 		}
 		// Unread, the household's home-only list would publish every app
@@ -318,30 +394,34 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 		if err != nil {
 			return fmt.Errorf("the home-only list can't be read, so no app is put on the internet: %w", err)
 		}
-		for _, r := range routes {
+		for _, r := range p.routes {
 			if r.App.Public() && slices.Contains(homeOnly, r.App.ID) {
-				kept = append(kept, r)
+				p.kept = append(p.kept, r)
 				continue
 			}
-			if ok, why := h.mayPublish(ctx, r.App, envMap); ok {
-				public = append(public, r)
+			if ok, why := h.mayPublish(ctx, r.App, p.envMap); ok {
+				p.public = append(p.public, r)
 			} else if why != "" {
-				tunnelNote = why
+				p.tunnelNote = why
 			} else if r.App.Public() {
-				tunnelNote = r.App.Name() + " stays off the internet until homelab notify setup has run (it needs the publishers' token)"
+				p.tunnelNote = r.App.Name() + " stays off the internet until homelab notify setup has run (it needs the publishers' token)"
 			}
 		}
 	}
+	return nil
+}
 
-	// Show the plan.
-	u := h.ui
+// show prints the plan: what starts, the certificate, DNS, the tunnel, and
+// each hostname.
+func (p *domainPlan) show(ctx context.Context) {
+	h, o, u, dom := p.h, p.o, p.h.ui, p.dom
 	u.Title("Domain plan: " + dom)
-	if running(npmID) {
+	if p.running(npmID) {
 		u.Info("use the running Nginx Proxy Manager")
 	} else {
 		u.Info("start Nginx Proxy Manager (and CrowdSec)")
 	}
-	for _, c := range envChanges {
+	for _, c := range p.envChanges {
 		if c.Key == ".env" {
 			u.Info("create .env from .env.example")
 		}
@@ -351,151 +431,202 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 	}
 	switch o.dns {
 	case "adguard":
-		if namesOnTailnet(envMap) {
+		if namesOnTailnet(p.envMap) {
 			u.Info("AdGuard Home: *.%s → %s (%s's own Tailscale address)", dom, cmp.Or(hostTailnetIP(ctx), "left as it is while Tailscale is off"), h.host.Machine)
 			break
 		}
-		u.Info("AdGuard Home: *.%s → %s (%s)", dom, lanIP, h.host.Machine)
+		u.Info("AdGuard Home: *.%s → %s (%s)", dom, p.lanIP, h.host.Machine)
 	case "hosts":
-		u.Info("add %d hostname(s) to the hosts file on %s (%s) %s", len(routes), h.host.Machine, domain.HostsPath(), u.Dim("(asks for an administrator; other devices need AdGuard)"))
+		u.Info("add %d hostname(s) to the hosts file on %s (%s) %s", len(p.routes), h.host.Machine, domain.HostsPath(), u.Dim("(asks for an administrator; other devices need AdGuard)"))
 	case "none":
 		u.Info("DNS: not changed; point *.%s at %s yourself", dom, h.host.Machine)
 	}
-	if home {
-		u.Info("Cloudflare DNS: *.%s → %s, so the apps open at home with a VPN on too %s", dom, lanIP, u.Dim("(DNS only: that address leads nowhere outside your home)"))
+	if p.home {
+		u.Info("Cloudflare DNS: *.%s → %s, so the apps open at home with a VPN on too %s", dom, p.lanIP, u.Dim("(DNS only: that address leads nowhere outside your home)"))
 	}
-	if len(public) > 0 {
-		u.Info("Cloudflare Tunnel: publish %d app(s) through the proxy", len(public))
+	if len(p.public) > 0 {
+		u.Info("Cloudflare Tunnel: publish %d app(s) through the proxy", len(p.public))
 	}
-	if tunnelNote != "" {
-		u.Info("%s", tunnelNote)
+	if p.tunnelNote != "" {
+		u.Info("%s", p.tunnelNote)
 	}
-	if len(kept) > 0 {
+	if len(p.kept) > 0 {
 		var apps []*catalog.App
-		for _, r := range kept {
+		for _, r := range p.kept {
 			apps = append(apps, r.App)
 		}
 		u.Info("home only, kept off the internet: %s %s", homeOnlyNames(apps), u.Dim("(Reach it away from home, on each one's page)"))
 	}
-	scheme := "http"
-	if o.ssl || h.hasWildcard(ctx, envMap, dom) {
-		scheme = "https"
+	p.scheme = "http"
+	if o.ssl || h.hasWildcard(ctx, p.envMap, dom) {
+		p.scheme = "https"
 	}
-	u.Printf("\n  %s\n", u.Bold(fmt.Sprintf("Hostnames (%d)", len(routes))))
+	u.Printf("\n  %s\n", u.Bold(fmt.Sprintf("Hostnames (%d)", len(p.routes))))
 	var rows [][]string
-	for _, r := range routes {
+	for _, r := range p.routes {
 		flag := ""
-		if len(public) > 0 && slices.ContainsFunc(public, func(p domain.Route) bool { return p.Host == r.Host }) {
+		if len(p.public) > 0 && slices.ContainsFunc(p.public, func(q domain.Route) bool { return q.Host == r.Host }) {
 			flag = u.Green("public")
 		}
-		rows = append(rows, []string{u.Cyan(scheme + "://" + r.Host), u.Dim("→ " + r.ForwardHost + ":" + strconv.Itoa(r.ForwardPort)), flag})
+		rows = append(rows, []string{u.Cyan(p.scheme + "://" + r.Host), u.Dim("→ " + r.ForwardHost + ":" + strconv.Itoa(r.ForwardPort)), flag})
 	}
 	u.Table(nil, rows)
-	if o.dryRun {
-		u.Printf("\n%s\n", u.Dim("Dry run: nothing was changed."))
-		return nil
-	}
-	if err := h.goAhead(*o.apply, "\nApply?"); err != nil {
-		return err
-	}
+}
 
-	// 1. The proxy is running.
-	fromTailnet := h.clearTailnetURLs(env)
-	if err := env.Save(); err != nil {
+// apply carries out the plan, in its numbered steps, and lists the apps'
+// addresses.
+func (p *domainPlan) apply(ctx context.Context) error {
+	if err := p.startProxy(ctx); err != nil {
 		return err
 	}
-	if err := h.recreate(ctx, client, report, fromTailnet, "with its address on "+dom); err != nil {
-		return err
-	}
-	if !running(npmID) {
-		if err := h.installApps(ctx, client, containers, []string{npmID, "crowdsec"}); err != nil {
-			return err
-		}
-		// Installing can move a port that was taken; use what it saved.
-		envMap = h.envMap()
-	}
-	if envMap["NPM_HTTP_PORT"] != "80" || envMap["NPM_HTTPS_PORT"] != "443" {
-		u.Warn("the proxy listens on ports %s and %s, not 80 and 443, so hostnames only work with the port added; free 80 and 443 and set NPM_HTTP_PORT/NPM_HTTPS_PORT back", envMap["NPM_HTTP_PORT"], envMap["NPM_HTTPS_PORT"])
-	}
-
-	// 2. API access with the account created on NPM's first start.
-	api := npm.New("http://127.0.0.1:" + envMap["NPM_ADMIN_PORT"])
-	waitCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
-	u.Printf("\n  Waiting for Nginx Proxy Manager...\n")
-	if err := api.WaitHealthy(waitCtx, 2*time.Second); err != nil {
-		return err
-	}
-	if err := api.Login(ctx, envMap["NPM_API_EMAIL"], envMap["NPM_API_PASSWORD"]); err != nil {
-		if errors.Is(err, npm.ErrUnauthorized) {
-			return fmt.Errorf("Nginx Proxy Manager rejected NPM_API_EMAIL/NPM_API_PASSWORD from .env. That account is created on NPM's first start; if NPM was set up before, create it in the NPM UI (http://localhost:%s) and update .env", envMap["NPM_ADMIN_PORT"])
-		}
-		return err
-	}
-
-	// 3. Certificate: looked up now that NPM answers, so a slow start never
-	// leaves the hosts without the one they have.
-	settings := domain.Settings{}
-	cert, found, err := domain.FindWildcard(ctx, api, dom)
+	api, err := p.signIn(ctx)
 	if err != nil {
 		return err
 	}
-	if !found && o.ssl {
-		u.Printf("  Requesting the certificate (this can take a few minutes)...\n")
-		if cert, _, err = domain.WildcardCertificate(ctx, api, dom, o.cfToken); err != nil {
+	settings, err := p.certificate(ctx, api)
+	if err != nil {
+		return err
+	}
+	results, err := p.proxyHosts(ctx, api, settings)
+	if err != nil {
+		return err
+	}
+	if err := p.lanDNS(ctx); err != nil {
+		return err
+	}
+	if err := p.publish(ctx); err != nil {
+		return err
+	}
+	if err := p.unpublishKept(ctx); err != nil {
+		return err
+	}
+	u := p.h.ui
+	u.Title("Your apps")
+	var rows [][]string
+	for _, r := range results {
+		rows = append(rows, []string{u.Cyan(p.scheme + "://" + r.Route.Host), r.Route.App.Name(), u.Dim(r.Action)})
+	}
+	u.Table(nil, rows)
+	return nil
+}
+
+// startProxy, step 1: the proxy is running.
+func (p *domainPlan) startProxy(ctx context.Context) error {
+	h := p.h
+	fromTailnet := h.clearTailnetURLs(p.env)
+	if err := p.env.Save(); err != nil {
+		return err
+	}
+	if err := h.recreate(ctx, p.client, p.report, fromTailnet, "with its address on "+p.dom); err != nil {
+		return err
+	}
+	if !p.running(npmID) {
+		if err := h.installApps(ctx, p.client, p.containers, []string{npmID, "crowdsec"}); err != nil {
 			return err
+		}
+		// Installing can move a port that was taken; use what it saved.
+		p.envMap = h.envMap()
+	}
+	if p.envMap["NPM_HTTP_PORT"] != "80" || p.envMap["NPM_HTTPS_PORT"] != "443" {
+		h.ui.Warn("the proxy listens on ports %s and %s, not 80 and 443, so hostnames only work with the port added; free 80 and 443 and set NPM_HTTP_PORT/NPM_HTTPS_PORT back", p.envMap["NPM_HTTP_PORT"], p.envMap["NPM_HTTPS_PORT"])
+	}
+	return nil
+}
+
+// signIn, step 2: API access with the account created on NPM's first start.
+func (p *domainPlan) signIn(ctx context.Context) (*npm.Client, error) {
+	envMap := p.envMap
+	api := npm.New("http://127.0.0.1:" + envMap["NPM_ADMIN_PORT"])
+	waitCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	p.h.ui.Printf("\n  Waiting for Nginx Proxy Manager...\n")
+	if err := api.WaitHealthy(waitCtx, 2*time.Second); err != nil {
+		return nil, err
+	}
+	if err := api.Login(ctx, envMap["NPM_API_EMAIL"], envMap["NPM_API_PASSWORD"]); err != nil {
+		if errors.Is(err, npm.ErrUnauthorized) {
+			return nil, fmt.Errorf("Nginx Proxy Manager rejected NPM_API_EMAIL/NPM_API_PASSWORD from .env. That account is created on NPM's first start; if NPM was set up before, create it in the NPM UI (http://localhost:%s) and update .env", envMap["NPM_ADMIN_PORT"])
+		}
+		return nil, err
+	}
+	return api, nil
+}
+
+// certificate, step 3: looked up now that NPM answers, so a slow start never
+// leaves the hosts without the one they have.
+func (p *domainPlan) certificate(ctx context.Context, api *npm.Client) (domain.Settings, error) {
+	u, dom := p.h.ui, p.dom
+	settings := domain.Settings{}
+	cert, found, err := domain.FindWildcard(ctx, api, dom)
+	if err != nil {
+		return settings, err
+	}
+	if !found && p.o.ssl {
+		u.Printf("  Requesting the certificate (this can take a few minutes)...\n")
+		if cert, _, err = domain.WildcardCertificate(ctx, api, dom, p.o.cfToken); err != nil {
+			return settings, err
 		}
 		u.OK("certificate issued for *.%s", dom)
 		found = true
 	}
 	if found {
 		settings = domain.Settings{CertificateID: cert.ID, ForceSSL: true}
-		scheme = "https"
+		p.scheme = "https"
 	}
+	return settings, nil
+}
 
-	// 4. Proxy hosts. The phone companion's host carries its key, the
-	// companion's only proof that a phone reached it over https (N25):
-	// made here, and saved once the proxy holds it, so the companion never
-	// asks for a key its proxy host does not send.
-	companionKey, newKey := envMap["COMPANION_PROXY_KEY"], false
+// proxyHosts, step 4: the proxy hosts. The phone companion's host carries its
+// key, the companion's only proof that a phone reached it over https (N25):
+// made here, and saved once the proxy holds it, so the companion never asks
+// for a key its proxy host does not send.
+func (p *domainPlan) proxyHosts(ctx context.Context, api *npm.Client, settings domain.Settings) ([]domain.Result, error) {
+	h, u, dom := p.h, p.h.ui, p.dom
+	companionKey, newKey := p.envMap["COMPANION_PROXY_KEY"], false
 	if !companionKeyOK(companionKey) {
+		var err error
 		if companionKey, err = envfile.NewSecret("COMPANION_PROXY_KEY"); err != nil {
-			return err
+			return nil, err
 		}
 		newKey = true
 	}
 	settings.CompanionKey = companionKey
-	results, err := domain.Sync(ctx, api, routes, settings)
+	results, err := domain.Sync(ctx, api, p.routes, settings)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if newKey {
 		if err := h.setEnv("COMPANION_PROXY_KEY", companionKey); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	removed, err := domain.Withdraw(ctx, api, h.catalog.Apps, dom)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, host := range removed {
 		u.OK("removed %s: that app is kept to this computer (docs/Security.md, L1)", host)
 	}
 	// The whole setup (not --apps): the addresses of apps no longer
 	// installed only answered 502 (the owner's Mac, Dec 2: six of them).
-	if o.apps == "" {
-		retired, err := domain.Retire(ctx, api, h.notInstalled(report), dom, lookup)
+	if p.o.apps == "" {
+		retired, err := domain.Retire(ctx, api, h.notInstalled(p.report), dom, p.lookup)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, host := range retired {
 			u.OK("removed %s: that app is no longer installed", host)
 		}
 	}
+	return results, nil
+}
 
-	// 5. LAN DNS.
+// lanDNS, step 5: AdGuard's *.domain rewrite or the hosts file, the home
+// record in Cloudflare, and the home address kept for the watchdog.
+func (p *domainPlan) lanDNS(ctx context.Context) error {
+	h, u, dom, envMap, lanIP := p.h, p.h.ui, p.dom, p.envMap, p.lanIP
 	tailnetNames := "" // this machine's own Tailscale address, when the rewrite leads there
-	switch o.dns {
+	switch p.o.dns {
 	case "adguard":
 		// With the names on this machine's own Tailscale address, the
 		// rewrite leads there; with Tailscale off now, it is left as it is
@@ -522,7 +653,7 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 			return err
 		}
 		var names []string
-		for _, r := range routes {
+		for _, r := range p.routes {
 			names = append(names, r.Host)
 		}
 		if next := domain.HostsBlock(string(current), "127.0.0.1", names); next != string(current) {
@@ -532,12 +663,12 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 		}
 		u.OK("the hosts file points %d hostname(s) at %s", len(names), h.host.Machine)
 	}
-	saved := domain.Home{Address: lanIP, Network: domain.NetworkOf(lanIP), AdGuard: o.dns == "adguard", Tailnet: tailnetNames}
+	saved := domain.Home{Address: lanIP, Network: domain.NetworkOf(lanIP), AdGuard: p.o.dns == "adguard", Tailnet: tailnetNames}
 	if namesOnTailnet(envMap) && tailnetNames == "" {
 		saved.Tailnet = domain.LoadHome(domain.HomePath(h.root)).Tailnet
 	}
-	if home {
-		cf := domain.NewCloudflare(o.cfToken)
+	if p.home {
+		cf := domain.NewCloudflare(p.o.cfToken)
 		cf.BaseURL = cloudflareAPI
 		if action, err := domain.HomeRecord(ctx, cf, dom, lanIP); err != nil {
 			u.Warn("Cloudflare DNS: %v; the apps open at home only on devices that ask AdGuard Home", err)
@@ -546,67 +677,72 @@ func (h *homelab) domainSetup(ctx context.Context, args []string) error {
 			saved.Cloudflare = true
 		}
 	}
-	if !o.auto && lanIP != "" && (saved.AdGuard || saved.Cloudflare) {
+	if !p.o.auto && lanIP != "" && (saved.AdGuard || saved.Cloudflare) {
 		if err := saved.Save(domain.HomePath(h.root)); err != nil {
 			u.Warn("could not keep the home address for the watchdog: %v", err)
 		}
 	}
+	return nil
+}
 
-	// 6. Public hostnames (the tunnel's own records beat the wildcard).
-	if len(public) > 0 {
-		var hosts []string
-		for _, r := range public {
-			hosts = append(hosts, r.Host)
+// publish, step 6: public hostnames (the tunnel's own records beat the
+// wildcard).
+func (p *domainPlan) publish(ctx context.Context) error {
+	if len(p.public) == 0 {
+		return nil
+	}
+	u := p.h.ui
+	var hosts []string
+	for _, r := range p.public {
+		hosts = append(hosts, r.Host)
+	}
+	cf := domain.NewCloudflare(p.o.cfToken)
+	cf.BaseURL = cloudflareAPI
+	pub, err := domain.Publish(ctx, cf, p.tunnel, p.dom, hosts, tunnelService)
+	if err != nil {
+		if strings.Contains(err.Error(), "Authentication error") {
+			return fmt.Errorf("publishing through the tunnel: the Cloudflare token was refused; it needs %s: %w", cloudflarePermissions, err)
 		}
-		cf := domain.NewCloudflare(o.cfToken)
-		cf.BaseURL = cloudflareAPI
-		pub, err := domain.Publish(ctx, cf, tunnel, dom, hosts, tunnelService)
-		if err != nil {
-			if strings.Contains(err.Error(), "Authentication error") {
-				return fmt.Errorf("publishing through the tunnel: the Cloudflare token was refused; it needs %s: %w", cloudflarePermissions, err)
-			}
-			return fmt.Errorf("publishing through the tunnel: %w", err)
-		}
-		changed := 0
-		for _, a := range pub.DNS {
-			if a != "unchanged" {
-				changed++
-			}
-		}
-		u.OK("Cloudflare Tunnel: %d public hostname(s) (%d DNS record(s) changed, ingress %s)", len(hosts), changed, map[bool]string{true: "updated", false: "unchanged"}[pub.IngressChanged])
-		if !running(tunnelID) {
-			u.Warn("cloudflared is not running yet: homelab up starts it now that TUNNEL_TOKEN is set")
+		return fmt.Errorf("publishing through the tunnel: %w", err)
+	}
+	changed := 0
+	for _, a := range pub.DNS {
+		if a != "unchanged" {
+			changed++
 		}
 	}
-
-	if len(kept) > 0 {
-		var hosts []string
-		for _, r := range kept {
-			hosts = append(hosts, r.Host)
-		}
-		cf := domain.NewCloudflare(o.cfToken)
-		cf.BaseURL = cloudflareAPI
-		un, err := domain.Unpublish(ctx, cf, tunnel, dom, hosts, tunnelService)
-		if err != nil {
-			return fmt.Errorf("taking the home-only apps off the internet: %w", err)
-		}
-		for _, why := range un.Left {
-			u.Warn("%s: left as it is in Cloudflare DNS, as the homelab didn't make it", why)
-		}
-		for _, why := range un.StillPublic {
-			u.Warn("%s: the homelab didn't make them, so it leaves them; change them in Cloudflare to keep it home only", why)
-		}
-		if un.IngressChanged || len(un.Removed) > 0 {
-			u.OK("Cloudflare Tunnel: took %d home-only hostname(s) off the internet", len(un.Removed))
-		}
+	u.OK("Cloudflare Tunnel: %d public hostname(s) (%d DNS record(s) changed, ingress %s)", len(hosts), changed, map[bool]string{true: "updated", false: "unchanged"}[pub.IngressChanged])
+	if !p.running(tunnelID) {
+		u.Warn("cloudflared is not running yet: homelab up starts it now that TUNNEL_TOKEN is set")
 	}
+	return nil
+}
 
-	u.Title("Your apps")
-	rows = nil
-	for _, r := range results {
-		rows = append(rows, []string{u.Cyan(scheme + "://" + r.Route.Host), r.Route.App.Name(), u.Dim(r.Action)})
+// unpublishKept takes the household's home-only apps off the tunnel.
+func (p *domainPlan) unpublishKept(ctx context.Context) error {
+	if len(p.kept) == 0 {
+		return nil
 	}
-	u.Table(nil, rows)
+	u := p.h.ui
+	var hosts []string
+	for _, r := range p.kept {
+		hosts = append(hosts, r.Host)
+	}
+	cf := domain.NewCloudflare(p.o.cfToken)
+	cf.BaseURL = cloudflareAPI
+	un, err := domain.Unpublish(ctx, cf, p.tunnel, p.dom, hosts, tunnelService)
+	if err != nil {
+		return fmt.Errorf("taking the home-only apps off the internet: %w", err)
+	}
+	for _, why := range un.Left {
+		u.Warn("%s: left as it is in Cloudflare DNS, as the homelab didn't make it", why)
+	}
+	for _, why := range un.StillPublic {
+		u.Warn("%s: the homelab didn't make them, so it leaves them; change them in Cloudflare to keep it home only", why)
+	}
+	if un.IngressChanged || len(un.Removed) > 0 {
+		u.OK("Cloudflare Tunnel: took %d home-only hostname(s) off the internet", len(un.Removed))
+	}
 	return nil
 }
 
