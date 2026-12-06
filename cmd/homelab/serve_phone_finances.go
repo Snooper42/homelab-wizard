@@ -28,10 +28,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 				return nil, nil, err
 			}
 			p, err := finance.Load(finance.Path(froot))
-			l, lerr := finance.LoadLedger(finance.LedgerPath(froot))
-			if lerr != nil {
-				l = finance.Ledger{} // Transactions says why
-			}
+			l := finance.LedgerOrNone(froot) // Transactions says why
 			v := finance.ProjectWith(p, l, time.Now(), finance.Ahead)
 			d, _ := companion.Caller(ctx)
 			v.ReadOnly = !companion.FinancesAllow(d.Finances, companion.FinancesEdit)
@@ -49,10 +46,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			l, lerr := finance.LoadLedger(finance.LedgerPath(froot))
-			if lerr != nil {
-				l = finance.Ledger{}
-			}
+			l := finance.LedgerOrNone(froot)
 			return finance.WallCard(finance.ProjectWith(p, l, time.Now(), finance.Ahead), 3), nil, nil
 		}},
 		// A save from a phone is refused, as on the computer, when the
@@ -71,10 +65,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 				return nil, nil, err
 			}
 			h.recordFinances(froot, whoAsked(ctx), "Changed the Finances plan")
-			l, lerr := finance.LoadLedger(finance.LedgerPath(froot))
-			if lerr != nil {
-				l = finance.Ledger{}
-			}
+			l := finance.LedgerOrNone(froot)
 			return finance.ProjectWith(saved, l, time.Now(), finance.Ahead), nil, nil
 		}},
 		// The household's money a member's phone may see, to look at: only
@@ -95,10 +86,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			l, lerr := finance.LoadLedger(finance.LedgerPath(root))
-			if lerr != nil {
-				l = finance.Ledger{}
-			}
+			l := finance.LedgerOrNone(root)
 			now := time.Now()
 			return sharedFor(finance.ProjectWith(plan, l, now, finance.Ahead), p, now), nil, nil
 		}},
@@ -187,10 +175,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			l, lerr := finance.LoadLedger(finance.LedgerPath(root))
-			if lerr != nil {
-				l = finance.Ledger{}
-			}
+			l := finance.LedgerOrNone(root)
 			return finance.ProjectWith(p, l, time.Now(), finance.Ahead), nil, nil
 		}},
 		// A buy or a sale typed wrong, put right from the card: listed under

@@ -27,10 +27,7 @@ func (h *homelab) financeView(now time.Time) (finance.View, func(float64) string
 		h.ui.Warn("reading Finances: %v", err)
 		return finance.View{}, nil, false
 	}
-	l, err := finance.LoadLedger(finance.LedgerPath(h.root))
-	if err != nil {
-		l = finance.Ledger{}
-	}
+	l := finance.LedgerOrNone(h.root)
 	return finance.ProjectWith(p, l, now, finance.Ahead), finance.AlertMoney(p), true
 }
 
@@ -84,10 +81,7 @@ func (h *homelab) financeCalendar(key string) ([]byte, bool) {
 	if err != nil || p.CalendarKey == "" || subtle.ConstantTimeCompare([]byte(key), []byte(p.CalendarKey)) != 1 {
 		return nil, false
 	}
-	l, err := finance.LoadLedger(finance.LedgerPath(h.root))
-	if err != nil {
-		l = finance.Ledger{}
-	}
+	l := finance.LedgerOrNone(h.root)
 	now := time.Now()
 	return finance.ICS(finance.ProjectWith(p, l, now, finance.Ahead), p.CalendarAmounts, now, moneyIn(p.Currency)), true
 }
