@@ -1,7 +1,11 @@
 // Home's smokes, one file per part of Home (home-*.mjs). Each is { name, screen, mock?, phone?, run }: shoot.mjs opens
 // the screen with the mock and runs it, in light and dark.
 import { homeOverviewSmokes } from './home-overview.mjs';
+import { homeChecksSmokes } from './home-checks.mjs';
+import { homeReadingSmokes } from './home-reading.mjs';
+import { homePhoneSmokes } from './home-phone.mjs';
 import { homeAppsSmokes } from './home-apps.mjs';
+import { homeAppPageSmokes } from './home-apppage.mjs';
 import { homeAddSmokes } from './home-add.mjs';
 import { homeDnsSmokes } from './home-dns.mjs';
 import { homeBackupsSmokes } from './home-backups.mjs';
@@ -11,7 +15,11 @@ import { homeLooksSmokes } from './home-looks.mjs';
 
 export const homeSmokes = [
   ...homeOverviewSmokes,
+  ...homeChecksSmokes,
+  ...homeReadingSmokes,
+  ...homePhoneSmokes,
   ...homeAppsSmokes,
+  ...homeAppPageSmokes,
   ...homeAddSmokes,
   ...homeDnsSmokes,
   ...homeBackupsSmokes,

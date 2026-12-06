@@ -1,0 +1,199 @@
+// Settings' smokes: This Mac (this machine): disks, updates, going back, the tray, background jobs, taking the homelab off.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { hoursAgo } from '../fixtures/base.mjs';
+import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
+import { settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+
+export const settingsMachineSmokes = [
+  // Under 5%: the red as before, and no yellow banner beside it.
+  // The owner, Dec 4: Settings said 53 GB free of 460 GB where macOS said 99.22 GB of 494.38 GB. Disks are counted as the
+  // Finder counts them (1000 to a KB), and what macOS could purge besides is said on hover, not on the page.
+  { name: 'Settings and Home count a disk as macOS does, with what macOS can purge on hover', screen: 'settings', mock: {
+    host: { ...host, disks: [{ ...host.disks[0], space: '53 GB free of 494 GB (10%)', free: 53e9, total: 494.38e9, purgeable: 46e9 }, host.disks[1]] } }, run: async (page) => {
+    await settingsPage(page, 'This Mac');
+    const row = page.locator('#diskSpace .disk').first();
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error('the hover: ' + await row.getAttribute('title'));
+    if (!(await row.textContent()).includes('53 GB free of 494 GB')) throw new Error('the row: ' + await row.textContent());
+    if ((await page.locator('#diskSpace .disk').nth(1).getAttribute('title')) !== '') throw new Error('a disk macOS purges nothing on has a hover');
+    if (await page.locator('#settings :text("purge"), #settings :text("more macOS can free")').count()) throw new Error('the purgeable space is said on the page, not on hover');
+    await page.evaluate(() => window.__emit('navigate', 'status'));
+    const fig = page.locator('#statusMac .antfig');
+    await fig.waitFor({ timeout: 5000 });
+    if ((await fig.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error("Home's hover: " + await fig.getAttribute('title'));
+    const used = await page.textContent('#statusMac .diskline');
+    if (!used.includes('of 494 GB used')) throw new Error('This Mac counts 1024 to a KB: ' + used);
+  } },
+  { name: 'Setup on Windows: the tray icon\'s dot', screen: 'settings', mock: { platform: 'Win32', host: { ...host, os: 'Windows 11 24H2', machine: 'this PC' } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#trayNote:has-text("orange dot on the tray icon")', { timeout: 5000 });
+  } },
+  { name: 'Setup on GNOME: the tray icon needs AppIndicator', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#trayNote:has-text("AppIndicator extension")', { timeout: 5000 });
+  } },
+  { name: 'Setup on KDE: no tray note', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde' } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#trayAtLogin', { timeout: 5000 });
+    if (await page.locator('#trayNote').count()) throw new Error('a tray note on KDE, where the tray works as on the others');
+  } },
+  { name: 'The diagnostics report, from Settings › This Mac', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#thisMacCard #hostInfo:has-text("Homelab folder")', { timeout: 5000 });
+    await page.click('#report');
+    await page.waitForSelector('#reportLog:not([hidden])', { timeout: 5000 });
+  } },
+  { name: 'Take the homelab off this machine: the plan, typed out, then the run', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    // One row on the page; its ticks in a sheet behind Take off… (the owner's pick, Dec 3), not on the page.
+    await page.waitForSelector('#thisMacCard #uninstallOpen', { timeout: 5000 });
+    if (await page.isVisible('#uninstall-data')) throw new Error('the ticks show on the page before Take off…');
+    await page.click('#uninstallOpen');
+    await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstall', { timeout: 5000 });
+    await page.check('#uninstall-folder');
+    if (!(await page.isChecked('#uninstall-data')) || !(await page.isDisabled('#uninstall-data'))) throw new Error('the folder does not take the data with it');
+    await page.check('#uninstall-backups');
+    await page.click('#uninstallReview');
+    await page.waitForSelector('#uninstallPlan:has-text("it is in Proton Drive")', { timeout: 5000 });
+    if (!(await page.isDisabled('#uninstallGo'))) throw new Error('Uninstall goes ahead before the word is typed');
+    await page.fill('#uninstallTyped', 'uninstall');
+    await page.click('#uninstallGo');
+    await page.waitForSelector('#uninstallDone', { timeout: 5000 });
+    const o = await page.evaluate(() => window.__MOCK.uninstalled);
+    if (!o?.folder || !o.data || !o.backups || o.app || o.everythingElse) throw new Error(`ran with ${JSON.stringify(o)}`);
+    if (!(await page.textContent('#uninstallLog')).includes('removed the scheduled jobs')) throw new Error('no log');
+  } },
+  { name: 'Everything else in the runtime asks for delete everything', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.click('#thisMacCard #uninstallOpen', { timeout: 5000 });
+    await page.check('#uninstall-everythingElse');
+    await page.click('#uninstallReview');
+    await page.fill('#uninstallTyped', 'uninstall', { timeout: 5000 });
+    if (!(await page.isDisabled('#uninstallGo'))) throw new Error('uninstall is enough for everything else');
+    await page.fill('#uninstallTyped', 'delete everything');
+    if (await page.isDisabled('#uninstallGo')) throw new Error('delete everything is not accepted');
+  } },
+  // The owner, Nov 27, 2026: a phone or the web page never takes the homelab off, nor deletes its data or backups.
+  { name: 'On a phone that may change things, This machine has no Take the homelab off this machine', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    // The card is made when Settings loads, whichever page shows, so it is looked for in the whole page.
+    await page.waitForSelector('#uninstallCard', { state: 'attached', timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.$('#uninstall, #uninstallOpen, #uninstallReview, #uninstallGo')) throw new Error('the web page offers to take the homelab off');
+  } },
+  { name: 'A finished Go back stays on Setup until Clear', screen: 'settings', mock: { upgrade: { ...upgrade, previous: { commit: 'abc1234', version: '0.13.0', when: new Date(Date.now() - 864e5).toISOString() } }, jobApps: { 'upgrade-back': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.click('#upgradeBack', { timeout: 5000 });
+    await page.click('#upgradeBack');
+    // The rows fold Show details away: the log is there, not shown.
+    await page.waitForSelector('#setupLog:has-text("Going back")', { state: 'attached', timeout: 8000 });
+    // The owner's report (28 Oct): after a job the apps' rows stayed on
+    // Setup with nothing to take them off.
+    await page.waitForSelector('#setupApps li:has-text("Vikunja")', { timeout: 5000 });
+    await page.click('#setupClear', { timeout: 8000 });
+    const left = await page.evaluate(() => ({
+      rows: document.querySelectorAll('#setupApps li').length,
+      bar: !document.querySelector('#setupProgress').hidden,
+      log: !document.querySelector('#setupLog').hidden || document.querySelector('#setupLog').textContent !== '',
+      clear: !document.querySelector('#setupClear').hidden,
+    }));
+    if (left.rows || left.bar || left.log || left.clear) throw new Error(`Clear left ${JSON.stringify(left)}`);
+  } },
+  { name: 'Update now for a newer app build alone', screen: 'settings', mock: { update: { ...update, files: 0 } }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.appInstalled === true, null, { timeout: 5000 });
+  } },
+  // The update line above Settings is whole: its title and buttons are what a click lands on, not the sticky header's
+  // blurred backdrop, which reaches up over what is above it on the desktop layout.
+  { name: 'The update line above Settings is whole, not under its header', screen: 'settings', mock: { update }, run: async (page) => {
+    await page.waitForSelector('#updateLine:not([hidden]) #updateNow', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const covered = await page.$$eval('#updateLine .head, #updateLine button, #updateLine a', (els) => els.filter((e) => {
+      const r = e.getBoundingClientRect();
+      return [[0.5, 0.5], [0.5, 0.85]].some(([fx, fy]) => { const at = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); return !at || !e.contains(at); });
+    }).map((e) => e.textContent.trim()));
+    if (covered.length) throw new Error(`covered: ${covered.join(', ')}`);
+  } },
+  { name: 'Install on quit is on until turned off, and not offered where installing asks for a password', screen: 'settings', mock: { update: { ...update, canInstallOnQuit: true } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#updatesSettings #installOnQuit:checked', { timeout: 5000 });
+    await page.click('#updatesSettings #installOnQuit');
+    await page.waitForFunction(() => window.__MOCK.installOnQuit === false);
+    await page.waitForSelector('#updatesSettings:has-text("Last looked 3 minutes ago")');
+    await page.click('#lookNow');
+    await page.waitForFunction(() => window.__MOCK.looksNow === 1);
+  } },
+  { name: 'No install on quit where installing asks for a password', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine' }, update: { ...update, canInstallOnQuit: false } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#updatesSettings:has-text("Look for updates")', { timeout: 5000 });
+    if (await page.$('#installOnQuit')) throw new Error('install on quit offered where installing asks for a password');
+  } },
+  { name: 'Version says up to date once', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#versionInfo:has-text("up to date")', { timeout: 5000 });
+    // Check again (on Setup) reads the machine and the update again.
+    await page.evaluate(() => document.getElementById('recheck').click());
+    await page.waitForTimeout(800);
+    const text = await page.textContent('#versionInfo');
+    if (text.split('up to date').length !== 2) throw new Error(`version line: ${text}`);
+  } },
+  { name: 'No app menu row outside the AppImage', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#hostInfo:has-text("Homelab folder")', { timeout: 5000 });
+    if (await page.$('#menuEntry')) throw new Error('the app menu row shows outside the AppImage');
+  } },
+  { name: 'AppImage: add to the app menu', screen: 'settings', mock: { menuEntry: { added: false }, host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine' } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#hostInfo:has-text("opened from its file")', { timeout: 5000 });
+    await page.click('#menuEntry');
+    await page.waitForSelector('#hostInfo:has-text("in the app menu")', { timeout: 5000 });
+  } },
+  { name: 'A low disk in Settings › This machine', screen: 'settings', mock: { host: { ...host, disks: [{ ...host.disks[0], space: '6.0 GB free of 994 GB (0%)', free: 6e9, low: true, hint: 'Under 49 GB: unused images (docker image prune -a), finished downloads, and Immich\'s trash are the usual places to free some' }, host.disks[1]] } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#diskSpace .bad:has-text("6.0 GB free")', { timeout: 5000 });
+    await page.waitForSelector('#diskSpace:has-text("docker image prune")', { timeout: 5000 });
+    await page.waitForSelector('#diskSpace .disk.low .storagebar span[style*="99%"]');
+    await page.waitForSelector('#diskSpace .disk:has(strong:text-is("Hobbies")) .storagebar');
+  } },
+  { name: 'Tray at login', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#hostInfo:has-text("only while the app is open")', { timeout: 5000 });
+    await page.click('#trayAtLogin');
+    await page.waitForSelector('#hostInfo:has-text("starts at login")', { timeout: 5000 });
+  } },
+  { name: 'Tray at sign-in, in Windows\' word', screen: 'settings', mock: { platform: 'Win32', host: { ...host, os: 'Windows 11' } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.click('#trayAtLogin:has-text("Start at sign-in")', { timeout: 5000 });
+    await page.waitForSelector('#hostInfo:has-text("starts at sign-in")', { timeout: 5000 });
+  } },
+  // All well says nothing (the owner, Dec 5): no line, and no "All well" anywhere; a problem's line goes when it's fixed.
+  { name: 'Health in one line: nothing when all is well, several apps in one line, and gone once they are well', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
+    await page.waitForSelector('#settings.active .setgroup:visible', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.isVisible('#oneLine')) throw new Error('the line shows with every app well: ' + await page.textContent('#oneLine'));
+    if (await page.locator('text=/All well/i').count()) throw new Error('"All well" is on the page');
+    await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));
+    await page.waitForSelector('#oneLine.trouble:has-text("4 apps need a look:"):has-text("and 2 more")', { timeout: 5000 });
+    await page.evaluate(() => window.__emit('status:changed', { status: window.__MOCK.status }));
+    await page.waitForSelector('#oneLine', { state: 'hidden', timeout: 5000 });
+    if (await page.locator('text=/All well/i').count()) throw new Error('"All well" took the problem\'s place');
+  } },
+  { name: 'Health in one line: a failing check that is no app’s', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
+    await page.waitForSelector('#oneLine.trouble:has-text("The watchdog’s check of crowdsec bouncer is failing"), #oneLine.trouble:has-text("check of crowdsec bouncer is failing")', { timeout: 5000 });
+  } },
+  { name: 'What runs in the background', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.click('#bgToggle', { timeout: 5000 });
+    await page.waitForSelector('#bgList li:has-text("Nightly backup"):has-text("daily at 03:30")');
+    await page.waitForSelector('#bgList li:has-text("Menu bar icon"):has-text("not installed")');
+    await page.click('#bgOff');
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:has-text("Turn off the scheduled jobs")');
+    await page.waitForSelector('#cliActions button:has-text("Turn them off")');
+  } },
+  { name: 'Going back, from Settings › This Mac', screen: 'settings', mock: { upgrade: { ...upgrade, previous: { commit: 'abc1234', version: '0.13.0', when: new Date(Date.now() - 864e5).toISOString() } } }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.click('#upgradeBack', { timeout: 5000 });
+    await page.waitForSelector('#upgradeBack:has-text("click again")');
+    await page.click('#upgradeBack');
+    await page.waitForSelector('#setupLog:not([hidden])');
+  } },
+];

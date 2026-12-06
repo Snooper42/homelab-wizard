@@ -1,0 +1,459 @@
+// Home's smokes: an app's page: its cards, actions, log, settings, reach and sign-in details.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { homeRows, openAppPage } from '../fixtures/steps.mjs';
+
+export const homeAppPageSmokes = [
+  { name: 'Open an app on a phone, from its page', screen: 'app:vaultwarden', run: async (page) => {
+    await page.click('#app button:has-text("Open on a phone")', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:has-text("Open Vaultwarden on a phone")');
+    await page.waitForSelector('#cliActions img[alt^="QR code for https://"]');
+    await page.waitForSelector('#cliActions:has-text("Bitwarden")');
+  } },
+  // Usability task 2's re-run, item 17's words: an app's page says where it's reached without "tailnet", and Status'
+  // Status names a setting as Settings does, never by its code name.
+  { name: 'An app’s page and Status in plain words: no tailnet, no setting’s code name', screen: 'app:vikunja', run: async (page) => {
+    await page.waitForSelector('#app .tile:has-text("Address") .value a', { timeout: 5000 });
+    const facts = await page.$eval('#app', (e) => e.innerText);
+    if (/tailnet/i.test(facts)) throw new Error('the page says tailnet');
+    // The owner, Dec 1, "way less words": home only, the usual case, says nothing of where it is reached.
+    if (/own private network/.test(facts)) throw new Error('the Address still says "own private network"');
+    await page.click('button[data-screen="status"]');
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const shown = await page.$eval('main', (m) => m.innerText);
+    const code = shown.match(/\b[A-Z][A-Z0-9]*_[A-Z0-9_]+=(true|false)\b/);
+    if (code) throw new Error(`Status says ${code[0]}`);
+  } },
+  // What CrowdSec stopped: the proxy's page lists today's with where each came from and what it tried, says how
+  // many more there were, and other apps' pages have no such card.
+  // The owner, Dec 3: 309 rows of "Suspicious requests", and "and 259 more today" did nothing. Each kind from each
+  // place is one row with how many and the last; five shown; "2 more" opens them all; the old row is gone.
+  ...[[undefined, 'app'], [['companion', 'can-change'], 'web page']].map(([phone, where]) => ({ name: `The proxy’s page: what CrowdSec stopped today, grouped, in the ${where}`, screen: 'app:nginx-proxy-manager', phone, run: async (page) => {
+    const card = page.locator('#appStopped');
+    await card.locator('h2:has-text("What CrowdSec stopped today")').first().waitFor({ timeout: 5000 });
+    await card.locator('text=309 today · 2 banned now').waitFor({ timeout: 3000 });
+    const shown = await card.locator('li').evaluateAll((ls) => ls.filter((l) => !l.closest('#stoppedSheet')).map((l) => l.textContent));
+    if (shown.length !== 5) throw new Error(`${shown.length} rows on the card, want 5: ${JSON.stringify(shown)}`);
+    if (!shown[0].includes('Suspicious requests') || !shown[0].includes('287 today')) throw new Error('the 287 are not one row: ' + shown[0]);
+    if (!shown[1].includes('Probing for a known security hole') || !shown[1].includes('Netherlands · Example Hosting B.V. · 3 today') || !shown[1].includes('Banned')) throw new Error('a banned group: ' + shown[1]);
+    if (new Set(shown.map((t) => t.replace(/\d+:\d+.*/, ''))).size !== 5) throw new Error('two rows alike: ' + JSON.stringify(shown));
+    if (await card.locator('li:has-text("more today")').count()) throw new Error('the old "and N more today" row is still there');
+    await page.click('#stoppedMore');
+    const sheet = page.locator('#stoppedSheet');
+    await sheet.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await sheet.locator('li').count()) !== 7) throw new Error(`the sheet lists ${await sheet.locator('li').count()}, want all 7`);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.waitFor({ state: 'hidden', timeout: 3000 });
+  } })),
+  // Clear: the homelab keeps when (every screen alike); what came before is gone, a new stop shows again. Not on a
+  // device that only looks.
+  { name: 'The proxy’s page: Clear empties what CrowdSec stopped today', screen: 'app:nginx-proxy-manager', run: async (page) => {
+    await page.click('#stoppedClear', { timeout: 5000 });
+    await page.locator('#appStopped').getByText(/^Nothing new since \d/).waitFor({ timeout: 3000 });
+    if (!(await page.evaluate(() => window.__MOCK.calls.ClearStopped))) throw new Error('Clear did not ask the homelab');
+    if (await page.locator('#stoppedClear, #stoppedMore').count()) throw new Error('Clear or more is still there with nothing to show');
+  } },
+  { name: 'The proxy’s page: no Clear on a device that only looks', screen: 'app:nginx-proxy-manager', phone: ['companion'], run: async (page) => {
+    await page.locator('#appStopped li').first().waitFor({ timeout: 5000 });
+    if (await page.locator('#stoppedClear').count()) throw new Error('Clear on a device that only looks');
+  } },
+  { name: 'An app’s page says what was done to it, and everything is searchable', screen: 'app:vikunja', run: async (page) => {
+    const card = page.locator('#appDone');
+    await card.locator('h2:has-text("Recently done")').waitFor({ timeout: 5000 });
+    const rows = card.locator('li');
+    await rows.first().waitFor({ timeout: 3000 });
+    const texts = await rows.allTextContents();
+    if (texts.length !== 3 || !texts[0].includes('Restarted Vikunja') || !texts[0].includes('by this computer') || !texts[1].includes('by the watchdog') || texts.some((t) => t.includes('Immich'))) throw new Error(`Vikunja's newest first, only its own: ${JSON.stringify(texts)}`);
+    await card.getByRole('button', { name: 'Everything that was done…' }).click();
+    const sheet = page.locator('#doneSheet');
+    await sheet.locator('h2:has-text("Everything that was done")').waitFor({ timeout: 3000 });
+    await sheet.locator('li:has-text("Stopped Immich")').waitFor({ timeout: 3000 });
+    await sheet.getByLabel('Search what was done').fill('iphone');
+    await page.waitForFunction(() => document.querySelectorAll('#doneSheet li').length === 1, null, { timeout: 3000 });
+    await sheet.getByLabel('Search what was done').fill('nothing like this');
+    await sheet.getByText('Nothing done matches “nothing like this”.').waitFor({ timeout: 3000 });
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.waitFor({ state: 'hidden', timeout: 3000 });
+  } },
+  { name: 'An app’s page with nothing done to it says so', screen: 'app:vikunja', mock: { history: [] }, run: async (page) => {
+    await page.locator('#appDone').getByText('Nothing yet.', { exact: true }).waitFor({ timeout: 5000 });
+  } },
+  { name: 'CrowdSec’s page on a quiet day', screen: 'app:crowdsec', mock: { protection: { ...protection, today: [], todayCount: 0, todayGroups: [], bannedNow: 0 } }, run: async (page) => {
+    await page.locator('#appStopped').getByText(/^Nothing yet today; 14 this week, the last /).waitFor({ timeout: 5000 });
+  } },
+  { name: 'The proxy’s page when CrowdSec can’t be read', screen: 'app:nginx-proxy-manager', mock: { protection: null }, run: async (page) => {
+    await page.locator('#appStopped').getByText('CrowdSec can\'t be read: it and the proxy need to be running.').waitFor({ timeout: 5000 });
+  } },
+  { name: 'Other apps’ pages have no CrowdSec card', screen: 'app:vikunja', run: async (page) => {
+    await page.waitForSelector('#appUpdates', { timeout: 5000 });
+    if (await page.locator('#appStopped').count()) throw new Error('Vikunja\'s page shows what CrowdSec stopped');
+  } },
+  // Downloads are private (arr item 2): qBittorrent's page says whether its downloads leave only through the VPN,
+  // why not in words, and offers Connect apps when that ties it to the tunnel; then it asks again.
+  { name: 'qBittorrent’s page: downloads are private', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] }, privacy: { private: true, said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection." } }, run: async (page) => {
+    const card = page.locator('#appPrivate');
+    await card.locator('h2:has-text("Downloads are private")').waitFor({ timeout: 5000 });
+    await card.locator('li:has(.dot.ok):has-text("Yes: only through the VPN")').waitFor({ timeout: 3000 });
+    await card.getByText('never your home connection').waitFor({ timeout: 3000 });
+    if (await card.getByRole('button', { name: 'Connect apps' }).count()) throw new Error('Connect apps offered while private');
+  } },
+  // Arr item 2b: the card says where searching leaves from too, through the VPN or from home.
+  { name: 'qBittorrent’s page: searching through the VPN too', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] }, privacy: { private: true, said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection.", search: 'Searching goes through ProtonVPN too: the search sites see its address, not yours.' } }, run: async (page) => {
+    const card = page.locator('#appPrivate');
+    await card.locator('li:has(.dot.ok):has-text("Searching: through the VPN too")').waitFor({ timeout: 5000 });
+  } },
+  { name: 'qBittorrent’s page: searching from home says so', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] }, privacy: { private: true, said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection.", search: 'Searching leaves through your home connection: the search sites see your address. Turn on Search through the VPN in Settings to change that (it needs the ProtonVPN key).' } }, run: async (page) => {
+    const card = page.locator('#appPrivate');
+    await card.locator('li:has(.dot.warn):has-text("Searching: from your home connection")').waitFor({ timeout: 5000 });
+    await card.getByText('Search through the VPN in Settings').waitFor({ timeout: 3000 });
+  } },
+  { name: 'qBittorrent’s page: not tied to the VPN yet, Connect apps ties it', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] }, privacy: { private: false, said: "The VPN is connected, but qBittorrent isn't tied to the VPN's tunnel yet. Connect apps ties it.", fix: 'wire' } }, run: async (page) => {
+    const card = page.locator('#appPrivate');
+    await card.locator('li:has(.dot.bad):has-text("Not yet")').waitFor({ timeout: 5000 });
+    await card.getByText("isn't tied to the VPN's tunnel yet").waitFor({ timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.privacy = { private: true, said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection." }; });
+    await card.getByRole('button', { name: 'Connect apps' }).click();
+    await card.locator('li:has(.dot.ok):has-text("Yes: only through the VPN")').waitFor({ timeout: 5000 });
+  } },
+  { name: 'qBittorrent’s page when the check can’t be read', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] } }, run: async (page) => {
+    await page.locator('#appPrivate').getByText("Can't check right now.").waitFor({ timeout: 5000 });
+  } },
+  { name: 'Other apps’ pages have no Downloads are private card', screen: 'app:vikunja', run: async (page) => {
+    await page.waitForSelector('#appUpdates', { timeout: 5000 });
+    if (await page.locator('#appPrivate').count()) throw new Error('Vikunja\'s page shows Downloads are private');
+  } },
+  { name: 'Sign-in details for the proxy, from its page', screen: 'app:nginx-proxy-manager', run: async (page) => {
+    await page.click('#appPeople button:has-text("Sign-in details")', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:has-text("Nginx Proxy Manager: sign-in details")');
+    await page.waitForSelector('#cliActions .signingroup:has(h4:text-is("Sign in")) .signin:has-text("homelab@example.com")');
+    await page.click('#cliActions .signin:has-text("Email") button');
+    if ((await page.evaluate(() => window.__MOCK.clipboard)) !== 'homelab@example.com') throw new Error('the email was not copied');
+    await page.click('#cliActions .signin:has-text("Password") button');
+    // The copy shows on the button itself, saying where to paste it; the password went to the clipboard, not the page.
+    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("Copied. Paste it into Proton Pass")');
+    if (!(await page.evaluate(() => window.__MOCK.copiedSettings || [])).includes('NPM_API_PASSWORD')) throw new Error('the password was not copied by the computer');
+    if (await page.locator('#cliActions .signin:has-text("Email") button.copied').count()) throw new Error('only the last copy is highlighted');
+  } },
+  { name: 'Sign-in details: Duplicati’s passphrases are under Keep safe', screen: 'app:duplicati', run: async (page) => {
+    await page.click('.pagehead button.gear', { timeout: 5000 });
+    const keep = '#cliActions .signingroup:has(h4:text-is("Keep safe"))';
+    await page.waitForSelector(`${keep}:has-text("Without this the backups can’t be opened")`);
+    if ((await page.locator(`${keep} .signin`).count()) !== 2) throw new Error('both passphrases are listed');
+    if (await page.locator('#cliActions .signin:has-text("Settings key")').count()) throw new Error('an internal secret is listed');
+  } },
+  { name: 'Sign-in details: an app with nothing to copy says so', screen: 'app:vikunja', run: async (page) => {
+    await page.click('.pagehead button.gear', { timeout: 5000 });
+    await page.waitForSelector('#cliActions .signinempty:has-text("Nothing to sign in with here")');
+    await page.waitForSelector('#cliActions .signin:has-text("Address")');
+  } },
+  // A stopped app's week, with the watchdog running (Status's header says checks are on): not "once Setup turns it on",
+  // but that the watchdog doesn't check it while it's stopped (Account 3's tester, task 2).
+  { name: "A stopped app's week says it isn't checked while stopped, not to turn Setup on", screen: 'app:mealie', mock: { ...pageMock, watchdog }, run: async (page) => {
+    await page.waitForSelector('.tile:has-text("This week"):has-text("The watchdog doesn\'t check it while it\'s stopped")', { timeout: 5000 });
+    if (await page.isVisible('.tile:has-text("This week"):has-text("once Setup turns it on")')) throw new Error('it says to turn on what is on');
+  } },
+  // An app's own page: the pill says New settings with Apply, which restarts it with them, and ×.
+  { name: "An app's page: New settings, with Apply and ×", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.waitForSelector('.pagehead .pill.warn .pillact:text-is("Apply new settings")', { timeout: 5000 });
+    if (await page.locator('.pagehead :text("Fix applies them")').count()) throw new Error('the pill still names a Fix the page has no button for');
+    if (await page.locator('.pagehead .pill.warn:has-text(" up ")').count()) throw new Error('the amber pill still says how long it has been up');
+    await page.click('.pagehead .pill .pillx');
+    await page.waitForSelector('.pagehead .pill.ok:has-text("Running")', { timeout: 3000 });
+    if (await page.locator('.pagehead .pillact').count()) throw new Error('Apply stayed after ×');
+    // Reopened with the warning back, the yellow itself applies them: a restart of this app.
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.reload();
+    await page.click('.pagehead .pillact:text-is("Apply new settings")', { timeout: 8000 });
+    await page.waitForFunction(() => (window.__MOCK.acted || []).some(([id, action]) => id === 'vikunja' && action === 'restart'), null, { timeout: 5000 })
+      .catch(async () => { throw new Error('Apply did not restart it: ' + JSON.stringify(await page.evaluate(() => window.__MOCK.acted))); });
+  } },
+  // Its page says the same at the top, beside Start.
+  { name: 'Stopped by itself: its page says when and why', screen: 'app:mealie', mock: stoppedByItself(), run: async (page) => {
+    await page.waitForSelector('.pill.bad:has-text("Stopped at 3:12 AM: it ran out of memory")', { timeout: 5000 });
+  } },
+  // Finding 5: on the phone, an app's log wraps its lines: none runs out of its box.
+  { name: "An app's log on the phone wraps its lines, 390px wide", screen: 'app:vikunja', phone: ['companion'], mock: pageMock, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const log = page.locator('#appLog .applog');
+    await log.waitFor({ timeout: 5000 });
+    const wide = await log.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+    if (wide) throw new Error('a log line runs out of its box');
+  } },
+  // On an app's page, Stop for a while opens its times under it; the one picked stops the app until then.
+  // Stop on an app's page asks for a second click, as a group's Stop does; it goes back to Stop when the focus leaves it.
+  { name: 'Stop on an app’s page asks for a second click', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
+    const stop = page.locator('#app .pagehead .btngroup button:text-is("Stop")');
+    await stop.click({ timeout: 5000 });
+    await page.waitForSelector('#app .pagehead button.confirm:text-is("Click again to stop")', { timeout: 1000 });
+    if (await page.evaluate(() => window.__MOCK.calls.AppAction)) throw new Error('one click on Stop stopped the app');
+    await page.keyboard.press('Tab');
+    await page.waitForSelector('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 1000 });
+    await stop.click();
+    await page.click('#app .pagehead button:text-is("Click again to stop")');
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } },
+  { name: 'Stop for a while on an app’s page', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
+    const btn = page.locator('.pagehead button:has-text("Stop for a while")');
+    await btn.waitFor({ timeout: 5000 });
+    await btn.click();
+    await page.waitForSelector('.pagehead .menu [role=menuitem]:has-text("For an hour")', { timeout: 3000 });
+    const missed = await page.$$eval('.pagehead .menu [role=menuitem]', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !at || !b.contains(at); }).map((b) => b.textContent.trim()));
+    if (missed.length) throw new Error(`cut off: ${missed.join(', ')}`);
+    if (await page.evaluate(() => window.__MOCK.calls.StopUntil)) throw new Error('opening the menu stopped the app');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.pagehead .menu', { state: 'detached', timeout: 2000 });
+    if (!(await btn.evaluate((b) => b === document.activeElement))) throw new Error('Escape did not put the focus back on the button');
+    await btn.click();
+    await page.locator('.pagehead .menu [role=menuitem]').last().click(); // 8 AM: this morning before 6, else tomorrow
+    await page.waitForFunction(() => (window.__MOCK.stoppedUntil || []).length === 1, null, { timeout: 5000 });
+    const [{ id, until }] = await page.evaluate(() => window.__MOCK.stoppedUntil);
+    const t = new Date(until);
+    if (id !== 'vikunja' || t.getHours() !== 8 || t.getMinutes() !== 0) throw new Error(`stopped ${id} until ${until}`);
+    await page.waitForSelector('.pagehead .pill:has-text("Stopped until")', { timeout: 5000 });
+    await page.waitForSelector('.pagehead button:text-is("Start")');
+  } },
+  // ⌘Z (Ctrl+Z) undoes too while the note shows, as Undo does; the note goes by itself after 10 seconds, but not while the
+  // pointer is on it.
+  { name: 'Undo: ⌘Z after a Stop, and the note’s 10 seconds', screen: 'app:vikunja', run: async (page) => {
+    await page.click('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 5000 });
+    await page.click('#app .pagehead button:text-is("Click again to stop")');
+    await page.waitForSelector('.undonote .undowords:text-is("Stopped Vikunja")', { timeout: 5000 });
+    if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Stop: it runs on the row now');
+    const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+    await page.keyboard.press(mac ? 'Meta+z' : 'Control+z');
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 2, null, { timeout: 5000 });
+    if (await page.isVisible('.undonote')) throw new Error('the note stayed after ⌘Z');
+    await page.waitForSelector('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 5000 });
+    await page.click('#app .pagehead .btngroup button:text-is("Stop")');
+    await page.click('#app .pagehead button:text-is("Click again to stop")');
+    const note = page.locator('.undonote');
+    await note.waitFor({ timeout: 5000 });
+    await note.hover();
+    await page.waitForTimeout(10600);
+    if (!(await note.isVisible())) throw new Error('the note went while the pointer was on it');
+    await page.mouse.move(5, 5);
+    await note.waitFor({ state: 'detached', timeout: 11000 });
+  } },
+  { name: 'A phone allowed to make changes can restart, from the page', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.click('#app button:text-is("Restart")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
+    if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Restart: it runs on the row now');
+    if (!(await page.isVisible('#app button:has-text("Remove")'))) throw new Error('no Remove on a phone allowed to make changes (the computer has it)');
+  } },
+  { name: 'Explain a log with the AI on this machine', screen: 'app:vikunja', mock: { explainer: 'llama3.2:latest', explained: { vikunja: 'Something is wrong: Vikunja cannot reach its database.' } }, run: async (page) => {
+    await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .explained .answer:has-text("cannot reach its database")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .explained a:has-text("Ask again")');
+  } },
+  { name: 'An answer about one log never shows under another app\'s', screen: 'app:vikunja', mock: { explainer: 'llama3.2:latest', explained: { vikunja: 'Something is wrong: Vikunja cannot reach its database.' } }, run: async (page) => {
+    await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .explained .answer', { timeout: 5000 });
+    await page.click('#shellNav button.back');
+    // Watched from the click on, so even one frame of it counts.
+    await page.evaluate(() => {
+      window.__leaked = false;
+      new MutationObserver(() => {
+        if (document.querySelector('#app h1')?.textContent === 'Navidrome' && document.querySelector('#appLog .explained')) window.__leaked = true;
+      }).observe(document.getElementById('app'), { childList: true, subtree: true, characterData: true });
+    });
+    await openAppPage(page, 'Navidrome');
+    await page.waitForSelector('#app h1:text-is("Navidrome")', { timeout: 2000 });
+    await page.waitForSelector('#appLog button:has-text("Explain this")', { timeout: 5000 });
+    if (await page.isVisible('#appLog .explained') || await page.evaluate(() => window.__leaked)) throw new Error("Vikunja's answer shows under Navidrome's log");
+  } },
+  { name: "An app's log: Read it again reads it again, Show more of it reads more", screen: 'app:vikunja', run: async (page) => {
+    await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
+    const reads = await page.evaluate(() => window.__MOCK.calls.Logs);
+    await page.click('#appLog button[title="Read it again"]');
+    await page.waitForFunction((n) => window.__MOCK.calls.Logs > n, reads, { timeout: 2000 });
+    await page.click('#appLog a:has-text("Show more of it")');
+    await page.waitForSelector('#appLog a:has-text("Show more of it")', { state: 'detached', timeout: 2000 });
+  } },
+  { name: "An app's log offers Dozzle while it runs", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'dozzle' ? { ...a, state: 'running', health: 'healthy', url: 'http://localhost:9999' } : a)) } }, run: async (page) => {
+    await page.click('#appLog a:has-text("Dozzle")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.opened)) !== 'http://localhost:9999') throw new Error('Dozzle did not open');
+  } },
+  { name: 'No Explain without a local model', screen: 'app:vikunja', run: async (page) => {
+    await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
+    if (await page.isVisible('#appLog button:has-text("Explain this")')) throw new Error('Explain shows without Ollama');
+  } },
+  { name: "A click on an app's page answers at once, there and on its row", screen: 'app:vikunja', mock: { actionDelay: 2000 }, run: async (page) => {
+    await openAppPage(page, 'Vikunja');
+    await page.click('#app button:text-is("Restart")', { timeout: 5000 });
+    await page.waitForSelector('#app .pill:has-text("Restarting…")', { timeout: 300 });
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Restarting…")', { state: 'attached', timeout: 300 });
+    if (await page.evaluate(() => window.__MOCK.actionDone)) throw new Error('the runtime answered before the page changed');
+    await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 6000 });
+  } },
+  { name: 'A failed action puts the page and the row back and says why', screen: 'app:vikunja', mock: { actionDelay: 500, actionError: 'the container runtime stopped answering' }, run: async (page) => {
+    await openAppPage(page, 'Vikunja');
+    await page.click('#app button:text-is("Stop")', { timeout: 5000 });
+    await page.click('#app button:text-is("Click again to stop")', { timeout: 1000 });
+    await page.waitForSelector('#app .pill:has-text("Stopping…")', { timeout: 300 });
+    await page.waitForSelector('#app .rowerr:has-text("Could not stop: the container runtime stopped answering")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline.bad:has-text("Could not stop")', { state: 'attached', timeout: 2000 });
+    if (!(await page.isVisible('#app .pill.ok:has-text("Running")'))) throw new Error('the page did not go back to Running');
+    if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Stop: it runs on the row now');
+    await page.click('#app button:text-is("Restart")', { timeout: 2000 });
+    await page.waitForSelector('#app .rowerr:has-text("Could not restart")', { timeout: 5000 });
+    if (await page.isVisible('#app .rowerr:has-text("Could not stop")')) throw new Error('the old failure stayed after another action');
+  } },
+  { name: "Restart from an app's page, which says so at once", screen: 'app:vikunja', mock: { actionDelay: 600 }, run: async (page) => {
+    await page.click('#app button:text-is("Restart")', { timeout: 5000 });
+    await page.waitForSelector('#app .pill:has-text("Restarting…")', { timeout: 2000 });
+    if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Restart: it runs on the page now');
+    await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 5000 });
+  } },
+  { name: "An app's page copies its address and explains its log", screen: 'app:vikunja', mock: { explainer: 'llama3.2:latest', explained: { vikunja: 'Vikunja is fine.' } }, run: async (page) => {
+    await page.click('#app .tile:has-text("Address") button:has-text("Copy")', { timeout: 5000 });
+    await page.waitForSelector('#app .tile:has-text("Address") button:has-text("Copied")', { timeout: 2000 });
+    const copied = await page.evaluate(() => window.__MOCK.clipboard);
+    if (!/^https?:\/\//.test(copied || '')) throw new Error('copied ' + copied);
+    await page.click('#appLog button:has-text("Explain this")');
+    await page.waitForSelector('#appLog .explained .answer:has-text("Vikunja is fine.")', { timeout: 5000 });
+    // Where it was explained: on this machine (the lock), by the model named.
+    await page.waitForSelector('#appLog .explained .row .muted:has(svg):has-text("On this Mac · llama3.2")');
+    await page.click('#appLog .explained a:has-text("Hide")');
+    await page.waitForSelector('#appLog .explained', { state: 'detached', timeout: 2000 });
+  } },
+  // An app's mark: the logo shipped for it first (the iPhone app's set, the owner Nov 24: logos, not letters), else the icon
+  // the computer kept from the app (a tiny favicon drawn larger, sharp), else its first letter (no icon, or a broken one).
+  // The made-up apps have no shipped logo.
+  { name: "An app's page shows the app's shipped logo, else its own icon, else its first letter", screen: 'app:vikunja', mock: {
+    icons: { vikunja: sampleIcon, 'tiny-app': tinyIcon, 'broken-app': 'data:image/png;base64,bm90IGEgcGljdHVyZQ==' },
+    status: { ...status, apps: [...status.apps,
+      { id: 'tiny-app', name: 'Tiny App', state: 'running', health: 'healthy', url: 'http://localhost:9901' },
+      { id: 'broken-app', name: 'Broken App', state: 'running', health: 'healthy', url: 'http://localhost:9902' },
+      { id: 'plain-app', name: 'Plain App', state: 'running', health: 'healthy', url: 'http://localhost:9903' }] } }, run: async (page) => {
+    const mark = async (name, want) => {
+      await page.waitForSelector(`#app h1:text-is("${name}")`, { timeout: 5000 });
+      await page.waitForFunction((w) => {
+        const m = document.querySelector('#app .appmark');
+        const img = m?.querySelector('img');
+        if (w === 'letter') return !!m && !img && m.textContent.length === 1;
+        if (w === 'shipped') return !!img && img.complete && img.naturalWidth > 0 && img.getAttribute('src').startsWith('applogos/');
+        return !!img && img.complete && img.naturalWidth > 0 && !img.getAttribute('src').startsWith('applogos/') && (w === 'small' ? img.classList.contains('small') : !img.classList.contains('small'));
+      }, want, { timeout: 5000 }).catch(() => { throw new Error(`${name}'s mark is not ${want}`); });
+    };
+    await mark('Vikunja', 'shipped');
+    for (const [name, want] of [['Tiny App', 'small'], ['Broken App', 'letter'], ['Plain App', 'letter'], ['Vaultwarden', 'shipped']]) {
+      await page.click('#shellNav button.back');
+      await openAppPage(page, `${name}`);
+      await mark(name, want);
+    }
+  } },
+  { name: "An app's settings: Nightly updates and Tell me if it stops switch at once, and say so", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
+    const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
+    await page.waitForSelector('#appSettings:has-text("In the nightly backup")', { timeout: 5000 });
+    if (!(await page.isChecked(sw('Nightly updates'))) || !(await page.isChecked(sw('Tell me if it stops')))) throw new Error('a switch starts off');
+    // Vikunja can't be published: no Reach it away from home.
+    if (await page.$(sw('Reach it away from home'))) throw new Error('Vikunja shows the reach switch');
+    await page.click(sw('Nightly updates'));
+    if (await page.isChecked(sw('Nightly updates'))) throw new Error('the switch did not move at once');
+    await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 300 });
+    await page.waitForSelector(`${sw('Nightly updates')}:not([disabled])`, { timeout: 5000 });
+    await page.click(sw('Tell me if it stops'));
+    await page.waitForSelector('#appSettings:has-text("Shown on Home only")', { timeout: 300 });
+    if (await page.locator('#appSettings :text("without an alert")').count()) throw new Error('the old words are still under Tell me if it stops');
+    await page.waitForSelector(`${sw('Tell me if it stops')}:not([disabled])`, { timeout: 5000 });
+    const set = await page.evaluate(() => window.__MOCK.settingsSet);
+    if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false], ['vikunja', 'alerts', false]])) throw new Error('set ' + JSON.stringify(set));
+    // Status says so too, once read again: the page's own line.
+    await page.waitForSelector('#app :text("Its updates are held")', { state: 'attached', timeout: 5000 });
+    if (await page.isChecked(sw('Nightly updates'))) throw new Error('the switch went back after Status was read');
+  } },
+  // Home only: a public app's Reach it away from home switch, on its page only (not on Vikunja, which can't be
+  // published: the settings case checks that); off says home only at once and is the setting "away".
+  { name: "An app's reach: Reach it away from home shows on a public app and turns it home only", screen: 'app:paperless', mock: { settingDelay: 600 }, run: async (page) => {
+    const sw = `#appSettings input.switch[aria-label="Reach it away from home"]`;
+    await page.waitForSelector(sw, { timeout: 5000 });
+    if (!(await page.isChecked(sw))) throw new Error('a public app reached away starts off');
+    await page.waitForSelector('#appSettings:has-text("Opens anywhere through your Cloudflare tunnel")');
+    await page.click(sw);
+    if (await page.isChecked(sw)) throw new Error('the switch did not move at once');
+    await page.waitForSelector('#appSettings:has-text("Home only: it opens on your home Wi-Fi")', { timeout: 300 });
+    await page.waitForSelector(`${sw}:not([disabled])`, { timeout: 5000 });
+    const set = await page.evaluate(() => window.__MOCK.settingsSet);
+    if (JSON.stringify(set) !== JSON.stringify([['paperless', 'away', false]])) throw new Error('set ' + JSON.stringify(set));
+    if (await page.isChecked(sw)) throw new Error('the switch went back after Status was read');
+    const reach = await page.evaluate(() => window.__MOCK.status.apps.find((a) => a.id === 'paperless').reach);
+    if (reach !== 'home') throw new Error('Status says ' + reach);
+  } },
+  // The owner, Nov 29: Vaultwarden's Address said "on the internet through the Cloudflare Tunnel" above its Reach it away
+  // from home switched off (Home only). Both read the app's real reach: away, both say the internet; home only, neither.
+  { name: "An app's Address and its Reach it away from home always agree", screen: 'app:paperless', run: async (page) => {
+    const sw = `#appSettings input.switch[aria-label="Reach it away from home"]`;
+    await page.waitForSelector(sw, { timeout: 5000 });
+    const said = () => page.evaluate(() => document.querySelector('#app .facts')?.textContent || '');
+    if (!(await page.isChecked(sw)) || !(await said()).includes('Also on the internet')) throw new Error('away: ' + (await said()));
+    await page.click(sw);
+    await page.waitForFunction(() => !/on the internet/.test(document.querySelector('#app .facts')?.textContent || ''), null, { timeout: 5000 })
+      .catch(async () => { throw new Error('home only, yet the Address says ' + (await said())); });
+    if (await page.isChecked(sw)) throw new Error('the switch is on');
+    // The owner, Dec 1: home only is the usual case, and says nothing.
+    if (/private network|internet/.test(await said())) throw new Error('home only: ' + (await said()));
+  } },
+  // An update window per app: Only on Sundays under Nightly updates, said at once; one set to other days from the
+  // CLI says those days, and a held app has no window to choose.
+  { name: "An app's update window: Only on Sundays, and the days the CLI set", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
+    const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
+    await page.waitForSelector(sw('Only on Sundays'), { timeout: 5000 });
+    if (await page.isChecked(sw('Only on Sundays'))) throw new Error('an app with no window starts on Sundays only');
+    if (await page.locator('#appSettings :text("Every night")').count()) throw new Error('"Every night" is still said under Nightly updates');
+    await page.click(sw('Only on Sundays'));
+    if (!(await page.isChecked(sw('Only on Sundays')))) throw new Error('the switch did not move at once');
+    await page.waitForSelector('#appSettings:has-text("On Sundays only")', { timeout: 300 });
+    await page.waitForSelector(`${sw('Only on Sundays')}:not([disabled])`, { timeout: 5000 });
+    const set = await page.evaluate(() => window.__MOCK.settingsSet);
+    if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'sundays', true]])) throw new Error('set ' + JSON.stringify(set));
+    if (!(await page.isChecked(sw('Only on Sundays')))) throw new Error('the switch went back after Status was read');
+    // Days set from the CLI (homelab updates days vikunja sat+sun): the switch names them, and off is every night.
+    await page.evaluate(() => { const M = window.__MOCK; M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, updateDays: ['sat', 'sun'] } : a)) }; });
+    await page.click(sw('Tell me if it stops')); // a change reads Status again
+    await page.waitForSelector(sw('Only on Saturdays and Sundays'), { timeout: 5000 });
+    await page.waitForSelector('#appSettings:has-text("On Saturdays and Sundays only")');
+    // Held: no window to choose.
+    await page.click(sw('Nightly updates'));
+    await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 300 });
+    if (await page.locator(sw('Only on Saturdays and Sundays')).count()) throw new Error('a held app still offers its days');
+  } },
+  { name: "A stopped app's nightly updates can be held too", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
+    const sw = '#appSettings input.switch[aria-label="Nightly updates"]';
+    await page.waitForSelector(`${sw}:not([disabled])`, { timeout: 5000 });
+    await page.click(sw);
+    await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 5000 });
+    const set = await page.evaluate(() => window.__MOCK.settingsSet);
+    if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false]])) throw new Error('set ' + JSON.stringify(set));
+  } },
+  { name: "A setting that fails goes back and says why", screen: 'app:vikunja', mock: { settingError: 'another install or setup step is running' }, run: async (page) => {
+    await page.click('#appSettings input.switch[aria-label="Tell me if it stops"]', { timeout: 5000 });
+    await page.waitForSelector('#error:has-text("another install or setup step is running"), .error:has-text("another install or setup step is running")', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#appSettings input.switch[aria-label="Tell me if it stops"]')?.checked === true, null, { timeout: 5000 });
+  } },
+  { name: "Remove an app: what it does first, a backup, then it goes", screen: 'app:vikunja', run: async (page) => {
+    await page.click('#appMore button:has-text("Remove Vikunja…")', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:has-text("Remove Vikunja")', { timeout: 5000 });
+    await page.waitForSelector('#cliLog:has-text("App data on disk is kept")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.homelabRan)).length !== 1) throw new Error('it ran before the confirm');
+    await page.click('#cliActions button:has-text("Back up and remove")');
+    await page.waitForSelector('#cliActions button:has-text("Close")', { timeout: 5000 });
+    await page.waitForSelector('#app .pill:has-text("Not running")', { timeout: 5000 });
+  } },
+  { name: "A stopped app's page offers Start, and uses nothing", screen: 'app:mealie', run: async (page) => {
+    await page.waitForSelector('#app h1:text-is("Mealie")', { timeout: 5000 });
+    await page.waitForSelector('#app .pill.warn:has-text("Stopped")');
+    await page.waitForSelector('#app .tile:has-text("Memory") .value:has-text("—")');
+    await page.waitForSelector('#app .tile:has-text("Memory"):has-text("Not running")');
+    if (await page.locator('#app .tile:has-text("Uses now")').count()) throw new Error('"Uses now" is still a tile');
+    if (await page.isVisible('#app button:text-is("Restart")')) throw new Error('Restart on a stopped app');
+    await page.click('#app button:text-is("Start")');
+    await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 5000 });
+  } },
+  { name: 'Restart an app', screen: 'app:vikunja', mock: { actionDelay: 600 }, run: async (page) => {
+    await page.click('#app button:text-is("Restart")', { timeout: 5000 });
+    await page.waitForSelector('#app .pill:has-text("Restarting…")', { timeout: 2000 });
+    if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Restart: it runs on the row now');
+    await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 5000 });
+  } },
+];

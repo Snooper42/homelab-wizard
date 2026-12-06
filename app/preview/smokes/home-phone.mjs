@@ -1,0 +1,187 @@
+// Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { phoneMethods } from '../fixtures/base.mjs';
+import { findApp, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
+
+export const homePhoneSmokes = [
+  // A wall screen (kiosk) shows Home's categories, each with its name.
+  { name: 'Kiosk mode names each category of apps', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const names = await page.$$eval('#statusPanelCard .ovrow .ovname strong', (n) => n.filter((x) => x.checkVisibility()).map((x) => x.textContent));
+    for (const want of ['Network', 'Security', 'Media']) if (!names.includes(want)) throw new Error('the wall screen names: ' + names.join(', '));
+    // Each card keeps its name: Backups' is a button elsewhere (it opens Backups), and the wall shows no buttons.
+    if (!(await page.locator('#tiles h2:text-is("Backups")').isVisible())) throw new Error("the wall screen's Backups card has no name");
+  } },
+  { name: 'Home on a phone: Pause updates stays in This machine, which has no More…', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#statusMachine button:has-text("updates")', { timeout: 5000 });
+  } },
+  { name: 'On a phone, Status’ menu names All apps while it shows, and Overview again after', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.evaluate(() => window.__emit('navigate', 'choose'));
+    await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    await page.waitForSelector('#statusChips .sidedropbtn:has-text("All apps")', { timeout: 5000 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sidemenulist button[data-key="overview"]');
+    await page.waitForSelector('#statusChips .sidedropbtn:has-text("Overview")', { timeout: 5000 });
+  } },
+  // The phone's Status shows Setup's unfinished steps (Setup isn't one of its tabs; redesign-loop R10): how many are left,
+  // the next few by name, and Continue to Setup. Not on the computer, whose Settings has Setup.
+  { name: "The owner's phone: Status shows Setup's unfinished steps, and Continue opens Setup", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    const card = '#setupOnStatus .setuponstatus';
+    await page.waitForSelector(`${card}:has-text("Finish setting up")`, { timeout: 5000 });
+    const said = await page.textContent(`${card} p`);
+    if (!/^\d+ left$/.test(said.trim())) throw new Error(said);
+    if (!(await page.locator(`${card} .setupnext li`).count())) throw new Error('no step named');
+    await page.click(`${card} button:text-is("Continue")`);
+    await page.waitForSelector('#setup.active', { timeout: 5000 });
+  } },
+  // Settings on the phone's page (#596's gap 6), as the iPhone app has them: the settings this phone may change, none
+  // of its secrets nor what it connects through, Save on a phone allowed changes; nothing on a wall screen.
+  { name: 'Settings on a phone that may change things: the everyday ones, saved', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
+    // At a phone's width the pages are a pop-up to pick from, where the computer's narrow window has it.
+    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    // General, People and Phones as on the computer (the owner, Nov 26: parity; Dec 3: the web page as the app's);
+    // Appearance is the computer's own window.
+    const pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
+    if (pages.includes('Appearance')) throw new Error("the computer's own Appearance on the phone: " + pages.join(', '));
+    for (const want of ['General', 'People', 'Devices']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
+    await page.fill('#setting-QUIET_HOURS input', '23-6');
+    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
+    await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.saved || {})).QUIET_HOURS !== '23-6') throw new Error('not saved');
+    // Nothing a phone can't change or use: no secret, no setting it connects through; Phones, People and Uninstall only
+    // on their own pages, not on Alerts.
+    for (const sel of ['#setting-CLOUDFLARE_API_TOKEN', '#setting-PHONE_COMPANION', '#phonesCard', '#peopleCard', '#uninstallCard', '#report']) {
+      if (await page.isVisible(sel)) throw new Error(`${sel} on the phone`);
+    }
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('asked what a phone is refused: ' + refused.join(', '));
+  } },
+  { name: 'Settings on a phone that only looks: read, no Save', screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
+    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 3000 });
+    if (await page.isEnabled('#setting-QUIET_HOURS input')) throw new Error('a field to type in, on a phone that only looks');
+    if (await page.isVisible('#saveSettings')) throw new Error('Save on a phone that only looks');
+  } },
+  { name: 'Settings is not on a wall screen', screen: 'status', phone: ['companion', 'kiosk'], run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if (await page.isVisible('nav button[data-screen="settings"]')) throw new Error('Settings on a wall screen');
+  } },
+  { name: 'The phone: buttons, chevrons, folds and switches a finger can hit', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const size = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    const small = [];
+    // The overview's category rows, then an app's tile on All apps: its button and its ⋯.
+    { const [sw, sh] = await size('#statusPanelCard .ovrow'); if (sh < 40) small.push(`a category's row is ${sw}×${sh}`); }
+    await findApp(page, '');
+    await page.waitForSelector('#statusPart .cattile .catbtn button', { timeout: 5000 });
+    for (const [sel, w, h] of [['#statusPart .cattile .catbtn button', 0, 36], ['#statusPart .cattile .catmore', 40, 40]]) {
+      const [sw, sh] = await size(sel);
+      if (sw < w || sh < h) small.push(`${sel} is ${sw}×${sh}`);
+    }
+    await openAppPage(page, 'Vikunja');
+    await page.waitForSelector('#app input.switch', { timeout: 5000 });
+    for (const [sel, w, h] of [['#shellNav button.back', 0, 40], ['#app input.switch', 51, 31]]) {
+      const [sw, sh] = await size(sel);
+      if (sw < w || sh < h) small.push(`${sel} is ${sw}×${sh}`);
+    }
+    if (small.length) throw new Error(small.join('; '));
+  } },
+  // A paired phone asks only what homelab serve answers (serve_phone_*.go's
+  // phoneMethods; the mock refuses the rest as the companion does), and
+  // Status shows no red error for it: neither the error bar nor Status's
+  // own note. On an older computer's serve, without StatusBoard and
+  // LastStatus (0.14.9 and earlier), Status still comes, from Status.
+  ...[['', phoneMethods], [', from an older computer without StatusBoard', phoneMethods.filter((m) => m !== 'StatusBoard' && m !== 'LastStatus')]].map(([older, methods]) => ({ name: `The phone: Status shows no red error after pairing${older}`, screen: 'status', phone: ['companion'], mock: { phoneMethods: methods }, run: async (page) => {
+    await findApp(page, '');
+    await page.waitForTimeout(2500); // Status, its cards, and the reads after it
+    const red = await page.evaluate(() => {
+      const shown = (e) => e && !e.closest('[hidden]') && e.getClientRects().length > 0 && e.textContent.trim();
+      const out = [];
+      if (shown(document.getElementById('error'))) out.push('the error bar: ' + document.getElementById('error').textContent);
+      const note = document.querySelector('#statusNote .card');
+      if (shown(note)) out.push('Status’s note: ' + note.textContent);
+      for (const e of document.querySelectorAll('#status *')) if (shown(e) && /not on the phone/.test(e.textContent) && !e.children.length) out.push(e.textContent);
+      return out;
+    });
+    if (red.length) throw new Error(red.join('; ') + ' (refused: ' + (await page.evaluate(() => window.__MOCK.refused.join(', '))) + ')');
+    if (!(await page.isVisible('#statusPart .cattile:has(.catname:text-is("Vaultwarden"))'))) throw new Error('Status did not come');
+    // It asks nothing a phone is not served, but what an older computer lacks;
+    // there the cards come one by one.
+    const refused = [...new Set(await page.evaluate(() => window.__MOCK.refused))].filter((m) => methods.includes(m) || !['StatusBoard', 'LastStatus'].includes(m));
+    if (refused.length) throw new Error('the phone asked what it is not served: ' + refused.join(', '));
+    await toStatusPart(page, 'analytics');
+  } })),
+  { name: 'A read-only phone has no restart, stop, start, or switches', screen: 'status', phone: ['companion'], run: async (page) => {
+    await findApp(page, '');
+    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catbtn button:has-text("Open")', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#statusPart .cattile:has(.catname:text-is("Mealie")) .catbtn button:has-text("Start")')) throw new Error('Start shows on a read-only phone');
+    // Settings only to read (#596's gap 6): every field locked, no Save.
+    await page.click('nav button[data-screen="settings"]');
+    // General, where Settings opens (Dec 3): its switches locked, no button, no People or Phones.
+    await page.waitForSelector('#generalCard .genboard', { timeout: 5000 });
+    if (await page.$$eval('#generalCard input', (l) => !l.length || l.some((i) => !i.disabled))) throw new Error("a switch to change in General on a read-only phone");
+    if (await page.locator('#generalCard button.small, #genPeople, #genPhones').filter({ visible: true }).count()) throw new Error('a button, People or Phones in General on a read-only phone');
+    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
+    if (await page.$$eval('#settingsForm input', (l) => l.some((i) => !i.disabled))) throw new Error('a setting to change on a read-only phone');
+    if (await page.isVisible('#saveSettings')) throw new Error('Save on a read-only phone');
+    await page.click('nav button[data-screen="status"]');
+    await openAppPage(page, 'Vikunja');
+    await page.waitForSelector('#app.screen.active h1:text-is("Vikunja")', { timeout: 5000 });
+    for (const sel of ['button:text-is("Restart")', 'button:text-is("Stop")', 'input.switch', 'button:has-text("Remove")']) {
+      if (await page.isVisible(`#app ${sel}`)) throw new Error(sel + ' shows on a read-only phone');
+    }
+    await page.waitForSelector('#appSettings li:has-text("Tell me if it stops") .switchstate:text-is("On")');
+  } },
+  // Finances on a phone: only where it may see them; a phone allowed to
+  // look has no way to change them; every view fits a phone.
+  { name: 'The phone: no Finances until the phone may see them', screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.waitForSelector('nav button[data-screen="status"]', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('nav button[data-screen="finances"]')) throw new Error('Finances in the tab bar of a phone not allowed them');
+    await page.evaluate(() => document.documentElement.classList.add('finances'));
+    await page.click('nav button[data-screen="finances"]', { timeout: 2000 });
+    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+  } },
+  { name: 'Send a report shows only on the phone', screen: 'status', run: async (page) => {
+    if (await page.isVisible('#phoneReport')) throw new Error('Send a report shows on the Mac');
+    await page.evaluate(() => document.documentElement.classList.add('companion'));
+    await page.waitForSelector('#phoneReport', { state: 'visible', timeout: 2000 });
+  } },
+  { name: "With the runtime down, the phone's page says so, with no Start", screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
+    if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start button on the phone');
+    if (!(await page.isVisible('#statusNote .notice :text("open -a OrbStack")'))) throw new Error('no word on how to start it');
+  } },
+  { name: 'Kiosk mode shows Status only, without buttons', screen: 'status', run: async (page) => {
+    await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if (await page.isVisible('nav')) throw new Error('the sidebar shows');
+    const buttons = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim() || b.title));
+    if (buttons.length) throw new Error('buttons show: ' + buttons.join(', '));
+    if (!(await page.isVisible('#tiles'))) throw new Error('the tiles are hidden');
+  } },
+  // A wall screen allowed the money card (companion.js marks it wallcard) shows it above the tiles: the next payday and
+  // who is paid, what is left after its bills, and the next 3 bills, still with no button; with Finances hiding amounts,
+  // the card says $••• for each. A screen not allowed it never asks for it.
+  ...[[false, 'shows it'], [true, 'with its amounts hidden']].map(([hidden, what]) => ({ name: `Kiosk mode: the money card ${what}`, screen: 'status', phone: ['companion', 'kiosk'],
+    mock: hidden ? { wall: { payday: '2026-11-06', who: ['Alex', 'Jordan'], left: 0, hidden: true, currency: 'USD', bills: [{ name: 'Mortgage', institution: 'wellsfargo', date: '2026-11-01', amount: 0 }] } } : {}, run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.calls.FinancesWall)) throw new Error('a screen not allowed the card asked for it');
+    if (await page.isVisible('#wallCard')) throw new Error('the card shows on a screen not allowed it');
+    await page.evaluate(() => { document.documentElement.classList.add('wallcard'); window.__emit('status:changed', window.__MOCK.status); });
+    await page.waitForSelector('#wallCard:not([hidden]) .wallcard:has-text("Next payday")', { timeout: 5000 });
+    const text = await page.textContent('#wallCard');
+    if (hidden) {
+      if (/\$\d/.test(text) || !text.includes('$•••') || !text.includes('Alex and Jordan')) throw new Error(`the hidden card says: ${text}`);
+    } else {
+      for (const want of ['Alex', 'Left after its bills', '$739.77', 'Mortgage', '$1,845.00', 'Netflix', 'Internet']) if (!text.includes(want)) throw new Error(`no "${want}" in: ${text}`);
+    }
+    const tiles = await page.evaluate(() => document.getElementById('wallCard').compareDocumentPosition(document.getElementById('tiles')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (!tiles) throw new Error('the card is not above the tiles');
+    const buttons = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim() || b.title));
+    if (buttons.length) throw new Error('buttons show: ' + buttons.join(', '));
+  } })),
+];
