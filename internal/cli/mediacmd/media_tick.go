@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -25,7 +25,7 @@ const (
 // changed, Tdarr's finished work every few minutes, the scrubber daily at
 // 03:00, and Duplicati resumed after a job that crashed. Nothing while a
 // job holds the lock.
-func (h *homelab) mediaTick(ctx context.Context) error {
+func (h *Cmd) mediaTick(ctx context.Context) error {
 	env := h.EnvMap()
 	if off(env["TIDY_UP"]) {
 		return nil
@@ -36,7 +36,7 @@ func (h *homelab) mediaTick(ctx context.Context) error {
 	h.resumeDuplicati(ctx)
 	rec := media.LoadRecord(h.Root)
 	now := time.Now()
-	home := homeDir()
+	home := HomeDir()
 	var errs []error
 	if !off(env["TIDY_INBOX"]) {
 		sig := media.InboxSignature(media.InboxFolders(env, home), now)

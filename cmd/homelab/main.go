@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -206,6 +207,9 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 	return &homelab{Homelab: c}, nil
 }
 
+// mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
+func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
+
 func run(ctx context.Context, u *ui.UI, args []string) int {
 	root := os.Getenv("HOMELAB_ROOT")
 	var rest []string
@@ -277,7 +281,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"backup-check": h.backupCheck,
 		"duplicati":    h.duplicatiCmd,
 		"kopia":        h.kopiaCmd,
-		"homepage":     h.homepageCmd,
+		"homepage":     h.mediaCmd().HomepageCmd,
 		"digest":       h.digestCmd,
 		"watchdog":     h.watchdog,
 		"outside":      h.outsideCmd,
@@ -313,7 +317,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"migrate":      h.migrate,
 		"tailnet":      h.tailnetCmd,
 		"adguard":      h.adguardCmd,
-		"media":        h.media,
+		"media":        h.mediaCmd().Media,
 		"history":      h.history,
 	}
 	fn, ok := commands[cmd]

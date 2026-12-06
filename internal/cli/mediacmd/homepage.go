@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 )
 
 // homepageCmd writes Homepage's services.yaml from the running apps.
-func (h *homelab) homepageCmd(ctx context.Context, args []string) error {
+func (h *Cmd) HomepageCmd(ctx context.Context, args []string) error {
 	if _, err := cli.ParseFlags(cli.NewFlags("homepage"), args); err != nil {
 		return err
 	}
@@ -31,17 +31,17 @@ func (h *homelab) homepageCmd(ctx context.Context, args []string) error {
 	return nil
 }
 
-func (h *homelab) homepagePath() string {
+func (h *Cmd) homepagePath() string {
 	return appdata.Path(h.Root, "homepage", "services.yaml")
 }
 
-func (h *homelab) homepageSettingsPath() string {
+func (h *Cmd) homepageSettingsPath() string {
 	return appdata.Path(h.Root, "homepage", "settings.yaml")
 }
 
 // tabNames is each active person's tab on Homepage, by username: their
 // first name, or their whole name when two share one.
-func tabNames(list []people.Person) map[string]string {
+func TabNames(list []people.Person) map[string]string {
 	out := map[string]string{}
 	seen := map[string]bool{}
 	for _, p := range list {
@@ -60,9 +60,9 @@ func tabNames(list []people.Person) map[string]string {
 }
 
 // homepageTabs are the household's tabs: each person's apps among entries.
-func (h *homelab) homepageTabs(entries []homepage.Entry, ids []string) []homepage.Tab {
+func (h *Cmd) homepageTabs(entries []homepage.Entry, ids []string) []homepage.Tab {
 	list, _ := people.Load(people.Path(h.Root))
-	names := tabNames(list)
+	names := TabNames(list)
 	var tabs []homepage.Tab
 	for _, p := range list {
 		name, ok := names[p.Username]
@@ -82,7 +82,7 @@ func (h *homelab) homepageTabs(entries []homepage.Entry, ids []string) []homepag
 	return tabs
 }
 
-func (h *homelab) refreshHomepage(ctx context.Context) (n int, changed bool, err error) {
+func (h *Cmd) refreshHomepage(ctx context.Context) (n int, changed bool, err error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return 0, false, err
@@ -135,7 +135,7 @@ func (h *homelab) refreshHomepage(ctx context.Context) (n int, changed bool, err
 
 // afterChange refreshes Homepage after apps start or go, quietly: a
 // failure here never fails the command that changed the apps.
-func (h *homelab) afterChange(ctx context.Context) {
+func (h *Cmd) AfterChange(ctx context.Context) {
 	n, changed, err := h.refreshHomepage(ctx)
 	if err == nil && changed && !h.UI.JSON {
 		h.UI.OK("Homepage now lists %d app(s)", n)

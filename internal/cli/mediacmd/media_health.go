@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -158,7 +158,7 @@ func mediaHealthIn(ctx context.Context, apps map[string]wiring.App, st *mediaHea
 }
 
 // mediaHealth is the check in Tidy Up's pass.
-func (h *homelab) mediaHealth(ctx context.Context, env map[string]string, now time.Time) {
+func (h *Cmd) mediaHealth(ctx context.Context, env map[string]string, now time.Time) {
 	apps, _, err := h.arrRunning(ctx)
 	if err != nil {
 		return
@@ -191,8 +191,8 @@ func mediaDriveIn(vols []diskspace.Volume, st *mediaHealthState) string {
 
 // mediaDrive is the drive check in Tidy Up's pass: the Downloads card's
 // warning, said on the phone once, not every hour (arr item 6).
-func (h *homelab) mediaDrive(ctx context.Context, env map[string]string, now time.Time) {
-	drives := core.MediaDrives(h.Root, homeDir(), env)
+func (h *Cmd) mediaDrive(ctx context.Context, env map[string]string, now time.Time) {
+	drives := core.MediaDrives(h.Root, HomeDir(), env)
 	if len(drives) == 0 {
 		return
 	}

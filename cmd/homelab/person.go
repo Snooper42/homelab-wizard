@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/accounts"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -160,7 +161,7 @@ func (r *personRun) add(ctx context.Context) error {
 	if err := people.Save(r.path, r.list); err != nil {
 		return err
 	}
-	r.h.afterChange(ctx)
+	r.h.mediaCmd().AfterChange(ctx)
 	return r.h.welcome(ctx, r.api, r.issuer, p, r.h.appAccounts(ctx, r.env, p, "add", accounts.NewPassword()))
 }
 
@@ -244,7 +245,7 @@ func (r *personRun) remove(ctx context.Context) error {
 		r.u.OK("their private Finances are deleted")
 	}
 	r.u.OK("%s can no longer sign in with Pocket ID; their data stays", p.Name)
-	r.h.afterChange(ctx)
+	r.h.mediaCmd().AfterChange(ctx)
 	return nil
 }
 
@@ -398,7 +399,7 @@ func (h *homelab) personApps(ctx context.Context, list []people.Person, pos []st
 	} else {
 		h.UI.OK("%s uses %d app(s)", p.Name, len(uses))
 	}
-	h.afterChange(ctx)
+	h.mediaCmd().AfterChange(ctx)
 	h.UI.Printf("  %s\n", h.UI.Dim("Their Homepage tab follows now; homelab person welcome "+p.Username+" makes their welcome page again."))
 	return nil
 }
@@ -432,7 +433,7 @@ func (h *homelab) startPage(report *detect.Report, env map[string]string, p peop
 		addr = h.tailnetAddress(hp, env)
 	}
 	list, _ := people.Load(people.Path(h.Root))
-	name := tabNames(list)[p.Username]
+	name := mediacmd.TabNames(list)[p.Username]
 	if addr == "" || name == "" {
 		return ""
 	}

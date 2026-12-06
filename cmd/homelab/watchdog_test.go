@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -84,7 +85,7 @@ func TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab(t *testing.T) {
 	})
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	// Vaultwarden by homelab stop, Sonarr resting for Library.
-	if err := (stopped.Record{"vaultwarden": {Since: hourAgo}, "sonarr": {Since: hourAgo, Why: whyTidy}}).Save(stopped.Path(root)); err != nil {
+	if err := (stopped.Record{"vaultwarden": {Since: hourAgo}, "sonarr": {Since: hourAgo, Why: mediacmd.WhyTidy}}).Save(stopped.Path(root)); err != nil {
 		t.Fatal(err)
 	}
 	out, code := homelabCmd(t, root, "", "watchdog")

@@ -334,7 +334,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 		return err
 	}
 	h.keepVersions(ctx, client) // the apps started for the first time
-	h.afterChange(ctx)
+	h.mediaCmd().AfterChange(ctx)
 	started := api.StartedOf(plan)
 	if j {
 		cli.Emit(h.UI, "done", map[string]any{"started": started})

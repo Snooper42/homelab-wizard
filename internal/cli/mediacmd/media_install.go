@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 // homelab media install ffmpeg: Tidy Up's Install button. With Homebrew or
 // winget here it runs that (which keeps ffmpeg updated); otherwise it fetches
@@ -25,9 +25,9 @@ import (
 
 // What install fetches, and with what: tests replace them.
 var (
-	mediaPin    = func() (media.Pin, bool) { return media.FFmpegPin(runtime.GOOS, runtime.GOARCH) }
-	mediaClient = &http.Client{Timeout: 30 * time.Minute}
-	mediaWorks  = func(ctx context.Context, ffmpeg string) error {
+	MediaPin    = func() (media.Pin, bool) { return media.FFmpegPin(runtime.GOOS, runtime.GOARCH) }
+	MediaClient = &http.Client{Timeout: 30 * time.Minute}
+	MediaWorks  = func(ctx context.Context, ffmpeg string) error {
 		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
 		out, err := procattr.Hide(exec.CommandContext(ctx, ffmpeg, "-version")).CombinedOutput()
@@ -38,7 +38,7 @@ var (
 	}
 )
 
-func (h *homelab) mediaInstall(ctx context.Context, args []string) error {
+func (h *Cmd) mediaInstall(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] != "ffmpeg" {
 		return errors.New("homelab media install ffmpeg [--yes]: the only one it fetches is ffmpeg (with ffprobe)")
 	}
@@ -61,28 +61,28 @@ func (h *homelab) mediaInstall(ctx context.Context, args []string) error {
 		fmt.Fprintln(h.UI.Out, string(line))
 	}
 	// A package manager already here first: no download of ours, and it keeps ffmpeg updated.
-	if m, ok := media.FFmpegManager(mediaProbe()); ok {
+	if m, ok := media.FFmpegManager(MediaProbe()); ok {
 		if !f.yes && !f.apply {
 			h.UI.Info("Install would run %s (%s is installed here).", m.Shown, m.Name)
 			return cli.ErrPreview
 		}
 		return h.mediaInstallWith(ctx, m, say)
 	}
-	pin, ok := mediaPin()
+	pin, ok := MediaPin()
 	if !ok {
 		return fmt.Errorf("no ffmpeg build is pinned for %s/%s: install it yourself (%s)", runtime.GOOS, runtime.GOARCH, "homelab media preflight says how")
 	}
 	mb := (pin.Size() + (1 << 19)) >> 20
 	what := fmt.Sprintf("ffmpeg %s from %s (about %d MB, %s)", pin.Version, pin.Source, mb, pin.Licence)
 	if !f.yes && !f.apply {
-		h.UI.Info("Install would fetch %s into %s, checked against its pinned SHA-256 before it runs.", what, media.BinDir(homeDir()))
+		h.UI.Info("Install would fetch %s into %s, checked against its pinned SHA-256 before it runs.", what, media.BinDir(HomeDir()))
 		return cli.ErrPreview
 	}
 	say("step", "Downloading "+what, "n", 1, "total", 2)
 	last := time.Time{}
-	err := media.Fetch(ctx, homeDir(), runtime.GOOS, pin, media.FetchOptions{
-		Client: mediaClient,
-		Works:  mediaWorks,
+	err := media.Fetch(ctx, HomeDir(), runtime.GOOS, pin, media.FetchOptions{
+		Client: MediaClient,
+		Works:  MediaWorks,
 		Progress: func(done, total int64) {
 			// About four times a second: enough for the bar, few lines.
 			if f.events && (time.Since(last) > 250*time.Millisecond || done == total) {
@@ -101,7 +101,7 @@ func (h *homelab) mediaInstall(ctx context.Context, args []string) error {
 
 // mediaInstallWith runs the package manager's install, each line it writes
 // said as it comes, then checks ffmpeg is found where Tidy Up looks.
-func (h *homelab) mediaInstallWith(ctx context.Context, m media.Manager, say func(typ, text string, kv ...any)) error {
+func (h *Cmd) mediaInstallWith(ctx context.Context, m media.Manager, say func(typ, text string, kv ...any)) error {
 	say("step", "Installing ffmpeg with "+m.Name+": "+m.Shown, "n", 1, "total", 2)
 	c := procattr.Hide(exec.CommandContext(ctx, m.Command[0], m.Command[1:]...))
 	c.Env = append(os.Environ(), "NONINTERACTIVE=1", "HOMEBREW_NO_ENV_HINTS=1")
@@ -125,7 +125,7 @@ func (h *homelab) mediaInstallWith(ctx context.Context, m media.Manager, say fun
 		return fmt.Errorf("%s stopped (%v): %s", m.Shown, err, last)
 	}
 	say("step", "Checking Library finds it", "n", 2, "total", 2)
-	for _, ch := range media.Preflight(ctx, mediaProbe(), h.EnvMap(), homeDir()) {
+	for _, ch := range media.Preflight(ctx, MediaProbe(), h.EnvMap(), HomeDir()) {
 		if ch.ID == "ffmpeg" && !ch.OK {
 			return fmt.Errorf("%s finished, but ffmpeg isn't where Library looks: open Library again", m.Shown)
 		}

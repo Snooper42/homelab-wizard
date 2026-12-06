@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"bytes"
@@ -20,10 +20,10 @@ import (
 // nothing to do, and a job that needs it starts it first; a Tdarr someone
 // started, or stopped, stays as they left it.
 func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
-	td := &fakeTdarr{limit: 1}
-	root, _ := clitest.RepoCopy(t, "TDARR_PORT="+td.serve(t), "TDARR_API_KEY=tdarr-key")
+	td := &clitest.FakeTdarr{Limit: 1}
+	root, _ := clitest.RepoCopy(t, "TDARR_PORT="+td.Serve(t), "TDARR_API_KEY=tdarr-key")
 	home := t.TempDir()
-	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,11 +78,11 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 	if err := os.Remove(work); err != nil {
 		t.Fatal(err)
 	}
-	td.working = true
+	td.Working = true
 	if log := tick(nil); strings.Contains(log, "stop") {
 		t.Fatalf("rested while converting:\n%s", log)
 	}
-	td.working = false
+	td.Working = false
 	off := h.EnvMap()
 	off["TIDY_TDARR_REST"] = "false"
 	if log := tick(off); strings.Contains(log, "stop") {
@@ -94,7 +94,7 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 	if log := tick(nil); !strings.Contains(log, "stop tdarr") {
 		t.Fatalf("idle Tdarr not rested:\n%s", log)
 	}
-	if s, ok := stopped.Load(path)["tdarr"]; !ok || s.Why != whyTidy {
+	if s, ok := stopped.Load(path)["tdarr"]; !ok || s.Why != WhyTidy {
 		t.Fatalf("stopped.json: %+v", stopped.Load(path))
 	}
 	if rec := media.LoadRecord(root); !rec.TdarrResting {

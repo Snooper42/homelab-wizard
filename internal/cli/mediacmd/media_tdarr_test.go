@@ -1,4 +1,4 @@
-package main
+package mediacmd
 
 import (
 	"context"
@@ -43,7 +43,7 @@ func TestTdarrAccount(t *testing.T) {
 	t.Cleanup(func() { tdarrStartWait = waited })
 	tdarrStartWait = 0
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
+	h, err := newCmd(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestTdarrGetsAKeyWhenItTakesNoSignUp(t *testing.T) {
 	t.Cleanup(func() { tdarrStartWait = waited })
 	tdarrStartWait = 0
 	root, _ := clitest.RepoCopy(t)
-	h, err := newHomelab(&ui.UI{Out: io.Discard}, root)
+	h, err := newCmd(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
