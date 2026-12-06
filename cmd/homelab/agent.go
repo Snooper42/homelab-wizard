@@ -65,204 +65,283 @@ func (h *homelab) agent(ctx context.Context, args []string) error {
 	if err := h.makeLogsDir(); err != nil {
 		return err
 	}
+	a := &agentRun{h: h, ctx: ctx, self: self}
 	if slices.Contains(args, "--login-item") {
-		// Started by macOS as the app's login item (SMAppService), from a
-		// plist fixed when the app was built: no log file, and launchd's
-		// short PATH. The agent opens its own log and finds the runtime.
-		f, err := openJobLog(h.logsDir(), "agent", jobLogLimit)
+		f, err := a.loginItem()
 		if err != nil {
 			return err
 		}
 		defer f.Close()
-		h.ui.Out, os.Stdout, os.Stderr = f, f, f
-		home, _ := os.UserHomeDir()
-		os.Setenv("PATH", h.host.JobPath(home)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	} else {
-		// Started from a plist written by an older version, whose PATH lacks
-		// folders JobPath has since gained (Docker Desktop's ~/.docker/bin,
-		// where its credential helper is): they are added after its own, so
-		// the agent pulls images without homelab schedule install again.
-		home, _ := os.UserHomeDir()
-		os.Setenv("PATH", mergePath(os.Getenv("PATH"), h.host.JobPath(home)))
+		a.olderPlist()
 	}
 	// A crash here goes to scripts/logs/crash-<date>.log (internal/crash).
 	if err := crash.Watch(h.logsDir(), "agent", version); err != nil {
 		h.ui.Warn("agent: no crash log: %v", err)
 	}
-	run := func(name string, args ...string) error {
-		f, err := openJobLog(h.logsDir(), name, jobLogLimit)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		fmt.Fprintf(f, "\n== %s\n", time.Now().Format(time.RFC3339))
-		c := procattr.Hide(exec.CommandContext(ctx, self, args...))
-		c.Dir, c.Stdout, c.Stderr = h.root, f, f
-		return c.Run()
-	}
-	var wg sync.WaitGroup
-	// Always-on parts come back a minute after failing; one that exits
-	// cleanly was switched off in .env, and is looked at again later.
-	always := func(name string, args ...string) {
-		defer wg.Done()
-		for ctx.Err() == nil {
-			wait := time.Minute
-			if run(name, args...) == nil {
-				wait = watchdogEvery
-			}
-			select {
-			case <-ctx.Done():
-			case <-time.After(wait):
-			}
-		}
-	}
-	wg.Add(4)
-	go always("awake", "awake")
-	go always("serve", "serve")
-	// The DNS relay (homelab adguard relay on): off, it ends at once and is
-	// looked at again in 15 minutes.
-	go always("dnsrelay", "adguard", "relay")
-	// The engine for the app and the menu bar item: status and changes,
-	// and Status's cards, read once for the window and the phone.
-	go func() {
-		defer wg.Done()
-		cards := core.Cards(h.root)
-		cards["week"] = func(ctx context.Context) (any, error) {
-			ctx, cancel := context.WithTimeout(ctx, time.Minute)
-			defer cancel()
-			title, body, problems := h.weekly(ctx)
-			return map[string]any{"title": title, "body": body, "problems": problems}, nil
-		}
-		srv := &engine.Server{Root: h.root, Cards: cards,
-			Status: func(ctx context.Context) (api.Status, error) { return core.Status(ctx, h.root) },
-			Now:    func(ctx context.Context) (api.Status, error) { return core.StatusHere(ctx, h.root) }}
-		if err := srv.Serve(ctx); err != nil && !errors.Is(err, engine.ErrServed) {
-			h.ui.Warn("agent: serving the engine: %v", err)
-		}
-	}()
+	a.startAlwaysOn()
 	startTrayHelper(self)
-	state := filepath.Join(h.logsDir(), "agent.json")
-	if _, err := os.Stat(state); err != nil {
-		// Counting starts now: the first backup is tonight's, not one at once.
-		_ = saveAgentState(state, agentState{LastBackup: time.Now(), LastUpdate: time.Now()})
-	} else if s := loadAgentState(state); s.LastUpdate.IsZero() {
-		// From a version that left the updates to Watchtower: tonight's
-		// is the first.
-		s.LastUpdate = time.Now()
-		_ = saveAgentState(state, s)
-	}
-	h.ui.Info("agent: starting the apps")
-	// What homelab quit stopped first: up starts only the baseline. With
-	// the runtime not up yet, again once up has waited for it.
-	restarted := func() {
-		if n, err := h.startStopped(ctx); err != nil {
-			h.ui.Warn("agent: the apps homelab quit stopped: %v", err)
-		} else if n > 0 {
-			h.ui.OK("agent: started %d containers homelab quit stopped", n)
-		}
-	}
-	restarted()
-	_ = run("startup", "up", "--apply", "--wait-media", "15m")
-	if h.quitted() {
-		restarted()
-	}
-	lastWatch, lastTick := time.Time{}, time.Now()
-	tick := time.NewTicker(time.Minute)
-	defer tick.Stop()
+	a.state = filepath.Join(h.logsDir(), "agent.json")
+	a.startState()
+	a.startApps()
+	return a.timetable()
+}
+
+// agentRun is one agent: what its parts share, and the timetable's state
+// (what runs beside it now, and when each last ran).
+type agentRun struct {
+	h    *homelab
+	ctx  context.Context
+	self string
+	wg   sync.WaitGroup
+	// state is agent.json: when the last backup and update ran.
+	state string
+
+	lastWatch, lastTick time.Time
 	// Tidy Up's minute (homelab media tick): the inbox, Tdarr's finished
 	// work, and the 03:00 scrubber, beside the timetable, never holding it up.
-	var tidying atomic.Bool
+	tidying atomic.Bool
 	// Sunday's check of the backups runs on its own too: it can take
 	// minutes, and the watchdog's next run should not wait for it.
-	var verifying atomic.Bool
-	var verifyTried time.Time
+	verifying   atomic.Bool
+	verifyTried time.Time
 	// A sample of what the apps use every 5 minutes, for Analytics (lane D, D2), beside the timetable too: docker
 	// stats takes a second or two. A runtime that doesn't answer is said once, not every 5 minutes.
-	var sampling, sampleFailed atomic.Bool
-	var lastSample time.Time
+	sampling, sampleFailed atomic.Bool
+	lastSample             time.Time
 	// AdGuard Home's DNS every minute, beside the timetable too: when it
 	// stops answering, the watchdog runs at once rather than in up to 15
 	// minutes, and restarts it on its second run (dnscheck.go).
-	var probing, dnsEarly atomic.Bool
-	var dns dnsWatch
-	for {
-		now := time.Now()
-		if probing.CompareAndSwap(false, true) {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				defer probing.Store(false)
-				st, _ := checkDNS(ctx, h.envMap(), dns.answered)
-				if dns.step(st) && ctx.Err() == nil {
-					dnsEarly.Store(true)
-				}
-			}()
-		}
-		if tidying.CompareAndSwap(false, true) {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				defer tidying.Store(false)
-				_ = run("media", "media", "tick")
-			}()
-		}
-		if usageDue(now, lastSample) && sampling.CompareAndSwap(false, true) {
-			lastSample = now
-			wg.Add(1)
-			go func(at time.Time) {
-				defer wg.Done()
-				defer sampling.Store(false)
-				if err := h.sampleUsage(ctx, at); err == nil {
-					sampleFailed.Store(false)
-				} else if !sampleFailed.Swap(true) && ctx.Err() == nil {
-					h.ui.Warn("agent: no sample of what the apps use for Analytics: %v", err)
-				}
-			}(now)
-		}
-		early := dnsEarly.Swap(false)
-		if due, woke := watchDue(now, lastWatch, lastTick); due || early {
-			switch {
-			case woke:
-				h.ui.Info("agent: awake again: checking every app now")
-			case early && !due:
-				h.ui.Warn("agent: AdGuard Home is not answering DNS: checking every app now")
-			}
-			lastWatch = now
-			_ = run("watchdog", "watchdog", "--quiet")
-		}
-		lastTick = now
-		if s := loadAgentState(state); backupDue(now, s.LastBackup) {
-			h.nightlyJob("backup", now)
-			_ = run("backup", "backup", "--apply")
-			s.LastBackup = now
-			_ = saveAgentState(state, s)
-		}
-		env := h.envMap()
-		if s := loadAgentState(state); updateDue(now, s.LastUpdate, env) {
-			// Paused (Status, the menu): the night passes without one.
-			if !updates.Paused(env) {
-				h.nightlyJob("update", now)
-				_ = run("update", "update", "--all", "--nightly", "--apply")
-			}
-			s.LastUpdate = now
-			_ = saveAgentState(state, s)
-		}
-		if verifyDue(now, duplicati.LoadChecks(duplicati.CheckPath(h.root)).At) && now.Sub(verifyTried) > 6*time.Hour && verifying.CompareAndSwap(false, true) {
-			verifyTried = now
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				defer verifying.Store(false)
-				h.nightlyJob("backup-check", time.Now())
-				_ = run("backup-check", "backup-check", "--quiet")
-			}()
+	probing, dnsEarly atomic.Bool
+	dns               dnsWatch
+}
+
+// loginItem is the agent started by macOS as the app's login item
+// (SMAppService), from a plist fixed when the app was built: no log file,
+// and launchd's short PATH. The agent opens its own log, which the caller
+// closes, and finds the runtime.
+func (a *agentRun) loginItem() (*os.File, error) {
+	f, err := openJobLog(a.h.logsDir(), "agent", jobLogLimit)
+	if err != nil {
+		return nil, err
+	}
+	a.h.ui.Out, os.Stdout, os.Stderr = f, f, f
+	home, _ := os.UserHomeDir()
+	os.Setenv("PATH", a.h.host.JobPath(home)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return f, nil
+}
+
+// olderPlist is the agent started from a plist written by an older
+// version, whose PATH lacks folders JobPath has since gained (Docker
+// Desktop's ~/.docker/bin, where its credential helper is): they are added
+// after its own, so the agent pulls images without homelab schedule
+// install again.
+func (a *agentRun) olderPlist() {
+	home, _ := os.UserHomeDir()
+	os.Setenv("PATH", mergePath(os.Getenv("PATH"), a.h.host.JobPath(home)))
+}
+
+// run runs homelab with args as its own process, into the job log name.
+func (a *agentRun) run(name string, args ...string) error {
+	f, err := openJobLog(a.h.logsDir(), name, jobLogLimit)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "\n== %s\n", time.Now().Format(time.RFC3339))
+	c := procattr.Hide(exec.CommandContext(a.ctx, a.self, args...))
+	c.Dir, c.Stdout, c.Stderr = a.h.root, f, f
+	return c.Run()
+}
+
+// always runs an always-on part: it comes back a minute after failing; one
+// that exits cleanly was switched off in .env, and is looked at again later.
+func (a *agentRun) always(name string, args ...string) {
+	defer a.wg.Done()
+	for a.ctx.Err() == nil {
+		wait := time.Minute
+		if a.run(name, args...) == nil {
+			wait = watchdogEvery
 		}
 		select {
-		case <-ctx.Done():
-			wg.Wait()
+		case <-a.ctx.Done():
+		case <-time.After(wait):
+		}
+	}
+}
+
+func (a *agentRun) startAlwaysOn() {
+	a.wg.Add(4)
+	go a.always("awake", "awake")
+	go a.always("serve", "serve")
+	// The DNS relay (homelab adguard relay on): off, it ends at once and is
+	// looked at again in 15 minutes.
+	go a.always("dnsrelay", "adguard", "relay")
+	go a.serveEngine()
+}
+
+// serveEngine serves the app and the menu bar item: status and changes, and
+// Status's cards, read once for the window and the phone.
+func (a *agentRun) serveEngine() {
+	h, ctx := a.h, a.ctx
+	defer a.wg.Done()
+	cards := core.Cards(h.root)
+	cards["week"] = func(ctx context.Context) (any, error) {
+		ctx, cancel := context.WithTimeout(ctx, time.Minute)
+		defer cancel()
+		title, body, problems := h.weekly(ctx)
+		return map[string]any{"title": title, "body": body, "problems": problems}, nil
+	}
+	srv := &engine.Server{Root: h.root, Cards: cards,
+		Status: func(ctx context.Context) (api.Status, error) { return core.Status(ctx, h.root) },
+		Now:    func(ctx context.Context) (api.Status, error) { return core.StatusHere(ctx, h.root) }}
+	if err := srv.Serve(ctx); err != nil && !errors.Is(err, engine.ErrServed) {
+		h.ui.Warn("agent: serving the engine: %v", err)
+	}
+}
+
+func (a *agentRun) startState() {
+	if _, err := os.Stat(a.state); err != nil {
+		// Counting starts now: the first backup is tonight's, not one at once.
+		_ = saveAgentState(a.state, agentState{LastBackup: time.Now(), LastUpdate: time.Now()})
+	} else if s := loadAgentState(a.state); s.LastUpdate.IsZero() {
+		// From a version that left the updates to Watchtower: tonight's
+		// is the first.
+		s.LastUpdate = time.Now()
+		_ = saveAgentState(a.state, s)
+	}
+}
+
+func (a *agentRun) startApps() {
+	h := a.h
+	h.ui.Info("agent: starting the apps")
+	// What homelab quit stopped first: up starts only the baseline. With
+	// the runtime not up yet, again once up has waited for it.
+	a.restarted()
+	_ = a.run("startup", "up", "--apply", "--wait-media", "15m")
+	if h.quitted() {
+		a.restarted()
+	}
+}
+
+func (a *agentRun) restarted() {
+	if n, err := a.h.startStopped(a.ctx); err != nil {
+		a.h.ui.Warn("agent: the apps homelab quit stopped: %v", err)
+	} else if n > 0 {
+		a.h.ui.OK("agent: started %d containers homelab quit stopped", n)
+	}
+}
+
+// timetable runs every minute until the agent is stopped, then waits for
+// what runs beside it.
+func (a *agentRun) timetable() error {
+	a.lastWatch, a.lastTick = time.Time{}, time.Now()
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	for {
+		now := time.Now()
+		a.probeDNS()
+		a.tidy()
+		a.sample(now)
+		a.watch(now)
+		a.nightly(now)
+		a.verify(now)
+		select {
+		case <-a.ctx.Done():
+			a.wg.Wait()
 			return nil
 		case <-tick.C:
 		}
+	}
+}
+
+func (a *agentRun) probeDNS() {
+	if a.probing.CompareAndSwap(false, true) {
+		a.wg.Add(1)
+		go func() {
+			defer a.wg.Done()
+			defer a.probing.Store(false)
+			st, _ := checkDNS(a.ctx, a.h.envMap(), a.dns.answered)
+			if a.dns.step(st) && a.ctx.Err() == nil {
+				a.dnsEarly.Store(true)
+			}
+		}()
+	}
+}
+
+func (a *agentRun) tidy() {
+	if a.tidying.CompareAndSwap(false, true) {
+		a.wg.Add(1)
+		go func() {
+			defer a.wg.Done()
+			defer a.tidying.Store(false)
+			_ = a.run("media", "media", "tick")
+		}()
+	}
+}
+
+func (a *agentRun) sample(now time.Time) {
+	if usageDue(now, a.lastSample) && a.sampling.CompareAndSwap(false, true) {
+		a.lastSample = now
+		a.wg.Add(1)
+		go func(at time.Time) {
+			defer a.wg.Done()
+			defer a.sampling.Store(false)
+			if err := a.h.sampleUsage(a.ctx, at); err == nil {
+				a.sampleFailed.Store(false)
+			} else if !a.sampleFailed.Swap(true) && a.ctx.Err() == nil {
+				a.h.ui.Warn("agent: no sample of what the apps use for Analytics: %v", err)
+			}
+		}(now)
+	}
+}
+
+func (a *agentRun) watch(now time.Time) {
+	early := a.dnsEarly.Swap(false)
+	if due, woke := watchDue(now, a.lastWatch, a.lastTick); due || early {
+		switch {
+		case woke:
+			a.h.ui.Info("agent: awake again: checking every app now")
+		case early && !due:
+			a.h.ui.Warn("agent: AdGuard Home is not answering DNS: checking every app now")
+		}
+		a.lastWatch = now
+		_ = a.run("watchdog", "watchdog", "--quiet")
+	}
+	a.lastTick = now
+}
+
+// nightly runs the backup, then the updates, when each is due.
+func (a *agentRun) nightly(now time.Time) {
+	h := a.h
+	if s := loadAgentState(a.state); backupDue(now, s.LastBackup) {
+		h.nightlyJob("backup", now)
+		_ = a.run("backup", "backup", "--apply")
+		s.LastBackup = now
+		_ = saveAgentState(a.state, s)
+	}
+	env := h.envMap()
+	if s := loadAgentState(a.state); updateDue(now, s.LastUpdate, env) {
+		// Paused (Status, the menu): the night passes without one.
+		if !updates.Paused(env) {
+			h.nightlyJob("update", now)
+			_ = a.run("update", "update", "--all", "--nightly", "--apply")
+		}
+		s.LastUpdate = now
+		_ = saveAgentState(a.state, s)
+	}
+}
+
+func (a *agentRun) verify(now time.Time) {
+	if verifyDue(now, duplicati.LoadChecks(duplicati.CheckPath(a.h.root)).At) && now.Sub(a.verifyTried) > 6*time.Hour && a.verifying.CompareAndSwap(false, true) {
+		a.verifyTried = now
+		a.wg.Add(1)
+		go func() {
+			defer a.wg.Done()
+			defer a.verifying.Store(false)
+			a.h.nightlyJob("backup-check", time.Now())
+			_ = a.run("backup-check", "backup-check", "--quiet")
+		}()
 	}
 }
 
