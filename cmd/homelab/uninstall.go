@@ -17,6 +17,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/schedule"
+	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // trayAutostartID is how the desktop app's menu bar item starts at login
@@ -37,6 +39,46 @@ const trayAutostartID = "io.github.snooper42.HomelabWizard.tray"
 //
 // The media drive is never touched.
 func (h *homelab) uninstall(ctx context.Context, args []string) error {
+	r, err := h.newUninstall(args)
+	if err != nil {
+		return err
+	}
+	r.plan()
+	if err := r.confirm(); err != nil {
+		return err
+	}
+	r.removeContainers(ctx)
+	r.removeJobs()
+	if err := r.removeFolders(ctx); err != nil {
+		return err
+	}
+	return r.finish()
+}
+
+// uninstallRun is one uninstall: what was asked, the folders it deletes or
+// keeps, and what it found and did on the way.
+type uninstallRun struct {
+	h *homelab
+	u *ui.UI
+
+	apply, data, folder, backups, app, everythingElse bool
+
+	env                 map[string]string
+	dataDirs            []string
+	backupDirs          []string
+	cloudDirs, heldDirs map[string]string
+	folderKeeps         []string
+	installed           selfupdate.Installed
+
+	tray     string
+	resolver bool // the domain's resolver rule is here, to take back
+	client   *docker.Client
+	failed   bool // something could not be removed
+}
+
+// newUninstall reads the flags and finds the folders: the data, the
+// backups (and those in a cloud drive or held), and what --folder keeps.
+func (h *homelab) newUninstall(args []string) (*uninstallRun, error) {
 	fs := newFlags("uninstall")
 	apply := applyFlag(fs)
 	data := fs.Bool("data", false, "")
@@ -45,217 +87,241 @@ func (h *homelab) uninstall(ctx context.Context, args []string) error {
 	app := fs.Bool("app", false, "")
 	everythingElse := fs.Bool("everything-else", false, "")
 	if _, err := parseFlags(fs, args); err != nil {
-		return err
+		return nil, err
 	}
 	if *folder {
 		*data = true
 	}
-	u := h.ui
-	env := h.envMap()
-	dataDirs := []string{"data", "appdata", "recovery-staging"}
-	if *folder {
+	r := &uninstallRun{
+		h: h, u: h.ui,
+		apply: *apply, data: *data, folder: *folder, backups: *backups, app: *app, everythingElse: *everythingElse,
+		env:      h.envMap(),
+		dataDirs: []string{"data", "appdata", "recovery-staging"},
+	}
+	if r.folder {
 		if err := homelabFolderSafe(h.root); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	backupDirs, cloudDirs, heldDirs := h.backupFolders(env)
-	var folderKeeps []string
-	if *folder {
-		folderKeeps = h.folderKeeps(env, backupDirs, cloudDirs, heldDirs, *backups)
+	r.backupDirs, r.cloudDirs, r.heldDirs = h.backupFolders(r.env)
+	if r.folder {
+		r.folderKeeps = h.folderKeeps(r.env, r.backupDirs, r.cloudDirs, r.heldDirs, r.backups)
 	}
-	installed := installedApp()
+	r.installed = installedApp()
+	return r, nil
+}
 
-	u.Title("Uninstall the homelab")
-	u.Info("stop and remove every app's containers, and the images they use")
-	u.Info("remove the images the homelab made itself: the copies kept to undo an update (homelab-rollback/…) and the backup's helper (%s)", backup.SQLiteImage)
-	u.Info("remove the scheduled jobs (%s)", h.host.Scheduler)
-	tray := trayName()
-	u.Info("stop %s starting at login", tray)
-	u.Info("remove the homelab network")
+// plan says what will go and what stays.
+func (r *uninstallRun) plan() {
+	r.u.Title("Uninstall the homelab")
+	r.u.Info("stop and remove every app's containers, and the images they use")
+	r.u.Info("remove the images the homelab made itself: the copies kept to undo an update (homelab-rollback/…) and the backup's helper (%s)", backup.SQLiteImage)
+	r.u.Info("remove the scheduled jobs (%s)", r.h.host.Scheduler)
+	r.tray = trayName()
+	r.u.Info("stop %s starting at login", r.tray)
+	r.u.Info("remove the homelab network")
 	switch {
-	case *folder:
-		u.Warn("DELETE the homelab folder %s, with .env: its passwords, and the passphrase that opens the backups (keep the recovery kit if you may restore them)", h.root)
-		for _, k := range folderKeeps {
-			u.Info("keep %s, inside it: only the rest of the folder goes", k)
+	case r.folder:
+		r.u.Warn("DELETE the homelab folder %s, with .env: its passwords, and the passphrase that opens the backups (keep the recovery kit if you may restore them)", r.h.root)
+		for _, k := range r.folderKeeps {
+			r.u.Info("keep %s, inside it: only the rest of the folder goes", k)
 		}
-		u.Warn("DELETE the apps' data: their volumes too")
-	case *data:
-		u.Warn("DELETE the apps' data: their volumes, and %s in %s", joinQuoted(dataDirs), h.root)
+		r.u.Warn("DELETE the apps' data: their volumes too")
+	case r.data:
+		r.u.Warn("DELETE the apps' data: their volumes, and %s in %s", joinQuoted(r.dataDirs), r.h.root)
 	default:
-		u.Info("keep the homelab folder, .env, and every app's data (--data deletes the data, --folder the folder too)")
+		r.u.Info("keep the homelab folder, .env, and every app's data (--data deletes the data, --folder the folder too)")
 	}
-	if *data {
-		u.Info("sign this machine's homelab out of the tailnet, so it leaves the Tailscale admin console")
+	if r.data {
+		r.u.Info("sign this machine's homelab out of the tailnet, so it leaves the Tailscale admin console")
 	}
-	if *backups {
-		for _, d := range backupDirs {
-			u.Warn("DELETE the backups in %s", d)
+	if r.backups {
+		for _, d := range r.backupDirs {
+			r.u.Warn("DELETE the backups in %s", d)
 		}
-		if len(backupDirs) == 0 {
-			u.Info("no backup folder on this machine to delete")
+		if len(r.backupDirs) == 0 {
+			r.u.Info("no backup folder on this machine to delete")
 		}
 	} else {
-		u.Info("keep the backups (--backups deletes the ones on this machine)")
+		r.u.Info("keep the backups (--backups deletes the ones on this machine)")
 	}
-	for d, drive := range cloudDirs {
-		u.Info("keep %s: it is in %s, so deleting it here would delete it on every machine signed in to it", d, drive)
+	for d, drive := range r.cloudDirs {
+		r.u.Info("keep %s: it is in %s, so deleting it here would delete it on every machine signed in to it", d, drive)
 	}
-	for d, why := range heldDirs {
-		u.Info("keep %s: %s", d, why)
+	for d, why := range r.heldDirs {
+		r.u.Info("keep %s: %s", d, why)
 	}
-	if *app {
-		u.Warn("remove Homelab Wizard: %s, its settings, and its caches", appDescription(installed, h.host))
+	if r.app {
+		r.u.Warn("remove Homelab Wizard: %s, its settings, and its caches", appDescription(r.installed, r.h.host))
 	}
-	if *everythingElse {
-		u.Warn("DELETE EVERYTHING ELSE in %s: every other container, image, volume (with its data), and network, the homelab's or not, and the build cache", h.host.Runtime)
+	if r.everythingElse {
+		r.u.Warn("DELETE EVERYTHING ELSE in %s: every other container, image, volume (with its data), and network, the homelab's or not, and the build cache", r.h.host.Runtime)
 	}
-	u.Info("keep the media drive")
+	r.u.Info("keep the media drive")
 	// Left behind, the rule that sends the domain's names to AdGuard Home
 	// here breaks them on this machine once the homelab is gone (the
 	// owner's PC, Nov 28).
-	resolver := env["HOMELAB_DOMAIN"] != "" && domain.ResolverPresent(env["HOMELAB_DOMAIN"])
-	if resolver {
-		u.Info("take back %s, so %s names are looked up as before the homelab", domain.ResolverWhere(env["HOMELAB_DOMAIN"]), env["HOMELAB_DOMAIN"])
+	r.resolver = r.env["HOMELAB_DOMAIN"] != "" && domain.ResolverPresent(r.env["HOMELAB_DOMAIN"])
+	if r.resolver {
+		r.u.Info("take back %s, so %s names are looked up as before the homelab", domain.ResolverWhere(r.env["HOMELAB_DOMAIN"]), r.env["HOMELAB_DOMAIN"])
 	}
-	if err := h.goAhead(*apply, "\nUninstall?"); err != nil {
+}
+
+// confirm asks before anything goes; the dangerous parts are typed out.
+func (r *uninstallRun) confirm() error {
+	if err := r.h.goAhead(r.apply, "\nUninstall?"); err != nil {
 		return err
 	}
 	// The dangerous ones are typed out in a terminal; the app asks for its
 	// own confirmation, and a script passes --apply.
-	if !*apply && h.ui.Interactive {
-		if *everythingElse && !typed(u, "delete everything", "Type delete everything to remove every other container, image, and volume in "+h.host.Runtime+" too") {
+	if !r.apply && r.h.ui.Interactive {
+		if r.everythingElse && !typed(r.u, "delete everything", "Type delete everything to remove every other container, image, and volume in "+r.h.host.Runtime+" too") {
 			return errCancelled
 		}
-		if (*folder || (*backups && len(backupDirs) > 0)) && !typed(u, "delete", "Type delete to delete the folders listed above") {
+		if (r.folder || (r.backups && len(r.backupDirs) > 0)) && !typed(r.u, "delete", "Type delete to delete the folders listed above") {
 			return errCancelled
 		}
 	}
+	return nil
+}
 
-	client, cerr := h.docker(ctx)
+// removeContainers takes down every project, the leftovers, and the networks.
+func (r *uninstallRun) removeContainers(ctx context.Context) {
+	client, cerr := r.h.docker(ctx)
+	r.client = client
 	if cerr != nil {
-		u.Warn("the container runtime is not running, so containers stay: %v", cerr)
+		r.u.Warn("the container runtime is not running, so containers stay: %v", cerr)
 	} else {
-		if *data {
-			h.leaveTailnet(ctx, client)
+		if r.data {
+			r.h.leaveTailnet(ctx, r.client)
 		}
-		for _, f := range h.catalog.Files {
+		for _, f := range r.h.catalog.Files {
 			profiles := []string{"optional"}
 			down := []string{"down", "--remove-orphans", "--rmi", "all"}
-			if *data {
+			if r.data {
 				down = append(down, "--volumes")
 			}
-			if err := client.Compose(ctx, h.project(f), profiles, down...); err != nil {
-				u.Warn("%s: %v", f.Name, err)
+			if err := r.client.Compose(ctx, r.h.project(f), profiles, down...); err != nil {
+				r.u.Warn("%s: %v", f.Name, err)
 				continue
 			}
-			u.OK("removed %s", f.Name)
+			r.u.OK("removed %s", f.Name)
 		}
-		others := h.removeLeftovers(ctx, client, *data)
-		if *everythingElse {
-			h.removeEverythingElse(ctx, client)
+		others := r.h.removeLeftovers(ctx, r.client, r.data)
+		if r.everythingElse {
+			r.h.removeEverythingElse(ctx, r.client)
 		} else if len(others) > 0 {
-			u.Info("not the homelab's, so left as they are: %s", strings.Join(others, ", "))
-			u.Printf("  %s\n", u.Dim("They share "+h.host.Runtime+" with it. If you do not need them, remove them there, with docker compose -p <name> down --rmi all, or with homelab uninstall --everything-else."))
+			r.u.Info("not the homelab's, so left as they are: %s", strings.Join(others, ", "))
+			r.u.Printf("  %s\n", r.u.Dim("They share "+r.h.host.Runtime+" with it. If you do not need them, remove them there, with docker compose -p <name> down --rmi all, or with homelab uninstall --everything-else."))
 		}
-		if _, err := client.Runner.Output(ctx, client.Bin, "network", "rm", "homelab"); err == nil {
-			u.OK("removed the homelab network")
+		if _, err := r.client.Runner.Output(ctx, r.client.Bin, "network", "rm", "homelab"); err == nil {
+			r.u.OK("removed the homelab network")
 		}
-		if _, err := client.Runner.Output(ctx, client.Bin, "network", "rm", docker.TunnelNetwork); err == nil {
-			u.OK("removed the tunnel's network")
+		if _, err := r.client.Runner.Output(ctx, r.client.Bin, "network", "rm", docker.TunnelNetwork); err == nil {
+			r.u.OK("removed the tunnel's network")
 		}
-		if _, err := client.Runner.Output(ctx, client.Bin, "network", "rm", docker.FrontNetwork); err == nil {
-			u.OK("removed the front network")
+		if _, err := r.client.Runner.Output(ctx, r.client.Bin, "network", "rm", docker.FrontNetwork); err == nil {
+			r.u.OK("removed the front network")
 		}
 	}
+}
 
-	if l, err := schedule.For(h.host); err == nil {
+// removeJobs removes the scheduled jobs and the menu bar item at login.
+func (r *uninstallRun) removeJobs() {
+	if l, err := schedule.For(r.h.host); err == nil {
 		failed := 0
 		for _, j := range schedule.Jobs() {
 			if err := l.Remove(j.Label); err != nil {
-				u.Warn("%s: %v", j.Label, err)
+				r.u.Warn("%s: %v", j.Label, err)
 				failed++
 			}
 		}
 		if failed == 0 {
-			u.OK("removed the scheduled jobs")
+			r.u.OK("removed the scheduled jobs")
 		}
 	}
 	if err := removeTrayAutostart(); err != nil {
-		u.Warn("%s at login: %v", tray, err)
+		r.u.Warn("%s at login: %v", r.tray, err)
 	} else {
-		u.OK("%s no longer starts at login", tray)
+		r.u.OK("%s no longer starts at login", r.tray)
 	}
 	if runtime.GOOS == "windows" {
 		_ = notify.UnregisterToastApp()
 	}
+}
 
-	failed := false
-	if *data && !*folder {
-		for _, d := range dataDirs {
-			if err := h.removeTree(ctx, client, filepath.Join(h.root, d)); err != nil {
+// removeFolders deletes the data, the backups, the folder and the app, as asked.
+func (r *uninstallRun) removeFolders(ctx context.Context) error {
+	if r.data && !r.folder {
+		for _, d := range r.dataDirs {
+			if err := r.h.removeTree(ctx, r.client, filepath.Join(r.h.root, d)); err != nil {
 				return err
 			}
 		}
-		u.OK("deleted the apps' data")
+		r.u.OK("deleted the apps' data")
 	}
-	if *backups {
-		for _, d := range backupDirs {
-			others, err := h.removeBackups(ctx, client, d)
+	if r.backups {
+		for _, d := range r.backupDirs {
+			others, err := r.h.removeBackups(ctx, r.client, d)
 			if err != nil {
-				u.Warn("%s: %v", d, err)
-				failed = true
+				r.u.Warn("%s: %v", d, err)
+				r.failed = true
 				continue
 			}
-			u.OK("deleted the backups in %s", d)
+			r.u.OK("deleted the backups in %s", d)
 			if len(others) > 0 {
-				u.Info("kept the folder %s: it also holds %s, which the homelab's backups did not write", d, strings.Join(others, ", "))
+				r.u.Info("kept the folder %s: it also holds %s, which the homelab's backups did not write", d, strings.Join(others, ", "))
 			}
 		}
 	}
-	if *folder {
+	if r.folder {
 		home, _ := os.UserHomeDir()
 		_ = os.Chdir(home) // a folder Windows is standing in cannot go
-		if kept, err := h.removeKeeping(ctx, client, h.root, folderKeeps); err != nil {
-			u.Warn("the homelab folder %s: %v", h.root, err)
-			failed = true
+		if kept, err := r.h.removeKeeping(ctx, r.client, r.h.root, r.folderKeeps); err != nil {
+			r.u.Warn("the homelab folder %s: %v", r.h.root, err)
+			r.failed = true
 		} else if len(kept) > 0 {
-			u.OK("deleted the homelab folder %s but %s", h.root, strings.Join(kept, ", "))
+			r.u.OK("deleted the homelab folder %s but %s", r.h.root, strings.Join(kept, ", "))
 		} else {
-			u.OK("deleted the homelab folder %s", h.root)
+			r.u.OK("deleted the homelab folder %s", r.h.root)
 		}
 	}
-	if *app {
-		if !h.removeHomelabWizard(installed) {
-			failed = true
+	if r.app {
+		if !r.h.removeHomelabWizard(r.installed) {
+			r.failed = true
 		}
 	}
+	return nil
+}
 
-	if resolver {
-		if err := domain.RemoveResolver(env["HOMELAB_DOMAIN"]); err != nil {
-			u.Warn("%s still sends %s names to AdGuard Home (%v): homelab domain resolver --undo takes that back", h.host.Machine, env["HOMELAB_DOMAIN"], err)
+// finish takes back the resolver and says what is left.
+func (r *uninstallRun) finish() error {
+	if r.resolver {
+		if err := domain.RemoveResolver(r.env["HOMELAB_DOMAIN"]); err != nil {
+			r.u.Warn("%s still sends %s names to AdGuard Home (%v): homelab domain resolver --undo takes that back", r.h.host.Machine, r.env["HOMELAB_DOMAIN"], err)
 		} else {
-			u.OK("took back %s", domain.ResolverWhere(env["HOMELAB_DOMAIN"]))
+			r.u.OK("took back %s", domain.ResolverWhere(r.env["HOMELAB_DOMAIN"]))
 		}
-	} else if h.findsByName() {
-		u.Info("%s still finds its apps by name: homelab domain resolver --undo takes that back (it asks for the administrator's password)", h.host.Machine)
+	} else if r.h.findsByName() {
+		r.u.Info("%s still finds its apps by name: homelab domain resolver --undo takes that back (it asks for the administrator's password)", r.h.host.Machine)
 	}
 	var left []string
-	if !*folder {
-		left = append(left, "the homelab folder ("+h.root+")")
+	if !r.folder {
+		left = append(left, "the homelab folder ("+r.h.root+")")
 	}
-	if !*backups && len(backupDirs) > 0 {
+	if !r.backups && len(r.backupDirs) > 0 {
 		left = append(left, "the backups")
 	}
-	if len(cloudDirs) > 0 {
+	if len(r.cloudDirs) > 0 {
 		left = append(left, "the backups in the cloud drive (delete them there once no machine uses them)")
 	}
-	if !*app {
-		left = append(left, "Homelab Wizard ("+removeApp(h.host)+", or homelab uninstall --app)")
+	if !r.app {
+		left = append(left, "Homelab Wizard ("+removeApp(r.h.host)+", or homelab uninstall --app)")
 	}
-	left = append(left, h.host.Runtime+" itself ("+removeRuntime(h.host)+")")
-	u.Printf("\n  %s\n", u.Dim("Left for you: "+strings.Join(left, ", ")+","))
-	u.Printf("  %s\n", u.Dim("and anything outside this machine: Cloudflare's tunnel and DNS records, the apps your phones point at this machine."))
-	if failed {
+	left = append(left, r.h.host.Runtime+" itself ("+removeRuntime(r.h.host)+")")
+	r.u.Printf("\n  %s\n", r.u.Dim("Left for you: "+strings.Join(left, ", ")+","))
+	r.u.Printf("  %s\n", r.u.Dim("and anything outside this machine: Cloudflare's tunnel and DNS records, the apps your phones point at this machine."))
+	if r.failed {
 		return errors.New("some of it could not be removed: the lines above say which")
 	}
 	return nil
