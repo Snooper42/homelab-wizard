@@ -2,12 +2,16 @@ package tray
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
 // The menu's lines, read from a Status: what is said first, at a glance,
@@ -245,4 +249,54 @@ func plural(n int, one, many string) string {
 func heldBy(st api.Status, id string) bool {
 	_, ok := st.Stopped[id]
 	return ok
+}
+
+// UpdatesTitle is the pause/resume item's title.
+func UpdatesTitle(s updates.State) string {
+	if s.Paused {
+		return "Resume nightly updates"
+	}
+	return "Pause nightly updates"
+}
+
+// WatchdogTitle is the menu line for the checks the watchdog alerted
+// about, short enough to read in a menu (the names are in WatchdogTip);
+// "" when none are failing.
+func WatchdogTitle(s health.Summary) string {
+	switch len(s.Failing) {
+	case 0:
+		return ""
+	case 1:
+		return shorten("Check failing: "+s.Failing[0].Name, 48)
+	}
+	return fmt.Sprintf("%d watchdog checks failing", len(s.Failing))
+}
+
+// WatchdogTip names each failing check, for the line's tooltip.
+func WatchdogTip(s health.Summary) string {
+	if len(s.Failing) == 0 {
+		return ""
+	}
+	names := make([]string, len(s.Failing))
+	for i, f := range s.Failing {
+		names[i] = f.Name
+	}
+	return strings.Join(names, ", ") + "; click for Status"
+}
+
+// AlertTitle is the menu line for the newest alert: its title (or message)
+// and how long ago it came.
+func AlertTitle(e notify.Event, now time.Time) string {
+	text := e.Title
+	if text == "" {
+		text = e.Message
+	}
+	return shorten(text, 48) + " · " + ago(now.Sub(e.Time))
+}
+
+func shorten(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n-1]) + "…"
+	}
+	return s
 }
