@@ -645,6 +645,19 @@ async function acctForm(page, row, opts = {}) {
   await page.click(row, opts);
   await page.click('#finRoot .fx-account button:text-is("Edit")', { timeout: 5000 });
 }
+// Scrolls a picture so a card starts whole just below the shell's bar, never cut by it ("centre" sliced the cards above).
+async function underBar(page, selector) {
+  for (let i = 0; i < 2; i++) { // twice: the bar holds still once it sticks
+    await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      const bar = document.querySelector('.shellnav')?.getBoundingClientRect().bottom || 0;
+      let box = el.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      (box || document.scrollingElement).scrollTop += el.getBoundingClientRect().top - bar - 12;
+    }, selector);
+  }
+}
+
 const shots = [
   { name: 'status', screen: 'status', mock: { statusOpen: '' } },
   // An app stopped by itself: the Apps card names it, with Start, Logs and its page; its category's row says so.
@@ -698,9 +711,9 @@ const shots = [
   // Tidy Up: what to do next beside the drive, the shelf of libraries, and Music's own tab with its steps.
   { name: 'tidy', screen: 'tidy' },
   // Movies' tab: its Space card beside Genres, the two-up row Tidy Up's look lines up with Finances' (L4).
-  { name: 'tidy-movies', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyspace', { timeout: 5000 }); await page.evaluate(() => document.querySelector('#tidy .tidygenres').scrollIntoView({ block: 'center' })); } },
+  { name: 'tidy-movies', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyspace', { timeout: 5000 }); await underBar(page, '#tidy .tidyshrink'); } },
   // Overview's Genres, its library picked with Finances' switch (L4).
-  { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Inbox'); await page.waitForSelector('#tidy .tidybottom .tidygenres', { timeout: 5000 }); await page.evaluate(() => document.querySelector('#tidy .tidygenres').scrollIntoView({ block: 'center' })); } },
+  { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Inbox'); await page.waitForSelector('#tidy .tidybottom .tidygenres', { timeout: 5000 }); await underBar(page, '#tidy .tidyshelf'); } },
   { name: 'tidy-music', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidy .tidytrack', { timeout: 5000 }); } },
 ];
 

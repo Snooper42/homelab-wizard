@@ -120,9 +120,9 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `<APP>_DIGEST` (`PAPERLESS_DIGEST`, `VAULTWARDEN_DIGEST`, …) | not in the template | The version each app the nightly update moves forward runs: its image and that image's digest (`ghcr.io/paperless-ngx/paperless-ngx:latest@sha256:…`). Written by `homelab update`, a rollback, and the watchdog when what runs changes; `homelab up`, `install`, a move, and a rebuild start that version again, so a restore or a new machine opens the data with the version that wrote it. A version you choose by hand (`IMMICH_VERSION`) wins: a kept line for another image is left alone until the app runs the new one. Delete a line to let that app start on its newest version |
 | `UPDATES_HELD` | empty | Apps left out of nightly updates (after a rollback, or `homelab updates hold`). Written by the CLI; `homelab updates release <app>` takes one off |
 
-## Tidy Up
+## Library
 
-[Tidy Up](<Tidy Up.md>) sorts, tags, and shrinks the libraries on the media drive (`MEDIA_ROOT`). Settings (its **Tidy Up** section) changes them.
+[Library](<Tidy Up.md>) sorts, tags, and shrinks the libraries on the media drive (`MEDIA_ROOT`). **Settings** › **Library** changes them.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -137,9 +137,9 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_LYRICS` | `embed` | Lyrics inside each song file (`embed`) or in a `.lrc` file beside it (`lrc`) |
 | `TIDY_MUSIC_ENGINE` | empty | Where beets runs: `local` (this computer, fastest) or `container`; empty picks `local` when Python can make its own environment here |
 | `PLEX_URL`, `PLEX_TOKEN`, `PLEX_PATH_MAP` | empty | A Plex server to tell about each new or changed file, its token, and how its folders map to this computer's (`/Volumes/Media=/data`) |
-| `AUDIOBOOKSHELF_API_KEY` | empty | Audiobookshelf's API token (Settings › Users › your user), so Tidy Up tells it about new files |
-| `TDARR_API_KEY` | generated | Tidy Up's key to Tdarr, which Tdarr takes as its own when it starts. A secret |
-| `TDARR_USER`, `TDARR_PASSWORD` | empty | An older Tdarr's sign-in: made by Tidy Up (user `homelab`) when Tdarr had none; one you made first goes here |
+| `AUDIOBOOKSHELF_API_KEY` | empty | Audiobookshelf's API token (Settings › Users › your user), so Library tells it about new files |
+| `TDARR_API_KEY` | generated | Library's key to Tdarr, which Tdarr takes as its own when it starts. A secret |
+| `TDARR_USER`, `TDARR_PASSWORD` | empty | An older Tdarr's sign-in: made by Library (user `homelab`) when Tdarr had none; one you made first goes here |
 
 ## App ports
 
