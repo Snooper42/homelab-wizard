@@ -50,3 +50,33 @@ func MediaDrives(root, home string, env map[string]string) []diskspace.Location 
 	}
 	return drives
 }
+
+// DownloadsPrivate is whether qBittorrent's downloads leave only through
+// the VPN (wiring.Privacy), for Setup and qBittorrent's page.
+func DownloadsPrivate(ctx context.Context, root string) (wiring.Privacy, error) {
+	c, err := Catalog(root)
+	if err != nil {
+		return wiring.Privacy{}, err
+	}
+	_, containers, err := Containers(ctx)
+	if err != nil {
+		return wiring.Privacy{}, err
+	}
+	home, _ := os.UserHomeDir()
+	return wiring.New(c, containers, Env(root), home).Privacy(ctx), nil
+}
+
+// SearchSites is whether Prowlarr has a search site that works (arr-loop
+// item 5), for Setup.
+func SearchSites(ctx context.Context, root string) (wiring.SearchSites, error) {
+	c, err := Catalog(root)
+	if err != nil {
+		return wiring.SearchSites{}, err
+	}
+	_, containers, err := Containers(ctx)
+	if err != nil {
+		return wiring.SearchSites{}, err
+	}
+	home, _ := os.UserHomeDir()
+	return wiring.New(c, containers, Env(root), home).SearchSites(ctx), nil
+}

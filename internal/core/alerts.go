@@ -2,8 +2,10 @@ package core
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -83,4 +85,29 @@ func runningApps(ctx context.Context, root string) func(id string) bool {
 		st, _ := report.State(id)
 		return st == detect.Running
 	}
+}
+
+// ErrNoReadToken means alerts cannot be read yet: notify setup has not made
+// the reader's token.
+var ErrNoReadToken = errors.New("no NTFY_READ_TOKEN yet: run Setup › Alerts on the phone › Set up the alert token")
+
+// RecentAlerts is what the alert topics carried over the last day (ntfy
+// keeps 12 hours of messages), newest first, less those whose problem has
+// cleared since (Current).
+func RecentAlerts(ctx context.Context, root string) ([]notify.Event, error) {
+	env := Env(root)
+	if env["NTFY_READ_TOKEN"] == "" {
+		return nil, ErrNoReadToken
+	}
+	port := env["NTFY_PORT"]
+	if port == "" {
+		port = "9293"
+	}
+	c := notify.New("http://127.0.0.1:" + port)
+	c.Token = env["NTFY_READ_TOKEN"]
+	events, err := c.Recent(ctx, notify.Topics, 24*time.Hour)
+	if err != nil {
+		return nil, err
+	}
+	return Current(events, health.LoadState(health.StatePath(root)), func() func(string) bool { return runningApps(ctx, root) }), nil
 }
