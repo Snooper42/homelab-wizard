@@ -1,0 +1,297 @@
+// Settings' smokes: People and Devices: adding a person, pairing phones and wall screens, what each may do.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { hoursAgo } from '../fixtures/base.mjs';
+import { status } from '../fixtures/home.mjs';
+import { settingsPage } from '../fixtures/steps.mjs';
+
+export const settingsPeopleSmokes = [
+  // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words
+  // with it; Pair a phone and Pair a wall screen stay. No Phones page is left.
+  ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Settings › Devices, not Phones${phone ? ', on the web page' : ''}`, screen: 'settings', phone, run: async (page) => {
+    await page.waitForSelector('#settings.active', { timeout: 8000 });
+    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Devices');
+    else await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.locator('#phonesCard h2:has-text("Devices")').first().waitFor({ timeout: 5000 });
+    for (const b of ['#pairPhone:text-is("Pair a phone")', '#pairWall:text-is("Pair a wall screen")']) if (!(await page.locator(b).count())) throw new Error('missing ' + b);
+    if (await page.locator('#settingsNav .pagebtn[data-page="Phones"], #settingsPick option[value="Phones"]').count()) throw new Error('a Phones page is still listed');
+    if (/\bPhones\b/.test(await page.textContent('#settingsNav').catch(() => '') || '')) throw new Error('the list still says Phones');
+    if (/\bPhones\b/.test(await page.textContent('#phonesCard'))) throw new Error('the card still says Phones: ' + await page.textContent('#phonesCard'));
+    await page.click('nav button[data-screen="status"]');
+    await page.click('nav button[data-screen="settings"]');
+    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'General');
+    else await page.click('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
+    await page.locator('#genPhones .boxhead:text-is("Devices")').waitFor({ timeout: 5000 });
+  } })),
+  { name: 'The web page has Settings › People and Phones, and pairs a phone', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
+    await page.waitForSelector('#peopleCard:not([hidden])', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.click('#pairPhone', { timeout: 5000 });
+    await page.waitForSelector('#pairing img', { timeout: 5000 });
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+  } },
+  // The web page's Settings as the app's (the owner, Dec 3: "it's all pretty rough all around", on an iPad, an iPhone
+  // and a browser): on an iPad or a browser, the list in the sidebar with its coloured squares and the search at its
+  // top, the page's name in the bar, General first; on an iPhone, the pop-up of pages over General. Not on any: the
+  // app's own Updates (the Mac app updates itself), Change… the homelab folder, or the jobs the Mac runs.
+  ...[[820, 1180], [1180, 820], [1280, 800], [390, 844]].map(([w, h]) => ({ name: `The web page's Settings is the app's, at ${w}×${h}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    await page.waitForTimeout(400);
+    const wide = w > 700;
+    const seen = await page.evaluate(() => ({
+      inSide: !!document.querySelector('#settingsSide #settingsNav') && document.querySelector('#settingsSide').checkVisibility(),
+      squares: [...document.querySelectorAll('#settingsNav .sq')].filter((e) => e.checkVisibility()).length,
+      searchInSide: !!document.querySelector('#settingsSide > #settingsSearch'),
+      picker: !!document.querySelector('#settingsPick select')?.checkVisibility(),
+      bar: [...document.querySelectorAll('.shellcrumbs .crumb.here')].find((e) => e.checkVisibility())?.textContent.trim() || '',
+      picked: document.querySelector('#settingsPick select')?.value || '',
+      general: !!document.querySelector('#generalCard .genboard')?.checkVisibility(),
+    }));
+    const want = wide ? { inSide: true, searchInSide: true, picker: false } : { inSide: false, searchInSide: false, picker: true };
+    for (const [k, v] of Object.entries(want)) if (seen[k] !== v) throw new Error(`${k} is ${seen[k]}, not ${v}: ${JSON.stringify(seen)}`);
+    if (wide && seen.squares < 5) throw new Error(`the list's coloured squares: ${seen.squares} shown`);
+    if (!seen.general) throw new Error('Settings does not open on General: ' + JSON.stringify(seen));
+    // The page's name: in the bar on an iPad or a browser, in the pop-up of pages on an iPhone (whose bar is iOS's ‹ Back).
+    if (wide ? seen.bar !== 'General' : seen.picked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
+    if (await page.locator('#genPeople, #genPhones, #genCare').count() !== 3) throw new Error('General lacks People, Phones or Automatic care');
+    if (await page.locator('#generalCard :text-is("Appearance")').count()) throw new Error('General lists Appearance, which is the computer window’s own');
+    // This Mac's page: what the Mac alone does is not on it.
+    if (wide) await settingsPage(page, 'This Mac'); else await page.selectOption('#settingsPick select', 'This Mac');
+    await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
+    for (const sel of ['#updatesSettings', '#bgToggle', '#hostInfo :text-is("Change…")']) {
+      if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(`${sel} shows on the web page's This Mac`);
+    }
+    if (await page.locator('#thisMacCard .boxhead:text-is("Updates")').filter({ visible: true }).count()) throw new Error('an empty Updates box on the web page');
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+  } })),
+  // Taps on an iPad: its sidebar's rows, the bar's ‹ › and a page's buttons sized for a finger (pointer: coarse), as
+  // the phone's already were; a browser with a mouse at the same width keeps the computer's.
+  ...[[true, 'an iPad'], [false, 'a browser with a mouse']].map(([touch, who]) => ({ name: `The web page's taps on ${who}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
+      await page.reload();
+      await page.evaluate(() => document.documentElement.classList.add('preview', 'companion', 'can-change'));
+      await page.waitForTimeout(600);
+    }
+    await page.setViewportSize({ width: 820, height: 1180 });
+    if ((await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) !== touch) throw new Error('pointer: coarse is not ' + touch);
+    await page.waitForSelector('#settingsSide #settingsNav .pagebtn', { timeout: 8000 });
+    const h = await page.evaluate(() => ({
+      row: document.querySelector('#settingsNav .pagebtn').getBoundingClientRect().height,
+      back: document.querySelector('.shellcrumbs .back').getBoundingClientRect().height,
+      button: Math.min(...[...document.querySelectorAll('#generalCard button.small')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().height)),
+    }));
+    const big = h.row >= 40 && h.back >= 40 && h.button >= 36;
+    if (touch !== big) throw new Error(`${who}: ${JSON.stringify(h)}`);
+  } })),
+  { name: 'The web page on a device that only looks: no People or Phones in Settings', screen: 'settings', phone: ['companion'], run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    if (await page.isVisible('#peopleCard') || await page.isVisible('#phonesCard')) throw new Error('People or Phones on a device that only looks');
+  } },
+  { name: 'Add a person needs Pocket ID', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 }); 
+    await page.waitForSelector('#peopleCard button:has-text("Set up the household’s sign-in")', { timeout: 5000 });
+  } },
+  { name: 'Add a person', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] } }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 }); 
+    await page.fill('#personName', 'Anna Smith', { timeout: 5000 });
+    await page.fill('#personEmail', 'anna@example.com');
+    await page.click('#peopleCard label.check:has-text("Vikunja") input');
+    await page.click('#addPerson');
+    await page.waitForSelector('#peopleCard li:has-text("Anna Smith")', { timeout: 5000 });
+    const [act] = await page.evaluate(() => window.__MOCK.personActions);
+    if (act.join('|') !== 'add|Anna Smith|anna@example.com|vikunja') throw new Error(`asked ${act}`);
+    // Usability task 7, item 13: said on the screen, with ways to hand over the welcome page, not opened by itself.
+    const note = page.locator('#personAdded');
+    await note.waitFor({ timeout: 5000 });
+    if (!/Anna Smith is added/.test(await note.textContent())) throw new Error(`the note: ${await note.textContent()}`);
+    if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('the welcome page opened by itself');
+    if (!/don't email it.*fridge sheet/s.test(await note.textContent())) throw new Error('the note does not say the welcome page is theirs alone, and what to send instead');
+    await note.locator('button:text-is("Show their sign-in to scan")').click();
+    await page.waitForFunction(() => window.__MOCK.opened === 'anna', null, { timeout: 3000 });
+    await note.locator('button:text-is("Open the fridge sheet")').click();
+    await page.waitForFunction(() => window.__MOCK.openedSheet === 'anna', null, { timeout: 3000 });
+    await note.locator('button:text-is("Done")').click();
+    await page.waitForSelector('#personAdded', { state: 'detached', timeout: 3000 });
+  } },
+  // Usability task 7, item 14: at 320px with big text (1.25×, as the tester's picture), a person's row keeps their
+  // name in words and its buttons wrap under it, none past the card's right edge.
+  { name: 'Settings › People at 320px with big text: names in words, buttons inside the card', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith', email: 'anna.smith@example.com' }] }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
+    await page.waitForSelector('#peopleCard li:has-text("Anna Smith")', { timeout: 5000 });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.25'));
+    await page.waitForTimeout(200);
+    const bad = await page.$eval('#peopleCard', (card) => {
+      const edge = card.getBoundingClientRect().right + 1, out = [];
+      for (const el of card.querySelectorAll('li strong, li button')) {
+        const r = el.getBoundingClientRect();
+        if (r.right > edge) out.push(`${el.textContent} past the edge`);
+      }
+      const name = card.querySelector('li strong');
+      const line = parseFloat(getComputedStyle(name).lineHeight) || parseFloat(getComputedStyle(name).fontSize) * 1.3;
+      if (name.getBoundingClientRect().height > line * 2.2) out.push(`the name on ${Math.round(name.getBoundingClientRect().height / line)} lines`);
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+    // This machine's facts (Settings › This Mac): each value wraps between its words, never a letter a line.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
+    await page.waitForSelector('.hostcard dd', { timeout: 5000 });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.waitForTimeout(200);
+    const thin = await page.$$eval('.hostcard dd', (dds) => dds.filter((d) => d.textContent.trim() && d.getBoundingClientRect().width < 64).map((d) => `${d.previousElementSibling?.textContent}: ${Math.round(d.getBoundingClientRect().width)}px`));
+    if (thin.length) throw new Error(`values a few letters wide: ${thin.join(', ')}`);
+  } },
+  // Usability task 7, item 16: People in plain words: no "passkey", no bare "Pocket ID", the films and music
+  // password named on its button, and All the apps a choice of its own beside Only these.
+  { name: 'Settings › People in plain words, All the apps a choice of its own', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith' }] }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
+    await page.waitForSelector('#peopleCard li:has-text("Anna Smith")', { timeout: 5000 });
+    const text = await page.$eval('#peopleCard', (c) => c.innerText);
+    if (/passkey|Infuse|Reset password|none ticked/i.test(text)) throw new Error(`words: ${text.match(/passkey|Infuse|Reset password|none ticked/i)[0]}`);
+    if (/Pocket ID/.test(text.replace(/the Pocket ID app|\(Pocket ID\)/g, ''))) throw new Error('Pocket ID named without saying what it is');
+    if (!(await page.locator('#peopleCard li button:text-is("New music and films password")').count())) throw new Error('the password is not named on its button');
+    await page.click('#peopleCard details.addperson > summary');
+    if (!(await page.isChecked('#personAllApps'))) throw new Error('All the apps is not the first choice');
+    await page.click('#peopleCard label.check:has-text("Vikunja") input');
+    if (!(await page.isChecked('#personOnlyApps'))) throw new Error('ticking an app did not pick Only these');
+    await page.check('#personAllApps');
+    if (await page.isChecked('#peopleCard label.check:has-text("Vikunja") input')) throw new Error('All the apps left an app ticked');
+  } },
+  // A member who keeps her Finances private (private-finances.md 3.3): her row says so and when she last saved,
+  // and nothing more; Remove's title says the owner can delete them but never open them.
+  { name: 'Settings › People: a member’s private Finances, the fact only', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith' }, { username: 'sam', name: 'Sam Smith' }], privateFinances: { anna: '2026-11-13T15:04:00-05:00' } }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
+    const anna = page.locator('#peopleCard li:has-text("Anna Smith")');
+    await anna.locator(':text("Keeps their Finances private (last saved Nov 13)")').waitFor({ timeout: 5000 });
+    if (await page.locator('#peopleCard li:has-text("Sam Smith"):has-text("private")').count()) throw new Error('Sam’s row says private');
+    if (!/delete .*never open/.test(await anna.locator('button:has-text("Remove")').getAttribute('title'))) throw new Error('Remove doesn’t say their Finances can be deleted but never opened');
+  } },
+  // With no https link yet (no domain, no Tailscale), a phone pairs over the
+  // home Wi-Fi and can only look, without Finances, whatever was picked:
+  // the pairing says so for this phone, where what was picked would not hold.
+  ...[[['http://192.168.1.10:8099/#pair=K7QX4MRA'], true, true], [['http://192.168.1.10:8099/#pair=K7QX4MRA'], false, false], [undefined, true, false]].map(([links, pick, warns]) => ({ name: `Pairing says when a phone will only look: ${links ? 'http only' : 'with https'}, ${pick ? 'changes and Finances picked' : 'nothing picked'}`, screen: 'settings', mock: links ? { pairLinks: links } : {}, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    if (pick) {
+      await page.check('#phoneCanChange');
+      await page.selectOption('#phoneFinances', 'edit');
+    }
+    await page.click('#pairPhone');
+    await page.waitForSelector('#pairing img', { timeout: 5000 });
+    const shown = await page.isVisible('#pairOnlyLooks');
+    if (shown !== warns) throw new Error(warns ? 'nothing says this phone will only look' : 'says it will only look when it will not');
+    if (warns && !/only look/.test(await page.textContent('#pairOnlyLooks'))) throw new Error('the note does not say it will only look');
+  } })),
+  // Once paired, a screen can be allowed only the money card; a new phone's pick does not offer it (a screen pairs without Finances).
+  { name: 'Settings › Devices: a paired screen may show the money card only', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    const pick = page.locator('#phonesCard li:has-text("Kitchen iPad") select.finpick');
+    await pick.waitFor({ timeout: 5000 });
+    await pick.selectOption('card');
+    await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("shows the money card")', { timeout: 3000 });
+    if (await page.locator('#phoneFinances option[value="card"]').count()) throw new Error('a new phone is offered the money card');
+  } },
+  { name: 'Pair a phone, then let it make changes and remove it', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 }); 
+    await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("Looks only")', { timeout: 5000 });
+    await page.click('#pairPhone');
+    await page.waitForSelector('#pairing img[src^="data:image/svg"]');
+    await page.waitForSelector('#pairing code:has-text("K7QX4MRA")');
+    await page.selectOption('#phonesCard select[aria-label="What Kitchen iPad may do"]', 'change');
+    await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("Can make changes")');
+    await page.click('#phonesCard li:has-text("Kitchen iPad") button:has-text("Remove")');
+    await page.waitForSelector('#phonesCard .row:has-text("1 paired")');
+    if (await page.isVisible('#phonesCard li:has-text("Kitchen iPad")')) throw new Error('the removed phone is still listed');
+  } },
+  // Usability task 6 (items 6 to 10): a phone and a wall screen pair as two choices, each with its own QR code
+  // (the wall screen's with kiosk in it, nothing to edit), the link the QR code holds named as the one to use, the
+  // home Wi-Fi link behind "If the phone can't open it" saying it only looks; every phone's row has the same
+  // controls, and no warning mark nothing explains.
+  { name: 'Settings › Devices: Pair a phone or a wall screen, each with its own QR code and the link to use', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.click('#pairPhone', { timeout: 5000 });
+    await page.waitForSelector('#pairing[data-kind="phone"] img', { timeout: 5000 });
+    const use = await page.textContent('#pairing .pairuse');
+    if (!/QR code holds it/.test(use) || !use.includes('https://homelab.example.com/#pair=K7QX4MRA') || use.includes('kiosk')) throw new Error(`the phone's link to use: ${use}`);
+    const wifi = page.locator('#pairing details.pairwifi');
+    if (!/can’t open it/.test(await wifi.locator('summary').textContent())) throw new Error('the home Wi-Fi link is not behind "If the phone can’t open it"');
+    await wifi.locator('summary').click();
+    if (!/192\.168\.1\.10:8099.*can only look/s.test(await wifi.textContent())) throw new Error(`the home Wi-Fi link: ${await wifi.textContent()}`);
+    const text = await page.textContent('#phonesCard');
+    for (const word of ['tailnet', 'kiosk', 'https:', 'http:', ' key']) {
+      if (text.replace(/(https?:\/\/\S+)/g, '').includes(word)) throw new Error(`"${word}" on the Phones card, outside a link`);
+    }
+    await page.click('#pairing button:text-is("Done")');
+    await page.click('#pairWall');
+    await page.waitForSelector('#pairing[data-kind="wall"] img[alt*="wall screen"]', { timeout: 5000 });
+    const wall = await page.textContent('#pairing .pairuse');
+    if (!wall.includes('#pair=K7QX4MRA&kiosk')) throw new Error(`the wall screen's link holds no kiosk: ${wall}`);
+    const paired = await page.evaluate(() => window.__MOCK.paired);
+    if (paired?.canChange || paired?.finances) throw new Error(`a wall screen paired to do more than look: ${JSON.stringify(paired)}`);
+    if (await page.locator('#phonesCard .dot.warn, #phonesCard .dot.bad').count()) throw new Error('a phone carries a warning mark nothing explains');
+    const controls = await page.$$eval('#phonesCard li', (rows) => rows.map((r) => [...r.querySelectorAll('select, button')].map((c) => c.className.split(' ')[0] + (c.tagName === 'BUTTON' ? ':' + c.textContent : '')).join(',')));
+    if (new Set(controls).size !== 1) throw new Error(`the phones' controls differ: ${controls.join(' | ')}`);
+  } },
+  { name: 'Settings › Devices: Finances phone by phone, and for a phone being paired', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.waitForSelector('#phonesCard li:has-text("Anna’s iPhone"):has-text("changes Finances")', { timeout: 5000 });
+    await page.selectOption('#phonesCard select[aria-label="Finances on Kitchen iPad"]', 'view');
+    await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("sees Finances")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.phones.find((p) => p.name === 'Kitchen iPad').finances)) !== 'view') throw new Error('the pick was not kept');
+    await page.selectOption('#phoneFinances', 'edit');
+    await page.click('#pairPhone');
+    await page.waitForSelector('#pairing code:has-text("K7QX4MRA")');
+    const paired = await page.evaluate(() => window.__MOCK.paired);
+    if (paired?.finances !== 'edit' || paired.canChange) throw new Error(`paired with ${JSON.stringify(paired)}`);
+  } },
+  // Phones that expire: a guest's phone keeps changes and Finances for a week, the row says until when, and a phone
+  // that only looks (the kitchen screen) has nothing to end.
+  // Devices on your tailnet (Settings › Devices): Tailscale's own list, this machine first; one not seen for a month
+  // is marked; Remove opens it in Tailscale's admin console. Hidden while Tailscale is not running.
+  { name: 'Settings › Devices: the devices on the tailnet, a lost one marked, Remove in the admin console', screen: 'settings', mock: { tailnetDevices: [
+    { name: 'homelab', os: 'linux', ip: '100.64.0.1', online: true, self: true, admin: 'https://login.tailscale.com/admin/machines/100.64.0.1' },
+    { name: 'bens-macbook-air', os: 'macOS', ip: '100.64.0.3', online: true, admin: 'https://login.tailscale.com/admin/machines/100.64.0.3' },
+    { name: 'old-pixel', os: 'android', ip: '100.64.0.4', online: false, lastSeen: hoursAgo(5 * 24), admin: 'https://login.tailscale.com/admin/machines/100.64.0.4' },
+    { name: 'annas-iphone', os: 'iOS', ip: '100.64.0.2', online: false, lastSeen: hoursAgo(97 * 24), admin: 'https://login.tailscale.com/admin/machines/100.64.0.2' },
+  ] }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.waitForSelector('#tailnetCard:has-text("4 devices, 2 online")', { timeout: 5000 });
+    const rows = (await page.locator('#tailnetCard li').allInnerTexts()).map((r) => r.replace(/\s+/g, ' '));
+    if (!/homelab.*Linux · this machine/.test(rows[0]) || /Remove/.test(rows[0])) throw new Error(`this machine: ${rows[0]}`);
+    if (!/old-pixel.*Android · last seen 5 days ago/.test(rows[2]) || /Not seen for a month/.test(rows[2])) throw new Error(`old-pixel: ${rows[2]}`);
+    if (!/annas-iphone.*iPhone or iPad · last seen .*Not seen for a month: if it is lost, remove it/.test(rows[3])) throw new Error(`annas-iphone: ${rows[3]}`);
+    await page.click('#tailnetCard button[aria-label="Remove annas-iphone"]');
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://login.tailscale.com/admin/machines/100.64.0.2', null, { timeout: 3000 });
+  } },
+  { name: 'Settings › Devices without Tailscale: no tailnet card', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.waitForSelector('#phonesCard li', { timeout: 5000 });
+    if (await page.isVisible('#tailnetCard')) throw new Error('the tailnet card shows without Tailscale');
+  } },
+  { name: 'Settings › Devices: access for a week, then it only looks', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    const anna = '#phonesCard li:has-text("Anna’s iPhone")';
+    await page.waitForSelector(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, { timeout: 5000 });
+    // Every phone has the same controls in the same places (usability task 6): one that only looks has the end greyed.
+    if (!(await page.locator('#phonesCard select[aria-label="How long Kitchen iPad keeps it"]').isDisabled())) throw new Error('a phone that only looks offers an end');
+    await page.selectOption(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, String(24 * 7));
+    await page.waitForSelector(`${anna} .phoneuntil:has-text("then it only looks")`, { timeout: 5000 });
+    const until = await page.evaluate(() => window.__MOCK.phones.find((p) => p.name === 'Anna’s iPhone').until);
+    const days = (new Date(until).getTime() - Date.now()) / 864e5;
+    if (!(days > 6.9 && days < 7.1)) throw new Error(`kept until ${until}`);
+    const want = new Date(until).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    if (!(await page.textContent(`${anna} .phoneuntil`)).includes(want)) throw new Error(`the row does not say ${want}: ${await page.textContent(`${anna} .phoneuntil`)}`);
+    // Until you change it: the end goes.
+    await page.selectOption(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, '0');
+    await page.waitForSelector(`${anna} .phoneuntil`, { state: 'detached', timeout: 5000 });
+  } },
+];

@@ -1,0 +1,222 @@
+// Finances' smokes: what comes in from other apps and the bank: Firefly III, Wallos, From the bank, Update balances.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { runningToo, withWallos } from '../fixtures/home.mjs';
+import { wallosSubs } from '../fixtures/finances.mjs';
+import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
+
+export const financesSourcesSmokes = [
+  // From Firefly III: each account found by its name fills its box (the difference shown), one not matched said; then saved.
+  { name: 'Finances: balances read from Firefly III into Update balances', screen: 'finances', mock: { status: runningToo('firefly-iii'), firefly: [{ name: 'Chase Checking', balance: 2600, currency: 'USD' }, { name: 'BofA Savings', balance: 6550, currency: 'USD' }, { name: 'Ally Savings', balance: 100, currency: 'USD' }] }, run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("From Firefly III")');
+    await page.waitForSelector('#finSheet .fromapp [role=status]:text-is("Filled from Firefly III: Chase Checking, BofA Savings. Not matched: Ally Savings. Check them, then Save.")', { timeout: 5000 });
+    if ((await page.inputValue('#bal-chk')) !== '2600' || (await page.inputValue('#bal-sav')) !== '6550') throw new Error('the boxes were not filled');
+    await page.waitForSelector('#finSheet li:has(#bal-chk) small:has-text("+$87.60")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (plan.accounts.find((a) => a.id === 'chk').balance !== 2600 || plan.accounts.find((a) => a.id === 'sav').balance !== 6550) throw new Error('not saved');
+  } },
+  { name: 'Finances: Firefly III not read says why', screen: 'finances', mock: { status: runningToo('firefly-iii'), fireflyProblem: "Firefly III's token is not set: make one in Firefly III (Profile › OAuth › Personal access tokens) and put it in Settings › FIREFLY_IMPORTER_TOKEN" }, run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("From Firefly III")');
+    await page.waitForSelector('#finSheet .fromapp .formerr:has-text("token is not set")', { timeout: 5000 });
+  } },
+  // From Wallos, on Recurring while Wallos runs: those not in the plan to add (each, or all), with their logos and types;
+  // one in the plan already (by its brand), one on a rhythm Finances doesn't keep, and one turned off, each named, not added.
+  { name: 'Finances: subscriptions brought in from Wallos', screen: 'finances', mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos [role=status]:text-is("2 subscriptions not in the plan yet.")', { timeout: 5000 });
+    const rows = await page.$$eval('.fx-wallos li', (ls) => ls.map((l) => [l.querySelector('.grow > strong').textContent, l.querySelector('.grow > small, .grow > .muted, .grow > span')?.textContent || '']));
+    if (rows.map((r) => r[0]).join() !== 'Proton Mail,YouTube Premium') throw new Error(`offered ${JSON.stringify(rows)}`);
+    await page.waitForSelector('.fx-wallos li:has-text("Proton Mail"):has-text("$9.99 a month · next Nov 20 · Software and apps")', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos li:has-text("YouTube Premium") .fmark:not(.auto)', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos .fx-wallosnote:text-is("In the plan already: Netflix Premium.")', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos .fx-wallosnote:text-is("On a rhythm Finances doesn\'t keep, so add them by hand: Home insurance (every 6 months).")', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos .fx-wallosnote:text-is("Turned off in Wallos, so left out: Hulu.")', { timeout: 5000 });
+    await page.click('.fx-wallos li:has-text("Proton Mail") button:text-is("Add")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    const x = plan.payments.at(-1);
+    if (x.name !== 'Proton Mail' || x.amount !== 9.99 || x.kind !== 'subscriptions' || x.institution !== 'proton' || x.type !== 'software' || x.schedule.every !== 'month' || x.schedule.start !== '2026-11-20' || x.id) throw new Error(`added ${JSON.stringify(x)}`);
+    if (plan.payments.length !== 19) throw new Error(`${plan.payments.length} payments`);
+    // Now in the plan: named with Netflix, and only YouTube Premium is left to add, on its own (no Add all).
+    await page.waitForSelector('.fx-wallos .fx-wallosnote:text-is("In the plan already: Netflix Premium, Proton Mail.")', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos [role=status]:text-is("1 subscription not in the plan yet.")', { timeout: 5000 });
+    if (await page.$('.fx-wallos .fx-wallosall')) throw new Error('Add all for one');
+  } },
+  { name: 'Finances: Add all from Wallos adds every one not in the plan', screen: 'finances', mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("Add all 2")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    const added = plan.payments.slice(-2).map((x) => `${x.name}/${x.institution}/${x.type}/${x.schedule.every}`);
+    if (added.join() !== 'Proton Mail/proton/software/month,YouTube Premium/youtube/streaming/year') throw new Error(`added ${added}`);
+    await page.waitForSelector('.fx-wallos [role=status]:text-is("Nothing in Wallos to add.")', { timeout: 5000 });
+  } },
+  { name: 'Finances: Wallos not read says why', screen: 'finances', mock: { status: withWallos, wallosProblem: "Wallos's API key is not set: copy it from Wallos (Profile › API Key) and put it in Settings › WALLOS_API_KEY" }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
+    await page.waitForSelector('.fx-wallos .formerr:has-text("API key is not set")', { timeout: 5000 });
+  } },
+  { name: 'Finances: no From Wallos while Wallos is not running', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.waitForSelector('.fx-homelab', { timeout: 5000 });
+    if (await page.$('.fx-wallos')) throw new Error('From Wallos with Wallos not running');
+  } },
+  // Parity, part 4: the web page adds from Wallos as the computer does, nothing refused.
+  { name: 'The phone: From Wallos adds every one not in the plan, as on the computer', screen: 'finances', phone: ['companion', 'finances'], mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("Add all 2")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const refused = await page.evaluate(() => window.__MOCK.refused);
+    if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+  } },
+  // From the bank (SimpleFIN, opt-in): off, the sheet asks for a setup code; connected, each bank account
+  // comes in as a bank's file does, into the account named alike, and the account takes the bank's balance and is matched.
+  { name: 'Finances: From the bank connects with a setup code and brings each account in', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions #fromBank');
+    await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read before it was connected');
+    await page.fill('#bankCode', 'aHR0cHM6Ly9iZXRhLWJyaWRnZS5zaW1wbGVmaW4ub3JnL2NsYWltL2RlbW8=');
+    await page.click('#finSheet button:text-is("Connect")');
+    await page.waitForSelector('#finSheet h2:text-is("From the bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formsub:has-text("2 to bring in")', { timeout: 5000 });
+    if (await page.inputValue('#finSheet label:has-text("Into") select') !== 'chk') throw new Error('TOTAL CHECKING not into Chase Checking');
+    if (!(await page.textContent('#finSheet .importnote:has-text("Balance")')).includes('$2,600.10')) throw new Error('balance not shown');
+    await page.click('#finSheet button:text-is("Bring in 2")');
+    // Then the card, still in the sheet, into the card named alike.
+    await page.waitForSelector('#finSheet .formsub:has-text("1 to bring in")', { timeout: 5000 });
+    if (await page.inputValue('#bankFrom') !== 'ACT-2') throw new Error('not on to the card');
+    if (await page.inputValue('#finSheet label:has-text("Into") select') !== 'visa') throw new Error('FREEDOM not into Chase Freedom');
+    await page.click('#finSheet button:text-is("Bring in 1")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const M = await page.evaluate(() => window.__MOCK);
+    const txs = M.ledgerSaved.at(-1).transactions;
+    const bank = txs.filter((t) => String(t.bank || '').startsWith('SF-')).map((t) => `${t.account} ${t.amount} ${t.bank} ${t.review}`).join('|');
+    if (bank !== 'chk -14.25 SF-1 true|chk -61.4 SF-2 true|visa -23.99 SF-3 true') throw new Error(`brought in ${bank}`);
+    const acc = Object.fromEntries(M.financesSaved.at(-1).accounts.map((a) => [a.id, a]));
+    if (acc.chk.simplefin !== 'ACT-1' || acc.chk.balance !== 2600.1 || acc.chk.updated !== '2026-10-29') throw new Error(`checking ${JSON.stringify(acc.chk)}`);
+    if (acc.visa.simplefin !== 'ACT-2' || acc.visa.balance !== 512.3) throw new Error(`card ${JSON.stringify(acc.visa)}`);
+  } },
+  { name: 'Finances: From the bank skips what is in already, says a refused code, and turns off', screen: 'finances', mock: { bankOn: true, ledger: { rev: 'r1', transactions: [{ id: 'x1', date: '2026-10-27', account: 'chk', amount: -14.25, payee: 'Blue Bottle', bank: 'SF-1' }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions #fromBank');
+    await page.waitForSelector('#finSheet .formsub:has-text("1 to bring in")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formsub:has-text("1 already in, skipped")', { timeout: 2000 });
+    if (await page.$('#finSheet h2:text-is("Connect your bank")')) throw new Error('asked to connect while connected');
+    await page.click('#bankOff');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankOn)) throw new Error('still on');
+    // Off again: a code SimpleFIN refuses is said, and nothing is read.
+    await page.evaluate(() => { window.__MOCK.bankCodeProblem = 'SimpleFIN says that setup code was used already: make a new one at simplefin.org'; window.__MOCK.bankReads = 0; });
+    await page.click('.fx-transactions #fromBank');
+    await page.fill('#bankCode', 'used');
+    await page.click('#finSheet button:text-is("Connect")');
+    await page.waitForSelector('#finSheet .formerr:has-text("used already")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read with a refused code');
+  } },
+  { name: 'The phone: no From the bank (SimpleFIN is read on the computer only)', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+    if (await page.locator('#fromBank').count() !== 0) throw new Error('From the bank on a phone');
+  } },
+  // F14: the sidebar's *Mortgag / e* broke mid-word and *2022 Toyota…* was cut; Coming up's dates
+  // wrapped (*In 2 days, Sun, Nov / 1*). Each name whole, no word split across lines; each date on one line.
+  ...[[1280, 800], [1024, 720], [1440, 900]].map(([w, h]) => ({ name: `Finances F14: whole names in the sidebar, dates on one line in Coming up at ${w}×${h}`, screen: 'finances', run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#finRoot .fx-comingrows', { timeout: 5000 });
+    await page.waitForSelector('.fx-balances .fx-balacct', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const out = [];
+      // Each word's own boxes: more than one is a word broken across lines.
+      const split = (el, re) => {
+        const t = el.firstChild?.nodeType === 3 ? el.firstChild : [...el.childNodes].find((n) => n.nodeType === 3);
+        if (!t) return [];
+        const found = [];
+        for (const m of t.textContent.matchAll(re)) {
+          const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+          const tops = new Set([...r.getClientRects()].filter((b) => b.width > 0).map((b) => Math.round(b.top)));
+          if (tops.size > 1) found.push(m[0]);
+        }
+        return found;
+      };
+      for (const el of document.querySelectorAll('.fx-balrow .fx-legendlabel, .fx-balacct .fx-balname > span:last-child')) {
+        if (el.scrollHeight > el.clientHeight + 1) out.push(`cut: ${el.textContent}`);
+        for (const word of split(el, /\S+/g)) out.push(`split: ${word} in ${el.textContent}`);
+      }
+      for (const el of document.querySelectorAll('#finRoot .fx-comingrows .grow > :not(strong)')) {
+        for (const d of split(el, /[A-Z][a-z]{2}[\s\u00a0]\d{1,2}/g)) out.push(`date wrapped: ${d} in ${el.textContent}`);
+      }
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join(' | '));
+  } })),
+  { name: 'Finances: Update balances reads from no app that is not running, nor on a phone', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    await page.waitForSelector('#finSheet input#bal-chk', { timeout: 5000 });
+    if (await page.$('#finSheet .fromapp')) throw new Error('reading from an app that is not running');
+  } },
+  { name: 'The phone: Update balances reads from the apps running, as on the computer', screen: 'finances', phone: ['companion', 'finances'], mock: { status: runningToo('firefly-iii', 'ghostfolio') }, run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    await page.waitForSelector('#finSheet input#bal-chk', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .fromapp', { timeout: 5000 });
+  } },
+  // Update balances: one panel with every account, each box at what is expected today, the difference as it is typed;
+  // Enter keeps them all, each as today's, and the cushion with them.
+  { name: 'Finances: Update balances keeps the balances typed in', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    await page.waitForSelector('#finSheet input#bal-chk:focus', { timeout: 5000 });
+    for (const [id, want] of [['chk', '2512.40'], ['sav', '6500'], ['roth', '14600'], ['visa', '1240.55'], ['mortgage', '287400'], ['home', '410000']]) {
+      const got = await page.inputValue(`#finSheet input#bal-${id}`);
+      if (got !== want) throw new Error(`${id} starts at ${got}, not ${want}`);
+    }
+    await page.fill('#finSheet input#bal-chk', '3000');
+    await page.waitForSelector('#finSheet .balancelist li:has(#bal-chk) small:has-text("expected $2,512.40, +$487.60")', { timeout: 5000 });
+    // What Save changes in all: nothing else differs yet; then the card owing $59.45 more, and its pending $15.90 less.
+    if (await page.$('#finSheet .balsum')) {
+      if ((await page.textContent('#finSheet .balsum')).trim() !== '1 balance differs from what was expected: net worth +$487.60.') throw new Error(await page.textContent('#finSheet .balsum'));
+    } else throw new Error('no line says what Save changes');
+    await page.fill('#finSheet input#bal-visa', '1300');
+    await page.fill('#finSheet input[aria-label="Chase Freedom pending"]', '68.20');
+    await page.waitForFunction(() => document.querySelector('#finSheet .balsum')?.textContent.trim() === '2 balances differ from what was expected: net worth +$444.05.', null, { timeout: 5000 })
+      .catch(async () => { throw new Error(`two changed: ${await page.textContent('#finSheet .balsum')}`); });
+    await page.fill('#finSheet input#bal-visa', '1240.55');
+    await page.fill('#finSheet input[aria-label="Chase Freedom pending"]', '84.10');
+    await page.fill('#finSheet label:has-text("Flag checking under") input', '600');
+    // Enter keeps them, as Save does.
+    await page.press('#finSheet input#bal-chk', 'Enter');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]);
+    if (saved?.accounts.find((a) => a.id === 'chk').balance !== 3000 || !saved.updated || saved.cushion !== 600) throw new Error(`saved ${JSON.stringify(saved?.accounts[0])}, cushion ${saved?.cushion}`);
+    if (saved.accounts.some((a) => a.updated !== saved.updated)) throw new Error('an account was not kept as today\'s');
+    if (saved.accounts.find((a) => a.id === 'sav').balance !== 6500) throw new Error('an account left as expected changed');
+    // Accounts' paycheck-by-paycheck grid opens the same panel.
+    await finTab(page, 'Accounts');
+    await page.click('.finpost button:text-is("Update balances")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Update balances")', { timeout: 5000 });
+  } },
+  { name: 'Finances: a balance box left empty keeps the balance', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    await page.waitForSelector('#finSheet input#bal-chk:focus', { timeout: 5000 });
+    await page.fill('#finSheet input#bal-chk', '');
+    await page.fill('#finSheet input#bal-sav', '$7,000.50');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const acc = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.accounts);
+    if (acc?.find((a) => a.id === 'chk').balance !== 2512.4 || acc.find((a) => a.id === 'sav').balance !== 7000.5) throw new Error(`saved ${JSON.stringify(acc?.slice(0, 2))}`);
+  } },
+  // Update balances lists the accounts under their groups, each heading in its colour, the cursor in the first box shown.
+  { name: 'Finances: Update balances lists the accounts by group', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    const heads = await page.$$eval('#finSheet .balgrouphead', (h) => h.map((x) => x.textContent.trim()), { timeout: 5000 });
+    if (JSON.stringify(heads) !== JSON.stringify(['Cash', 'Credit cards', 'Investments', 'Home & Car', 'Loans'])) throw new Error(`groups: ${heads}`);
+    const cards = await page.$$eval('#finSheet .balgroup:has(.balgrouphead:text-is("Credit cards")) li strong', (s) => s.map((x) => x.textContent));
+    if (JSON.stringify(cards) !== JSON.stringify(['Chase Freedom', 'Amex Gold'])) throw new Error(`cards: ${cards}`);
+    await page.waitForSelector('#finSheet input#bal-chk:focus', { timeout: 5000 });
+  } },
+];

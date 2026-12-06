@@ -1,0 +1,454 @@
+// Settings' smokes: its pages, the settings themselves, search, Appearance and how it looks.
+// Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { hoursAgo } from '../fixtures/base.mjs';
+import { alertLog, host, watchdog } from '../fixtures/home.mjs';
+import { pickScreen, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+
+export const settingsGeneralSmokes = [
+  // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
+  // Settings says little, as System Settings does (the owner, Dec 2): on every page, the sentences that sat under a
+  // row or a heading are gone from what shows, and those a person may need are behind the ⓘ beside it.
+  { name: 'Settings says little: every page without its old sentences, the ones kept behind ⓘ', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
+    const pages = {
+      General: { gone: ['Nobody added yet', 'At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner', 'Alerts arrive without a sound', 'reach the apps through Tailscale', 'Addresses like photos', 'Its disks and drives', 'Keep awake, battery saver', 'Light, dark, or as', 'keys and tokens'],
+        kept: ['At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner, as well as on your phones', 'reach the apps through Tailscale', 'Addresses like photos.yourname.com'] },
+      'This Mac': { gone: ['Leaves out every password and token', 'Every 15 minutes, and when you bring the window forward', 'A downloaded update goes in place', 'Stops and removes every app', 'Their volumes and data folders', 'With .env: every app', 'A backup folder in a cloud drive always stays', 'Its settings and downloads too', 'Every other container, image, and volume', 'Keep this machine from sleeping'],
+        kept: ['Every 15 minutes, and when you bring the window forward', 'Stops and removes every app', 'Keep this machine from sleeping'] },
+      Storage: { gone: ['The media drive. Apps that use it wait', 'Backups leave this machine', 'Once a week the homelab clears'], kept: ['Once a week the homelab clears', 'Backups leave this machine'] },
+      Alerts: { gone: ['When one is sent, it', 'no sound at night', 'The night: alerts between these hours'], kept: ['The night: alerts between these hours'] },
+      'Reaching the apps': { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
+      'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
+      Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
+      People: { gone: ['Adding people needs', '(the Pocket ID app)'], kept: [] },
+      'Other apps': { gone: ['save-space, hd or 4k', 'SSL; empty: 563', 'empty: 8', '(minutes)', '(hours)'], kept: [] },
+    };
+    for (const [name, { gone, kept }] of Object.entries(pages)) {
+      await settingsPage(page, name === 'This Mac' ? (await page.locator('#settingsNav .pagebtn[data-page^="This "]').first().getAttribute('data-page')) : name);
+      await page.waitForTimeout(250);
+      const shown = await page.evaluate(() => document.querySelector('#settings').innerText);
+      for (const w of gone) if (shown.includes(w)) throw new Error(`${name} still says "${w}"`);
+      // Behind ⓘ (or a Setup step's To do): in a card that shows on hover or a tap, hidden until then.
+      const tips = (await page.$$eval('#settings :is(.helptip, .rowword) .hovercard', (c) => c.filter((x) => x.closest('.offpage, [hidden]:not(.hovercard)') === null).map((x) => x.textContent))).join('\n');
+      for (const w of kept) if (!tips.includes(w)) throw new Error(`${name}: "${w}" is not behind its ⓘ`);
+      // No row says how it works under it, nor a Setup step's sentence, nor a name in brackets.
+      if (await page.locator('#settingsForm .setting .help, #settingsForm .setting .check').count()) throw new Error(`${name}: a sentence under a row`);
+      const labels = await page.$$eval('#settingsForm .setting:not([hidden]) .label', (l) => l.map((x) => x.textContent).filter((t) => /[()]/.test(t)));
+      if (labels.length) throw new Error(`${name}: names in brackets: ${labels.join(', ')}`);
+    }
+    // The ⓘ opens on hover (and a tap), with how it works.
+    await settingsPage(page, 'Storage');
+    await page.hover('#setting-DISK_CLEANUP .helptip');
+    await page.waitForSelector('#setting-DISK_CLEANUP .helptip .hovercard:not([hidden]):has-text("Once a week")', { timeout: 3000 });
+    // A Setup step still to do is a word on its row, its why on hover.
+    const todo = page.locator('#setting-BACKUP_DESTINATION .rowword');
+    if ((await todo.innerText()) !== 'To do') throw new Error(`Backups go to's Setup step: ${await todo.innerText()}`);
+    await todo.hover();
+    await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
+    // A setting with a few known values is a pop-up of them, named.
+    await settingsPage(page, 'Other apps');
+    // Each row straight after the one before in its box: a rarely changed one (.more) once had a 16px gap above it.
+    // (Boxes stand apart from each other on purpose, as System Settings' do: the owner's pick, Dec 3.)
+    const gaps = await page.$$eval('#settingsForm .group:not([hidden]) .setbox', (boxes) => boxes.flatMap((box) => {
+      const rows = [...box.querySelectorAll('.setting:not([hidden])')];
+      return rows.slice(1).map((r, i) => [r.id, Math.round(r.getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom)]).filter(([, g]) => Math.abs(g) > 1);
+    }));
+    if (gaps.length) throw new Error(`rows apart: ${gaps.map(([id, g]) => `${id} ${g}px`).join(', ')}`);
+    const quality = await page.$$eval('#setting-MEDIA_QUALITY select option', (o) => o.map((x) => x.textContent));
+    if (quality.join('|') !== 'Save space|HD|4K') throw new Error(`Film quality offers ${quality.join('|')}`);
+    await page.selectOption('#setting-MEDIA_QUALITY select', '4k');
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved?.MEDIA_QUALITY === '4k', null, { timeout: 5000 });
+  } },
+  { name: 'Settings › Storage has a switch for each storage protection', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
+    for (const key of ['DISK_CLEANUP', 'DIGEST_GROWTH']) {
+      await page.waitForSelector(`#setting-${key} input.switch:checked`, { state: 'visible', timeout: 5000 });
+    }
+    for (const [key, value] of [['DISK_WARN_PERCENT', '15'], ['IMPORT_MIN_FREE_GB', '50']]) {
+      const v = await page.inputValue(`#setting-${key} input`, { timeout: 5000 });
+      if (v !== value) throw new Error(`${key}: ${v}, want ${value}`);
+    }
+    const text = await page.textContent('#settingsForm');
+    for (const w of ['Low space warning', 'Weekly cleanup', 'Keep free for downloads', 'Growth in the weekly summary']) {
+      if (!text.includes(w)) throw new Error('missing: ' + w);
+    }
+    // The unit after its field, not in the name (the owner, Dec 2: a few words).
+    for (const [key, unit] of [['DISK_WARN_PERCENT', '% free'], ['IMPORT_MIN_FREE_GB', 'GB']]) {
+      if ((await page.textContent(`#setting-${key} .unit`)) !== unit) throw new Error(`${key}: no ${unit} after its field`);
+      if (/\(/.test(await page.textContent(`#setting-${key} .label`))) throw new Error(`${key}: brackets in its name`);
+    }
+    await page.uncheck('#setting-DISK_CLEANUP input.switch');
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved?.DISK_CLEANUP === 'false', null, { timeout: 5000 });
+  } },
+
+  // Parity, part 3 (the owner, Nov 26: the same powers, as the web page answers only at home): on a device that may
+  // change things, Settings has People and Phones, and a phone can be paired there; nothing is refused as the
+  // computer's own. A device that only looks has neither.
+  // Settings › Alerts keeps every alert sent: each saying when it cleared or who snoozed it, until when; Snooze… on one
+  // whose watchdog check still fails, none on one that cleared, one about no check, or one whose check passes now; none on
+  // a phone that only looks. Off the other pages.
+  ...[[], ['companion', 'can-change'], ['companion']].map((phone) => ({ name: `Settings › Alerts lists the alerts sent, with Snooze on one still failing${phone.length ? (phone.includes('can-change') ? ', on a phone that may change things' : ', none on a phone that only looks') : ''}`, screen: 'settings', phone: phone.length ? phone : undefined,
+    mock: { watchdog: { ...watchdog, failing: [{ name: 'immich', problem: 'not answering', since: hoursAgo(0.3) }] }, alertLog: [{ id: 5, at: hoursAgo(0.3), topic: 'tunnel-watchdog', title: 'Homelab: something is down', body: 'immich: not answering', priority: 4, checks: ['immich'] }, ...alertLog] }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    if (await page.isVisible('#alertHistoryCard')) throw new Error('Alerts sent shows off the Alerts page');
+    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
+    const card = page.locator('#alertHistoryCard');
+    await card.locator('h2:text-is("Alerts sent")').waitFor({ timeout: 5000 });
+    await card.locator('li').nth(4).waitFor({ timeout: 5000 });
+    const texts = await card.locator('li').allTextContents();
+    if (texts.length !== 5) throw new Error(`five kept: ${JSON.stringify(texts)}`);
+    if (!/Snoozed by Sam’s iPhone until/.test(texts[1].replace("'", '’'))) throw new Error(`who snoozed it: ${texts[1]}`);
+    if (!/Cleared at /.test(texts[3])) throw new Error(`when it cleared: ${texts[3]}`);
+    if (!texts[4].includes('rolled back')) throw new Error(`two days ago: ${texts[4]}`);
+    const picks = card.locator('select.snoozepick');
+    if (phone.length && !phone.includes('can-change')) {
+      if (await picks.first().isVisible().catch(() => false)) throw new Error('Snooze on a phone that only looks');
+      return;
+    }
+    // Only the open one: crowdsec bouncer passes now, vikunja cleared, the reminder is about no check.
+    const pick = card.locator('li').first().locator('select[aria-label="Snooze the alerts about immich"]');
+    await pick.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await picks.count()) !== 1) throw new Error(`one Snooze: ${await picks.count()}`);
+    await pick.selectOption('1');
+    await card.locator('li').first().locator('select.snoozepick option:first-child:has-text("Snoozed until")').waitFor({ state: 'attached', timeout: 5000 });
+    if (!(await page.evaluate(() => window.__MOCK.calls.SnoozeCheck))) throw new Error('not snoozed');
+    if (phone.length) {
+      const refused = await page.evaluate(() => window.__MOCK.refused);
+      if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
+    }
+  } })),
+  { name: 'Settings › Alerts with no alert kept says so', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
+    await page.locator('#alertHistoryCard').getByText('No alerts yet', { exact: true }).waitFor({ timeout: 5000 });
+  } },
+  { name: 'Appearance on Linux with no system accent says why', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 22.04', machine: 'this machine', desktop: 'gnome', accent: undefined } }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
+    await page.waitForSelector('#noAccent:has-text("GNOME from version 47")', { timeout: 5000 });
+  } },
+  // Settings opens on General (redesign-loop R8): a card for each part. Automatic care's switches save at once, Update
+  // apps every night pausing through the same call as Status' Pause; a card's › opens its page.
+  { name: 'Settings opens on General: its switches save at once, and a card opens its page', screen: 'settings', run: async (page) => {
+    await page.waitForSelector('#generalCard #genCare', { timeout: 5000 });
+    if (await page.isVisible('#thisMacCard')) throw new Error('This Mac shows under General');
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="General"][aria-current="page"], #settingsNav .pagebtn[data-page="General"].on, #settingsNav .pagebtn[data-page="General"].active', { timeout: 5000 });
+    await page.click('#genCare input[aria-label="Restart an app that stops answering"]');
+    await page.waitForFunction(() => window.__MOCK.saved?.AUTO_HEAL === 'false', null, { timeout: 5000 });
+    await page.click('#genCare input[aria-label="Update apps every night"]');
+    await page.waitForFunction(() => window.__MOCK.calls.SetUpdatesPaused >= 1, null, { timeout: 5000 });
+    await page.click('#genPhones button:text-is("Pair a phone")');
+    await page.waitForSelector('#phonesCard:not(.offpage)', { timeout: 5000 });
+    if (await page.isVisible('#generalCard #genCare')) throw new Error('General stayed beside Phones');
+  } },
+  // Settings looks like a Mac's System Settings (the owner's pick, Dec 3, direction A): squares in the list with the
+  // search at its top, the page's name in the bar beside ‹ › and no Settings title over the page, every row in a
+  // rounded box (a small heading over most), and Take the homelab off's ticks in a sheet that Close puts away.
+  { name: 'Settings looks like System Settings: squares, the page named in the bar, rows in boxes', screen: 'settings', run: async (page) => {
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Storage"] .sq.grey svg', { timeout: 5000 });
+    for (const [name, tint] of [['General', 'grey'], ['Alerts', 'red'], ['Appearance', 'indigo']]) {
+      if (!(await page.locator(`#settingsNav .pagebtn[data-page="${name}"] .sq.${tint}`).count())) throw new Error(`${name} has no ${tint} square`);
+    }
+    // The search at the top of the list, gone from over the page; no title over the page.
+    if (!(await page.locator('#settingsSide > #settingsSearch:visible').count())) throw new Error('the search is not at the top of the list');
+    if (await page.locator('#settings .savebar #settingsSearch').count()) throw new Error('the search is still over the page');
+    if (await page.locator('#settings h1:visible').count()) throw new Error('a title over the page');
+    if (await page.locator('#settings .savebar:visible').count()) throw new Error('an empty bar over the page');
+    await settingsPage(page, 'Storage');
+    await page.waitForSelector('#shellNav .shellcrumbs:has-text("Storage")', { timeout: 5000 });
+    // Every row in a box; Storage's under Folders and Space, its fields short and at the right.
+    const loose = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => !x.closest('.setbox')).map((x) => x.id));
+    if (loose.length) throw new Error(`rows outside a box: ${loose}`);
+    const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.map((x) => x.textContent));
+    if (heads.join('|') !== 'Folders|Space') throw new Error(`Storage's boxes: ${heads.join('|')}`);
+    const [field, row] = await page.$$eval('#setting-MEDIA_ROOT', ([r]) => [r.querySelector('input').getBoundingClientRect(), r.getBoundingClientRect()].map((b) => ({ left: b.left, right: b.right, width: b.width })));
+    if (field.width > 280 || row.right - field.right > 200) throw new Error(`Media drive's field: ${JSON.stringify(field)} in ${JSON.stringify(row)}`);
+    const sw = await page.$eval('#setting-DISK_CLEANUP', (r) => r.getBoundingClientRect().right - r.querySelector('input.switch').getBoundingClientRect().right);
+    if (sw > 24) throw new Error(`Weekly cleanup's switch is ${sw}px from the right`);
+    // Searching: the bar says Settings, the matches still in boxes.
+    await page.fill('#settingsSearch', 'backup');
+    await page.waitForSelector('#shellNav .shellcrumbs:has-text("Settings")', { timeout: 5000 });
+    await page.fill('#settingsSearch', '');
+    // General: boxes of rows, no cards of tiles.
+    await settingsPage(page, 'General');
+    if (await page.locator('#generalCard .gentile, #generalCard .card').count()) throw new Error('General still has its cards');
+    const genHeads = await page.$$eval('#generalCard .boxhead', (h) => h.map((x) => x.textContent));
+    if (genHeads.join('|') !== 'People|Devices|Automatic care|Alerts|Reaching the apps|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
+    // This Mac: Take off… opens the sheet, Close puts it away again.
+    await thisMachinePage(page);
+    await page.waitForSelector('#shellNav .shellcrumbs:has-text("This Mac")', { timeout: 5000 });
+    if (await page.isVisible('#uninstallReview')) throw new Error('Review what goes… shows on the page');
+    await page.click('#uninstallOpen');
+    await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Take the homelab off this Mac")', { timeout: 5000 });
+    await page.click('#uninstallClose');
+    await page.waitForSelector('#uninstallSheet', { state: 'hidden', timeout: 5000 });
+    // The quirks the owner asked fixed (Dec 3): the stopped app's line lines up with the boxes; People's, Phones' and
+    // Alerts sent's titles sit over their box, not in it; Show all settings at the boxes' right; a fold's name on one
+    // line and Other apps lined up with the folds' names; a phone's pop-ups all alike.
+    await settingsPage(page, 'Storage');
+    const edges = (sel) => page.$eval(sel, (x) => { const b = x.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right) }; });
+    const [line, col, all, box] = [await edges('#oneLine'), await edges('#settings .settingsmain'), await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
+    if (Math.abs(line.left - col.left) > 1 || Math.abs(line.right - col.right) > 1) throw new Error(`the line ${JSON.stringify(line)}, the boxes ${JSON.stringify(col)}`);
+    if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Show all settings ends at ${all.right}, the box at ${box.right}`);
+    for (const [name, card] of [['Devices', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
+      await settingsPage(page, name);
+      const [head, body] = await page.$$eval(`${card} > :is(h2, .row:first-child), ${card} > .cardbody`, (e) => e.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
+      if (!body || head.bottom > body.top) throw new Error(`${name}'s title is not over its box`);
+    }
+    await settingsPage(page, 'Devices');
+    const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
+    if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
+    const nav = await page.evaluate(() => {
+      const textLeft = (el) => { const t = [...el.querySelectorAll('*'), el].flatMap((n) => [...n.childNodes]).find((n) => n.nodeType === 3 && n.textContent.trim()); const r = document.createRange(); r.selectNodeContents(t); return Math.round(r.getBoundingClientRect().left); };
+      const folds = [...document.querySelectorAll('#settingsNav .navfold')];
+      const other = document.querySelector('#settingsNav .pagebtn[data-page="Other apps"]');
+      return { heights: [...new Set(folds.map((f) => Math.round(f.getBoundingClientRect().height)))], fold: textLeft(folds[0].firstElementChild), other: other && textLeft(other) };
+    });
+    if (nav.heights.length !== 1) throw new Error(`a fold's name wraps: heights ${nav.heights}`);
+    if (nav.other !== null && Math.abs(nav.other - nav.fold) > 1) throw new Error(`Other apps starts at ${nav.other}, the folds' names at ${nav.fold}`);
+    // A narrow window folds the list away: the search comes back over the page.
+    await page.setViewportSize({ width: 640, height: 720 });
+    await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
+  } },
+  // Usability task 7, item 15: with an app stopped, the line atop Settings shows whole, above the heading, and its
+  // Open Home is uncovered and clicks through, at full width and at 320px with big text.
+  ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: the line on top shows whole, ${w}px`, screen: 'settings', run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
+    await page.waitForSelector('#oneLine:not([hidden]) #oneOpen:not([hidden])', { timeout: 5000 });
+    await page.waitForTimeout(200);
+    const covered = await page.evaluate(() => {
+      const line = document.getElementById('oneLine'), r = line.getBoundingClientRect(), btn = document.getElementById('oneOpen').getBoundingClientRect();
+      const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && line.contains(e); };
+      const out = [];
+      if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Home is covered');
+      if (!at(r.left + r.width / 2, r.bottom - 3)) out.push('the line’s lower edge is covered');
+      // The page under the line (its title is in the bar now: the owner's pick, Dec 3).
+      const head = document.querySelector('#settings .settingscols').getBoundingClientRect();
+      if (head.top < r.bottom - 1) out.push('the page sits over the line');
+      return out;
+    });
+    if (covered.length) throw new Error(covered.join('; '));
+    await page.click('#oneOpen');
+    await page.waitForSelector('#status.screen.active', { timeout: 5000 });
+  } })),
+  { name: 'Settings: the everyday ones first, Test saves what was typed', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); 
+    await page.waitForSelector('#setting-MEDIA_ROOT', { state: 'visible', timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 }); 
+    await page.waitForSelector('#setting-TZ', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#setting-PUID')) throw new Error('PUID shows among the everyday settings');
+    await page.click('#settingsAll');
+    await page.waitForSelector('#setting-PUID', { state: 'visible' });
+    await page.click('#settingsAll');
+    // An app's page is in its category's fold.
+    await page.click('#settingsNav .navfold:has-text("Network")', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="AdGuard Home"]', { timeout: 5000 }); 
+    if (await page.isVisible('#setting-TZ')) throw new Error('another page still shows');
+    await page.fill('#setting-ADGUARD_PASSWORD input', 'typed-not-saved');
+    await page.click('#setting-ADGUARD_PASSWORD button:has-text("Test")');
+    await page.waitForSelector('#setting-ADGUARD_PASSWORD .test.ok', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.saved?.ADGUARD_PASSWORD) !== 'typed-not-saved') throw new Error('Test did not save the typed value first');
+  } },
+  // Quiet hours: an everyday setting on the Alerts page (Notifications before R8), named for people, the night it ships with.
+  { name: 'Settings: quiet hours among the everyday ones', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
+    const row = page.locator('#setting-QUIET_HOURS');
+    await row.waitFor({ state: 'visible', timeout: 5000 });
+    if ((await row.locator('.label').textContent()) !== 'Quiet hours') throw new Error(`its name: ${await row.locator('.label').textContent()}`);
+    if ((await row.locator('input').inputValue()) !== '22-7') throw new Error(`its value: ${await row.locator('input').inputValue()}`);
+  } },
+  { name: 'Testing the Cloudflare token saves the Domain typed above it', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.fill('#setting-HOMELAB_DOMAIN input', 'example.org');
+    await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Test")');
+    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test.ok', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.saved?.HOMELAB_DOMAIN) !== 'example.org') throw new Error('Test did not save the typed Domain first');
+  } },
+  { name: 'Save typed settings, a switch too; a search keeps what was typed', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
+    await page.fill('#setting-TZ input', 'Europe/Berlin');
+    await page.waitForSelector('#saveSettings:text-is("Save 1 change")');
+    // Searching and coming back keeps the typed value.
+    await page.fill('#settingsSearch', 'zzzz-nothing');
+    await page.waitForSelector('#settingsNone:not([hidden])');
+    await page.fill('#settingsSearch', '');
+    if (await page.inputValue('#setting-TZ input') !== 'Europe/Berlin') throw new Error('the typed value was lost');
+    // The first switch on the page shown (a page's switches are in the form while it's hidden too).
+    const sw = await page.$('#settingsForm input.switch >> visible=true');
+    if (sw) {
+      await sw.click();
+      await page.waitForSelector('#saveSettings:text-is("Save 2 changes")');
+    }
+    await page.click('#saveSettings');
+    await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved || {});
+    if (saved.TZ !== 'Europe/Berlin') throw new Error('not saved: ' + JSON.stringify(saved));
+  } },
+  { name: 'Search settings', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); 
+    await page.fill('#settingsSearch', 'cloudflare token');
+    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN:not([hidden])');
+    if (await page.isVisible('#setting-BACKUP_DESTINATION')) throw new Error('BACKUP_DESTINATION should be hidden');
+    await page.fill('#settingsSearch', 'nothing like this');
+    await page.waitForSelector('#settingsNone:not([hidden])');
+    await page.press('#settingsSearch', 'Escape');
+    await page.waitForSelector('#setting-BACKUP_DESTINATION:not([hidden])');
+  } },
+  { name: 'Settings name each app as the app spells it', screen: 'settings', run: async (page) => {
+    await page.fill('#settingsSearch', 'webui port');
+    await page.waitForSelector('#setting-OPEN_WEBUI_PORT:not([hidden])', { timeout: 5000 });
+    const labels = await page.evaluate(() => ['OPEN_WEBUI_PORT', 'QBITTORRENT_PORT', 'ADGUARD_PORT', 'IMMICH_DB_PASSWORD'].map((k) => document.querySelector(`#setting-${k} .label`)?.textContent));
+    if (labels.join('|') !== 'Open WebUI port|qBittorrent port|AdGuard Home port|Immich database password') throw new Error(labels.join('|'));
+  } },
+  // In a contrast theme the current screen's mark and the keyboard's focus must not look alike.
+  ...[['Windows', 'Win32'], ['Mac', 'MacIntel']].map(([os, platform]) => ({ name: `${os} high contrast: the current screen and the focus look different in the sidebar`, screen: 'settings', mock: { platform }, run: async (page) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    const tabTo = async (sel) => { for (let i = 0; i < 40 && !(await page.evaluate((s) => document.activeElement.matches(s), sel)); i++) await page.keyboard.press('Tab'); await page.waitForTimeout(250); };
+    // The screen's own button (a direct child of the sidebar): Settings' pages, in the sidebar too, have their own .active.
+    // In view first: with every account listed under its group, the sidebar can run past the window, and scrolls.
+    const shot = async () => { const r = await page.$eval('nav > button.active', (e) => { e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return { x: b.left - 4, y: b.top - 4, width: b.width + 8, height: b.height + 8 }; }); return page.screenshot({ clip: r }); };
+    // The same to the eye: each pixel within a few levels. A rounded border's anti-aliased corners shade a level apart
+    // as the sidebar scrolls (13 pixels by one level on CI's dark Mac run, Nov 24); the focus's outline is far more.
+    const same = (x, y) => page.evaluate(async ([a, b]) => {
+      const load = (s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/png;base64,' + s; });
+      const [i, j] = await Promise.all([load(a), load(b)]);
+      if (i.width !== j.width || i.height !== j.height) return false;
+      const px = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+      const p = px(i), q = px(j);
+      for (let k = 0; k < p.length; k++) if (Math.abs(p[k] - q[k]) > 4) return false;
+      return true;
+    }, [x.toString('base64'), y.toString('base64')]);
+    // Settings drawn first: its page list moves into the sidebar once Settings is read, and the sidebar grows with it.
+    await page.waitForSelector('nav #settingsNav .pagebtn', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const plain = await shot();
+    await tabTo('nav button[data-screen="finances"]');
+    const elsewhere = await shot();
+    await tabTo('nav > button.active');
+    const focused = await shot();
+    if (await same(focused, elsewhere)) throw new Error('Settings looks the same with the focus on it and on Finances');
+    if (!(await same(plain, elsewhere))) throw new Error('Settings changes when the focus is on Finances');
+    const mark = await page.$eval('nav > button.active', (e) => { const a = getComputedStyle(e, '::before'); return a.display !== 'none' && parseFloat(a.width) >= 3 && a.forcedColorAdjust === 'none'; });
+    if (!mark) throw new Error('the current screen has no bar of its own');
+  } })),
+  { name: "Settings: plain names, the .env name on hover and while searching, no true/false in a switch's help", screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#setting-TZ .label:text-is("Time zone")', { timeout: 5000 });
+    if (await page.isVisible('#setting-TZ .key code')) throw new Error('the .env name shows beside every setting');
+    if ((await page.getAttribute('#setting-TZ .key', 'title')) !== 'TZ') throw new Error('no .env name on hover');
+    // Its help behind ⓘ (the owner, Dec 2), not under the row.
+    if (await page.locator('#setting-KEEP_AWAKE .help').count()) throw new Error('the help still under the row');
+    const help = await page.textContent('#setting-KEEP_AWAKE .helptip .hovercard');
+    if (/\b(true|false)\b/.test(help)) throw new Error(`a switch's help spells out a value: ${help}`);
+    await page.fill('#settingsSearch', 'TZ');
+    await page.waitForSelector('#setting-TZ .key code', { state: 'visible', timeout: 5000 });
+  } },
+  // The redesign's list (redesign-loop R8): the everyday pages first, then this machine's, then each app's under
+  // Advanced; Automatic care has the updates' and self-repair's settings, Alerts what Notifications had.
+  { name: 'Settings: the list as the redesign, with Automatic care and Alerts as pages', screen: 'settings', run: async (page) => {
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
+    // Setup first, a page of Settings (the owner, Nov 28).
+    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 7));
+    if (order.join() !== 'Setup,General,People,Devices,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
+    await page.click('#settingsNav .pagebtn[data-page="Automatic care"]');
+    await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
+    await page.waitForSelector('#setting-AUTO_ROLLBACK');
+    await page.click('#settingsNav .pagebtn[data-page="Alerts"]');
+    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
+    if (await page.isVisible('#setting-AUTO_HEAL')) throw new Error('Automatic care shows on Alerts');
+  } },
+  { name: 'Settings: a page per app, with its port', screen: 'settings', run: async (page) => {
+    // Each app's own settings under Advanced (redesign-loop R8).
+    await page.waitForSelector('#settingsNav .navhead:text-is("Advanced")', { timeout: 5000 });
+    // Folded by category, as on Status; a search opens the folds with matches.
+    if (await page.isVisible('#settingsNav .pagebtn[data-page="Immich"]')) throw new Error('the apps are not folded');
+    await page.click('#settingsNav .navfold:has-text("Cloud & Files")');
+    await page.click('#settingsNav .pagebtn[data-page="Immich"]');
+    await page.waitForSelector('#setting-IMMICH_PORT', { state: 'visible' });
+    await page.click('#settingsNav .navfold:has-text("Cloud & Files")');
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Immich"]', { state: 'detached' });
+    await page.fill('#settingsSearch', 'immich');
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Immich"] .n:not(:empty)');
+  } },
+  { name: 'Copy a secret', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 }); 
+    await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Copy")');
+    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { timeout: 5000 });
+  } },
+  // "This Mac" in a sentence keeps its capital: "Take the homelab off this Mac", not "this mac"; "this PC" on Windows.
+  ...[['MacIntel', 'this Mac'], ['Win32', 'this PC']].map(([platform, words]) => ({ name: `Settings says ${words} in a sentence`, screen: 'settings', mock: { platform }, run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector(`#uninstallCard .boxname:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
+    await page.click('#uninstallOpen');
+    await page.waitForSelector(`#uninstallTitle:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
+    await page.waitForSelector(`label:has-text("Delete the backups on ${words}")`);
+  } })),
+  { name: 'Settings kept: what was typed stays after another screen', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
+    await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
+    await page.click('nav button[data-screen="status"]');
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForTimeout(300);
+    if (await page.inputValue('#setting-HOMELAB_DOMAIN input') !== 'home.example.org') throw new Error('what was typed is gone');
+    if (await page.isHidden('#saveSettings')) throw new Error('Save went away');
+  } },
+  { name: 'Settings: a field keeps its room at big text in a big window', screen: 'settings', run: async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
+    await page.waitForSelector('#settingsForm .setting .inputrow', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const m = document.querySelector('main');
+      if (m.scrollWidth > m.clientWidth + 1) return `the screen scrolls sideways (${m.scrollWidth}px in ${m.clientWidth}px)`;
+      const row = [...document.querySelectorAll('#settingsForm .setting')].find((s) => [...s.querySelectorAll('.inputrow > *')].some((e) => e.getBoundingClientRect().right > s.getBoundingClientRect().right + 1));
+      const narrow = [...document.querySelectorAll('#settingsForm .setting .inputrow input')].find((i) => i.checkVisibility() && i.getBoundingClientRect().width < 120);
+      return row ? `${row.querySelector('.key')?.textContent.trim()} sticks out of its card` : narrow ? 'a field is too narrow to read' : '';
+    });
+    if (bad) throw new Error(bad);
+  } },
+  { name: 'Settings: one Page drop-down in place of the list when the screen is narrow', screen: 'settings', run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 560 });
+    // On the computer the list is Settings' menu in the sidebar; the drop-down is over the page, for a small window's rail.
+    await page.waitForSelector('nav #settingsNav .pagebtn', { timeout: 5000 });
+    if (await page.isVisible('#settingsPick select')) throw new Error('the drop-down shows in a window with room for the list');
+    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '2'));
+    await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#settingsNav .pagebtn')) throw new Error('the list still shows beside the drop-down');
+    await page.selectOption('#settingsPick select', 'Appearance');
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="Appearance"]', { state: 'attached', timeout: 5000 });
+    if (await page.$eval('#settingsPick select', (e) => e.value) !== 'Appearance') throw new Error('the drop-down does not say the page shown');
+  } },
+  { name: 'Picking Motion None in Settings › Appearance stops everything at once and keeps it', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
+    await page.click('[role=radiogroup][aria-label="Motion"] button:has-text("None")');
+    await page.waitForFunction(() => document.documentElement.classList.contains('motion-none'), null, { timeout: 2000 });
+    await page.waitForFunction(() => window.__MOCK.look?.motion === 'none', null, { timeout: 2000 });
+    await page.click('[role=radiogroup][aria-label="Transparency"] button:has-text("Off")');
+    await page.waitForFunction(() => document.documentElement.classList.contains('no-blur') && window.__MOCK.look?.transparency === 'off', null, { timeout: 2000 });
+  } },
+  { name: 'Transparency Off: no blur on any screen, the save bar, the phone bar, and the error included', screen: 'settings', mock: { look: { transparency: 'off' } }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
+    await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
+    await page.evaluate(() => { const e = document.getElementById('error'); e.textContent = 'Something went wrong'; e.hidden = false; });
+    for (const phone of [false, true]) {
+      if (phone) await page.evaluate(() => document.documentElement.classList.add('companion'));
+      for (const screen of ['settings', 'status', 'backups']) {
+        if (screen !== 'settings') await pickScreen(page, screen);
+        const blurred = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => {
+          const cs = getComputedStyle(e);
+          return (cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none');
+        }).map((e) => e.id || e.className || e.tagName));
+        if (blurred.length) throw new Error(`${phone ? 'phone, ' : ''}${screen}: blur behind ${blurred.join(', ')}`);
+      }
+    }
+  } },
+  { name: 'Transparency Like the system keeps the save bar\'s blur', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
+    await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
+    const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.savebar')).backdropFilter);
+    if (!blur || blur === 'none') throw new Error('no blur with Transparency Like the system: ' + blur);
+  } },
+];
