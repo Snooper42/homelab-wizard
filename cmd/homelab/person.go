@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/sso"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // signInFor is how long a new person's first sign-in link works.
@@ -46,36 +47,19 @@ func (h *homelab) personCmd(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	u := h.ui
-	path := people.Path(h.root)
-	list, err := people.Load(path)
-	if err != nil {
+	r := &personRun{h: h, u: h.ui, pos: pos, path: people.Path(h.root),
+		email: *email, username: *username, appList: *appList,
+		admin: *admin, deleteFinances: *deleteFinances, apply: *apply}
+	if r.list, err = people.Load(r.path); err != nil {
 		return err
 	}
 	switch sub {
 	case "list":
-		private := privateFinances(h.root, list)
-		if len(list) == 0 {
-			u.Info("no one added yet: homelab person add \"Anna Smith\" --email anna@example.com")
-			return nil
-		}
-		var rows [][]string
-		for _, p := range list {
-			state := "added " + p.Added.Local().Format("2 Jan 2006")
-			if !p.Active() {
-				state = u.Dim("removed " + p.Removed.Local().Format("2 Jan 2006") + " (data kept)")
-			}
-			if at, ok := private[p.Username]; ok {
-				state += ", keeps their Finances private (last saved " + at.Local().Format("2 Jan 2006") + ")"
-			}
-			rows = append(rows, []string{p.Name, p.Username, p.Email, state})
-		}
-		u.Table(nil, rows)
-		return nil
+		return r.listPeople()
 	case "apps":
-		return h.personApps(ctx, list, pos, *all)
+		return h.personApps(ctx, r.list, pos, *all)
 	case "share":
-		return h.personShare(list, pos)
+		return h.personShare(r.list, pos)
 	case "add", "remove", "welcome", "password":
 	default:
 		return fmt.Errorf("usage: homelab person [list] | add \"<name>\" --email <address> [--apps <ids>] | apps <name> [<ids>|--all] | share <name> [bills,subscriptions,budgets|none] | welcome <name> | password <name> | remove <name> [--delete-finances]")
@@ -83,128 +67,184 @@ func (h *homelab) personCmd(ctx context.Context, args []string) error {
 	if len(pos) != 1 {
 		return fmt.Errorf("usage: homelab person %s \"<name>\"", sub)
 	}
-	env := h.envMap()
-	api, issuer, err := h.pocketIDAPI(ctx, env)
+	r.env = h.envMap()
+	if r.api, r.issuer, err = h.pocketIDAPI(ctx, r.env); err != nil {
+		return err
+	}
+	switch sub {
+	case "add":
+		return r.add(ctx)
+	case "welcome":
+		return r.welcome(ctx)
+	case "password":
+		return r.password(ctx)
+	default:
+		return r.remove(ctx)
+	}
+}
+
+// personRun is one person command: its flags, the household, and (beyond
+// list) .env and Pocket ID.
+type personRun struct {
+	h    *homelab
+	u    *ui.UI
+	pos  []string
+	path string
+	list []people.Person
+
+	email, username, appList     string
+	admin, deleteFinances, apply bool
+
+	env    map[string]string
+	api    *sso.PocketID
+	issuer string
+}
+
+func (r *personRun) listPeople() error {
+	private := privateFinances(r.h.root, r.list)
+	if len(r.list) == 0 {
+		r.u.Info("no one added yet: homelab person add \"Anna Smith\" --email anna@example.com")
+		return nil
+	}
+	var rows [][]string
+	for _, p := range r.list {
+		state := "added " + p.Added.Local().Format("2 Jan 2006")
+		if !p.Active() {
+			state = r.u.Dim("removed " + p.Removed.Local().Format("2 Jan 2006") + " (data kept)")
+		}
+		if at, ok := private[p.Username]; ok {
+			state += ", keeps their Finances private (last saved " + at.Local().Format("2 Jan 2006") + ")"
+		}
+		rows = append(rows, []string{p.Name, p.Username, p.Email, state})
+	}
+	r.u.Table(nil, rows)
+	return nil
+}
+
+// add makes a Pocket ID account, their app accounts and a welcome page.
+func (r *personRun) add(ctx context.Context) error {
+	name := r.pos[0]
+	user := cmp.Or(r.username, people.Username(name))
+	if user == "" {
+		return fmt.Errorf("give a name, such as \"Anna Smith\"")
+	}
+	if !people.Valid(user) {
+		return fmt.Errorf("%q is not a username: use small letters and digits, with . - or _ between them, such as anna or anna.smith", user)
+	}
+	if _, ok := people.Find(r.list, user); ok {
+		return fmt.Errorf("%s is in the household already (homelab person welcome %s makes a new sign-in link)", user, user)
+	}
+	uses, err := r.h.householdIDs(splitList(r.appList))
 	if err != nil {
 		return err
 	}
-
-	switch sub {
-	case "add":
-		name := pos[0]
-		user := cmp.Or(*username, people.Username(name))
-		if user == "" {
-			return fmt.Errorf("give a name, such as \"Anna Smith\"")
-		}
-		if !people.Valid(user) {
-			return fmt.Errorf("%q is not a username: use small letters and digits, with . - or _ between them, such as anna or anna.smith", user)
-		}
-		if _, ok := people.Find(list, user); ok {
-			return fmt.Errorf("%s is in the household already (homelab person welcome %s makes a new sign-in link)", user, user)
-		}
-		uses, err := h.householdIDs(splitList(*appList))
-		if err != nil {
-			return err
-		}
-		u.Title("Add " + name)
-		u.Info("a Pocket ID account %q%s, with a sign-in link that works for 7 days", user, map[bool]string{true: " (an administrator)", false: ""}[*admin])
-		u.Info("a welcome page with their apps: %s", h.rel(people.WelcomePath(h.root, user)))
-		h.planAccounts(env, people.Person{Apps: uses}, "an account %q in %s, with one password for them, on the welcome page", user)
-		if err := h.goAhead(*apply, "\nAdd them?"); err != nil {
-			return err
-		}
-		first, last := people.Split(name)
-		pu := sso.User{Username: user, FirstName: first, LastName: last, DisplayName: name, IsAdmin: *admin}
-		if *email != "" {
-			pu.Email = email
-		}
-		made, err := api.CreateUser(ctx, pu)
-		if err != nil {
-			return err
-		}
-		p := people.Person{Username: user, Name: name, Email: *email, PocketID: made.ID, Added: time.Now(), Apps: uses}
-		list = append(list, p)
-		if err := people.Save(path, list); err != nil {
-			return err
-		}
-		h.afterChange(ctx)
-		return h.welcome(ctx, api, issuer, p, h.appAccounts(ctx, env, p, "add", accounts.NewPassword()))
-	case "welcome":
-		i, ok := people.Find(list, pos[0])
-		if !ok || !list[i].Active() {
-			return fmt.Errorf("%s is not in the household (homelab person list)", pos[0])
-		}
-		return h.welcome(ctx, api, issuer, list[i], h.appAccounts(ctx, env, list[i], "welcome", ""))
-	case "password":
-		i, ok := people.Find(list, pos[0])
-		if !ok || !list[i].Active() {
-			return fmt.Errorf("%s is not in the household (homelab person list)", pos[0])
-		}
-		p := list[i]
-		u.Title("A new password for " + p.Name)
-		if !h.planAccounts(env, p, "a new password for %[1]q in %[2]s (an account made where there is none)", p.Username) {
-			return fmt.Errorf("%s uses no app the homelab can set a password in", p.Name)
-		}
-		u.Info("a fresh welcome page with it, and a new sign-in link")
-		u.Info("%s", u.Dim("music apps and Navidrome's web page need the new password straight away; Jellyfin's apps and Infuse keep playing until they sign in again"))
-		if err := h.goAhead(*apply, "\nSet it?"); err != nil {
-			return err
-		}
-		accts := h.appAccounts(ctx, env, p, "password", accounts.NewPassword())
-		set := 0
-		for _, a := range accts {
-			if a.Password != "" {
-				set++
-			}
-		}
-		if set == 0 {
-			return fmt.Errorf("no app took the new password (above)")
-		}
-		return h.welcome(ctx, api, issuer, p, accts)
-	default: // remove
-		i, ok := people.Find(list, pos[0])
-		if !ok || !list[i].Active() {
-			return fmt.Errorf("%s is not in the household (homelab person list)", pos[0])
-		}
-		p := list[i]
-		u.Title("Remove " + p.Name)
-		u.Info("turn off their Pocket ID sign-in, so the apps that sign in with it let them in no more")
-		u.Info("keep their data in every app: photos, documents, and the rest stay until you delete them there")
-		svcs, _ := h.passwordApps(env)
-		if len(svcs) > 0 {
-			u.Info("turn off their Jellyfin and Navidrome accounts the homelab can reach")
-		}
-		u.Info("Vaultwarden has a password of its own: turn their account off in its admin page")
-		sealed := people.Valid(p.Username) && finance.HasSealed(memberRoot(h.root, p.Username))
-		if sealed {
-			u.Info("%s", privateOnRemove(*deleteFinances))
-		}
-		if err := h.goAhead(*apply, "\nRemove them?"); err != nil {
-			return err
-		}
-		if sealed && !*deleteFinances && !*apply && h.ui.Interactive {
-			*deleteFinances = h.ui.Confirm("Delete their private Finances too? You can delete them, but never open them.", false)
-		}
-		if err := api.SetDisabled(ctx, p.PocketID, true); err != nil {
-			return err
-		}
-		h.appAccounts(ctx, env, p, "remove", "")
-		list[i].Removed = time.Now()
-		if err := people.Save(path, list); err != nil {
-			return err
-		}
-		_ = os.Remove(people.WelcomePath(h.root, p.Username))
-		_ = os.Remove(people.SheetPath(h.root, p.Username))
-		if sealed && *deleteFinances {
-			if err := deletePrivateFinances(memberRoot(h.root, p.Username)); err != nil {
-				return err
-			}
-			u.OK("their private Finances are deleted")
-		}
-		u.OK("%s can no longer sign in with Pocket ID; their data stays", p.Name)
-		h.afterChange(ctx)
-		return nil
+	r.u.Title("Add " + name)
+	r.u.Info("a Pocket ID account %q%s, with a sign-in link that works for 7 days", user, map[bool]string{true: " (an administrator)", false: ""}[r.admin])
+	r.u.Info("a welcome page with their apps: %s", r.h.rel(people.WelcomePath(r.h.root, user)))
+	r.h.planAccounts(r.env, people.Person{Apps: uses}, "an account %q in %s, with one password for them, on the welcome page", user)
+	if err := r.h.goAhead(r.apply, "\nAdd them?"); err != nil {
+		return err
 	}
+	first, last := people.Split(name)
+	pu := sso.User{Username: user, FirstName: first, LastName: last, DisplayName: name, IsAdmin: r.admin}
+	if r.email != "" {
+		pu.Email = &r.email
+	}
+	made, err := r.api.CreateUser(ctx, pu)
+	if err != nil {
+		return err
+	}
+	p := people.Person{Username: user, Name: name, Email: r.email, PocketID: made.ID, Added: time.Now(), Apps: uses}
+	r.list = append(r.list, p)
+	if err := people.Save(r.path, r.list); err != nil {
+		return err
+	}
+	r.h.afterChange(ctx)
+	return r.h.welcome(ctx, r.api, r.issuer, p, r.h.appAccounts(ctx, r.env, p, "add", accounts.NewPassword()))
+}
+
+// welcome makes a new sign-in link and welcome page.
+func (r *personRun) welcome(ctx context.Context) error {
+	i, ok := people.Find(r.list, r.pos[0])
+	if !ok || !r.list[i].Active() {
+		return fmt.Errorf("%s is not in the household (homelab person list)", r.pos[0])
+	}
+	return r.h.welcome(ctx, r.api, r.issuer, r.list[i], r.h.appAccounts(ctx, r.env, r.list[i], "welcome", ""))
+}
+
+// password gives a person a new password in the apps with one of their own.
+func (r *personRun) password(ctx context.Context) error {
+	i, ok := people.Find(r.list, r.pos[0])
+	if !ok || !r.list[i].Active() {
+		return fmt.Errorf("%s is not in the household (homelab person list)", r.pos[0])
+	}
+	p := r.list[i]
+	r.u.Title("A new password for " + p.Name)
+	if !r.h.planAccounts(r.env, p, "a new password for %[1]q in %[2]s (an account made where there is none)", p.Username) {
+		return fmt.Errorf("%s uses no app the homelab can set a password in", p.Name)
+	}
+	r.u.Info("a fresh welcome page with it, and a new sign-in link")
+	r.u.Info("%s", r.u.Dim("music apps and Navidrome's web page need the new password straight away; Jellyfin's apps and Infuse keep playing until they sign in again"))
+	if err := r.h.goAhead(r.apply, "\nSet it?"); err != nil {
+		return err
+	}
+	accts := r.h.appAccounts(ctx, r.env, p, "password", accounts.NewPassword())
+	set := 0
+	for _, a := range accts {
+		if a.Password != "" {
+			set++
+		}
+	}
+	if set == 0 {
+		return fmt.Errorf("no app took the new password (above)")
+	}
+	return r.h.welcome(ctx, r.api, r.issuer, p, accts)
+}
+
+// remove turns a person's sign-in off; their data stays.
+func (r *personRun) remove(ctx context.Context) error {
+	i, ok := people.Find(r.list, r.pos[0])
+	if !ok || !r.list[i].Active() {
+		return fmt.Errorf("%s is not in the household (homelab person list)", r.pos[0])
+	}
+	p := r.list[i]
+	r.u.Title("Remove " + p.Name)
+	r.u.Info("turn off their Pocket ID sign-in, so the apps that sign in with it let them in no more")
+	r.u.Info("keep their data in every app: photos, documents, and the rest stay until you delete them there")
+	svcs, _ := r.h.passwordApps(r.env)
+	if len(svcs) > 0 {
+		r.u.Info("turn off their Jellyfin and Navidrome accounts the homelab can reach")
+	}
+	r.u.Info("Vaultwarden has a password of its own: turn their account off in its admin page")
+	sealed := people.Valid(p.Username) && finance.HasSealed(memberRoot(r.h.root, p.Username))
+	if sealed {
+		r.u.Info("%s", privateOnRemove(r.deleteFinances))
+	}
+	if err := r.h.goAhead(r.apply, "\nRemove them?"); err != nil {
+		return err
+	}
+	if sealed && !r.deleteFinances && !r.apply && r.h.ui.Interactive {
+		r.deleteFinances = r.h.ui.Confirm("Delete their private Finances too? You can delete them, but never open them.", false)
+	}
+	if err := r.api.SetDisabled(ctx, p.PocketID, true); err != nil {
+		return err
+	}
+	r.h.appAccounts(ctx, r.env, p, "remove", "")
+	r.list[i].Removed = time.Now()
+	if err := people.Save(r.path, r.list); err != nil {
+		return err
+	}
+	_ = os.Remove(people.WelcomePath(r.h.root, p.Username))
+	_ = os.Remove(people.SheetPath(r.h.root, p.Username))
+	if sealed && r.deleteFinances {
+		if err := deletePrivateFinances(memberRoot(r.h.root, p.Username)); err != nil {
+			return err
+		}
+		r.u.OK("their private Finances are deleted")
+	}
+	r.u.OK("%s can no longer sign in with Pocket ID; their data stays", p.Name)
+	r.h.afterChange(ctx)
+	return nil
 }
 
 // privateOnRemove is what Remove says of a member's private Finances: kept
