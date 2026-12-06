@@ -124,27 +124,7 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		r.engine(ctx)
 	}
 	engineUp := len(r.results) > 0 && r.results[0].State == "PASS"
-	steps := []struct {
-		name string
-		run  func(context.Context) error
-		ok   string
-	}{
-		{"Container start, stop, remove", r.lifecycle, "a throwaway container ran, stopped, and was removed"},
-		{"A folder shared with a container", r.sharedFolder, "a container wrote into the homelab folder as this account"},
-		{"A volume backed up and restored", r.volumeRoundTrip, "every file came back the same"},
-		{"A database dumped and restored", r.postgresRoundTrip, "PostgreSQL 18's dump loaded cleanly into a new database: every row, its index, and the function it is built on"},
-		{"A database put back after a schema change", r.postgresSchemaRollback, "the dump from before an update's migration put back over it, an app's session open: the database exactly as before"},
-		{"Immich's database dumped and restored", r.immichRoundTrip, "Immich's own database image: its dump loaded cleanly, vectors included"},
-		{"Duplicati: a blind restore", r.duplicatiRoundTrip, "a backup made with Duplicati came back from its files alone, every file the same"},
-	}
-	if *cloud {
-		steps = append(steps, struct {
-			name string
-			run  func(context.Context) error
-			ok   string
-		}{"Duplicati: a blind restore from the backup folder", r.duplicatiCloudRoundTrip, "a backup written into BACKUP_DESTINATION (Proton Drive) came back from its files alone, every file the same; its folder is removed"})
-	}
-	for _, s := range steps {
+	for _, s := range r.steps(*cloud) {
 		if !engineUp {
 			r.add(s.name, "SKIP", "needs the Docker engine")
 			continue
@@ -163,9 +143,44 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		r.wiring(ctx)
 	}
 	r.runway()
+	if failed := r.report(); failed > 0 {
+		return fmt.Errorf("%d live check(s) failed", failed)
+	}
+	return nil
+}
 
+// liveStep is one live check that needs the Docker engine: its name, what
+// it does, and what it found when it passes.
+type liveStep struct {
+	name string
+	run  func(context.Context) error
+	ok   string
+}
+
+// steps are the live checks that need the engine, in order; with cloud, a
+// blind restore from the backup folder too.
+func (r *liveRun) steps(cloud bool) []liveStep {
+	steps := []liveStep{
+		{"Container start, stop, remove", r.lifecycle, "a throwaway container ran, stopped, and was removed"},
+		{"A folder shared with a container", r.sharedFolder, "a container wrote into the homelab folder as this account"},
+		{"A volume backed up and restored", r.volumeRoundTrip, "every file came back the same"},
+		{"A database dumped and restored", r.postgresRoundTrip, "PostgreSQL 18's dump loaded cleanly into a new database: every row, its index, and the function it is built on"},
+		{"A database put back after a schema change", r.postgresSchemaRollback, "the dump from before an update's migration put back over it, an app's session open: the database exactly as before"},
+		{"Immich's database dumped and restored", r.immichRoundTrip, "Immich's own database image: its dump loaded cleanly, vectors included"},
+		{"Duplicati: a blind restore", r.duplicatiRoundTrip, "a backup made with Duplicati came back from its files alone, every file the same"},
+	}
+	if cloud {
+		steps = append(steps, liveStep{"Duplicati: a blind restore from the backup folder", r.duplicatiCloudRoundTrip, "a backup written into BACKUP_DESTINATION (Proton Drive) came back from its files alone, every file the same; its folder is removed"})
+	}
+	return steps
+}
+
+// report prints the results as a table, with the counts, and returns how
+// many failed.
+func (r *liveRun) report() (failed int) {
+	u := r.h.ui
 	var rows [][]string
-	failed, passed, skipped := 0, 0, 0
+	passed, skipped := 0, 0
 	for _, x := range r.results {
 		state := x.State
 		switch x.State {
@@ -184,10 +199,7 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 	u.Printf("\n")
 	u.Table([]string{"Result", "Check", "What it found"}, rows)
 	u.Printf("\n  %d passed, %d failed, %d skipped. Paste everything from \"Live check\" down back to the reset's pull request.\n", passed, failed, skipped)
-	if failed > 0 {
-		return fmt.Errorf("%d live check(s) failed", failed)
-	}
-	return nil
+	return failed
 }
 
 // errLiveSkip marks a check that does not apply here, with why.
