@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,19 +56,26 @@ func strArgs(args []json.RawMessage, n int) ([]string, error) {
 // webMethods are the computer's methods the web page calls beyond the
 // phone's (phoneMethods), with the same answers.
 func (h *homelab) webMethods() map[string]companion.Method {
+	out := map[string]companion.Method{}
+	for _, part := range []map[string]companion.Method{h.webStatusMethods(), h.webSecretMethods(), h.webSendMethods()} {
+		maps.Copy(out, part)
+	}
+	return out
+}
+
+// webRead is a method that changes nothing, given 30 seconds.
+func webRead(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
+	return companion.Method{Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		v, err := fn(ctx, args)
+		return v, nil, err
+	}}
+}
+
+// webStatusMethods: what Status and the apps' pages read.
+func (h *homelab) webStatusMethods() map[string]companion.Method {
 	root := h.root
-	read := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
-		return companion.Method{Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
-			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			defer cancel()
-			v, err := fn(ctx, args)
-			return v, nil, err
-		}}
-	}
-	run := func(ctx context.Context, args ...string) ([]string, error) {
-		lines, err := h.runSelf(ctx, args...)
-		return append([]string{"$ homelab " + strings.Join(args, " ")}, lines...), err
-	}
 	return map[string]companion.Method{
 		// The proxy's page's Clear (What CrowdSec stopped today): the list starts again from now, on every screen.
 		// Only a device that may make changes; it bans or lifts nothing.
@@ -78,7 +86,7 @@ func (h *homelab) webMethods() map[string]companion.Method {
 			return p, nil, err
 		}},
 		// Status: why each running app's page doesn't answer ("" when it does).
-		"Answers": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+		"Answers": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			st, err := core.StatusNow(ctx, root)
 			if err != nil {
 				return nil, err
@@ -93,17 +101,17 @@ func (h *homelab) webMethods() map[string]companion.Method {
 			}
 			return out, nil
 		}),
-		"Usage":            read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Usage(ctx) }),
-		"Storage":          read(func(context.Context, []json.RawMessage) (any, error) { return storage.Load(storage.Path(root)), nil }),
-		"BackupGaps":       read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.BackupGaps(ctx, root) }),
-		"DownloadsPrivate": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DownloadsPrivate(ctx, root) }),
-		"Explainer": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+		"Usage":            webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Usage(ctx) }),
+		"Storage":          webRead(func(context.Context, []json.RawMessage) (any, error) { return storage.Load(storage.Path(root)), nil }),
+		"BackupGaps":       webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.BackupGaps(ctx, root) }),
+		"DownloadsPrivate": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DownloadsPrivate(ctx, root) }),
+		"Explainer": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 			defer cancel()
 			model, _ := explain.Model(ctx, core.Env(root)["OLLAMA_MODEL"])
 			return model, nil
 		}),
-		"QR": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+		"QR": webRead(func(_ context.Context, args []json.RawMessage) (any, error) {
 			a, err := strArgs(args, 1)
 			if err != nil || !(strings.HasPrefix(a[0], "https://") || strings.HasPrefix(a[0], "http://")) {
 				return nil, errors.New("QR takes a web address")
@@ -120,6 +128,17 @@ func (h *homelab) webMethods() map[string]companion.Method {
 		"CrashSeen": {Change: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
 			return nil, nil, core.CrashSeen(root)
 		}},
+	}
+}
+
+// webSecretMethods: passwords and keys, and the recovery kit.
+func (h *homelab) webSecretMethods() map[string]companion.Method {
+	root := h.root
+	run := func(ctx context.Context, args ...string) ([]string, error) {
+		lines, err := h.runSelf(ctx, args...)
+		return append([]string{"$ homelab " + strings.Join(args, " ")}, lines...), err
+	}
+	return map[string]companion.Method{
 		// Passwords and keys: which are ticked Saved, the count not yet per app, and the tick.
 		"Kept": {Private: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
 			return kept.Load(root), nil, nil
@@ -191,8 +210,27 @@ func (h *homelab) webMethods() map[string]companion.Method {
 			h.record("copy", a[0], whoAsked(ctx), fmt.Sprintf("%s's API key copied on %s", app.Name(), whoAsked(ctx)))
 			return key, nil, nil
 		}},
+		// The printable recovery kit: written as on the computer, its page sent back for this browser to open and print.
+		"RecoveryKit": {Change: true, Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			log, err := run(ctx, "recovery-kit")
+			if err != nil {
+				return nil, log, err
+			}
+			page, err := os.ReadFile(filepath.Join(root, "recovery-kit.html"))
+			if err != nil {
+				return nil, log, err
+			}
+			return string(page), log, nil
+		}},
+	}
+}
+
+// webSendMethods: send to my phone.
+func (h *homelab) webSendMethods() map[string]companion.Method {
+	root := h.root
+	return map[string]companion.Method{
 		// Send to my phone, from the web page as from the computer.
-		"SendTargets": read(func(context.Context, []json.RawMessage) (any, error) {
+		"SendTargets": webRead(func(context.Context, []json.RawMessage) (any, error) {
 			out := []webSendTarget{}
 			list, _ := people.Load(people.Path(root))
 			for _, d := range companion.NewStore(companion.StorePath(root)).Devices() {
@@ -232,18 +270,6 @@ func (h *homelab) webMethods() map[string]companion.Method {
 				return nil, nil, companion.Send(root, companion.Sent{Device: d.ID, Link: a[1], Title: a[2]})
 			}
 			return nil, nil, errors.New("that phone isn't paired any more")
-		}},
-		// The printable recovery kit: written as on the computer, its page sent back for this browser to open and print.
-		"RecoveryKit": {Change: true, Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
-			log, err := run(ctx, "recovery-kit")
-			if err != nil {
-				return nil, log, err
-			}
-			page, err := os.ReadFile(filepath.Join(root, "recovery-kit.html"))
-			if err != nil {
-				return nil, log, err
-			}
-			return string(page), log, nil
 		}},
 	}
 }
