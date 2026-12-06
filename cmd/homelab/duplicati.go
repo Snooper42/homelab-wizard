@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // duplicatiCmd is homelab duplicati setup|jobs.
@@ -132,176 +133,241 @@ func (h *homelab) duplicatiSetup(ctx context.Context, args []string) error {
 	if _, err := parseFlags(fs, args); err != nil {
 		return err
 	}
-	env := h.envMap()
-	dest := h.hostPath(env["BACKUP_DESTINATION"])
-	if env["BACKUP_DESTINATION"] == "" || env["BACKUP_DESTINATION"] == "./backups" {
+	d := &duplicatiRun{h: h, u: h.ui, apply: *apply, noRun: *noRun}
+	if err := d.find(ctx); err != nil {
+		return err
+	}
+	if d.review() == 0 {
+		d.u.OK("nothing to create")
+		if d.apply {
+			h.ensureGuards(ctx, d.c, d.existing)
+		}
+		return h.duplicatiAlerts(ctx, d.c, d.env, true)
+	}
+	d.explain()
+	if err := h.goAhead(d.apply, "\nCreate the jobs?"); err != nil {
+		return err
+	}
+	for _, step := range []func(context.Context) error{d.savePassphrases, d.makeFolders, d.mountDestination, d.createJobs} {
+		if err := step(ctx); err != nil {
+			return err
+		}
+	}
+	d.keepOutside()
+	return nil
+}
+
+// duplicatiRun is one duplicati setup: what was asked, the backup folder,
+// Duplicati and its jobs, and the plan.
+type duplicatiRun struct {
+	h            *homelab
+	u            *ui.UI
+	apply, noRun bool
+
+	env      map[string]string
+	dest     string // BACKUP_DESTINATION on this machine
+	c        *duplicati.Client
+	existing []duplicati.Job
+	plan     []duplicati.Planned
+	newKeys  []string // the passphrases still to generate
+}
+
+// find checks the backup folder, signs in to Duplicati, and plans the jobs.
+func (d *duplicatiRun) find(ctx context.Context) error {
+	h := d.h
+	d.env = h.envMap()
+	d.dest = h.hostPath(d.env["BACKUP_DESTINATION"])
+	if d.env["BACKUP_DESTINATION"] == "" || d.env["BACKUP_DESTINATION"] == "./backups" {
 		return fmt.Errorf("put the Proton Drive folder in BACKUP_DESTINATION first (Setup › Backups leave this machine), then run homelab up")
 	}
-	if st, err := os.Stat(dest); err != nil || !st.IsDir() {
-		return fmt.Errorf("BACKUP_DESTINATION %s does not exist (is Proton Drive running?)", dest)
+	if st, err := os.Stat(d.dest); err != nil || !st.IsDir() {
+		return fmt.Errorf("BACKUP_DESTINATION %s does not exist (is Proton Drive running?)", d.dest)
 	}
 	c, err := h.duplicatiLogin(ctx)
 	if err != nil {
 		return err
 	}
-	existing, err := c.Jobs(ctx, time.Now())
-	if err != nil {
+	d.c = c
+	if d.existing, err = c.Jobs(ctx, time.Now()); err != nil {
 		return err
 	}
 	home, _ := os.UserHomeDir()
 	// The synced Files' folder as Compose resolves it: a relative SYNC_ROOT
 	// is the homelab folder's.
-	env["SYNC_ROOT"] = h.hostPath(cmp.Or(env["SYNC_ROOT"], "./data/sync"))
-	plan := duplicati.Plan(env, home, existing, time.Now())
+	d.env["SYNC_ROOT"] = h.hostPath(cmp.Or(d.env["SYNC_ROOT"], "./data/sync"))
+	d.plan = duplicati.Plan(d.env, home, d.existing, time.Now())
+	return nil
+}
 
-	u := h.ui
-	u.Title("Duplicati backup jobs")
-	creating := 0
-	for _, p := range plan {
+// review says what each job of the plan does, and how many it creates.
+func (d *duplicatiRun) review() (creating int) {
+	d.u.Title("Duplicati backup jobs")
+	for _, p := range d.plan {
 		switch p.Action {
 		case "exists":
-			u.OK("%s: already in Duplicati, left as it is", p.Job.Name)
+			d.u.OK("%s: already in Duplicati, left as it is", p.Job.Name)
 		case "skip":
-			u.Info("%s: not now, %s", p.Job.Name, p.Reason)
+			d.u.Info("%s: not now, %s", p.Job.Name, p.Reason)
 		default:
 			creating++
 			run := "runs once now"
 			switch {
-			case duplicati.HasBackup(filepath.Join(dest, p.Job.Folder)):
+			case duplicati.HasBackup(filepath.Join(d.dest, p.Job.Folder)):
 				run = "its folder already holds a backup: the job's database is rebuilt from it (repair), with the passphrase in .env"
-			case p.Job.Large || *noRun:
+			case p.Job.Large || d.noRun:
 				run = "first run " + p.First.Format("Mon 2 Jan 15:04")
 			}
-			u.Printf("  %s %s: %s → %s, %s; %s\n", u.Green("+"), p.Job.Name, strings.Join(p.Job.Sources, ", "),
-				filepath.Join(dest, p.Job.Folder), p.Job.When(), run)
+			d.u.Printf("  %s %s: %s → %s, %s; %s\n", d.u.Green("+"), p.Job.Name, strings.Join(p.Job.Sources, ", "),
+				filepath.Join(d.dest, p.Job.Folder), p.Job.When(), run)
 		}
 	}
-	if creating == 0 {
-		u.OK("nothing to create")
-		if *apply {
-			h.ensureGuards(ctx, c, existing)
-		}
-		return h.duplicatiAlerts(ctx, c, env, true)
-	}
-	newKeys := []string{}
-	for _, k := range []string{duplicati.SecretsPassphraseKey, duplicati.PassphraseKey} {
-		if v := env[k]; v == "" || envfile.Placeholder.MatchString(v) {
-			newKeys = append(newKeys, k)
-		}
-	}
-	u.Info("encrypted with AES; smart retention (a version a day for a week, a week for a month, a month for a year)")
-	if len(newKeys) > 0 {
-		u.Info("generate the passphrases into .env: %s", strings.Join(newKeys, ", "))
-	} else {
-		u.Info("passphrases from .env: %s for Homelab Secrets, %s for the rest", duplicati.SecretsPassphraseKey, duplicati.PassphraseKey)
-	}
-	if env["NTFY_PUBLISH_AUTH"] != "" {
-		u.Info("every job reports warnings and errors to the duplicati-alerts topic")
-	} else {
-		u.Info("alerts come with Set up the alert token (homelab notify setup), which adds them to every job")
-	}
-	if err := h.goAhead(*apply, "\nCreate the jobs?"); err != nil {
-		return err
-	}
+	return creating
+}
 
-	if len(newKeys) > 0 {
-		f, err := envfile.Load(h.envFile)
+// explain says how the jobs are encrypted, kept, and alert.
+func (d *duplicatiRun) explain() {
+	d.newKeys = []string{}
+	for _, k := range []string{duplicati.SecretsPassphraseKey, duplicati.PassphraseKey} {
+		if v := d.env[k]; v == "" || envfile.Placeholder.MatchString(v) {
+			d.newKeys = append(d.newKeys, k)
+		}
+	}
+	d.u.Info("encrypted with AES; smart retention (a version a day for a week, a week for a month, a month for a year)")
+	if len(d.newKeys) > 0 {
+		d.u.Info("generate the passphrases into .env: %s", strings.Join(d.newKeys, ", "))
+	} else {
+		d.u.Info("passphrases from .env: %s for Homelab Secrets, %s for the rest", duplicati.SecretsPassphraseKey, duplicati.PassphraseKey)
+	}
+	if d.env["NTFY_PUBLISH_AUTH"] != "" {
+		d.u.Info("every job reports warnings and errors to the duplicati-alerts topic")
+	} else {
+		d.u.Info("alerts come with Set up the alert token (homelab notify setup), which adds them to every job")
+	}
+}
+
+// savePassphrases generates the passphrases .env lacks.
+func (d *duplicatiRun) savePassphrases(ctx context.Context) error {
+	if len(d.newKeys) > 0 {
+		f, err := envfile.Load(d.h.envFile)
 		if err != nil {
 			return err
 		}
-		for _, k := range newKeys {
+		for _, k := range d.newKeys {
 			v, err := envfile.NewSecret(k)
 			if err != nil {
 				return err
 			}
 			f.Set(k, v)
-			env[k] = v
+			d.env[k] = v
 		}
 		if err := f.Save(); err != nil {
 			return err
 		}
-		u.OK("passphrases saved in .env (%s)", strings.Join(newKeys, ", "))
+		d.u.OK("passphrases saved in .env (%s)", strings.Join(d.newKeys, ", "))
 	}
+	return nil
+}
+
+// makeFolders makes the folders the jobs read and write, and the large
+// jobs' guards.
+func (d *duplicatiRun) makeFolders(ctx context.Context) error {
 	// The folders the jobs read and write, so a first run finds them, and
 	// the large jobs' guards, which each runs before it backs up.
-	for _, d := range []string{"databases", "volumes", "secrets"} {
-		if err := os.MkdirAll(h.stagingDir(d), 0o755); err != nil {
+	for _, dir := range []string{"databases", "volumes", "secrets"} {
+		if err := os.MkdirAll(d.h.stagingDir(dir), 0o755); err != nil {
 			return err
 		}
 	}
-	if err := duplicati.WriteGuards(h.stagingDir()); err != nil {
+	if err := duplicati.WriteGuards(d.h.stagingDir()); err != nil {
 		return fmt.Errorf("writing the large jobs' guards: %w", err)
 	}
-	h.ensureGuards(ctx, c, existing)
-	for _, p := range plan {
+	d.h.ensureGuards(ctx, d.c, d.existing)
+	for _, p := range d.plan {
 		if p.Action == "create" {
-			if err := os.MkdirAll(filepath.Join(dest, p.Job.Folder), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Join(d.dest, p.Job.Folder), 0o755); err != nil {
 				return err
 			}
-			h.giveToPUID(filepath.Join(dest, p.Job.Folder))
+			d.h.giveToPUID(filepath.Join(d.dest, p.Job.Folder))
 		}
 	}
+	return nil
+}
+
+// mountDestination makes sure Duplicati sees the backup folder.
+func (d *duplicatiRun) mountDestination(ctx context.Context) error {
 	// Duplicati must see the same folder at /destination. After a change to
 	// BACKUP_DESTINATION it still has the old one until it is recreated.
-	if ok, err := h.duplicatiSees(ctx, c, plan); err != nil {
+	if ok, err := d.h.duplicatiSees(ctx, d.c, d.plan); err != nil {
 		return err
 	} else if !ok {
-		u.Info("Duplicati still has the old backup folder; recreating it so it mounts %s", dest)
-		if c, err = h.recreateDuplicati(ctx); err != nil {
-			return fmt.Errorf("Duplicati does not see %s at /destination, and recreating it failed (%v): run homelab up, then this again", dest, err)
+		d.u.Info("Duplicati still has the old backup folder; recreating it so it mounts %s", d.dest)
+		c, err := d.h.recreateDuplicati(ctx)
+		if err != nil {
+			return fmt.Errorf("Duplicati does not see %s at /destination, and recreating it failed (%v): run homelab up, then this again", d.dest, err)
 		}
-		if ok, err := h.duplicatiSees(ctx, c, plan); err != nil || !ok {
-			return fmt.Errorf("Duplicati does not see %s at /destination even after recreating it: check that compose.yaml mounts BACKUP_DESTINATION", dest)
+		d.c = c
+		if ok, err := d.h.duplicatiSees(ctx, d.c, d.plan); err != nil || !ok {
+			return fmt.Errorf("Duplicati does not see %s at /destination even after recreating it: check that compose.yaml mounts BACKUP_DESTINATION", d.dest)
 		}
-		u.OK("Duplicati sees the backup folder")
+		d.u.OK("Duplicati sees the backup folder")
 	}
+	return nil
+}
+
+// createJobs creates each job, then rebuilds its database from a backup
+// already there, or starts a small one's first run.
+func (d *duplicatiRun) createJobs(ctx context.Context) error {
 	var started, repairing []string
-	for _, p := range plan {
+	for _, p := range d.plan {
 		if p.Action != "create" {
 			continue
 		}
-		existing := duplicati.HasBackup(filepath.Join(dest, p.Job.Folder))
+		hasBackup := duplicati.HasBackup(filepath.Join(d.dest, p.Job.Folder))
 		key := duplicati.PassphraseKey
 		if p.Job.Secrets {
 			key = duplicati.SecretsPassphraseKey
 		}
-		id, err := c.Create(ctx, duplicati.NewJob{
+		id, err := d.c.Create(ctx, duplicati.NewJob{
 			Name: p.Job.Name, Description: "Made by homelab duplicati setup (docs/Automation.md)",
 			Sources: p.Job.Sources, Exclude: p.Job.Exclude, Target: "file:///destination/" + p.Job.Folder,
-			Passphrase: env[key], Every: p.Job.Every, First: p.First, Guard: duplicati.GuardPath(p.Job),
+			Passphrase: d.env[key], Every: p.Job.Every, First: p.First, Guard: duplicati.GuardPath(p.Job),
 		})
 		if err != nil {
 			return fmt.Errorf("creating %s: %w", p.Job.Name, err)
 		}
-		u.OK("%s created (%s)", p.Job.Name, p.Job.When())
-		if existing {
+		d.u.OK("%s created (%s)", p.Job.Name, p.Job.When())
+		if hasBackup {
 			// A new machine: rebuild the job's database from the backup
 			// before its next run, or Duplicati refuses to back up there.
-			if err := c.Repair(ctx, id); err != nil {
-				u.Warn("%s: could not start rebuilding its database: %v (Duplicati › the job › Database › Repair)", p.Job.Name, err)
+			if err := d.c.Repair(ctx, id); err != nil {
+				d.u.Warn("%s: could not start rebuilding its database: %v (Duplicati › the job › Database › Repair)", p.Job.Name, err)
 			} else {
 				repairing = append(repairing, p.Job.Name)
 			}
-		} else if !p.Job.Large && !*noRun {
-			if err := c.Run(ctx, id); err != nil {
-				u.Warn("%s: could not start its first run: %v", p.Job.Name, err)
+		} else if !p.Job.Large && !d.noRun {
+			if err := d.c.Run(ctx, id); err != nil {
+				d.u.Warn("%s: could not start its first run: %v", p.Job.Name, err)
 			} else {
 				started = append(started, p.Job.Name)
 			}
 		}
 	}
-	if err := h.duplicatiAlerts(ctx, c, env, false); err != nil {
-		u.Warn("alerts: %v", err)
+	if err := d.h.duplicatiAlerts(ctx, d.c, d.env, false); err != nil {
+		d.u.Warn("alerts: %v", err)
 	}
 	if len(repairing) > 0 {
-		u.OK("rebuilding the databases of the jobs whose backup was already there: %s", strings.Join(repairing, ", "))
+		d.u.OK("rebuilding the databases of the jobs whose backup was already there: %s", strings.Join(repairing, ", "))
 	}
 	if len(started) > 0 {
-		u.OK("first runs queued, one after another: %s (Backups › Off-site jobs shows them finish)", strings.Join(started, ", "))
+		d.u.OK("first runs queued, one after another: %s (Backups › Off-site jobs shows them finish)", strings.Join(started, ", "))
 	}
-	u.Printf("\n  %s\n  %s\n", u.Bold("Keep "+duplicati.SecretsPassphraseKey+" outside this machine."),
-		u.Dim("Open .env ("+editEnv(h.host.OS)+"), copy it into Vaultwarden, and write it on the recovery kit. It opens the Secrets backup, which holds .env with every other passphrase; without it nothing can be restored."))
 	return nil
+}
+
+// keepOutside says to keep the Secrets passphrase off this machine.
+func (d *duplicatiRun) keepOutside() {
+	d.u.Printf("\n  %s\n  %s\n", d.u.Bold("Keep "+duplicati.SecretsPassphraseKey+" outside this machine."),
+		d.u.Dim("Open .env ("+editEnv(d.h.host.OS)+"), copy it into Vaultwarden, and write it on the recovery kit. It opens the Secrets backup, which holds .env with every other passphrase; without it nothing can be restored."))
 }
 
 // editEnv is how to open .env on each system.
