@@ -35,8 +35,9 @@ import music_setup  # noqa: E402
 
 # The two organizers came from outside, and change only on purpose: any edit shows here first. They carry their
 # Windows fixes (pausing the apps under Docker Desktop, beets on this machine) and N28's pinned beets setup (Python
-# 3.10 or newer, requirements/). The music one is split by job into music_organizer.py and the music_* files beside
-# it (the owner's choice, Dec 6), each pinned here; an edit that means to change one updates its hash.
+# 3.10 or newer, requirements/). Each is split by job (the owner's choice, Dec 6): music_organizer.py and the music_*
+# files beside it, books_organizer.py and the books_* ones (not books_run.py or books_tidy.py, which are Tidy Up's own).
+# Each file is pinned here; an edit that means to change one updates its hash.
 VENDORED = {
     "music_organizer.py": "acc904af3be72092fc8937f4357a9a16ddc57a89ffd8cd2bba9607640d9918cb",
     "music_beets.py": "4d55435fb292e199b38f490c5bbd50e797f9d243b0a2b2c0c2632086d4a60624",
@@ -49,7 +50,16 @@ VENDORED = {
     "music_swap.py": "676c79d49f59c834302f0e48a4a5f1cfc9a228a06ba5ed9ab454467ea9a68477",
     "music_tags.py": "a6cd040c9626511a249249b365c966b237e23c22f4f1183d830a6dc480e18b9e",
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
-    "books_organizer.py": "6ca72b3a2a411b7099305a3dcfd4e219190718484bc75643536d01292ef6a79e",
+    "books_organizer.py": "ce9f2eb29978f033e1a25db9d7d8cde63bdcd8b1297865545fee600e0d7b0d0d",
+    "books_apply.py": "d677cb51a31a79369a4ee3a435fab8b6f9f03ae68ef0cfafdbd11bee35375a6c",
+    "books_calibre.py": "bc7dd121af6d27330d083b86c1b6f2315aa2cf7013e6585604640a3a49bbc342",
+    "books_config.py": "fbe7abb0993ba95c984fefceffc76815a6116e6b2ca7628847ca535a60ab1137",
+    "books_covers.py": "710587555794dae8d146a456405ed24ad2da8b29182b5299fa1407bb4e2d2897",
+    "books_docker.py": "08da5d23c1b97c4699d1a410fb8450ce87fc297c26887246b395f29bc751def0",
+    "books_plan.py": "a0cb7d03bc913c950804fe0130fd8ad3afc6858c6ba750aa64fc9e7dc232226c",
+    "books_review.py": "529ced7bad96ea409ee4660c4ccf2461d2abe267f59b42ebf2c26c2d6290780d",
+    "books_ui.py": "7edc0451aa58eb0e406e17c529107819ce2ee28e5e7c810340096f9f85fb04ca",
+    "books_words.py": "c94b1dbdd89da777e6c7049e7f74c22f3b08f732a82d095522dedac86956d766",
 }
 
 
