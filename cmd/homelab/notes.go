@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
@@ -24,7 +25,7 @@ var notesWait = 10 * time.Second
 // where theirs are published, in ids' order. GitHub not answering leaves
 // an app out.
 func (h *homelab) previews(ctx context.Context, ids []string) []releases.Preview {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
 	}
@@ -32,13 +33,13 @@ func (h *homelab) previews(ctx context.Context, ids []string) []releases.Preview
 	if err != nil {
 		return nil
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	ctx, cancel := context.WithTimeout(ctx, notesWait)
 	defer cancel()
 	out := make([]releases.Preview, len(ids))
 	var wg sync.WaitGroup
 	for i, id := range ids {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok {
 			continue
 		}
@@ -49,7 +50,7 @@ func (h *homelab) previews(ctx context.Context, ids []string) []releases.Preview
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if p, err := releases.For(ctx, releases.CachePath(h.root), id, a.Meta.Releases, ctr.Image, ctr.Labels); err == nil && p.Repo != "" {
+			if p, err := releases.For(ctx, releases.CachePath(h.Root), id, a.Meta.Releases, ctr.Image, ctr.Labels); err == nil && p.Repo != "" {
 				out[i] = p
 			}
 		}()
@@ -70,24 +71,24 @@ func (h *homelab) whatsNew(ctx context.Context, ids []string) {
 	if len(ps) == 0 {
 		return
 	}
-	h.ui.Printf("What's new:\n")
+	h.UI.Printf("What's new:\n")
 	for _, p := range ps {
 		name := p.App
-		if a, ok := h.catalog.Get(p.App); ok {
+		if a, ok := h.Catalog.Get(p.App); ok {
 			name = a.Name()
 		}
-		h.ui.Printf("  %s: %s\n", name, p.Summary())
+		h.UI.Printf("  %s: %s\n", name, p.Summary())
 	}
 }
 
 // releaseNotes prints what updating one app brings: each newer release
 // with the start of its notes (homelab updates notes <app>).
 func (h *homelab) releaseNotes(ctx context.Context, id string) error {
-	a, ok := h.catalog.Get(id)
+	a, ok := h.Catalog.Get(id)
 	if !ok || a.Native() != nil {
 		return fmt.Errorf("unknown container app %q", id)
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -95,17 +96,17 @@ func (h *homelab) releaseNotes(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	ctr, running := runningContainer(detect.Analyze(h.catalog, containers), a.ID)
+	ctr, running := runningContainer(detect.Analyze(h.Catalog, containers), a.ID)
 	if !running {
 		return fmt.Errorf("%s is not running", a.ID)
 	}
-	p, err := releases.For(ctx, releases.CachePath(h.root), a.ID, a.Meta.Releases, ctr.Image, ctr.Labels)
-	u := h.ui
+	p, err := releases.For(ctx, releases.CachePath(h.Root), a.ID, a.Meta.Releases, ctr.Image, ctr.Labels)
+	u := h.UI
 	if u.JSON {
 		if err != nil {
 			return err
 		}
-		emit(u, "release-notes", p)
+		cli.Emit(u, "release-notes", p)
 		return nil
 	}
 	if p.Repo == "" {
@@ -138,20 +139,20 @@ func (h *homelab) releaseNotes(ctx context.Context, id string) error {
 
 // explainLogs asks the Ollama on this machine what a's log says.
 func (h *homelab) explainLogs(ctx context.Context, client *docker.Client, a *catalog.App, logArgs []string) error {
-	model, err := explain.Model(ctx, h.envMap()["OLLAMA_MODEL"])
+	model, err := explain.Model(ctx, h.EnvMap()["OLLAMA_MODEL"])
 	if err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, client.Bin, append(h.project(a.File).ComposeArgs(a.Profiles), logArgs...)...)
+	cmd := exec.CommandContext(ctx, client.Bin, append(h.Project(a.File).ComposeArgs(a.Profiles), logArgs...)...)
 	out, err := procattr.Hide(cmd).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("reading %s's log: %w", a.ID, err)
 	}
 	if there := explain.Elsewhere(ctx); there != "" {
 		// Allowed by HOMELAB_OLLAMA_ELSEWHERE=yes, else Model refused it.
-		h.ui.Info("asking %s on %s what %s's log says (it goes there, with passwords hidden: %s=yes)", model, there, a.Name(), explain.ElsewhereSetting)
+		h.UI.Info("asking %s on %s what %s's log says (it goes there, with passwords hidden: %s=yes)", model, there, a.Name(), explain.ElsewhereSetting)
 	} else {
-		h.ui.Info("asking %s on this machine what %s's log says (it stays here)", model, a.Name())
+		h.UI.Info("asking %s on this machine what %s's log says (it stays here)", model, a.Name())
 	}
 	// Without .env's values, as the app and a phone send it: a log can print
 	// a password that no pattern finds (docs/SRE-Audit-2026-11.md, H4).
@@ -159,6 +160,6 @@ func (h *homelab) explainLogs(ctx context.Context, client *docker.Client, a *cat
 	if err != nil {
 		return err
 	}
-	h.ui.Printf("\n%s\n", answer)
+	h.UI.Printf("\n%s\n", answer)
 	return nil
 }

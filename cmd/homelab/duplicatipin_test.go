@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 )
 
@@ -41,7 +42,7 @@ func TestDuplicatiIsPinned(t *testing.T) {
 	if !strings.Contains(string(example), "\nDUPLICATI_VERSION="+tag+"\n") {
 		t.Errorf(".env.example does not name DUPLICATI_VERSION=%s", tag)
 	}
-	h := &homelab{root: repoDir(), catalog: c, envFile: filepath.Join(t.TempDir(), ".env")}
+	h := &homelab{Homelab: &cli.Homelab{Root: repoDir(), Catalog: c, EnvFile: filepath.Join(t.TempDir(), ".env")}}
 	if got := h.duplicatiImage(); got != duplicatiPinned {
 		t.Errorf("the rebuild's image is %q, want %q", got, duplicatiPinned)
 	}

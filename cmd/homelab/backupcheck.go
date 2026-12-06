@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 )
@@ -35,23 +36,23 @@ func verifyDue(now, last time.Time) bool {
 // backupCheck checks each Duplicati job's backup now (homelab
 // backup-check; the agent runs it weekly).
 func (h *homelab) backupCheck(ctx context.Context, args []string) error {
-	fs := newFlags("backup-check")
+	fs := cli.NewFlags("backup-check")
 	quiet := fs.Bool("quiet", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	env := h.envMap()
-	path := duplicati.CheckPath(h.root)
+	env := h.EnvMap()
+	path := duplicati.CheckPath(h.Root)
 	checks := duplicati.LoadChecks(path)
 	checks.At = time.Now()
 	done := func() error { return checks.Save(path) }
 	if env["DUPLICATI_PASSWORD"] == "" {
 		if !*quiet {
-			h.ui.Info("Duplicati is not set up yet, so there is nothing to check (Setup › Backups)")
+			h.UI.Info("Duplicati is not set up yet, so there is nothing to check (Setup › Backups)")
 		}
 		return done()
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -59,9 +60,9 @@ func (h *homelab) backupCheck(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if st, _ := detect.Analyze(h.catalog, containers).State("duplicati"); st != detect.Running {
+	if st, _ := detect.Analyze(h.Catalog, containers).State("duplicati"); st != detect.Running {
 		if !*quiet {
-			h.ui.Info("Duplicati is not running, so its backups were not checked")
+			h.UI.Info("Duplicati is not running, so its backups were not checked")
 		}
 		return done()
 	}
@@ -85,7 +86,7 @@ func (h *homelab) backupCheck(ctx context.Context, args []string) error {
 		}
 		problem, err := c.Verify(ctx, j.ID, verifyWait)
 		if err != nil {
-			h.ui.Warn("%s: the check did not run: %v", j.Name, err)
+			h.UI.Warn("%s: the check did not run: %v", j.Name, err)
 			if k, ok := checks.Jobs[j.Name]; ok {
 				kept[j.Name] = k // what the last one found still stands
 			}
@@ -99,9 +100,9 @@ func (h *homelab) backupCheck(ctx context.Context, args []string) error {
 		kept[j.Name] = k
 		if problem != "" {
 			failed++
-			h.ui.Fail("%s: %s", j.Name, problem)
+			h.UI.Fail("%s: %s", j.Name, problem)
 		} else if !*quiet {
-			h.ui.OK("%s: a sample of its files matches what Duplicati recorded", j.Name)
+			h.UI.OK("%s: a sample of its files matches what Duplicati recorded", j.Name)
 		}
 	}
 	checks.Jobs = kept

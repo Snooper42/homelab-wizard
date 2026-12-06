@@ -17,29 +17,29 @@ func (h *homelab) pin(on bool) func(context.Context, []string) error {
 		if len(args) != 1 {
 			return fmt.Errorf("usage: homelab %s <app>", verb)
 		}
-		a, ok := h.catalog.Get(args[0])
+		a, ok := h.Catalog.Get(args[0])
 		if !ok {
 			return fmt.Errorf("unknown app %q", args[0])
 		}
 		// A list still in .env from before goes into the record first.
-		f, err := envfile.Load(h.envFile)
+		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
 		}
-		if moved, err := api.CarryPinned(h.root, f); err != nil {
+		if moved, err := api.CarryPinned(h.Root, f); err != nil {
 			return err
 		} else if moved {
 			if err := f.Save(); err != nil {
 				return err
 			}
 		}
-		if err := api.SetPinned(h.root, a.ID, on); err != nil {
+		if err := api.SetPinned(h.Root, a.ID, on); err != nil {
 			return err
 		}
 		if on {
-			h.ui.OK("%s is pinned to the top of Status (homelab unpin %s)", a.Name(), a.ID)
+			h.UI.OK("%s is pinned to the top of Status (homelab unpin %s)", a.Name(), a.ID)
 		} else {
-			h.ui.OK("%s is back in its group on Home", a.Name())
+			h.UI.OK("%s is back in its group on Home", a.Name())
 		}
 		return nil
 	}

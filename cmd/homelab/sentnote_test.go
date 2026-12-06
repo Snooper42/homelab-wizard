@@ -29,7 +29,7 @@ func TestASentNoteThatCantBeSavedSaysSo(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Where the note goes, something that isn't a file.
-	if err := os.MkdirAll(filepath.Join(h.logsDir(), "finance-reminders.json", "x"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(h.LogsDir(), "finance-reminders.json", "x"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	h.sendFinanceReminders(context.Background(), time.Date(2026, 10, 31, 3, 30, 0, 0, time.Local))

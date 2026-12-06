@@ -44,7 +44,7 @@ func TestDuplicatiChecks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	running := detect.Analyze(h.catalog, []docker.Container{{Name: "duplicati", Running: true, Labels: map[string]string{
+	running := detect.Analyze(h.Catalog, []docker.Container{{Name: "duplicati", Running: true, Labels: map[string]string{
 		"com.docker.compose.project": "homelab_system", "com.docker.compose.service": "duplicati",
 	}}})
 	env := map[string]string{"DUPLICATI_PORT": port, "DUPLICATI_PASSWORD": "pw"}
@@ -70,7 +70,7 @@ func TestDuplicatiChecks(t *testing.T) {
 	if r := h.duplicatiChecks(context.Background(), running, map[string]string{"DUPLICATI_PORT": port}, now); r != nil {
 		t.Errorf("no password: no checks, got %v", r)
 	}
-	if r := h.duplicatiChecks(context.Background(), detect.Analyze(h.catalog, nil), env, now); r != nil {
+	if r := h.duplicatiChecks(context.Background(), detect.Analyze(h.Catalog, nil), env, now); r != nil {
 		t.Errorf("Duplicati not running: no checks, got %v", r)
 	}
 }
@@ -256,7 +256,7 @@ func TestDuplicatiSetup(t *testing.T) {
 	if options["--send-http-url"] != "http://ntfy:80/duplicati-alerts?auth=QmVhcmVyIHRrX2FiYw" || options["--send-http-level"] != "Warning,Error,Fatal" {
 		t.Errorf("alerts: %v", options)
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	for _, k := range []string{"DUPLICATI_SECRETS_PASSPHRASE", "DUPLICATI_PASSPHRASE"} {
 		if v := env[k]; len(v) < 32 || v == "__REPLACE_ME__" {
 			t.Errorf("%s not generated: %q", k, v)

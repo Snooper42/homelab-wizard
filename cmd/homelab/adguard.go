@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -31,9 +32,9 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 	case "names":
 		return h.adguardNames(ctx, args[1:])
 	case "restore":
-		fs := newFlags("adguard restore")
-		apply := applyFlag(fs)
-		if _, err := parseFlags(fs, args[1:]); err != nil {
+		fs := cli.NewFlags("adguard restore")
+		apply := cli.ApplyFlag(fs)
+		if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 			return err
 		}
 		return h.adguardRestore(ctx, *apply)
@@ -41,9 +42,9 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 	default:
 		return fmt.Errorf(usage)
 	}
-	fs := newFlags("adguard setup")
+	fs := cli.NewFlags("adguard setup")
 	auto := fs.Bool("auto", false, "")
-	if _, err := parseFlags(fs, args[1:]); err != nil {
+	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
 	return h.adguardSetup(ctx, *auto)
@@ -53,8 +54,8 @@ func (h *homelab) adguardCmd(ctx context.Context, args []string) error {
 // login otherwise. With auto (after an install) it says nothing when
 // AdGuard is not running.
 func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
-	u := h.ui
-	client, err := h.docker(ctx)
+	u := h.UI
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -62,7 +63,7 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	if _, ok := runningContainer(report, adguardID); !ok {
 		if auto {
 			return nil
@@ -70,7 +71,7 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 		return fmt.Errorf("AdGuard Home is not running: homelab install @adblock")
 	}
 
-	env := h.envMap()
+	env := h.EnvMap()
 	ag := domain.NewAdGuard("http://127.0.0.1:"+cmp.Or(env["ADGUARD_PORT"], "3003"), cmp.Or(env["ADGUARD_USER"], "admin"), env["ADGUARD_PASSWORD"])
 	setupURL := "http://127.0.0.1:" + cmp.Or(env["ADGUARD_SETUP_PORT"], "3002")
 	switch {
@@ -83,7 +84,7 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 		if err := ag.Install(ctx, setupURL); err != nil {
 			return err
 		}
-		f, err := envfile.Load(h.envFile)
+		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
 		}
@@ -162,7 +163,7 @@ func (h *homelab) adguardUpstreams(ctx context.Context, ag *domain.AdGuard, env 
 	}
 	if !domain.IsDefault(info.Upstream) {
 		if !auto {
-			h.ui.OK("AdGuard Home keeps the upstream DNS servers you set (%s)", strings.Join(info.Upstream, ", "))
+			h.UI.OK("AdGuard Home keeps the upstream DNS servers you set (%s)", strings.Join(info.Upstream, ", "))
 		}
 		return nil
 	}
@@ -170,6 +171,6 @@ func (h *homelab) adguardUpstreams(ctx context.Context, ag *domain.AdGuard, env 
 	if err := ag.SetUpstreams(ctx, domain.Redundant); err != nil {
 		return err
 	}
-	h.ui.OK("AdGuard Home asks two DNS providers over TLS at once (%s), so one dropping a connection doesn't stop the house's lookups", strings.Join(domain.Redundant.Upstream, ", "))
+	h.UI.OK("AdGuard Home asks two DNS providers over TLS at once (%s), so one dropping a connection doesn't stop the house's lookups", strings.Join(domain.Redundant.Upstream, ", "))
 	return nil
 }

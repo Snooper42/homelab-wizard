@@ -25,7 +25,7 @@ func TestRestoreSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	want := map[string]struct {
 		dir, prefix string
 		skip        []string
@@ -60,7 +60,7 @@ func TestPickRestoreJobRotates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	now := time.Date(2026, 11, 28, 5, 0, 0, 0, time.UTC)
 	jobs := []duplicati.Job{
 		{Name: "Homelab Photos", LastFinished: now},

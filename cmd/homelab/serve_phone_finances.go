@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cardprice"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -17,7 +18,7 @@ import (
 
 // phoneFinances are the phone methods for Finances, as far as each phone's finances level reaches.
 func (h *homelab) phoneFinances() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	return map[string]companion.Method{
 		// Finances, for the phones allowed them (Settings › Phones): the
 		// same plan the computer keeps, read forward the same way. A phone
@@ -64,7 +65,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			h.recordFinances(froot, whoAsked(ctx), "Changed the Finances plan")
+			h.recordFinances(froot, cli.WhoAsked(ctx), "Changed the Finances plan")
 			l := finance.LedgerOrNone(froot)
 			return finance.ProjectWith(saved, l, time.Now(), finance.Ahead), nil, nil
 		}},
@@ -117,7 +118,7 @@ func (h *homelab) phoneFinances() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			h.recordFinances(froot, whoAsked(ctx), "Changed Finances' transactions")
+			h.recordFinances(froot, cli.WhoAsked(ctx), "Changed Finances' transactions")
 			return saved, nil, nil
 		}},
 		// Investments, as the card on the computer has them (internal/ghostfolio):

@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -41,20 +42,20 @@ func daysFailing(o backup.Overview, now time.Time) bool {
 // named volumes listed under `archive`, and copies .env into
 // recovery-staging, where Duplicati picks them up.
 func (h *homelab) backup(ctx context.Context, args []string) error {
-	fs := newFlags("backup")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("backup")
+	apply := cli.ApplyFlag(fs)
 	keep := fs.Int("keep", 7, "")
 	// --apps: only these apps' dumps and archives (before an update).
 	only := fs.String("apps", "", "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	b := &backupRun{h: h, u: h.ui, keep: *keep, selected: map[string]bool{}, night: backup.NightResults{}}
+	b := &backupRun{h: h, u: h.UI, keep: *keep, selected: map[string]bool{}, night: backup.NightResults{}}
 	for _, id := range splitList(*only) {
 		b.selected[id] = true
 	}
 	var err error
-	if b.client, err = h.docker(ctx); err != nil {
+	if b.client, err = h.Docker(ctx); err != nil {
 		return err
 	}
 	if b.containers, err = b.client.Containers(ctx); err != nil {
@@ -63,9 +64,9 @@ func (h *homelab) backup(ctx context.Context, args []string) error {
 	if b.keep < 1 {
 		return fmt.Errorf("--keep must be at least 1")
 	}
-	b.report = detect.Analyze(h.catalog, b.containers)
+	b.report = detect.Analyze(h.Catalog, b.containers)
 	b.plan()
-	if err := h.goAhead(*apply, "\nBack up now?"); err != nil {
+	if err := h.GoAhead(*apply, "\nBack up now?"); err != nil {
 		return err
 	}
 	b.now = time.Now()
@@ -147,7 +148,7 @@ func (b *backupRun) step(format string, args ...any) {
 func (b *backupRun) plan() {
 	h, u, report := b.h, b.u, b.report
 	u.Title("Backup")
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.Meta.Dump == "" && len(a.Meta.Archive) == 0 || !b.whole() && !b.selected[a.ID] {
 			continue
 		}
@@ -171,19 +172,19 @@ func (b *backupRun) plan() {
 		}
 		if a.Meta.Dump != "" {
 			b.jobs = append(b.jobs, dumpJob{a, ctr.Name})
-			u.Info("dump %s → %s", a.ID, h.rel(h.stagingDir("databases", a.ID)))
+			u.Info("dump %s → %s", a.ID, h.Rel(h.StagingDir("databases", a.ID)))
 		}
 		for _, v := range a.Meta.Archive {
 			b.volumes = append(b.volumes, volumeJob{v, a.Project() + "_" + v, a.ID})
-			u.Info("archive volume %s → %s", v, h.rel(h.stagingDir("volumes", v)))
+			u.Info("archive volume %s → %s", v, h.Rel(h.StagingDir("volumes", v)))
 		}
 	}
 	if b.whole() {
-		u.Info("note each app's image → %s", h.rel(h.stagingDir("databases", backup.ImagesFolder)))
+		u.Info("note each app's image → %s", h.Rel(h.StagingDir("databases", backup.ImagesFolder)))
 	}
-	u.Info("copy .env → %s", h.rel(h.stagingDir("secrets", "homelab.env")))
+	u.Info("copy .env → %s", h.Rel(h.StagingDir("secrets", "homelab.env")))
 	if b.whole() {
-		u.Info("copy the homelab's own records (data/*.json, people, sso, finance receipts and card pictures, members' Finances) → %s", h.rel(h.stagingDir("secrets", backup.RecordsFolder)))
+		u.Info("copy the homelab's own records (data/*.json, people, sso, finance receipts and card pictures, members' Finances) → %s", h.Rel(h.StagingDir("secrets", backup.RecordsFolder)))
 	}
 	u.Info("keep the newest %d dumps of each database", b.keep)
 }
@@ -196,7 +197,7 @@ func (b *backupRun) preflight() {
 	if st, _ := b.report.State("duplicati"); st == detect.NotInstalled {
 		return
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	env["SYNC_ROOT"] = h.hostPath(cmp.Or(env["SYNC_ROOT"], "./data/sync"))
 	home, _ := os.UserHomeDir()
 	for _, line := range duplicati.Preflight(env, home, h.hostPath(cmp.Or(env["BACKUP_DESTINATION"], "./backups"))) {
@@ -215,7 +216,7 @@ func (b *backupRun) dumps(ctx context.Context) {
 				b.fail(err)
 			}
 		}
-		dir := h.stagingDir("databases", j.app.ID)
+		dir := h.StagingDir("databases", j.app.ID)
 		// A dump that hangs (a lock it waits on forever) must not hold up
 		// every later night.
 		dctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
@@ -249,7 +250,7 @@ func (b *backupRun) archives(ctx context.Context) {
 	for _, vol := range b.volumes {
 		name := vol.name
 		b.step("Copying the %s volume", name)
-		dir := b.h.stagingDir("volumes", name)
+		dir := b.h.StagingDir("volumes", name)
 		vctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
 		path, entries, err := backup.VolumeArchive(vctx, b.client, vol.full, dir, name, b.now)
 		cancel()
@@ -279,8 +280,8 @@ func (b *backupRun) copies(ctx context.Context) {
 		}
 	}
 	b.step("Copying the settings (.env)")
-	if _, err := os.Stat(h.envFile); err == nil {
-		if _, err := backup.CopyVerified(h.envFile, h.stagingDir("secrets", "homelab.env")); err != nil {
+	if _, err := os.Stat(h.EnvFile); err == nil {
+		if _, err := backup.CopyVerified(h.EnvFile, h.StagingDir("secrets", "homelab.env")); err != nil {
 			b.fail(err)
 		} else {
 			u.OK(".env copied and verified")
@@ -293,14 +294,14 @@ func (b *backupRun) copies(ctx context.Context) {
 	// live beside data/appdata, outside every Duplicati source; the
 	// Secrets job takes this copy off-site with .env.
 	b.step("Copying the homelab's own records")
-	if count, err := backup.CopyRecords(filepath.Join(h.root, "data"), h.stagingDir("secrets", backup.RecordsFolder)); err != nil {
+	if count, err := backup.CopyRecords(filepath.Join(h.Root, "data"), h.StagingDir("secrets", backup.RecordsFolder)); err != nil {
 		b.failures = append(b.failures, err.Error())
 		u.Fail("copying the homelab's records: %v", err)
 	} else {
 		u.OK("%d of the homelab's own records copied", count)
 	}
 	// The copies made before updates, once their rollback window closed.
-	if gone := backup.ExpireCopies(h.stagingDir(), b.now, updates.Keep); len(gone) > 0 {
+	if gone := backup.ExpireCopies(h.StagingDir(), b.now, updates.Keep); len(gone) > 0 {
 		u.Info("removed %d copies made before updates, past the week a rollback can use them", len(gone))
 	}
 }
@@ -310,15 +311,15 @@ func (b *backupRun) copies(ctx context.Context) {
 // for updates, Finances' reminders, and a backup job added since Setup.
 func (b *backupRun) nightly(ctx context.Context) {
 	h, u, client, report := b.h, b.u, b.client, b.report
-	if err := backup.RecordNight(backup.NightsPath(h.root), b.now, b.night); err != nil {
+	if err := backup.RecordNight(backup.NightsPath(h.Root), b.now, b.night); err != nil {
 		u.Warn("recording tonight's results: %v", err)
 	}
 	// The day's yearly saving, as Status shows it, for the app's trend.
-	if err := savings.Record(savings.HistoryPath(h.root), time.Now(), api.StatusOf(ctx, h.catalog, b.containers, h.envMap(), false).Savings); err != nil {
+	if err := savings.Record(savings.HistoryPath(h.Root), time.Now(), api.StatusOf(ctx, h.Catalog, b.containers, h.EnvMap(), false).Savings); err != nil {
 		u.Warn("recording the savings: %v", err)
 	}
 	// What each person's photos and each app's folder take, for Status.
-	rec := storage.Record{When: time.Now(), Photos: []storage.Person{}, Apps: storage.AppFolders(appdata.Dir(h.root), filepath.Join(h.root, "appdata"))}
+	rec := storage.Record{When: time.Now(), Photos: []storage.Person{}, Apps: storage.AppFolders(appdata.Dir(h.Root), filepath.Join(h.Root, "appdata"))}
 	if ctr, ok := runningContainer(report, "immich-database"); ok {
 		if photos, err := storage.ImmichPhotos(ctx, client, ctr.Name); err != nil {
 			u.Warn("%v", err)
@@ -326,7 +327,7 @@ func (b *backupRun) nightly(ctx context.Context) {
 			rec.Photos = photos
 		}
 	}
-	if err := rec.Save(storage.Path(h.root)); err != nil {
+	if err := rec.Save(storage.Path(h.Root)); err != nil {
 		u.Warn("recording the storage: %v", err)
 	}
 	// The same sizes, and Library's, kept a day at a time: what grew this week.
@@ -334,7 +335,7 @@ func (b *backupRun) nightly(ctx context.Context) {
 	// Once a week, the homelab's own leftovers (DISK_CLEANUP).
 	h.weeklyClean(ctx, client, report, b.containers, time.Now())
 	// Ask GitHub once a day, so the app and the menu bar know of updates.
-	if c, err := upgrade.Inspect(ctx, h.root, true); err == nil && c.Behind > 0 {
+	if c, err := upgrade.Inspect(ctx, h.Root, true); err == nil && c.Behind > 0 {
 		u.Info("%d change(s) waiting on GitHub: homelab upgrade (or Setup › Update) gets them", c.Behind)
 	}
 	// Finances' reminders go whatever became of the backup.
@@ -353,7 +354,7 @@ func (b *backupRun) alertFailed(ctx context.Context) {
 		return st == detect.Running || st == detect.Stopped
 	}
 	waiting := func(a *catalog.App) string { return core.WaitingFor(report, a) }
-	if daysFailing(backup.Read(h.root, backup.SourcesFor(h.catalog, installed, waiting), h.envMap(), time.Now()), time.Now()) {
+	if daysFailing(backup.Read(h.Root, backup.SourcesFor(h.Catalog, installed, waiting), h.EnvMap(), time.Now()), time.Now()) {
 		priority = notify.Serious
 	}
 	h.alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
@@ -364,8 +365,8 @@ func (h *homelab) ensureSQLiteImage(ctx context.Context, client *docker.Client) 
 	if _, err := client.Runner.Output(ctx, client.Bin, "image", "inspect", backup.SQLiteImage); err == nil {
 		return nil
 	}
-	h.ui.Info("building %s for SQLite dumps (once)", backup.SQLiteImage)
-	if _, err := client.Runner.Output(ctx, client.Bin, "build", "-t", backup.SQLiteImage, filepath.Join(h.root, "dockerfiles", "sqlite")); err != nil {
+	h.UI.Info("building %s for SQLite dumps (once)", backup.SQLiteImage)
+	if _, err := client.Runner.Output(ctx, client.Bin, "build", "-t", backup.SQLiteImage, filepath.Join(h.Root, "dockerfiles", "sqlite")); err != nil {
 		return fmt.Errorf("building the SQLite helper image: %w", err)
 	}
 	return nil
@@ -375,12 +376,12 @@ func (h *homelab) ensureSQLiteImage(ctx context.Context, client *docker.Client) 
 // secrets: a monthly reminder to make one, and an alert every night while a
 // plain (readable) export sits in the backup. Only when Vaultwarden is set up.
 func (h *homelab) remindVaultExport(ctx context.Context) {
-	if _, err := os.Stat(appdata.Path(h.root, "vaultwarden")); err != nil {
+	if _, err := os.Stat(appdata.Path(h.Root, "vaultwarden")); err != nil {
 		return
 	}
-	newest, plain := backup.VaultExports(h.stagingDir("secrets"))
+	newest, plain := backup.VaultExports(h.StagingDir("secrets"))
 	if len(plain) > 0 {
-		h.ui.Warn("a plain vault export is in recovery-staging/secrets: %s", strings.Join(plain, ", "))
+		h.UI.Warn("a plain vault export is in recovery-staging/secrets: %s", strings.Join(plain, ", "))
 		h.alert(ctx, "duplicati-alerts", notify.Message{
 			Title:    "Homelab: delete the plain vault export",
 			Body:     strings.Join(plain, ", ") + " in recovery-staging/secrets holds every password readable. Delete it and export again as an encrypted .json.",
@@ -396,7 +397,7 @@ func (h *homelab) remindVaultExport(ctx context.Context) {
 	if !newest.IsZero() {
 		last = newest.Format("2 January")
 	}
-	h.ui.Info("the monthly vault export is due (last: %s); sending a reminder", last)
+	h.UI.Info("the monthly vault export is due (last: %s); sending a reminder", last)
 	h.alert(ctx, "duplicati-alerts", notify.Message{
 		Title: "Homelab: time to export the password vault",
 		Body: "Last export: " + last + ". In the Bitwarden web vault: Tools > Export vault > .json (Encrypted) > Password protected " +

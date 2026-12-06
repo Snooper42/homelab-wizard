@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/kopia"
@@ -27,12 +28,12 @@ import (
 // the newest version of a job: --job, else the one tested longest ago
 // (pickRestoreJob), so each job's backup takes its turn.
 func (h *homelab) restoreTest(ctx context.Context, args []string) error {
-	fs := newFlags("restore-test")
+	fs := cli.NewFlags("restore-test")
 	sample := fs.Int("sample", 25, "")
 	auto := fs.Bool("auto", false, "")
 	job := fs.String("job", "", "")
 	engine := fs.String("engine", "duplicati", "")
-	pos, err := parseFlags(fs, args)
+	pos, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
@@ -50,7 +51,7 @@ func (h *homelab) restoreTest(ctx context.Context, args []string) error {
 	}
 	for i, p := range pos {
 		if !filepath.IsAbs(p) {
-			pos[i] = filepath.Join(h.root, p)
+			pos[i] = filepath.Join(h.Root, p)
 		}
 	}
 	return h.checkRestore(pos[0], pos[1], *sample, time.Time{}, backup.RestoreRun{})
@@ -69,11 +70,11 @@ func (h *homelab) restoreSource(j duplicati.HomelabJob, env map[string]string) (
 	prefix = j.Sources[0]
 	switch {
 	case prefix == "/source/appdata/":
-		dir = appdata.Dir(h.root)
+		dir = appdata.Dir(h.Root)
 	case prefix == "/source/homelab-appdata/":
-		dir = filepath.Join(h.root, "appdata")
+		dir = filepath.Join(h.Root, "appdata")
 	case prefix == "/source/stacks/":
-		dir = filepath.Join(h.root, "stacks")
+		dir = filepath.Join(h.Root, "stacks")
 	case j.Host != nil:
 		home, _ := os.UserHomeDir()
 		dir = h.hostPath(j.Host(env, home))
@@ -148,7 +149,7 @@ func onlineOnly(dir string) int64 {
 // them against the live files, and removes the restore when it passes.
 // job "" is pickRestoreJob's.
 func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	port := env["DUPLICATI_PORT"]
 	if port == "" {
 		port = "8200"
@@ -166,7 +167,7 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 		if j, err = h.pickRestoreJob(jobs, env); err != nil {
 			return err
 		}
-		h.ui.Info("testing %s: its restore was tested longest ago (--job picks another)", j.Name)
+		h.UI.Info("testing %s: its restore was tested longest ago (--job picks another)", j.Name)
 	} else {
 		var names []string
 		for _, hj := range duplicati.HomelabJobs {
@@ -194,19 +195,19 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 	if err := h.hydrateBackup(ctx, folder); err != nil {
 		return fmt.Errorf("%s: %w", job, err)
 	}
-	h.ui.Step(1, 3, "Picking files to test")
+	h.UI.Step(1, 3, "Picking files to test")
 	files, err := backup.SampleFiles(original, 12, time.Now(), rand.New(rand.NewSource(time.Now().UnixNano())), skip...) // #nosec G404 -- picks which backed-up files to test, nothing secret
 	if err != nil {
 		return err
 	}
 	if len(files) < 2 {
-		return fmt.Errorf("%s has too few settled files to test a restore with yet", h.rel(original))
+		return fmt.Errorf("%s has too few settled files to test a restore with yet", h.Rel(original))
 	}
 	paths := make([]string, len(files))
 	for i, f := range files {
 		paths[i] = prefix + f // the folder as Duplicati sees it
 	}
-	staging := h.stagingDir("restore-test")
+	staging := h.StagingDir("restore-test")
 	if err := clearRestore(staging); err != nil {
 		return err
 	}
@@ -214,15 +215,15 @@ func (h *homelab) autoRestoreTest(ctx context.Context, job string) error {
 		return err
 	}
 	h.giveToPUID(staging)
-	h.ui.Step(2, 3, "Duplicati restores %d files", len(files))
-	h.ui.Info("asking Duplicati to restore %d file(s) from %q into %s", len(files), job, h.rel(staging))
+	h.UI.Step(2, 3, "Duplicati restores %d files", len(files))
+	h.UI.Info("asking Duplicati to restore %d file(s) from %q into %s", len(files), job, h.Rel(staging))
 	if err := c.Restore(ctx, job, paths, "/staging/restore-test", 15*time.Minute); err != nil {
 		h.recordRestore(backup.RestoreRun{When: started, Seconds: secondsSince(started), Summary: "Duplicati's restore failed: " + err.Error(), Job: job})
 		return err
 	}
-	h.ui.Step(3, 3, "Comparing them with the originals")
+	h.UI.Step(3, 3, "Comparing them with the originals")
 	if err := h.checkRestore(staging, original, 0, started, backup.RestoreRun{Job: job}); err != nil {
-		h.ui.Info("the restored files stay in %s for a look", h.rel(staging))
+		h.UI.Info("the restored files stay in %s for a look", h.Rel(staging))
 		return err
 	}
 	return clearRestore(staging)
@@ -260,7 +261,7 @@ func (h *homelab) checkRestore(restored, original string, sample int, started ti
 		h.recordRestore(run)
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	u.Title("Restore test")
 	u.Info("%d file(s) restored; checked %d", r.Restored, r.Checked)
 	for _, f := range r.Different {
@@ -299,7 +300,7 @@ func (h *homelab) recordRestore(run backup.RestoreRun) {
 	l := backup.LoadRestoreLog(h.restoreLogPath())
 	l.Record(run)
 	if err := l.Save(h.restoreLogPath()); err != nil {
-		h.ui.Warn("could not record the test: %v", err)
+		h.UI.Warn("could not record the test: %v", err)
 	}
 }
 
@@ -313,7 +314,7 @@ func took(d time.Duration) string {
 	return fmt.Sprintf("%d minutes", int(d.Round(time.Minute).Minutes()))
 }
 
-func (h *homelab) restoreLogPath() string { return filepath.Join(h.logsDir(), "restore-test.json") }
+func (h *homelab) restoreLogPath() string { return filepath.Join(h.LogsDir(), "restore-test.json") }
 
 // remindRestoreTest sends the monthly restore-test reminder when one is due.
 func (h *homelab) remindRestoreTest(ctx context.Context) {
@@ -325,7 +326,7 @@ func (h *homelab) remindRestoreTest(ctx context.Context) {
 	if !l.LastTest.IsZero() {
 		last = l.LastTest.Format("2 January")
 	}
-	h.ui.Info("the monthly restore test is due (last: %s); sending a reminder", last)
+	h.UI.Info("the monthly restore test is due (last: %s); sending a reminder", last)
 	h.alert(ctx, "duplicati-alerts", notify.Message{
 		Title: "Homelab: time for the monthly restore test",
 		Body:  "Last test: " + last + ". In the app: Backups › Test a restore. Or run: homelab restore-test --auto",
@@ -338,7 +339,7 @@ func (h *homelab) remindRestoreTest(ctx context.Context) {
 // remindKopiaRestoreTest is the same for Kopia, once it is set up (its
 // settings hold the repository it connected to).
 func (h *homelab) remindKopiaRestoreTest(ctx context.Context) {
-	if _, err := os.Stat(appdata.Path(h.root, "kopia", "config", "repository.config")); err != nil {
+	if _, err := os.Stat(appdata.Path(h.Root, "kopia", "config", "repository.config")); err != nil {
 		return
 	}
 	l := backup.LoadRestoreLog(h.restoreLogPath())
@@ -349,7 +350,7 @@ func (h *homelab) remindKopiaRestoreTest(ctx context.Context) {
 	if !l.LastKopiaTest.IsZero() {
 		last = l.LastKopiaTest.Format("2 January")
 	}
-	h.ui.Info("Kopia's monthly restore test is due (last: %s); sending a reminder", last)
+	h.UI.Info("Kopia's monthly restore test is due (last: %s); sending a reminder", last)
 	h.alert(ctx, "duplicati-alerts", notify.Message{
 		Title: "Homelab: time for Kopia's monthly restore test",
 		Body:  "Last test: " + last + ". Run: homelab restore-test --auto --engine kopia",
@@ -364,7 +365,7 @@ func (h *homelab) remindKopiaRestoreTest(ctx context.Context) {
 // snapshot of it and restored into recovery-staging/restore-test, then
 // checked against the live files and recorded as Kopia's.
 func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	port := env["KOPIA_PORT"]
 	if port == "" {
 		port = "51515"
@@ -377,8 +378,8 @@ func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
 		h.recordRestore(run)
 		return err
 	}
-	h.ui.Step(1, 3, "Picking files to test")
-	original := appdata.Dir(h.root)
+	h.UI.Step(1, 3, "Picking files to test")
+	original := appdata.Dir(h.Root)
 	files, err := backup.SampleFiles(original, 12, time.Now(), rand.New(rand.NewSource(time.Now().UnixNano())), "duplicati", "kopia") // #nosec G404 -- picks which backed-up files to test, nothing secret
 	if err != nil {
 		return err
@@ -390,12 +391,12 @@ func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
 	if err != nil {
 		return failed(err)
 	}
-	staging := h.stagingDir("restore-test")
+	staging := h.StagingDir("restore-test")
 	if err := clearRestore(staging); err != nil {
 		return err
 	}
-	h.ui.Step(2, 3, "Kopia restores %d files", len(files))
-	h.ui.Info("restoring %d file(s) from Kopia's snapshot of %s into %s", len(files), snap.StartTime.Local().Format("2 January 15:04"), h.rel(staging))
+	h.UI.Step(2, 3, "Kopia restores %d files", len(files))
+	h.UI.Info("restoring %d file(s) from Kopia's snapshot of %s into %s", len(files), snap.StartTime.Local().Format("2 January 15:04"), h.Rel(staging))
 	for _, f := range files {
 		obj, err := c.Find(ctx, snap.RootID, f)
 		if err != nil {
@@ -418,9 +419,9 @@ func (h *homelab) kopiaRestoreTest(ctx context.Context) error {
 			return failed(err)
 		}
 	}
-	h.ui.Step(3, 3, "Comparing them with the originals")
+	h.UI.Step(3, 3, "Comparing them with the originals")
 	if err := h.checkRestore(staging, original, 0, started, run); err != nil {
-		h.ui.Info("the restored files stay in %s for a look", h.rel(staging))
+		h.UI.Info("the restored files stay in %s for a look", h.Rel(staging))
 		return err
 	}
 	return clearRestore(staging)

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -59,7 +60,7 @@ func cleanLab(t *testing.T, env string) (*homelab, *cleanRunner, *docker.Client,
 	if err := os.WriteFile(filepath.Join(root, ".env"), []byte(env), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 	r := &cleanRunner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", ImageID: "sha256:vw", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		// Stopped, by hand: still installed, and its container needs its image.
@@ -94,12 +95,12 @@ func cleanLab(t *testing.T, env string) (*homelab, *cleanRunner, *docker.Client,
 		t.Fatal(err)
 	}
 	// The newest backup's record of the images its apps ran.
-	dir := h.stagingDir("databases", backup.ImagesFolder)
+	dir := h.StagingDir("databases", backup.ImagesFolder)
 	if _, err := backup.SaveImages(dir, backup.Images{Made: time.Now(), Apps: map[string]backup.AppImage{"vikunja": {Ref: "vikunja/vikunja:latest", ImageID: "sha256:vik"}}}); err != nil {
 		t.Fatal(err)
 	}
 	history.Record(root, history.Entry{Kind: "remove", App: "filebrowser", Who: "this computer", Text: "Removed File Browser (its data is kept)"})
-	return h, r, client, detect.Analyze(h.catalog, containers), containers
+	return h, r, client, detect.Analyze(h.Catalog, containers), containers
 }
 
 // The images go only when nothing needs them (the owner, Dec 2: 13.8 GB of
@@ -171,8 +172,8 @@ func TestWeeklyCleanClearsAnInstalledAppsOldVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report = detect.Analyze(h.catalog, containers)
-	history.Record(h.root, history.Entry{At: time.Now().Add(-48 * time.Hour), Kind: "update", App: "uptime-kuma", Who: "the nightly update", Text: "Updated Uptime Kuma"})
+	report = detect.Analyze(h.Catalog, containers)
+	history.Record(h.Root, history.Entry{At: time.Now().Add(-48 * time.Hour), Kind: "update", App: "uptime-kuma", Who: "the nightly update", Text: "Updated Uptime Kuma"})
 
 	c := h.selfClean(context.Background(), client, report, containers, time.Now())
 	slices.Sort(r.removed)
@@ -212,7 +213,7 @@ func writeLog(t *testing.T, dir, name string, age time.Duration, lines ...string
 // Mac: 11,184 collects that found nothing); every other log stays.
 func TestWeeklyCleanLibraryLogs(t *testing.T) {
 	h, _, client, report, containers := cleanLab(t, "")
-	dir := media.LogDir(h.root)
+	dir := media.LogDir(h.Root)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -261,8 +262,8 @@ func TestWeeklyCleanNeverTouchesFiles(t *testing.T) {
 		filepath.Join(media, "$RECYCLE.BIN", "S-1-5-21", "$R0001.mkv"),
 		filepath.Join(media, ".Trashes", "501", "old.mkv"),
 		filepath.Join(media, "tv", "Show", "S01E01.mkv"),
-		filepath.Join(h.root, "backups", "Homelab Backups", "dblock.zip"),
-		filepath.Join(h.root, "recovery-staging", "databases", "immich.sql.gz"),
+		filepath.Join(h.Root, "backups", "Homelab Backups", "dblock.zip"),
+		filepath.Join(h.Root, "recovery-staging", "databases", "immich.sql.gz"),
 	}
 	old := time.Now().Add(-90 * 24 * time.Hour)
 	for _, p := range keep {
@@ -275,7 +276,7 @@ func TestWeeklyCleanNeverTouchesFiles(t *testing.T) {
 		_ = os.Chtimes(p, old, old)
 	}
 	var out strings.Builder
-	h.ui = &ui.UI{Out: &out}
+	h.UI = &ui.UI{Out: &out}
 	h.selfClean(context.Background(), client, report, containers, time.Now())
 	for _, p := range keep {
 		if _, err := os.Stat(p); err != nil {
@@ -294,7 +295,7 @@ func TestWeeklyCleanOnceAWeekAndItsSwitch(t *testing.T) {
 	h, r, client, report, containers := cleanLab(t, "")
 	now := time.Now()
 	h.weeklyClean(context.Background(), client, report, containers, now)
-	entries, _ := history.List(h.root, history.Filter{})
+	entries, _ := history.List(h.Root, history.Filter{})
 	i := slices.IndexFunc(entries, func(e history.Entry) bool { return e.Kind == "cleanup" })
 	if i < 0 || entries[i].Text != "Cleared the homelab's leftovers: 5.1 GB freed (1 image of apps no longer installed, Docker's build cache and untagged images)" {
 		t.Fatalf("Recent activity: %+v", entries)
@@ -316,7 +317,7 @@ func TestWeeklyCleanOnceAWeekAndItsSwitch(t *testing.T) {
 			t.Errorf("switched off, it ran %q", c)
 		}
 	}
-	if entries, _ := history.List(h.root, history.Filter{}); slices.ContainsFunc(entries, func(e history.Entry) bool { return e.Kind == "cleanup" }) {
+	if entries, _ := history.List(h.Root, history.Filter{}); slices.ContainsFunc(entries, func(e history.Entry) bool { return e.Kind == "cleanup" }) {
 		t.Error("switched off, yet in Recent activity")
 	}
 }

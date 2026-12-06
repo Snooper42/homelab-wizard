@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/awake"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
 
@@ -25,9 +26,9 @@ func (h *homelab) awake(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "allow" {
 		return h.awakeAllow(ctx, args[1:])
 	}
-	enabled := func() bool { return !strings.EqualFold(h.envMap()["KEEP_AWAKE"], "false") }
+	enabled := func() bool { return !strings.EqualFold(h.EnvMap()["KEEP_AWAKE"], "false") }
 	if !enabled() {
-		h.ui.Info("KEEP_AWAKE=false: this machine sleeps as its settings say, until it is turned on")
+		h.UI.Info("KEEP_AWAKE=false: this machine sleeps as its settings say, until it is turned on")
 	}
 	// Whether or not it holds sleep off, the job starts what the battery
 	// saver paused once the machine is plugged in, what was stopped for a
@@ -340,13 +341,13 @@ func minutes(secs int) int { return (secs + 59) / 60 }
 // that lets this account's awake job hold sleep off on Linux, where polkit
 // refuses it to a job outside a login session; --undo removes it.
 func (h *homelab) awakeAllow(ctx context.Context, args []string) error {
-	fs := newFlags("awake allow")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("awake allow")
+	apply := cli.ApplyFlag(fs)
 	undo := fs.Bool("undo", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	if runtime.GOOS != "linux" {
 		u.OK("nothing to allow here: only Linux asks for this permission")
 		return nil
@@ -360,7 +361,7 @@ func (h *homelab) awakeAllow(ctx context.Context, args []string) error {
 		u.Title("The awake job's permission is taken back")
 		u.Info("remove %s: logind refuses the awake job again, so this machine sleeps as its settings say", awake.RulePath)
 		u.Info("%s", u.Dim("it asks for the administrator's password"))
-		if err := h.goAhead(*apply, "\nRemove it?"); err != nil {
+		if err := h.GoAhead(*apply, "\nRemove it?"); err != nil {
 			return err
 		}
 		if err := asAdmin(ctx, awake.UndoScript()); err != nil {
@@ -383,7 +384,7 @@ func (h *homelab) awakeAllow(ctx context.Context, args []string) error {
 	u.Title("This machine kept awake while plugged in")
 	u.Info("write %s: it lets %s's background job hold sleep off (blocking sleep, nothing else)", awake.RulePath, who)
 	u.Info("%s", u.Dim("Linux allows that only to a program in a login session, and the homelab's job runs without one; it asks for the administrator's password"))
-	if err := h.goAhead(*apply, "\nAllow it?"); err != nil {
+	if err := h.GoAhead(*apply, "\nAllow it?"); err != nil {
 		return err
 	}
 	if err := asAdmin(ctx, script); err != nil {

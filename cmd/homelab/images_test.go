@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -22,7 +23,7 @@ func TestARestoreStartsTheImagesTheBackupRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
 	ctx := context.Background()
 	old := "linuxserver/sonarr@sha256:" + strings.Repeat("a", 64)
 	fake := &docker.FakeRunner{

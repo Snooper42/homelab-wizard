@@ -44,21 +44,21 @@ func (h *homelab) heal(ctx context.Context, client *docker.Client, unwell, missi
 	// Another job changing the homelab (an update takes an app down and up
 	// again) has the turn: its apps are left to it, and looked at again on
 	// the next round. A watchdog run by that job itself has its turn.
-	if _, busy := turn.First(h.root); busy && os.Getenv(turn.Env) == "" {
+	if _, busy := turn.First(h.Root); busy && os.Getenv(turn.Env) == "" {
 		return nil
 	}
-	path := healPath(h.root)
+	path := healPath(h.Root)
 	last := map[string]time.Time{}
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &last)
 	}
-	hist := updates.LoadHistory(updates.HistoryPath(h.root))
+	hist := updates.LoadHistory(updates.HistoryPath(h.Root))
 	rollback := !strings.EqualFold(env["AUTO_ROLLBACK"], "false")
-	held := stopped.Load(stopped.Path(h.root))
+	held := stopped.Load(stopped.Path(h.Root))
 	var done []string
 	healed := map[string]time.Time{}
 	for _, id := range append(slices.Clone(unwell), missing...) {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok || !state.Confirmed(id) || now.Sub(last[id]) < healEvery || held.Has(id) {
 			continue
 		}
@@ -74,8 +74,8 @@ func (h *homelab) heal(ctx context.Context, client *docker.Client, unwell, missi
 			verb = []string{"up", "--detach", "--no-deps"}
 		}
 		for _, pa := range h.byProject([]*catalog.App{a}) {
-			if err := client.Compose(ctx, h.project(pa.file), pa.profiles, append(verb, pa.ids...)...); err != nil {
-				h.ui.Warn("restart %s: %v", id, err)
+			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append(verb, pa.ids...)...); err != nil {
+				h.UI.Warn("restart %s: %v", id, err)
 				continue
 			}
 			last[id] = now
@@ -85,8 +85,8 @@ func (h *homelab) heal(ctx context.Context, client *docker.Client, unwell, missi
 			if verb[0] == "up" {
 				line = a.Name() + " (its container was gone, so it was made again)"
 			}
-			h.record("heal", id, history.Watchdog, "Restarted "+line+": it stopped answering")
-			h.ui.Info("restarted %s, unwell on two checks in a row", line)
+			h.Record("heal", id, history.Watchdog, "Restarted "+line+": it stopped answering")
+			h.UI.Info("restarted %s, unwell on two checks in a row", line)
 			done = append(done, line)
 		}
 	}
@@ -116,7 +116,7 @@ func (h *homelab) noteHealed(path string, healed map[string]time.Time, now time.
 		return append(data, '\n'), true
 	})
 	if err != nil {
-		h.ui.Warn("watchdog: couldn't note the restarts: %v", err)
+		h.UI.Warn("watchdog: couldn't note the restarts: %v", err)
 	}
 }
 

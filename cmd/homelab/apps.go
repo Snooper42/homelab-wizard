@@ -8,18 +8,18 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
-	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 func (h *homelab) status(ctx context.Context, args []string) error {
-	fs := newFlags("status")
+	fs := cli.NewFlags("status")
 	all := fs.Bool("all", false, "")
 	timing := fs.Bool("timing", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	if *timing {
@@ -30,13 +30,13 @@ func (h *homelab) status(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	if u.JSON {
-		emit(u, "status", st)
+		cli.Emit(u, "status", st)
 		return nil
 	}
 	u.Title("Homelab status")
-	held := stopped.Load(stopped.Path(h.root))
+	held := stopped.Load(stopped.Path(h.Root))
 	var rows [][]string
 	changed := 0
 	for _, a := range st.Apps {
@@ -74,7 +74,7 @@ func (h *homelab) status(ctx context.Context, args []string) error {
 		}
 		rows = append(rows, []string{a.ID, state, health, u.Cyan(a.URL), u.Dim(a.Address)})
 	}
-	u.Table([]string{"APP", "STATE", "HEALTH", strings.ToUpper("On " + h.host.Machine), "ADDRESS"}, rows)
+	u.Table([]string{"APP", "STATE", "HEALTH", strings.ToUpper("On " + h.Host.Machine), "ADDRESS"}, rows)
 	if st.Missing > 0 {
 		u.Printf("\n  %s\n", u.Yellow(fmt.Sprintf("%d of the homelab's own apps are not running: homelab up shows why.", st.Missing)))
 	}
@@ -89,7 +89,7 @@ func (h *homelab) status(ctx context.Context, args []string) error {
 
 // statusOf is the state of every app; helpers only with all.
 func (h *homelab) statusOf(ctx context.Context, all bool) (api.Status, error) {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return api.Status{}, err
 	}
@@ -97,26 +97,26 @@ func (h *homelab) statusOf(ctx context.Context, all bool) (api.Status, error) {
 	if err != nil {
 		return api.Status{}, err
 	}
-	st := api.StatusOf(ctx, h.catalog, containers, h.envMap(), all)
-	st.MarkChanged(api.Changed(ctx, h.catalog, client, h.envFile, containers))
+	st := api.StatusOf(ctx, h.Catalog, containers, h.EnvMap(), all)
+	st.MarkChanged(api.Changed(ctx, h.Catalog, client, h.EnvFile, containers))
 	return st, nil
 }
 
 func (h *homelab) apps(_ context.Context, args []string) error {
-	fs := newFlags("apps")
+	fs := cli.NewFlags("apps")
 	category := fs.String("category", "", "")
 	all := fs.Bool("all", false, "")
 	gold := fs.Bool("gold", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	if u.JSON {
-		emit(u, "catalog", api.CatalogOf(h.catalog))
+		cli.Emit(u, "catalog", api.CatalogOf(h.Catalog))
 		return nil
 	}
 	shown := 0
-	for _, g := range h.catalog.Grouped(*all) {
+	for _, g := range h.Catalog.Grouped(*all) {
 		if *category != "" && g.ID != *category {
 			continue
 		}
@@ -162,10 +162,10 @@ func (h *homelab) apps(_ context.Context, args []string) error {
 }
 
 func (h *homelab) bundles(context.Context, []string) error {
-	u := h.ui
+	u := h.UI
 	u.Title("Bundles")
 	var rows [][]string
-	for _, b := range h.catalog.Bundles {
+	for _, b := range h.Catalog.Bundles {
 		names := "@" + b.ID
 		if len(b.Aliases) > 0 {
 			names += u.Dim(" (" + strings.Join(b.Aliases, ", ") + ")")
@@ -178,7 +178,7 @@ func (h *homelab) bundles(context.Context, []string) error {
 }
 
 func (h *homelab) detect(ctx context.Context, _ []string) error {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -187,8 +187,8 @@ func (h *homelab) detect(ctx context.Context, _ []string) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
-	u := h.ui
+	report := detect.Analyze(h.Catalog, containers)
+	u := h.UI
 	u.Title(fmt.Sprintf("Containers on %s (%d)", info.Runtime(), len(containers)))
 	var rows [][]string
 	for _, m := range report.Summary() {
@@ -226,7 +226,7 @@ func (h *homelab) detect(ctx context.Context, _ []string) error {
 // byProject groups apps by compose file, in catalog file order.
 func (h *homelab) byProject(apps []*catalog.App) []projectApps {
 	var out []projectApps
-	for _, f := range h.catalog.Files {
+	for _, f := range h.Catalog.Files {
 		pa := projectApps{file: f}
 		seen := map[string]bool{}
 		for _, a := range apps {
@@ -259,25 +259,25 @@ type projectApps struct {
 }
 
 func (h *homelab) logs(ctx context.Context, args []string) error {
-	fs := newFlags("logs")
+	fs := cli.NewFlags("logs")
 	follow := fs.Bool("f", false, "")
 	tail := fs.String("tail", "200", "")
 	explain := fs.Bool("explain", false, "")
-	tokens, err := parseFlags(fs, args)
+	tokens, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(tokens) != 1 {
 		return fmt.Errorf("usage: homelab logs <app> [-f] [--explain]")
 	}
-	a, ok := h.catalog.Get(tokens[0])
+	a, ok := h.Catalog.Get(tokens[0])
 	if !ok {
 		return fmt.Errorf("unknown app %q", tokens[0])
 	}
 	if a.Native() != nil {
 		return fmt.Errorf("%s runs as its own program, not in a container; see its own logs", a.ID)
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -288,7 +288,7 @@ func (h *homelab) logs(ctx context.Context, args []string) error {
 	if *follow {
 		cargs = append(cargs, "--follow")
 	}
-	return client.Compose(ctx, h.project(a.File), a.Profiles, append(cargs, a.ID)...)
+	return client.Compose(ctx, h.Project(a.File), a.Profiles, append(cargs, a.ID)...)
 }
 
 // compose runs any docker compose command in the project of an app or stack:
@@ -303,7 +303,7 @@ func (h *homelab) compose(ctx context.Context, args []string) error {
 	if f == nil {
 		return fmt.Errorf("no app or stack named %q", args[0])
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -319,35 +319,21 @@ func (h *homelab) compose(ctx context.Context, args []string) error {
 			}
 		}
 	}
-	return client.Compose(ctx, h.project(f), profiles, args[1:]...)
+	return client.Compose(ctx, h.Project(f), profiles, args[1:]...)
 }
 
 // fileFor finds a compose file by app id/alias, stack folder, or project name.
 func (h *homelab) fileFor(name string) *compose.File {
-	if a, ok := h.catalog.Get(name); ok && a.Native() == nil {
+	if a, ok := h.Catalog.Get(name); ok && a.Native() == nil {
 		return a.File
 	}
-	for _, f := range h.catalog.Files {
-		stack := f != h.catalog.Files[0] && f.Category == "" && filepath.Base(f.Dir) == name
+	for _, f := range h.Catalog.Files {
+		stack := f != h.Catalog.Files[0] && f.Category == "" && filepath.Base(f.Dir) == name
 		if f.Name == name || f.Name == "homelab_"+strings.ReplaceAll(name, "-", "_") || f.Category == name || stack {
 			return f
 		}
 	}
 	return nil
-}
-
-// envMap is .env layered over .env.example, so settings missing from an
-// older .env still have their defaults.
-func (h *homelab) envMap() map[string]string {
-	out := map[string]string{}
-	for _, path := range []string{filepath.Join(h.root, ".env.example"), h.envFile} {
-		if env, err := envfile.Load(path); err == nil {
-			for k, v := range env.Map() {
-				out[k] = v
-			}
-		}
-	}
-	return out
 }
 
 // runningContainer returns the running container for an app, if any.

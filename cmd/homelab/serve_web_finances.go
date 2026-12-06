@@ -22,7 +22,7 @@ import (
 
 // webFinanceMethods are part 4's methods.
 func (h *homelab) webFinanceMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	edit := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
 		return companion.Method{Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			v, err := fn(ctx, args)
@@ -50,7 +50,7 @@ func (h *homelab) webFinanceMethods() map[string]companion.Method {
 			ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 			defer cancel()
 			// Logo.dev first when the household added its key (opt-in), as the computer's Finances does.
-			if token := h.envMap()["LOGO_DEV_TOKEN"]; token != "" {
+			if token := h.EnvMap()["LOGO_DEV_TOKEN"]; token != "" {
 				if l, err := sitelogo.FromLogoDev(ctx, a[0], token); err == nil {
 					return l, nil
 				}
@@ -63,7 +63,7 @@ func (h *homelab) webFinanceMethods() map[string]companion.Method {
 			if len(args) != 1 || json.Unmarshal(args[0], &asks) != nil {
 				return nil, errors.New("FinancesFindLogos takes a list of logos to find")
 			}
-			token := h.envMap()["LOGO_DEV_TOKEN"]
+			token := h.EnvMap()["LOGO_DEV_TOKEN"]
 			if strings.TrimSpace(token) == "" {
 				return foundLogos{}, nil
 			}

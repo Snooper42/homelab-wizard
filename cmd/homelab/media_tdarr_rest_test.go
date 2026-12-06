@@ -33,7 +33,7 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 			{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "tdarr"},
 		})
 		if env == nil {
-			env = h.envMap()
+			env = h.EnvMap()
 		}
 		h.restTdarr(context.Background(), env, home, now)
 		return readCalls(t, calls)
@@ -82,7 +82,7 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 		t.Fatalf("rested while converting:\n%s", log)
 	}
 	td.working = false
-	off := h.envMap()
+	off := h.EnvMap()
 	off["TIDY_TDARR_REST"] = "false"
 	if log := tick(off); strings.Contains(log, "stop") {
 		t.Fatalf("rested with TIDY_TDARR_REST=false:\n%s", log)
@@ -148,7 +148,7 @@ func TestTdarrRestsWhenIdleAndWakesForAJob(t *testing.T) {
 		{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: false, Project: "homelab_media_automation", Service: "tdarr"},
 	})
 	h.useTdarr(context.Background(), func(string) {})
-	h.restTdarr(context.Background(), h.envMap(), home, now)
+	h.restTdarr(context.Background(), h.EnvMap(), home, now)
 	if log := readCalls(t, calls); strings.Contains(log, "tdarr") {
 		t.Fatalf("touched a Tdarr a person stopped:\n%s", log)
 	}

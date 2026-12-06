@@ -47,7 +47,7 @@ type cleanState struct {
 	Last time.Time `json:"last"`
 }
 
-func (h *homelab) cleanStatePath() string { return filepath.Join(h.logsDir(), "selfclean.json") }
+func (h *homelab) cleanStatePath() string { return filepath.Join(h.LogsDir(), "selfclean.json") }
 
 // cleaned is what one clean did.
 type cleaned struct {
@@ -60,7 +60,7 @@ type cleaned struct {
 // weeklyClean runs the clean when it is on and a week has passed, and says
 // in Recent activity what it freed.
 func (h *homelab) weeklyClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) {
-	env := h.envMap()
+	env := h.EnvMap()
 	if strings.EqualFold(strings.TrimSpace(env[cleanKey]), "false") {
 		return
 	}
@@ -71,17 +71,17 @@ func (h *homelab) weeklyClean(ctx context.Context, client *docker.Client, report
 	if now.Sub(st.Last) < cleanEvery {
 		return
 	}
-	h.ui.Info("the weekly clean: the homelab's own leftovers")
+	h.UI.Info("the weekly clean: the homelab's own leftovers")
 	c := h.selfClean(ctx, client, report, containers, now)
 	st.Last = now
 	h.noteSent(h.cleanStatePath(), "the weekly clean", st)
 	if c.Freed == 0 && c.Logs == 0 {
-		h.ui.OK("the weekly clean: nothing to clear")
+		h.UI.OK("the weekly clean: nothing to clear")
 		return
 	}
 	text := cleanWords(c)
-	h.ui.OK("%s", text)
-	h.record("cleanup", "", "the weekly clean", text)
+	h.UI.OK("%s", text)
+	h.Record("cleanup", "", "the weekly clean", text)
 }
 
 // cleanWords is the line in Recent activity: "Cleared the homelab's
@@ -127,7 +127,7 @@ func (h *homelab) selfClean(ctx context.Context, client *docker.Client, report *
 	for _, args := range [][]string{{"builder", "prune", "--force"}, {"image", "prune", "--force"}} {
 		out, err := client.Runner.Output(ctx, client.Bin, args...)
 		if err != nil {
-			h.ui.Warn("docker %s: %v", strings.Join(args, " "), err)
+			h.UI.Warn("docker %s: %v", strings.Join(args, " "), err)
 			continue
 		}
 		c.Freed += reclaimed(string(out))
@@ -140,14 +140,14 @@ func (h *homelab) selfClean(ctx context.Context, client *docker.Client, report *
 		for _, ref := range list.refs {
 			// Not forced: the engine refuses one a container still uses.
 			if err := client.RemoveImage(ctx, ref); err != nil {
-				h.ui.Warn("leaving %s: %v", ref, err)
+				h.UI.Warn("leaving %s: %v", ref, err)
 				continue
 			}
 			*list.into = append(*list.into, ref)
 			c.Freed += freed[ref]
 		}
 	}
-	n, b := quietLibraryLogs(media.LogDir(h.root), now)
+	n, b := quietLibraryLogs(media.LogDir(h.Root), now)
 	c.Logs, c.Freed = n, c.Freed+b
 	return c
 }
@@ -170,7 +170,7 @@ func reclaimed(out string) int64 {
 func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) (gone, old []string, sizes map[string]int64) {
 	images, err := client.Images(ctx)
 	if err != nil {
-		h.ui.Warn("listing the images: %v", err)
+		h.UI.Warn("listing the images: %v", err)
 		return nil, nil, nil
 	}
 	// Kept: any image a container was made from, whatever its state, by its
@@ -185,7 +185,7 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 		}
 	}
 	// The newest backup's apps' images: a restore starts those (pinImages).
-	if p := newestIn(h.stagingDir("databases", backup.ImagesFolder)); p != "" {
+	if p := newestIn(h.StagingDir("databases", backup.ImagesFolder)); p != "" {
 		if im, err := backup.LoadImages(p); err == nil {
 			for _, a := range im.Apps {
 				keep[a.ImageID] = true
@@ -200,7 +200,7 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 	}
 	// Apps removed, updated or rolled back this past week keep theirs.
 	recent := map[string]bool{}
-	if entries, err := history.List(h.root, history.Filter{Limit: 500}); err == nil {
+	if entries, err := history.List(h.Root, history.Filter{Limit: 500}); err == nil {
 		for _, e := range entries {
 			if e.App != "" && now.Sub(e.At) < updates.Keep && (e.Kind == "remove" || e.Kind == "update" || e.Kind == "rollback") {
 				recent[e.App] = true
@@ -212,9 +212,9 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 	// Of apps updated, rolled back or removed this past week, every version stays (the undo window); of
 	// every app, the version its compose file names now, even with no container (it starts from that one,
 	// and a homelab/* image is built here, not pulled again).
-	lookup := compose.MapLookup(h.envMap())
+	lookup := compose.MapLookup(h.EnvMap())
 	notInstalled, installed, held := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.Native() != nil || a.Image == "" {
 			continue
 		}

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -30,7 +31,7 @@ func memberHomelab(t *testing.T, list []people.Person) *homelab {
 	if err := people.Save(people.Path(root), list); err != nil {
 		t.Fatal(err)
 	}
-	return &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}}
+	return &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}}}
 }
 
 var sam = people.Person{Username: "sam", Name: "Sam", Apps: []string{"immich-server", "audiobookshelf"}, Shares: []string{"bills", "budgets"}}
@@ -109,7 +110,7 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(h.root, "data", "members", "sam")
+	want := filepath.Join(h.Root, "data", "members", "sam")
 	if froot != want {
 		t.Errorf("member's root %s, want %s", froot, want)
 	}
@@ -123,7 +124,7 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 		t.Errorf("a username edited into a path got a folder: %s", froot)
 	}
 	owner := companion.WithCaller(context.Background(), companion.Device{})
-	if froot, _ := h.financeRoot(owner); froot != h.root {
+	if froot, _ := h.financeRoot(owner); froot != h.Root {
 		t.Errorf("owner's root %s", froot)
 	}
 	// Through the phone methods: Sam's save lands in Sam's file only.
@@ -135,7 +136,7 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	if _, err := os.Stat(finance.Path(want)); err != nil {
 		t.Errorf("Sam's plan: %v", err)
 	}
-	if _, err := os.Stat(finance.Path(h.root)); !os.IsNotExist(err) {
+	if _, err := os.Stat(finance.Path(h.Root)); !os.IsNotExist(err) {
 		t.Errorf("the household's plan was written by Sam's phone: %v", err)
 	}
 	for _, name := range []string{"Status", "StatusBoard", "LastStatus", "Catalog", "Screen", "AppIcon", "Finances", "FinancesWall", "SaveFinances", "FinancesLedger", "SaveFinancesLedger", "FinancesReceipt", "SaveFinancesReceipt", "FinancesShared"} {

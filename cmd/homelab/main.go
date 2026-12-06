@@ -7,24 +7,15 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
-	"time"
 
-	"github.com/Snooper42/homelab-wizard/internal/catalog"
-	"github.com/Snooper42/homelab-wizard/internal/compose"
-	"github.com/Snooper42/homelab-wizard/internal/core"
-	"github.com/Snooper42/homelab-wizard/internal/docker"
-	"github.com/Snooper42/homelab-wizard/internal/host"
-	"github.com/Snooper42/homelab-wizard/internal/install"
-	"github.com/Snooper42/homelab-wizard/internal/progress"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -201,6 +192,20 @@ func main() {
 	os.Exit(run(ctx, ui.New(), os.Args[1:]))
 }
 
+// homelab is what every command runs on (internal/cli), with the commands as its methods.
+type homelab struct {
+	*cli.Homelab
+}
+
+// newHomelab is the homelab at root, or the one found from here when root is empty.
+func newHomelab(u *ui.UI, root string) (*homelab, error) {
+	c, err := cli.New(u, root)
+	if err != nil {
+		return nil, err
+	}
+	return &homelab{Homelab: c}, nil
+}
+
 func run(ctx context.Context, u *ui.UI, args []string) int {
 	root := os.Getenv("HOMELAB_ROOT")
 	var rest []string
@@ -318,10 +323,10 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 	}
 	// A command that changes the homelab waits its turn behind any other
 	// changing it (turn.go); a plan answered yes in a terminal takes it then.
-	h.turnAs, h.turnCtx = h.turnWhat(cmd, cmdArgs), ctx
-	defer h.releaseTurn()
+	h.TurnAs, h.TurnCtx = h.turnWhat(cmd, cmdArgs), ctx
+	defer h.ReleaseTurn()
 	if changes(cmd, cmdArgs) {
-		if err := h.takeTurn(ctx); err != nil {
+		if err := h.TakeTurn(ctx); err != nil {
 			return exit(u, err)
 		}
 	}
@@ -332,16 +337,16 @@ func exit(u *ui.UI, err error) int {
 	switch {
 	case err == nil:
 		return 0
-	case u.JSON && errors.Is(err, errPreview):
-		emit(u, "preview", nil)
+	case u.JSON && errors.Is(err, cli.ErrPreview):
+		cli.Emit(u, "preview", nil)
 		return 0
 	case u.JSON:
-		emit(u, "error", map[string]string{"message": err.Error()})
+		cli.Emit(u, "error", map[string]string{"message": err.Error()})
 		return 1
-	case errors.Is(err, errPreview):
+	case errors.Is(err, cli.ErrPreview):
 		u.Printf("\n%s\n", u.Dim("Preview only: nothing was changed. Run again with --apply to go ahead."))
 		return 0
-	case errors.Is(err, errCancelled):
+	case errors.Is(err, cli.ErrCancelled):
 		u.Println("Cancelled.")
 		return 1
 	case errors.Is(err, flag.ErrHelp):
@@ -349,186 +354,4 @@ func exit(u *ui.UI, err error) int {
 	}
 	u.Fail("%v", err)
 	return 1
-}
-
-// jsonSchema is the --json contract's version, in every line. It goes up
-// only when a field clients read is removed or changes meaning (new fields
-// do not change it); internal/api's TestJSONContract guards it.
-const jsonSchema = 1
-
-// emit writes one line of JSON output: {"schema": 1, "type": typ, "data": data}.
-func emit(u *ui.UI, typ string, data any) {
-	line, err := json.Marshal(struct {
-		Schema int    `json:"schema"`
-		Type   string `json:"type"`
-		Data   any    `json:"data,omitempty"`
-	}{jsonSchema, typ, data})
-	if err != nil {
-		line, _ = json.Marshal(map[string]any{"schema": jsonSchema, "type": "error", "data": map[string]string{"message": err.Error()}})
-	}
-	fmt.Fprintf(u.Out, "%s\n", line)
-}
-
-var (
-	errCancelled = errors.New("cancelled")
-	errPreview   = errors.New("preview")
-)
-
-// homelab holds what every command needs.
-type homelab struct {
-	ui      *ui.UI
-	root    string
-	envFile string
-	catalog *catalog.Catalog
-	client  *docker.Client
-	// rows shows Compose's lines as a line per app, in a terminal (rows.go).
-	rows *appRows
-	host host.Profile
-	// The command's turn to change the homelab (turn.go): what it is as
-	// others waiting see it, its context, and the turn while held.
-	turnAs   string
-	turnCtx  context.Context
-	turnHeld func()
-	// dumpsSince is when beforeUpdate began dumping the databases of the
-	// apps this command updates: a copy kept before an update holds only
-	// dumps made since, never an older one that a rollback would load in
-	// place of today's data (docs/SRE-Audit-2026-11.md, H3).
-	dumpsSince time.Time
-}
-
-func newHomelab(u *ui.UI, root string) (*homelab, error) {
-	if root == "" {
-		root = findRoot()
-	}
-	if root == "" {
-		return nil, errors.New("could not find compose.yaml; run from the homelab folder or pass --root")
-	}
-	root, _ = filepath.Abs(root)
-	cat, err := catalog.Load(root)
-	if err != nil {
-		return nil, err
-	}
-	return &homelab{ui: u, root: root, envFile: filepath.Join(root, ".env"), catalog: cat, host: host.Current()}, nil
-}
-
-// findRoot looks for compose.yaml from the working directory upward, then
-// next to the executable (bin/homelab lives one level below the repo).
-func findRoot() string {
-	isRoot := func(dir string) bool {
-		_, err := os.Stat(filepath.Join(dir, "compose.yaml"))
-		_, err2 := os.Stat(filepath.Join(dir, ".env.example"))
-		return err == nil && err2 == nil
-	}
-	if wd, err := os.Getwd(); err == nil {
-		for dir := wd; ; dir = filepath.Dir(dir) {
-			if isRoot(dir) {
-				return dir
-			}
-			if dir == filepath.Dir(dir) {
-				break
-			}
-		}
-	}
-	if exe, err := os.Executable(); err == nil {
-		exe, _ = filepath.EvalSymlinks(exe)
-		for _, dir := range []string{filepath.Dir(exe), filepath.Dir(filepath.Dir(exe))} {
-			if isRoot(dir) {
-				return dir
-			}
-		}
-	}
-	// The folder the app uses (its choice, HOMELAB_ROOT, or ~/Homelab):
-	// the agent as the app's login item starts with no --root.
-	return core.Root()
-}
-
-// docker returns a client, or a helpful error when no runtime is available.
-func (h *homelab) docker(ctx context.Context) (*docker.Client, error) {
-	if h.client != nil {
-		return h.client, nil
-	}
-	c, err := docker.New()
-	if err != nil {
-		return nil, fmt.Errorf("%w (%s)", err, h.host.InstallRuntime)
-	}
-	if _, err := c.Info(ctx); err != nil {
-		return nil, fmt.Errorf("%s, then retry.\n    %v", h.host.Unreachable(err), err)
-	}
-	// Run from the app (which reads the steps as JSON): Compose's progress
-	// as JSON too, for the app's row per app. In a terminal, the same rows,
-	// as lines (rows.go), instead of Docker's own.
-	switch {
-	case h.ui.Progress:
-		if c.JSONProgress(ctx) {
-			c.Progress = "json"
-		}
-	case h.ui.Live && !h.ui.JSON:
-		if c.JSONProgress(ctx) {
-			c.Progress = "json"
-		}
-		h.rows = newAppRows(h.ui, progress.New(h.catalog, h.envMap()))
-		c.Runner = rowsRunner{ExecRunner: docker.ExecRunner{Stdout: h.rows, Stderr: h.rows}, rows: h.rows}
-	}
-	h.client = c
-	return c, nil
-}
-
-// project is how Compose runs for one file.
-func (h *homelab) project(f *compose.File) docker.Project { return install.ProjectFor(f, h.envFile) }
-
-// repoVersion is the version in the VERSION file.
-func (h *homelab) repoVersion() string {
-	data, err := os.ReadFile(filepath.Join(h.root, "VERSION"))
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(data))
-}
-
-// parseFlags parses flags that may appear before, between, or after positional args.
-func parseFlags(fs *flag.FlagSet, args []string) ([]string, error) {
-	var positional []string
-	for {
-		if err := fs.Parse(args); err != nil {
-			return nil, err
-		}
-		args = fs.Args()
-		if len(args) == 0 {
-			return positional, nil
-		}
-		positional = append(positional, args[0])
-		args = args[1:]
-	}
-}
-
-func newFlags(name string) *flag.FlagSet {
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	fs.Usage = func() { fmt.Fprintf(fs.Output(), "see: homelab help\n") }
-	return fs
-}
-
-// applyFlag registers --apply, --yes, and -y as one switch.
-func applyFlag(fs *flag.FlagSet) *bool {
-	v := fs.Bool("apply", false, "")
-	fs.BoolVar(v, "yes", false, "")
-	fs.BoolVar(v, "y", false, "")
-	return v
-}
-
-// goAhead decides whether to apply a plan: --apply, or a yes in a terminal.
-// Without a terminal and without --apply it is a preview.
-func (h *homelab) goAhead(apply bool, question string) error {
-	if apply {
-		return nil
-	}
-	if !h.ui.Interactive {
-		return errPreview
-	}
-	if !h.ui.Confirm(question, true) {
-		return errCancelled
-	}
-	if h.turnCtx != nil {
-		return h.takeTurn(h.turnCtx)
-	}
-	return nil
 }

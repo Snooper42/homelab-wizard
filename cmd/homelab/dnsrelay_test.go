@@ -133,7 +133,7 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	}
 	status := func() dnsrelay.Status { return dnsrelay.LoadStatus(dnsrelay.StatusPath(root)) }
 	setEnv := func(k, v string) {
-		if err := h.setEnv(k, v); err != nil {
+		if err := h.SetEnv(k, v); err != nil {
 			t.Fatal(err)
 		}
 	}

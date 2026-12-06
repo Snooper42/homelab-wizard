@@ -10,8 +10,8 @@ import (
 // noteStarted keeps why the homelab just started ids (data/started.json),
 // for Status's "up 9 minutes" on hover. It never fails what it follows.
 func (h *homelab) noteStarted(why string, ids ...string) {
-	if err := started.Note(h.root, why, time.Now(), ids...); err != nil {
-		h.ui.Warn("could not keep why %s started: %v", strings.Join(ids, ", "), err)
+	if err := started.Note(h.Root, why, time.Now(), ids...); err != nil {
+		h.UI.Warn("could not keep why %s started: %v", strings.Join(ids, ", "), err)
 	}
 }
 

@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"context"
@@ -10,11 +10,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// appRows is what Compose prints, shown in a terminal as a line per app
+// AppRows is what Compose prints, shown in a terminal as a line per app
 // as its stage changes ("✓ Navidrome  Running"), as the app's window shows
 // its rows: the same app's line is drawn again in place while its download
 // moves. Lines that say something else (an error) pass through as they are.
-type appRows struct {
+type AppRows struct {
 	u    *ui.UI
 	apps *progress.Tracker
 
@@ -24,11 +24,11 @@ type appRows struct {
 	seen map[string]string
 }
 
-func newAppRows(u *ui.UI, apps *progress.Tracker) *appRows {
-	return &appRows{u: u, apps: apps, seen: map[string]string{}}
+func NewAppRows(u *ui.UI, apps *progress.Tracker) *AppRows {
+	return &AppRows{u: u, apps: apps, seen: map[string]string{}}
 }
 
-func (r *appRows) Write(p []byte) (int, error) {
+func (r *AppRows) Write(p []byte) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.buf = append(r.buf, p...)
@@ -45,7 +45,7 @@ func (r *appRows) Write(p []byte) (int, error) {
 
 // Flush ends the line the cursor is on, and passes on a last line that had
 // no newline.
-func (r *appRows) Flush() {
+func (r *AppRows) Flush() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.buf) > 0 {
@@ -55,14 +55,14 @@ func (r *appRows) Flush() {
 	r.end()
 }
 
-func (r *appRows) end() {
+func (r *AppRows) end() {
 	if r.last != "" {
 		r.u.Printf("\n")
 		r.last = ""
 	}
 }
 
-func (r *appRows) line(s string) {
+func (r *AppRows) line(s string) {
 	if strings.TrimSpace(s) == "" {
 		return
 	}
@@ -96,7 +96,7 @@ func (r *appRows) line(s string) {
 	}
 }
 
-func (r *appRows) row(up progress.Update) string {
+func (r *AppRows) row(up progress.Update) string {
 	mark := r.u.Dim("•")
 	switch {
 	case up.Failed:
@@ -111,7 +111,7 @@ func (r *appRows) row(up progress.Update) string {
 // last line when each command does, before the CLI prints its own.
 type rowsRunner struct {
 	docker.ExecRunner
-	rows *appRows
+	rows *AppRows
 }
 
 func (r rowsRunner) Stream(ctx context.Context, dir, name string, args ...string) error {

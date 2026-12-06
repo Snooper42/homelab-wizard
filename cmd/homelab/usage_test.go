@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	appusage "github.com/Snooper42/homelab-wizard/internal/usage"
@@ -37,7 +38,7 @@ func TestSampleUsage(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}}}
 	now := time.Now()
 	if err := h.sampleUsage(context.Background(), now); err != nil {
 		t.Fatal(err)

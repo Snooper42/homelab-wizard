@@ -62,7 +62,7 @@ func (h *homelab) agent(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := h.makeLogsDir(); err != nil {
+	if err := h.MakeLogsDir(); err != nil {
 		return err
 	}
 	a := &agentRun{h: h, ctx: ctx, self: self}
@@ -76,12 +76,12 @@ func (h *homelab) agent(ctx context.Context, args []string) error {
 		a.olderPlist()
 	}
 	// A crash here goes to scripts/logs/crash-<date>.log (internal/crash).
-	if err := crash.Watch(h.logsDir(), "agent", version); err != nil {
-		h.ui.Warn("agent: no crash log: %v", err)
+	if err := crash.Watch(h.LogsDir(), "agent", version); err != nil {
+		h.UI.Warn("agent: no crash log: %v", err)
 	}
 	a.startAlwaysOn()
 	startTrayHelper(self)
-	a.state = filepath.Join(h.logsDir(), "agent.json")
+	a.state = filepath.Join(h.LogsDir(), "agent.json")
 	a.startState()
 	a.startApps()
 	return a.timetable()
@@ -121,13 +121,13 @@ type agentRun struct {
 // and launchd's short PATH. The agent opens its own log, which the caller
 // closes, and finds the runtime.
 func (a *agentRun) loginItem() (*os.File, error) {
-	f, err := openJobLog(a.h.logsDir(), "agent", jobLogLimit)
+	f, err := openJobLog(a.h.LogsDir(), "agent", jobLogLimit)
 	if err != nil {
 		return nil, err
 	}
-	a.h.ui.Out, os.Stdout, os.Stderr = f, f, f
+	a.h.UI.Out, os.Stdout, os.Stderr = f, f, f
 	home, _ := os.UserHomeDir()
-	os.Setenv("PATH", a.h.host.JobPath(home)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	os.Setenv("PATH", a.h.Host.JobPath(home)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return f, nil
 }
 
@@ -138,19 +138,19 @@ func (a *agentRun) loginItem() (*os.File, error) {
 // install again.
 func (a *agentRun) olderPlist() {
 	home, _ := os.UserHomeDir()
-	os.Setenv("PATH", mergePath(os.Getenv("PATH"), a.h.host.JobPath(home)))
+	os.Setenv("PATH", mergePath(os.Getenv("PATH"), a.h.Host.JobPath(home)))
 }
 
 // run runs homelab with args as its own process, into the job log name.
 func (a *agentRun) run(name string, args ...string) error {
-	f, err := openJobLog(a.h.logsDir(), name, jobLogLimit)
+	f, err := openJobLog(a.h.LogsDir(), name, jobLogLimit)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	fmt.Fprintf(f, "\n== %s\n", time.Now().Format(time.RFC3339))
 	c := procattr.Hide(exec.CommandContext(a.ctx, a.self, args...))
-	c.Dir, c.Stdout, c.Stderr = a.h.root, f, f
+	c.Dir, c.Stdout, c.Stderr = a.h.Root, f, f
 	return c.Run()
 }
 
@@ -185,18 +185,18 @@ func (a *agentRun) startAlwaysOn() {
 func (a *agentRun) serveEngine() {
 	h, ctx := a.h, a.ctx
 	defer a.wg.Done()
-	cards := core.Cards(h.root)
+	cards := core.Cards(h.Root)
 	cards["week"] = func(ctx context.Context) (any, error) {
 		ctx, cancel := context.WithTimeout(ctx, time.Minute)
 		defer cancel()
 		title, body, problems := h.weekly(ctx)
 		return map[string]any{"title": title, "body": body, "problems": problems}, nil
 	}
-	srv := &engine.Server{Root: h.root, Cards: cards,
-		Status: func(ctx context.Context) (api.Status, error) { return core.Status(ctx, h.root) },
-		Now:    func(ctx context.Context) (api.Status, error) { return core.StatusHere(ctx, h.root) }}
+	srv := &engine.Server{Root: h.Root, Cards: cards,
+		Status: func(ctx context.Context) (api.Status, error) { return core.Status(ctx, h.Root) },
+		Now:    func(ctx context.Context) (api.Status, error) { return core.StatusHere(ctx, h.Root) }}
 	if err := srv.Serve(ctx); err != nil && !errors.Is(err, engine.ErrServed) {
-		h.ui.Warn("agent: serving the engine: %v", err)
+		h.UI.Warn("agent: serving the engine: %v", err)
 	}
 }
 
@@ -214,7 +214,7 @@ func (a *agentRun) startState() {
 
 func (a *agentRun) startApps() {
 	h := a.h
-	h.ui.Info("agent: starting the apps")
+	h.UI.Info("agent: starting the apps")
 	// What homelab quit stopped first: up starts only the baseline. With
 	// the runtime not up yet, again once up has waited for it.
 	a.restarted()
@@ -226,9 +226,9 @@ func (a *agentRun) startApps() {
 
 func (a *agentRun) restarted() {
 	if n, err := a.h.startStopped(a.ctx); err != nil {
-		a.h.ui.Warn("agent: the apps homelab quit stopped: %v", err)
+		a.h.UI.Warn("agent: the apps homelab quit stopped: %v", err)
 	} else if n > 0 {
-		a.h.ui.OK("agent: started %d containers homelab quit stopped", n)
+		a.h.UI.OK("agent: started %d containers homelab quit stopped", n)
 	}
 }
 
@@ -261,7 +261,7 @@ func (a *agentRun) probeDNS() {
 		go func() {
 			defer a.wg.Done()
 			defer a.probing.Store(false)
-			st, _ := checkDNS(a.ctx, a.h.envMap(), a.dns.answered)
+			st, _ := checkDNS(a.ctx, a.h.EnvMap(), a.dns.answered)
 			if a.dns.step(st) && a.ctx.Err() == nil {
 				a.dnsEarly.Store(true)
 			}
@@ -290,7 +290,7 @@ func (a *agentRun) sample(now time.Time) {
 			if err := a.h.sampleUsage(a.ctx, at); err == nil {
 				a.sampleFailed.Store(false)
 			} else if !a.sampleFailed.Swap(true) && a.ctx.Err() == nil {
-				a.h.ui.Warn("agent: no sample of what the apps use for Analytics: %v", err)
+				a.h.UI.Warn("agent: no sample of what the apps use for Analytics: %v", err)
 			}
 		}(now)
 	}
@@ -301,9 +301,9 @@ func (a *agentRun) watch(now time.Time) {
 	if due, woke := watchDue(now, a.lastWatch, a.lastTick); due || early {
 		switch {
 		case woke:
-			a.h.ui.Info("agent: awake again: checking every app now")
+			a.h.UI.Info("agent: awake again: checking every app now")
 		case early && !due:
-			a.h.ui.Warn("agent: AdGuard Home is not answering DNS: checking every app now")
+			a.h.UI.Warn("agent: AdGuard Home is not answering DNS: checking every app now")
 		}
 		a.lastWatch = now
 		_ = a.run("watchdog", "watchdog", "--quiet")
@@ -320,7 +320,7 @@ func (a *agentRun) nightly(now time.Time) {
 		s.LastBackup = now
 		_ = saveAgentState(a.state, s)
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	if s := loadAgentState(a.state); updateDue(now, s.LastUpdate, env) {
 		// Paused (Status, the menu): the night passes without one.
 		if !updates.Paused(env) {
@@ -333,7 +333,7 @@ func (a *agentRun) nightly(now time.Time) {
 }
 
 func (a *agentRun) verify(now time.Time) {
-	if verifyDue(now, duplicati.LoadChecks(duplicati.CheckPath(a.h.root)).At) && now.Sub(a.verifyTried) > 6*time.Hour && a.verifying.CompareAndSwap(false, true) {
+	if verifyDue(now, duplicati.LoadChecks(duplicati.CheckPath(a.h.Root)).At) && now.Sub(a.verifyTried) > 6*time.Hour && a.verifying.CompareAndSwap(false, true) {
 		a.verifyTried = now
 		a.wg.Add(1)
 		go func() {

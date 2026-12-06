@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/adopt"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -21,24 +22,24 @@ const copyImage = "alpine:3.20"
 
 // adopt moves apps that run outside the homelab into it (internal/adopt).
 func (h *homelab) adopt(ctx context.Context, args []string) error {
-	fs := newFlags("adopt")
-	apply := applyFlag(fs)
-	tokens, err := parseFlags(fs, args)
+	fs := cli.NewFlags("adopt")
+	apply := cli.ApplyFlag(fs)
+	tokens, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(tokens) == 0 {
 		return fmt.Errorf("name the apps to adopt (homelab status lists them as elsewhere)")
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	if len(env) == 0 {
 		return fmt.Errorf(".env does not exist yet; run homelab up first")
 	}
-	example, err := envfile.Load(filepath.Join(h.root, ".env.example"))
+	example, err := envfile.Load(filepath.Join(h.Root, ".env.example"))
 	if err != nil {
 		return err
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -46,13 +47,13 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	sel, err := selector.Resolve(h.catalog, tokens, nil)
+	sel, err := selector.Resolve(h.Catalog, tokens, nil)
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	ours := map[string]bool{}
-	for _, f := range h.catalog.Files {
+	for _, f := range h.Catalog.Files {
 		ours[f.Name] = true
 	}
 	home, _ := os.UserHomeDir()
@@ -85,7 +86,7 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 			return err
 		}
 		running[name] = isRunning
-		step, err := adopt.Plan(h.catalog, a, old, env, example.Map(), home)
+		step, err := adopt.Plan(h.Catalog, a, old, env, example.Map(), home)
 		if err != nil {
 			problems = append(problems, a.ID+": "+err.Error())
 			continue
@@ -98,7 +99,7 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 		steps = append(steps, step)
 	}
 
-	u := h.ui
+	u := h.UI
 	u.Title("Adopt")
 	for _, s := range steps {
 		u.Printf("  %s %s\n", u.Bold(s.App.ID), u.Dim("from container "+s.Old.Name))
@@ -125,7 +126,7 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 		return nil
 	}
 	u.Printf("\n  %s\n", u.Dim("The old containers are stopped, not removed, and their data stays where it is."))
-	if err := h.goAhead(*apply, "\nStop the old containers, copy their data, and start the apps in the homelab?"); err != nil {
+	if err := h.GoAhead(*apply, "\nStop the old containers, copy their data, and start the apps in the homelab?"); err != nil {
 		return err
 	}
 
@@ -155,7 +156,7 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 		}
 	}
 	if len(settings) > 0 {
-		f, err := envfile.Load(h.envFile)
+		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
 		}
@@ -254,5 +255,5 @@ func describe(h *homelab, path string, volume bool) string {
 	if volume {
 		return "volume " + path
 	}
-	return h.rel(path)
+	return h.Rel(path)
 }

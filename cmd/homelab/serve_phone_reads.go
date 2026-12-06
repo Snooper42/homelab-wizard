@@ -26,7 +26,7 @@ import (
 
 // phoneReads are the phone methods for what every paired phone may read: Home, the logs, the history.
 func (h *homelab) phoneReads() map[string]companion.Method {
-	root, read, member, run := h.root, phoneRead, phoneMember, h.phoneRun
+	root, read, member, run := h.Root, phoneRead, phoneMember, h.phoneRun
 	return map[string]companion.Method{
 		"Host": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			p := host.Current()
@@ -197,7 +197,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
 		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.
 		"SubscriptionLogos": read(func(context.Context, []json.RawMessage) (any, error) {
-			return servicelogo.Get(root, h.envMap()["LOGO_DEV_TOKEN"]), nil
+			return servicelogo.Get(root, h.EnvMap()["LOGO_DEV_TOKEN"]), nil
 		}),
 		// Status › Analytics on a phone: the apps' processor and memory over the last days (1 to 31, usage.Read
 		// keeps it in range), as the computer's UsageHistory, for Day, Week and Month. Not a member's phone.
@@ -376,7 +376,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 			defer cancel()
-			model, err := explain.Model(ctx, h.envMap()["OLLAMA_MODEL"])
+			model, err := explain.Model(ctx, h.EnvMap()["OLLAMA_MODEL"])
 			if err != nil {
 				return nil, nil, err
 			}
@@ -385,7 +385,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 				return nil, nil, err
 			}
 			name := id
-			if a, ok := h.catalog.Get(id); ok {
+			if a, ok := h.Catalog.Get(id); ok {
 				name = a.Name()
 			}
 			text, err := explain.Explain(ctx, model, name, h.phoneLog(strings.Join(out, "\n")))
@@ -400,7 +400,7 @@ func (h *homelab) phoneReads() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, fmt.Errorf("making the report: %w", err)
 			}
-			return map[string]string{"text": strings.Join(lines, "\n") + "\n", "helper": strings.TrimSpace(h.envMap()["HELPER_EMAIL"])}, nil, nil
+			return map[string]string{"text": strings.Join(lines, "\n") + "\n", "helper": strings.TrimSpace(h.EnvMap()["HELPER_EMAIL"])}, nil, nil
 		}},
 	}
 }

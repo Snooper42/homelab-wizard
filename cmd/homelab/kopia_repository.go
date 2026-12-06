@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
@@ -28,9 +29,9 @@ func (h *homelab) kopiaCmd(ctx context.Context, args []string) error {
 // never inside Duplicati's backups or the folders Kopia backs up
 // (ADR-0019): a second copy in the same place is no second copy.
 func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
-	fs := newFlags("kopia repository")
-	apply := applyFlag(fs)
-	pos, err := parseFlags(fs, args)
+	fs := cli.NewFlags("kopia repository")
+	apply := cli.ApplyFlag(fs)
+	pos, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
@@ -38,19 +39,19 @@ func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
 		return fmt.Errorf("usage: homelab kopia repository <folder> (best on another drive than Duplicati's backups)")
 	}
 	repo := h.hostPath(pos[0])
-	env := h.envMap()
+	env := h.EnvMap()
 	if dup := env["BACKUP_DESTINATION"]; dup != "" {
 		dup = h.hostPath(dup)
 		if backup.Within(repo, dup) || backup.Within(dup, repo) {
 			return fmt.Errorf("%s is where Duplicati's backups are (BACKUP_DESTINATION %s): Kopia's copy goes somewhere else, best another drive", repo, dup)
 		}
 	}
-	for _, p := range []string{filepath.Join(h.root, "data"), appdata.Dir(h.root), filepath.Join(h.root, "appdata"), filepath.Join(h.root, "stacks"), filepath.Join(h.root, "recovery-staging")} {
+	for _, p := range []string{filepath.Join(h.Root, "data"), appdata.Dir(h.Root), filepath.Join(h.Root, "appdata"), filepath.Join(h.Root, "stacks"), filepath.Join(h.Root, "recovery-staging")} {
 		if backup.Within(repo, p) || backup.Within(p, repo) {
 			return fmt.Errorf("%s is in the folders Kopia backs up (%s): choose a folder outside them, best on another drive", repo, p)
 		}
 	}
-	u := h.ui
+	u := h.UI
 	u.Title("Kopia's repository")
 	u.Info("KOPIA_REPOSITORY → %s", repo)
 	switch {
@@ -64,7 +65,7 @@ func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
 	if old := env["KOPIA_REPOSITORY"]; old != "" && h.hostPath(old) != repo && isFile(filepath.Join(h.hostPath(old), "kopia.repository.f")) {
 		u.Info("the copies already in %s stay there; new ones go to the new folder", h.hostPath(old))
 	}
-	if err := h.goAhead(*apply, "\nUse this folder?"); err != nil {
+	if err := h.GoAhead(*apply, "\nUse this folder?"); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(repo, 0o755); err != nil {
@@ -78,7 +79,7 @@ func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
 	}
 	_ = probe.Close()
 	_ = os.Remove(probe.Name())
-	f, err := envfile.Load(h.envFile)
+	f, err := envfile.Load(h.EnvFile)
 	if err != nil {
 		return err
 	}
@@ -94,13 +95,13 @@ func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
 // mounts the new repository folder; without one, homelab install kopia
 // uses it.
 func (h *homelab) restartKopia(ctx context.Context) error {
-	a, ok := h.catalog.Get("kopia")
+	a, ok := h.Catalog.Get("kopia")
 	if !ok {
 		return nil
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
-		h.ui.Info("then homelab install kopia")
+		h.UI.Info("then homelab install kopia")
 		return nil
 	}
 	containers, err := client.Containers(ctx)
@@ -108,15 +109,15 @@ func (h *homelab) restartKopia(ctx context.Context) error {
 		return err
 	}
 	for _, c := range containers {
-		if c.Project() == h.project(a.File).Name && c.Service() == a.ID {
-			if err := client.Compose(ctx, h.project(a.File), a.Profiles, "up", "--detach", "--force-recreate", a.ID); err != nil {
+		if c.Project() == h.Project(a.File).Name && c.Service() == a.ID {
+			if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--force-recreate", a.ID); err != nil {
 				return err
 			}
-			h.ui.OK("Kopia started again on the new folder")
+			h.UI.OK("Kopia started again on the new folder")
 			return nil
 		}
 	}
-	h.ui.Info("Kopia is not installed yet: homelab install kopia")
+	h.UI.Info("Kopia is not installed yet: homelab install kopia")
 	return nil
 }
 

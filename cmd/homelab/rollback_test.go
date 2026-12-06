@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -31,7 +32,7 @@ func TestUpdatesAreKeptAndRolledBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
 	fake := &docker.FakeRunner{Containers: []docker.FakeContainer{sonarr("sha256:old", "")}}
 	client := &docker.Client{Runner: fake, Bin: "docker"}
 	ctx := context.Background()
@@ -71,7 +72,7 @@ func TestUpdatesAreKeptAndRolledBack(t *testing.T) {
 		!strings.Contains(calls, "up --detach --no-deps --force-recreate sonarr") {
 		t.Fatalf("rollback (%v):\n%s", notes, calls)
 	}
-	env, _ := envfile.Load(h.envFile)
+	env, _ := envfile.Load(h.EnvFile)
 	if v, _ := env.Get(updates.HeldKey); v != "sonarr" {
 		t.Errorf("UPDATES_HELD = %q", v)
 	}
@@ -214,7 +215,7 @@ func TestUpdateSaysWhatChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf strings.Builder
-	h := &homelab{root: root, ui: &ui.UI{Out: &buf}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, UI: &ui.UI{Out: &buf}, Catalog: c}}
 	h.sayUpdated(map[string]ranImage{"x": {"sha256:1", "latest"}}, map[string]ranImage{"x": {"sha256:2", "latest"}}, []string{"x"})
 	if !strings.Contains(buf.String(), "Updated: x (a newer build).") {
 		t.Errorf("a newer build of the same tag: %q", buf.String())
@@ -227,7 +228,7 @@ func TestAnUpdateThatStopsAnsweringIsRolledBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
 	fake := &docker.FakeRunner{Containers: []docker.FakeContainer{sonarr("sha256:old", "")}}
 	client := &docker.Client{Runner: fake, Bin: "docker"}
 	ctx := context.Background()
@@ -283,7 +284,7 @@ func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: c}
+		h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
 		fake := &docker.FakeRunner{Containers: []docker.FakeContainer{sonarr("sha256:old", "")}}
 		client := &docker.Client{Runner: fake, Bin: "docker"}
 		ctx := context.Background()
@@ -298,7 +299,7 @@ func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 		api.Answers = func(_ context.Context, urls []string) map[string]string { return map[string]string{} }
 		look()
 		// The copy homelab update made of Sonarr's data on the old image.
-		cp := backup.NewCopy(h.stagingDir(), "sonarr", "sha256:old", time.Now().Add(-31*time.Minute))
+		cp := backup.NewCopy(h.StagingDir(), "sonarr", "sha256:old", time.Now().Add(-31*time.Minute))
 		_ = os.MkdirAll(cp.Dir, 0o700)
 		_ = os.WriteFile(filepath.Join(cp.Dir, "1-sonarr.tar.gz"), []byte("archive"), 0o600)
 		cp.Mounts = []backup.CopiedMount{{Kind: "folder", Source: filepath.Join(root, "data", "appdata", "sonarr"), Archive: "1-sonarr.tar.gz"}}

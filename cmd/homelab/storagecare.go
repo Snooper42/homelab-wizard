@@ -36,9 +36,9 @@ const libraryMeasureAge = 6 * 24 * time.Hour
 // last measured it (again, when that is older than six days).
 func (h *homelab) growthMeasures(rec storage.Record, env map[string]string, now time.Time) []diskspace.Measure {
 	var out []diskspace.Measure
-	dir := appdata.Dir(h.root)
+	dir := appdata.Dir(h.Root)
 	for _, f := range rec.Apps {
-		out = append(out, diskspace.Measure{Name: h.appName(f.App), Path: filepath.Join(dir, f.App), Bytes: f.Bytes})
+		out = append(out, diskspace.Measure{Name: h.AppName(f.App), Path: filepath.Join(dir, f.App), Bytes: f.Bytes})
 	}
 	home, _ := os.UserHomeDir()
 	sizes := media.LoadSizes(home)
@@ -62,8 +62,8 @@ func (h *homelab) growthMeasures(rec storage.Record, env map[string]string, now 
 
 // recordGrowth keeps tonight's sizes, for what grew this week.
 func (h *homelab) recordGrowth(rec storage.Record, now time.Time) {
-	if err := diskspace.RecordGrowth(diskspace.GrowthPath(h.root), now, h.growthMeasures(rec, h.envMap(), now)); err != nil {
-		h.ui.Warn("recording what each folder takes: %v", err)
+	if err := diskspace.RecordGrowth(diskspace.GrowthPath(h.Root), now, h.growthMeasures(rec, h.EnvMap(), now)); err != nil {
+		h.UI.Warn("recording what each folder takes: %v", err)
 	}
 }
 
@@ -84,14 +84,14 @@ func fillingWords(v diskspace.Volume, machine string, grew []diskspace.Measure) 
 // there to take it: a run without is not counted as said.
 func (h *homelab) alertFilling(ctx context.Context, vols []diskspace.Volume, env map[string]string) {
 	pct := diskspace.WarnPercent(env)
-	started, err := diskspace.StepFilling(diskspace.FillingPath(h.root), vols, pct)
+	started, err := diskspace.StepFilling(diskspace.FillingPath(h.Root), vols, pct)
 	if err != nil {
-		h.ui.Warn("could not note which disks are getting full: %v", err)
+		h.UI.Warn("could not note which disks are getting full: %v", err)
 	}
-	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.root)))
+	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.Root)))
 	for _, v := range started {
-		title, body := fillingWords(v, h.host.Machine, grew)
-		h.ui.Warn("%s: %s", title, body)
+		title, body := fillingWords(v, h.Host.Machine, grew)
+		h.UI.Warn("%s: %s", title, body)
 		h.alert(ctx, "tunnel-watchdog", notify.Message{
 			Title: "Homelab: " + title,
 			Body:  body,

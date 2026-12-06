@@ -6,36 +6,37 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/homepage"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
 // homepageCmd writes Homepage's services.yaml from the running apps.
 func (h *homelab) homepageCmd(ctx context.Context, args []string) error {
-	if _, err := parseFlags(newFlags("homepage"), args); err != nil {
+	if _, err := cli.ParseFlags(cli.NewFlags("homepage"), args); err != nil {
 		return err
 	}
 	n, changed, err := h.refreshHomepage(ctx)
 	switch {
 	case errors.Is(err, homepage.ErrHandEdited):
-		h.ui.Info("%v; delete it (or put the marker line back) to have homelab write it", err)
+		h.UI.Info("%v; delete it (or put the marker line back) to have homelab write it", err)
 		return nil
 	case err != nil:
 		return err
 	case changed:
-		h.ui.OK("Homepage lists %d app(s) (%s)", n, h.rel(h.homepagePath()))
+		h.UI.OK("Homepage lists %d app(s) (%s)", n, h.Rel(h.homepagePath()))
 	default:
-		h.ui.OK("Homepage already lists the %d running app(s)", n)
+		h.UI.OK("Homepage already lists the %d running app(s)", n)
 	}
 	return nil
 }
 
 func (h *homelab) homepagePath() string {
-	return appdata.Path(h.root, "homepage", "services.yaml")
+	return appdata.Path(h.Root, "homepage", "services.yaml")
 }
 
 func (h *homelab) homepageSettingsPath() string {
-	return appdata.Path(h.root, "homepage", "settings.yaml")
+	return appdata.Path(h.Root, "homepage", "settings.yaml")
 }
 
 // tabNames is each active person's tab on Homepage, by username: their
@@ -60,7 +61,7 @@ func tabNames(list []people.Person) map[string]string {
 
 // homepageTabs are the household's tabs: each person's apps among entries.
 func (h *homelab) homepageTabs(entries []homepage.Entry, ids []string) []homepage.Tab {
-	list, _ := people.Load(people.Path(h.root))
+	list, _ := people.Load(people.Path(h.Root))
 	names := tabNames(list)
 	var tabs []homepage.Tab
 	for _, p := range list {
@@ -70,7 +71,7 @@ func (h *homelab) homepageTabs(entries []homepage.Entry, ids []string) []homepag
 		}
 		t := homepage.Tab{Name: name}
 		for i, e := range entries {
-			if a, ok := h.catalog.Get(ids[i]); ok && householdApp(a) && p.Uses(a.ID) {
+			if a, ok := h.Catalog.Get(ids[i]); ok && householdApp(a) && p.Uses(a.ID) {
 				t.Entries = append(t.Entries, e)
 			}
 		}
@@ -82,7 +83,7 @@ func (h *homelab) homepageTabs(entries []homepage.Entry, ids []string) []homepag
 }
 
 func (h *homelab) refreshHomepage(ctx context.Context) (n int, changed bool, err error) {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return 0, false, err
 	}
@@ -90,7 +91,7 @@ func (h *homelab) refreshHomepage(ctx context.Context) (n int, changed bool, err
 	if err != nil {
 		return 0, false, err
 	}
-	st := api.StatusOf(ctx, h.catalog, containers, h.envMap(), false)
+	st := api.StatusOf(ctx, h.Catalog, containers, h.EnvMap(), false)
 	installed := false
 	var entries []homepage.Entry
 	var ids []string // entries[i] is the app ids[i]
@@ -103,7 +104,7 @@ func (h *homelab) refreshHomepage(ctx context.Context) (n int, changed bool, err
 	if !installed {
 		return 0, false, nil
 	}
-	for _, cat := range h.catalog.Grouped(false) {
+	for _, cat := range h.Catalog.Grouped(false) {
 		for _, a := range cat.Apps {
 			s, ok := byID[a.ID]
 			if !ok || s.State != "running" || s.Address == "" {
@@ -136,7 +137,7 @@ func (h *homelab) refreshHomepage(ctx context.Context) (n int, changed bool, err
 // failure here never fails the command that changed the apps.
 func (h *homelab) afterChange(ctx context.Context) {
 	n, changed, err := h.refreshHomepage(ctx)
-	if err == nil && changed && !h.ui.JSON {
-		h.ui.OK("Homepage now lists %d app(s)", n)
+	if err == nil && changed && !h.UI.JSON {
+		h.UI.OK("Homepage now lists %d app(s)", n)
 	}
 }

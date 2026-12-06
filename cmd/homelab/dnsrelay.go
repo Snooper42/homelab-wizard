@@ -64,18 +64,18 @@ func (h *homelab) adguardRelay(ctx context.Context, args []string) error {
 // it on (AdGuard Home's page, or homelab adguard relay on) acts in seconds.
 // What it last said is kept in data/dns-relay.json for the page.
 func (h *homelab) runRelay(ctx context.Context) error {
-	st := &relayState{path: dnsrelay.StatusPath(h.root), warn: h.ui.Warn}
+	st := &relayState{path: dnsrelay.StatusPath(h.Root), warn: h.UI.Warn}
 	tell, seen := st.tell, st.seen
 	said := ""
 	say := func(words string) {
 		if words != said {
-			h.ui.Info("%s", words)
+			h.UI.Info("%s", words)
 			said = words
 		}
 	}
-	on := func() bool { return h.envMap()[relayKey] == "true" }
+	on := func() bool { return h.EnvMap()[relayKey] == "true" }
 	for ctx.Err() == nil {
-		env := h.envMap()
+		env := h.EnvMap()
 		wait := relayTick
 		switch b := dnsguard.Bound(env); {
 		case !on():
@@ -87,14 +87,14 @@ func (h *homelab) runRelay(ctx context.Context) error {
 		default:
 			said = ""
 			r := dnsrelay.Relay{Upstream: dnsguard.HereAddr(env), Address: lanAddress, Port: relayPort,
-				Say: func(format string, args ...any) { h.ui.Info(format, args...) },
+				Say: func(format string, args ...any) { h.UI.Info(format, args...) },
 				// relay off writes .env: read again every few seconds, so the port goes with it.
 				On:   on,
 				Now:  func(at string) { tell(dnsrelay.Status{Listening: at}) },
 				Seen: seen}
 			if err := r.Run(ctx); err != nil {
 				tell(dnsrelay.Status{Problem: err.Error()})
-				h.ui.Warn("%v (trying again in %s)", err, relayRetry)
+				h.UI.Warn("%v (trying again in %s)", err, relayRetry)
 				wait = relayRetry
 			}
 		}
@@ -158,7 +158,7 @@ func (st *relayState) seen(from netip.Addr) {
 // switchRelay writes the relay's switch and AdGuard Home's DNS address to
 // .env, and starts AdGuard Home again on it when it runs.
 func (h *homelab) switchRelay(ctx context.Context, on bool) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	bound := env["ADGUARD_DNS_BIND_IP"]
 	if on && bound != "" && bound != "127.0.0.1" {
 		return fmt.Errorf("ADGUARD_DNS_BIND_IP is %s in .env, and the relay needs AdGuard Home's DNS on 127.0.0.1: empty it first if you set it yourself", bound)
@@ -167,11 +167,11 @@ func (h *homelab) switchRelay(ctx context.Context, on bool) error {
 	if on {
 		value, publish = "true", "127.0.0.1"
 	}
-	if err := h.setEnv(relayKey, value); err != nil {
+	if err := h.SetEnv(relayKey, value); err != nil {
 		return err
 	}
 	if on || bound == "127.0.0.1" {
-		if err := h.setEnv("ADGUARD_DNS_BIND_IP", publish); err != nil {
+		if err := h.SetEnv("ADGUARD_DNS_BIND_IP", publish); err != nil {
 			return err
 		}
 	}
@@ -187,18 +187,18 @@ func (h *homelab) switchRelay(ctx context.Context, on bool) error {
 	}
 	lan, _ := lanAddress()
 	if on {
-		h.ui.OK("AdGuard Home's DNS is on 127.0.0.1 now, and the relay answers the house at %s within 15 minutes (the agent starts it), or at once with: homelab adguard relay", net.JoinHostPort(cmp.Or(lan, "this machine's home-network address"), "53"))
-		h.ui.Info("then homelab adguard check says whether the house reaches it")
+		h.UI.OK("AdGuard Home's DNS is on 127.0.0.1 now, and the relay answers the house at %s within 15 minutes (the agent starts it), or at once with: homelab adguard relay", net.JoinHostPort(cmp.Or(lan, "this machine's home-network address"), "53"))
+		h.UI.Info("then homelab adguard check says whether the house reaches it")
 		return nil
 	}
-	h.ui.OK("the relay is off, and AdGuard Home's DNS is published on every address again")
+	h.UI.OK("the relay is off, and AdGuard Home's DNS is published on every address again")
 	return nil
 }
 
 // republishAdguard starts AdGuard Home's container again, so its DNS is
 // published where .env now says; nothing when it isn't running.
 func (h *homelab) republishAdguard(ctx context.Context) error {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
 	}
@@ -206,14 +206,14 @@ func (h *homelab) republishAdguard(ctx context.Context) error {
 	if err != nil {
 		return nil
 	}
-	if _, ok := runningContainer(detect.Analyze(h.catalog, containers), adguardID); !ok {
+	if _, ok := runningContainer(detect.Analyze(h.Catalog, containers), adguardID); !ok {
 		return nil
 	}
-	a, ok := h.catalog.Get(adguardID)
+	a, ok := h.Catalog.Get(adguardID)
 	if !ok {
 		return nil
 	}
-	if err := client.Compose(ctx, h.project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID); err != nil {
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID); err != nil {
 		return fmt.Errorf("could not start AdGuard Home again on its new address: %w", err)
 	}
 	return nil

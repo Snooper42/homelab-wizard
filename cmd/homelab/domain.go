@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -53,15 +54,15 @@ func (h *homelab) domain(ctx context.Context, args []string) error {
 // whatever DNS the network or a VPN sets, and for apps added later too.
 // --undo takes that back, and homelab's lines in the hosts file too.
 func (h *homelab) domainResolver(args []string) error {
-	fs := newFlags("domain resolver")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("domain resolver")
+	apply := cli.ApplyFlag(fs)
 	ip := fs.String("ip", "", "")
 	undo := fs.Bool("undo", false, "")
-	rest, err := parseFlags(fs, args)
+	rest, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
-	dom := h.envMap()["HOMELAB_DOMAIN"]
+	dom := h.EnvMap()["HOMELAB_DOMAIN"]
 	if *undo {
 		if len(rest) > 0 {
 			dom = rest[0] // a domain the homelab had before
@@ -75,11 +76,11 @@ func (h *homelab) domainResolver(args []string) error {
 	if lan == "" {
 		var err error
 		if lan, err = domain.LANAddress(); err != nil {
-			return fmt.Errorf("could not detect %s's address on the home network; pass --ip: %w", h.host.Machine, err)
+			return fmt.Errorf("could not detect %s's address on the home network; pass --ip: %w", h.Host.Machine, err)
 		}
 	}
-	u := h.ui
-	machine := h.host.Machine
+	u := h.UI
+	machine := h.Host.Machine
 	if domain.FindsByName(dom, lan) {
 		u.OK("%s already looks up every %s name in AdGuard Home (%s)", machine, dom, domain.ResolverWhere(dom))
 		return nil
@@ -87,7 +88,7 @@ func (h *homelab) domainResolver(args []string) error {
 	u.Title(strings.ToUpper(machine[:1]) + machine[1:] + " finds its apps by name")
 	u.Info("set %s: every %s name is looked up in AdGuard Home at %s", domain.ResolverWhere(dom), dom, lan)
 	u.Info("%s", u.Dim("it works with a VPN on, and for apps added later; it asks for the administrator's password once"))
-	if err := h.goAhead(*apply, "\nSet it?"); err != nil {
+	if err := h.GoAhead(*apply, "\nSet it?"); err != nil {
 		return err
 	}
 	if err := domain.SetResolver(dom, lan); err != nil {
@@ -101,7 +102,7 @@ func (h *homelab) domainResolver(args []string) error {
 // apps by name: homelab's resolver for dom, and homelab's lines in the
 // hosts file (domain setup --dns hosts).
 func (h *homelab) domainResolverUndo(dom string, apply bool) error {
-	u, machine := h.ui, h.host.Machine
+	u, machine := h.UI, h.Host.Machine
 	resolver := dom != "" && domain.ResolverPresent(dom)
 	hostsFile := domain.HostsPath()
 	current, err := os.ReadFile(hostsFile)
@@ -122,7 +123,7 @@ func (h *homelab) domainResolverUndo(dom string, apply bool) error {
 		u.Info("remove homelab's lines from the hosts file (%s)", hostsFile)
 	}
 	u.Info("%s", u.Dim("your other devices and AdGuard Home stay as they are; it asks for the administrator's password"))
-	if err := h.goAhead(apply, "\nRemove it?"); err != nil {
+	if err := h.GoAhead(apply, "\nRemove it?"); err != nil {
 		return err
 	}
 	if resolver {
@@ -144,7 +145,7 @@ func (h *homelab) domainResolverUndo(dom string, apply bool) error {
 // for finding its apps by name, which uninstall leaves: a resolver for
 // the domain, or lines in the hosts file.
 func (h *homelab) findsByName() bool {
-	if dom := h.envMap()["HOMELAB_DOMAIN"]; dom != "" && domain.ResolverPresent(dom) {
+	if dom := h.EnvMap()["HOMELAB_DOMAIN"]; dom != "" && domain.ResolverPresent(dom) {
 		return true
 	}
 	current, err := os.ReadFile(domain.HostsPath())
@@ -175,13 +176,13 @@ func (h *homelab) hasWildcard(ctx context.Context, env map[string]string, dom st
 
 // installApps runs the normal install flow for a few apps without prompting.
 func (h *homelab) installApps(ctx context.Context, client *docker.Client, containers []docker.Container, ids []string) error {
-	sel, err := selector.Resolve(h.catalog, ids, nil)
+	sel, err := selector.Resolve(h.Catalog, ids, nil)
 	if err != nil {
 		return err
 	}
 	home, _ := os.UserHomeDir()
 	plan, err := install.Build(install.Inputs{
-		Catalog: h.catalog, EnvFile: h.envFile, EnvExample: filepath.Join(h.root, ".env.example"),
+		Catalog: h.Catalog, EnvFile: h.EnvFile, EnvExample: filepath.Join(h.Root, ".env.example"),
 		Containers: containers, Prober: newProber(), Identity: domain.HostIdentity(), Home: home,
 	}, sel)
 	if err != nil {
@@ -191,12 +192,12 @@ func (h *homelab) installApps(ctx context.Context, client *docker.Client, contai
 		h.showPlan("Starting "+strings.Join(ids, ", "), plan)
 		return fmt.Errorf("cannot start %s", strings.Join(ids, ", "))
 	}
-	return install.Apply(ctx, plan, client, h.catalog, h.envFile)
+	return install.Apply(ctx, plan, client, h.Catalog, h.EnvFile)
 }
 
 func (h *homelab) domainStatus(ctx context.Context) error {
-	env := h.envMap()
-	u := h.ui
+	env := h.EnvMap()
+	u := h.UI
 	dom := env["HOMELAB_DOMAIN"]
 	u.Title("Domain")
 	if dom == "" {
@@ -205,7 +206,7 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 	}
 	u.Info("domain: %s", dom)
 	u.Info("proxy listens on %s (HTTP %s, HTTPS %s)", env["LAN_BIND_IP"], env["NPM_HTTP_PORT"], env["NPM_HTTPS_PORT"])
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -213,10 +214,10 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	var public []string
 	var homeOnly []*catalog.App
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if st, _ := report.State(a.ID); st != detect.Running {
 			continue
 		}
@@ -286,7 +287,7 @@ func (h *homelab) domainStatus(ctx context.Context) error {
 // whose addresses stay.
 func (h *homelab) notInstalled(report *detect.Report) []*catalog.App {
 	var out []*catalog.App
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.ID == npmID || a.Native() != nil {
 			continue
 		}

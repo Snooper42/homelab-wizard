@@ -147,9 +147,9 @@ func (h *homelab) rescueStalled(ctx context.Context, env map[string]string, now 
 	if len(said) == 0 {
 		return
 	}
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	for _, s := range said {
 		rec.Did("downloads", s, "", now)
 	}
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -147,7 +148,7 @@ func TestGrowthMeasures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".homelab-media", "sizes.json"), []byte(sizes), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{root: t.TempDir(), catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), Catalog: catalogOf(t)}}
 	got := h.growthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
 	by := map[string]int64{}
 	for _, m := range got {

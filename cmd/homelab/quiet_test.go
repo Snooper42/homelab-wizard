@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -45,7 +46,7 @@ func TestAlertsAreQuietOvernight(t *testing.T) {
 			env = append(env, c.setting)
 		}
 		root, _ := repoCopy(t, env...)
-		h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+		h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 		alertNow = func() time.Time { return time.Date(2026, 11, 5, c.hour, 0, 0, 0, time.Local) }
 		priority = nil
 		h.alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down", Priority: c.sent})

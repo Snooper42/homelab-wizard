@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
@@ -87,21 +88,21 @@ func (r *liveRun) docker(ctx context.Context, args ...string) (string, error) {
 const verifyPostgresImage = "postgres:18-alpine"
 
 func (h *homelab) verifyLive(ctx context.Context, args []string) error {
-	fs := newFlags("verify-live")
+	fs := cli.NewFlags("verify-live")
 	keep := fs.Bool("keep", false, "")
 	cloud := fs.Bool("cloud", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	u.Title("Live check of this machine (nothing of the household's is changed)")
 	b := make([]byte, 4)
 	_, _ = rand.Read(b)
 	r := &liveRun{h: h, tag: "homelab-verify-" + hex.EncodeToString(b)}
-	if err := os.MkdirAll(h.stagingDir(), 0o700); err != nil {
+	if err := os.MkdirAll(h.StagingDir(), 0o700); err != nil {
 		return err
 	}
-	ws, err := os.MkdirTemp(h.stagingDir(), "verify-live-")
+	ws, err := os.MkdirTemp(h.StagingDir(), "verify-live-")
 	if err != nil {
 		return err
 	}
@@ -116,9 +117,9 @@ func (h *homelab) verifyLive(ctx context.Context, args []string) error {
 		}
 	}()
 
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
-		r.add("Docker engine", "FAIL", err.Error()+": start "+h.host.Runtime+", then run this again")
+		r.add("Docker engine", "FAIL", err.Error()+": start "+h.Host.Runtime+", then run this again")
 	} else {
 		r.client = client
 		r.engine(ctx)
@@ -178,7 +179,7 @@ func (r *liveRun) steps(cloud bool) []liveStep {
 // report prints the results as a table, with the counts, and returns how
 // many failed.
 func (r *liveRun) report() (failed int) {
-	u := r.h.ui
+	u := r.h.UI
 	var rows [][]string
 	passed, skipped := 0, 0
 	for _, x := range r.results {
@@ -210,7 +211,7 @@ func skipLive(why string) error { return fmt.Errorf("%w: %s", errLiveSkip, why) 
 func (r *liveRun) engine(ctx context.Context) {
 	out, err := r.docker(ctx, "info", "--format", "{{.Name}} {{.ServerVersion}} {{.OperatingSystem}}")
 	if err != nil {
-		r.add("Docker engine", "FAIL", "docker info: "+err.Error()+": start "+r.h.host.Runtime+", then run this again")
+		r.add("Docker engine", "FAIL", "docker info: "+err.Error()+": start "+r.h.Host.Runtime+", then run this again")
 		return
 	}
 	r.add("Docker engine", "PASS", "answers: "+out+" ("+r.client.Bin+")")
@@ -246,11 +247,11 @@ func (r *liveRun) sharedFolder(ctx context.Context) error {
 	}
 	args := append(append([]string{"-v", dir + ":/w"}, user...), "alpine:3", "sh", "-c", "echo homelab > /w/probe")
 	if err := r.client.RunTo(ctx, io.Discard, args...); err != nil {
-		return fmt.Errorf("a container could not write into %s: %w (is the homelab folder shared with Docker?)", r.h.rel(dir), err)
+		return fmt.Errorf("a container could not write into %s: %w (is the homelab folder shared with Docker?)", r.h.Rel(dir), err)
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "probe"))
 	if err != nil || strings.TrimSpace(string(data)) != "homelab" {
-		return fmt.Errorf("what the container wrote is not here (%v): Docker is not sharing %s", err, r.h.rel(dir))
+		return fmt.Errorf("what the container wrote is not here (%v): Docker is not sharing %s", err, r.h.Rel(dir))
 	}
 	return nil
 }
@@ -428,11 +429,11 @@ func (r *liveRun) postgresSchemaRollback(ctx context.Context) error {
 // to trip. Only where the image is already on this machine (Immich is
 // installed, or the nightly run fetched it): it is large to fetch for a check.
 func (r *liveRun) immichRoundTrip(ctx context.Context) error {
-	a, ok := r.h.catalog.Get("immich-database")
+	a, ok := r.h.Catalog.Get("immich-database")
 	if !ok {
 		return skipLive("the catalog has no Immich database")
 	}
-	image, err := compose.Interpolate(a.Image, compose.MapLookup(r.h.envMap()))
+	image, err := compose.Interpolate(a.Image, compose.MapLookup(r.h.EnvMap()))
 	if err != nil || image == "" {
 		return skipLive("Immich's database image can't be named")
 	}
@@ -483,7 +484,7 @@ func (r *liveRun) duplicatiRoundTrip(ctx context.Context) error {
 // into a new folder of its own there, homelab-verify-<random>, removed at
 // the end; the household's backups beside it are not read or changed.
 func (r *liveRun) duplicatiCloudRoundTrip(ctx context.Context) error {
-	env := r.h.envMap()
+	env := r.h.EnvMap()
 	if env["BACKUP_DESTINATION"] == "" || env["BACKUP_DESTINATION"] == "./backups" {
 		return errors.New("BACKUP_DESTINATION is not the Proton Drive folder: Setup › Backups leave this machine, then run this again")
 	}
@@ -594,7 +595,7 @@ func (r *liveRun) launchd(ctx context.Context) {
 	// A plist as homelab schedule install writes it, checked by macOS's own
 	// parser; then the one installed.
 	fresh := filepath.Join(r.ws, job.Label+".plist")
-	if err := os.WriteFile(fresh, job.Plist("/Applications/Homelab Wizard.app/Contents/MacOS/homelab", r.h.root, r.h.logsDir(), r.h.host.JobPath(home)), 0o644); err != nil {
+	if err := os.WriteFile(fresh, job.Plist("/Applications/Homelab Wizard.app/Contents/MacOS/homelab", r.h.Root, r.h.LogsDir(), r.h.Host.JobPath(home)), 0o644); err != nil {
 		r.add(check, "FAIL", err.Error())
 		return
 	}
@@ -617,7 +618,7 @@ func (r *liveRun) launchd(ctx context.Context) {
 		path = string(m[1])
 	}
 	// The agent adds JobPath's folders to an older plist's (mergePath).
-	dirs := filepath.SplitList(mergePath(path, r.h.host.JobPath(home)))
+	dirs := filepath.SplitList(mergePath(path, r.h.Host.JobPath(home)))
 	found := func(name string) string {
 		for _, d := range dirs {
 			if st, err := os.Stat(filepath.Join(d, name)); err == nil && !st.IsDir() {
@@ -655,14 +656,14 @@ func (r *liveRun) wiring(ctx context.Context) {
 		r.add("Connected apps", "FAIL", err.Error())
 		return
 	}
-	report := detect.Analyze(r.h.catalog, containers)
+	report := detect.Analyze(r.h.Catalog, containers)
 	home, _ := os.UserHomeDir()
-	env := r.h.envMap()
-	apps := wiring.AppsFrom(r.h.catalog, func(id string) bool { _, ok := runningContainer(report, id); return ok }, env, home)
+	env := r.h.EnvMap()
+	apps := wiring.AppsFrom(r.h.Catalog, func(id string) bool { _, ok := runningContainer(report, id); return ok }, env, home)
 	hc := &http.Client{Timeout: 10 * time.Second}
 	var checked []string
 	for _, id := range slices.Sorted(maps.Keys(apps)) {
-		a, ok := r.h.catalog.Get(id)
+		a, ok := r.h.Catalog.Get(id)
 		if !ok || a.Meta.KeyFile == "" || apps[id].URL == "" {
 			continue
 		}
@@ -692,8 +693,8 @@ func (r *liveRun) wiring(ctx context.Context) {
 
 func (r *liveRun) runway() {
 	home, _ := os.UserHomeDir()
-	hist := diskspace.LoadHistory(diskspace.HistoryPath(r.h.root))
-	for _, v := range diskspace.Check(diskspace.Locations(r.h.root, home, r.h.envMap())) {
+	hist := diskspace.LoadHistory(diskspace.HistoryPath(r.h.Root))
+	for _, v := range diskspace.Check(diskspace.Locations(r.h.Root, home, r.h.EnvMap())) {
 		check := "Disk space: " + v.Label()
 		switch days, per, ok := diskspace.Runway(hist[v.Names[0]], time.Now()); {
 		case v.Low():

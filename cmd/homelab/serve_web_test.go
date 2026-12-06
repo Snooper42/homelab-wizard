@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -199,7 +200,7 @@ func TestWebFinanceMethods(t *testing.T) {
 // The web page's methods come from three tables: a name in two would
 // silently lose one of them.
 func TestWebMethodTablesDoNotOverlap(t *testing.T) {
-	h := &homelab{root: t.TempDir(), ui: &ui.UI{Out: &strings.Builder{}}}
+	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), UI: &ui.UI{Out: &strings.Builder{}}}}
 	seen := map[string]int{}
 	for i, part := range []map[string]companion.Method{h.webStatusMethods(), h.webSecretMethods(), h.webSendMethods()} {
 		for name := range part {

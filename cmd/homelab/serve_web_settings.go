@@ -42,7 +42,7 @@ func personPage(path, username, suffix, missing string) (string, error) {
 
 // webSettingsMethods are part 3's methods.
 func (h *homelab) webSettingsMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	return map[string]companion.Method{
 		"PersonAction": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var action, name, email string
@@ -147,7 +147,7 @@ type webPairing struct {
 // computer (Homelab Wizard there, or homelab uninstall with its --apply and
 // its question). TestNoWipeFromThePhone holds this.
 func (h *homelab) webPhoneMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	store := func() *companion.Store { return companion.NewStore(companion.StorePath(root)) }
 	phoneArgs := func(args []json.RawMessage, what string, v any) (string, error) {
 		var id string

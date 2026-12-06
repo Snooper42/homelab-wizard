@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/people"
@@ -13,8 +14,8 @@ import (
 
 // phoneCmd pairs phones with the companion and manages the paired ones.
 func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
-	u := h.ui
-	store := companion.NewStore(companion.StorePath(h.root))
+	u := h.UI
+	store := companion.NewStore(companion.StorePath(h.Root))
 	sub := ""
 	if len(args) > 0 {
 		sub, args = args[0], args[1:]
@@ -23,11 +24,11 @@ func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
 	case "away":
 		return h.phoneAway(ctx, args)
 	case "pair":
-		fs := newFlags("phone pair")
+		fs := cli.NewFlags("phone pair")
 		name := fs.String("name", "", "")
 		change := fs.Bool("can-change", false, "")
 		money := fs.String("finances", "", "")
-		if _, err := parseFlags(fs, args); err != nil {
+		if _, err := cli.ParseFlags(fs, args); err != nil {
 			return err
 		}
 		code, err := store.NewPairing(*name, *change, *money)
@@ -37,7 +38,7 @@ func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
 		u.Title("Pair a phone")
 		u.Printf("  On the phone, open the companion and enter %s (it works once, for 10 minutes):\n\n", u.Bold(code))
 		lan, _ := domain.LANAddress()
-		links := companion.Links(h.envMap(), lan, code)
+		links := companion.Links(h.EnvMap(), lan, code)
 		for _, link := range links {
 			u.Printf("    %s\n", u.Cyan(link))
 		}
@@ -124,7 +125,7 @@ func (h *homelab) phoneCmd(ctx context.Context, args []string) error {
 		}
 		username, name := "", ""
 		if who := args[1]; who != "none" && who != "me" {
-			list, err := people.Load(people.Path(h.root))
+			list, err := people.Load(people.Path(h.Root))
 			if err != nil {
 				return err
 			}

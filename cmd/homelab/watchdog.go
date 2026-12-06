@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
@@ -32,7 +33,7 @@ import (
 // clearAlerts marks cleared the kept alerts none of whose checks fails in
 // this run's results (an app no longer checked fails nothing).
 func (h *homelab) clearAlerts(results []health.Result, now time.Time) {
-	history.ClearAlertsIn(h.root, func(name string) bool {
+	history.ClearAlertsIn(h.Root, func(name string) bool {
 		return slices.ContainsFunc(results, func(r health.Result) bool { return r.Name == name && !r.OK() })
 	}, now)
 }
@@ -40,7 +41,7 @@ func (h *homelab) clearAlerts(results []health.Result, now time.Time) {
 // isApp says a check's name is an app in the catalog by its own id (not a
 // disk, the engine or a host), so its alert can have buttons for it.
 func (h *homelab) isApp(name string) bool {
-	a, ok := h.catalog.Get(name)
+	a, ok := h.Catalog.Get(name)
 	return ok && a.ID == name
 }
 
@@ -174,10 +175,10 @@ func (h *homelab) followHomeIf(ctx context.Context, env map[string]string, on bo
 // about, and nothing is restarted, rolled back, paused or moved. Those stay
 // the schedule's, every 15 minutes, as they were.
 func (h *homelab) watchdog(ctx context.Context, args []string) error {
-	fs := newFlags("watchdog")
+	fs := cli.NewFlags("watchdog")
 	quiet := fs.Bool("quiet", false, "")
 	onDemand := fs.Bool("now", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	release, err := h.watchdogLock(ctx)
@@ -185,10 +186,10 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 		return err
 	}
 	defer release()
-	w := &watchRun{h: h, scheduled: !*onDemand, env: h.envMap(), engineUp: true}
-	if w.client, err = h.docker(ctx); err != nil {
+	w := &watchRun{h: h, scheduled: !*onDemand, env: h.EnvMap(), engineUp: true}
+	if w.client, err = h.Docker(ctx); err != nil {
 		w.engineUp = false
-		w.results = append(w.results, health.Result{Name: "docker engine", Err: fmt.Errorf("%s is not running", h.host.Runtime)})
+		w.results = append(w.results, health.Result{Name: "docker engine", Err: fmt.Errorf("%s is not running", h.Host.Runtime)})
 	}
 	if w.engineUp {
 		if err := w.engineChecks(ctx); err != nil {
@@ -218,7 +219,7 @@ func (h *homelab) watchdog(ctx context.Context, args []string) error {
 		return fmt.Errorf("%d check(s) failing", failing)
 	}
 	if !*quiet {
-		h.ui.Printf("\n  %s\n", h.ui.Green(fmt.Sprintf("All %d checks passed.", len(w.results))))
+		h.UI.Printf("\n  %s\n", h.UI.Green(fmt.Sprintf("All %d checks passed.", len(w.results))))
 	}
 	return nil
 }
@@ -254,7 +255,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.root)))
+	apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.Root)))
 	// An app Docker keeps restarting is stopped instead, and said once,
 	// with why: no longer a failing check, as one stopped by hand.
 	if loops, lines := h.stopRestartLoopsIf(ctx, client, containers, env, w.scheduled); len(loops) > 0 {
@@ -268,7 +269,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 		})
 	}
 	w.results, w.unwell, w.missing = append(w.results, apps...), sick, gone
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	w.mem, w.memOK = memoryNow(ctx, client, report)
 	w.results = append(w.results, h.dumpAgeChecks(report, time.Now())...)
 	w.results = append(w.results, h.duplicatiChecks(ctx, report, env, time.Now())...)
@@ -297,7 +298,7 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 	// Apps Docker could not start because their drive was not mounted
 	// yet start once it is.
 	if started := h.startFailedIf(ctx, w.scheduled); len(started) > 0 {
-		h.ui.Info("started once their drive was there: %s", strings.Join(started, ", "))
+		h.UI.Info("started once their drive was there: %s", strings.Join(started, ", "))
 	}
 	containers, err := client.Containers(ctx)
 	if err != nil {
@@ -314,7 +315,7 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 	// stays unwell after its update.
 	if notes := h.trackUpdatesIf(ctx, client, containers, w.scheduled); len(notes) > 0 {
 		for _, n := range notes {
-			h.ui.Warn("%s", n)
+			h.UI.Warn("%s", n)
 		}
 		h.alert(ctx, "watchtower", notify.Message{Title: "Homelab: an update was rolled back", Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
 		if containers, err = client.Containers(ctx); err != nil {
@@ -334,11 +335,11 @@ func (w *watchRun) followHome(ctx context.Context, report *detect.Report) {
 		return
 	}
 	for _, m := range moved {
-		h.ui.Info("%s", m)
+		h.UI.Info("%s", m)
 	}
 	body := strings.Join(moved, "\n") + "\nThis machine has a new address at home, so the apps' names now lead to it."
 	if domain.ResolverPresent(env["HOMELAB_DOMAIN"]) {
-		m := h.host.Machine
+		m := h.Host.Machine
 		body += " Setup › " + strings.ToUpper(m[:1]) + m[1:] + " finds its apps by name needs doing again (it asks for the password)."
 	}
 	// The names moved, but the devices still ask the old address
@@ -357,9 +358,9 @@ func (w *watchRun) publicNames(ctx context.Context, containers []docker.Containe
 	if dom == "" || env["TUNNEL_TOKEN"] == "" {
 		return
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	hc := publicDNSClient()
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if st, _ := report.State(a.ID); st != detect.Running || !publishable(a.ID, a.Public(), env) {
 			continue
 		}
@@ -374,7 +375,7 @@ func (w *watchRun) publicNames(ctx context.Context, containers []docker.Containe
 func (w *watchRun) disks(ctx context.Context) {
 	h, env := w.h, w.env
 	home, _ := os.UserHomeDir()
-	vols := checkDisks(diskspace.Locations(h.root, home, env))
+	vols := checkDisks(diskspace.Locations(h.Root, home, env))
 	advice := diskspace.Advice
 	if w.engineUp && anyLow(vols) {
 		// Only then: sizing every image and volume takes a moment.
@@ -393,11 +394,11 @@ func (w *watchRun) disks(ctx context.Context) {
 	}
 	// Today's free space, kept a day at a time, and how soon each disk is
 	// full at the rate it has been filling (diskspace.Runway).
-	diskHist := diskspace.HistoryPath(h.root)
+	diskHist := diskspace.HistoryPath(h.Root)
 	// Library's trash counts as free here: Library empties it by itself, so
 	// it filling is not the drive filling (diskspace.Reclaimable).
 	if err := diskspace.Record(diskHist, diskspace.Reclaimable(vols, media.TidyTrashBytes), time.Now()); err != nil {
-		h.ui.Warn("could not keep today's free space: %v", err)
+		h.UI.Warn("could not keep today's free space: %v", err)
 	}
 	w.results = append(w.results, runwayChecks(diskspace.LoadHistory(diskHist), vols, time.Now())...)
 }
@@ -408,7 +409,7 @@ func (w *watchRun) disks(ctx context.Context) {
 // fail and how memory turned.
 func (w *watchRun) saveState() {
 	w.now = time.Now()
-	if err := health.UpdateState(health.StatePath(w.h.root), func(s *health.State) {
+	if err := health.UpdateState(health.StatePath(w.h.Root), func(s *health.State) {
 		if !w.scheduled {
 			w.recovered = s.Recheck(w.results, w.now)
 			w.state = *s
@@ -420,7 +421,7 @@ func (w *watchRun) saveState() {
 		}
 		w.state = *s
 	}); err != nil {
-		w.h.ui.Warn("could not save watchdog state: %v", err)
+		w.h.UI.Warn("could not save watchdog state: %v", err)
 	}
 }
 
@@ -429,7 +430,7 @@ func (w *watchRun) saveState() {
 func (w *watchRun) memoryAlerts(ctx context.Context) {
 	switch {
 	case w.memHigh && w.state.Memory != nil:
-		w.h.ui.Warn("memory: the apps use %d%% of what Docker has", percent(*w.state.Memory))
+		w.h.UI.Warn("memory: the apps use %d%% of what Docker has", percent(*w.state.Memory))
 		w.h.alert(ctx, "tunnel-watchdog", memoryAlert(*w.state.Memory, w.now))
 	case w.memBack:
 		w.h.alert(ctx, "tunnel-watchdog", memoryBack(w.mem))
@@ -451,7 +452,7 @@ func (w *watchRun) heartbeat(ctx context.Context) {
 	}
 	hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	if err := health.Heartbeat(hctx, http.DefaultClient, url, failures); err != nil {
-		w.h.ui.Warn("could not reach the external heartbeat: %v", err)
+		w.h.UI.Warn("could not reach the external heartbeat: %v", err)
 	}
 	cancel()
 }
@@ -465,9 +466,9 @@ func (w *watchRun) print(quiet bool) (failing int) {
 		}
 		if !quiet || !r.OK() {
 			if r.OK() {
-				w.h.ui.OK("%s", r.Name)
+				w.h.UI.OK("%s", r.Name)
 			} else {
-				w.h.ui.Fail("%s: %s", r.Name, r.Problem())
+				w.h.UI.Fail("%s: %s", r.Name, r.Problem())
 			}
 		}
 	}
@@ -483,7 +484,7 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 	// Apps whose alerts are off (homelab notify off) are still checked,
 	// and shown, but not alerted about.
 	off := map[string]bool{}
-	for _, id := range notify.LoadQuiet(h.root, w.env) {
+	for _, id := range notify.LoadQuiet(h.Root, w.env) {
 		off[id] = true
 	}
 	failed = slices.DeleteFunc(failed, func(r health.Result) bool { return off[r.Name] })
@@ -491,10 +492,10 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 	// A snoozed check (homelab notify snooze, or Snooze on Status) is not
 	// alerted about until it wakes; one still failing then is, since it
 	// would otherwise never be (it alerted only when it began to fail).
-	snoozed := notify.LoadSnoozes(h.root)
+	snoozed := notify.LoadSnoozes(h.Root)
 	failed = slices.DeleteFunc(failed, func(r health.Result) bool { return snoozed.Active(r.Name, now) })
 	recovered = slices.DeleteFunc(recovered, func(name string) bool { return snoozed.Active(name, now) })
-	if woken, err := notify.Woken(h.root, now); err == nil && w.scheduled {
+	if woken, err := notify.Woken(h.Root, now); err == nil && w.scheduled {
 		for _, name := range woken {
 			if off[name] || slices.ContainsFunc(failed, func(r health.Result) bool { return r.Name == name }) {
 				continue
@@ -539,12 +540,12 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 // (every app a new household installs) is one of them when the watchdog saw
 // it running this week (seen); one never installed is left alone.
 func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, env map[string]string, seen health.State) (out []health.Result, unwell, missing []string) {
-	st := api.StatusOf(ctx, h.catalog, containers, env, true)
-	held := stopped.Load(stopped.Path(h.root))
+	st := api.StatusOf(ctx, h.Catalog, containers, env, true)
+	held := stopped.Load(stopped.Path(h.Root))
 	stray := h.strayStops()
 	local := &http.Client{Timeout: 10 * time.Second}
 	for _, s := range st.Apps {
-		a, ok := h.catalog.Get(s.ID)
+		a, ok := h.Catalog.Get(s.ID)
 		if !ok || a.Native() != nil {
 			continue
 		}
@@ -599,7 +600,7 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 	for _, s := range st.Apps {
 		listed[s.ID] = true
 	}
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.Optional() && !a.Internal() && a.Native() == nil && !listed[a.ID] && ranThisWeek(seen, a.ID) {
 			out = append(out, health.Result{Name: a.ID, Status: 200, Err: fmt.Errorf("not running")})
 			missing = append(missing, a.ID)
@@ -613,14 +614,14 @@ func (h *homelab) appChecks(ctx context.Context, containers []docker.Container, 
 // not set up) are left alone.
 func (h *homelab) dumpAgeChecks(report *detect.Report, now time.Time) []health.Result {
 	var out []health.Result
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.Meta.Dump == "" {
 			continue
 		}
 		if st, _ := report.State(a.ID); st != detect.Running {
 			continue
 		}
-		files, _ := filepath.Glob(filepath.Join(h.stagingDir("databases", a.ID), a.ID+"-*.gz"))
+		files, _ := filepath.Glob(filepath.Join(h.StagingDir("databases", a.ID), a.ID+"-*.gz"))
 		var newest time.Time
 		for _, f := range files {
 			if fi, err := os.Stat(f); err == nil && fi.ModTime().After(newest) {
@@ -656,7 +657,7 @@ func (h *homelab) duplicatiChecks(ctx context.Context, report *detect.Report, en
 		return []health.Result{{Name: "duplicati jobs", Err: err}}
 	}
 	// With Sunday's checks (WithChecks sorts out which failure is a check's).
-	jobs = duplicati.WithChecks(jobs, duplicati.LoadChecks(duplicati.CheckPath(h.root)))
+	jobs = duplicati.WithChecks(jobs, duplicati.LoadChecks(duplicati.CheckPath(h.Root)))
 	var out []health.Result
 	for _, j := range jobs {
 		r := health.Result{Name: "duplicati " + j.Name, Status: 200}
@@ -701,9 +702,9 @@ const strayGrace = 10 * time.Minute
 // while a job is changing the apps. Only an app stopped for strayGrace,
 // whose stop time Docker knows, counts.
 func (h *homelab) strayStops() func(s api.AppStatus) bool {
-	held := stopped.Load(stopped.Path(h.root))
-	paused := battery.Load(battery.Path(h.root)).Paused
-	quit, busy := h.quitted(), h.jobRunning()
+	held := stopped.Load(stopped.Path(h.Root))
+	paused := battery.Load(battery.Path(h.Root)).Paused
+	quit, busy := h.quitted(), h.JobRunning()
 	now := time.Now()
 	return func(s api.AppStatus) bool {
 		if quit || busy || s.StoppedWhy != "" || s.WaitingFor != "" || held.Has(s.ID) || slices.Contains(paused, s.ID) {

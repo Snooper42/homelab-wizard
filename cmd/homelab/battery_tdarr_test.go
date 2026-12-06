@@ -97,7 +97,7 @@ func TestBatterySaverLetsTdarrFinishItsVideo(t *testing.T) {
 			{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: sonarr, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
 			{Name: "homelab_media_automation-tdarr-1", Image: "x", Running: tdarr, Health: "healthy", Project: "homelab_media_automation", Service: "tdarr"},
 		})
-		client, err := h.docker(context.Background())
+		client, err := h.Docker(context.Background())
 		if err != nil {
 			t.Fatal(err)
 		}

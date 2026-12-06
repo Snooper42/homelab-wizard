@@ -29,7 +29,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 	if err != nil {
 		return err
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	if err := h.mediaReady(ctx, kind, action, act, f, env); err != nil {
 		return err
 	}
@@ -55,7 +55,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 		}
 	}
 	lock := mediaLocks(kind, action, act, f)
-	logf, err := media.LogFile(h.root, kind, action)
+	logf, err := media.LogFile(h.Root, kind, action)
 	if err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 	// warn tells the household: in a terminal, or to the app as an event.
 	warn := h.mediaSay(f.events, "warn")
 	if lock {
-		stale, err := media.Acquire(h.root, kind, action, logf.Name(), lockFlags(f.rest)...)
+		stale, err := media.Acquire(h.Root, kind, action, logf.Name(), lockFlags(f.rest)...)
 		if err != nil {
 			return err
 		}
@@ -72,7 +72,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 		}
 		h.pauseDuplicati(ctx)
 		defer func() {
-			_ = media.Release(h.root)
+			_ = media.Release(h.Root)
 			h.resumeDuplicati(ctx)
 		}()
 	}
@@ -85,7 +85,7 @@ func (h *homelab) mediaEngine(ctx context.Context, kind, action string, args []s
 		}
 		warn(msg)
 	}
-	job := media.Job{Root: h.root, Kind: kind, Action: action, Args: f.rest, Env: env, Python: py, Yes: f.yes, Log: logf,
+	job := media.Job{Root: h.Root, Kind: kind, Action: action, Args: f.rest, Env: env, Python: py, Yes: f.yes, Log: logf,
 		Out: h.mediaOut(f.events)}
 	run, err := media.Execute(ctx, job)
 	if action != "status" {
@@ -128,14 +128,14 @@ func (h *homelab) mediaSay(events bool, typ string) func(string) {
 	return func(msg string) {
 		if events {
 			line, _ := json.Marshal(media.Event{Type: typ, Text: msg})
-			fmt.Fprintln(h.ui.Out, string(line))
+			fmt.Fprintln(h.UI.Out, string(line))
 			return
 		}
 		if typ == "warn" {
-			h.ui.Warn("%s", msg)
+			h.UI.Warn("%s", msg)
 			return
 		}
-		h.ui.Info("%s", msg)
+		h.UI.Info("%s", msg)
 	}
 }
 
@@ -143,17 +143,17 @@ func (h *homelab) mediaSay(events bool, typ string) func(string) {
 func (h *homelab) mediaOut(events bool) func(media.Event, string) {
 	return func(ev media.Event, line string) {
 		if events {
-			fmt.Fprintln(h.ui.Out, line)
+			fmt.Fprintln(h.UI.Out, line)
 			return
 		}
 		// status --json: printed as it is. An engine's own info events
 		// are JSON lines too, and are shown as text like the rest.
 		if ev.Raw == nil && strings.HasPrefix(strings.TrimSpace(line), "{") {
-			fmt.Fprintln(h.ui.Out, line)
+			fmt.Fprintln(h.UI.Out, line)
 			return
 		}
 		if l := ev.Line(); l != "" {
-			fmt.Fprintln(h.ui.Out, l)
+			fmt.Fprintln(h.UI.Out, l)
 		}
 	}
 }
@@ -162,7 +162,7 @@ func (h *homelab) mediaOut(events bool) func(media.Event, string) {
 // under the media lock the engines write the trash log under, trims what
 // Undo can no longer reach.
 func (h *homelab) noteMediaRun(kind string, run media.Run, apply, lock bool) {
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	rec.Note(kind, run)
 	if kind == "tdarr" && run.OK {
 		if libs, ok := run.Result["libraries"].(map[string]any); ok {
@@ -180,12 +180,12 @@ func (h *homelab) noteMediaRun(kind string, run media.Run, apply, lock bool) {
 	if kind == "scrubber" && apply {
 		rec.LastScrub = time.Now().UTC()
 	}
-	if serr := rec.Save(h.root); serr != nil {
-		h.ui.Warn("Library's record: %v", serr)
+	if serr := rec.Save(h.Root); serr != nil {
+		h.UI.Warn("Library's record: %v", serr)
 	}
 	if lock {
-		if terr := media.TrimTrashLog(h.root, rec, time.Now()); terr != nil {
-			h.ui.Warn("Library's trash log: %v", terr)
+		if terr := media.TrimTrashLog(h.Root, rec, time.Now()); terr != nil {
+			h.UI.Warn("Library's trash log: %v", terr)
 		}
 	}
 }
@@ -206,7 +206,7 @@ func (h *homelab) mediaBackground(kind, action string, args []string) error {
 	if !slices.Contains(rest, "--events") && !slices.Contains(rest, "--events=json") {
 		rest = append(rest, "--events", "json")
 	}
-	full := []string{"--root", h.root, "media"}
+	full := []string{"--root", h.Root, "media"}
 	switch kind {
 	case "inbox", "scrubber":
 		full = append(full, map[string]string{"inbox": "inbox", "scrubber": "scrub"}[kind])
@@ -220,23 +220,23 @@ func (h *homelab) mediaBackground(kind, action string, args []string) error {
 	default:
 		full = append(full, kind, action)
 	}
-	if err := os.MkdirAll(media.LogDir(h.root), 0o755); err != nil {
+	if err := os.MkdirAll(media.LogDir(h.Root), 0o755); err != nil {
 		return err
 	}
 	// Kept as the agent's job logs are: past jobLogLimit its older half
 	// moves to background.1.log.
-	out, err := openJobLog(media.LogDir(h.root), "background", jobLogLimit)
+	out, err := openJobLog(media.LogDir(h.Root), "background", jobLogLimit)
 	if err != nil {
 		return err
 	}
 	defer out.Close()
 	c := procattr.Hide(exec.Command(self, append(full, rest...)...))
-	c.Dir, c.Stdout, c.Stderr = h.root, out, out
+	c.Dir, c.Stdout, c.Stderr = h.Root, out, out
 	detach(c)
 	if err := c.Start(); err != nil {
 		return err
 	}
-	h.ui.OK("Running in the background (process %d); Library shows its progress, and scripts/logs/media has its log.", c.Process.Pid)
+	h.UI.OK("Running in the background (process %d); Library shows its progress, and scripts/logs/media has its log.", c.Process.Pid)
 	return c.Process.Release()
 }
 
@@ -244,7 +244,7 @@ func (h *homelab) mediaBackground(kind, action string, args []string) error {
 // no backup reads a library half-way through a swap. Best effort: a
 // homelab without Duplicati has nothing to pause.
 func (h *homelab) pauseDuplicati(ctx context.Context) {
-	env := h.envMap()
+	env := h.EnvMap()
 	if env["DUPLICATI_PASSWORD"] == "" || strings.HasPrefix(env["DUPLICATI_PASSWORD"], "__") || !portAnswers(or(env["DUPLICATI_PORT"], "8200")) {
 		return
 	}
@@ -257,15 +257,15 @@ func (h *homelab) pauseDuplicati(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	rec.DuplicatiPaused = true
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 }
 
 // resumeDuplicati lets Duplicati run again, when the media lock paused it.
 func (h *homelab) resumeDuplicati(ctx context.Context) {
-	rec := media.LoadRecord(h.root)
-	if !rec.DuplicatiPaused || media.Held(h.root) {
+	rec := media.LoadRecord(h.Root)
+	if !rec.DuplicatiPaused || media.Held(h.Root) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
@@ -275,10 +275,10 @@ func (h *homelab) resumeDuplicati(ctx context.Context) {
 		err = c.Resume(ctx)
 	}
 	if err != nil {
-		h.ui.Warn("Duplicati is still paused (%v): resume it in its menu", err)
+		h.UI.Warn("Duplicati is still paused (%v): resume it in its menu", err)
 		return
 	}
-	rec = media.LoadRecord(h.root)
+	rec = media.LoadRecord(h.Root)
 	rec.DuplicatiPaused = false
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 }

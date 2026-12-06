@@ -19,6 +19,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -50,10 +51,10 @@ type rebuildState struct {
 // backups. The photos, the Jellyfin library, and the books, which live on
 // their own drives, are left for a restore of their own.
 func (h *homelab) rebuild(ctx context.Context, args []string) error {
-	fs := newFlags("rebuild")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("rebuild")
+	apply := cli.ApplyFlag(fs)
 	force := fs.Bool("force", false, "")
-	pos, err := parseFlags(fs, args)
+	pos, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
@@ -67,14 +68,14 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 	if !duplicati.HasBackup(filepath.Join(folder, "secrets")) {
 		return fmt.Errorf("%s has no Homelab Secrets backup (a secrets folder with Duplicati's files): name the folder the backups went to", folder)
 	}
-	u := h.ui
-	mark := filepath.Join(h.root, "data", rebuildMark)
+	u := h.UI
+	mark := filepath.Join(h.Root, "data", rebuildMark)
 	restored := false
 	if data, err := os.ReadFile(mark); err == nil {
 		var st rebuildState
 		restored = json.Unmarshal(data, &st) == nil && st.From == folder
 	}
-	if !restored && !*force && hasFiles(appdata.Dir(h.root)) {
+	if !restored && !*force && hasFiles(appdata.Dir(h.Root)) {
 		return errors.New("this homelab folder already has apps' data (data/appdata); rebuild into a new one, or add --force to replace it")
 	}
 
@@ -91,7 +92,7 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 	}
 	u.Info("start each app on the version that wrote its data, load the volumes and databases, and start the apps that ran")
 	u.Info("make Duplicati's jobs again from their backups")
-	if err := h.goAhead(*apply, "\nRebuild?"); err != nil {
+	if err := h.GoAhead(*apply, "\nRebuild?"); err != nil {
 		return err
 	}
 
@@ -100,12 +101,12 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			return err
 		}
 		image := h.duplicatiImage()
-		staging := h.stagingDir("secrets")
+		staging := h.StagingDir("secrets")
 		if err := h.hydrateBackup(ctx, filepath.Join(folder, "secrets")); err != nil {
 			return fmt.Errorf("Homelab Secrets: %w", err)
 		}
@@ -116,17 +117,17 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 			return err
 		}
 		u.OK(".env and the household's records restored")
-		changes, err := envfile.Rehome(h.envFile, domain.HostIdentity())
+		changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
 		if err != nil {
 			return fmt.Errorf("the settings for this machine: %w", err)
 		}
 		for _, c := range changes {
 			u.OK("%s %s %s", c.Key, c.Reason, c.Value)
 		}
-		if err := h.setEnv("BACKUP_DESTINATION", folder); err != nil {
+		if err := h.SetEnv("BACKUP_DESTINATION", folder); err != nil {
 			return err
 		}
-		pass := h.envMap()[duplicati.PassphraseKey]
+		pass := h.EnvMap()[duplicati.PassphraseKey]
 		if pass == "" {
 			return fmt.Errorf("the restored .env has no %s, which the other jobs need", duplicati.PassphraseKey)
 		}
@@ -145,8 +146,8 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 			u.OK("%s restored", j.job.Name)
 		}
 		// Your own apps came back with the infrastructure.
-		if cat, err := catalog.Load(h.root); err == nil {
-			h.catalog = cat
+		if cat, err := catalog.Load(h.Root); err == nil {
+			h.Catalog = cat
 		}
 		data, _ := json.Marshal(rebuildState{From: folder, Restored: time.Now()})
 		if err := os.WriteFile(mark, data, 0o600); err != nil {
@@ -161,7 +162,7 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 	if err := h.duplicatiSetup(ctx, []string{"--apply", "--no-run"}); err != nil {
 		u.Warn("Duplicati's jobs: %v (Setup › Create the backup jobs tries again)", err)
 	}
-	if err := os.Rename(mark, filepath.Join(h.root, "data", "homelab-rebuild-done.json")); err != nil {
+	if err := os.Rename(mark, filepath.Join(h.Root, "data", "homelab-rebuild-done.json")); err != nil {
 		u.Warn("%v", err)
 	}
 	u.OK("rebuilt from %s", folder)
@@ -169,7 +170,7 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 	for _, j := range duplicati.HomelabJobs {
 		if j.Large && duplicati.HasBackup(filepath.Join(folder, j.Folder)) && j.Host != nil {
 			home, _ := os.UserHomeDir()
-			more = append(more, fmt.Sprintf("%s is not restored by this (it is large, and lives on its own drive): if %s is empty, restore it there from Duplicati (Restore › Homelab… › %s).", j.Name, j.Host(h.envMap(), home), j.Name))
+			more = append(more, fmt.Sprintf("%s is not restored by this (it is large, and lives on its own drive): if %s is empty, restore it there from Duplicati (Restore › Homelab… › %s).", j.Name, j.Host(h.EnvMap(), home), j.Name))
 		}
 	}
 	h.leftToDo(pinned, more...)
@@ -186,9 +187,9 @@ type rebuildJob struct {
 func (j rebuildJob) dir(h *homelab) string {
 	// The apps' data goes where the restored .env says (APPDATA_ROOT), as the apps will look for it.
 	if j.job.Folder == "appdata" {
-		return appdata.Dir(h.root)
+		return appdata.Dir(h.Root)
 	}
-	return filepath.Join(append([]string{h.root}, j.path...)...)
+	return filepath.Join(append([]string{h.Root}, j.path...)...)
 }
 
 // rebuildJobs are the jobs restored after the Secrets job, each into the
@@ -224,7 +225,7 @@ var datalessFile = backup.Dataless
 func (h *homelab) hydrateBackup(ctx context.Context, dir string) error {
 	n, err := backup.Hydrate(ctx, dir, datalessFile, backup.HydrateEach)
 	if n > 0 {
-		h.ui.OK("downloaded %d file(s) of %s the cloud drive kept online only", n, h.rel(dir))
+		h.UI.OK("downloaded %d file(s) of %s the cloud drive kept online only", n, h.Rel(dir))
 	}
 	if err != nil {
 		return fmt.Errorf("its backup is not all on this machine yet: %w", err)
@@ -286,8 +287,8 @@ func withoutTrace(out []byte) []byte {
 
 // duplicatiImage is the image the homelab's Duplicati runs.
 func (h *homelab) duplicatiImage() string {
-	if a, ok := h.catalog.Get("duplicati"); ok {
-		if ref, err := compose.Interpolate(a.Image, compose.MapLookup(h.envMap())); err == nil && ref != "" {
+	if a, ok := h.Catalog.Get("duplicati"); ok {
+		if ref, err := compose.Interpolate(a.Image, compose.MapLookup(h.EnvMap())); err == nil && ref != "" {
 			return ref
 		}
 	}
@@ -314,7 +315,7 @@ func (h *homelab) takeSecrets(staging string) error {
 	}
 	// Replaced whole, never rewritten in place: the agent and the app may
 	// read .env at this moment. Through a link, the file it points at.
-	path := h.envFile
+	path := h.EnvFile
 	if real, err := filepath.EvalSymlinks(path); err == nil {
 		path = real
 	}
@@ -322,19 +323,19 @@ func (h *homelab) takeSecrets(staging string) error {
 		return err
 	}
 	// The records the app writes for this account alone, as it does.
-	return copyTree(filepath.Join(staging, "data"), filepath.Join(h.root, "data"), true)
+	return copyTree(filepath.Join(staging, "data"), filepath.Join(h.Root, "data"), true)
 }
 
 // takeCustomApps puts your own apps (stacks/custom) from the restored
 // infrastructure in place; the rest of stacks comes with the homelab files.
 func (h *homelab) takeCustomApps(restored string) error {
-	return copyTree(filepath.Join(restored, "custom"), filepath.Join(h.root, "stacks", "custom"), false)
+	return copyTree(filepath.Join(restored, "custom"), filepath.Join(h.Root, "stacks", "custom"), false)
 }
 
 // backupApps are the apps the newest backup found running (its record of
 // their images), which a rebuild starts again.
 func (h *homelab) backupApps() []string {
-	path := newestIn(h.stagingDir("databases", backup.ImagesFolder))
+	path := newestIn(h.StagingDir("databases", backup.ImagesFolder))
 	if path == "" {
 		return nil
 	}
@@ -406,7 +407,7 @@ func (h *homelab) secretsPassphrase() (string, error) {
 	if p := os.Getenv(duplicati.SecretsPassphraseKey); p != "" {
 		return p, nil
 	}
-	if !h.ui.Interactive {
+	if !h.UI.Interactive {
 		return "", fmt.Errorf("%s is needed to open Homelab Secrets: set it in the environment, or run this in a terminal to be asked", duplicati.SecretsPassphraseKey)
 	}
 	hidden := echo(false)
@@ -414,10 +415,10 @@ func (h *homelab) secretsPassphrase() (string, error) {
 	if !hidden {
 		prompt += " (it shows as you type)"
 	}
-	p, err := h.ui.Ask(prompt)
+	p, err := h.UI.Ask(prompt)
 	if hidden {
 		echo(true)
-		h.ui.Printf("\n")
+		h.UI.Printf("\n")
 	}
 	if err != nil {
 		return "", err

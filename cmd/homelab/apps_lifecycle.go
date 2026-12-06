@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -35,7 +36,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 				return err
 			}
 			if len(tokens) == 0 {
-				h.ui.Printf("Nothing to update now: no running app takes image updates today.\n")
+				h.UI.Printf("Nothing to update now: no running app takes image updates today.\n")
 				return nil
 			}
 			if err := h.sayUpdateAll(ctx, tokens, o); err != nil {
@@ -58,11 +59,11 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 			for _, a := range apps {
 				names = append(names, a.ID)
 			}
-			if err := h.goAhead(o.apply, fmt.Sprintf("Remove the containers for %s? App data on disk is kept.", strings.Join(names, ", "))); err != nil {
+			if err := h.GoAhead(o.apply, fmt.Sprintf("Remove the containers for %s? App data on disk is kept.", strings.Join(names, ", "))); err != nil {
 				return err
 			}
 		}
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			return err
 		}
@@ -96,7 +97,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 		var failed, updated, done []string
 		projects := h.byProject(apps)
 		for i, pa := range projects {
-			h.ui.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.ids, ", "))
+			h.UI.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.ids, ", "))
 			ups, notCopied, err := h.lifecycleProject(ctx, client, action, pa)
 			failed = append(failed, notCopied...)
 			updated = append(updated, ups...)
@@ -106,7 +107,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 					h.noteLifecycle(action, o.nightly, done, updated)
 					return err
 				}
-				h.ui.Warn("%s: %v", strings.Join(pa.ids, ", "), err)
+				h.UI.Warn("%s: %v", strings.Join(pa.ids, ", "), err)
 				failed = append(failed, pa.ids...)
 				continue
 			}
@@ -150,8 +151,8 @@ type lifecycleOpts struct {
 // for stop, --all and --nightly for update. It returns the app names left.
 func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, error) {
 	var o lifecycleOpts
-	fs := newFlags(action)
-	apply := applyFlag(fs)
+	fs := cli.NewFlags(action)
+	apply := cli.ApplyFlag(fs)
 	if action == "stop" {
 		// --until: stopped for a while, started again then (homelab
 		// stop immich --until 21:00); without it, until someone starts it.
@@ -163,7 +164,7 @@ func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, erro
 		// of GitHub for every app, and an alert says what changed.
 		fs.BoolVar(&o.nightly, "nightly", false, "")
 	}
-	tokens, err := parseFlags(fs, args)
+	tokens, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return o, nil, err
 	}
@@ -180,29 +181,29 @@ func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, erro
 func (h *homelab) sayUpdateAll(ctx context.Context, tokens []string, o lifecycleOpts) error {
 	names := make([]string, len(tokens))
 	for i, id := range tokens {
-		names[i] = h.appName(id)
+		names[i] = h.AppName(id)
 	}
 	if len(names) == 1 {
-		h.ui.Printf("This app has an update: %s.\n", names[0])
+		h.UI.Printf("This app has an update: %s.\n", names[0])
 	} else {
-		h.ui.Printf("These %d apps have updates: %s.\n", len(names), strings.Join(names, ", "))
+		h.UI.Printf("These %d apps have updates: %s.\n", len(names), strings.Join(names, ", "))
 	}
 	if !o.apply {
 		if copied := h.copiedFirst(ctx, tokens); len(copied) > 0 {
-			h.ui.Printf("Their data is copied first, so each update can be undone: %s.\n", strings.Join(copied, ", "))
+			h.UI.Printf("Their data is copied first, so each update can be undone: %s.\n", strings.Join(copied, ", "))
 		}
 	}
-	if held := updates.Held(h.envMap()); len(held) > 0 {
+	if held := updates.Held(h.EnvMap()); len(held) > 0 {
 		heldNames := make([]string, len(held))
 		for i, id := range held {
-			heldNames[i] = h.appName(id)
+			heldNames[i] = h.AppName(id)
 		}
-		h.ui.Printf("Held, so left alone: %s.\n", strings.Join(heldNames, ", "))
+		h.UI.Printf("Held, so left alone: %s.\n", strings.Join(heldNames, ", "))
 	}
 	if !o.nightly {
 		h.whatsNew(ctx, tokens)
 	}
-	return h.goAhead(o.apply, fmt.Sprintf("Update these %d apps now?", len(tokens)))
+	return h.GoAhead(o.apply, fmt.Sprintf("Update these %d apps now?", len(tokens)))
 }
 
 // lifecycleApps resolves the names asked for to the container apps to act
@@ -210,11 +211,11 @@ func (h *homelab) sayUpdateAll(ctx context.Context, tokens []string, o lifecycle
 // its own program is skipped with a warning, and a Library app isn't updated
 // by name while Library moves files.
 func (h *homelab) lifecycleApps(action string, tokens []string, o lifecycleOpts) ([]*catalog.App, error) {
-	sel, err := selector.Resolve(h.catalog, tokens, nil)
+	sel, err := selector.Resolve(h.Catalog, tokens, nil)
 	if err != nil {
 		return nil, err
 	}
-	if action == "update" && !o.all && media.Held(h.root) {
+	if action == "update" && !o.all && media.Held(h.Root) {
 		for _, a := range sel.Apps {
 			if sel.Requested[a.ID] && media.IsApp(a.ID) {
 				return nil, fmt.Errorf("Library is moving files in the folders %s reads: update it once that's done", a.Name())
@@ -225,7 +226,7 @@ func (h *homelab) lifecycleApps(action string, tokens []string, o lifecycleOpts)
 	for _, a := range sel.Apps {
 		if sel.Requested[a.ID] {
 			if a.Native() != nil {
-				h.ui.Warn("%s runs as its own program, not in a container; manage it in its own app", a.ID)
+				h.UI.Warn("%s runs as its own program, not in a container; manage it in its own app", a.ID)
 				continue
 			}
 			apps = append(apps, a)
@@ -238,7 +239,7 @@ func (h *homelab) lifecycleApps(action string, tokens []string, o lifecycleOpts)
 // it returns the apps updated and those whose data could not be copied first
 // (left on their old images), as well as any error.
 func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, action string, pa projectApps) (updated, notCopied []string, err error) {
-	p := h.project(pa.file)
+	p := h.Project(pa.file)
 	run := func(args ...string) error { return client.Compose(ctx, p, pa.profiles, args...) }
 	switch action {
 	case "update":
@@ -274,13 +275,13 @@ func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, a
 // forgetRemoved: apps taken out on purpose, which the watchdog no longer
 // counts as apps that ran and went missing.
 func (h *homelab) forgetRemoved(apps []*catalog.App) {
-	path := health.StatePath(h.root)
+	path := health.StatePath(h.Root)
 	state := health.LoadState(path)
 	for _, a := range apps {
 		state.Forget(a.ID)
 	}
 	if err := state.Save(path); err != nil {
-		h.ui.Warn("could not update the watchdog's state: %v", err)
+		h.UI.Warn("could not update the watchdog's state: %v", err)
 	}
 }
 
@@ -292,7 +293,7 @@ func (h *homelab) markStopped(action string, ids []string, end time.Time) {
 	if len(ids) == 0 {
 		return
 	}
-	err := stopped.Update(stopped.Path(h.root), func(r stopped.Record) bool {
+	err := stopped.Update(stopped.Path(h.Root), func(r stopped.Record) bool {
 		before := len(r)
 		for _, id := range ids {
 			switch action {
@@ -305,11 +306,11 @@ func (h *homelab) markStopped(action string, ids []string, end time.Time) {
 		return action == "stop" || len(r) != before
 	})
 	if err != nil {
-		h.ui.Warn("could not keep which apps were stopped on purpose: %v", err)
+		h.UI.Warn("could not keep which apps were stopped on purpose: %v", err)
 		return
 	}
 	if action == "stop" && !end.IsZero() {
-		h.ui.Info("starts again by itself at %s", end.Local().Format("Mon 3:04 PM"))
+		h.UI.Info("starts again by itself at %s", end.Local().Format("Mon 3:04 PM"))
 	}
 }
 
@@ -343,7 +344,7 @@ func (h *homelab) nightlyAlert(ctx context.Context, updated, failed []string) {
 	name := func(ids []string) string {
 		var names []string
 		for _, id := range ids {
-			if a, ok := h.catalog.Get(id); ok {
+			if a, ok := h.Catalog.Get(id); ok {
 				names = append(names, a.Name())
 			} else {
 				names = append(names, id)
@@ -371,7 +372,7 @@ var stepVerb = map[string]string{"update": "Updating", "start": "Starting", "sto
 // ones and those rebuilt from a Dockerfile, without the held ones and those
 // whose update days (data/update-days.json) leave out today: homelab update --all.
 func (h *homelab) updatable(ctx context.Context) ([]string, error) {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -379,13 +380,13 @@ func (h *homelab) updatable(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	report := detect.Analyze(h.catalog, containers)
-	env := h.envMap()
+	report := detect.Analyze(h.Catalog, containers)
+	env := h.EnvMap()
 	held := updates.Held(env)
-	tidying := media.Held(h.root)
-	today, days := time.Now().Weekday(), updates.LoadDays(updates.DaysPath(h.root))
+	tidying := media.Held(h.Root)
+	today, days := time.Now().Weekday(), updates.LoadDays(updates.DaysPath(h.Root))
 	var ids, waiting, notToday []string
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		how, _ := a.UpdatePolicy()
 		if how != "nightly" && how != "built" || slices.Contains(held, a.ID) {
 			continue
@@ -409,10 +410,10 @@ func (h *homelab) updatable(ctx context.Context) ([]string, error) {
 		}
 	}
 	if len(waiting) > 0 {
-		h.ui.Printf("Library is moving files, so these wait for the next update: %s.\n", strings.Join(waiting, ", "))
+		h.UI.Printf("Library is moving files, so these wait for the next update: %s.\n", strings.Join(waiting, ", "))
 	}
 	if len(notToday) > 0 {
-		h.ui.Printf("Updated on their own days, so not today: %s.\n", strings.Join(notToday, ", "))
+		h.UI.Printf("Updated on their own days, so not today: %s.\n", strings.Join(notToday, ", "))
 	}
 	return ids, nil
 }
@@ -423,9 +424,9 @@ type ranImage struct{ imageID, version string }
 
 // imagesOf is each catalog app's running image, by its id.
 func (h *homelab) imagesOf(containers []docker.Container) map[string]ranImage {
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	out := map[string]ranImage{}
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if ctr, ok := runningContainer(report, a.ID); ok {
 			out[a.ID] = ranImage{ctr.ImageID, releases.Version(ctr.Image, ctr.Labels)}
 		}
@@ -444,7 +445,7 @@ func (h *homelab) sayUpdated(before, after map[string]ranImage, ids []string) {
 		if !was || !is {
 			continue
 		}
-		name := h.appName(id)
+		name := h.AppName(id)
 		switch {
 		case a.imageID == b.imageID:
 			same = append(same, name)
@@ -455,10 +456,10 @@ func (h *homelab) sayUpdated(before, after map[string]ranImage, ids []string) {
 		}
 	}
 	if len(changed) > 0 {
-		h.ui.Printf("Updated: %s.\n", strings.Join(changed, ", "))
+		h.UI.Printf("Updated: %s.\n", strings.Join(changed, ", "))
 	}
 	if len(same) > 0 {
-		h.ui.Printf("Already up to date: %s.\n", strings.Join(same, ", "))
+		h.UI.Printf("Already up to date: %s.\n", strings.Join(same, ", "))
 	}
 }
 
@@ -492,13 +493,13 @@ func (h *homelab) startApps(ctx context.Context, client *docker.Client, p docker
 		}
 	}
 	if len(apply) > 0 {
-		h.ui.Info("%s: its settings changed since it started, so it is made again with them", strings.Join(apply, ", "))
+		h.UI.Info("%s: its settings changed since it started, so it is made again with them", strings.Join(apply, ", "))
 		if err := client.Compose(ctx, p, profiles, append([]string{"up", "--detach", "--no-deps"}, apply...)...); err != nil {
 			return err
 		}
 	}
 	if len(remake) > 0 {
-		h.ui.Info("%s shared a network with a container that has since been replaced; making it again", strings.Join(remake, ", "))
+		h.UI.Info("%s shared a network with a container that has since been replaced; making it again", strings.Join(remake, ", "))
 		if err := client.Compose(ctx, p, profiles, append([]string{"up", "--detach", "--force-recreate"}, remake...)...); err != nil {
 			return err
 		}

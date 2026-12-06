@@ -18,7 +18,7 @@ func (h *homelab) statusTiming(ctx context.Context) []string {
 		lines = append(lines, fmt.Sprintf("%-46s %6d ms", what, time.Since(since).Milliseconds()))
 	}
 	t := time.Now()
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	took("reaching the runtime (info)", t)
 	if err != nil {
 		return append(lines, "the runtime: "+err.Error())
@@ -31,7 +31,7 @@ func (h *homelab) statusTiming(ctx context.Context) []string {
 		return append(lines, "the containers: "+err.Error())
 	}
 	t = time.Now()
-	st := api.StatusRemembered(ctx, h.catalog, containers, h.envMap(), false)
+	st := api.StatusRemembered(ctx, h.Catalog, containers, h.EnvMap(), false)
 	took("each app's state", t)
 	t = time.Now()
 	api.Probe(ctx, st.Apps)
@@ -43,7 +43,7 @@ func (h *homelab) statusTiming(ctx context.Context) []string {
 	}
 	took(fmt.Sprintf("asking the apps' pages (%d)", asked), t)
 	t = time.Now()
-	api.Changed(ctx, h.catalog, client, h.envFile, containers)
+	api.Changed(ctx, h.Catalog, client, h.EnvFile, containers)
 	took("settings not applied yet (docker compose config)", t)
 	t = time.Now()
 	_, err = client.Stats(ctx)
@@ -56,7 +56,7 @@ func (h *homelab) statusTiming(ctx context.Context) []string {
 
 // printTiming prints statusTiming for homelab status --timing.
 func (h *homelab) printTiming(ctx context.Context) {
-	h.ui.Title("How long Status takes here")
-	h.ui.Printf("  %s\n", strings.Join(h.statusTiming(ctx), "\n  "))
-	h.ui.Printf("\n  %s\n", h.ui.Dim("The page answers and the settings check are kept for a while, so a second run is faster."))
+	h.UI.Title("How long Status takes here")
+	h.UI.Printf("  %s\n", strings.Join(h.statusTiming(ctx), "\n  "))
+	h.UI.Printf("\n  %s\n", h.UI.Dim("The page answers and the settings check are kept for a while, so a second run is faster."))
 }

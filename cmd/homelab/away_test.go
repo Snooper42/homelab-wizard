@@ -207,8 +207,8 @@ func TestHomeOnlyChecks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	vw, _ := h.catalog.Get("vaultwarden")
-	pl, _ := h.catalog.Get("paperless")
+	vw, _ := h.Catalog.Get("vaultwarden")
+	pl, _ := h.Catalog.Get("paperless")
 	t.Setenv("FAKE_PUBLIC_DNS", vw.Subdomain()+".example.com=104.21.32.1;"+pl.Subdomain()+".example.com=10.0.0.16")
 	rs := h.homeOnlyChecks(context.Background(), "example.com")
 	byName := map[string]error{}

@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -17,9 +16,9 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
-	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
 // dbCmd is homelab db upgrade: a PostgreSQL database to a new major
@@ -29,15 +28,15 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 || args[0] != "upgrade" {
 		return fmt.Errorf("usage: homelab db upgrade <database> [--to <major>]")
 	}
-	fs := newFlags("db upgrade")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("db upgrade")
+	apply := cli.ApplyFlag(fs)
 	to := fs.Int("to", 0, "")
-	pos, err := parseFlags(fs, args[1:])
+	pos, err := cli.ParseFlags(fs, args[1:])
 	if err != nil {
 		return err
 	}
 	var can []string
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.Meta.Version != "" {
 			can = append(can, a.ID)
 		}
@@ -45,12 +44,12 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	if len(pos) != 1 {
 		return fmt.Errorf("usage: homelab db upgrade <database> [--to <major>] (one of %s)", strings.Join(can, ", "))
 	}
-	a, ok := h.catalog.Get(pos[0])
+	a, ok := h.Catalog.Get(pos[0])
 	if !ok || a.Meta.Version == "" {
 		return fmt.Errorf("%s is not a database homelab db upgrade knows (%s)", pos[0], strings.Join(can, ", "))
 	}
 	key := a.Meta.Version
-	cur, err := strconv.Atoi(strings.TrimSpace(h.envMap()[key]))
+	cur, err := strconv.Atoi(strings.TrimSpace(h.EnvMap()[key]))
 	if err != nil {
 		return fmt.Errorf("%s in .env is not a major version number", key)
 	}
@@ -67,7 +66,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	}
 	volume := a.Project() + "_" + vol
 
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -75,7 +74,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	ctr, ok := runningContainer(report, a.ID)
 	if !ok {
 		return fmt.Errorf("%s is not running, so it cannot be dumped first: homelab start %s", a.ID, a.ID)
@@ -83,18 +82,18 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 	// The apps of the same project that run now: stopped while the
 	// database moves, started again after.
 	var others []*catalog.App
-	for _, o := range h.catalog.Apps {
+	for _, o := range h.Catalog.Apps {
 		if st, _ := report.State(o.ID); o.File == a.File && o.ID != a.ID && st == detect.Running {
 			others = append(others, o)
 		}
 	}
 
-	u := h.ui
+	u := h.UI
 	u.Title(fmt.Sprintf("%s: PostgreSQL %d → %d", a.Name(), cur, *to))
 	u.Info("download %s first", image)
-	u.Info("dump every database in %s → %s", a.ID, h.rel(h.stagingDir("databases", a.ID)))
+	u.Info("dump every database in %s → %s", a.ID, h.Rel(h.StagingDir("databases", a.ID)))
 	if layout == pgDataDir {
-		u.Info("archive the %s volume → %s (to go back to)", volume, h.rel(h.stagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))))
+		u.Info("archive the %s volume → %s (to go back to)", volume, h.Rel(h.StagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))))
 	} else {
 		u.Info("PostgreSQL %d gets a folder of its own in %s; %d's stays there to go back to", *to, volume, cur)
 	}
@@ -107,7 +106,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 		u.Info("start %s again", strings.Join(ids(others), ", "))
 	}
 	u.Info("if a step fails, go back to PostgreSQL %d as it was", cur)
-	if err := h.goAhead(*apply, "\nUpgrade the database?"); err != nil {
+	if err := h.GoAhead(*apply, "\nUpgrade the database?"); err != nil {
 		return err
 	}
 
@@ -119,21 +118,21 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 		u.Warn("could not download %s again, so the copy already here is used: %v", image, err)
 	}
 	now := time.Now()
-	dump, err := backup.PostgresDump(ctx, client, ctr.Name, h.stagingDir("databases", a.ID), a.ID, now)
+	dump, err := backup.PostgresDump(ctx, client, ctr.Name, h.StagingDir("databases", a.ID), a.ID, now)
 	if err != nil {
 		return fmt.Errorf("%w (nothing was changed)", err)
 	}
-	u.OK("dumped to %s", h.rel(dump))
+	u.OK("dumped to %s", h.Rel(dump))
 	archive := ""
 	if layout == pgDataDir {
-		dir := h.stagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))
+		dir := h.StagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))
 		if archive, _, err = backup.VolumeArchive(ctx, client, volume, dir, vol, now); err != nil {
 			return fmt.Errorf("%w (nothing was changed)", err)
 		}
-		u.OK("archived %s to %s", volume, h.rel(archive))
+		u.OK("archived %s to %s", volume, h.Rel(archive))
 	}
 
-	p := h.project(a.File)
+	p := h.Project(a.File)
 	profiles := a.Profiles
 	for _, o := range others {
 		profiles = append(profiles, o.Profiles...)
@@ -147,7 +146,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 				return fmt.Errorf("emptying %s: %w", volume, err)
 			}
 		}
-		if err := h.setEnv(key, strconv.Itoa(*to)); err != nil {
+		if err := h.SetEnv(key, strconv.Itoa(*to)); err != nil {
 			return err
 		}
 		if err := client.Compose(ctx, p, a.Profiles, "up", "--detach", "--no-deps", a.ID); err != nil {
@@ -169,7 +168,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 		u.Fail("%v", err)
 		u.Info("going back to PostgreSQL %d", cur)
 		if berr := h.pgBack(ctx, client, a, key, cur, volume, archive); berr != nil {
-			return fmt.Errorf("the upgrade failed (%v), and going back failed too: %w; the dump is %s and the archive %s (docs/Disaster Recovery.md)", err, berr, h.rel(dump), h.rel(archive))
+			return fmt.Errorf("the upgrade failed (%v), and going back failed too: %w; the dump is %s and the archive %s (docs/Disaster Recovery.md)", err, berr, h.Rel(dump), h.Rel(archive))
 		}
 		if len(others) > 0 {
 			_ = client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, ids(others)...)...)
@@ -183,7 +182,7 @@ func (h *homelab) dbCmd(ctx context.Context, args []string) error {
 		}
 		u.OK("started %s again", strings.Join(ids(others), ", "))
 	}
-	u.Info("check the app works; the dump (%s) stays in recovery-staging until the nightly backup rotates it", h.rel(dump))
+	u.Info("check the app works; the dump (%s) stays in recovery-staging until the nightly backup rotates it", h.Rel(dump))
 	return nil
 }
 
@@ -335,7 +334,7 @@ func searchPathRelaxed(r io.Reader) *io.PipeReader {
 // pgBack returns a database to the major version it had: the setting,
 // and, when its volume was emptied, the archive made before.
 func (h *homelab) pgBack(ctx context.Context, client *docker.Client, a *catalog.App, key string, version int, volume, archive string) error {
-	p := h.project(a.File)
+	p := h.Project(a.File)
 	// The archive replaces the volume's files: never under a database
 	// that may still be running.
 	if err := client.Compose(ctx, p, a.Profiles, "stop", a.ID); err != nil {
@@ -346,23 +345,10 @@ func (h *homelab) pgBack(ctx context.Context, client *docker.Client, a *catalog.
 			return fmt.Errorf("restoring %s: %w", volume, err)
 		}
 	}
-	if err := h.setEnv(key, strconv.Itoa(version)); err != nil {
+	if err := h.SetEnv(key, strconv.Itoa(version)); err != nil {
 		return err
 	}
 	return client.Compose(ctx, p, a.Profiles, "up", "--detach", "--no-deps", a.ID)
-}
-
-// setEnv writes one setting to .env.
-func (h *homelab) setEnv(key, value string) error {
-	f, err := envfile.Load(h.envFile)
-	if err != nil {
-		return err
-	}
-	if !f.Exists() {
-		return errors.New(".env does not exist yet: homelab up makes it")
-	}
-	f.Set(key, value)
-	return f.Save()
 }
 
 func lastLines(out []byte, n int) string {

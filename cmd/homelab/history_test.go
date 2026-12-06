@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -24,7 +25,7 @@ func TestHistoryRecordsWhatWasDone(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "restart", "sonarr"); code != 0 {
 		t.Fatalf("restart (exit %d):\n%s", code, out)
 	}
-	t.Setenv(actorEnv, "Sam's iPhone")
+	t.Setenv(cli.ActorEnv, "Sam's iPhone")
 	if out, code := homelabCmd(t, root, "", "stop", "sonarr"); code != 0 {
 		t.Fatalf("stop (exit %d):\n%s", code, out)
 	}
@@ -36,7 +37,7 @@ func TestHistoryRecordsWhatWasDone(t *testing.T) {
 		got[1].Text != "Restarted Sonarr" || got[1].Who != history.ThisComputer {
 		t.Fatalf("history: %+v", got)
 	}
-	t.Setenv(actorEnv, "")
+	t.Setenv(cli.ActorEnv, "")
 	out, code := homelabCmd(t, root, "", "history", "--app", "sonarr")
 	if code != 0 || !strings.Contains(out, "Stopped Sonarr  (Sam's iPhone)") || !strings.Contains(out, "Restarted Sonarr  (this computer)") {
 		t.Fatalf("homelab history (exit %d):\n%s", code, out)
@@ -54,7 +55,7 @@ func TestHistoryFromAPhone(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := companion.WithCaller(context.Background(), companion.Device{ID: "a1", Name: "Sam's iPhone", CanChange: true})
-	if whoAsked(ctx) != "Sam's iPhone" || whoAsked(context.Background()) != history.ThisComputer {
+	if cli.WhoAsked(ctx) != "Sam's iPhone" || cli.WhoAsked(context.Background()) != history.ThisComputer {
 		t.Fatal("who asked")
 	}
 	methods := h.phoneMethods()
@@ -72,7 +73,7 @@ func TestHistoryFromAPhone(t *testing.T) {
 		t.Fatalf("Finances: %+v", got)
 	}
 	// What a phone reads has no secret in it, whatever a line carried.
-	h.record("restart", "ntfy", history.ThisComputer, "Restarted ntfy with tk_supersecretvalue123")
+	h.Record("restart", "ntfy", history.ThisComputer, "Restarted ntfy with tk_supersecretvalue123")
 	v, _, err := methods["History"].Call(ctx, nil)
 	if err != nil {
 		t.Fatal(err)

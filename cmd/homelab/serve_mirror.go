@@ -15,7 +15,7 @@ import (
 // mirrorMethods are the desktop app's methods the web page didn't need and the mirror does
 // (Homelab Wizard on another computer: companion.OnTheMirror), each as the computer's own.
 func (h *homelab) mirrorMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	read := func(fn func(ctx context.Context, args []json.RawMessage) (any, error)) companion.Method {
 		return companion.Method{Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			ctx, cancel := context.WithTimeout(ctx, time.Minute)

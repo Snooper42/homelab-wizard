@@ -70,8 +70,8 @@ func hostTailnetIP(ctx context.Context) string {
 // which the devices whose DNS is AdGuard Home's ask). The Cloudflare record,
 // for the devices that ask public DNS, stays on the home-network address.
 func (h *homelab) adguardNames(ctx context.Context, args []string) error {
-	u := h.ui
-	env := h.envMap()
+	u := h.UI
+	env := h.EnvMap()
 	dom := env["HOMELAB_DOMAIN"]
 	if dom == "" {
 		return fmt.Errorf("no domain is set (HOMELAB_DOMAIN): without one, every app already has its Tailscale address (homelab tailnet setup)")
@@ -90,7 +90,7 @@ func (h *homelab) adguardNames(ctx context.Context, args []string) error {
 	if len(args) != 1 || (args[0] != "tailnet" && args[0] != "home") {
 		return fmt.Errorf("usage: homelab adguard names [tailnet | home]")
 	}
-	path := domain.HomePath(h.root)
+	path := domain.HomePath(h.Root)
 	saved := domain.LoadHome(path)
 	var ip string
 	if args[0] == "tailnet" {
@@ -120,7 +120,7 @@ func (h *homelab) adguardNames(ctx context.Context, args []string) error {
 	if err != nil {
 		return fmt.Errorf("AdGuard Home didn't take the new address: %w", err)
 	}
-	if err := h.setEnv(tailnet.NamesKey, fmt.Sprint(args[0] == "tailnet")); err != nil {
+	if err := h.SetEnv(tailnet.NamesKey, fmt.Sprint(args[0] == "tailnet")); err != nil {
 		return err
 	}
 	saved.AdGuard = true
@@ -143,5 +143,5 @@ func (h *homelab) warnHostDNS(ctx context.Context) {
 	if err != nil || !host.Running || !host.AcceptsDNS {
 		return
 	}
-	h.ui.Warn("this machine uses Tailscale's DNS for itself: with the tailnet's DNS on its own AdGuard Home, it can't look anything up while AdGuard Home is down, not even what would fix it. %s set --accept-dns=false (or Tailscale › Settings › Use Tailscale DNS settings off)", cmp.Or(tailnet.HostCLI(), "tailscale"))
+	h.UI.Warn("this machine uses Tailscale's DNS for itself: with the tailnet's DNS on its own AdGuard Home, it can't look anything up while AdGuard Home is down, not even what would fix it. %s set --accept-dns=false (or Tailscale › Settings › Use Tailscale DNS settings off)", cmp.Or(tailnet.HostCLI(), "tailscale"))
 }

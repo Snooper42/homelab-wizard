@@ -50,7 +50,7 @@ func fields(t reflect.Type) []string {
 
 // TestJSONContract fails when a field the app or the phone may read
 // disappears or is renamed: that breaks clients, so it needs a new
-// --json schema number (cmd/homelab jsonSchema) and a note in Commands.md.
+// --json schema number (internal/cli JSONSchema) and a note in Commands.md.
 // New fields are fine: add them with UPDATE_CONTRACT=1 go test ./internal/api.
 func TestJSONContract(t *testing.T) {
 	now := map[string][]string{}
@@ -79,7 +79,7 @@ func TestJSONContract(t *testing.T) {
 		}
 		for _, f := range list {
 			if !has[f] {
-				t.Errorf("%s lost its %q field, which clients of --json may read: bump jsonSchema and say so in docs/Commands.md, then UPDATE_CONTRACT=1", name, f)
+				t.Errorf("%s lost its %q field, which clients of --json may read: bump cli.JSONSchema and say so in docs/Commands.md, then UPDATE_CONTRACT=1", name, f)
 			}
 		}
 	}

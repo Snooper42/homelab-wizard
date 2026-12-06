@@ -122,8 +122,8 @@ func TestFindsTheAppsFolderWithoutRoot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want, _ := filepath.EvalSymlinks(root); h.root != root && h.root != want {
-		t.Fatalf("found %q, want %q", h.root, root)
+	if want, _ := filepath.EvalSymlinks(root); h.Root != root && h.Root != want {
+		t.Fatalf("found %q, want %q", h.Root, root)
 	}
 }
 

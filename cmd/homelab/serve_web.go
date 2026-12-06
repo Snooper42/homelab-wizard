@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
@@ -75,7 +76,7 @@ func webRead(fn func(ctx context.Context, args []json.RawMessage) (any, error)) 
 
 // webStatusMethods: what Status and the apps' pages read.
 func (h *homelab) webStatusMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	return map[string]companion.Method{
 		// The proxy's page's Clear (What CrowdSec stopped today): the list starts again from now, on every screen.
 		// Only a device that may make changes; it bans or lifts nothing.
@@ -133,7 +134,7 @@ func (h *homelab) webStatusMethods() map[string]companion.Method {
 
 // webSecretMethods: passwords and keys, and the recovery kit.
 func (h *homelab) webSecretMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	run := func(ctx context.Context, args ...string) ([]string, error) {
 		lines, err := h.runSelf(ctx, args...)
 		return append([]string{"$ homelab " + strings.Join(args, " ")}, lines...), err
@@ -183,7 +184,7 @@ func (h *homelab) webSecretMethods() map[string]companion.Method {
 				if !s.Secret || v == "" {
 					return nil, nil, fmt.Errorf("%s is not a saved secret", s.Key)
 				}
-				h.record("copy", "", whoAsked(ctx), fmt.Sprintf("%s copied on %s", s.Key, whoAsked(ctx)))
+				h.Record("copy", "", cli.WhoAsked(ctx), fmt.Sprintf("%s copied on %s", s.Key, cli.WhoAsked(ctx)))
 				return v, nil, nil
 			}
 			return nil, nil, fmt.Errorf("unknown setting %q", a[0])
@@ -207,7 +208,7 @@ func (h *homelab) webSecretMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", app.Name(), err)
 			}
-			h.record("copy", a[0], whoAsked(ctx), fmt.Sprintf("%s's API key copied on %s", app.Name(), whoAsked(ctx)))
+			h.Record("copy", a[0], cli.WhoAsked(ctx), fmt.Sprintf("%s's API key copied on %s", app.Name(), cli.WhoAsked(ctx)))
 			return key, nil, nil
 		}},
 		// The printable recovery kit: written as on the computer, its page sent back for this browser to open and print.
@@ -227,7 +228,7 @@ func (h *homelab) webSecretMethods() map[string]companion.Method {
 
 // webSendMethods: send to my phone.
 func (h *homelab) webSendMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	return map[string]companion.Method{
 		// Send to my phone, from the web page as from the computer.
 		"SendTargets": webRead(func(context.Context, []json.RawMessage) (any, error) {
@@ -309,7 +310,7 @@ func (h *homelab) webHomelab(phone companion.Method) companion.Method {
 		}
 		var cmd []string
 		known := func(id string) bool {
-			c, err := core.Catalog(h.root)
+			c, err := core.Catalog(h.Root)
 			if err != nil {
 				return false
 			}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -195,7 +196,7 @@ func TestEverySecretIsRedacted(t *testing.T) {
 		t.Fatalf("read only %d secrets from .env.example", len(secrets))
 	}
 	root, _ := repoCopy(t, env...)
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 	var all []string
 	for _, v := range secrets {
 		all = append(all, "value: "+v)

@@ -27,7 +27,7 @@ func TestMemoryAlert(t *testing.T) {
 	label := func(project, service string) map[string]string {
 		return map[string]string{"com.docker.compose.project": project, "com.docker.compose.service": service}
 	}
-	report := detect.Analyze(h.catalog, []docker.Container{
+	report := detect.Analyze(h.Catalog, []docker.Container{
 		{Name: "immich-server", Running: true, Labels: label("homelab_immich", "immich-server")},
 		{Name: "duplicati", Running: true, Labels: label("homelab_system", "duplicati")},
 	})

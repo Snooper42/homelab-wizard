@@ -55,7 +55,7 @@ func TestSendFinanceReminders(t *testing.T) {
 	if n := strings.Count(out.String(), "Finances: Due tomorrow: Mortgage $1,845.00"); n != 1 {
 		t.Fatalf("sent %d times:\n%s", n, out)
 	}
-	if data, err := os.ReadFile(filepath.Join(h.logsDir(), "finance-reminders.json")); err != nil || !strings.Contains(string(data), "2026-10-31") {
+	if data, err := os.ReadFile(filepath.Join(h.LogsDir(), "finance-reminders.json")); err != nil || !strings.Contains(string(data), "2026-10-31") {
 		t.Errorf("the day sent: %s %v", data, err)
 	}
 	lines := h.financeLines(oct31)

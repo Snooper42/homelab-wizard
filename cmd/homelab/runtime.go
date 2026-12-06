@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/rootless"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -27,9 +28,9 @@ func runtimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 	if len(args) == 0 || args[0] != "install" {
 		return errors.New("usage: homelab runtime install [--apply]")
 	}
-	fs := newFlags("runtime install")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args[1:]); err != nil {
+	fs := cli.NewFlags("runtime install")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
 	if runtime.GOOS != "linux" {
@@ -75,7 +76,7 @@ func runtimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 	if problems := check.Problems(); len(problems) > 0 {
 		return fmt.Errorf("Docker cannot run as you here: %s", strings.Join(problems, "; "))
 	}
-	if err := (&homelab{ui: u}).goAhead(*apply, "\nSet it up?"); err != nil {
+	if err := (&homelab{Homelab: &cli.Homelab{UI: u}}).GoAhead(*apply, "\nSet it up?"); err != nil {
 		return err
 	}
 

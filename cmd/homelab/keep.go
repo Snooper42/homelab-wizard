@@ -28,7 +28,7 @@ const defaultCopyLimit = "2GB"
 // updateCopyLimit is UPDATE_COPY_LIMIT in bytes ("2GB", "500MB"); 0 copies
 // any size.
 func (h *homelab) updateCopyLimit() int64 {
-	s := strings.TrimSpace(h.envMap()["UPDATE_COPY_LIMIT"])
+	s := strings.TrimSpace(h.EnvMap()["UPDATE_COPY_LIMIT"])
 	if s == "" {
 		s = defaultCopyLimit
 	}
@@ -47,12 +47,12 @@ func (h *homelab) updateCopyLimit() int64 {
 // backup apps), and folders outside the homelab folder (the media), whose
 // apps keep their schemas in their databases.
 func (h *homelab) dataMounts(ctr docker.Container) []docker.Mount {
-	staging := h.stagingDir()
+	staging := h.StagingDir()
 	var out []docker.Mount
 	for _, m := range ctr.Mounts {
 		switch {
 		case !m.Writable:
-		case m.Type == "bind" && insideFolder(m.Source, h.root) && !insideFolder(m.Source, staging) && isFolder(m.Source):
+		case m.Type == "bind" && insideFolder(m.Source, h.Root) && !insideFolder(m.Source, staging) && isFolder(m.Source):
 			out = append(out, m)
 		case m.Type == "volume" && ctr.Project() != "" && strings.HasPrefix(m.Name, ctr.Project()+"_"):
 			out = append(out, m)
@@ -119,7 +119,7 @@ func archiveMount(ctx context.Context, client *docker.Client, ref, path string) 
 // them, made just before by beforeUpdate. The caller starts the update,
 // or the app again if this fails. Older copies of the app go.
 func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container) (backup.UpdateCopy, error) {
-	cp := backup.NewCopy(h.stagingDir(), a.ID, ctr.ImageID, time.Now())
+	cp := backup.NewCopy(h.StagingDir(), a.ID, ctr.ImageID, time.Now())
 	if err := os.MkdirAll(cp.Dir, 0o700); err != nil {
 		return cp, err
 	}
@@ -133,7 +133,7 @@ func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a
 		}
 		sizes[i] = n
 	}
-	if err := client.Compose(ctx, h.project(a.File), a.Profiles, "stop", a.ID); err != nil {
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return cp, err
 	}
 	for i, m := range mounts {
@@ -152,18 +152,18 @@ func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a
 		cp.Mounts = append(cp.Mounts, backup.CopiedMount{Kind: kind, Source: mountRef(m), Target: m.Target, Archive: name, Bytes: sizes[i]})
 	}
 	for _, id := range append([]string{a.ID}, a.DependsOn...) {
-		d, ok := h.catalog.Get(id)
+		d, ok := h.Catalog.Get(id)
 		if !ok || d.Meta.Dump == "" {
 			continue
 		}
-		dump := newestIn(h.stagingDir("databases", id))
+		dump := newestIn(h.StagingDir("databases", id))
 		if dump == "" {
 			continue
 		}
 		// Only the dump made for this update: an older one (its database
 		// was not running, so beforeUpdate made none) would take the
 		// database back to that night if the update were rolled back.
-		if info, err := os.Stat(dump); err != nil || h.dumpsSince.IsZero() || info.ModTime().Before(h.dumpsSince) {
+		if info, err := os.Stat(dump); err != nil || h.DumpsSince.IsZero() || info.ModTime().Before(h.DumpsSince) {
 			cp.Skipped = append(cp.Skipped, backup.SkippedMount{Kind: "dump", Source: id, Why: "no dump of it was made just before this update, so a rollback leaves its database as it is"})
 			continue
 		}
@@ -178,7 +178,7 @@ func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a
 	if err := cp.Save(); err != nil {
 		return cp, err
 	}
-	backup.PruneCopies(h.stagingDir(), a.ID)
+	backup.PruneCopies(h.StagingDir(), a.ID)
 	return cp, nil
 }
 
@@ -195,7 +195,7 @@ func copyFile(from, to string) error {
 func (h *homelab) copySaid(cp backup.UpdateCopy) string {
 	var held []string
 	for _, m := range cp.Mounts {
-		held = append(held, h.rel(m.Source))
+		held = append(held, h.Rel(m.Source))
 	}
 	for _, d := range cp.Dumps {
 		held = append(held, d.App+"'s dump")
@@ -209,7 +209,7 @@ func (h *homelab) copySaid(cp backup.UpdateCopy) string {
 			s += "; not kept: " + sk.Source + "'s dump (" + sk.Why + ")"
 			continue
 		}
-		s += "; not copied: " + h.rel(sk.Source) + " (" + size(sk.Bytes) + ", " + sk.Why + ")"
+		s += "; not copied: " + h.Rel(sk.Source) + " (" + size(sk.Bytes) + ", " + sk.Why + ")"
 	}
 	return s
 }
@@ -219,7 +219,7 @@ func (h *homelab) copySaid(cp backup.UpdateCopy) string {
 // it), puts each folder and volume back from the copy, and loads its
 // PostgreSQL dumps into their databases. The caller starts the app.
 func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
-	base := h.stagingDir(backup.RolledBackFolder, a.ID, time.Now().Format(backup.CopyStamp))
+	base := h.StagingDir(backup.RolledBackFolder, a.ID, time.Now().Format(backup.CopyStamp))
 	if err := os.MkdirAll(filepath.Dir(base), 0o700); err != nil {
 		return "", err
 	}
@@ -233,7 +233,7 @@ func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog
 		}
 		aside = fmt.Sprintf("%s-%d", base, n)
 	}
-	if err := client.Compose(ctx, h.project(a.File), a.Profiles, "stop", a.ID); err != nil {
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return "", err
 	}
 	for _, m := range cp.Mounts {
@@ -245,11 +245,11 @@ func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog
 	// not start it on what is half put back (errPartlyPutBack).
 	for _, m := range cp.Mounts {
 		if err := loadVolume(ctx, client, m.Source, filepath.Join(cp.Dir, m.Archive)); err != nil {
-			return aside, partly(fmt.Errorf("putting back %s (today's is in %s): %w", m.Source, h.rel(aside), err))
+			return aside, partly(fmt.Errorf("putting back %s (today's is in %s): %w", m.Source, h.Rel(aside), err))
 		}
 	}
 	for _, d := range cp.Dumps {
-		db, ok := h.catalog.Get(d.App)
+		db, ok := h.Catalog.Get(d.App)
 		if !ok || db.Meta.Dump != "postgres" {
 			continue // SQLite files came back with their folder
 		}
@@ -257,7 +257,7 @@ func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog
 		if err := h.backup(ctx, []string{"--apply", "--apps", d.App}); err != nil {
 			return aside, partlyIf(len(cp.Mounts) > 0, fmt.Errorf("dumping today's %s, so its dump was not loaded: %w", d.App, err))
 		}
-		if today := newestIn(h.stagingDir("databases", d.App)); today != "" {
+		if today := newestIn(h.StagingDir("databases", d.App)); today != "" {
 			if err := copyFile(today, filepath.Join(aside, d.App+"-"+filepath.Base(today))); err != nil {
 				return aside, partlyIf(len(cp.Mounts) > 0, err)
 			}
@@ -267,7 +267,7 @@ func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog
 			return aside, partlyIf(len(cp.Mounts) > 0, err)
 		}
 		if out, err := restoreDump(ctx, client, ctr, filepath.Join(cp.Dir, d.File)); err != nil {
-			return aside, partly(fmt.Errorf("loading %s's dump (today's is in %s): %w\n%s", d.App, h.rel(aside), err, lastLines(out, 5)))
+			return aside, partly(fmt.Errorf("loading %s's dump (today's is in %s): %w\n%s", d.App, h.Rel(aside), err, lastLines(out, 5)))
 		}
 	}
 	return aside, nil
@@ -296,11 +296,11 @@ func (h *homelab) copyUpdating(ctx context.Context, client *docker.Client, ids [
 	copied = map[string]docker.Container{}
 	containers, err := client.Containers(ctx)
 	if err != nil {
-		h.ui.Warn("no copies before the update: %v", err)
+		h.UI.Warn("no copies before the update: %v", err)
 		return nil, ids, copied
 	}
 	for _, id := range ids {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		var ctr docker.Container
 		found := false
 		for _, c := range containers {
@@ -318,15 +318,15 @@ func (h *homelab) copyUpdating(ctx context.Context, client *docker.Client, ids [
 		}
 		cp, err := h.copyBeforeUpdate(ctx, client, a, ctr)
 		if err != nil {
-			h.ui.Warn("%s: the copy of its data before the update failed, so it was not updated: %v", a.Name(), err)
-			if serr := client.Compose(ctx, h.project(a.File), a.Profiles, "start", a.ID); serr != nil {
-				h.ui.Warn("%s: starting it again failed too: %v", a.Name(), serr)
+			h.UI.Warn("%s: the copy of its data before the update failed, so it was not updated: %v", a.Name(), err)
+			if serr := client.Compose(ctx, h.Project(a.File), a.Profiles, "start", a.ID); serr != nil {
+				h.UI.Warn("%s: starting it again failed too: %v", a.Name(), serr)
 			}
 			_ = os.RemoveAll(cp.Dir)
 			notCopied = append(notCopied, id)
 			continue
 		}
-		h.ui.Info("%s: %s (%s)", a.Name(), h.copySaid(cp), h.rel(cp.Dir))
+		h.UI.Info("%s: %s (%s)", a.Name(), h.copySaid(cp), h.Rel(cp.Dir))
 		update = append(update, id)
 		copied[id] = ctr
 	}
@@ -344,22 +344,22 @@ func (h *homelab) backAfterFailedUp(ctx context.Context, client *docker.Client, 
 	if len(copied) == 0 {
 		return
 	}
-	path := updates.HistoryPath(h.root)
+	path := updates.HistoryPath(h.Root)
 	hist := updates.LoadHistory(path)
 	was := hist.Clone()
 	for _, id := range slices.Sorted(maps.Keys(copied)) {
 		ctr := copied[id]
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok {
 			continue
 		}
-		cp, ok := backup.LatestCopy(h.stagingDir(), id)
+		cp, ok := backup.LatestCopy(h.StagingDir(), id)
 		if !ok || cp.ImageID != ctr.ImageID {
-			h.ui.Warn("%s: its new image did not start (%v), and no copy from just before is kept: homelab start %s", a.Name(), why, id)
+			h.UI.Warn("%s: its new image did not start (%v), and no copy from just before is kept: homelab start %s", a.Name(), why, id)
 			continue
 		}
 		if err := client.Tag(ctx, ctr.ImageID, updates.RollbackRef(id)); err != nil {
-			h.ui.Warn("%s: its new image did not start, and its earlier one is not here to go back to (%v): homelab start %s", a.Name(), err, id)
+			h.UI.Warn("%s: its new image did not start, and its earlier one is not here to go back to (%v): homelab start %s", a.Name(), err, id)
 			continue
 		}
 		r := hist.Apps[id]
@@ -372,13 +372,13 @@ func (h *homelab) backAfterFailedUp(ctx context.Context, client *docker.Client, 
 			r.Current = now
 		}
 		if _, err := h.doRollback(ctx, client, a, ctr, &hist, &cp); err != nil {
-			h.ui.Warn("%s: its new image did not start, and going back failed too: %v", a.Name(), err)
+			h.UI.Warn("%s: its new image did not start, and going back failed too: %v", a.Name(), err)
 			continue
 		}
-		h.ui.OK("%s: its new image did not start, so it runs the one from before again, with its data from just before; its updates are held until homelab updates release %s", a.Name(), id)
-		h.record("rollback", id, h.who(), "Went back to the version from before its update, which did not start")
+		h.UI.OK("%s: its new image did not start, so it runs the one from before again, with its data from just before; its updates are held until homelab updates release %s", a.Name(), id)
+		h.Record("rollback", id, h.Who(), "Went back to the version from before its update, which did not start")
 	}
 	if err := updates.SaveChanges(path, was, hist); err != nil {
-		h.ui.Warn("could not save the update history: %v", err)
+		h.UI.Warn("could not save the update history: %v", err)
 	}
 }

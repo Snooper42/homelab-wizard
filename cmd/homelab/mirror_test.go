@@ -77,7 +77,7 @@ func TestEveryAppMethodIsServedOrHostOnly(t *testing.T) {
 // over https, and /api/me lists them so the mirror says it before anything is pressed.
 func TestTheServerRefusesWhatIsOnlyOnTheHost(t *testing.T) {
 	h := newTestHomelab(t)
-	store := companion.NewStore(companion.StorePath(h.root))
+	store := companion.NewStore(companion.StorePath(h.Root))
 	code, err := store.NewPairing("Study PC", true, "")
 	if err != nil {
 		t.Fatal(err)
@@ -166,7 +166,7 @@ func TestOnTheWiFi(t *testing.T) {
 // and nothing to the internet.
 func TestHelloSaysOnlyTheName(t *testing.T) {
 	h := newTestHomelab(t)
-	srv := httptest.NewServer((&companion.Server{Store: companion.NewStore(companion.StorePath(h.root)), Methods: h.servedMethods(), Version: "1.2.3", Name: "Mac mini"}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.servedMethods(), Version: "1.2.3", Name: "Mac mini"}).Handler())
 	defer srv.Close()
 	res, err := http.Get(srv.URL + "/api/hello")
 	if err != nil {

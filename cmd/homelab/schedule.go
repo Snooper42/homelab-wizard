@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/schedule"
 )
 
@@ -19,7 +20,7 @@ func (h *homelab) lastingBinary(bin string) (string, error) {
 	if !transientPath(bin, os.Getenv("APPDIR")) {
 		return bin, nil
 	}
-	dst := filepath.Join(h.root, "bin", filepath.Base(bin))
+	dst := filepath.Join(h.Root, "bin", filepath.Base(bin))
 	data, err := os.ReadFile(bin)
 	if err != nil {
 		return "", err
@@ -34,7 +35,7 @@ func (h *homelab) lastingBinary(bin string) (string, error) {
 	if err := os.Rename(tmp, dst); err != nil {
 		return "", err
 	}
-	h.ui.Info("copied the CLI to %s, so the jobs do not depend on the app being open", h.rel(dst))
+	h.UI.Info("copied the CLI to %s, so the jobs do not depend on the app being open", h.Rel(dst))
 	return dst, nil
 }
 
@@ -55,7 +56,7 @@ func transientPath(p, appDir string) bool {
 
 func jobs() []schedule.Job { return schedule.Jobs() }
 
-func (h *homelab) scheduler() (schedule.Scheduler, error) { return schedule.For(h.host) }
+func (h *homelab) scheduler() (schedule.Scheduler, error) { return schedule.For(h.Host) }
 
 func lingering() bool { return schedule.Lingering() }
 
@@ -76,16 +77,16 @@ func (h *homelab) schedule(_ context.Context, args []string) error {
 	if len(args) == 0 {
 		args = []string{"status"}
 	}
-	fs := newFlags("schedule")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args[1:]); err != nil {
+	fs := cli.NewFlags("schedule")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
 	l, err := h.scheduler()
 	if err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	switch args[0] {
 	case "status":
 		u.Title("Scheduled jobs")
@@ -107,8 +108,8 @@ func (h *homelab) schedule(_ context.Context, args []string) error {
 			rows = append(rows, []string{j.Label, j.When(), state, u.Dim(j.Description)})
 		}
 		u.Table(nil, rows)
-		u.Printf("\n  %s\n", u.Dim("Logs: "+h.rel(h.logsDir())+"/<job>.log"))
-		if h.host.Scheduler == "systemd" && !lingering() {
+		u.Printf("\n  %s\n", u.Dim("Logs: "+h.Rel(h.LogsDir())+"/<job>.log"))
+		if h.Host.Scheduler == "systemd" && !lingering() {
 			u.Printf("  %s\n", u.Yellow("Jobs run only while you are logged in: loginctl enable-linger "+loginName()))
 		}
 		return nil
@@ -129,20 +130,20 @@ func (h *homelab) schedule(_ context.Context, args []string) error {
 			bin = agent
 		}
 		home, _ := os.UserHomeDir()
-		path := h.host.JobPath(home)
+		path := h.Host.JobPath(home)
 		u.Title("Install scheduled jobs")
 		for _, j := range jobs() {
 			u.Info("%s: %s, %s", j.Label, j.When(), j.Description)
 		}
-		u.Info("runs %s from %s", h.rel(bin), h.root)
-		if err := h.goAhead(*apply, "\nInstall?"); err != nil {
+		u.Info("runs %s from %s", h.Rel(bin), h.Root)
+		if err := h.GoAhead(*apply, "\nInstall?"); err != nil {
 			return err
 		}
-		if err := h.makeLogsDir(); err != nil {
+		if err := h.MakeLogsDir(); err != nil {
 			return err
 		}
 		for _, j := range jobs() {
-			if err := l.InstallJob(j, bin, h.root, h.logsDir(), path); err != nil {
+			if err := l.InstallJob(j, bin, h.Root, h.LogsDir(), path); err != nil {
 				return err
 			}
 			u.OK("%s", j.Label)
@@ -163,7 +164,7 @@ func (h *homelab) schedule(_ context.Context, args []string) error {
 				}
 			}
 		}
-		if h.host.Scheduler == "systemd" && !lingering() {
+		if h.Host.Scheduler == "systemd" && !lingering() {
 			u.Warn("to run the jobs at boot and after you log out: loginctl enable-linger %s", loginName())
 		}
 		return nil
@@ -173,7 +174,7 @@ func (h *homelab) schedule(_ context.Context, args []string) error {
 			u.Info("%s: %s", j.Label, j.Description)
 		}
 		u.Info("the apps keep running; they just won't start after a restart, be backed up nightly, or be watched (homelab schedule install puts the jobs back)")
-		if err := h.goAhead(*apply, "\nRemove?"); err != nil {
+		if err := h.GoAhead(*apply, "\nRemove?"); err != nil {
 			return err
 		}
 		for _, j := range jobs() {

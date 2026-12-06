@@ -16,6 +16,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/crash"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -31,28 +32,28 @@ import (
 // jobs' logs, and the logs of apps that are not well. Every
 // secret from .env, and anything shaped like a token, is replaced first.
 func (h *homelab) report(ctx context.Context, args []string) error {
-	fs := newFlags("report")
+	fs := cli.NewFlags("report")
 	stdout := fs.Bool("stdout", false, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	var b bytes.Buffer
 	section := func(title string) { fmt.Fprintf(&b, "\n===== %s =====\n", title) }
 	run := func(title string, fn func(context.Context, []string) error, args ...string) {
 		section(title)
-		saved := h.ui
-		h.ui = &ui.UI{Out: &b, In: bufio.NewReader(strings.NewReader(""))}
+		saved := h.UI
+		h.UI = &ui.UI{Out: &b, In: bufio.NewReader(strings.NewReader(""))}
 		if err := fn(ctx, args); err != nil {
 			fmt.Fprintf(&b, "error: %v\n", err)
 		}
-		h.ui = saved
+		h.UI = saved
 	}
 
 	fmt.Fprintf(&b, "Homelab report, %s\n", time.Now().Format("2006-01-02 15:04 MST"))
-	fmt.Fprintf(&b, "homelab %s (repository %s), %s/%s\n", version, h.repoVersion(), runtime.GOOS, runtime.GOARCH)
+	fmt.Fprintf(&b, "homelab %s (repository %s), %s/%s\n", version, h.RepoVersion(), runtime.GOOS, runtime.GOARCH)
 	for _, c := range [][]string{
-		{"git", "-C", h.root, "log", "-1", "--format=commit %h %cd %s", "--date=short"},
-		{"git", "-C", h.root, "status", "--short", "--branch"},
+		{"git", "-C", h.Root, "log", "-1", "--format=commit %h %cd %s", "--date=short"},
+		{"git", "-C", h.Root, "status", "--short", "--branch"},
 		osVersion(),
 		{"docker", "version", "--format", "engine {{.Server.Version}} ({{.Server.Os}}/{{.Server.Arch}}), client {{.Client.Version}}"},
 		{"docker", "compose", "version"},
@@ -73,7 +74,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	run("duplicati jobs", h.duplicatiCmd, "jobs")
 	run("weekly summary", h.digestCmd, "--no-money")
 	section("watchdog (last run)")
-	if w := health.LoadState(health.StatePath(h.root)).Summary(); w.LastRun.IsZero() {
+	if w := health.LoadState(health.StatePath(h.Root)).Summary(); w.LastRun.IsZero() {
 		b.WriteString("not run yet\n")
 	} else {
 		fmt.Fprintf(&b, "%s: %d checks, %d failing, %d checked again next run\n", w.LastRun.Format("2006-01-02 15:04"), w.Checks, len(w.Failing), w.Pending)
@@ -101,7 +102,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 	}
 	section("updates (homelab folder against GitHub, last fetch)")
-	if c, err := upgrade.Inspect(ctx, h.root, false); err != nil {
+	if c, err := upgrade.Inspect(ctx, h.Root, false); err != nil {
 		fmt.Fprintf(&b, "error: %v\n", err)
 	} else {
 		fmt.Fprintf(&b, "%s following %s: %d behind, %d ahead; edited here: %s\n", c.Branch, c.Upstream, c.Behind, c.Ahead, strings.Join(c.Dirty, ", "))
@@ -111,7 +112,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	}
 
 	section("settings (.env; secrets only say whether they are set)")
-	if list, err := settings.List(h.root); err != nil {
+	if list, err := settings.List(h.Root); err != nil {
 		fmt.Fprintf(&b, "error: %v\n", err)
 	} else {
 		for _, s := range list {
@@ -131,14 +132,14 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 
 	// The newest crash of the app, the menu bar item, or the agent, with
 	// the stack Go wrote (internal/crash).
-	if c, ok := crash.Newest(h.logsDir()); ok {
+	if c, ok := crash.Newest(h.LogsDir()); ok {
 		section(fmt.Sprintf("crash: %s stopped unexpectedly %s (%s, last 80 lines)", c.Who, c.When.Format("2006-01-02 15:04"), c.File))
-		b.WriteString(tailFile(filepath.Join(h.root, filepath.FromSlash(c.File)), 80))
+		b.WriteString(tailFile(filepath.Join(h.Root, filepath.FromSlash(c.File)), 80))
 	}
 
 	// Each job's log with the older half the agent moved to <job>.1.log,
 	// read as one, so the last lines are there however the split fell.
-	logs, _ := filepath.Glob(filepath.Join(h.logsDir(), "*.log"))
+	logs, _ := filepath.Glob(filepath.Join(h.LogsDir(), "*.log"))
 	sort.Strings(logs)
 	for _, path := range logs {
 		if strings.HasPrefix(filepath.Base(path), "crash-") {
@@ -152,18 +153,18 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 			older = ""
 		}
 		if _, err := os.Stat(older); older != "" && err == nil {
-			section("log: " + h.rel(path) + " and " + filepath.Base(older) + " (last 40 lines)")
+			section("log: " + h.Rel(path) + " and " + filepath.Base(older) + " (last 40 lines)")
 			b.WriteString(tailFile(path, 40, older))
 			continue
 		}
-		section("log: " + h.rel(path) + " (last 40 lines)")
+		section("log: " + h.Rel(path) + " (last 40 lines)")
 		b.WriteString(tailFile(path, 40))
 	}
 
-	if client, err := h.docker(ctx); err == nil {
+	if client, err := h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			found := detect.Analyze(h.catalog, containers)
-			for _, s := range api.StatusOf(ctx, h.catalog, containers, h.envMap(), true).Apps {
+			found := detect.Analyze(h.Catalog, containers)
+			for _, s := range api.StatusOf(ctx, h.Catalog, containers, h.EnvMap(), true).Apps {
 				// Not running, unwell, or restarted by Docker over and over
 				// (a crash loop reads as running between its restarts).
 				unwell := s.Health == "unhealthy" || s.Health == "starting" || s.Health == "restarting" || s.Restarts >= 3
@@ -181,24 +182,24 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 
 	text := personal(redact(b.String(), h.secretValues()))
 	if *stdout {
-		h.ui.Printf("%s", text)
+		h.UI.Printf("%s", text)
 		return nil
 	}
-	path := filepath.Join(h.logsDir(), "report-"+time.Now().Format("2006-01-02-1504")+".txt")
-	if err := h.makeLogsDir(); err != nil {
+	path := filepath.Join(h.LogsDir(), "report-"+time.Now().Format("2006-01-02-1504")+".txt")
+	if err := h.MakeLogsDir(); err != nil {
 		return err
 	}
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		return err
 	}
-	h.ui.OK("report written to %s", h.rel(path))
-	h.ui.Info("secrets, token-like strings, your account name, and email addresses are replaced; read it through before sharing it")
+	h.UI.OK("report written to %s", h.Rel(path))
+	h.UI.Info("secrets, token-like strings, your account name, and email addresses are replaced; read it through before sharing it")
 	return nil
 }
 
 // secretValues are the values in .env that must never leave this machine.
 func (h *homelab) secretValues() map[string]string {
-	return settings.SecretValues(h.root, h.envMap())
+	return settings.SecretValues(h.Root, h.EnvMap())
 }
 
 var tokenPatterns = []*regexp.Regexp{

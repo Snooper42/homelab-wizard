@@ -162,17 +162,17 @@ func (h *homelab) mediaHealth(ctx context.Context, env map[string]string, now ti
 	if err != nil {
 		return
 	}
-	st := loadMediaHealth(h.root)
-	said := mediaHealthIn(ctx, apps, st, notify.LoadQuiet(h.root, env), now)
-	_ = st.save(h.root)
+	st := loadMediaHealth(h.Root)
+	said := mediaHealthIn(ctx, apps, st, notify.LoadQuiet(h.Root, env), now)
+	_ = st.save(h.Root)
 	if len(said) == 0 {
 		return
 	}
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	for _, s := range said {
 		rec.Did("downloads", s, "", now)
 	}
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 	title := "Media: something needs a look"
 	if len(said) > 1 {
 		title = fmt.Sprintf("Media: %d things need a look", len(said))
@@ -191,19 +191,19 @@ func mediaDriveIn(vols []diskspace.Volume, st *mediaHealthState) string {
 // mediaDrive is the drive check in Tidy Up's pass: the Downloads card's
 // warning, said on the phone once, not every hour (arr item 6).
 func (h *homelab) mediaDrive(ctx context.Context, env map[string]string, now time.Time) {
-	drives := core.MediaDrives(h.root, homeDir(), env)
+	drives := core.MediaDrives(h.Root, homeDir(), env)
 	if len(drives) == 0 {
 		return
 	}
-	st := loadMediaHealth(h.root)
+	st := loadMediaHealth(h.Root)
 	said := mediaDriveIn(checkDisks(drives), st)
-	_ = st.save(h.root)
+	_ = st.save(h.Root)
 	if said == "" {
 		return
 	}
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	rec.Did("downloads", said, "", now)
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 	title := "Media: the drive is filling up"
 	if strings.Contains(said, "almost full") {
 		title = "Media: the drive is almost full"

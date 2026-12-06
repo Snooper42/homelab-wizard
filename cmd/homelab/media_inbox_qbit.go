@@ -131,5 +131,5 @@ func (h *homelab) inboxTorrents(ctx context.Context, env map[string]string) erro
 			qbit = &a
 		}
 	}
-	return writeTorrentHolds(ctx, h.root, env, homeDir(), qbit)
+	return writeTorrentHolds(ctx, h.Root, env, homeDir(), qbit)
 }

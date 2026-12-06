@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -33,19 +34,19 @@ func TestTransientPath(t *testing.T) {
 func TestScheduleCopiesTransientCLI(t *testing.T) {
 	root, _ := repoCopy(t)
 	appDir := t.TempDir()
-	cli := filepath.Join(appDir, "usr", "bin", "homelab")
-	if err := os.MkdirAll(filepath.Dir(cli), 0o755); err != nil {
+	bin := filepath.Join(appDir, "usr", "bin", "homelab")
+	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(cli, []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("APPDIR", appDir)
-	h := &homelab{root: root, ui: &ui.UI{Out: io.Discard}}
-	got, err := h.lastingBinary(cli)
+	h := &homelab{Homelab: &cli.Homelab{Root: root, UI: &ui.UI{Out: io.Discard}}}
+	got, err := h.lastingBinary(bin)
 	if runtime.GOOS == "windows" {
 		// No AppImage or translocated app there: the CLI stays where it is.
-		if err != nil || got != cli {
+		if err != nil || got != bin {
 			t.Fatalf("lastingBinary on Windows = %q, %v", got, err)
 		}
 		return

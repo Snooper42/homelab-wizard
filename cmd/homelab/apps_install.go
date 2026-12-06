@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -51,16 +52,16 @@ func (o *installOptions) addSetting(kv string) error {
 }
 
 func (h *homelab) installFlags(name string, args []string) (installOptions, []string, error) {
-	fs := newFlags(name)
+	fs := cli.NewFlags(name)
 	var o installOptions
-	apply := applyFlag(fs)
+	apply := cli.ApplyFlag(fs)
 	fs.BoolVar(&o.dryRun, "dry-run", false, "")
 	fs.BoolVar(&o.includeExisting, "include-existing", false, "")
 	fs.StringVar(&o.exclude, "exclude", "", "")
 	fs.DurationVar(&o.waitMedia, "wait-media", 0, "")
 	fs.Func("set", "", o.addSetting)
 	setStdin := fs.Bool("set-stdin", false, "")
-	tokens, err := parseFlags(fs, args)
+	tokens, err := cli.ParseFlags(fs, args)
 	o.apply = *apply
 	if err == nil && *setStdin {
 		err = h.readSettings(&o)
@@ -71,7 +72,7 @@ func (h *homelab) installFlags(name string, args []string) (installOptions, []st
 // readSettings reads KEY=value lines from stdin; blank lines and # comments
 // are skipped.
 func (h *homelab) readSettings(o *installOptions) error {
-	sc := bufio.NewScanner(h.ui.In)
+	sc := bufio.NewScanner(h.UI.In)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -105,10 +106,10 @@ func (h *homelab) up(ctx context.Context, args []string) error {
 		// After a restart: the apps Docker could not start before their
 		// drive was mounted.
 		if started := h.startFailed(ctx, false); len(started) > 0 {
-			h.ui.OK("started what could not start before its drive was there: %s", strings.Join(started, ", "))
+			h.UI.OK("started what could not start before its drive was there: %s", strings.Join(started, ", "))
 		}
 		if opened := h.openMacApps(ctx); len(opened) > 0 {
-			h.ui.OK("opened %s", strings.Join(opened, ", "))
+			h.UI.OK("opened %s", strings.Join(opened, ", "))
 		}
 	}
 	return err
@@ -125,7 +126,7 @@ var retired = []struct{ project, service, why string }{
 // retire removes the retired containers still on this machine. up runs it,
 // so a homelab drops them at the next login or update.
 func (h *homelab) retire(ctx context.Context) {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return
 	}
@@ -139,11 +140,11 @@ func (h *homelab) retire(ctx context.Context) {
 				continue
 			}
 			if err := client.RemoveContainer(ctx, c.ID); err != nil {
-				h.ui.Warn("could not remove %s (%s): %v", c.Name, r.why, err)
+				h.UI.Warn("could not remove %s (%s): %v", c.Name, r.why, err)
 				continue
 			}
 			_ = client.RemoveImage(ctx, c.Image)
-			h.ui.OK("removed %s: %s", c.Name, r.why)
+			h.UI.OK("removed %s: %s", c.Name, r.why)
 		}
 	}
 }
@@ -154,7 +155,7 @@ func (h *homelab) retire(ctx context.Context) {
 // them (Feishin starts Navidrome). One of those that was running before
 // still comes back by itself: Docker restarts it without its dependency.
 func (h *homelab) baselineToStart() []string {
-	held := stopped.Load(stopped.Path(h.root))
+	held := stopped.Load(stopped.Path(h.Root))
 	if len(held) == 0 {
 		return h.baselineIDs()
 	}
@@ -163,7 +164,7 @@ func (h *homelab) baselineToStart() []string {
 		if held.Has(id) {
 			return true
 		}
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok || seen[id] {
 			return false
 		}
@@ -187,17 +188,17 @@ func (h *homelab) baselineToStart() []string {
 		}
 	}
 	if len(left) > 0 {
-		h.ui.Info("left stopped, as they were stopped on purpose: %s (homelab start starts one)", strings.Join(left, ", "))
+		h.UI.Info("left stopped, as they were stopped on purpose: %s (homelab start starts one)", strings.Join(left, ", "))
 	}
 	if len(with) > 0 {
-		h.ui.Info("not started, as they need an app stopped on purpose: %s", strings.Join(with, ", "))
+		h.UI.Info("not started, as they need an app stopped on purpose: %s", strings.Join(with, ", "))
 	}
 	return ids
 }
 
 func (h *homelab) baselineIDs() []string {
 	var ids []string
-	for _, a := range h.catalog.Baseline() {
+	for _, a := range h.Catalog.Baseline() {
 		ids = append(ids, a.ID)
 	}
 	return ids
@@ -209,7 +210,7 @@ func (h *homelab) install(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(tokens) == 0 {
-		if !h.ui.Interactive {
+		if !h.UI.Interactive {
 			if runtime.GOOS == "windows" {
 				// PowerShell takes a bare @adblock for its own splatting
 				// and passes nothing.
@@ -217,7 +218,7 @@ func (h *homelab) install(ctx context.Context, args []string) error {
 			}
 			return fmt.Errorf("name the apps to install (see: homelab apps)")
 		}
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			return err
 		}
@@ -225,7 +226,7 @@ func (h *homelab) install(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		if tokens, err = h.pick(detect.Analyze(h.catalog, containers)); err != nil {
+		if tokens, err = h.pick(detect.Analyze(h.Catalog, containers)); err != nil {
 			return err
 		}
 	}
@@ -251,12 +252,12 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 		h.waitForDrives(ctx, o.waitMedia)
 		// Its turn now, not while it waited (turn.go's changes).
 		if o.apply && !o.dryRun {
-			if err := h.takeTurn(ctx); err != nil {
+			if err := h.TakeTurn(ctx); err != nil {
 				return err
 			}
 		}
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -264,15 +265,15 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	if err != nil {
 		return err
 	}
-	sel, err := selector.Resolve(h.catalog, tokens, splitList(o.exclude))
+	sel, err := selector.Resolve(h.Catalog, tokens, splitList(o.exclude))
 	if err != nil {
 		return err
 	}
 	home, _ := os.UserHomeDir()
 	plan, err := install.Build(install.Inputs{
-		Catalog:    h.catalog,
-		EnvFile:    h.envFile,
-		EnvExample: filepath.Join(h.root, ".env.example"),
+		Catalog:    h.Catalog,
+		EnvFile:    h.EnvFile,
+		EnvExample: filepath.Join(h.Root, ".env.example"),
 		Containers: containers,
 		Prober:     newProber(),
 		Identity:   domain.HostIdentity(),
@@ -284,9 +285,9 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	if err != nil {
 		return err
 	}
-	j := h.ui.JSON
+	j := h.UI.JSON
 	if j {
-		emit(h.ui, "plan", api.PlanOf(plan))
+		cli.Emit(h.UI, "plan", api.PlanOf(plan))
 	} else {
 		h.showPlan(title, plan)
 	}
@@ -298,7 +299,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	}
 	if o.dryRun {
 		if !j {
-			h.ui.Printf("\n%s\n", h.ui.Dim("Dry run: nothing was changed."))
+			h.UI.Printf("\n%s\n", h.UI.Dim("Dry run: nothing was changed."))
 		}
 		return nil
 	}
@@ -309,44 +310,44 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 			}
 		}
 		if j {
-			emit(h.ui, "done", map[string]any{"started": []api.Started{}})
+			cli.Emit(h.UI, "done", map[string]any{"started": []api.Started{}})
 		} else {
-			h.ui.Printf("\nNothing to start.\n")
+			h.UI.Printf("\nNothing to start.\n")
 		}
 		return nil
 	}
-	if err := h.goAhead(o.apply, fmt.Sprintf("\nStart %d app(s)?", len(plan.Start))); err != nil {
+	if err := h.GoAhead(o.apply, fmt.Sprintf("\nStart %d app(s)?", len(plan.Start))); err != nil {
 		return err
 	}
 	var progress func(install.Event)
 	if j {
-		progress = func(ev install.Event) { emit(h.ui, "progress", ev) }
+		progress = func(ev install.Event) { cli.Emit(h.UI, "progress", ev) }
 	} else {
-		h.ui.Println()
+		h.UI.Println()
 	}
 	// Each app on the version .env keeps for it, the one that wrote its
 	// data, rather than whatever is newest.
 	if put := h.useKeptVersions(ctx, client, plan.Start); len(put) > 0 && !j {
-		h.ui.OK("on the versions .env keeps: %s", strings.Join(put, ", "))
+		h.UI.OK("on the versions .env keeps: %s", strings.Join(put, ", "))
 	}
-	if err := install.ApplyWithProgress(ctx, plan, client, h.catalog, h.envFile, progress); err != nil {
+	if err := install.ApplyWithProgress(ctx, plan, client, h.Catalog, h.EnvFile, progress); err != nil {
 		return err
 	}
 	h.keepVersions(ctx, client) // the apps started for the first time
 	h.afterChange(ctx)
 	started := api.StartedOf(plan)
 	if j {
-		emit(h.ui, "done", map[string]any{"started": started})
+		cli.Emit(h.UI, "done", map[string]any{"started": started})
 		return nil
 	}
-	h.ui.Title("Started")
+	h.UI.Title("Started")
 	var rows [][]string
 	for _, s := range started {
 		if s.URL != "" {
-			rows = append(rows, []string{s.Name, h.ui.Cyan(s.URL)})
+			rows = append(rows, []string{s.Name, h.UI.Cyan(s.URL)})
 		}
 	}
-	h.ui.Table(nil, rows)
+	h.UI.Table(nil, rows)
 	h.autoDomain(ctx, plan) // https addresses: on the domain, or on the tailnet in Home mode
 	return nil
 }
@@ -361,14 +362,14 @@ func (h *homelab) autoDomain(ctx context.Context, plan *install.Plan) {
 	if len(ids) == 0 {
 		return
 	}
-	h.ui.Println()
+	h.UI.Println()
 	if err := h.domainSetup(ctx, []string{"--auto", "--apps", strings.Join(ids, ",")}); err != nil {
-		h.ui.Warn("could not give the new apps their addresses: %v (Setup › Set up the domain tries again)", err)
+		h.UI.Warn("could not give the new apps their addresses: %v (Setup › Set up the domain tries again)", err)
 	}
 	for _, id := range ids {
 		if id == adguardID || id == tailnet.DNSApp {
 			if err := h.adguardSetup(ctx, true); err != nil {
-				h.ui.Warn("could not set up AdGuard Home: %v (homelab adguard setup tries again)", err)
+				h.UI.Warn("could not set up AdGuard Home: %v (homelab adguard setup tries again)", err)
 			}
 			break
 		}
@@ -385,11 +386,11 @@ var askRuntime = host.AskRuntime
 func (h *homelab) waitForRuntime(ctx context.Context, limit time.Duration) {
 	deadline := time.Now().Add(limit)
 	for asked := false; ; {
-		if _, err := h.docker(ctx); err == nil || time.Now().After(deadline) {
+		if _, err := h.Docker(ctx); err == nil || time.Now().After(deadline) {
 			return
 		}
 		if !asked {
-			_, _ = askRuntime(h.host)
+			_, _ = askRuntime(h.Host)
 			asked = true
 		}
 		select {
@@ -401,7 +402,7 @@ func (h *homelab) waitForRuntime(ctx context.Context, limit time.Duration) {
 }
 
 func (h *homelab) showPlan(title string, p *install.Plan) {
-	u := h.ui
+	u := h.UI
 	u.Title(title)
 	for _, n := range p.Selection.Notes {
 		u.Info("%s", n)
@@ -491,10 +492,10 @@ func (h *homelab) showPlan(title string, p *install.Plan) {
 
 // pick shows the grouped catalog and reads a selection.
 func (h *homelab) pick(report *detect.Report) ([]string, error) {
-	u := h.ui
+	u := h.UI
 	u.Title("Pick apps to install")
 	u.Printf("%s\n", u.Dim("Apps already running are marked; they will be skipped."))
-	items := u.ShowPicker(h.catalog.Grouped(false), func(a *catalog.App) string {
+	items := u.ShowPicker(h.Catalog.Grouped(false), func(a *catalog.App) string {
 		if a.Native() != nil {
 			return "native app"
 		}
@@ -507,21 +508,21 @@ func (h *homelab) pick(report *detect.Report) ([]string, error) {
 		return ""
 	})
 	var bundles []string
-	for _, b := range h.catalog.Bundles {
+	for _, b := range h.Catalog.Bundles {
 		bundles = append(bundles, "@"+b.ID)
 	}
 	u.Printf("\n  %s %s\n", u.Dim("Bundles:"), strings.Join(bundles, " "))
 	for {
 		in, err := u.Ask("\nApps (e.g. 1 4 7-9, sonarr, *-arr; blank to cancel):")
 		if err != nil || in == "" {
-			return nil, errCancelled
+			return nil, cli.ErrCancelled
 		}
 		tokens, err := ui.ParsePick(in, items)
 		if err != nil {
 			u.Fail("%v", err)
 			continue
 		}
-		if _, err := selector.Resolve(h.catalog, tokens, nil); err != nil {
+		if _, err := selector.Resolve(h.Catalog, tokens, nil); err != nil {
 			u.Fail("%v", err)
 			continue
 		}

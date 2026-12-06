@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -24,14 +25,14 @@ var libraryJob library.Job
 // removes media, every Undo, and what needs the host's own window (its pickers, Show in Finder,
 // a drop) stay on the host: companion.OnlyOnHost and companion.OnlyOnHostJobs.
 func (h *homelab) libraryMethods() map[string]companion.Method {
-	root := h.root
+	root := h.Root
 	// Library's settings, kept in .env, in the record of what was done with who asked.
 	save := func(ctx context.Context) library.Save {
 		return func(values map[string]string) error {
 			if err := settings.Save(root, values); err != nil {
 				return err
 			}
-			h.record("settings", "", whoAsked(ctx), history.SettingsChanged(values))
+			h.Record("settings", "", cli.WhoAsked(ctx), history.SettingsChanged(values))
 			return nil
 		}
 	}
@@ -175,7 +176,7 @@ func (h *homelab) runLibraryJob(ctx context.Context, kind, action string, args [
 	defer done()
 	// What waits to be organized is the host window's own: nothing waits here.
 	none := func([]string) ([]string, error) { return nil, errors.New(companion.HostOnly) }
-	cli, err := library.Prepare(h.root, kind, action, args, yes, none)
+	cliArgs, err := library.Prepare(h.Root, kind, action, args, yes, none)
 	if err != nil {
 		return err
 	}
@@ -183,9 +184,9 @@ func (h *homelab) runLibraryJob(ctx context.Context, kind, action string, args [
 	if err != nil {
 		return err
 	}
-	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.root, "--no-color"}, cli...)...))
-	c.Dir = h.root
-	c.Env = append(os.Environ(), actorEnv+"="+whoAsked(ctx))
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color"}, cliArgs...)...))
+	c.Dir = h.Root
+	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
 	err = library.Run(c, emit)
 	if ctx.Err() != nil {
 		return library.ErrStopped

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
@@ -21,7 +22,7 @@ type stoppedApps struct {
 	Containers []string  `json:"containers"`
 }
 
-func (h *homelab) stoppedFile() string { return filepath.Join(h.logsDir(), "stopped.json") }
+func (h *homelab) stoppedFile() string { return filepath.Join(h.LogsDir(), "stopped.json") }
 
 // quitted reports whether homelab quit stopped the homelab and nothing has
 // started it again since.
@@ -42,18 +43,18 @@ func (h *homelab) loadStopped() (stoppedApps, error) {
 // quit stops the homelab until the app opens again or the next login: the
 // background agent (it stays installed), the menu bar item, and every app.
 func (h *homelab) quit(ctx context.Context, args []string) error {
-	fs := newFlags("quit")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args); err != nil {
+	fs := cli.NewFlags("quit")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	tray := trayName()
 	u.Title("Quit the homelab")
 	u.Info("stop the background agent until the next login (it stays installed)")
 	u.Info("quit %s", tray)
 	u.Info("stop every app; opening Homelab Wizard, the next login, or homelab resume starts them again")
-	if err := h.goAhead(*apply, "\nQuit?"); err != nil {
+	if err := h.GoAhead(*apply, "\nQuit?"); err != nil {
 		return err
 	}
 	// The agent first, so it does not start the apps again.
@@ -71,13 +72,13 @@ func (h *homelab) quit(ctx context.Context, args []string) error {
 	if core.QuitTray() {
 		u.OK("quit %s", tray)
 	}
-	if err := h.makeLogsDir(); err != nil {
+	if err := h.MakeLogsDir(); err != nil {
 		return err
 	}
 	// Quit twice: the first one's list still counts.
 	s, _ := h.loadStopped()
 	s.At = time.Now()
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		u.Warn("the container runtime is not running, so there are no apps to stop: %v", err)
 		return h.saveStopped(s)
@@ -87,7 +88,7 @@ func (h *homelab) quit(ctx context.Context, args []string) error {
 		return err
 	}
 	projects := map[string]bool{}
-	for _, f := range h.catalog.Files {
+	for _, f := range h.Catalog.Files {
 		projects[f.Name] = true
 	}
 	var names []string
@@ -127,11 +128,11 @@ func (h *homelab) saveStopped(s stoppedApps) error {
 // resume undoes homelab quit: the background agent runs again, and the
 // apps quit stopped start. The app runs it each time it opens.
 func (h *homelab) resume(ctx context.Context, args []string) error {
-	fs := newFlags("resume")
-	if _, err := parseFlags(fs, args); err != nil {
+	fs := cli.NewFlags("resume")
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
+	u := h.UI
 	// The agent first: it is quick, and the Setup steps count it.
 	if l, err := h.scheduler(); err == nil {
 		for _, j := range jobs() {
@@ -159,11 +160,11 @@ func (h *homelab) startStopped(ctx context.Context) (int, error) {
 		return 0, nil
 	}
 	if err != nil {
-		h.ui.Warn("%s: %v", h.rel(h.stoppedFile()), err)
+		h.UI.Warn("%s: %v", h.Rel(h.stoppedFile()), err)
 		return 0, os.Remove(h.stoppedFile())
 	}
 	if len(s.Containers) > 0 {
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			return 0, err
 		}
@@ -171,7 +172,7 @@ func (h *homelab) startStopped(ctx context.Context) (int, error) {
 			// One removed since: start the others one by one.
 			for _, name := range s.Containers {
 				if _, err := client.Runner.Output(ctx, client.Bin, "start", name); err != nil {
-					h.ui.Warn("%s: %v", name, err)
+					h.UI.Warn("%s: %v", name, err)
 				}
 			}
 		}

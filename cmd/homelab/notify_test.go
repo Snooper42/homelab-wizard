@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -22,7 +23,7 @@ func TestNtfyPhoneAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{ui: &ui.UI{Out: io.Discard}, catalog: c}
+	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: io.Discard}, Catalog: c}}
 	for _, tc := range []struct {
 		env  map[string]string
 		want string
@@ -92,7 +93,7 @@ func TestAlertsShowOnTheDesktop(t *testing.T) {
 	}{{"", 1}, {"DESKTOP_ALERTS=false", 0}} {
 		shown = nil
 		root, _ := repoCopy(t, c.env)
-		h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}}
+		h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}}}
 		h.alert(context.Background(), "tunnel-watchdog", notify.Message{Title: "Homelab: something is down"})
 		if len(shown) != c.want {
 			t.Errorf("%q: shown %v", c.env, shown)

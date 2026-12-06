@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -109,7 +110,7 @@ func TestWatchdogSaysWhenAnAppWasStoppedOutsideTheHomelab(t *testing.T) {
 // own check), and one whose stop time Docker doesn't know.
 func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
 	root := t.TempDir()
-	h := &homelab{root: root, envFile: filepath.Join(root, ".env"), ui: &ui.UI{Out: io.Discard}, catalog: catalogOf(t)}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: catalogOf(t)}}
 	long := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
 	app := func(id string) api.AppStatus { return api.AppStatus{ID: id, State: "stopped", StoppedAt: long} }
 	if !h.strayStops()(app("mealie")) {
@@ -126,7 +127,7 @@ func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
 			t.Errorf("%s counted as stopped outside the homelab", name)
 		}
 	}
-	if err := os.MkdirAll(h.logsDir(), 0o755); err != nil {
+	if err := os.MkdirAll(h.LogsDir(), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.saveStopped(stoppedApps{At: time.Now(), Containers: []string{"homelab_household-mealie-1"}}); err != nil {

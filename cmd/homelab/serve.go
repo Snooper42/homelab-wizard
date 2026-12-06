@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
 	"github.com/Snooper42/homelab-wizard/web"
@@ -24,14 +25,14 @@ import (
 // time). With PHONE_COMPANION=false it returns at once, and the job stays
 // stopped until the next login.
 func (h *homelab) serve(ctx context.Context, args []string) error {
-	fs := newFlags("serve")
+	fs := cli.NewFlags("serve")
 	port := fs.Int("port", companion.Port, "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	if strings.EqualFold(env["PHONE_COMPANION"], "false") {
-		h.ui.Info("PHONE_COMPANION=false: the phone companion is off")
+		h.UI.Info("PHONE_COMPANION=false: the phone companion is off")
 		return nil
 	}
 	binds, err := companionBinds(env)
@@ -40,18 +41,18 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 	}
 	// One follower of the engine (the agent's, else the runtime's) for every phone.
 	changes := &engine.Hub{}
-	go engine.Follow(ctx, h.root, changes.Publish)
+	go engine.Follow(ctx, h.Root, changes.Publish)
 	// Send to my phone: a page the computer's window sent one phone (a file the
 	// desktop app leaves), passed to that phone's stream within a second.
-	go companion.FollowSent(ctx, h.root, time.Second, func(sent companion.Sent) {
+	go companion.FollowSent(ctx, h.Root, time.Second, func(sent companion.Sent) {
 		changes.Publish(engine.Change{Open: &engine.Open{Device: sent.Device, Link: sent.Link, Title: sent.Title}})
 	})
-	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.root)), Methods: h.servedMethods(), Version: version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
-		ProxyKey: func() string { return h.envMap()["COMPANION_PROXY_KEY"] }, ForMember: h.forMember,
+	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.servedMethods(), Version: version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
+		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.forMember,
 		// Away from home through the tunnel (ADR-0023): Setup's "Reach
 		// Finances away from home" writes these; without them it's refused.
 		Access: func() companion.Access {
-			env := h.envMap()
+			env := h.EnvMap()
 			return companion.Access{Team: env["COMPANION_ACCESS_TEAM"], Audience: env["COMPANION_ACCESS_AUD"], ClientID: env["COMPANION_ACCESS_CLIENT_ID"],
 				Secret: env["COMPANION_ACCESS_CLIENT_SECRET"], Host: env["COMPANION_AWAY_HOST"]}
 		}}
@@ -85,7 +86,7 @@ func (h *homelab) serve(ctx context.Context, args []string) error {
 		defer cancel()
 		_ = srv.Shutdown(shut)
 	}()
-	h.ui.Info("phone companion on port %d (home network and tailnet only)", *port)
+	h.UI.Info("phone companion on port %d (home network and tailnet only)", *port)
 	errs := make(chan error, len(listeners))
 	for _, l := range listeners {
 		go func() { errs <- srv.Serve(l) }()

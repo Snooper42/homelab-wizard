@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 )
@@ -23,7 +24,7 @@ func TestDownloadsOnAPhone(t *testing.T) {
 	if !kiosk(wall) || kiosk(phone) || kiosk(context.Background()) {
 		t.Error("kiosk: a wall screen is one, a phone and the computer aren't")
 	}
-	h := &homelab{root: t.TempDir()}
+	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir()}}
 	m, ok := h.phoneMethods()["Downloads"]
 	if !ok || m.Member || m.Change {
 		t.Errorf("Downloads: %+v (a look-only call for the owner's phones and wall screens)", m)

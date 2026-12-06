@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/people"
@@ -33,32 +34,32 @@ var backupHolds = map[string]string{ // #nosec G101 -- descriptions of backup jo
 // recoveryKit writes the printable recovery kit: where the backups and
 // the passphrases are (never the passphrases), and how to restore.
 func (h *homelab) recoveryKit(ctx context.Context, args []string) error {
-	fs := newFlags("recovery-kit")
-	if _, err := parseFlags(fs, args); err != nil {
+	fs := cli.NewFlags("recovery-kit")
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	env := h.envMap()
-	k := recovery.Kit{Made: time.Now(), Machine: h.host.Name, Root: h.root, Destination: env["BACKUP_DESTINATION"], Domain: env["HOMELAB_DOMAIN"], TailnetHost: env["TAILSCALE_HOST"]}
-	if h.host.Machine != "" {
-		k.Machine += " · " + h.host.Machine
+	env := h.EnvMap()
+	k := recovery.Kit{Made: time.Now(), Machine: h.Host.Name, Root: h.Root, Destination: env["BACKUP_DESTINATION"], Domain: env["HOMELAB_DOMAIN"], TailnetHost: env["TAILSCALE_HOST"]}
+	if h.Host.Machine != "" {
+		k.Machine += " · " + h.Host.Machine
 	}
-	if c, err := upgrade.Inspect(ctx, h.root, false); err == nil && !c.Kit {
+	if c, err := upgrade.Inspect(ctx, h.Root, false); err == nil && !c.Kit {
 		k.Repository = c.Web
 	}
 	for _, j := range duplicati.HomelabJobs {
 		k.Jobs = append(k.Jobs, recovery.Job{Name: j.Name, Holds: backupHolds[j.Folder]})
 	}
-	if client, err := h.docker(ctx); err == nil {
+	if client, err := h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			report := detect.Analyze(h.catalog, containers)
-			for _, a := range h.catalog.Apps {
+			report := detect.Analyze(h.Catalog, containers)
+			for _, a := range h.Catalog.Apps {
 				if st, _ := report.State(a.ID); st == detect.Running && !a.Internal() {
 					k.Apps = append(k.Apps, a.Name())
 				}
 			}
 		}
 	}
-	if list, err := people.Load(people.Path(h.root)); err == nil {
+	if list, err := people.Load(people.Path(h.Root)); err == nil {
 		for _, p := range list {
 			if p.Active() {
 				k.People = append(k.People, p.Name)
@@ -69,11 +70,11 @@ func (h *homelab) recoveryKit(ctx context.Context, args []string) error {
 	if err := recovery.Render(&b, k); err != nil {
 		return err
 	}
-	path := filepath.Join(h.root, kitFile)
+	path := filepath.Join(h.Root, kitFile)
 	if err := os.WriteFile(path, b.Bytes(), 0o600); err != nil {
 		return err
 	}
-	h.ui.OK("the recovery kit: %s", path)
-	h.ui.Printf("  %s\n", h.ui.Dim("Open it, print it, write the Secrets passphrase on it by hand, and keep it with your important papers."))
+	h.UI.OK("the recovery kit: %s", path)
+	h.UI.Printf("  %s\n", h.UI.Dim("Open it, print it, write the Secrets passphrase on it by hand, and keep it with your important papers."))
 	return nil
 }

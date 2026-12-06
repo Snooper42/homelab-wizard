@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -38,13 +39,13 @@ func moves(c *catalog.Catalog, containers []docker.Container) []move {
 // app started again in its category's project. Data stays where it is:
 // the folders under data/ and the named volumes keep their names.
 func (h *homelab) migrate(ctx context.Context, args []string) error {
-	fs := newFlags("migrate")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args); err != nil {
+	fs := cli.NewFlags("migrate")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	u := h.ui
-	client, err := h.docker(ctx)
+	u := h.UI
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -52,7 +53,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ms := moves(h.catalog, containers)
+	ms := moves(h.Catalog, containers)
 	if len(ms) == 0 {
 		u.OK("every app is in its category's project; nothing to move")
 		return nil
@@ -76,7 +77,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 	}
 	u.Info("each app's container is recreated in its new project, %d of them started again; settings and data stay (data/ folders and volumes keep their names)", len(start))
 	u.Info("a backup runs first, as the nightly one does")
-	if err := h.goAhead(*apply, fmt.Sprintf("\nMove %d app(s)?", len(ms))); err != nil {
+	if err := h.GoAhead(*apply, fmt.Sprintf("\nMove %d app(s)?", len(ms))); err != nil {
 		return err
 	}
 
@@ -108,6 +109,6 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 			return fmt.Errorf("starting the moved apps: %w (homelab up starts the baseline; homelab install <app> the others)", err)
 		}
 	}
-	u.OK("moved %d app(s); %s now shows them by category", len(ms), h.host.Runtime)
+	u.OK("moved %d app(s); %s now shows them by category", len(ms), h.Host.Runtime)
 	return nil
 }

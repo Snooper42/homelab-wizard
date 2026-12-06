@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/media"
@@ -171,7 +172,7 @@ func qbitTorrents(ctx context.Context, client *http.Client, base string, env map
 // arrRunning is wiring's view of the catalog apps running now, and the
 // containers' start times by app.
 func (h *homelab) arrRunning(ctx context.Context) (map[string]wiring.App, map[string]time.Time, error) {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -179,7 +180,7 @@ func (h *homelab) arrRunning(ctx context.Context) (map[string]wiring.App, map[st
 	if err != nil {
 		return nil, nil, err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	running := func(id string) bool { st, _ := report.State(id); return st == detect.Running }
 	started := map[string]time.Time{}
 	for _, c := range containers {
@@ -187,7 +188,7 @@ func (h *homelab) arrRunning(ctx context.Context) (map[string]wiring.App, map[st
 			started[c.Service()] = c.StartedAt
 		}
 	}
-	return wiring.AppsFrom(h.catalog, running, h.envMap(), homeDir()), started, nil
+	return wiring.AppsFrom(h.Catalog, running, h.EnvMap(), homeDir()), started, nil
 }
 
 // arrPendingNow is arrPending; tests replace it.
@@ -196,15 +197,15 @@ var arrPendingNow = arrPending
 // restArr, from the agent's minute, rests the *arr apps when nothing is
 // pending, and wakes them every 12 hours or for a Seerr request.
 func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.Time) {
-	if off(env["TIDY_ARR_REST"]) || h.jobRunning() {
+	if off(env["TIDY_ARR_REST"]) || h.JobRunning() {
 		return
 	}
 	apps, started, err := h.arrRunning(ctx)
 	if err != nil {
 		return
 	}
-	path := stopped.Path(h.root)
-	rec := media.LoadRecord(h.root)
+	path := stopped.Path(h.Root)
+	rec := media.LoadRecord(h.Root)
 	if rec.ArrResting {
 		rest := stopped.Load(path)
 		for _, id := range rec.ArrStopped {
@@ -212,9 +213,9 @@ func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.T
 				// Someone started one, or said it's no longer stopped: up
 				// is theirs until the next 12-hour wake.
 				h.wakeArr(ctx, func(string) {}, false)
-				rec = media.LoadRecord(h.root)
+				rec = media.LoadRecord(h.Root)
 				rec.ArrLeftUp = true
-				_ = rec.Save(h.root)
+				_ = rec.Save(h.Root)
 				return
 			}
 		}
@@ -255,7 +256,7 @@ func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.T
 	state := arrPendingNow(ctx, apps, env)
 	if state.Pending {
 		rec.ArrBusy = now.UTC()
-		_ = rec.Save(h.root)
+		_ = rec.Save(h.Root)
 		return
 	}
 	var rest []string
@@ -265,7 +266,7 @@ func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.T
 				continue
 			}
 			// The battery saver's, until it is plugged in.
-			if bs := battery.Load(battery.Path(h.root)); slices.Contains(bs.Paused, id) || slices.Contains(bs.Finishing, id) {
+			if bs := battery.Load(battery.Path(h.Root)); slices.Contains(bs.Paused, id) || slices.Contains(bs.Finishing, id) {
 				continue
 			}
 		}
@@ -278,10 +279,10 @@ func (h *homelab) restArr(ctx context.Context, env map[string]string, now time.T
 	if len(resting) == 0 {
 		return
 	}
-	rec = media.LoadRecord(h.root)
+	rec = media.LoadRecord(h.Root)
 	rec.ArrResting, rec.ArrStopped, rec.ArrRested, rec.ArrBusy = true, resting, now.UTC(), time.Time{}
-	_ = rec.Save(h.root)
-	h.ui.Info("Resting: %s. Library starts them again every 12 hours, for a request, or for a job", strings.Join(resting, ", "))
+	_ = rec.Save(h.Root)
+	h.UI.Info("Resting: %s. Library starts them again every 12 hours, for a request, or for a job", strings.Join(resting, ", "))
 }
 
 // onlySeerr is apps with only Seerr in it: what's asked while the rest rest.
@@ -296,15 +297,15 @@ func onlySeerr(apps map[string]wiring.App) map[string]wiring.App {
 // Up's first (so nothing that starts apps starts it meanwhile), and returns
 // the ones it stopped. One that won't stop is taken out of the record again.
 func (h *homelab) stopForTidy(ctx context.Context, ids []string, now time.Time) []string {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
 	}
-	path := stopped.Path(h.root)
+	path := stopped.Path(h.Root)
 	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: whyTidy}
 	var done []string
 	for _, id := range ids {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok {
 			continue
 		}
@@ -318,8 +319,8 @@ func (h *homelab) stopForTidy(ctx context.Context, ids []string, now time.Time) 
 		}); err != nil || !added {
 			continue
 		}
-		if err := client.Compose(ctx, h.project(a.File), a.Profiles, "stop", a.ID); err != nil {
-			h.ui.Warn("%s: couldn't stop it to rest: %v", a.Name(), err)
+		if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
+			h.UI.Warn("%s: couldn't stop it to rest: %v", a.Name(), err)
 			_ = stopped.Update(path, func(r stopped.Record) bool {
 				if s, ok := r[id]; ok && s.Why == whyTidy && s.Since.Equal(mine.Since) {
 					delete(r, id)
@@ -340,14 +341,14 @@ func (h *homelab) stopForTidy(ctx context.Context, ids []string, now time.Time) 
 // battery with the battery saver on, qBittorrent and Gluetun stay resting
 // until power, as the saver would pause them again.
 func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	if !rec.ArrResting {
 		return
 	}
-	path := stopped.Path(h.root)
+	path := stopped.Path(h.Root)
 	onBattery, known := battery.Power()
-	saver := known && onBattery && !strings.EqualFold(h.envMap()["BATTERY_SAVER"], "false")
-	client, err := h.docker(ctx)
+	saver := known && onBattery && !strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false")
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return
 	}
@@ -367,12 +368,12 @@ func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
 			still = append(still, id)
 			continue
 		}
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok {
 			continue
 		}
 		say("Starting " + a.Name() + ", which was resting")
-		if err := client.Compose(ctx, h.project(a.File), a.Profiles, "start", a.ID); err != nil {
+		if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "start", a.ID); err != nil {
 			say(fmt.Sprintf("%s didn't start: %v", a.Name(), err))
 			still = append(still, id)
 			continue
@@ -386,12 +387,12 @@ func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
 		})
 		woke = append(woke, id)
 	}
-	rec = media.LoadRecord(h.root)
+	rec = media.LoadRecord(h.Root)
 	rec.ArrStopped, rec.ArrResting, rec.ArrWoke = still, len(still) > 0, time.Now().UTC()
 	if len(still) > 0 {
 		rec.ArrRested = time.Now().UTC() // the rest of it waits for power, or the next wake
 	}
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 	if search && len(woke) > 0 {
 		h.arrSearch(ctx, woke)
 	}
@@ -402,9 +403,9 @@ func (h *homelab) wakeArr(ctx context.Context, say func(string), search bool) {
 // after.
 func (h *homelab) useArr(ctx context.Context, say func(string)) {
 	h.wakeArr(ctx, say, false)
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	rec.ArrBusy, rec.ArrLeftUp = time.Now().UTC(), false
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 }
 
 // arrSearch asks each woken app with a queue for an RSS sync and a search
@@ -448,14 +449,14 @@ func (h *homelab) arrSearch(ctx context.Context, woke []string) {
 // mediaArr hands the libraries to Tidy Up: Sonarr, Radarr, and Lidarr stop
 // renaming files and importing finished downloads; LazyLibrarian is told how.
 func (h *homelab) mediaArr(ctx context.Context, args []string) error {
-	fs := newFlags("media arr")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args); err != nil {
+	fs := cli.NewFlags("media arr")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	// Resting *arr apps are started first: the hand-over needs them up.
-	h.useArr(ctx, func(msg string) { h.ui.Info("%s", msg) })
-	client, err := h.docker(ctx)
+	h.useArr(ctx, func(msg string) { h.UI.Info("%s", msg) })
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -463,28 +464,28 @@ func (h *homelab) mediaArr(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	w := wiring.New(h.catalog, containers, h.envMap(), homeDir())
-	u := h.ui
+	w := wiring.New(h.Catalog, containers, h.EnvMap(), homeDir())
+	u := h.UI
 	plan := w.HandOverPlan()
 	if len(plan) == 0 {
 		u.Println("Nothing to hand over: none of Sonarr, Radarr, Lidarr, or LazyLibrarian is running.")
 		return nil
 	}
 	if u.JSON {
-		emit(u, "handover", plan)
+		cli.Emit(u, "handover", plan)
 	} else {
 		u.Title("Library owns the libraries")
 		for _, l := range plan {
 			u.Info("%s", l.Text)
 		}
 	}
-	if err := h.goAhead(*apply, "\nChange these settings?"); err != nil {
+	if err := h.GoAhead(*apply, "\nChange these settings?"); err != nil {
 		return err
 	}
 	failed := 0
 	w.HandOver(ctx, func(l wiring.Link) {
 		if u.JSON {
-			emit(u, "link", l)
+			cli.Emit(u, "link", l)
 		}
 		switch l.State {
 		case "failed":

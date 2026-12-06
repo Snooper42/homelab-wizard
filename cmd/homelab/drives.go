@@ -29,7 +29,7 @@ func (h *homelab) drives(containers []docker.Container) []string {
 			out = append(out, d)
 		}
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	for _, s := range diskspace.Settings {
 		add(env[s.Key])
 	}
@@ -48,7 +48,7 @@ func (h *homelab) drives(containers []docker.Container) []string {
 // mounted: after a restart the startup job runs before the system mounts them.
 func (h *homelab) waitForDrives(ctx context.Context, limit time.Duration) {
 	var containers []docker.Container
-	if client, err := h.docker(ctx); err == nil {
+	if client, err := h.Docker(ctx); err == nil {
 		containers, _ = client.Containers(ctx)
 	}
 	deadline := time.Now().Add(limit)
@@ -60,7 +60,7 @@ func (h *homelab) waitForDrives(ctx context.Context, limit time.Duration) {
 			}
 		}
 		// The media folder itself too, wherever it is.
-		if m := h.envMap()["MEDIA_ROOT"]; m != "" && externalDrive(m) == "" {
+		if m := h.EnvMap()["MEDIA_ROOT"]; m != "" && externalDrive(m) == "" {
 			if _, err := os.Stat(m); err != nil {
 				missing = append(missing, m)
 			}
@@ -69,7 +69,7 @@ func (h *homelab) waitForDrives(ctx context.Context, limit time.Duration) {
 			return
 		}
 		if time.Now().After(deadline) {
-			h.ui.Warn("%s still not mounted after %s; apps that need it start once it is (the watchdog checks every 15 minutes)", strings.Join(missing, ", "), limit)
+			h.UI.Warn("%s still not mounted after %s; apps that need it start once it is (the watchdog checks every 15 minutes)", strings.Join(missing, ", "), limit)
 			return
 		}
 		select {
@@ -108,7 +108,7 @@ func failedToStart(c docker.Container, strict bool) bool {
 // there, and returns their names. Apps paused on battery or stopped on
 // purpose are left as they are.
 func (h *homelab) startFailed(ctx context.Context, strict bool) []string {
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
 	}
@@ -116,8 +116,8 @@ func (h *homelab) startFailed(ctx context.Context, strict bool) []string {
 	if err != nil {
 		return nil
 	}
-	paused := battery.Load(battery.Path(h.root)).Paused
-	held := stopped.Load(stopped.Path(h.root))
+	paused := battery.Load(battery.Path(h.Root)).Paused
+	held := stopped.Load(stopped.Path(h.Root))
 	var started []string
 	for _, c := range containers {
 		if !failedToStart(c, strict) || slices.Contains(paused, c.Service()) || held.Has(c.Service()) {
@@ -147,7 +147,7 @@ func (h *homelab) openMacApps(ctx context.Context) []string {
 		return nil
 	}
 	var opened []string
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		n := a.Native()
 		if n == nil || !strings.Contains(n.Install, "--cask") || api.NativeUp(ctx, n.Port) {
 			continue
@@ -202,7 +202,7 @@ func (h *homelab) resumeDrives(ctx context.Context) {
 		case <-time.After(powerEvery):
 		}
 		// A job changing the apps (an update) has them: next minute.
-		if h.jobRunning() {
+		if h.JobRunning() {
 			continue
 		}
 		back := driveBack(waiting, diskspace.Mounted)
@@ -211,10 +211,10 @@ func (h *homelab) resumeDrives(ctx context.Context) {
 		}
 		if back {
 			if started := h.startFailed(ctx, true); len(started) > 0 {
-				h.ui.Info("its drive is back: started %s", strings.Join(started, ", "))
+				h.UI.Info("its drive is back: started %s", strings.Join(started, ", "))
 			}
 		}
-		client, err := h.docker(ctx)
+		client, err := h.Docker(ctx)
 		if err != nil {
 			continue
 		}

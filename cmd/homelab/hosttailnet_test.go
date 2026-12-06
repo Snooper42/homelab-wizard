@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -202,7 +203,7 @@ func TestTailnetDNSPrefersTheMacsOwn(t *testing.T) {
 	prev := tailnetSelfIP
 	tailnetSelfIP = func(context.Context, *docker.Client, *detect.Report) string { return "100.64.0.7" }
 	t.Cleanup(func() { tailnetSelfIP = prev })
-	h := &homelab{ui: &ui.UI{Out: &bytes.Buffer{}}}
+	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &bytes.Buffer{}}}}
 	ctx := context.Background()
 
 	if ip, also := h.tailnetDNS(ctx, nil, nil, map[string]string{"LAN_BIND_IP": "0.0.0.0"}); ip != "100.64.0.9" || also != "100.64.0.7" {

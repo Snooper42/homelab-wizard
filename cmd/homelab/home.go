@@ -19,7 +19,7 @@ var lanAddress = domain.LANAddress
 // on the next run.
 func (h *homelab) followHome(ctx context.Context, env map[string]string) []string {
 	dom := env["HOMELAB_DOMAIN"]
-	path := domain.HomePath(h.root)
+	path := domain.HomePath(h.Root)
 	home := domain.LoadHome(path)
 	if dom == "" || home.Address == "" {
 		return nil
@@ -34,7 +34,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 			ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
 			h.keepAdguardCopy(env)
 			if _, err := ag.UpsertRewrite(ctx, "*."+dom, ts); err != nil {
-				h.ui.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Tailnet, err)
+				h.UI.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Tailnet, err)
 			} else {
 				moved = append(moved, "AdGuard Home: *."+dom+" → "+ts)
 				home.Tailnet, save = ts, true
@@ -48,7 +48,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 			ag := domain.NewAdGuard("http://127.0.0.1:"+env["ADGUARD_PORT"], env["ADGUARD_USER"], env["ADGUARD_PASSWORD"])
 			h.keepAdguardCopy(env)
 			if _, err := ag.UpsertRewrite(ctx, "*."+dom, ip); err != nil {
-				h.ui.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Address, err)
+				h.UI.Warn("AdGuard Home still sends *.%s to %s: %v", dom, home.Address, err)
 				done = false
 			} else {
 				moved = append(moved, "AdGuard Home: *."+dom+" → "+ip)
@@ -58,7 +58,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 			cf := domain.NewCloudflare(env["CLOUDFLARE_API_TOKEN"])
 			cf.BaseURL = cloudflareAPI
 			if _, err := domain.HomeRecord(ctx, cf, dom, ip); err != nil {
-				h.ui.Warn("Cloudflare still sends *.%s to %s: %v", dom, home.Address, err)
+				h.UI.Warn("Cloudflare still sends *.%s to %s: %v", dom, home.Address, err)
 				done = false
 			} else {
 				moved = append(moved, "Cloudflare DNS: *."+dom+" → "+ip)
@@ -70,7 +70,7 @@ func (h *homelab) followHome(ctx context.Context, env map[string]string) []strin
 	}
 	if save {
 		if err := home.Save(path); err != nil {
-			h.ui.Warn("could not keep the new address: %v", err)
+			h.UI.Warn("could not keep the new address: %v", err)
 		}
 	}
 	return moved

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -34,13 +35,13 @@ type phoneSignIn struct {
 // signInRows are the Sign-in details of the installed apps (or only app,
 // when it isn't ""), with no value in them.
 func (h *homelab) signInRows(ctx context.Context, app string) ([]phoneSignIn, error) {
-	st, err := core.Status(ctx, h.root)
+	st, err := core.Status(ctx, h.Root)
 	if err != nil {
 		return nil, err
 	}
-	saved := kept.Load(h.root)
+	saved := kept.Load(h.Root)
 	out := []phoneSignIn{}
-	for _, s := range core.Secrets(h.root, h.catalog, &st) {
+	for _, s := range core.Secrets(h.Root, h.Catalog, &st) {
 		if app != "" && s.App != app {
 			continue
 		}
@@ -53,7 +54,7 @@ func (h *homelab) signInSection(s kept.Secret) string {
 	if s.Recovery {
 		return "keep-safe"
 	}
-	if a, ok := h.catalog.Get(s.App); ok && slices.Contains(a.Meta.Login, s.Key) {
+	if a, ok := h.Catalog.Get(s.App); ok && slices.Contains(a.Meta.Login, s.Key) {
 		return "sign-in"
 	}
 	return "paste"
@@ -74,24 +75,24 @@ func (h *homelab) copySignIn(ctx context.Context, app, key string) (string, erro
 		}
 	}
 	if app == "" || row == nil {
-		return "", fmt.Errorf("%q isn't in %s's Sign-in details", key, h.appName(app))
+		return "", fmt.Errorf("%q isn't in %s's Sign-in details", key, h.AppName(app))
 	}
 	var v string
 	if strings.HasPrefix(key, "app:") {
-		a, _ := h.catalog.Get(app)
+		a, _ := h.Catalog.Get(app)
 		home, _ := os.UserHomeDir()
-		dir := wiring.AppsFrom(h.catalog, func(x string) bool { return x == app }, core.Env(h.root), home)[app].ConfigDir
+		dir := wiring.AppsFrom(h.Catalog, func(x string) bool { return x == app }, core.Env(h.Root), home)[app].ConfigDir
 		if v, err = wiring.KeptKey(dir, a.Meta.KeyFile); err != nil {
 			return "", fmt.Errorf("%s: %w", a.Name(), err)
 		}
 	} else {
-		v = strings.TrimSpace(core.Env(h.root)[key])
+		v = strings.TrimSpace(core.Env(h.Root)[key])
 	}
 	if v == "" {
 		return "", errors.New(row.Label + " isn't set")
 	}
-	what := strings.TrimPrefix(strings.TrimPrefix(row.Label, h.appName(app)+": "), "its ")
-	h.record("copy", app, whoAsked(ctx), fmt.Sprintf("%s's %s copied on %s", h.appName(app), what, whoAsked(ctx)))
+	what := strings.TrimPrefix(strings.TrimPrefix(row.Label, h.AppName(app)+": "), "its ")
+	h.Record("copy", app, cli.WhoAsked(ctx), fmt.Sprintf("%s's %s copied on %s", h.AppName(app), what, cli.WhoAsked(ctx)))
 	return v, nil
 }
 
@@ -102,9 +103,9 @@ func (h *homelab) markSignIn(ctx context.Context, app, key string, saved bool) e
 		return err
 	}
 	if app == "" || !slices.ContainsFunc(rows, func(r phoneSignIn) bool { return r.Key == key }) {
-		return fmt.Errorf("%q isn't in %s's Sign-in details", key, h.appName(app))
+		return fmt.Errorf("%q isn't in %s's Sign-in details", key, h.AppName(app))
 	}
-	return kept.Mark(h.root, key, saved)
+	return kept.Mark(h.Root, key, saved)
 }
 
 // signInArgs reads (app, key) from a phone's call.

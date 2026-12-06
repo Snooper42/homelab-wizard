@@ -26,15 +26,15 @@ const (
 // 03:00, and Duplicati resumed after a job that crashed. Nothing while a
 // job holds the lock.
 func (h *homelab) mediaTick(ctx context.Context) error {
-	env := h.envMap()
+	env := h.EnvMap()
 	if off(env["TIDY_UP"]) {
 		return nil
 	}
-	if media.Held(h.root) {
+	if media.Held(h.Root) {
 		return nil
 	}
 	h.resumeDuplicati(ctx)
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	now := time.Now()
 	home := homeDir()
 	var errs []error
@@ -44,10 +44,10 @@ func (h *homelab) mediaTick(ctx context.Context) error {
 			if err := h.mediaEngine(ctx, "inbox", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
 				errs = append(errs, err)
 			}
-			rec = media.LoadRecord(h.root)
+			rec = media.LoadRecord(h.Root)
 			if last := rec.Last["inbox"]["scan"]; last.OK && len(anyList(last.Result["waiting"])) == 0 {
 				rec.InboxSeen = sig
-				_ = rec.Save(h.root)
+				_ = rec.Save(h.Root)
 			}
 		}
 	}

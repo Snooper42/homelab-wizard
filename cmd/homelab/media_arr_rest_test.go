@@ -136,7 +136,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 		t.Helper()
 		calls := fakeDocker(t, ctrs)
 		if env == nil {
-			env = h.envMap()
+			env = h.EnvMap()
 		}
 		h.restArr(context.Background(), env, at)
 		return readCalls(t, calls)
@@ -154,7 +154,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 		t.Fatalf("rested 5 minutes after something pending:\n%s", log)
 	}
 	later := now.Add(time.Hour)
-	offEnv := h.envMap()
+	offEnv := h.EnvMap()
 	offEnv["TIDY_ARR_REST"] = "false"
 	if log := tick(all(true), offEnv, later); strings.Contains(log, "stop") {
 		t.Fatalf("rested with TIDY_ARR_REST=false:\n%s", log)

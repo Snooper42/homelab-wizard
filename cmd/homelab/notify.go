@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -19,12 +20,12 @@ import (
 )
 
 func (h *homelab) ntfy() *notify.Client {
-	port := h.envMap()["NTFY_PORT"]
+	port := h.EnvMap()["NTFY_PORT"]
 	if port == "" {
 		port = "9293"
 	}
 	c := notify.New("http://127.0.0.1:" + port)
-	c.Token = h.envMap()["NTFY_PUBLISH_TOKEN"]
+	c.Token = h.EnvMap()["NTFY_PUBLISH_TOKEN"]
 	return c
 }
 
@@ -40,8 +41,8 @@ var alertNow = time.Now
 func (h *homelab) alert(ctx context.Context, topic string, m notify.Message) {
 	// Kept in the computer's record of alerts first, whether or not the
 	// phone's are set up (the app's and the phones' Every alert…).
-	history.RecordAlert(h.root, alertRecord(topic, m))
-	env := h.envMap()
+	history.RecordAlert(h.Root, alertRecord(topic, m))
+	env := h.EnvMap()
 	if !strings.EqualFold(env["DESKTOP_ALERTS"], "false") {
 		_ = desktopNotify(ctx, m.Title, m.Body)
 	}
@@ -52,7 +53,7 @@ func (h *homelab) alert(ctx context.Context, topic string, m notify.Message) {
 	// a sound, unless it is serious.
 	m = notify.Hush(m, env[notify.QuietHoursKey], alertNow())
 	if err := h.ntfy().Publish(ctx, topic, m); err != nil {
-		h.ui.Warn("could not send the alert: %v", err)
+		h.UI.Warn("could not send the alert: %v", err)
 	}
 }
 
@@ -116,14 +117,14 @@ func (h *homelab) notifySnooze(args []string) error {
 		}
 		until = time.Now().Add(d)
 	}
-	if err := notify.Snooze(h.root, args[1], until); err != nil {
+	if err := notify.Snooze(h.Root, args[1], until); err != nil {
 		return err
 	}
-	history.SnoozeAlertIn(h.root, args[1], until, h.who())
+	history.SnoozeAlertIn(h.Root, args[1], until, h.Who())
 	if until.IsZero() {
-		h.ui.OK("the watchdog alerts about %s again (on its next run, if it still fails)", args[1])
+		h.UI.OK("the watchdog alerts about %s again (on its next run, if it still fails)", args[1])
 	} else {
-		h.ui.OK("no alerts about %s until %s; the watchdog still checks it, and alerts then if it still fails", args[1], until.Local().Format("Mon 2 Jan 15:04"))
+		h.UI.OK("no alerts about %s until %s; the watchdog still checks it, and alerts then if it still fails", args[1], until.Local().Format("Mon 2 Jan 15:04"))
 	}
 	return nil
 }
@@ -133,30 +134,30 @@ func (h *homelab) notifyQuiet(args []string) error {
 	if len(args) != 2 {
 		return fmt.Errorf("usage: homelab notify %s <app>", args[0])
 	}
-	a, ok := h.catalog.Get(args[1])
+	a, ok := h.Catalog.Get(args[1])
 	if !ok {
 		return fmt.Errorf("unknown app %q", args[1])
 	}
 	// Kept in data/alerts-off.json; a list still in .env from before
 	// goes there first.
-	f, err := envfile.Load(h.envFile)
+	f, err := envfile.Load(h.EnvFile)
 	if err != nil {
 		return err
 	}
-	if moved, err := notify.CarryQuiet(h.root, f); err != nil {
+	if moved, err := notify.CarryQuiet(h.Root, f); err != nil {
 		return err
 	} else if moved {
 		if err := f.Save(); err != nil {
 			return err
 		}
 	}
-	if err := notify.SetQuiet(h.root, a.ID, args[0] == "off"); err != nil {
+	if err := notify.SetQuiet(h.Root, a.ID, args[0] == "off"); err != nil {
 		return err
 	}
 	if args[0] == "off" {
-		h.ui.OK("the watchdog no longer alerts about %s (homelab notify on %s)", a.Name(), a.ID)
+		h.UI.OK("the watchdog no longer alerts about %s (homelab notify on %s)", a.Name(), a.ID)
 	} else {
-		h.ui.OK("the watchdog alerts about %s again", a.Name())
+		h.UI.OK("the watchdog alerts about %s again", a.Name())
 	}
 	return nil
 }
@@ -164,12 +165,12 @@ func (h *homelab) notifyQuiet(args []string) error {
 // notifySetup gives the alert topics their publisher, the app's reader and
 // the phone's user, with their tokens in .env.
 func (h *homelab) notifySetup(ctx context.Context, args []string) error {
-	fs := newFlags("notify setup")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args[1:]); err != nil {
+	fs := cli.NewFlags("notify setup")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -177,13 +178,13 @@ func (h *homelab) notifySetup(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	ctr, ok := runningContainer(detect.Analyze(h.catalog, containers), "ntfy")
+	ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), "ntfy")
 	if !ok {
 		return fmt.Errorf("ntfy is not running (homelab up starts it)")
 	}
-	env := h.envMap()
+	env := h.EnvMap()
 	h.notifySetupPlan(env)
-	if err := h.goAhead(*apply, "\nSet up the publishers?"); err != nil {
+	if err := h.GoAhead(*apply, "\nSet up the publishers?"); err != nil {
 		return err
 	}
 	if err := h.ntfyGrants(ctx, client, ctr.Name, env); err != nil {
@@ -198,7 +199,7 @@ func (h *homelab) notifySetup(ctx context.Context, args []string) error {
 
 // notifySetupPlan says what setup will do.
 func (h *homelab) notifySetupPlan(env map[string]string) {
-	u := h.ui
+	u := h.UI
 	u.Title("ntfy publishers")
 	u.Info("user %s may publish to these topics, and nobody else (anonymous write access is removed):", publisherUser)
 	for _, t := range notify.Topics {
@@ -216,7 +217,7 @@ func (h *homelab) notifySetupPlan(env map[string]string) {
 // ntfyGrants adds the publisher and the reader, each allowed only its own
 // access to the alert topics, and makes the reader's token when .env has none.
 func (h *homelab) ntfyGrants(ctx context.Context, client *docker.Client, ctr string, env map[string]string) error {
-	u := h.ui
+	u := h.UI
 	// The password is never used (the token is), so it is made inside
 	// the container and never seen; an existing user is fine.
 	addUser := `NTFY_PASSWORD="$(head -c 24 /dev/urandom | base64)" exec ntfy user add ` + publisherUser
@@ -245,7 +246,7 @@ func (h *homelab) ntfyGrants(ctx context.Context, client *docker.Client, ctr str
 		if err != nil || readToken == "" {
 			return fmt.Errorf("creating the reader's access token: %v", err)
 		}
-		f, err := envfile.Load(h.envFile)
+		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
 		}
@@ -261,7 +262,7 @@ func (h *homelab) ntfyGrants(ctx context.Context, client *docker.Client, ctr str
 // ntfyTokens sets up the phone's user, and makes the publisher's token
 // when .env has none.
 func (h *homelab) ntfyTokens(ctx context.Context, client *docker.Client, ctr string, env map[string]string) error {
-	u := h.ui
+	u := h.UI
 	if err := h.ntfyPhoneUser(ctx, client, ctr, env["NTFY_PHONE_PASSWORD"]); err != nil {
 		return err
 	}
@@ -271,7 +272,7 @@ func (h *homelab) ntfyTokens(ctx context.Context, client *docker.Client, ctr str
 		if token = ntfyTokenRe.FindString(string(out)); err != nil || token == "" {
 			return fmt.Errorf("creating the access token: %v", err)
 		}
-		f, err := envfile.Load(h.envFile)
+		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
 		}
@@ -288,9 +289,9 @@ func (h *homelab) ntfyTokens(ctx context.Context, client *docker.Client, ctr str
 // notifySetupAfter adds Duplicati's alerts, and says what the phone and
 // Uptime Kuma need.
 func (h *homelab) notifySetupAfter(ctx context.Context, env map[string]string) {
-	u := h.ui
+	u := h.UI
 	if c, err := h.duplicatiLogin(ctx); err == nil {
-		if err := h.duplicatiAlerts(ctx, c, h.envMap(), true); err != nil {
+		if err := h.duplicatiAlerts(ctx, c, h.EnvMap(), true); err != nil {
 			u.Warn("Duplicati alerts: %v", err)
 		}
 	} else {
@@ -313,7 +314,7 @@ func (h *homelab) notifyTest(ctx context.Context, args []string) error {
 	if err := h.ntfy().Publish(ctx, topic, notify.Message{Title: "Homelab test", Body: "If you can read this, alerts on " + topic + " work."}); err != nil {
 		return err
 	}
-	h.ui.OK("sent a test message to %s", topic)
+	h.UI.OK("sent a test message to %s", topic)
 	return nil
 }
 
@@ -331,7 +332,7 @@ func (h *homelab) ntfyPhoneAddress(env map[string]string) string {
 // app: its name on the domain, else its address on the tailnet (Home
 // mode); "" before either is set up.
 func (h *homelab) householdAddress(id string, env map[string]string) string {
-	a, ok := h.catalog.Get(id)
+	a, ok := h.Catalog.Get(id)
 	if !ok {
 		return ""
 	}
@@ -376,7 +377,7 @@ func (h *homelab) ntfyPhoneUser(ctx context.Context, client *docker.Client, ctr,
 		}
 	}
 	if isNew {
-		f, err := envfile.Load(h.envFile)
+		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
 		}
@@ -385,6 +386,6 @@ func (h *homelab) ntfyPhoneUser(ctx context.Context, client *docker.Client, ctr,
 			return err
 		}
 	}
-	h.ui.OK("%s may read the alert topics; its password is in .env (NTFY_PHONE_PASSWORD)", phoneUser)
+	h.UI.OK("%s may read the alert topics; its password is in .env (NTFY_PHONE_PASSWORD)", phoneUser)
 	return nil
 }

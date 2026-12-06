@@ -21,7 +21,7 @@ func macCommand(ctx context.Context, name string, args ...string) ([]byte, error
 // do (ISSUE-0007). A Mac that waits for someone is told how it hears of
 // that: the heartbeat (HEARTBEAT_URL) stops, and the outside monitor alerts.
 func (h *homelab) afterRestart(ctx context.Context, run bootcheck.Runner) {
-	u := h.ui
+	u := h.UI
 	u.Title("After a restart")
 	rep := bootcheck.Assess(bootcheck.Read(ctx, run))
 	for _, l := range rep.Lines {
@@ -34,7 +34,7 @@ func (h *homelab) afterRestart(ctx context.Context, run bootcheck.Runner) {
 	if rep.Unattended {
 		return
 	}
-	if h.envMap()["HEARTBEAT_URL"] != "" {
+	if h.EnvMap()["HEARTBEAT_URL"] != "" {
 		u.OK("while it waits, the heartbeat stops and your outside monitor (HEARTBEAT_URL) alerts you")
 	} else {
 		u.Info("to hear when it is waiting for someone, set HEARTBEAT_URL (healthchecks.io; docs/Monitoring.md): its alert comes when the pings stop")

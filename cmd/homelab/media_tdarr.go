@@ -73,11 +73,11 @@ func (h *homelab) tdarrAccount(ctx context.Context, env map[string]string) {
 	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&got) != nil || got.Token == "" {
 		return
 	}
-	if h.setEnv("TDARR_USER", "homelab") != nil || h.setEnv("TDARR_PASSWORD", pw) != nil {
+	if h.SetEnv("TDARR_USER", "homelab") != nil || h.SetEnv("TDARR_PASSWORD", pw) != nil {
 		return
 	}
 	env["TDARR_USER"], env["TDARR_PASSWORD"] = "homelab", pw
-	h.ui.Info("Made Tdarr's account for Library: homelab (its password is in Settings › Library)")
+	h.UI.Info("Made Tdarr's account for Library: homelab (its password is in Settings › Library)")
 }
 
 // tdarrKey gives Tidy Up a key to Tdarr when Tdarr takes no sign-up (Tdarr 3
@@ -85,24 +85,24 @@ func (h *homelab) tdarrAccount(ctx context.Context, env map[string]string) {
 // .env, and Tdarr made again so it reads it as its seededApiKey
 // (compose/media-automation.yaml). It waits until Tdarr answers with it.
 func (h *homelab) tdarrKey(ctx context.Context, env map[string]string) {
-	a, ok := h.catalog.Get("tdarr")
+	a, ok := h.Catalog.Get("tdarr")
 	if !ok {
 		return
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return
 	}
 	key, err := envfile.NewSecret("TDARR_API_KEY")
-	if err != nil || h.setEnv("TDARR_API_KEY", key) != nil {
+	if err != nil || h.SetEnv("TDARR_API_KEY", key) != nil {
 		return
 	}
 	env["TDARR_API_KEY"] = key
-	if err := client.Compose(ctx, h.project(a.File), a.Profiles, "up", "--detach", "--force-recreate", a.ID); err != nil {
-		h.ui.Warn("Tdarr: couldn't restart it to take its key for Library: %v", err)
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--force-recreate", a.ID); err != nil {
+		h.UI.Warn("Tdarr: couldn't restart it to take its key for Library: %v", err)
 		return
 	}
-	h.ui.Info("Gave Tdarr a key for Library (TDARR_API_KEY, in Settings › Library) and restarted it to take it")
+	h.UI.Info("Gave Tdarr a key for Library (TDARR_API_KEY, in Settings › Library) and restarted it to take it")
 	body := []byte(`{"data":{"collection":"LibrarySettingsJSONDB","mode":"getAll"}}`)
 	url := "http://127.0.0.1:" + cmp.Or(env["TDARR_PORT"], "8265") + "/api/v2/cruddb"
 	for deadline := time.Now().Add(tdarrStartWait); time.Now().Before(deadline); time.Sleep(2 * time.Second) {
@@ -307,34 +307,34 @@ func tdarrAnswers(ctx context.Context, env map[string]string) bool {
 // Tidy Up's use of it, so it rests only a while after.
 func (h *homelab) useTdarr(ctx context.Context, say func(string)) {
 	h.wakeTdarr(ctx, say)
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	rec.TdarrUsed, rec.TdarrLeftUp = time.Now().UTC(), false
-	_ = rec.Save(h.root)
+	_ = rec.Save(h.Root)
 }
 
 // wakeTdarr starts a Tdarr that Tidy Up rested, and waits until it answers.
 // One that won't start stays as it was: the job then says Tdarr isn't
 // answering, as it would of any stopped Tdarr.
 func (h *homelab) wakeTdarr(ctx context.Context, say func(string)) {
-	path := stopped.Path(h.root)
+	path := stopped.Path(h.Root)
 	if s, ok := stopped.Load(path)["tdarr"]; !ok || s.Why != whyTidy {
 		return
 	}
 	// On battery the saver would pause it again: it rests until power, as
 	// a Tdarr the saver paused does.
-	if onBattery, known := battery.Power(); known && onBattery && !strings.EqualFold(h.envMap()["BATTERY_SAVER"], "false") {
+	if onBattery, known := battery.Power(); known && onBattery && !strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false") {
 		return
 	}
-	a, ok := h.catalog.Get("tdarr")
+	a, ok := h.Catalog.Get("tdarr")
 	if !ok {
 		return
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return
 	}
 	say("Starting Tdarr, which was resting")
-	if err := client.Compose(ctx, h.project(a.File), a.Profiles, "start", a.ID); err != nil {
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "start", a.ID); err != nil {
 		say(fmt.Sprintf("Tdarr didn't start: %v", err))
 		return
 	}
@@ -345,10 +345,10 @@ func (h *homelab) wakeTdarr(ctx context.Context, say func(string)) {
 		}
 		return false
 	})
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	rec.TdarrResting = false
-	_ = rec.Save(h.root)
-	env := h.envMap()
+	_ = rec.Save(h.Root)
+	env := h.EnvMap()
 	for deadline := time.Now().Add(tdarrStartWait); ctx.Err() == nil && time.Now().Before(deadline); time.Sleep(2 * time.Second) {
 		if tdarrAnswers(ctx, env) {
 			return
@@ -361,28 +361,28 @@ func (h *homelab) wakeTdarr(ctx context.Context, say func(string)) {
 // no start for a while. One not set up for Tidy Up, one the battery saver
 // has, or one a person stopped or started, is left as it is.
 func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home string, now time.Time) {
-	if off(env["TIDY_TDARR_REST"]) || h.jobRunning() {
+	if off(env["TIDY_TDARR_REST"]) || h.JobRunning() {
 		return
 	}
-	path := stopped.Path(h.root)
+	path := stopped.Path(h.Root)
 	if stopped.Load(path).Has("tdarr") {
 		return // resting already, or stopped by a person
 	}
-	rec := media.LoadRecord(h.root)
+	rec := media.LoadRecord(h.Root)
 	// Only the Tdarr Tidy Up uses (Set up Tdarr made its libraries): one
 	// installed for its own sake, or not set up yet, is left running.
 	if !rec.TdarrResting && (len(rec.TdarrLibraries) == 0 || rec.TdarrLeftUp || now.Sub(rec.TdarrUsed) < tdarrRestAfter ||
 		media.HasTdarrWork(home, "movies") || media.HasTdarrWork(home, "tv")) {
 		return
 	}
-	if bs := battery.Load(battery.Path(h.root)); slices.Contains(bs.Paused, "tdarr") || slices.Contains(bs.Finishing, "tdarr") {
+	if bs := battery.Load(battery.Path(h.Root)); slices.Contains(bs.Paused, "tdarr") || slices.Contains(bs.Finishing, "tdarr") {
 		return // the battery saver's, until it is plugged in
 	}
-	a, ok := h.catalog.Get("tdarr")
+	a, ok := h.Catalog.Get("tdarr")
 	if !ok {
 		return
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return
 	}
@@ -391,7 +391,7 @@ func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home str
 		return
 	}
 	running := false
-	if st, _ := detect.Analyze(h.catalog, containers).State("tdarr"); st == detect.Running {
+	if st, _ := detect.Analyze(h.Catalog, containers).State("tdarr"); st == detect.Running {
 		running = true
 	}
 	if rec.TdarrResting {
@@ -399,7 +399,7 @@ func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home str
 		// started it (Status, its page) or said it's no longer stopped. Up
 		// is theirs until a job next uses it.
 		rec.TdarrResting, rec.TdarrLeftUp = false, running
-		_ = rec.Save(h.root)
+		_ = rec.Save(h.Root)
 		return
 	}
 	if !running {
@@ -426,8 +426,8 @@ func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home str
 	}); err != nil || !added {
 		return
 	}
-	if err := client.Compose(ctx, h.project(a.File), a.Profiles, "stop", a.ID); err != nil {
-		h.ui.Warn("Tdarr: couldn't stop it to rest: %v", err)
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
+		h.UI.Warn("Tdarr: couldn't stop it to rest: %v", err)
 		_ = stopped.Update(path, func(r stopped.Record) bool {
 			if s, ok := r["tdarr"]; ok && s.Why == whyTidy && s.Since.Equal(mine.Since) {
 				delete(r, "tdarr")
@@ -437,8 +437,8 @@ func (h *homelab) restTdarr(ctx context.Context, env map[string]string, home str
 		})
 		return
 	}
-	rec = media.LoadRecord(h.root)
+	rec = media.LoadRecord(h.Root)
 	rec.TdarrResting = true
-	_ = rec.Save(h.root)
-	h.ui.Info("Tdarr is resting: Library starts it again when it has a video to shrink")
+	_ = rec.Save(h.Root)
+	h.UI.Info("Tdarr is resting: Library starts it again when it has a video to shrink")
 }

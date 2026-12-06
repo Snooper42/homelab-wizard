@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -48,27 +49,27 @@ func (h *homelab) moveCmd(ctx context.Context, args []string) error {
 }
 
 func (h *homelab) moveOut(ctx context.Context, args []string) error {
-	fs := newFlags("move out")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("move out")
+	apply := cli.ApplyFlag(fs)
 	to := fs.String("to", "", "")
-	if _, err := parseFlags(fs, args); err != nil {
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
 	// A bundle packs the homelab folder; the apps' data kept elsewhere (APPDATA_ROOT) would be left behind.
-	if dir := appdata.Dir(h.root); filepath.Clean(dir) != filepath.Join(h.root, appdata.Default) {
+	if dir := appdata.Dir(h.Root); filepath.Clean(dir) != filepath.Join(h.Root, appdata.Default) {
 		return fmt.Errorf("the apps' data is in %s (APPDATA_ROOT), outside the homelab folder, so a move would leave it behind: copy it to the new machine yourself, or empty APPDATA_ROOT and move the folder back to data/appdata first", dir)
 	}
-	u := h.ui
+	u := h.UI
 	out := *to
 	if out == "" {
 		home, _ := os.UserHomeDir()
 		out = filepath.Join(home, "homelab-move-"+time.Now().Format("2006-01-02")+".tar")
 	}
 	out, _ = filepath.Abs(out)
-	if rel, err := filepath.Rel(h.root, out); err == nil && filepath.IsLocal(rel) {
+	if rel, err := filepath.Rel(h.Root, out); err == nil && filepath.IsLocal(rel) {
 		return fmt.Errorf("put the move file outside the homelab folder (--to), or it would pack itself")
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -76,9 +77,9 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	report := detect.Analyze(h.catalog, containers)
+	report := detect.Analyze(h.Catalog, containers)
 	var running []string
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if st, _ := report.State(a.ID); st == detect.Running && !a.Internal() && a.Native() == nil {
 			running = append(running, a.ID)
 		}
@@ -88,28 +89,28 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 	u.Info("stop every app, so nothing changes while it is packed")
 	u.Info("pack .env, the apps' data, and the newest dumps into %s", out)
 	u.Info("remove the scheduled jobs, so this machine stays stopped")
-	u.Info("%s", u.Dim(fmt.Sprintf("the photos and media stay on their drive (%s); %d apps start again on the new machine", h.envMap()["MEDIA_ROOT"], len(running))))
-	if err := h.goAhead(*apply, "\nMove out?"); err != nil {
+	u.Info("%s", u.Dim(fmt.Sprintf("the photos and media stay on their drive (%s); %d apps start again on the new machine", h.EnvMap()["MEDIA_ROOT"], len(running))))
+	if err := h.GoAhead(*apply, "\nMove out?"); err != nil {
 		return err
 	}
 	if err := h.backup(ctx, []string{"--apply"}); err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was stopped: %w", err)
 	}
 	stop := func(verb string) {
-		for _, f := range h.catalog.Files {
-			_ = client.Compose(ctx, h.project(f), []string{"optional"}, verb)
+		for _, f := range h.Catalog.Files {
+			_ = client.Compose(ctx, h.Project(f), []string{"optional"}, verb)
 		}
 	}
 	stop("stop")
 	u.OK("stopped the apps")
-	m := moving.Manifest{Made: time.Now(), From: h.host.Name, Version: h.repoVersion(), Apps: running}
+	m := moving.Manifest{Made: time.Now(), From: h.Host.Name, Version: h.RepoVersion(), Apps: running}
 	tmp := out + ".partial"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		stop("start")
 		return err
 	}
-	r, err := moving.Pack(h.root, m, f)
+	r, err := moving.Pack(h.Root, m, f)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -141,15 +142,15 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 }
 
 func (h *homelab) moveIn(ctx context.Context, args []string) error {
-	fs := newFlags("move in")
-	apply := applyFlag(fs)
+	fs := cli.NewFlags("move in")
+	apply := cli.ApplyFlag(fs)
 	force := fs.Bool("force", false, "")
-	pos, err := parseFlags(fs, args)
+	pos, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
-	u := h.ui
-	kept := filepath.Join(h.root, "data", moving.ManifestName)
+	u := h.UI
+	kept := filepath.Join(h.Root, "data", moving.ManifestName)
 	var m moving.Manifest
 	bundle := ""
 	if len(pos) > 0 {
@@ -157,7 +158,7 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 		if m, err = moving.ReadManifest(bundle); err != nil {
 			return err
 		}
-		if !*force && hasFiles(appdata.Dir(h.root)) {
+		if !*force && hasFiles(appdata.Dir(h.Root)) {
 			return fmt.Errorf("this homelab folder already has apps' data (data/appdata); move into a new one, or add --force to replace it")
 		}
 	} else if m, err = moving.LoadKept(kept); err != nil {
@@ -169,7 +170,7 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 	u.Title("Move in")
 	u.Info("from %s, packed %s", m.From, m.Made.Local().Format("2 January 15:04"))
 	if bundle != "" {
-		u.Info("unpack .env and the apps' data into %s", h.root)
+		u.Info("unpack .env and the apps' data into %s", h.Root)
 	}
 	u.Info("check this machine's folders: the media drive, the photos, downloads")
 	u.Info("start each app on the version that wrote its data, from the backup's record")
@@ -195,16 +196,16 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 			u.Warn("move in only a file you made yourself, with homelab move out on your old machine")
 		}
 	}
-	if err := h.goAhead(*apply, "\nMove in?"); err != nil {
+	if err := h.GoAhead(*apply, "\nMove in?"); err != nil {
 		return err
 	}
 	if bundle != "" {
-		_, n, err := moving.Unpack(bundle, h.root)
+		_, n, err := moving.Unpack(bundle, h.Root)
 		if err != nil {
 			return fmt.Errorf("unpacking: %w", err)
 		}
 		u.OK("unpacked %d files", n)
-		changes, err := envfile.Rehome(h.envFile, domain.HostIdentity())
+		changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
 		if err != nil {
 			return fmt.Errorf("the settings for this machine: %w", err)
 		}
@@ -212,8 +213,8 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 			u.OK("%s %s %s", c.Key, c.Reason, c.Value)
 		}
 		// Your own apps came in with stacks/custom.
-		if cat, err := catalog.Load(h.root); err == nil {
-			h.catalog = cat
+		if cat, err := catalog.Load(h.Root); err == nil {
+			h.Catalog = cat
 		}
 	}
 
@@ -221,7 +222,7 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Rename(kept, filepath.Join(h.root, "data", "homelab-move-done.json")); err != nil {
+	if err := os.Rename(kept, filepath.Join(h.Root, "data", "homelab-move-done.json")); err != nil {
 		u.Warn("%v", err)
 	}
 	u.OK("moved in from %s", m.From)
@@ -237,8 +238,8 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 // returns the apps on the backup's older versions. again is the command to
 // run once a missing folder is fixed.
 func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
-	u := h.ui
-	env := h.envMap()
+	u := h.UI
+	env := h.EnvMap()
 	var missing []string
 	for _, p := range machinePaths {
 		v := env[p.key]
@@ -257,7 +258,7 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 	}
 	u.OK("this machine's folders are there")
 
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -270,7 +271,7 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 	}
 	ids := h.baselineIDs()
 	for _, id := range apps {
-		if _, ok := h.catalog.Get(id); ok && !slices.Contains(ids, id) {
+		if _, ok := h.Catalog.Get(id); ok && !slices.Contains(ids, id) {
 			ids = append(ids, id)
 		}
 	}
@@ -286,7 +287,7 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 // leftToDo lists what a person does after a move or a rebuild: checking
 // Status, the address and Tailscale, the apps on older versions, and more.
 func (h *homelab) leftToDo(pinned []string, more ...string) {
-	u, env := h.ui, h.envMap()
+	u, env := h.UI, h.EnvMap()
 	u.Printf("\n  %s\n", u.Bold("Left to do"))
 	steps := []string{"Check Status: every app green, and a photo, a password, and a document open."}
 	if env["HOMELAB_DOMAIN"] != "" {
@@ -307,9 +308,9 @@ func (h *homelab) leftToDo(pinned []string, more ...string) {
 // restoreVolumes loads the named volumes the backup archives (each app's
 // `archive` list) from their newest archive, before the apps first start.
 func (h *homelab) restoreVolumes(ctx context.Context, client *docker.Client) error {
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		for _, v := range a.Meta.Archive {
-			archive := newestIn(h.stagingDir("volumes", v))
+			archive := newestIn(h.StagingDir("volumes", v))
 			if archive == "" {
 				continue
 			}
@@ -320,7 +321,7 @@ func (h *homelab) restoreVolumes(ctx context.Context, client *docker.Client) err
 			if err := loadVolume(ctx, client, full, archive); err != nil {
 				return err
 			}
-			h.ui.OK("%s loaded from %s", v, filepath.Base(archive))
+			h.UI.OK("%s loaded from %s", v, filepath.Base(archive))
 		}
 	}
 	return nil
@@ -358,15 +359,15 @@ func loadVolume(ctx context.Context, client *docker.Client, volume, archive stri
 // restoreDatabases starts each PostgreSQL database that has a dump on its
 // own, before its app, and loads the dump.
 func (h *homelab) restoreDatabases(ctx context.Context, client *docker.Client) error {
-	for _, a := range h.catalog.Apps {
+	for _, a := range h.Catalog.Apps {
 		if a.Meta.Dump != "postgres" {
 			continue
 		}
-		dump := newestIn(h.stagingDir("databases", a.ID))
+		dump := newestIn(h.StagingDir("databases", a.ID))
 		if dump == "" {
 			continue
 		}
-		if err := client.Compose(ctx, h.project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID); err != nil {
+		if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID); err != nil {
 			return err
 		}
 		ctr, err := h.containerOf(ctx, client, a)
@@ -379,7 +380,7 @@ func (h *homelab) restoreDatabases(ctx context.Context, client *docker.Client) e
 		if out, err := restoreDump(ctx, client, ctr, dump); err != nil {
 			return fmt.Errorf("%s: loading %s: %w\n%s", a.ID, filepath.Base(dump), err, lastLines(out, 5))
 		}
-		h.ui.OK("%s loaded from %s", a.ID, filepath.Base(dump))
+		h.UI.OK("%s loaded from %s", a.ID, filepath.Base(dump))
 	}
 	return nil
 }
@@ -390,7 +391,7 @@ func (h *homelab) containerOf(ctx context.Context, client *docker.Client, a *cat
 	if err != nil {
 		return "", err
 	}
-	if ctr, ok := runningContainer(detect.Analyze(h.catalog, containers), a.ID); ok {
+	if ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), a.ID); ok {
 		return ctr.Name, nil
 	}
 	return "", fmt.Errorf("%s did not start (homelab logs %s)", a.ID, a.ID)

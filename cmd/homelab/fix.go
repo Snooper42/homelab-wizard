@@ -10,6 +10,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
@@ -36,12 +37,12 @@ var fixWait = 90 * time.Second
 // unused images filling a low disk, and scheduled jobs missing. It shows
 // the plan first; nothing is deleted but unused images.
 func (h *homelab) fix(ctx context.Context, args []string) error {
-	fs := newFlags("fix")
-	apply := applyFlag(fs)
-	if _, err := parseFlags(fs, args); err != nil {
+	fs := cli.NewFlags("fix")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	f := &fixRun{h: h, u: h.ui, apply: *apply}
+	f := &fixRun{h: h, u: h.UI, apply: *apply}
 	f.u.Title("Fix it")
 	if err := f.startRuntime(ctx); err != nil {
 		return err
@@ -56,10 +57,10 @@ func (h *homelab) fix(ctx context.Context, args []string) error {
 	for _, p := range f.plan {
 		f.u.Info("%s", p)
 	}
-	if err := h.goAhead(f.apply, "\nFix these?"); err != nil {
+	if err := h.GoAhead(f.apply, "\nFix these?"); err != nil {
 		return err
 	}
-	client, err := h.docker(ctx)
+	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
 	}
@@ -98,21 +99,21 @@ func (f *fixRun) step(text string)                { f.n++; f.u.Step(f.n, len(f.p
 
 // startRuntime starts the container runtime when it is not running.
 func (f *fixRun) startRuntime(ctx context.Context) error {
-	if _, err := f.h.docker(ctx); err != nil {
+	if _, err := f.h.Docker(ctx); err != nil {
 		if docker.NoAccess(err) {
-			return errors.New(f.h.host.Unreachable(err)) // running already: starting it does not help
+			return errors.New(f.h.Host.Unreachable(err)) // running already: starting it does not help
 		}
-		f.u.Warn("%s is not running", f.h.host.Runtime)
-		if err := f.h.goAhead(f.apply, "Start "+f.h.host.Runtime+"?"); err != nil {
+		f.u.Warn("%s is not running", f.h.Host.Runtime)
+		if err := f.h.GoAhead(f.apply, "Start "+f.h.Host.Runtime+"?"); err != nil {
 			return err
 		}
-		if err := host.StartRuntime(f.h.host); err != nil {
-			return fmt.Errorf("start %s: %w (%s)", f.h.host.Runtime, err, f.h.host.StartRuntime)
+		if err := host.StartRuntime(f.h.Host); err != nil {
+			return fmt.Errorf("start %s: %w (%s)", f.h.Host.Runtime, err, f.h.Host.StartRuntime)
 		}
 		if !f.h.waitRuntime(ctx) {
-			return fmt.Errorf("%s did not start within %s: %s", f.h.host.Runtime, fixWait, f.h.host.StartRuntime)
+			return fmt.Errorf("%s did not start within %s: %s", f.h.Host.Runtime, fixWait, f.h.Host.StartRuntime)
 		}
-		f.u.OK("%s is running", f.h.host.Runtime)
+		f.u.OK("%s is running", f.h.Host.Runtime)
 		f.apply = true // they said yes to fixing
 	}
 	return nil
@@ -125,9 +126,9 @@ func (f *fixRun) find(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	held := stopped.Load(stopped.Path(f.h.root))
+	held := stopped.Load(stopped.Path(f.h.Root))
 	for _, s := range st.Apps {
-		a, ok := f.h.catalog.Get(s.ID)
+		a, ok := f.h.Catalog.Get(s.ID)
 		if !ok || a.Native() != nil {
 			continue
 		}
@@ -141,7 +142,7 @@ func (f *fixRun) find(ctx context.Context) error {
 		}
 	}
 	home, _ := os.UserHomeDir()
-	f.low = anyLow(checkDisks(diskspace.Locations(f.h.root, home, f.h.envMap())))
+	f.low = anyLow(checkDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
 	if l, err := f.h.scheduler(); err == nil {
 		for _, j := range jobs() {
 			if !l.Status(j.Label).Loaded {
@@ -152,9 +153,9 @@ func (f *fixRun) find(ctx context.Context) error {
 
 	// The proxy no longer pulling CrowdSec's bans (a rejected key, or a
 	// bouncer that stopped after CrowdSec restarted).
-	if client, err := f.h.docker(ctx); err == nil {
+	if client, err := f.h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
-			checked, ok, _ := crowdsecBouncer(ctx, client, detect.Analyze(f.h.catalog, containers), time.Now())
+			checked, ok, _ := crowdsecBouncer(ctx, client, detect.Analyze(f.h.Catalog, containers), time.Now())
 			f.bouncer = checked && !ok
 		}
 	}
@@ -200,7 +201,7 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 		f.step("Restarting the apps that are unwell")
 	}
 	for _, pa := range f.h.byProject(f.unwell) {
-		p := f.h.project(pa.file)
+		p := f.h.Project(pa.file)
 		if err := f.client.Compose(ctx, p, pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
 			f.warn("restart %s: %v", strings.Join(pa.ids, ", "), err)
 		} else {
@@ -210,7 +211,7 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 	if len(f.unwell) > 0 {
 		still := f.h.stillUnwell(ctx, f.unwell)
 		for _, pa := range f.h.byProject(still) {
-			p := f.h.project(pa.file)
+			p := f.h.Project(pa.file)
 			f.u.Info("still unwell after a restart, recreating: %s", strings.Join(pa.ids, ", "))
 			if err := f.client.Compose(ctx, p, pa.profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.ids...)...); err != nil {
 				f.warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
@@ -233,7 +234,7 @@ func (f *fixRun) recreateChanged(ctx context.Context) {
 			f.changed = nil
 		}
 		for _, pa := range f.h.byProject(f.changed) {
-			if err := f.client.Compose(ctx, f.h.project(pa.file), pa.profiles, append([]string{"up", "--detach", "--no-deps"}, pa.ids...)...); err != nil {
+			if err := f.client.Compose(ctx, f.h.Project(pa.file), pa.profiles, append([]string{"up", "--detach", "--no-deps"}, pa.ids...)...); err != nil {
 				f.warn("recreate %s: %v", strings.Join(pa.ids, ", "), err)
 			}
 		}
@@ -274,20 +275,20 @@ func (f *fixRun) installMissingJobs(ctx context.Context) {
 // registers it again from CROWDSEC_BOUNCER_KEY when it restarts, then
 // restarts the proxy so it pulls the bans afresh.
 func (h *homelab) reconnectBouncer(ctx context.Context, client *docker.Client) {
-	u := h.ui
+	u := h.UI
 	if containers, err := client.Containers(ctx); err == nil {
-		if ctr, ok := runningContainer(detect.Analyze(h.catalog, containers), crowdsec.App); ok {
+		if ctr, ok := runningContainer(detect.Analyze(h.Catalog, containers), crowdsec.App); ok {
 			out, _ := client.Exec(ctx, ctr.Name, crowdsec.ListCommand...)
 			_, _ = client.Exec(ctx, ctr.Name, append([]string{"cscli", "bouncers", "delete"}, crowdsec.Names(out)...)...)
 		}
 	}
 	for _, id := range []string{crowdsec.App, crowdsec.Proxy} {
-		a, ok := h.catalog.Get(id)
+		a, ok := h.Catalog.Get(id)
 		if !ok {
 			continue
 		}
 		for _, pa := range h.byProject([]*catalog.App{a}) {
-			if err := client.Compose(ctx, h.project(pa.file), pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
+			if err := client.Compose(ctx, h.Project(pa.file), pa.profiles, append([]string{"restart"}, pa.ids...)...); err != nil {
 				u.Warn("restart %s: %v", id, err)
 			}
 		}
@@ -329,8 +330,8 @@ func (h *homelab) stillUnwell(ctx context.Context, apps []*catalog.App) []*catal
 func (h *homelab) waitRuntime(ctx context.Context) bool {
 	deadline := time.Now().Add(fixWait)
 	for time.Now().Before(deadline) {
-		h.client = nil
-		if _, err := h.docker(ctx); err == nil {
+		h.Client = nil
+		if _, err := h.Docker(ctx); err == nil {
 			return true
 		}
 		select {

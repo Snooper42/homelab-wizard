@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -15,7 +16,7 @@ import (
 
 // phoneChanges are the phone methods for changing the homelab, for a phone allowed to.
 func (h *homelab) phoneChanges() map[string]companion.Method {
-	root, read, run := h.root, phoneRead, h.phoneRun
+	root, read, run := h.Root, phoneRead, h.phoneRun
 	return map[string]companion.Method{
 		// The Settings form (.env), for the native app's Settings screen:
 		// read by any paired phone but a wall screen, over the https link
@@ -36,7 +37,7 @@ func (h *homelab) phoneChanges() map[string]companion.Method {
 				return nil, nil, err
 			}
 			if len(values) > 0 {
-				h.record("settings", "", whoAsked(ctx), history.SettingsChanged(values))
+				h.Record("settings", "", cli.WhoAsked(ctx), history.SettingsChanged(values))
 			}
 			return v, nil, nil
 		}},
@@ -104,7 +105,7 @@ func (h *homelab) phoneChanges() map[string]companion.Method {
 			if d, _ := companion.Caller(ctx); !companion.MayOpen(d, link, nil) {
 				return nil, nil, errors.New("this phone can't open that page on the computer")
 			}
-			return nil, nil, companion.Ask(root, companion.Asked{Link: link, From: whoAsked(ctx)})
+			return nil, nil, companion.Ask(root, companion.Asked{Link: link, From: cli.WhoAsked(ctx)})
 		}},
 		// Sign-in details: the rows, labels only, for any
 		// of the owner's phones over https; one value, for a phone allowed
@@ -145,7 +146,7 @@ func (h *homelab) phoneChanges() map[string]companion.Method {
 			if !watchdogHas(root, check) {
 				return nil, nil, fmt.Errorf("%q isn't failing: a phone snoozes a check the watchdog has found down", check)
 			}
-			return nil, nil, notify.SnoozeHoursBy(root, check, hours, whoAsked(ctx))
+			return nil, nil, notify.SnoozeHoursBy(root, check, hours, cli.WhoAsked(ctx))
 		}},
 		// An app's own settings, from its page: its nightly update, the
 		// watchdog's alerts about it, whether it is pinned to the top, and
@@ -157,7 +158,7 @@ func (h *homelab) phoneChanges() map[string]companion.Method {
 			if len(args) < 3 || json.Unmarshal(args[0], &id) != nil || json.Unmarshal(args[1], &setting) != nil || json.Unmarshal(args[2], &on) != nil {
 				return nil, nil, errors.New("SetAppSetting takes an app, a setting, and true or false")
 			}
-			if _, ok := h.catalog.Get(id); !ok {
+			if _, ok := h.Catalog.Get(id); !ok {
 				return nil, nil, fmt.Errorf("unknown app %q", id)
 			}
 			var cmd []string
