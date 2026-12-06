@@ -53,41 +53,102 @@ func Project(p Plan, today time.Time, periods int) View {
 func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 	loc := today.Location()
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, loc)
-	end := today.AddDate(0, 0, horizon)
-	v := View{Plan: p, Today: dateOf(today), Since: []Past{}, Periods: []Period{}, Paydays: []Payday{}, Days: []Day{}}
-	// A car with its purchase is worth what it is read to be today; an
-	// account kept in another currency is read in the plan's, its
-	// transactions too; a card paid off with each paycheck is read as a
-	// payment of its own. The plan the screen keeps (v.Plan) stays as saved.
+	pr := &projection{
+		today: today, loc: loc, end: today.AddDate(0, 0, horizon), periods: periods,
+		v: View{Plan: p, Today: dateOf(today), Since: []Past{}, Periods: []Period{}, Paydays: []Payday{}, Days: []Day{}},
+	}
+	pr.readPlan(p, l)
+	pr.readBalances()
+	pr.readPapers()
+	pr.readEvents()
+	pr.loanInterestSince()
+	pr.cardSpending()
+	pr.readViews()
+	pr.run()
+	v, today := pr.v, pr.today
+	v.Before = paydaysBefore(pr.p, v.Checking, today)
+	// The goals, once today's balances and the paydays ahead are read.
+	v.Goals = goalsNow(pr.p, v.Start, v.Paydays, today)
+	v.Loans = loansNow(pr.p, v.Start, today)
+	return v
+}
+
+// projection is one reading of the plan forward: what ProjectWith works
+// from, and the balances as it goes a day at a time.
+type projection struct {
+	p                Plan // as read: cars now, in the plan's currency, cards paid with each paycheck
+	l                Ledger
+	v                View
+	today, end       time.Time
+	loc              *time.Location
+	periods          int
+	monthOn, yearOn  time.Time
+	start            time.Time // the first day read: the earliest a balance was typed in
+	kind             map[string]string
+	bal              map[string]float64
+	typed            map[string]time.Time // the day each balance was typed in
+	inBalance        map[string]bool      // Plan.InBalance
+	papered          map[string]bool      // loans read from their papers
+	owing            map[string]float64   // what a papered loan owes now
+	dueAhead         map[string][]Installment
+	inFull           map[string]bool // cards paid in full: no interest
+	events           []event
+	happened         map[string][]Transaction // the ledger's, by day, up to today
+	spends           []spend
+	checks           int // checking's paydays ahead
+	per              *Period
+	trail            []Step // the working of the two checking figures
+	recording        bool
+	nowAt, nextEvent int
+}
+
+// spend is spending on a card that the plan does not list: a card
+// payment's usual amount, a day at a time from one payment to the next.
+type spend struct {
+	card     string
+	from, to time.Time // after from, through to
+	daily    float64
+}
+
+// readPlan: a car with its purchase is worth what it is read to be today;
+// an account kept in another currency is read in the plan's, its
+// transactions too; a card paid off with each paycheck is read as a payment
+// of its own. The plan the screen keeps (v.Plan) stays as saved.
+func (pr *projection) readPlan(p Plan, l Ledger) {
+	today := pr.today
 	p = p.carsNow(today)
 	l = l.from(p.TrackFrom).inHome(p)
 	p = p.inHome()
 	// A card paid off with each paycheck with no spending typed in pays,
 	// after its first payday, what the ledger says goes on it.
-	v.CardSpend = p.cardSpend(l, today)
-	p = p.withCardSpend(v.CardSpend)
+	pr.v.CardSpend = p.cardSpend(l, today)
+	p = p.withCardSpend(pr.v.CardSpend)
 	p.Payments = p.WithCards()
 	for _, a := range p.Accounts {
 		if a.Kind == Checking {
-			v.Checking = a.ID
+			pr.v.Checking = a.ID
 			break
 		}
 	}
-	kind := map[string]string{}
-	bal := map[string]float64{}
-	// The day each balance was typed in: its own, the plan's, or today when
-	// neither says; never after today, nor more than a horizon before.
-	typed := map[string]time.Time{}
-	start := today
+	pr.p, pr.l = p, l
+}
+
+// readBalances: each account's balance, and the day it was typed in: its
+// own, the plan's, or today when neither says; never after today, nor more
+// than a horizon before.
+func (pr *projection) readBalances() {
+	p, today, v := pr.p, pr.today, &pr.v
+	pr.kind, pr.bal, pr.typed = map[string]string{}, map[string]float64{}, map[string]time.Time{}
+	pr.start = today
 	for _, a := range p.Accounts {
-		kind[a.ID] = a.Kind
-		bal[a.ID] = a.Balance
+		pr.kind[a.ID] = a.Kind
+		pr.bal[a.ID] = a.Balance
 		if a.Kind == Card {
-			bal[a.ID] = a.Owed()
+			pr.bal[a.ID] = a.Owed()
 		}
 		t, said := today, false
 		for _, s := range []string{a.Updated, p.Updated} {
-			if d, err := day(s, loc); err == nil {
+			if d, err := day(s, pr.loc); err == nil {
 				t, said = d, true
 				break
 			}
@@ -98,139 +159,151 @@ func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 		if t.Before(today.AddDate(0, 0, -horizon)) {
 			t = today.AddDate(0, 0, -horizon)
 		}
-		typed[a.ID] = t
-		if t.Before(start) {
-			start = t
+		pr.typed[a.ID] = t
+		if t.Before(pr.start) {
+			pr.start = t
 		}
 		if said && (a.Kind == Checking || a.Kind == Card) && (v.Typed == "" || dateOf(t) < v.Typed) {
 			v.Typed = dateOf(t)
 		}
 	}
-	// A loan read from its papers owes, at the start of today, what they
-	// say after the payments due before it: as if typed in this morning.
-	// Ahead it owes what they say after each payment due, whatever the plan
-	// pays into it (one half of a payment split with someone the plan
-	// doesn't list, say), so it falls as the Loans card says.
-	papered := map[string]bool{}
-	owing := map[string]float64{}
-	dueAhead := map[string][]Installment{}
-	for _, a := range p.Accounts {
-		if rows, made, owed, ok := papers(p, a, today); ok {
-			bal[a.ID], typed[a.ID], papered[a.ID] = owed, today, true
-			owing[a.ID], dueAhead[a.ID] = owed, rows[made:]
+}
+
+// readPapers: a loan read from its papers owes, at the start of today, what
+// they say after the payments due before it: as if typed in this morning.
+// Ahead it owes what they say after each payment due, whatever the plan
+// pays into it (one half of a payment split with someone the plan doesn't
+// list, say), so it falls as the Loans card says.
+func (pr *projection) readPapers() {
+	pr.papered, pr.owing, pr.dueAhead = map[string]bool{}, map[string]float64{}, map[string][]Installment{}
+	for _, a := range pr.p.Accounts {
+		if rows, made, owed, ok := papers(pr.p, a, pr.today); ok {
+			pr.bal[a.ID], pr.typed[a.ID], pr.papered[a.ID] = owed, pr.today, true
+			pr.owing[a.ID], pr.dueAhead[a.ID] = owed, rows[made:]
 		}
 	}
-	inBalance := map[string]bool{}
-	for _, k := range p.InBalance {
-		inBalance[k] = true
+	pr.inBalance = map[string]bool{}
+	for _, k := range pr.p.InBalance {
+		pr.inBalance[k] = true
 	}
-	// counts says whether an event moves an account's balance as typed in:
-	// one after the day it was typed in, or any day for one waiting. On
-	// that day a paycheck is taken to be in it (balances are typed once the
-	// pay is there), and a payment still comes out unless the household
-	// said the balance has it (Plan.InBalance).
-	counts := func(e *event, account string) bool {
-		t, ok := typed[account]
-		if e.waiting || !ok || e.was.After(t) {
-			return true
-		}
-		return e.pay != nil && e.was.Equal(t) && !inBalance[e.key]
-	}
+}
+
+// readEvents: the plan's paychecks and payments, matched with the ledger,
+// and what the ledger says happened up to today.
+func (pr *projection) readEvents() {
 	waiting := map[string]bool{}
-	for _, k := range p.Waiting {
+	for _, k := range pr.p.Waiting {
 		waiting[k] = true
 	}
-	events := events(p, v.Checking, start, today, end, bal, typed, waiting)
-	events, v.Paid = matchLedger(p, events, l.Transactions, start, loc)
-	happened := map[string][]Transaction{}
-	for _, t := range l.Transactions {
-		if t.Date <= dateOf(today) {
-			happened[t.Date] = append(happened[t.Date], t)
+	pr.events = events(pr.p, pr.v.Checking, pr.start, pr.today, pr.end, pr.bal, pr.typed, waiting)
+	pr.events, pr.v.Paid = matchLedger(pr.p, pr.events, pr.l.Transactions, pr.start, pr.loc)
+	pr.happened = map[string][]Transaction{}
+	for _, t := range pr.l.Transactions {
+		if t.Date <= dateOf(pr.today) {
+			pr.happened[t.Date] = append(pr.happened[t.Date], t)
 		}
 	}
+}
 
-	// What each does, to which accounts.
-	sides := func(e *event) []side {
-		if e.person != nil {
-			to := e.person.Account
-			if to == "" {
-				to = v.Checking
+// counts says whether an event moves an account's balance as typed in:
+// one after the day it was typed in, or any day for one waiting. On that
+// day a paycheck is taken to be in it (balances are typed once the pay is
+// there), and a payment still comes out unless the household said the
+// balance has it (Plan.InBalance).
+func (pr *projection) counts(e *event, account string) bool {
+	t, ok := pr.typed[account]
+	if e.waiting || !ok || e.was.After(t) {
+		return true
+	}
+	return e.pay != nil && e.was.Equal(t) && !pr.inBalance[e.key]
+}
+
+// sides is what an event does, to which accounts.
+func (pr *projection) sides(e *event) []side {
+	checking := pr.v.Checking
+	if e.person != nil {
+		to := e.person.Account
+		if to == "" {
+			to = checking
+		}
+		out := []side{{to, e.person.Net}}
+		for _, ded := range e.person.Deductions {
+			if ded.Account != "" {
+				out = append(out, side{ded.Account, ded.Amount})
 			}
-			out := []side{{to, e.person.Net}}
-			for _, ded := range e.person.Deductions {
-				if ded.Account != "" {
-					out = append(out, side{ded.Account, ded.Amount})
-				}
-			}
-			return out
-		}
-		// From someone outside: only into its account.
-		if e.pay.Payer != "" {
-			return []side{{toOf(e.pay, v.Checking), e.amt}}
-		}
-		from := e.pay.From
-		if from == "" {
-			from = v.Checking
-		}
-		out := []side{{from, -e.amt}}
-		if e.pay.To != "" {
-			out = append(out, side{e.pay.To, e.amt})
-		}
-		if e.pay.Card != "" && e.pay.Card != e.pay.To {
-			out = append(out, side{e.pay.Card, e.amt})
 		}
 		return out
 	}
-
-	// list adds one dated on or before today to Since when a balance is
-	// taken to hold it (or it waits), with its amount as counted.
-	list := func(e *event) {
-		if e.was.After(today) {
-			return
-		}
-		past := Past{Key: e.key, Date: dateOf(e.was), Waiting: e.waiting, Typed: !e.waiting, InBalance: e.pay != nil && !e.waiting && inBalance[e.key]}
-		listed := e.waiting
-		for _, s := range sides(e) {
-			t, ok := typed[s.account]
-			if !ok || e.waiting {
-				continue
-			}
-			if e.was.Equal(t) {
-				listed = true
-			} else if t.Before(e.was) && e.was.Before(today) {
-				listed, past.Typed = true, false
-			}
-		}
-		if !listed {
-			return
-		}
-		if e.person != nil {
-			to := e.person.Account
-			past.Person, past.Amount = e.person.ID, cents(e.person.Net)
-			past.In = to == "" || to == v.Checking
-			past.Outside = !past.In
-		} else {
-			from, to := e.pay.From, toOf(e.pay, v.Checking)
-			past.Payment, past.Amount = e.pay.ID, cents(e.amt)
-			past.In = (e.pay.Payer != "" || from != "" && from != v.Checking) && to == v.Checking
-			past.Outside = (e.pay.Payer != "" || from != "" && from != v.Checking) && !past.In
-		}
-		v.Since = append(v.Since, past)
+	// From someone outside: only into its account.
+	if e.pay.Payer != "" {
+		return []side{{toOf(e.pay, checking), e.amt}}
 	}
+	from := e.pay.From
+	if from == "" {
+		from = checking
+	}
+	out := []side{{from, -e.amt}}
+	if e.pay.To != "" {
+		out = append(out, side{e.pay.To, e.amt})
+	}
+	if e.pay.Card != "" && e.pay.Card != e.pay.To {
+		out = append(out, side{e.pay.Card, e.amt})
+	}
+	return out
+}
 
-	// Cards paid in full: no interest.
-	inFull := map[string]bool{}
+// list adds one dated on or before today to Since when a balance is taken
+// to hold it (or it waits), with its amount as counted.
+func (pr *projection) list(e *event) {
+	today, checking := pr.today, pr.v.Checking
+	if e.was.After(today) {
+		return
+	}
+	past := Past{Key: e.key, Date: dateOf(e.was), Waiting: e.waiting, Typed: !e.waiting, InBalance: e.pay != nil && !e.waiting && pr.inBalance[e.key]}
+	listed := e.waiting
+	for _, s := range pr.sides(e) {
+		t, ok := pr.typed[s.account]
+		if !ok || e.waiting {
+			continue
+		}
+		if e.was.Equal(t) {
+			listed = true
+		} else if t.Before(e.was) && e.was.Before(today) {
+			listed, past.Typed = true, false
+		}
+	}
+	if !listed {
+		return
+	}
+	if e.person != nil {
+		to := e.person.Account
+		past.Person, past.Amount = e.person.ID, cents(e.person.Net)
+		past.In = to == "" || to == checking
+		past.Outside = !past.In
+	} else {
+		from, to := e.pay.From, toOf(e.pay, checking)
+		past.Payment, past.Amount = e.pay.ID, cents(e.amt)
+		past.In = (e.pay.Payer != "" || from != "" && from != checking) && to == checking
+		past.Outside = (e.pay.Payer != "" || from != "" && from != checking) && !past.In
+	}
+	pr.v.Since = append(pr.v.Since, past)
+}
+
+// loanInterestSince: a loan's balance typed in is what is left of it; the
+// interest since its last payment before that day is owed too, and the next
+// pays it. It also notes the cards paid in full, which pay no interest.
+func (pr *projection) loanInterestSince() {
+	p := pr.p
+	pr.inFull = map[string]bool{}
 	for _, x := range p.Payments {
 		if x.Card != "" {
-			inFull[x.Card] = true
+			pr.inFull[x.Card] = true
 		}
 	}
-	// A loan's balance typed in is what is left of it; the interest since
-	// its last payment before that day is owed too, and the next pays it.
 	paidOn := map[string]time.Time{}
 	for _, x := range p.Payments {
-		t, ok := typed[x.To]
-		if !ok || kind[x.To] != Loan || papered[x.To] {
+		t, ok := pr.typed[x.To]
+		if !ok || pr.kind[x.To] != Loan || pr.papered[x.To] {
 			continue
 		}
 		for _, d := range p.Dates(x.Schedule, t.AddDate(0, 0, -62), t) {
@@ -241,64 +314,44 @@ func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 	}
 	for _, a := range p.Accounts {
 		if last, ok := paidOn[a.ID]; ok && a.Rate > 0 {
-			bal[a.ID] += bal[a.ID] * a.Rate / 100 / 365 * (typed[a.ID].Sub(last).Hours() / 24)
+			pr.bal[a.ID] += pr.bal[a.ID] * a.Rate / 100 / 365 * (pr.typed[a.ID].Sub(last).Hours() / 24)
 		}
 	}
+}
 
-	// Spending on a card that the plan does not list: a card payment's
-	// usual amount, a day at a time from one payment to the next, so the
-	// card owes it when the next is paid.
-	type spend struct {
-		card     string
-		from, to time.Time // after from, through to
-		daily    float64
-	}
-	var spends []spend
-	for _, x := range p.Payments {
+// cardSpending: spending on a card that the plan does not list, a card
+// payment's usual amount, a day at a time from one payment to the next, so
+// the card owes it when the next is paid. It also counts checking's paydays
+// ahead: a period starts at each.
+func (pr *projection) cardSpending() {
+	for _, x := range pr.p.Payments {
 		if x.Card == "" || x.Amount <= 0 {
 			continue
 		}
 		var last time.Time
-		for _, d := range p.Dates(x.Schedule, start, end) {
-			if !d.After(typed[x.Card]) {
+		for _, d := range pr.p.Dates(x.Schedule, pr.start, pr.end) {
+			if !d.After(pr.typed[x.Card]) {
 				continue
 			}
 			if !last.IsZero() {
-				spends = append(spends, spend{x.Card, last, d, x.Amount / (d.Sub(last).Hours() / 24)})
+				pr.spends = append(pr.spends, spend{x.Card, last, d, x.Amount / (d.Sub(last).Hours() / 24)})
 			}
 			last = d
 		}
 	}
-
-	// Checking's paydays ahead: a period starts at each.
-	checks := 0
-	for i := range events {
-		e := &events[i]
-		if e.person != nil && !e.day.Before(today) && counts(e, v.Checking) && (e.person.Account == "" || e.person.Account == v.Checking) {
-			checks++
+	checking := pr.v.Checking
+	for i := range pr.events {
+		e := &pr.events[i]
+		if e.person != nil && !e.day.Before(pr.today) && pr.counts(e, checking) && (e.person.Account == "" || e.person.Account == checking) {
+			pr.checks++
 		}
 	}
+}
 
-	// Each day: its paychecks, then its payments, then a day's interest.
-	// Before today only what a balance does not hold yet counts. From today
-	// a paycheck into checking closes the period before it and opens its
-	// own, until there are periods after now; with none ahead, now runs a
-	// month, so the payments still show. The chart goes on to its last day.
-	var per *Period
-	open := func(k string, pd *Payday, carried float64) {
-		per = &Period{Now: pd == nil, Start: k, Pay: pd, Carried: cents(carried), Rows: []Row{}}
-	}
-	shut := func(d time.Time) {
-		if per == nil {
-			return
-		}
-		per.Last = dateOf(d.AddDate(0, 0, -1))
-		per.In, per.Out, per.Saved = cents(per.In), cents(per.Out), cents(per.Saved)
-		per.Left = cents(bal[v.Checking])
-		per.Accounts = rounded(bal)
-		v.Periods = append(v.Periods, *per)
-		per = nil
-	}
+// readViews: what the screen shows beside the days, which the balances as
+// they go do not change: budgets, recurring finds, worth, and what's due.
+func (pr *projection) readViews() {
+	p, l, today, v := pr.p, pr.l, pr.today, &pr.v
 	v.Categories = p.Categories
 	if len(v.Categories) == 0 {
 		v.Categories = DefaultCategories()
@@ -312,235 +365,300 @@ func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 	v.Next = nextDays(p, today)
 	v.Last = lastDays(p, today)
 	v.Dues = dueDays(p, today)
-	monthOn := today.AddDate(0, 1, 0)
-	yearOn := today.AddDate(1, 0, 0) // the calendar reads this far (Later)
-	// cardDue is the day a card is next paid from d on: the first day of a
-	// payment that pays its balance (a card paid each paycheck's included),
-	// "" when the plan pays it with none.
-	cardDue := func(card string, d time.Time) string {
-		due := ""
-		for _, x := range p.Payments {
-			if x.Card != card {
-				continue
-			}
-			if ds := p.Dates(x.Schedule, d, d.AddDate(0, 0, 62)); len(ds) > 0 && (due == "" || dateOf(ds[0]) < due) {
-				due = dateOf(ds[0])
-			}
-		}
-		return due
+	pr.monthOn = today.AddDate(0, 1, 0)
+	pr.yearOn = today.AddDate(1, 0, 0) // the calendar reads this far (Later)
+}
+
+// open starts a period at k: at a payday, or now (pd nil).
+func (pr *projection) open(k string, pd *Payday, carried float64) {
+	pr.per = &Period{Now: pd == nil, Start: k, Pay: pd, Carried: cents(carried), Rows: []Row{}}
+}
+
+// shut ends the open period the day before d, if one is open.
+func (pr *projection) shut(d time.Time) {
+	per := pr.per
+	if per == nil {
+		return
 	}
-	// The working of the two checking figures: each change to checking, as
-	// it happens, until the next paycheck into it has landed.
-	var trail []Step
-	recording := v.Checking != ""
-	note := func(d time.Time, s Step, before float64) {
-		n := bal[v.Checking] - before
-		if !recording || math.Abs(n) < 0.005 {
-			return
+	per.Last = dateOf(d.AddDate(0, 0, -1))
+	per.In, per.Out, per.Saved = cents(per.In), cents(per.Out), cents(per.Saved)
+	per.Left = cents(pr.bal[pr.v.Checking])
+	per.Accounts = rounded(pr.bal)
+	pr.v.Periods = append(pr.v.Periods, *per)
+	pr.per = nil
+}
+
+// cardDue is the day a card is next paid from d on: the first day of a
+// payment that pays its balance (a card paid each paycheck's included), ""
+// when the plan pays it with none.
+func (pr *projection) cardDue(card string, d time.Time) string {
+	due := ""
+	for _, x := range pr.p.Payments {
+		if x.Card != card {
+			continue
 		}
-		s.Date, s.After = dateOf(d), cents(bal[v.Checking])
-		if last := len(trail) - 1; s.Interest && last >= 0 && trail[last].Interest {
-			// A day's interest is one row with the days before it.
-			trail[last].Amount += n
-			trail[last].Date, trail[last].After = s.Date, s.After
-			return
+		if ds := pr.p.Dates(x.Schedule, d, d.AddDate(0, 0, 62)); len(ds) > 0 && (due == "" || dateOf(ds[0]) < due) {
+			due = dateOf(ds[0])
 		}
-		s.Amount = n
-		trail = append(trail, s)
 	}
-	settle := func(steps []Step) []Step {
-		out := append([]Step{}, steps...)
-		for i := range out {
-			out[i].Amount = cents(out[i].Amount)
-		}
-		return out
+	return due
+}
+
+// note records a change to checking in the working of the two checking
+// figures, as it happens, until the next paycheck into it has landed.
+func (pr *projection) note(d time.Time, s Step, before float64) {
+	n := pr.bal[pr.v.Checking] - before
+	if !pr.recording || math.Abs(n) < 0.005 {
+		return
 	}
-	if recording {
-		v.CheckingNow = &Working{From: dateOf(typed[v.Checking]), Start: cents(bal[v.Checking])}
+	s.Date, s.After = dateOf(d), cents(pr.bal[pr.v.Checking])
+	if last := len(pr.trail) - 1; s.Interest && last >= 0 && pr.trail[last].Interest {
+		// A day's interest is one row with the days before it.
+		pr.trail[last].Amount += n
+		pr.trail[last].Date, pr.trail[last].After = s.Date, s.After
+		return
 	}
-	nowAt := 0
-	next := 0
-	for d := start; d.Before(end); d = d.AddDate(0, 0, 1) {
-		k := dateOf(d)
-		ahead := !d.Before(today)
-		// What the ledger says happened that day, on each account whose
-		// balance was typed in before it (today's is in today's start).
-		for _, t := range happened[k] {
-			before := bal[v.Checking]
-			for _, sd := range txSides(t) {
-				if tt, ok := typed[sd.account]; ok && d.After(tt) {
-					move(bal, kind, sd.account, sd.amount)
-				}
-			}
-			note(d, Step{Transaction: t.ID, Name: t.Payee}, before)
+	s.Amount = n
+	pr.trail = append(pr.trail, s)
+}
+
+// settle is a working's steps, each in cents.
+func settle(steps []Step) []Step {
+	out := append([]Step{}, steps...)
+	for i := range out {
+		out[i].Amount = cents(out[i].Amount)
+	}
+	return out
+}
+
+// run reads each day: its paychecks, then its payments, then a day's
+// interest. Before today only what a balance does not hold yet counts. From
+// today a paycheck into checking closes the period before it and opens its
+// own, until there are periods after now; with none ahead, now runs a
+// month, so the payments still show. The chart goes on to its last day.
+func (pr *projection) run() {
+	pr.recording = pr.v.Checking != ""
+	if pr.recording {
+		pr.v.CheckingNow = &Working{From: dateOf(pr.typed[pr.v.Checking]), Start: cents(pr.bal[pr.v.Checking])}
+	}
+	for d := pr.start; d.Before(pr.end); d = d.AddDate(0, 0, 1) {
+		if !pr.day(d) {
+			break
 		}
-		if d.Equal(today) {
-			v.Start = rounded(bal)
-			if v.CheckingNow != nil {
-				nowAt = len(trail)
-				v.CheckingNow.Date, v.CheckingNow.Steps, v.CheckingNow.Result = k, settle(trail), cents(bal[v.Checking])
-			}
+	}
+}
+
+// day reads one day; false once nothing more is needed.
+func (pr *projection) day(d time.Time) bool {
+	v, checking := &pr.v, pr.v.Checking
+	k := dateOf(d)
+	ahead := !d.Before(pr.today)
+	pr.ledgerDay(d, k)
+	if d.Equal(pr.today) {
+		v.Start = rounded(pr.bal)
+		if v.CheckingNow != nil {
+			pr.nowAt = len(pr.trail)
+			v.CheckingNow.Date, v.CheckingNow.Steps, v.CheckingNow.Result = k, settle(pr.trail), cents(pr.bal[checking])
 		}
-		var todays []*event
-		for ; next < len(events) && !events[next].day.After(d); next++ {
-			todays = append(todays, &events[next])
+	}
+	var todays []*event
+	for ; pr.nextEvent < len(pr.events) && !pr.events[pr.nextEvent].day.After(d); pr.nextEvent++ {
+		todays = append(todays, &pr.events[pr.nextEvent])
+	}
+	carried := pr.bal[checking] // before the day's paychecks
+	for _, sp := range pr.spends {
+		if d.After(sp.from) && !d.After(sp.to) && d.After(pr.typed[sp.card]) {
+			move(pr.bal, pr.kind, sp.card, -sp.daily)
 		}
-		carried := bal[v.Checking] // before the day's paychecks
-		for _, sp := range spends {
-			if d.After(sp.from) && !d.After(sp.to) && d.After(typed[sp.card]) {
-				move(bal, kind, sp.card, -sp.daily)
-			}
-		}
-		// The day's paychecks: a payday, when anything of them counts. One
-		// into checking closes the period before it, then they land.
-		var pd *Payday
-		into := false
-		for _, e := range todays {
-			if e.person == nil || !ahead {
-				continue
-			}
-			counted := false
-			for _, s := range sides(e) {
-				counted = counted || counts(e, s.account)
-			}
-			if !counted {
-				continue
-			}
-			if pd == nil {
-				pd = &Payday{Date: k}
-			}
-			pd.People = append(pd.People, e.person.ID)
-			pd.Total += e.person.Net
-			if to := e.person.Account; (to == "" || to == v.Checking) && counts(e, v.Checking) {
-				pd.Amount += e.person.Net
-				into = true
-			}
-			if e.why != "" {
-				pd.Moved = append(pd.Moved, Moved{Person: e.person.ID, From: dateOf(e.due), Why: e.why})
-			}
-		}
-		if pd != nil {
-			pd.Amount, pd.Total = cents(pd.Amount), cents(pd.Total)
-			if len(v.Paydays) < periods {
-				v.Paydays = append(v.Paydays, *pd)
-			}
-		}
+	}
+	pd, into := pr.payday(todays, k, ahead)
+	if into {
+		pr.shut(d)
+	}
+	pr.paychecks(d, todays)
+	// The next paycheck into checking is in: the second figure's working ends.
+	if into && pr.recording && v.AfterPay == nil {
+		v.AfterPay = &Working{Date: k, From: dateOf(pr.today), Start: v.Start[checking], Steps: settle(pr.trail[pr.nowAt:]), Result: cents(pr.bal[checking])}
+		pr.recording = false
+	}
+	var ev []Event
+	if ahead {
 		if into {
-			shut(d)
+			if len(v.Periods) <= pr.periods {
+				pr.open(k, pd, carried)
+			}
+			ev = append(ev, Event{People: pd.People, Amount: pd.Amount})
+		} else if d.Equal(pr.today) {
+			pr.open(k, nil, carried)
+		} else if pr.checks == 0 && d.Equal(pr.monthOn) {
+			pr.shut(d)
 		}
-		for _, e := range todays {
-			if e.person == nil {
-				continue
-			}
-			list(e)
-			before := bal[v.Checking]
-			for _, s := range sides(e) {
-				if counts(e, s.account) {
-					move(bal, kind, s.account, s.amount)
-				}
-			}
-			note(d, Step{People: []string{e.person.ID}}, before)
+		if pr.per != nil && into {
+			pr.per.In += pd.Amount
 		}
-		// The next paycheck into checking is in: the second figure's working ends.
-		if into && recording && v.AfterPay == nil {
-			v.AfterPay = &Working{Date: k, From: dateOf(today), Start: v.Start[v.Checking], Steps: settle(trail[nowAt:]), Result: cents(bal[v.Checking])}
-			recording = false
-		}
-		var ev, charges []Event
-		if ahead {
-			if into {
-				if len(v.Periods) <= periods {
-					open(k, pd, carried)
-				}
-				ev = append(ev, Event{People: pd.People, Amount: pd.Amount})
-			} else if d.Equal(today) {
-				open(k, nil, carried)
-			} else if checks == 0 && d.Equal(monthOn) {
-				shut(d)
-			}
-			if per != nil && into {
-				per.In += pd.Amount
-			}
-			if per == nil && len(v.Days) >= chartDays && len(v.Paydays) >= periods && !d.Before(yearOn) {
-				break
-			}
-		}
-		// The day's payments.
-		for _, e := range todays {
-			if e.pay == nil {
-				continue
-			}
-			// A card's payment pays what it owes then; nothing owed, no row.
-			if e.pay.Card != "" && counts(e, e.pay.Card) {
-				e.amt = bal[e.pay.Card]
-			}
-			if e.amt < 0.005 {
-				continue
-			}
-			list(e)
-			before := bal[v.Checking]
-			r, event, counted := pay(e, sides(e), bal, kind, v.Checking, func(a string) bool { return counts(e, a) })
-			note(d, Step{Payment: e.pay.ID}, before)
-			if !counted || !ahead {
-				continue
-			}
-			r.Late = e.waiting && e.was.Before(today)
-			if event != nil && event.Card != "" {
-				event.Due = cardDue(event.Card, d)
-				charges = append(charges, *event)
-			} else if event != nil {
-				ev = append(ev, *event)
-			}
-			if per == nil {
-				continue
-			}
-			if r.Into {
-				per.In += r.Amount
-			} else if !r.Outside {
-				per.Out += r.Amount
-				if r.Saved {
-					per.Saved += r.Amount
-				}
-			}
-			per.Rows = append(per.Rows, r)
-		}
-		// A day's interest: earned on savings, charged on a loan, and on a
-		// card that carries a balance (one paid in full each time pays none).
-		before := bal[v.Checking]
-		for _, a := range p.Accounts {
-			if papered[a.ID] {
-				rows := dueAhead[a.ID]
-				for len(rows) > 0 && rows[0].Date <= k {
-					owing[a.ID], rows = rows[0].After, rows[1:]
-				}
-				bal[a.ID], dueAhead[a.ID] = owing[a.ID], rows
-				continue
-			}
-			if a.Rate > 0 && !inFull[a.ID] && (ahead || d.After(typed[a.ID])) {
-				bal[a.ID] += bal[a.ID] * a.Rate / 100 / 365
-			}
-		}
-		note(d, Step{Interest: true}, before)
-		if ahead && len(v.Days) >= chartDays && d.Before(yearOn) && len(ev)+len(charges) > 0 {
-			v.Later = append(v.Later, Day{Date: k, Events: ev, Charges: charges})
-		}
-		if ahead && (len(v.Days) < chartDays || d.Before(yearOn)) {
-			if len(v.Days) < chartDays {
-				v.Days = append(v.Days, Day{Date: k, Balance: cents(bal[v.Checking]), Events: ev, Charges: charges})
-			}
-			if h := HolidayIn(d, p.Holidays); h != "" {
-				if v.Holidays == nil {
-					v.Holidays = map[string]string{}
-				}
-				v.Holidays[k] = h
-			}
+		if pr.per == nil && len(v.Days) >= chartDays && len(v.Paydays) >= pr.periods && !d.Before(pr.yearOn) {
+			return false
 		}
 	}
-	v.Before = paydaysBefore(p, v.Checking, today)
-	// The goals, once today's balances and the paydays ahead are read.
-	v.Goals = goalsNow(p, v.Start, v.Paydays, today)
-	v.Loans = loansNow(p, v.Start, today)
-	return v
+	ev, charges := pr.payments(d, todays, ahead, ev)
+	pr.interest(d, k, ahead)
+	pr.chart(d, k, ahead, ev, charges)
+	return true
+}
+
+// ledgerDay: what the ledger says happened that day, on each account whose
+// balance was typed in before it (today's is in today's start).
+func (pr *projection) ledgerDay(d time.Time, k string) {
+	for _, t := range pr.happened[k] {
+		before := pr.bal[pr.v.Checking]
+		for _, sd := range txSides(t) {
+			if tt, ok := pr.typed[sd.account]; ok && d.After(tt) {
+				move(pr.bal, pr.kind, sd.account, sd.amount)
+			}
+		}
+		pr.note(d, Step{Transaction: t.ID, Name: t.Payee}, before)
+	}
+}
+
+// payday is the day's paychecks: a payday, when anything of them counts.
+// into says one goes into checking, which closes the period before it.
+func (pr *projection) payday(todays []*event, k string, ahead bool) (pd *Payday, into bool) {
+	checking := pr.v.Checking
+	for _, e := range todays {
+		if e.person == nil || !ahead {
+			continue
+		}
+		counted := false
+		for _, s := range pr.sides(e) {
+			counted = counted || pr.counts(e, s.account)
+		}
+		if !counted {
+			continue
+		}
+		if pd == nil {
+			pd = &Payday{Date: k}
+		}
+		pd.People = append(pd.People, e.person.ID)
+		pd.Total += e.person.Net
+		if to := e.person.Account; (to == "" || to == checking) && pr.counts(e, checking) {
+			pd.Amount += e.person.Net
+			into = true
+		}
+		if e.why != "" {
+			pd.Moved = append(pd.Moved, Moved{Person: e.person.ID, From: dateOf(e.due), Why: e.why})
+		}
+	}
+	if pd != nil {
+		pd.Amount, pd.Total = cents(pd.Amount), cents(pd.Total)
+		if len(pr.v.Paydays) < pr.periods {
+			pr.v.Paydays = append(pr.v.Paydays, *pd)
+		}
+	}
+	return pd, into
+}
+
+// paychecks: the day's paychecks land.
+func (pr *projection) paychecks(d time.Time, todays []*event) {
+	for _, e := range todays {
+		if e.person == nil {
+			continue
+		}
+		pr.list(e)
+		before := pr.bal[pr.v.Checking]
+		for _, s := range pr.sides(e) {
+			if pr.counts(e, s.account) {
+				move(pr.bal, pr.kind, s.account, s.amount)
+			}
+		}
+		pr.note(d, Step{People: []string{e.person.ID}}, before)
+	}
+}
+
+// payments: the day's payments, in the open period's rows; it returns the
+// day's events and card charges for the calendar.
+func (pr *projection) payments(d time.Time, todays []*event, ahead bool, ev []Event) ([]Event, []Event) {
+	var charges []Event
+	for _, e := range todays {
+		if e.pay == nil {
+			continue
+		}
+		// A card's payment pays what it owes then; nothing owed, no row.
+		if e.pay.Card != "" && pr.counts(e, e.pay.Card) {
+			e.amt = pr.bal[e.pay.Card]
+		}
+		if e.amt < 0.005 {
+			continue
+		}
+		pr.list(e)
+		before := pr.bal[pr.v.Checking]
+		r, event, counted := pay(e, pr.sides(e), pr.bal, pr.kind, pr.v.Checking, func(a string) bool { return pr.counts(e, a) })
+		pr.note(d, Step{Payment: e.pay.ID}, before)
+		if !counted || !ahead {
+			continue
+		}
+		r.Late = e.waiting && e.was.Before(pr.today)
+		if event != nil && event.Card != "" {
+			event.Due = pr.cardDue(event.Card, d)
+			charges = append(charges, *event)
+		} else if event != nil {
+			ev = append(ev, *event)
+		}
+		per := pr.per
+		if per == nil {
+			continue
+		}
+		if r.Into {
+			per.In += r.Amount
+		} else if !r.Outside {
+			per.Out += r.Amount
+			if r.Saved {
+				per.Saved += r.Amount
+			}
+		}
+		per.Rows = append(per.Rows, r)
+	}
+	return ev, charges
+}
+
+// interest: a day's interest, earned on savings, charged on a loan, and on
+// a card that carries a balance (one paid in full each time pays none). A
+// loan read from its papers owes what they say after each payment due.
+func (pr *projection) interest(d time.Time, k string, ahead bool) {
+	before := pr.bal[pr.v.Checking]
+	for _, a := range pr.p.Accounts {
+		if pr.papered[a.ID] {
+			rows := pr.dueAhead[a.ID]
+			for len(rows) > 0 && rows[0].Date <= k {
+				pr.owing[a.ID], rows = rows[0].After, rows[1:]
+			}
+			pr.bal[a.ID], pr.dueAhead[a.ID] = pr.owing[a.ID], rows
+			continue
+		}
+		if a.Rate > 0 && !pr.inFull[a.ID] && (ahead || d.After(pr.typed[a.ID])) {
+			pr.bal[a.ID] += pr.bal[a.ID] * a.Rate / 100 / 365
+		}
+	}
+	pr.note(d, Step{Interest: true}, before)
+}
+
+// chart: a day ahead goes on the chart while it has room, on the calendar
+// (Later) after, up to a year on; and its holiday, if any.
+func (pr *projection) chart(d time.Time, k string, ahead bool, ev, charges []Event) {
+	v := &pr.v
+	if ahead && len(v.Days) >= chartDays && d.Before(pr.yearOn) && len(ev)+len(charges) > 0 {
+		v.Later = append(v.Later, Day{Date: k, Events: ev, Charges: charges})
+	}
+	if ahead && (len(v.Days) < chartDays || d.Before(pr.yearOn)) {
+		if len(v.Days) < chartDays {
+			v.Days = append(v.Days, Day{Date: k, Balance: cents(pr.bal[v.Checking]), Events: ev, Charges: charges})
+		}
+		if h := HolidayIn(d, pr.p.Holidays); h != "" {
+			if v.Holidays == nil {
+				v.Holidays = map[string]string{}
+			}
+			v.Holidays[k] = h
+		}
+	}
 }
 
 // events are the paychecks (moved before a weekend or holiday) and
