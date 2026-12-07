@@ -6,6 +6,7 @@ scatter an album or artist across playlists.
     python3 library_fix.py lookup "/Volumes/Hobbies/music" --only "Bruno Mars"   one-song downloads, matched to their real album
     python3 library_fix.py names "/Volumes/Hobbies/music" --out fix-names   edition words out of album names and folders
     python3 library_fix.py covers "/Volumes/Hobbies/music" --only "Bruno Mars" --out covers-report   albums whose songs carry different pictures
+    python3 library_fix.py art "/Volumes/Hobbies/music" --only "Bruno Mars" --out fix-art   official covers from the Cover Art Archive
     python3 library_fix.py apply "/Volumes/Hobbies/music" --plan fix-plan/plan.json
     python3 library_fix.py undo  "/Volumes/Hobbies/music" --journal fix-plan/journal-DATE.jsonl
 
@@ -579,6 +580,108 @@ def cmd_cover(a):
     print("Wrote %s. Rescan Navidrome, and refresh the app." % out)
 
 
+
+# ---- art: the official front cover from the Cover Art Archive, written as the album's folder picture ----
+def mb_release_search(artist, album):
+    q = 'release:"%s" AND artist:"%s"' % (album.replace('"', ""), artist.replace('"', ""))
+    url = "https://musicbrainz.org/ws/2/release?query=%s&fmt=json&limit=10" % urllib.parse.quote(q)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": MB_AGENT}), timeout=30) as r:
+                return json.load(r)
+        except Exception as e:
+            if attempt == 2:
+                print("  search failed for %s - %s: %s" % (artist, album, e), file=sys.stderr)
+                return None
+            time.sleep(3 * (attempt + 1))
+
+
+def fetch_front(kind, mbid):
+    """The front cover (500 px) the Cover Art Archive holds for a release or release group, or None."""
+    url = "https://coverartarchive.org/%s/%s/front-500" % (kind, mbid)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": MB_AGENT}), timeout=45) as r:
+            data = r.read(8 * 1024 * 1024)
+    except Exception:
+        return None
+    return data if data[:3] == b"\xff\xd8\xff" or data[:4] == b"\x89PNG" else None
+
+
+def pick_releases(data, artist, album):
+    """Releases of this album by this artist, best first: official, with a date, the earliest."""
+    want = sv.album_key(clean_name(album)) or sv.album_key(album)
+    out = []
+    for rel in (data or {}).get("releases", []):
+        if sv.album_key(clean_name(rel.get("title", ""))) != want:
+            continue
+        credit = "".join((c.get("name") or "") + (c.get("joinphrase") or "") for c in rel.get("artist-credit", []))
+        if sv.artist_key(artist) not in sv.artist_key(credit) and sv.artist_key(credit) not in sv.artist_key(artist):
+            continue
+        out.append((rel.get("status") != "Official", not rel.get("date"), rel.get("date") or "9999", rel))
+    return [x[3] for x in sorted(out, key=lambda t: t[:3])]
+
+
+def cmd_art(a):
+    rows = sv.scan(a.root)
+    only = {n.strip().casefold() for n in (a.only or "").split(";") if n.strip()}
+    folders = collections.defaultdict(list)
+    for r in rows:
+        ad = os.path.dirname(r["rel"])
+        if ad and os.sep in ad and (not only or ad.split(os.sep)[0].casefold() in only):
+            folders[ad].append(r)
+    os.makedirs(a.out, exist_ok=True)
+    cpath = os.path.join(a.out, "art-cache.json")
+    cache = json.load(open(cpath)) if os.path.isfile(cpath) else {}
+    actions, notes, n = [], [], 0
+    todo = []
+    for ad, rs in sorted(folders.items()):
+        arts = {hashlib.sha1(d).hexdigest() if d else None for d in (embedded_art(r["path"]) for r in rs)}
+        has_cover = folder_cover(os.path.join(a.root, ad))
+        if a.all or (not has_cover and (len(arts) > 1 or arts == {None})):
+            todo.append((ad, rs))
+    print("Finding covers for %d albums (about %d minutes)" % (len(todo), len(todo) * 3 // 60 + 1), file=sys.stderr)
+    for ad, rs in todo:
+        artist = (rs[0]["albumartist"] or rs[0]["artist"]).split(";")[0]
+        album = collections.Counter(r["album"] for r in rs if r["album"]).most_common(1)[0][0] if any(r["album"] for r in rs) else os.path.basename(ad)
+        key = "%s|%s" % (artist, album)
+        if key not in cache:
+            data = mb_release_search(artist, album)
+            time.sleep(1.1)
+            if data is None:
+                continue
+            found = None
+            for rel in pick_releases(data, artist, album)[:3]:
+                for kind, mbid in (("release", rel.get("id")), ("release-group", (rel.get("release-group") or {}).get("id"))):
+                    img = fetch_front(kind, mbid) if mbid else None
+                    if img:
+                        n += 1
+                        fn = "%03d %s.%s" % (n, re.sub(r"[\\/:*?\"<>|]", "_", "%s - %s" % (artist, album))[:80], "png" if img[:4] == b"\x89PNG" else "jpg")
+                        open(os.path.join(a.out, fn), "wb").write(img)
+                        found = {"file": fn, "release": rel.get("title"), "date": rel.get("date", ""), "id": rel.get("id")}
+                        break
+                if found:
+                    break
+            cache[key] = found or {}
+            json.dump(cache, open(cpath, "w"))
+        hit = cache[key]
+        if not hit:
+            notes.append("NO COVER FOUND  %s" % ad)
+            continue
+        ext = os.path.splitext(hit["file"])[1]
+        actions.append({"kind": "cover", "path": os.path.join(ad, "cover" + ext), "image": hit["file"],
+                        "why": "%s  <-  %s (%s)  [%s]" % (ad, hit["release"], hit["date"][:4], hit["file"])})
+    for i, x in enumerate(actions):
+        x["id"] = i
+    with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as fh:
+        json.dump({"root": a.root, "actions": actions}, fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as fh:
+        fh.write("== covers to write (%d): look at the pictures in this folder first\n" % len(actions))
+        fh.writelines("  %s\n" % x["why"] for x in actions)
+        fh.write("== not found (%d)\n" % len(notes))
+        fh.writelines("  %s\n" % l for l in notes)
+    print("%d covers found, %d albums without one. Look at the pictures in %s, then read plan.txt" % (len(actions), len(notes), os.path.abspath(a.out)))
+
+
 # ---- applying and undoing --------------------------------------------------------------------------
 def free_name(path):
     if not os.path.exists(path):
@@ -604,6 +707,21 @@ def cmd_apply(a):
     where = {}  # where each planned file is now, after an earlier move
     with open(jpath, "a", encoding="utf-8") as j:
         for x in plan["actions"]:
+            if x["kind"] == "cover":
+                target = os.path.join(root, x["path"])
+                entry = {"id": x["id"], "path": x["path"], "kind": "cover", "at": x["path"]}
+                try:
+                    if os.path.isfile(target):
+                        os.replace(target, target + ".old")  # kept, not deleted
+                        entry["backup"] = x["path"] + ".old"
+                    shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(a.plan)), x["image"]), target)
+                except Exception as e:
+                    print("FAILED %s: %s" % (x["path"], e), file=sys.stderr)
+                    continue
+                j.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                j.flush()
+                done += 1
+                continue
             src = os.path.join(root, where.get(x["path"], x["path"]))
             if not os.path.isfile(src):
                 print("skip (gone): " + x["path"], file=sys.stderr)
@@ -637,6 +755,13 @@ def cmd_apply(a):
 def cmd_undo(a):
     entries = [json.loads(l) for l in open(a.journal, encoding="utf-8") if l.strip()]
     for e in reversed(entries):
+        if e.get("kind") == "cover":
+            target = os.path.join(a.root, e["at"])
+            if os.path.isfile(target):
+                os.remove(target)
+            if e.get("backup") and os.path.isfile(os.path.join(a.root, e["backup"])):
+                os.replace(os.path.join(a.root, e["backup"]), target)
+            continue
         cur = os.path.join(a.root, e.get("to") or e.get("at") or e["path"])
         if e.get("to") and os.path.isfile(cur):
             os.makedirs(os.path.dirname(os.path.join(a.root, e["from"])), exist_ok=True)
@@ -656,11 +781,12 @@ def cmd_undo(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "apply", "undo"])
     ap.add_argument("root")
     ap.add_argument("--out", default="fix-plan")
     ap.add_argument("--plan")
     ap.add_argument("--journal")
+    ap.add_argument("--all", action="store_true", help="art: also albums that already have a folder picture")
     ap.add_argument("--folder", help="cover: the album folder, relative to the library")
     ap.add_argument("--from", dest="from_song", help="cover: the song, relative to the library, whose picture the album should show")
     ap.add_argument("--only", help='apply only to these artist folders, e.g. "Bruno Mars;Drake"')
@@ -676,6 +802,8 @@ def main():
         cmd_names(a)
     elif a.action == "covers":
         cmd_covers(a)
+    elif a.action == "art":
+        cmd_art(a)
     elif a.action == "cover":
         if not (a.folder and a.from_song):
             sys.exit('cover needs --folder "Artist/Album" and --from "Artist/Album/song file"')
