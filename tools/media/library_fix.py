@@ -790,8 +790,8 @@ def cmd_apply(a):
             j.write(json.dumps(entry, ensure_ascii=False) + "\n")
             j.flush()
             done += 1
-    print("Applied %d changes. Undo with: python3 library_fix.py undo \"%s\" --journal %s" % (done, root, jpath))
-    print("Then refresh the apps: python3 music_tidy.py navidrome-cleanup --config ~/Homelab/data/homelab_media.json")
+    print("Applied %d changes. To put them back: fixmusic undo --journal %s" % (done, jpath))
+    print("Then run a full scan in Navidrome and pull-to-refresh in Arpeggi. Everything this tool wrote is in %s" % HOME_OUT)
 
 
 def cmd_undo(a):
@@ -821,11 +821,16 @@ def cmd_undo(a):
     print("Undid %d changes." % len(entries))
 
 
+HOME_OUT = os.path.join(os.path.expanduser("~"), "MusicFix")  # everything this tool writes lands here
+DEFAULT_LIBRARY = os.environ.get("MUSIC_LIBRARY") or "/Volumes/Hobbies/music"
+PLAN_KINDS = ("plan", "lookup", "names", "art")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "albums", "apply", "undo"])
-    ap.add_argument("root")
-    ap.add_argument("--out", default="fix-plan")
+    ap.add_argument("root", nargs="?", default=DEFAULT_LIBRARY, help="the music folder (default: %s)" % DEFAULT_LIBRARY)
+    ap.add_argument("--out", help="where reports go (default: ~/MusicFix/<command>)")
     ap.add_argument("--plan")
     ap.add_argument("--journal")
     ap.add_argument("--url", default="http://localhost:4533", help="albums: where Navidrome is")
@@ -836,6 +841,10 @@ def main():
     ap.add_argument("--only", help='apply only to these artist folders, e.g. "Bruno Mars;Drake"')
     ap.add_argument("--skip-genre", help='leave these artists\' genres alone, e.g. "Usher;Becky G"')
     a = ap.parse_args()
+    if not a.out:
+        a.out = os.path.join(HOME_OUT, a.action)
+    if a.plan in PLAN_KINDS:  # "apply --plan names" means ~/MusicFix/names/plan.json
+        a.plan = os.path.join(HOME_OUT, a.plan, "plan.json")
     if a.action != "albums" and not os.path.isdir(a.root):
         sys.exit("Not a folder: " + a.root)
     if a.action == "plan":

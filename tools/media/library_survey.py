@@ -121,8 +121,8 @@ def album_dir(d):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("root")
-    ap.add_argument("--out", default="library-survey-" + time.strftime("%Y-%m-%d"))
+    ap.add_argument("root", nargs="?", default=os.environ.get("MUSIC_LIBRARY") or "/Volumes/Hobbies/music")
+    ap.add_argument("--out", default=os.path.join(os.path.expanduser("~"), "MusicFix", "survey"))
     a = ap.parse_args()
     if not os.path.isdir(a.root):
         sys.exit("Not a folder: " + a.root)

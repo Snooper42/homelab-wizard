@@ -1,0 +1,17 @@
+#!/bin/bash
+# One short command for everything. Reports and plans all land in ~/MusicFix.
+#   ./fixmusic survey            read the whole library (changes nothing)
+#   ./fixmusic plan              artist spellings, editions, genres: writes a plan
+#   ./fixmusic lookup            one-song downloads matched to their album (MusicBrainz)
+#   ./fixmusic names             edition words out of album names and folders
+#   ./fixmusic art               official covers (Cover Art Archive)
+#   ./fixmusic albums --user U   what Navidrome shows, and which albums it shows twice
+#   ./fixmusic apply --plan names     apply what that step planned (add --only "Artist" to try one artist)
+#   ./fixmusic undo --journal FILE    put a run back
+# Add --only "Bruno Mars" to plan, lookup, art or apply to try one artist first.
+cd "$(dirname "$0")" || exit 1
+PY="$HOME/survey-venv/bin/python"
+[ -x "$PY" ] || { python3 -m venv "$HOME/survey-venv" && "$HOME/survey-venv/bin/pip" install -q mutagen; }
+cmd="$1"; shift
+if [ "$cmd" = "survey" ]; then exec "$PY" library_survey.py "$@"; fi
+exec "$PY" library_fix.py "$cmd" "$@"
