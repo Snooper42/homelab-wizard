@@ -783,8 +783,8 @@ def cmd_merge(a):
             placed, bad = {}, None
             for r in fresh:
                 slot = ((r["disc"] or 1) + offset, r["track"])
-                if r["track"] and (slot in taken or slot in placed):
-                    bad = "%s and %s both have track %s" % (r["title"], (taken.get(slot) or placed.get(slot))["title"], r["track"])
+                if r["track"] and slot in taken:  # songs of this one folder sharing a number already live together
+                    bad = "%s and %s both have track %s" % (r["title"], taken[slot]["title"], r["track"])
                     break
                 placed[slot] = r
             if bad:
