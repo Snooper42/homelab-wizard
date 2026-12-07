@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Fix one specific library: edition-split albums, artist spellings that differ, and genres that
+scatter an album or artist across playlists.
+
+    python3 library_fix.py plan  "/Volumes/Hobbies/music"            writes fix-plan/ and changes nothing
+    python3 library_fix.py apply "/Volumes/Hobbies/music" --plan fix-plan/plan.json
+    python3 library_fix.py undo  "/Volumes/Hobbies/music" --journal fix-plan/journal-DATE.jsonl
+
+Nothing is ever deleted: a duplicate song moves to <library>/.homelab-quarantine. Every change is in
+the journal, so `undo` puts files and tags back. Edit plan.json to drop anything you don't want
+(delete its entry), then apply.
+"""
+import argparse
+import collections
+import json
+import os
+import re
+import shutil
+import sys
+import time
+
+import library_survey as sv
+
+# ---- the owner's decisions, edit here -------------------------------------------------------------
+# Artists whose songs all belong in one playlist, whatever their tags say.
+GENRE_ARTIST = {"johnwilliams": "Soundtrack", "hanszimmer": "Soundtrack"}
+# Names that look like editions but are different recordings: never merged.
+NOT_AN_EDITION = re.compile(r"(?i)taylor|live|acoustic|instrumental|karaoke|remix|demo|tribute|piano|unplugged|sessions?|mtv")
+EDITION_WORDS = re.compile(r"(?i)\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|"
+                           r"international|complete|extended|version|mono|stereo|super|collector'?s?|reissue)\b")
+QUARANTINE = ".homelab-quarantine"
+TAG_FIELDS = ("artist", "albumartist", "album", "genre", "date")
+
+
+# ---- reading and writing tags ----------------------------------------------------------------------
+def write_tags(path, changes):
+    import mutagen
+    f = mutagen.File(path, easy=True)
+    if f is None:
+        raise RuntimeError("cannot open " + path)
+    for k, v in changes.items():
+        f[k] = [v]
+    f.save()
+
+
+def read_fields(path, fields):
+    import mutagen
+    f = mutagen.File(path, easy=True)
+    return {k: (list(f.tags.get(k, [])) if f and f.tags else []) for k in fields}
+
+
+# ---- planning -------------------------------------------------------------------------------------
+def pick_spelling(counter):
+    """The artist spelling to keep: the most used, and never one carrying a '_' stand-in or
+    typographic hyphen when a plain one exists."""
+    def score(item):
+        name, n = item
+        return (name.isascii() or not re.search("[‐‑’]", name), "_" not in name, n, name != name.lower(), name)
+    return max(counter.items(), key=score)[0]
+
+
+def plan_artists(rows):
+    spell = collections.defaultdict(collections.Counter)
+    for r in rows:
+        for f in ("artist", "albumartist"):
+            if r[f]:
+                spell[sv.artist_key(r[f]) if not re.search(r"(?i)\b(feat|ft)\b", r[f]) else None][r[f]] += 1
+    spell.pop(None, None)
+    actions = []
+    for k, c in spell.items():
+        if len(c) < 2 or not k:
+            continue
+        keep = pick_spelling(c)
+        for r in rows:
+            ch = {f: keep for f in ("artist", "albumartist") if r[f] and r[f] != keep and r[f] in c}
+            if ch:
+                actions.append({"kind": "artist", "path": r["rel"], "set": ch, "why": "%s -> %s" % (" | ".join(c), keep)})
+    return actions
+
+
+def base_title(name):
+    s = re.sub(r"\s*[\(\[][^)\]]*\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|international|complete|"
+               r"extended|version|mono|stereo|super|reissue)\b[^)\]]*[\)\]]", "", name or "", flags=re.I)
+    return re.sub(r"\s+", " ", s).strip() or name
+
+
+def plan_editions(rows):
+    folders = collections.defaultdict(list)
+    for r in rows:
+        folders[r["albumdir"]].append(r)
+    groups = collections.defaultdict(list)
+    for ad, rs in folders.items():
+        parts = ad.split(os.sep)
+        names = {r["album"] for r in rs if r["album"]} or {parts[-1]}
+        name = collections.Counter(r["album"] for r in rs if r["album"]).most_common(1)[0][0] if any(r["album"] for r in rs) else parts[-1]
+        if len(parts) < 2 or NOT_AN_EDITION.search(name):
+            continue
+        groups[(os.sep.join(parts[:-1]), sv.album_key(name))].append((ad, name, rs))
+    actions, review = [], []
+    for (artist_dir, ak), members in sorted(groups.items()):
+        if len(members) < 2 or not ak:
+            continue
+        # keep the folder with the plain name (or the one with most songs); the rest move into it
+        members.sort(key=lambda m: (bool(EDITION_WORDS.search(m[1])), -len(m[2])))
+        keep_dir, keep_name, keep_rows = members[0]
+        title = base_title(keep_name)
+        years = [int(r["year"]) for _, _, rs in members for r in rs if r["year"].isdigit() and int(r["year"]) > 1900]
+        year = min(years) if years else 0
+        incoming = [r for _, _, rs in members[1:] for r in rs]
+        taken = {}
+        for r in keep_rows:
+            taken[(r["disc"] or 1, r["track"])] = r
+        plan, clash = [], False
+        for r in incoming:
+            slot = (r["disc"] or 1, r["track"])
+            other = taken.get(slot)
+            dup = next((x for x in list(taken.values()) + [p[0] for p in plan]
+                        if sv.key(re.sub(r"\(.*?\)", "", x["title"])) == sv.key(re.sub(r"\(.*?\)", "", r["title"])) and abs(x["secs"] - r["secs"]) <= 2), None)
+            if dup:
+                plan.append((r, "duplicate", dup))
+            elif other and r["track"]:
+                clash = True
+                break
+            else:
+                plan.append((r, "move", None))
+                taken[slot] = r
+        if clash:
+            review.append("%s: %s  (different songs share a track number: left alone)" % (artist_dir, " + ".join(m[1] for m in members)))
+            continue
+        why = "%s: %s" % (artist_dir, " + ".join(m[1] for m in members))
+        for _, _, rs in members:
+            for r in rs:
+                ch = {}
+                if r["album"] != title:
+                    ch["album"] = title
+                if year and r["year"] != str(year):
+                    ch["date"] = str(year)
+                if ch:
+                    actions.append({"kind": "edition", "path": r["rel"], "set": ch, "why": why})
+        for r, how, dup in plan:
+            dest = os.path.join(keep_dir, r["file"])
+            if how == "duplicate":
+                actions.append({"kind": "duplicate", "path": r["rel"], "move_to": os.path.join(QUARANTINE, r["rel"]),
+                                "why": "same song as %s" % dup["rel"]})
+            else:
+                actions.append({"kind": "edition", "path": r["rel"], "move_to": dest, "why": why})
+    return actions, review
+
+
+def plan_genres(rows, moved):
+    """One genre per album, majority wins; named artists override. `moved` maps an old path to the
+    folder an edition merge puts it in, so merged albums count as one."""
+    if not sv.map_genre:
+        return []
+    album = collections.defaultdict(collections.Counter)
+    for r in rows:
+        g = r["genres"][0] if r["genres"] else None
+        album[moved.get(r["rel"], r["albumdir"])][g] += 1
+    actions = []
+    for r in rows:
+        ak = sv.artist_key(r["albumartist"] or r["artist"])
+        want = GENRE_ARTIST.get(ak)
+        if not want:
+            counts = album[moved.get(r["rel"], r["albumdir"])]
+            counts = collections.Counter({g: n for g, n in counts.items() if g})
+            want = counts.most_common(1)[0][0] if counts else None
+        have = r["genres"][0] if r["genres"] else None
+        if want and have != want:
+            actions.append({"kind": "genre", "path": r["rel"], "set": {"genre": want}, "was": have,
+                            "why": "%s: %s -> %s" % (os.path.dirname(r["rel"]), have, want)})
+    return actions
+
+
+def cmd_plan(a):
+    rows = sv.scan(a.root)
+    for r in rows:
+        r["albumdir"], r["discdir"] = sv.album_dir(r["dir"])
+    for r in rows:
+        r["genres"] = r.get("genres") or []
+    art = plan_artists(rows)
+    for r in rows:  # later steps see the corrected names
+        for x in art:
+            if x["path"] == r["rel"]:
+                r.update(x["set"])
+    ed, review = plan_editions(rows)
+    moved = {x["path"]: os.path.dirname(x["move_to"]) for x in ed if x.get("move_to") and x["kind"] == "edition"}
+    gen = plan_genres(rows, moved)
+    actions = art + ed + gen
+    os.makedirs(a.out, exist_ok=True)
+    for i, x in enumerate(actions):
+        x["id"] = i
+    with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as f:
+        json.dump({"root": a.root, "actions": actions}, f, ensure_ascii=False, indent=1)
+    kinds = collections.Counter(x["kind"] for x in actions)
+    with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as f:
+        for kind in ("artist", "edition", "duplicate", "genre"):
+            f.write("== %s (%d)\n" % (kind, kinds[kind]))
+            seen = set()
+            for x in actions:
+                if x["kind"] == kind and x["why"] not in seen:
+                    seen.add(x["why"])
+                    f.write("  %s\n" % x["why"])
+        f.write("== left alone, needs a human (%d)\n" % len(review))
+        for l in review:
+            f.write("  %s\n" % l)
+    print("Plan for %d songs: %s" % (len(rows), ", ".join("%d %s" % (n, k) for k, n in kinds.items()) or "nothing to fix"))
+    print("%d album groups left alone. Read %s, then apply." % (len(review), os.path.join(a.out, "plan.txt")))
+
+
+# ---- applying and undoing --------------------------------------------------------------------------
+def free_name(path):
+    if not os.path.exists(path):
+        return path
+    base, ext = os.path.splitext(path)
+    n = 2
+    while os.path.exists("%s (%d)%s" % (base, n, ext)):
+        n += 1
+    return "%s (%d)%s" % (base, n, ext)
+
+
+def cmd_apply(a):
+    plan = json.load(open(a.plan, encoding="utf-8"))
+    root = a.root
+    jpath = os.path.join(os.path.dirname(os.path.abspath(a.plan)), "journal-%s.jsonl" % time.strftime("%Y%m%d-%H%M%S"))
+    done = 0
+    where = {}  # where each planned file is now, after an earlier move
+    with open(jpath, "a", encoding="utf-8") as j:
+        for x in plan["actions"]:
+            src = os.path.join(root, where.get(x["path"], x["path"]))
+            if not os.path.isfile(src):
+                print("skip (gone): " + x["path"], file=sys.stderr)
+                continue
+            entry = {"id": x["id"], "path": x["path"], "kind": x["kind"], "at": os.path.relpath(src, root)}
+            try:
+                if x.get("set"):
+                    entry["before"] = read_fields(src, x["set"])
+                    write_tags(src, x["set"])
+                    entry["set"] = x["set"]
+                if x.get("move_to"):
+                    dest = free_name(os.path.join(root, x["move_to"]))
+                    os.makedirs(os.path.dirname(dest), exist_ok=True)
+                    shutil.move(src, dest)
+                    entry["from"], entry["to"] = os.path.relpath(src, root), os.path.relpath(dest, root)
+                    where[x["path"]] = entry["to"]
+                    try:
+                        os.rmdir(os.path.dirname(src))  # only if it is now empty
+                    except OSError:
+                        pass
+            except Exception as e:
+                print("FAILED %s: %s" % (x["path"], e), file=sys.stderr)
+                continue
+            j.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            j.flush()
+            done += 1
+    print("Applied %d changes. Undo with: python3 library_fix.py undo \"%s\" --journal %s" % (done, root, jpath))
+    print("Then refresh the apps: python3 music_tidy.py navidrome-cleanup --config ~/Homelab/data/homelab_media.json")
+
+
+def cmd_undo(a):
+    entries = [json.loads(l) for l in open(a.journal, encoding="utf-8") if l.strip()]
+    for e in reversed(entries):
+        cur = os.path.join(a.root, e.get("to") or e.get("at") or e["path"])
+        if e.get("to") and os.path.isfile(cur):
+            os.makedirs(os.path.dirname(os.path.join(a.root, e["from"])), exist_ok=True)
+            shutil.move(cur, os.path.join(a.root, e["from"]))
+            cur = os.path.join(a.root, e["from"])
+        if e.get("before") and os.path.isfile(cur):
+            import mutagen
+            f = mutagen.File(cur, easy=True)
+            for k, v in e["before"].items():
+                if v:
+                    f[k] = v
+                elif k in f:
+                    del f[k]
+            f.save()
+    print("Undid %d changes." % len(entries))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("action", choices=["plan", "apply", "undo"])
+    ap.add_argument("root")
+    ap.add_argument("--out", default="fix-plan")
+    ap.add_argument("--plan")
+    ap.add_argument("--journal")
+    a = ap.parse_args()
+    if not os.path.isdir(a.root):
+        sys.exit("Not a folder: " + a.root)
+    if a.action == "plan":
+        cmd_plan(a)
+    elif a.action == "apply":
+        if not a.plan:
+            sys.exit("apply needs --plan fix-plan/plan.json")
+        cmd_apply(a)
+    else:
+        if not a.journal:
+            sys.exit("undo needs --journal <file>")
+        cmd_undo(a)
+
+
+if __name__ == "__main__":
+    main()
