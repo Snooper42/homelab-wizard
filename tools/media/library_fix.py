@@ -65,10 +65,46 @@ def set_release(path, values):
     f.save()
 
 
+def get_compilation(path):
+    import mutagen
+    f = mutagen.File(path)
+    if f is None or f.tags is None:
+        return []
+    if hasattr(f.tags, "getall"):  # ID3
+        return [str(t) for fr in f.tags.getall("TCMP") for t in fr.text]
+    if "cpil" in f.tags:  # MP4
+        return ["1"] if f.tags["cpil"] and f.tags["cpil"][0] else []
+    return [str(v) for v in f.tags.get("compilation", [])]
+
+
+def set_compilation(path, values):
+    import mutagen
+    from mutagen.id3 import TCMP
+    f = mutagen.File(path)
+    if f is None or f.tags is None:
+        raise RuntimeError("cannot open " + path)
+    on = bool(values) and str(values[0]) not in ("", "0")
+    if hasattr(f.tags, "getall"):
+        f.tags.delall("TCMP")
+        if on:
+            f.tags.add(TCMP(encoding=3, text=["1"]))
+    elif "cpil" in f.tags or f.__class__.__name__ == "MP4":
+        f.tags["cpil"] = on
+    else:
+        if on:
+            f.tags["compilation"] = ["1"]
+        elif "compilation" in f.tags:
+            del f.tags["compilation"]
+    f.save()
+
+
+RAW_FIELDS = ("releasedate", "compilation")
+
+
 def write_tags(path, changes):
     import mutagen
     release = changes.get("releasedate")
-    easy = {k: v for k, v in changes.items() if k != "releasedate"}
+    easy = {k: v for k, v in changes.items() if k not in RAW_FIELDS}
     if easy:
         f = mutagen.File(path, easy=True)
         if f is None:
@@ -78,14 +114,18 @@ def write_tags(path, changes):
         f.save()
     if release:
         set_release(path, [release])
+    if changes.get("compilation"):
+        set_compilation(path, [changes["compilation"]])
 
 
 def read_fields(path, fields):
     import mutagen
     f = mutagen.File(path, easy=True)
-    out = {k: (list(f.tags.get(k, [])) if f and f.tags else []) for k in fields if k != "releasedate"}
+    out = {k: (list(f.tags.get(k, [])) if f and f.tags else []) for k in fields if k not in RAW_FIELDS}
     if "releasedate" in fields:
         out["releasedate"] = get_release(path)
+    if "compilation" in fields:
+        out["compilation"] = get_compilation(path)
     return out
 
 
@@ -229,6 +269,40 @@ def plan_release_dates(ad, rs):
     return out
 
 
+def plan_compilations(rows):
+    """One album, spread over several artists' folders by a downloader (each artist gets a copy of the
+    cover and a song or two): the same name with the same picture under 3+ artists is one compilation."""
+    by = collections.defaultdict(list)
+    for r in rows:
+        if r["albumdir"].count(os.sep) >= 1 and r["album"]:
+            by[sv.album_key(r["album"])].append(r)
+    actions = []
+    for ak, rs in sorted(by.items()):
+        tops = {r["albumdir"].split(os.sep)[0] for r in rs}
+        if len(tops) < 3:
+            continue
+        pics = collections.defaultdict(list)
+        for r in rs:
+            art = embedded_art(r["path"])
+            if art:
+                pics[hashlib.sha1(art).hexdigest()].append(r)
+        for group in pics.values():
+            gt = {r["albumdir"].split(os.sep)[0] for r in group}
+            if len(gt) < 3:
+                continue
+            name = collections.Counter(r["album"] for r in group).most_common(1)[0][0]
+            for r in group:
+                ch = {}
+                if r["albumartist"] != "Various Artists":
+                    ch["albumartist"] = "Various Artists"
+                if get_compilation(r["path"]) != ["1"]:
+                    ch["compilation"] = "1"
+                if ch:
+                    actions.append({"kind": "compilation", "path": r["rel"], "set": ch,
+                                    "why": "%s: one compilation across %d artists (%s)" % (name, len(gt), ", ".join(sorted(gt)[:4]))})
+    return actions
+
+
 def plan_genres(rows, moved):
     """One genre per song, decided in this order: a named artist's override; Holiday, Comedy and
     Soundtrack songs stay as they are; an artist with one clear genre (70% of 8+ songs) gets it on
@@ -280,7 +354,8 @@ def cmd_plan(a):
     moved = {x["path"]: os.path.dirname(x["move_to"]) for x in ed if x.get("move_to") and x["kind"] == "edition"}
     gen = plan_genres(rows, moved)
     ident = plan_identity(rows)
-    actions = art + ed + ident + gen
+    comp = plan_compilations(rows)
+    actions = art + ed + ident + comp + gen
     os.makedirs(a.out, exist_ok=True)
     for i, x in enumerate(actions):
         x["id"] = i
@@ -288,7 +363,7 @@ def cmd_plan(a):
         json.dump({"root": a.root, "actions": actions}, f, ensure_ascii=False, indent=1)
     kinds = collections.Counter(x["kind"] for x in actions)
     with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as f:
-        for kind in ("artist", "edition", "duplicate", "identity", "genre"):
+        for kind in ("artist", "edition", "duplicate", "identity", "compilation", "genre"):
             f.write("== %s (%d)\n" % (kind, kinds[kind]))
             seen = set()
             for x in actions:
@@ -890,14 +965,16 @@ def cmd_undo(a):
             import mutagen
             f = mutagen.File(cur, easy=True)
             for k, v in e["before"].items():
-                if k == "releasedate":
-                    set_release(cur, v)
-                    f = mutagen.File(cur, easy=True)
-                elif v:
+                if k in RAW_FIELDS:
+                    continue
+                if v:
                     f[k] = v
                 elif k in f:
                     del f[k]
             f.save()
+            for k in RAW_FIELDS:  # after the save: these reopen the file
+                if k in e["before"]:
+                    (set_release if k == "releasedate" else set_compilation)(cur, e["before"][k])
     print("Undid %d changes." % len(entries))
 
 
