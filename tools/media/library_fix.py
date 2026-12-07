@@ -7,6 +7,7 @@ scatter an album or artist across playlists.
     python3 library_fix.py names "/Volumes/Hobbies/music" --out fix-names   edition words out of album names and folders
     python3 library_fix.py covers "/Volumes/Hobbies/music" --only "Bruno Mars" --out covers-report   albums whose songs carry different pictures
     python3 library_fix.py art "/Volumes/Hobbies/music" --only "Bruno Mars" --out fix-art   official covers from the Cover Art Archive
+    python3 library_fix.py albums x --url http://localhost:4533 --out nav   what Navidrome shows, and which albums it shows twice
     python3 library_fix.py apply "/Volumes/Hobbies/music" --plan fix-plan/plan.json
     python3 library_fix.py undo  "/Volumes/Hobbies/music" --journal fix-plan/journal-DATE.jsonl
 
@@ -682,6 +683,47 @@ def cmd_art(a):
     print("%d covers found, %d albums without one. Look at the pictures in %s, then read plan.txt" % (len(actions), len(notes), os.path.abspath(a.out)))
 
 
+
+# ---- albums: what Navidrome itself shows, to check the plan against ---------------------------------------
+def cmd_albums(a):
+    """Export Navidrome's album list (names, artists, song counts, years) and the albums it shows twice.
+    The password is read from NAVIDROME_ADMIN_PASSWORD or asked for; it is never printed or saved."""
+    import getpass
+    import hashlib as hl
+    import secrets
+    user = a.user or os.environ.get("NAVIDROME_ADMIN_USER") or input("Navidrome user: ")
+    pw = os.environ.get("NAVIDROME_ADMIN_PASSWORD") or getpass.getpass("Navidrome password (not shown): ")
+    base = a.url.rstrip("/")
+    albums, offset = [], 0
+    while True:
+        salt = secrets.token_hex(6)
+        q = urllib.parse.urlencode({"u": user, "t": hl.md5((pw + salt).encode()).hexdigest(), "s": salt, "v": "1.16.1", "c": "library-fix",
+                                    "f": "json", "type": "alphabeticalByName", "size": 500, "offset": offset})
+        with urllib.request.urlopen("%s/rest/getAlbumList2?%s" % (base, q), timeout=60) as r:
+            body = json.load(r).get("subsonic-response", {})
+        if body.get("status") != "ok":
+            sys.exit("Navidrome said no: %s" % (body.get("error") or {}).get("message", "check the user and password"))
+        page = (body.get("albumList2") or {}).get("album", [])
+        albums += page
+        if len(page) < 500:
+            break
+        offset += 500
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "navidrome-albums.tsv"), "w", encoding="utf-8") as fh:
+        fh.write("artist\talbum\tsongs\tyear\tgenre\n")
+        for x in albums:
+            fh.write("\t".join(str(x.get(k, "")).replace("\t", " ") for k in ("artist", "name", "songCount", "year", "genre")) + "\n")
+    by = collections.defaultdict(list)
+    for x in albums:
+        by[(sv.artist_key(x.get("artist", "")), sv.album_key(x.get("name", "")))].append(x)
+    dup = [v for v in by.values() if len(v) > 1]
+    with open(os.path.join(a.out, "navidrome-duplicates.txt"), "w", encoding="utf-8") as fh:
+        for v in sorted(dup, key=lambda v: v[0].get("artist", "")):
+            fh.write("%s - %s\n" % (v[0].get("artist"), v[0].get("name")))
+            fh.writelines("    %s  (%s songs, %s)\n" % (x.get("name"), x.get("songCount"), x.get("year", "no year")) for x in v)
+    print("%d albums in Navidrome; %d are shown more than once. Read %s" % (len(albums), len(dup), os.path.join(a.out, "navidrome-duplicates.txt")))
+
+
 # ---- applying and undoing --------------------------------------------------------------------------
 def free_name(path):
     if not os.path.exists(path):
@@ -781,18 +823,20 @@ def cmd_undo(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "albums", "apply", "undo"])
     ap.add_argument("root")
     ap.add_argument("--out", default="fix-plan")
     ap.add_argument("--plan")
     ap.add_argument("--journal")
+    ap.add_argument("--url", default="http://localhost:4533", help="albums: where Navidrome is")
+    ap.add_argument("--user", help="albums: the Navidrome user")
     ap.add_argument("--all", action="store_true", help="art: also albums that already have a folder picture")
     ap.add_argument("--folder", help="cover: the album folder, relative to the library")
     ap.add_argument("--from", dest="from_song", help="cover: the song, relative to the library, whose picture the album should show")
     ap.add_argument("--only", help='apply only to these artist folders, e.g. "Bruno Mars;Drake"')
     ap.add_argument("--skip-genre", help='leave these artists\' genres alone, e.g. "Usher;Becky G"')
     a = ap.parse_args()
-    if not os.path.isdir(a.root):
+    if a.action != "albums" and not os.path.isdir(a.root):
         sys.exit("Not a folder: " + a.root)
     if a.action == "plan":
         cmd_plan(a)
@@ -804,6 +848,8 @@ def main():
         cmd_covers(a)
     elif a.action == "art":
         cmd_art(a)
+    elif a.action == "albums":
+        cmd_albums(a)
     elif a.action == "cover":
         if not (a.folder and a.from_song):
             sys.exit('cover needs --folder "Artist/Album" and --from "Artist/Album/song file"')
