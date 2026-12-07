@@ -24,6 +24,8 @@ import library_survey as sv
 # ---- the owner's decisions, edit here -------------------------------------------------------------
 # Artists whose songs all belong in one playlist, whatever their tags say.
 GENRE_ARTIST = {"johnwilliams": "Soundtrack", "hanszimmer": "Soundtrack"}
+# Songs in these playlists stay there: they are chosen by what the song is, not who sang it.
+STICKY = {"Holiday", "Comedy", "Soundtrack"}
 # Names that look like editions but are different recordings: never merged.
 NOT_AN_EDITION = re.compile(r"(?i)taylor|live|acoustic|instrumental|karaoke|remix|demo|tribute|piano|unplugged|sessions?|mtv")
 EDITION_WORDS = re.compile(r"(?i)\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|"
@@ -148,26 +150,38 @@ def plan_editions(rows):
 
 
 def plan_genres(rows, moved):
-    """One genre per album, majority wins; named artists override. `moved` maps an old path to the
-    folder an edition merge puts it in, so merged albums count as one."""
+    """One genre per song, decided in this order: a named artist's override; Holiday, Comedy and
+    Soundtrack songs stay as they are; an artist with one clear genre (70% of 8+ songs) gets it on
+    every song; otherwise the album's own majority. `moved` maps an old path to the folder an edition
+    merge puts it in, so merged albums count as one."""
     if not sv.map_genre:
         return []
+    first = lambda r: r["genres"][0] if r["genres"] else None
     album = collections.defaultdict(collections.Counter)
+    artist = collections.defaultdict(collections.Counter)
     for r in rows:
-        g = r["genres"][0] if r["genres"] else None
-        album[moved.get(r["rel"], r["albumdir"])][g] += 1
+        album[moved.get(r["rel"], r["albumdir"])][first(r)] += 1
+        artist[sv.artist_key(r["albumartist"] or r["artist"])][first(r)] += 1
     actions = []
     for r in rows:
         ak = sv.artist_key(r["albumartist"] or r["artist"])
+        have = first(r)
         want = GENRE_ARTIST.get(ak)
+        if not want and have in STICKY:
+            continue
         if not want:
-            counts = album[moved.get(r["rel"], r["albumdir"])]
-            counts = collections.Counter({g: n for g, n in counts.items() if g})
-            want = counts.most_common(1)[0][0] if counts else None
-        have = r["genres"][0] if r["genres"] else None
+            named = collections.Counter({g: n for g, n in artist[ak].items() if g})
+            total = sum(artist[ak].values())
+            if total >= 8 and named and named.most_common(1)[0][1] >= 0.7 * total:
+                want = named.most_common(1)[0][0]
+        if not want:
+            counts = collections.Counter({g: n for g, n in album[moved.get(r["rel"], r["albumdir"])].items() if g})
+            top = counts.most_common(1)[0] if counts else None
+            if top and top[1] * 2 > sum(counts.values()):
+                want = top[0]
         if want and have != want:
             actions.append({"kind": "genre", "path": r["rel"], "set": {"genre": want}, "was": have,
-                            "why": "%s: %s -> %s" % (os.path.dirname(r["rel"]), have, want)})
+                            "why": "%s: %s -> %s" % (os.path.dirname(r["rel"]) if ak in GENRE_ARTIST else r["artist"], have, want)})
     return actions
 
 
