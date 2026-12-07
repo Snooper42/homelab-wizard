@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"bytes"
@@ -23,10 +23,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
-// tailnetCmd is Home mode: every app at https://homelab.<tailnet>.ts.net:<port>
+// TailnetCmd is Home mode: every app at https://homelab.<tailnet>.ts.net:<port>
 // without a domain. `homelab tailnet setup` writes Tailscale's serve
 // config for the running apps; installs run it by themselves.
-func (h *homelab) tailnetCmd(ctx context.Context, args []string) error {
+func (h *Cmd) TailnetCmd(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "login" {
 		return h.tailnetLogin(ctx)
 	}
@@ -43,7 +43,7 @@ func (h *homelab) tailnetCmd(ctx context.Context, args []string) error {
 
 // tailnetSetup gives the running apps their tailnet addresses. With auto
 // (after an install) it says nothing when Tailscale is not set up yet.
-func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
+func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 	u := h.UI
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -156,7 +156,7 @@ func (h *homelab) tailnetSetup(ctx context.Context, auto bool) error {
 
 // recreate brings up the running apps of each changed Compose file again,
 // so they pick up new settings (compose recreates only what changed).
-func (h *homelab) recreate(ctx context.Context, client *docker.Client, report *detect.Report, changed map[*compose.File]bool, why string) error {
+func (h *Cmd) recreate(ctx context.Context, client *docker.Client, report *detect.Report, changed map[*compose.File]bool, why string) error {
 	for file := range changed {
 		var ids, profiles []string
 		for _, a := range h.Catalog.Apps {
@@ -174,7 +174,7 @@ func (h *homelab) recreate(ctx context.Context, client *docker.Client, report *d
 				apps = append(apps, a)
 			}
 		}
-		if err := h.dumpBefore(ctx, client, apps, "they restart "+why); err != nil {
+		if err := h.DumpBefore(ctx, client, apps, "they restart "+why); err != nil {
 			return err
 		}
 		h.UI.Info("restarting %s %s", strings.Join(ids, ", "), why)
@@ -188,7 +188,7 @@ func (h *homelab) recreate(ctx context.Context, client *docker.Client, report *d
 // clearTailnetURLs empties the URL settings tailnet setup wrote, once the
 // homelab has a domain, so the apps go back to https://<name>.<domain>.
 // It returns the Compose files whose apps need recreating.
-func (h *homelab) clearTailnetURLs(env *envfile.File) map[*compose.File]bool {
+func (h *Cmd) clearTailnetURLs(env *envfile.File) map[*compose.File]bool {
 	changed := map[*compose.File]bool{}
 	host, _ := env.Get("TAILSCALE_HOST")
 	if host == "" {
@@ -215,7 +215,7 @@ func tailscaleSelf(ctx context.Context, client *docker.Client, ctr string) (tail
 }
 
 // tailnetLogin signs Tailscale in when it waits for a login.
-func (h *homelab) tailnetLogin(ctx context.Context) error {
+func (h *Cmd) tailnetLogin(ctx context.Context) error {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
@@ -245,20 +245,20 @@ var loginWait = 5 * time.Minute
 
 // signInTailscale opens Tailscale's sign-in page (no auth key needed) and
 // waits until the login went through.
-func (h *homelab) signInTailscale(ctx context.Context, client *docker.Client, ctr string, self tailnet.Self) (tailnet.Self, error) {
+func (h *Cmd) signInTailscale(ctx context.Context, client *docker.Client, ctr string, self tailnet.Self) (tailnet.Self, error) {
 	u := h.UI
 	// Just started, Tailscale shows its link a few seconds later, or, with
 	// an auth key, signs itself in meanwhile (Setup installs it and sets
 	// the addresses up in one go).
 	link := loginLink(ctx, client, ctr, self)
-	for deadline := time.Now().Add(linkWait); link == ""; link = loginLink(ctx, client, ctr, self) {
+	for deadline := time.Now().Add(LinkWait); link == ""; link = loginLink(ctx, client, ctr, self) {
 		if time.Now().After(deadline) {
 			return self, fmt.Errorf("Tailscale waits for a login but shows no sign-in link yet; try again in a minute (homelab logs tailscale), or put an auth key in TAILSCALE_AUTHKEY")
 		}
 		select {
 		case <-ctx.Done():
 			return self, ctx.Err()
-		case <-time.After(loginPoll):
+		case <-time.After(LoginPoll):
 		}
 		if s, err := tailscaleSelf(ctx, client, ctr); err == nil {
 			if s.Running {
@@ -283,17 +283,17 @@ func (h *homelab) signInTailscale(ctx context.Context, client *docker.Client, ct
 		select {
 		case <-ctx.Done():
 			return self, ctx.Err()
-		case <-time.After(loginPoll):
+		case <-time.After(LoginPoll):
 		}
 	}
 }
 
-// loginPoll is how often signInTailscale checks.
-var loginPoll = 3 * time.Second
+// LoginPoll is how often signInTailscale checks.
+var LoginPoll = 3 * time.Second
 
-// linkWait is how long signInTailscale waits for the sign-in link (or for
+// LinkWait is how long signInTailscale waits for the sign-in link (or for
 // an auth key to sign Tailscale in) before it gives up.
-var linkWait = time.Minute
+var LinkWait = time.Minute
 
 // loginLink is the sign-in link Tailscale shows, from its status or, before
 // that has it, its log; "" while it shows none.
@@ -308,11 +308,11 @@ func loginLink(ctx context.Context, client *docker.Client, ctr string, self tail
 	return ""
 }
 
-// browsable is whether link is a web page to hand the system's opener:
+// Browsable is whether link is a web page to hand the system's opener:
 // https with a host and nothing else (N50). The opener (open, xdg-open,
 // rundll32's FileProtocolHandler) would as readily start a program or open
 // a file, and Tailscale's sign-in link comes from its container's status.
-func browsable(link string) bool {
+func Browsable(link string) bool {
 	u, err := url.Parse(link)
 	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && !strings.HasPrefix(link, "-")
 }
@@ -320,7 +320,7 @@ func browsable(link string) bool {
 // openLink opens a web page in the default browser, best effort; anything
 // but one (browsable) is only shown, never opened.
 func openLink(url string) {
-	if !browsable(url) {
+	if !Browsable(url) {
 		return
 	}
 	var c *exec.Cmd

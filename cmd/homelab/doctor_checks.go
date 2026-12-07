@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/awake"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskhealth"
@@ -143,9 +144,9 @@ func (d *doctorRun) apps(ctx context.Context) {
 	if st, _ := report.State("open-webui"); st == detect.Running && !explain.Up(ctx) {
 		u.Warn("Open WebUI is installed but Ollama does not answer on this machine: %s", hp.InstallOllama)
 	}
-	h.doctorUpstreams(ctx, client, report)
+	h.domainCmd().DoctorUpstreams(ctx, client, report)
 	if st, _ := report.State("adguard-home"); st == detect.Running {
-		h.warnHostDNS(ctx)
+		h.domainCmd().WarnHostDNS(ctx)
 	}
 	if ms := moves(h.Catalog, containers); len(ms) > 0 {
 		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
@@ -171,7 +172,7 @@ func (d *doctorRun) tailscale(ctx context.Context, report *detect.Report) {
 	}
 	out, err := d.client.Exec(ctx, ctr.Name, "tailscale", "status", "--json")
 	env := h.EnvMap()
-	switch v, msg := tailscaleVerdict(out, env["TAILSCALE_ROUTES"], namesOnTailnet(env)); {
+	switch v, msg := tailscaleVerdict(out, env["TAILSCALE_ROUTES"], domaincmd.NamesOnTailnet(env)); {
 	case err != nil && len(out) == 0:
 		u.Info("could not read Tailscale's status: %v", err)
 	case v == tsGood:
@@ -230,7 +231,7 @@ func (d *doctorRun) network(ctx context.Context) {
 	}
 	if dom := h.EnvMap()["HOMELAB_DOMAIN"]; dom != "" {
 		// Kept home only, checked as the internet sees each name.
-		for _, r := range h.homeOnlyChecks(ctx, dom) {
+		for _, r := range h.domainCmd().HomeOnlyChecks(ctx, dom) {
 			if r.Err != nil {
 				d.fail("%v", r.Err)
 			}
@@ -249,8 +250,8 @@ func (d *doctorRun) homeDNS(ctx context.Context, dom, lan string) {
 	// With the names on this machine's own Tailscale address, AdGuard
 	// Home answers with that one: just as right.
 	ts := ""
-	if namesOnTailnet(h.EnvMap()) {
-		ts = hostTailnetIP(ctx)
+	if domaincmd.NamesOnTailnet(h.EnvMap()) {
+		ts = domaincmd.HostTailnetIP(ctx)
 	}
 	if err == nil && slices.Contains(addrs, lan) {
 		u.OK("home DNS: %s → %s", probe, lan)

@@ -1,4 +1,4 @@
-package main
+package domaincmd
 
 import (
 	"context"
@@ -14,8 +14,8 @@ import (
 
 // mayPublish says whether a running public app goes through the tunnel
 // now, and if not, why.
-func (h *homelab) mayPublish(ctx context.Context, a *catalog.App, env map[string]string) (bool, string) {
-	if !publishable(a.ID, a.Public(), env) {
+func (h *Cmd) mayPublish(ctx context.Context, a *catalog.App, env map[string]string) (bool, string) {
+	if !Publishable(a.ID, a.Public(), env) {
 		return false, ""
 	}
 	lookup := compose.MapLookup(env)

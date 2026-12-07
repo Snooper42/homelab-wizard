@@ -357,12 +357,12 @@ func (h *homelab) autoDomain(ctx context.Context, plan *install.Plan) {
 		return
 	}
 	h.UI.Println()
-	if err := h.domainSetup(ctx, []string{"--auto", "--apps", strings.Join(ids, ",")}); err != nil {
+	if err := h.domainCmd().DomainSetup(ctx, []string{"--auto", "--apps", strings.Join(ids, ",")}); err != nil {
 		h.UI.Warn("could not give the new apps their addresses: %v (Setup › Set up the domain tries again)", err)
 	}
 	for _, id := range ids {
 		if id == cli.AdguardID || id == tailnet.DNSApp {
-			if err := h.adguardSetup(ctx, true); err != nil {
+			if err := h.domainCmd().AdguardSetup(ctx, true); err != nil {
 				h.UI.Warn("could not set up AdGuard Home: %v (homelab adguard setup tries again)", err)
 			}
 			break

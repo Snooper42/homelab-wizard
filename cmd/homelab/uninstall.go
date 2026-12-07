@@ -303,7 +303,7 @@ func (r *uninstallRun) finish() error {
 		} else {
 			r.u.OK("took back %s", domain.ResolverWhere(r.env["HOMELAB_DOMAIN"]))
 		}
-	} else if r.h.findsByName() {
+	} else if r.h.domainCmd().FindsByName() {
 		r.u.Info("%s still finds its apps by name: homelab domain resolver --undo takes that back (it asks for the administrator's password)", r.h.Host.Machine)
 	}
 	var left []string

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
@@ -15,21 +16,21 @@ import (
 // No test asks real DNS: AdGuard Home and public DNS answer unless a test
 // says otherwise.
 func init() {
-	probeDNS = func(context.Context, string, time.Duration) error { return nil }
+	domaincmd.ProbeDNS = func(context.Context, string, time.Duration) error { return nil }
 	// Nor is this machine's own address read: a test that needs one says
 	// what it is (fakeLAN).
-	lanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }
+	domaincmd.LanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }
 	// Nor this machine's own Tailscale (a Mac running the tests may have
 	// the app): none, unless a test says (fakeHostTailnet).
-	hostTailnet = func(context.Context) (tailnet.Host, error) { return tailnet.Host{}, errNoHostTailscale }
+	domaincmd.HostTailnet = func(context.Context) (tailnet.Host, error) { return tailnet.Host{}, domaincmd.ErrNoHostTailscale }
 }
 
 // fakeLAN makes ip this machine's home-network address until the test ends.
 func fakeLAN(t *testing.T, ip *string) {
 	t.Helper()
-	prev := lanAddress
-	lanAddress = func() (string, error) { return *ip, nil }
-	t.Cleanup(func() { lanAddress = prev })
+	prev := domaincmd.LanAddress
+	domaincmd.LanAddress = func() (string, error) { return *ip, nil }
+	t.Cleanup(func() { domaincmd.LanAddress = prev })
 }
 
 // fakeProbe answers for the addresses in down with an error, and for every
@@ -37,8 +38,8 @@ func fakeLAN(t *testing.T, ip *string) {
 func fakeProbe(t *testing.T, down ...string) *[]string {
 	t.Helper()
 	var asked []string
-	prev := probeDNS
-	probeDNS = func(_ context.Context, addr string, _ time.Duration) error {
+	prev := domaincmd.ProbeDNS
+	domaincmd.ProbeDNS = func(_ context.Context, addr string, _ time.Duration) error {
 		asked = append(asked, addr)
 		for _, d := range down {
 			if d == addr {
@@ -47,7 +48,7 @@ func fakeProbe(t *testing.T, down ...string) *[]string {
 		}
 		return nil
 	}
-	t.Cleanup(func() { probeDNS = prev })
+	t.Cleanup(func() { domaincmd.ProbeDNS = prev })
 	return &asked
 }
 
@@ -61,7 +62,7 @@ func TestAdguardDNSAddr(t *testing.T) {
 		{map[string]string{"LAN_BIND_IP": "10.0.0.16"}, "10.0.0.16:53"},
 		{map[string]string{"LAN_BIND_IP": "10.0.0.16", "ADGUARD_DNS_BIND_IP": "10.0.0.20"}, "10.0.0.20:53"},
 	} {
-		if got := adguardDNSAddr(c.env); got != c.want {
+		if got := domaincmd.AdguardDNSAddr(c.env); got != c.want {
 			t.Errorf("%v: %s, want %s", c.env, got, c.want)
 		}
 	}
@@ -71,39 +72,39 @@ func TestCheckDNSTellsAdguardFromTheInternet(t *testing.T) {
 	ctx, env := context.Background(), map[string]string{"LAN_BIND_IP": "10.0.0.16"}
 
 	fakeProbe(t)
-	if st, err := checkDNS(ctx, env, true); st != dnsOK || err != nil {
+	if st, err := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSOK || err != nil {
 		t.Errorf("answering: %v %v", st, err)
 	}
 
 	// Its upstream gone, public DNS fine: AdGuard Home's fault.
 	fakeProbe(t, "10.0.0.16:53")
-	if st, err := checkDNS(ctx, env, true); st != dnsAdguardDown || err == nil {
+	if st, err := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSAdguardDown || err == nil {
 		t.Errorf("AdGuard Home down: %v %v", st, err)
 	}
 	// One public resolver down is enough to go on.
 	fakeProbe(t, "10.0.0.16:53", "1.1.1.1:53")
-	if st, _ := checkDNS(ctx, env, true); st != dnsAdguardDown {
+	if st, _ := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSAdguardDown {
 		t.Errorf("one public resolver answering: %v", st)
 	}
 
 	// Nothing answers: the internet, and a restart would not help.
-	fakeProbe(t, append([]string{"10.0.0.16:53"}, publicResolvers...)...)
-	if st, _ := checkDNS(ctx, env, true); st != dnsOffline {
+	fakeProbe(t, append([]string{"10.0.0.16:53"}, domaincmd.PublicResolvers...)...)
+	if st, _ := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSOffline {
 		t.Errorf("offline: %v", st)
 	}
 
 	// Not asked to compare: public DNS is left alone.
 	asked := fakeProbe(t, "10.0.0.16:53")
-	if st, _ := checkDNS(ctx, env, false); st != dnsAdguardDown || len(*asked) != 1 {
+	if st, _ := domaincmd.CheckDNS(ctx, env, false); st != domaincmd.DNSAdguardDown || len(*asked) != 1 {
 		t.Errorf("without public DNS: %v, asked %v", st, *asked)
 	}
 }
 
 func TestDNSWatchRunsTheWatchdogTwiceWhenAdguardStops(t *testing.T) {
-	var w dnsWatch
-	steps := func(hs ...dnsHealth) (runs []int) {
+	var w domaincmd.DNSWatch
+	steps := func(hs ...domaincmd.DNSHealth) (runs []int) {
 		for i, h := range hs {
-			if w.step(h) {
+			if w.Step(h) {
 				runs = append(runs, i)
 			}
 		}
@@ -111,21 +112,21 @@ func TestDNSWatchRunsTheWatchdogTwiceWhenAdguardStops(t *testing.T) {
 	}
 	// Never answered since the agent started (not set up, or stopped):
 	// left to the watchdog's own round.
-	if runs := steps(dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown); len(runs) != 0 {
+	if runs := steps(domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown); len(runs) != 0 {
 		t.Fatalf("ran for an AdGuard Home that never answered: %v", runs)
 	}
 	// Working, then not: the second and fourth failing minute, then quiet.
-	runs := steps(dnsOK, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown, dnsAdguardDown)
+	runs := steps(domaincmd.DNSOK, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown)
 	if want := []int{2, 4}; len(runs) != 2 || runs[0] != want[0] || runs[1] != want[1] {
 		t.Fatalf("watchdog runs at %v, want %v", runs, want)
 	}
 	// Answering again starts over.
-	if runs := steps(dnsOK, dnsAdguardDown, dnsAdguardDown); len(runs) != 1 {
+	if runs := steps(domaincmd.DNSOK, domaincmd.DNSAdguardDown, domaincmd.DNSAdguardDown); len(runs) != 1 {
 		t.Errorf("after it answered again: %v", runs)
 	}
 	// The internet down: no early runs, and the count it had stays.
-	w = dnsWatch{}
-	if runs := steps(dnsOK, dnsAdguardDown, dnsOffline, dnsOffline, dnsAdguardDown); len(runs) != 1 || runs[0] != 4 {
+	w = domaincmd.DNSWatch{}
+	if runs := steps(domaincmd.DNSOK, domaincmd.DNSAdguardDown, domaincmd.DNSOffline, domaincmd.DNSOffline, domaincmd.DNSAdguardDown); len(runs) != 1 || runs[0] != 4 {
 		t.Errorf("offline minutes counted: %v", runs)
 	}
 }
@@ -162,7 +163,7 @@ func TestWatchdogRestartsAdguardWhenItsDNSStops(t *testing.T) {
 func TestWatchdogLeavesAdguardWhenTheInternetIsDown(t *testing.T) {
 	calls := clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
-	fakeProbe(t, append([]string{"127.0.0.1:53"}, publicResolvers...)...)
+	fakeProbe(t, append([]string{"127.0.0.1:53"}, domaincmd.PublicResolvers...)...)
 
 	homelabCmd(t, root, "", "watchdog")
 	out, _ := homelabCmd(t, root, "", "watchdog")
@@ -181,7 +182,7 @@ func TestWatchdogPassesAdguardWhenItsDNSAnswers(t *testing.T) {
 	lan := "192.168.1.10"
 	fakeLAN(t, &lan)
 	out, _ := homelabCmd(t, root, "", "watchdog")
-	if !strings.Contains(out, "✓ adguard-home") || !strings.Contains(out, "✓ "+homeDNSCheck) {
+	if !strings.Contains(out, "✓ adguard-home") || !strings.Contains(out, "✓ "+domaincmd.HomeDNSCheck) {
 		t.Errorf("AdGuard Home not passed:\n%s", out)
 	}
 	// AdGuard Home alone is asked, no public DNS: on this machine, and at
