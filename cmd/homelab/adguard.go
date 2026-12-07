@@ -64,7 +64,7 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 		return err
 	}
 	report := detect.Analyze(h.Catalog, containers)
-	if _, ok := runningContainer(report, adguardID); !ok {
+	if _, ok := cli.RunningContainer(report, cli.AdguardID); !ok {
 		if auto {
 			return nil
 		}
@@ -124,8 +124,8 @@ func (h *homelab) adguardSetup(ctx context.Context, auto bool) error {
 		u.Warn("AdGuard Home's upstream DNS servers: %v", err)
 	}
 
-	ts, tsOK := runningContainer(report, tailnet.App)
-	if _, ok := runningContainer(report, tailnet.DNSApp); !ok || !tsOK {
+	ts, tsOK := cli.RunningContainer(report, tailnet.App)
+	if _, ok := cli.RunningContainer(report, tailnet.DNSApp); !ok || !tsOK {
 		if !auto && env["HOMELAB_DOMAIN"] == "" {
 			u.Info("for ad blocking on every Tailscale device, at home and away: homelab install @adblock")
 		}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -15,17 +14,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
-	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
-	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
-	"github.com/Snooper42/homelab-wizard/internal/selector"
 )
 
-const (
-	adguardID = "adguard-home"
-	tunnelID  = "cloudflared"
-)
+const tunnelID = "cloudflared"
 
 func (h *homelab) domain(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -165,27 +158,6 @@ func (h *homelab) hasWildcard(ctx context.Context, env map[string]string, dom st
 		}
 	}
 	return false
-}
-
-// installApps runs the normal install flow for a few apps without prompting.
-func (h *homelab) installApps(ctx context.Context, client *docker.Client, containers []docker.Container, ids []string) error {
-	sel, err := selector.Resolve(h.Catalog, ids, nil)
-	if err != nil {
-		return err
-	}
-	home, _ := os.UserHomeDir()
-	plan, err := install.Build(install.Inputs{
-		Catalog: h.Catalog, EnvFile: h.EnvFile, EnvExample: filepath.Join(h.Root, ".env.example"),
-		Containers: containers, Prober: newProber(), Identity: domain.HostIdentity(), Home: home,
-	}, sel)
-	if err != nil {
-		return err
-	}
-	if !plan.Ready() {
-		h.showPlan("Starting "+strings.Join(ids, ", "), plan)
-		return fmt.Errorf("cannot start %s", strings.Join(ids, ", "))
-	}
-	return install.Apply(ctx, plan, client, h.Catalog, h.EnvFile)
 }
 
 func (h *homelab) domainStatus(ctx context.Context) error {

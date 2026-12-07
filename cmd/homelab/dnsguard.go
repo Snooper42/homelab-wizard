@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"io"
 	"net"
@@ -39,8 +40,8 @@ const homeDNSCheck = "home dns"
 // tailnetSelfIP is this machine's Tailscale address, when Ad blocking on
 // the tailnet runs ("" otherwise); the tests answer for it.
 var tailnetSelfIP = func(ctx context.Context, client *docker.Client, report *detect.Report) string {
-	ts, ok := runningContainer(report, tailnet.App)
-	if _, dnsOK := runningContainer(report, tailnet.DNSApp); !ok || !dnsOK || client == nil {
+	ts, ok := cli.RunningContainer(report, tailnet.App)
+	if _, dnsOK := cli.RunningContainer(report, tailnet.DNSApp); !ok || !dnsOK || client == nil {
 		return ""
 	}
 	out, err := client.Exec(ctx, ts.Name, "tailscale", "status", "--json")
@@ -128,7 +129,7 @@ func (h *homelab) lookNow(ctx context.Context, client *docker.Client, report *de
 // DNS, run while it runs: its check (homeDNSCheck), and an alert when
 // AdGuard Home's DNS settings changed since the copy before.
 func (h *homelab) dnsGuard(ctx context.Context, client *docker.Client, report *detect.Report, env map[string]string, now time.Time) []health.Result {
-	if _, ok := runningContainer(report, adguardID); !ok {
+	if _, ok := cli.RunningContainer(report, cli.AdguardID); !ok {
 		return nil
 	}
 	path := dnsguard.Path(h.Root)
@@ -248,7 +249,7 @@ func (h *homelab) adguardCheck(ctx context.Context) error {
 	case report == nil:
 		u.Warn("could not list the containers")
 	default:
-		if c, ok := runningContainer(report, adguardID); ok {
+		if c, ok := cli.RunningContainer(report, cli.AdguardID); ok {
 			var ports []string
 			for _, p := range c.Ports {
 				if p.Port == 53 {
@@ -430,7 +431,7 @@ func (h *homelab) adguardRestore(ctx context.Context, apply bool) error {
 	if err != nil {
 		return err
 	}
-	c, running := runningContainer(detect.Analyze(h.Catalog, containers), adguardID)
+	c, running := cli.RunningContainer(detect.Analyze(h.Catalog, containers), cli.AdguardID)
 	if running {
 		// AdGuard Home writes its file as it stops: stopped first, the
 		// copy goes in after.
@@ -471,7 +472,7 @@ var adguardLogs = func(ctx context.Context, client *docker.Client, name string) 
 // shows its upstreams failing again and again (the owner's, Nov 29: Quad9's
 // unexpected EOF and a 502).
 func (h *homelab) doctorUpstreams(ctx context.Context, client *docker.Client, report *detect.Report) {
-	c, ok := runningContainer(report, adguardID)
+	c, ok := cli.RunningContainer(report, cli.AdguardID)
 	if !ok {
 		return
 	}

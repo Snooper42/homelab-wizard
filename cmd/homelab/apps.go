@@ -11,7 +11,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
-	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
@@ -334,12 +333,4 @@ func (h *homelab) fileFor(name string) *compose.File {
 		}
 	}
 	return nil
-}
-
-// runningContainer returns the running container for an app, if any.
-func runningContainer(report *detect.Report, id string) (docker.Container, bool) {
-	if st, m := report.State(id); st == detect.Running && m != nil {
-		return m.Container, true
-	}
-	return docker.Container{}, false
 }

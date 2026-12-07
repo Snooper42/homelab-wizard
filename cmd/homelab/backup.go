@@ -152,7 +152,7 @@ func (b *backupRun) plan() {
 		if a.Meta.Dump == "" && len(a.Meta.Archive) == 0 || !b.whole() && !b.selected[a.ID] {
 			continue
 		}
-		ctr, ok := runningContainer(report, a.ID)
+		ctr, ok := cli.RunningContainer(report, a.ID)
 		if !ok {
 			// Not installed is a choice; installed but not running means
 			// last night's dump silently stays the newest.
@@ -320,7 +320,7 @@ func (b *backupRun) nightly(ctx context.Context) {
 	}
 	// What each person's photos and each app's folder take, for Status.
 	rec := storage.Record{When: time.Now(), Photos: []storage.Person{}, Apps: storage.AppFolders(appdata.Dir(h.Root), filepath.Join(h.Root, "appdata"))}
-	if ctr, ok := runningContainer(report, "immich-database"); ok {
+	if ctr, ok := cli.RunningContainer(report, "immich-database"); ok {
 		if photos, err := storage.ImmichPhotos(ctx, client, ctr.Name); err != nil {
 			u.Warn("%v", err)
 		} else {

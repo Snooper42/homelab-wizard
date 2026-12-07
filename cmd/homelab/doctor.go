@@ -230,8 +230,8 @@ func parseSize(s string) float64 {
 // crowdsecBouncer asks CrowdSec whether the proxy's bouncer pulls its ban
 // decisions. checked is false unless CrowdSec and the proxy both run.
 func crowdsecBouncer(ctx context.Context, client *docker.Client, report *detect.Report, now time.Time) (checked, ok bool, msg string) {
-	ctr, running := runningContainer(report, crowdsec.App)
-	if _, proxy := runningContainer(report, crowdsec.Proxy); !running || !proxy {
+	ctr, running := cli.RunningContainer(report, crowdsec.App)
+	if _, proxy := cli.RunningContainer(report, crowdsec.Proxy); !running || !proxy {
 		return false, false, ""
 	}
 	out, err := client.Exec(ctx, ctr.Name, crowdsec.ListCommand...)

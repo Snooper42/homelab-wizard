@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
@@ -206,10 +207,10 @@ func (h *homelab) republishAdguard(ctx context.Context) error {
 	if err != nil {
 		return nil
 	}
-	if _, ok := runningContainer(detect.Analyze(h.Catalog, containers), adguardID); !ok {
+	if _, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), cli.AdguardID); !ok {
 		return nil
 	}
-	a, ok := h.Catalog.Get(adguardID)
+	a, ok := h.Catalog.Get(cli.AdguardID)
 	if !ok {
 		return nil
 	}

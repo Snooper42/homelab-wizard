@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -19,7 +20,7 @@ import (
 func (h *homelab) recordImages(ctx context.Context, client *docker.Client, report *detect.Report, now time.Time, keep int) (string, int, error) {
 	im := backup.Images{Made: now, Apps: map[string]backup.AppImage{}}
 	for _, a := range h.Catalog.Apps {
-		ctr, ok := runningContainer(report, a.ID)
+		ctr, ok := cli.RunningContainer(report, a.ID)
 		if !ok || a.Native() != nil {
 			continue
 		}

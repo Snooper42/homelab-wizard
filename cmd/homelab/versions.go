@@ -7,6 +7,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -68,7 +69,7 @@ func (h *homelab) keepVersions(ctx context.Context, client *docker.Client) []str
 	}
 	var changed []string
 	for _, a := range h.Catalog.Apps {
-		ctr, ok := runningContainer(report, a.ID)
+		ctr, ok := cli.RunningContainer(report, a.ID)
 		if !ok || !keepsVersion(a) {
 			continue
 		}

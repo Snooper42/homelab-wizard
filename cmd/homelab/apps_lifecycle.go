@@ -392,7 +392,7 @@ func (h *homelab) updatable(ctx context.Context) ([]string, error) {
 			continue
 		}
 		if !updates.DueOn(days, a.ID, today) {
-			if _, running := runningContainer(report, a.ID); running {
+			if _, running := cli.RunningContainer(report, a.ID); running {
 				notToday = append(notToday, a.Name()+" ("+updates.DaysText(days[a.ID])+")")
 			}
 			continue
@@ -400,12 +400,12 @@ func (h *homelab) updatable(ctx context.Context) ([]string, error) {
 		// Tidy Up is moving files: the apps that read the libraries wait
 		// for the next night, so none restarts in the middle of a swap.
 		if tidying && media.IsApp(a.ID) {
-			if _, running := runningContainer(report, a.ID); running {
+			if _, running := cli.RunningContainer(report, a.ID); running {
 				waiting = append(waiting, a.ID)
 			}
 			continue
 		}
-		if _, running := runningContainer(report, a.ID); running {
+		if _, running := cli.RunningContainer(report, a.ID); running {
 			ids = append(ids, a.ID)
 		}
 	}
@@ -427,7 +427,7 @@ func (h *homelab) imagesOf(containers []docker.Container) map[string]ranImage {
 	report := detect.Analyze(h.Catalog, containers)
 	out := map[string]ranImage{}
 	for _, a := range h.Catalog.Apps {
-		if ctr, ok := runningContainer(report, a.ID); ok {
+		if ctr, ok := cli.RunningContainer(report, a.ID); ok {
 			out[a.ID] = ranImage{ctr.ImageID, releases.Version(ctr.Image, ctr.Labels)}
 		}
 	}
