@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -16,7 +16,7 @@ var lifecycleWords = map[string]string{
 }
 
 // recordLifecycle keeps what lifecycle did to each app.
-func (h *homelab) recordLifecycle(action string, nightly bool, ids []string) {
+func (h *Cmd) recordLifecycle(action string, nightly bool, ids []string) {
 	words, ok := lifecycleWords[action]
 	if !ok {
 		return
@@ -30,8 +30,8 @@ func (h *homelab) recordLifecycle(action string, nightly bool, ids []string) {
 	}
 }
 
-// history is homelab history: what was done, newest first.
-func (h *homelab) history(_ context.Context, args []string) error {
+// History is homelab history: what was done, newest first.
+func (h *Cmd) History(_ context.Context, args []string) error {
 	fs := cli.NewFlags("history")
 	var app, search string
 	var limit int

@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -8,10 +8,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
-// pin puts an app at the top of Status and of the menu bar's Open an app
+// Pin puts an app at the top of Status and of the menu bar's Open an app
 // (data/pinned.json, in the order pinned); unpin puts it back in its
 // group. Nothing about the app itself changes.
-func (h *homelab) pin(on bool) func(context.Context, []string) error {
+func (h *Cmd) Pin(on bool) func(context.Context, []string) error {
 	verb := map[bool]string{true: "pin", false: "unpin"}[on]
 	return func(_ context.Context, args []string) error {
 		if len(args) != 1 {

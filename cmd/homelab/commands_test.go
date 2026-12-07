@@ -22,6 +22,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appicon"
 	"github.com/Snooper42/homelab-wizard/internal/board"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
@@ -208,11 +209,11 @@ func TestWire(t *testing.T) {
 	// Each link fails at once (no app answers, and it doesn't wait), so the
 	// deadline is only a safety net: under go test -race, docker ps alone
 	// outlived the 2 seconds it had been.
-	defer func(d time.Duration) { wireWait = d }(wireWait)
-	wireWait = time.Millisecond
+	defer func(d time.Duration) { appscmd.WireWait = d }(appscmd.WireWait)
+	appscmd.WireWait = time.Millisecond
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := h.wire(ctx, []string{"--apply"}); err == nil || !strings.Contains(err.Error(), "link(s) failed") {
+	if err := h.appsCmd().Wire(ctx, []string{"--apply"}); err == nil || !strings.Contains(err.Error(), "link(s) failed") {
 		t.Fatalf("--apply without the apps' APIs: %v\n%s", err, buf.String())
 	}
 	out, _ = homelabCmd(t, root, "", "--json", "wire")
@@ -234,14 +235,14 @@ func TestWireAsksForJellyfinPassword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	admin, err := h.jellyfinAdmin("alex")
+	admin, err := h.appsCmd().JellyfinAdmin("alex")
 	if err != nil || admin == nil || admin.User != "alex" || admin.Password != "s3cret" {
 		t.Fatalf("%+v %v", admin, err)
 	}
 	if !strings.Contains(buf.String(), "Jellyfin password for alex") || strings.Contains(buf.String(), "s3cret") {
 		t.Fatalf("the prompt:\n%s", buf.String())
 	}
-	if admin, err := h.jellyfinAdmin(""); admin != nil || err != nil {
+	if admin, err := h.appsCmd().JellyfinAdmin(""); admin != nil || err != nil {
 		t.Fatalf("no user: %+v %v", admin, err)
 	}
 }
@@ -641,7 +642,7 @@ func TestWireOffersInboxFix(t *testing.T) {
 	} {
 		var out strings.Builder
 		h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(c.in)), Interactive: c.interactive}, EnvFile: env}}
-		ok, _, err := h.offerWireFix(wiring.FixInboxArrive)
+		ok, _, err := h.appsCmd().OfferWireFix(wiring.FixInboxArrive)
 		data, _ := os.ReadFile(env)
 		if err != nil || ok != c.want || strings.Contains(string(data), "TIDY_INBOX_WHEN=arrive") != c.want || !strings.Contains(out.String(), c.says) {
 			t.Fatalf("%s: ok %v err %v, .env %q, said:\n%s", c.name, ok, err, data, out.String())
@@ -654,7 +655,7 @@ func TestWireOffersInboxFix(t *testing.T) {
 func TestWireOffersSeerrSignIn(t *testing.T) {
 	var out strings.Builder
 	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader("\nalex\ns3cret\n")), Interactive: true}}}
-	ok, admin, err := h.offerWireFix(wiring.FixSeerrSignIn)
+	ok, admin, err := h.appsCmd().OfferWireFix(wiring.FixSeerrSignIn)
 	if err != nil || !ok || admin == nil || admin.User != "alex" || admin.Password != "s3cret" {
 		t.Fatalf("%v %+v %v", ok, admin, err)
 	}
@@ -663,7 +664,7 @@ func TestWireOffersSeerrSignIn(t *testing.T) {
 	}
 	out.Reset()
 	h.UI = &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(""))}
-	if ok, admin, _ := h.offerWireFix(wiring.FixSeerrSignIn); ok || admin != nil || !strings.Contains(out.String(), "--jellyfin-user") {
+	if ok, admin, _ := h.appsCmd().OfferWireFix(wiring.FixSeerrSignIn); ok || admin != nil || !strings.Contains(out.String(), "--jellyfin-user") {
 		t.Fatalf("no terminal: %v %+v\n%s", ok, admin, out.String())
 	}
 }

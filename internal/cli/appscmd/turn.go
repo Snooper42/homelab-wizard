@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"strings"
@@ -10,11 +10,11 @@ import (
 // waits. Tidy Up keeps its own lock (media.Acquire); the agent and homelab
 // serve run all the time and are not jobs, their jobs are.
 
-// changes reports whether the command line changes the homelab: Start,
+// Changes reports whether the command line changes the homelab: Start,
 // Stop, and Restart always; one app's update (Update all only applied);
 // an automatic restore test; and anything else once applied. A plan a
 // person answers yes to in a terminal takes its turn then (cli.GoAhead).
-func changes(cmd string, args []string) bool {
+func Changes(cmd string, args []string) bool {
 	switch cmd {
 	case "media", "agent", "serve", "awake", "watchdog", "quit", "menu":
 		return false
@@ -26,7 +26,7 @@ func changes(cmd string, args []string) bool {
 		return hasArg(args, "--auto") || applied(args)
 	case "up":
 		// The startup's up waits for the drive first, then takes its turn
-		// (runInstall): waiting for a drive changes nothing.
+		// (RunInstall): waiting for a drive changes nothing.
 		if waitsForMedia(args) {
 			return false
 		}
@@ -56,8 +56,8 @@ func hasArg(args []string, a string) bool {
 	return false
 }
 
-// turnWhat is what a command does, as another job waiting for it says it.
-func (h *homelab) turnWhat(cmd string, args []string) string {
+// TurnWhat is what a command does, as another job waiting for it says it.
+func (h *Cmd) TurnWhat(cmd string, args []string) string {
 	var names []string
 	for _, a := range args {
 		if strings.HasPrefix(a, "-") {

@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"cmp"
@@ -13,9 +13,9 @@ import (
 
 const signupsKey = "VAULTWARDEN_SIGNUPS_ALLOWED"
 
-// signups opens Vaultwarden sign-ups for a while, then closes them: on
+// Signups opens Vaultwarden sign-ups for a while, then closes them: on
 // time, on Ctrl-C, or as soon as homelab signups close runs elsewhere.
-func (h *homelab) signups(ctx context.Context, args []string) error {
+func (h *Cmd) Signups(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("signups")
 	apply := cli.ApplyFlag(fs)
 	dur := fs.Duration("for", 10*time.Minute, "")
@@ -67,7 +67,7 @@ func (h *homelab) signups(ctx context.Context, args []string) error {
 		deadline := time.Now().Add(*dur)
 		env := h.EnvMap()
 		local := "http://localhost:" + cmp.Or(env["VAULTWARDEN_PORT"], "8087")
-		if addr := h.jobsCmd().HouseholdAddress("vaultwarden", env); addr != "" {
+		if addr := h.Jobs().HouseholdAddress("vaultwarden", env); addr != "" {
 			u.OK("sign-ups open until %s: create the accounts at %s (on %s, %s works too)", deadline.Format("15:04"), addr, h.Host.Machine, local)
 		} else {
 			u.OK("sign-ups open until %s: create the accounts at %s", deadline.Format("15:04"), local)
@@ -104,7 +104,7 @@ func signupsOpen(env map[string]string) bool {
 }
 
 // setSignups records the setting in .env and recreates Vaultwarden with it.
-func (h *homelab) setSignups(ctx context.Context, open bool) error {
+func (h *Cmd) setSignups(ctx context.Context, open bool) error {
 	f, err := envfile.Load(h.EnvFile)
 	if err != nil {
 		return err

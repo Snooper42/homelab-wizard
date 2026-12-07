@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"cmp"
@@ -13,16 +13,16 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
-// jellyfinAPI is native Jellyfin on this machine (tests replace it).
-var jellyfinAPI = "http://127.0.0.1:8096"
+// JellyfinAPI is native Jellyfin on this machine (tests replace it).
+var JellyfinAPI = "http://127.0.0.1:8096"
 
 // passwordApps are the apps with a password of their own whose accounts
 // the homelab can manage, from what Settings holds: Jellyfin with
 // JELLYFIN_API_KEY, Navidrome with NAVIDROME_ADMIN_USER and _PASSWORD.
 // missing names the settings for the others.
-func (h *homelab) passwordApps(env map[string]string) (svcs []accounts.Service, missing []string) {
+func (h *Cmd) passwordApps(env map[string]string) (svcs []accounts.Service, missing []string) {
 	if key := env["JELLYFIN_API_KEY"]; key != "" {
-		base := jellyfinAPI
+		base := JellyfinAPI
 		// On SteamOS its container answers to Jellyfin's name
 		// (catalog.ForSteamOS), on JELLYFIN_PORT.
 		if a, ok := h.Catalog.Get("jellyfin"); ok && a.ID != "jellyfin" {
@@ -40,13 +40,13 @@ func (h *homelab) passwordApps(env map[string]string) (svcs []accounts.Service, 
 	return svcs, missing
 }
 
-// appAccounts does action in each app with a password of its own that p
+// AppAccounts does action in each app with a password of its own that p
 // uses: "add" makes their account (one already there is left as it is),
 // "password" sets pw (making the account where there is none), "welcome"
 // only looks, and "remove" turns the accounts off. It returns the
 // accounts for their welcome page, with pw where it was set now. An app
 // that fails is said and left out; the rest go on.
-func (h *homelab) appAccounts(ctx context.Context, env map[string]string, p people.Person, action, pw string) []people.Account {
+func (h *Cmd) AppAccounts(ctx context.Context, env map[string]string, p people.Person, action, pw string) []people.Account {
 	u := h.UI
 	svcs, _ := h.passwordApps(env)
 	var out []people.Account
@@ -90,15 +90,15 @@ func (h *homelab) appAccounts(ctx context.Context, env map[string]string, p peop
 			u.Warn("%s: %v", a.Name(), err)
 			continue
 		}
-		out = append(out, h.account(s.App(), a, env, p.Username, pass))
+		out = append(out, h.Account(s.App(), a, env, p.Username, pass))
 	}
 	return out
 }
 
-// account is a login as a welcome page shows it, with what to type in the
+// Account is a login as a welcome page shows it, with what to type in the
 // apps that ask for each part of the address. id is the service's
 // ("jellyfin"), whichever app stands for it (on SteamOS, its container).
-func (h *homelab) account(id string, a *catalog.App, env map[string]string, username, pw string) people.Account {
+func (h *Cmd) Account(id string, a *catalog.App, env map[string]string, username, pw string) people.Account {
 	addr := h.appAddress(a, env)
 	if env["HOMELAB_DOMAIN"] == "" {
 		addr = h.tailnetAddress(a, env)

@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -10,11 +10,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
-// migrate moves apps from an old Compose project into the one they belong
+// Migrate moves apps from an old Compose project into the one they belong
 // to now: a fresh backup first, then each old container is removed and the
 // app started again in its category's project. Data stays where it is:
 // the folders under data/ and the named volumes keep their names.
-func (h *homelab) migrate(ctx context.Context, args []string) error {
+func (h *Cmd) Migrate(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("migrate")
 	apply := cli.ApplyFlag(fs)
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -57,7 +57,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 		return err
 	}
 
-	if err := h.backupCmd().Backup(ctx, []string{"--apply"}); err != nil {
+	if err := h.Backup().Backup(ctx, []string{"--apply"}); err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was moved: %w", err)
 	}
 	for _, m := range ms {
