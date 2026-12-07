@@ -29,7 +29,7 @@ import library_survey as sv
 # ---- the owner's decisions, edit here -------------------------------------------------------------
 # Artists whose songs all belong in one playlist, whatever their tags say.
 GENRE_ARTIST = {"johnwilliams": "Soundtrack", "hanszimmer": "Soundtrack",
-                "chrisbrown": "R&B & Soul", "adele": "Pop", "theweeknd": "R&B & Soul"}
+                "chrisbrown": "R&B & Soul", "adele": "Pop", "weeknd": "R&B & Soul"}
 # Artists whose official spelling the majority vote gets wrong.
 OFFICIAL_ARTIST = {"Commodores", "Goo Goo Dolls", "N*E*R*D", "RKM", "Ini Kamoze", "Vaughan Mason & Crew",
                    "Sebastián Yatra", "charli xcx", "OMI", "JAY-Z"}
@@ -201,7 +201,7 @@ def plan_genres(rows, moved):
         ak = sv.artist_key(r["albumartist"] or r["artist"])
         have = first(r)
         want = GENRE_ARTIST.get(ak)
-        if not want and have in STICKY:
+        if want != "Soundtrack" and have in STICKY:  # a Christmas album stays Holiday whoever sang it
             continue
         if not want:
             named = collections.Counter({g: n for g, n in artist[ak].items() if g})
