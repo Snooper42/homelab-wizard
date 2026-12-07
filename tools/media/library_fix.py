@@ -199,10 +199,10 @@ def plan_identity(rows):
         folders[r["albumdir"]].append(r)
     actions = []
     for ad, rs in folders.items():
-        if len(rs) < 2:
+        if len(rs) < 2 or os.sep not in ad:  # songs loose in an artist folder are different albums: left alone
             continue
         for field, tag, key in (("fulldate", "date", lambda v: v[:4]), ("mbid", "musicbrainz_albumid", lambda v: v)):
-            vals = collections.Counter(r[field] for r in rs if r[field])
+            vals = collections.Counter(r[field] for r in rs if r[field] and not r[field].startswith("0000"))  # 0000 is a downloader's blank
             if not vals or len({key(v) for v in vals}) > 1:
                 continue  # nothing to copy, or the years really differ: left for a human
             want = max(vals, key=lambda v: (len(v), vals[v]) if field == "fulldate" else (vals[v], len(v)))
@@ -217,7 +217,7 @@ def plan_release_dates(ad, rs):
     """A folder with .m4a and .mp3 songs: give each .mp3 the release date the .m4a songs already show."""
     if not ({os.path.splitext(r["rel"])[1].lower() for r in rs} >= {".m4a", ".mp3"}):
         return []
-    vals = collections.Counter(r["fulldate"] for r in rs if r["fulldate"] and r["rel"].lower().endswith(".m4a"))
+    vals = collections.Counter(r["fulldate"] for r in rs if r["fulldate"] and not r["fulldate"].startswith("0000") and r["rel"].lower().endswith(".m4a"))
     if not vals or len({v[:4] for v in vals}) > 1:
         return []
     want = max(vals, key=lambda v: (len(v), vals[v]))
