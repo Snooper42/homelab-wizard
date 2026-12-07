@@ -3,6 +3,7 @@
 scatter an album or artist across playlists.
 
     python3 library_fix.py plan  "/Volumes/Hobbies/music"            writes fix-plan/ and changes nothing
+    python3 library_fix.py lookup "/Volumes/Hobbies/music" --only "Bruno Mars"   one-song downloads, matched to their real album
     python3 library_fix.py apply "/Volumes/Hobbies/music" --plan fix-plan/plan.json
     python3 library_fix.py undo  "/Volumes/Hobbies/music" --journal fix-plan/journal-DATE.jsonl
 
@@ -221,6 +222,147 @@ def cmd_plan(a):
     print("%d album groups left alone. Read %s, then apply." % (len(review), os.path.join(a.out, "plan.txt")))
 
 
+
+# ---- lookup: one-song downloads, matched to the album they really belong to ------------------------
+import urllib.parse
+import urllib.request
+
+MB_AGENT = "HomelabLibraryFix/0.1 (personal music library tidy)"
+BAD_SECONDARY = {"Compilation", "Live", "Remix", "DJ-mix", "Mixtape/Street", "Demo", "Spokenword", "Interview"}
+UNSAFE = re.compile(r'[\\/:*?"<>|]')
+
+
+def mb_search(artist, title):
+    """MusicBrainz recordings for this artist and title (None when the service can't be reached)."""
+    q = 'recording:"%s" AND artist:"%s"' % (title.replace('"', ""), artist.replace('"', ""))
+    url = "https://musicbrainz.org/ws/2/recording?query=%s&fmt=json&limit=15" % urllib.parse.quote(q)
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": MB_AGENT})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except Exception as e:
+            if attempt == 2:
+                print("  lookup failed for %s - %s: %s" % (artist, title, e), file=sys.stderr)
+                return None
+            time.sleep(3 * (attempt + 1))
+
+
+def releases_of(data, artist, title):
+    """Every official album or EP the song is on: title, year, its place (disc, track) and size."""
+    out = []
+    tk = sv.key(re.sub(r"\(.*?\)|\[.*?\]", "", title))
+    for rec in (data or {}).get("recordings", []):
+        credit = "".join((c.get("name") or "") + (c.get("joinphrase") or "") for c in rec.get("artist-credit", []))
+        if sv.key(re.sub(r"\(.*?\)|\[.*?\]", "", rec.get("title", ""))) != tk:
+            continue
+        if sv.artist_key(artist) not in sv.artist_key(credit) and sv.artist_key(credit) not in sv.artist_key(artist):
+            continue
+        for rel in rec.get("releases", []):
+            rg = rel.get("release-group") or {}
+            if rel.get("status") not in (None, "Official") or rg.get("primary-type") not in ("Album", "EP"):
+                continue
+            if BAD_SECONDARY & set(rg.get("secondary-types") or []):
+                continue
+            media = rel.get("media") or [{}]
+            m = media[0]
+            trk = (m.get("track") or [{}])[0].get("number") or ""
+            place = int(trk) if str(trk).isdigit() else int(m.get("track-offset", -1)) + 1
+            if place < 1:
+                continue
+            out.append({"album": rel.get("title", ""), "year": (rel.get("date") or "")[:4], "disc": int(m.get("position") or 1),
+                        "track": place, "discs": len(media), "primary": rg.get("primary-type"), "rid": rel.get("id", "")})
+    return out
+
+
+def choose(found, votes, existing):
+    """The release for one song: the album most of the artist's songs share, one already in the
+    library first, a real album before an EP, the earliest."""
+    def score(r):
+        k = sv.album_key(r["album"])
+        return (votes[k] + (2 if k in existing else 0), r["primary"] == "Album", -(int(r["year"]) if r["year"].isdigit() else 9999))
+    return max(found, key=score) if found else None
+
+
+def cmd_lookup(a):
+    rows = sv.scan(a.root)
+    for r in rows:
+        r["albumdir"], r["discdir"] = sv.album_dir(r["dir"])
+    only = {n.strip().casefold() for n in (a.only or "").split(";") if n.strip()}
+    folders = collections.defaultdict(list)
+    for r in rows:
+        folders[r["albumdir"]].append(r)
+    existing = collections.defaultdict(set)
+    for ad, rs in folders.items():
+        if len(rs) >= 3 and "/" in ad.replace(os.sep, "/"):
+            existing[ad.split(os.sep)[0].casefold()].add(sv.album_key(os.path.basename(ad)))
+    cands = []
+    for ad, rs in folders.items():
+        if not ad or ad.split(os.sep)[0].casefold() not in only and only:
+            continue
+        for r in rs:
+            odd = r["file"].lower().endswith(".mp3") or r["track"] >= 14 or r["year"] in ("", "0000")
+            if len(rs) <= 3 and odd and r["title"] and (r["albumartist"] or r["artist"]):
+                cands.append(r)
+    os.makedirs(a.out, exist_ok=True)
+    cpath = os.path.join(a.out, "lookup-cache.json")
+    cache = json.load(open(cpath)) if os.path.isfile(cpath) else {}
+    print("Looking up %d songs (about %d minutes)" % (len(cands), len(cands) * 1.2 // 60 + 1), file=sys.stderr)
+    found = {}
+    for i, r in enumerate(cands):
+        artist = (r["albumartist"] or r["artist"]).split(";")[0]
+        k = "%s|%s" % (artist, r["title"])
+        if k not in cache:
+            data = mb_search(artist, r["title"])
+            if data is None:
+                continue
+            cache[k] = releases_of(data, artist, r["title"])
+            time.sleep(1.1)
+            if i % 25 == 0:
+                json.dump(cache, open(cpath, "w"))
+        found[r["rel"]] = (artist, cache[k])
+    json.dump(cache, open(cpath, "w"))
+    votes = collections.defaultdict(collections.Counter)
+    for rel, (artist, rels) in found.items():
+        for k in {sv.album_key(x["album"]) for x in rels}:
+            votes[artist.casefold()][k] += 1
+    actions, review = [], []
+    for r in cands:
+        if r["rel"] not in found:
+            continue
+        artist, rels = found[r["rel"]]
+        best = choose(rels, votes[artist.casefold()], existing[artist.casefold()])
+        if not best:
+            review.append("NO MATCH  %s" % r["rel"])
+            continue
+        k = sv.album_key(best["album"])
+        sure = votes[artist.casefold()][k] >= 2 or k in existing[artist.casefold()]
+        num = ("%d-%02d" % (best["disc"], best["track"])) if best["discs"] > 1 else "%02d" % best["track"]
+        year = " (%s)" % best["year"] if best["year"] else ""
+        top = r["rel"].split(os.sep)[0]
+        dest = os.path.join(top, UNSAFE.sub("_", best["album"]) + year, "%s %s%s" % (num, UNSAFE.sub("_", r["title"]), os.path.splitext(r["file"])[1]))
+        if dest == r["rel"]:
+            continue
+        line = "%s  -> %s #%d (%s)   [%s]" % (r["rel"], best["album"], best["track"], best["year"], "sure" if sure else "maybe")
+        if not sure:
+            review.append("MAYBE  " + line)
+            continue
+        sets = {"album": best["album"], "tracknumber": str(best["track"]), "discnumber": str(best["disc"])}
+        if best["year"]:
+            sets["date"] = best["year"]
+        actions.append({"kind": "lookup", "path": r["rel"], "set": sets, "move_to": dest, "why": line})
+    for i, x in enumerate(actions):
+        x["id"] = i
+    with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as f:
+        json.dump({"root": a.root, "actions": actions}, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as f:
+        f.write("== sure (%d), in plan.json\n" % len(actions))
+        f.writelines("  %s\n" % x["why"] for x in actions)
+        f.write("== needs a look, not in the plan (%d)\n" % len(review))
+        f.writelines("  %s\n" % l for l in review)
+    print("%d sure matches, %d to review. Read %s" % (len(actions), len(review), os.path.join(a.out, "plan.txt")))
+
+
 # ---- applying and undoing --------------------------------------------------------------------------
 def free_name(path):
     if not os.path.exists(path):
@@ -298,7 +440,7 @@ def cmd_undo(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "apply", "undo"])
     ap.add_argument("root")
     ap.add_argument("--out", default="fix-plan")
     ap.add_argument("--plan")
@@ -310,6 +452,8 @@ def main():
         sys.exit("Not a folder: " + a.root)
     if a.action == "plan":
         cmd_plan(a)
+    elif a.action == "lookup":
+        cmd_lookup(a)
     elif a.action == "apply":
         if not a.plan:
             sys.exit("apply needs --plan fix-plan/plan.json")
