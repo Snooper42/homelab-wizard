@@ -284,6 +284,12 @@ def choose(found, votes, existing):
     return max(found, key=score) if found else None
 
 
+def single_like(r):
+    """A song filed as its own album: the album tag is the song's title (or "Title - Single")."""
+    strip = lambda t: re.sub(r"(?i)\s*-\s*(?:single|ep)$", "", t or "")
+    return bool(r["album"]) and sv.key(strip(r["album"])) == sv.key(strip(r["title"]))
+
+
 def cmd_lookup(a):
     rows = sv.scan(a.root)
     for r in rows:
@@ -294,14 +300,15 @@ def cmd_lookup(a):
         folders[r["albumdir"]].append(r)
     existing = collections.defaultdict(set)
     for ad, rs in folders.items():
-        if len(rs) >= 3 and "/" in ad.replace(os.sep, "/"):
-            existing[ad.split(os.sep)[0].casefold()].add(sv.album_key(os.path.basename(ad)))
+        real = len(rs) >= 2 and not all(single_like(r) for r in rs)
+        if real and os.sep in ad:
+            existing[ad.split(os.sep)[0].casefold()].add(sv.album_key(rs[0]["album"] or os.path.basename(ad)))
     cands = []
     for ad, rs in folders.items():
         if not ad or ad.split(os.sep)[0].casefold() not in only and only:
             continue
         for r in rs:
-            odd = r["file"].lower().endswith(".mp3") or r["track"] >= 14 or r["year"] in ("", "0000")
+            odd = single_like(r) or r["file"].lower().endswith(".mp3") or r["track"] >= 14 or r["year"] in ("", "0000")
             if len(rs) <= 3 and odd and r["title"] and (r["albumartist"] or r["artist"]):
                 cands.append(r)
     os.makedirs(a.out, exist_ok=True)
@@ -326,14 +333,14 @@ def cmd_lookup(a):
     for rel, (artist, rels) in found.items():
         for k in {sv.album_key(x["album"]) for x in rels}:
             votes[artist.casefold()][k] += 1
-    actions, review = [], []
+    actions, review, nomatch = [], [], 0
     for r in cands:
         if r["rel"] not in found:
             continue
         artist, rels = found[r["rel"]]
         best = choose(rels, votes[artist.casefold()], existing[artist.casefold()])
         if not best:
-            review.append("NO MATCH  %s" % r["rel"])
+            nomatch += 1  # a real single, or MusicBrainz doesn't know it: leave it be
             continue
         k = sv.album_key(best["album"])
         sure = votes[artist.casefold()][k] >= 2 or k in existing[artist.casefold()]
@@ -341,7 +348,7 @@ def cmd_lookup(a):
         year = " (%s)" % best["year"] if best["year"] else ""
         top = r["rel"].split(os.sep)[0]
         dest = os.path.join(top, UNSAFE.sub("_", best["album"]) + year, "%s %s%s" % (num, UNSAFE.sub("_", r["title"]), os.path.splitext(r["file"])[1]))
-        if dest == r["rel"]:
+        if dest == r["rel"] or (k == sv.album_key(r["album"]) and len(folders[r["albumdir"]]) >= 2):
             continue
         line = "%s  -> %s #%d (%s)   [%s]" % (r["rel"], best["album"], best["track"], best["year"], "sure" if sure else "maybe")
         if not sure:
@@ -353,6 +360,22 @@ def cmd_lookup(a):
         actions.append({"kind": "lookup", "path": r["rel"], "set": sets, "move_to": dest, "why": line})
     for i, x in enumerate(actions):
         x["id"] = i
+    # information only: a one-song copy of a song that is already on a bigger album, and albums that
+    # are really a streaming playlist (track numbers far past the songs you have)
+    onbig = collections.defaultdict(list)
+    for ad, rs in folders.items():
+        if len(rs) >= 4:
+            for x in rs:
+                onbig[(x["rel"].split(os.sep)[0].casefold(), sv.key(re.sub(r"\(.*?\)", "", x["title"])))].append(x)
+    info = []
+    for ad, rs in sorted(folders.items()):
+        for r in rs:
+            if len(rs) <= 2:
+                twin = next((x for x in onbig.get((r["rel"].split(os.sep)[0].casefold(), sv.key(re.sub(r"\(.*?\)", "", r["title"]))), []) if abs(x["secs"] - r["secs"]) <= 3), None)
+                if twin and twin["albumdir"] != ad:
+                    info.append("STRAY COPY  %s  (also on %s)" % (r["rel"], twin["albumdir"]))
+        if len(rs) >= 3 and os.sep in ad and max(x["track"] for x in rs) >= 40 and len(rs) < 0.5 * max(x["track"] for x in rs):
+            info.append("PLAYLIST AS ALBUM  %s  (%d songs, track numbers up to %d)" % (ad, len(rs), max(x["track"] for x in rs)))
     with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as f:
         json.dump({"root": a.root, "actions": actions}, f, ensure_ascii=False, indent=1)
     with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as f:
@@ -360,7 +383,9 @@ def cmd_lookup(a):
         f.writelines("  %s\n" % x["why"] for x in actions)
         f.write("== needs a look, not in the plan (%d)\n" % len(review))
         f.writelines("  %s\n" % l for l in review)
-    print("%d sure matches, %d to review. Read %s" % (len(actions), len(review), os.path.join(a.out, "plan.txt")))
+        f.write("== for your eyes only, nothing changes (%d)\n" % len(info))
+        f.writelines("  %s\n" % l for l in info)
+    print("%d sure matches, %d to review, %d left as singles. Read %s" % (len(actions), len(review), nomatch, os.path.join(a.out, "plan.txt")))
 
 
 # ---- applying and undoing --------------------------------------------------------------------------
