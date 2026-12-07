@@ -235,6 +235,12 @@ def free_name(path):
 def cmd_apply(a):
     plan = json.load(open(a.plan, encoding="utf-8"))
     root = a.root
+    top = lambda x: x["path"].split(os.sep)[0].casefold()
+    only = {n.strip().casefold() for n in (a.only or "").split(";") if n.strip()}
+    skip = {n.strip().casefold() for n in (a.skip_genre or "").split(";") if n.strip()}
+    plan["actions"] = [x for x in plan["actions"]
+                       if (not only or top(x) in only) and not (x["kind"] == "genre" and top(x) in skip)]
+    print("Applying %d planned changes%s" % (len(plan["actions"]), " (only: %s)" % a.only if only else ""))
     jpath = os.path.join(os.path.dirname(os.path.abspath(a.plan)), "journal-%s.jsonl" % time.strftime("%Y%m%d-%H%M%S"))
     done = 0
     where = {}  # where each planned file is now, after an earlier move
@@ -297,6 +303,8 @@ def main():
     ap.add_argument("--out", default="fix-plan")
     ap.add_argument("--plan")
     ap.add_argument("--journal")
+    ap.add_argument("--only", help='apply only to these artist folders, e.g. "Bruno Mars;Drake"')
+    ap.add_argument("--skip-genre", help='leave these artists\' genres alone, e.g. "Usher;Becky G"')
     a = ap.parse_args()
     if not os.path.isdir(a.root):
         sys.exit("Not a folder: " + a.root)
