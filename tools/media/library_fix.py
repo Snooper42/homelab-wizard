@@ -645,6 +645,64 @@ def cmd_names(a):
 
 
 
+# ---- titles: version text out of song titles ----------------------------------------------------------
+# "Break Away (original 1969 single mix)" -> "Break Away". Only remaster / single / album / mono / stereo
+# / explicit / clean wording goes; anything that is a different recording (live, remix, acoustic, demo,
+# radio edit, extended, instrumental, feat.) stays.
+TITLE_NOISE = re.compile(
+    r"(?i)\b(?:remaster(?:ed)?|(?:single|album|mono|stereo|explicit|clean|lp|original)\s+(?:mix|version|edit|recording)|"
+    r"(?:mono|stereo)|(?:19|20)\d\d\s+(?:mix|version|stereo|mono)|bonus track|digital)\b")
+TITLE_KEEP = re.compile(
+    r"(?i)live|remix|acoustic|instrumental|demo|karaoke|radio|extended|edit\b|feat|ft\.|with |from |reprise|cover|piano|"
+    r"unplugged|sessions?|a cappella|\bvs\b|dub|club|orchestral|version \d|\bpart\b|medley|rehearsal|alternate|alt\.|take \d|outtake")
+TITLE_DASH = re.compile(
+    r"(?i)\s+-\s+(?:(?:19|20)\d\d\s*-\s*)?(?:remaster(?:ed)?(?:\s+(?:19|20)\d\d)?|(?:19|20)\d\d\s+remaster(?:ed)?|"
+    r"(?:mono|stereo|single|album)\s+(?:version|mix))\s*$")
+
+
+def clean_title(title):
+    def drop(m):
+        inner = m.group(1)
+        return "" if TITLE_NOISE.search(inner) and not TITLE_KEEP.search(inner) else m.group(0)
+    out = TITLE_DASH.sub("", title or "")
+    out = EDITION_BRACKET.sub(drop, out)
+    out = re.sub(r"\s+", " ", out).strip()
+    return out if out and out != title else (title or "")
+
+
+def cmd_titles(a):
+    rows = sv.scan(a.root)
+    for r in rows:
+        r["albumdir"], r["discdir"] = sv.album_dir(r["dir"])
+    folders = collections.defaultdict(list)
+    for r in rows:
+        folders[r["albumdir"]].append(r)
+    actions, review = [], []
+    for ad, rs in sorted(folders.items()):
+        titles = collections.Counter(r["title"].casefold() for r in rs if r["title"])
+        new_titles = collections.Counter(clean_title(r["title"]).casefold() for r in rs if r["title"])
+        for r in sorted(rs, key=lambda x: (x["disc"], x["track"], x["rel"])):
+            new = clean_title(r["title"])
+            if not r["title"] or new == r["title"]:
+                continue
+            label = "%s: %s -> %s" % (ad, r["title"], new)
+            if new_titles[new.casefold()] > 1 and titles[new.casefold()] == 0:  # two songs would become one name
+                review.append(label + "  (another song here would have the same title: left as it is)")
+                continue
+            actions.append({"kind": "title", "path": r["rel"], "why": label, "set": {"title": new}})
+    for i, x in enumerate(actions):
+        x["id"] = i
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as fh:
+        json.dump({"root": a.root, "actions": actions}, fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as fh:
+        fh.write("== song titles cleaned (%d songs)\n" % len(actions))
+        fh.writelines("  %s\n" % x["why"] for x in actions)
+        fh.write("== left alone, needs a human (%d)\n" % len(review))
+        fh.writelines("  %s\n" % l for l in review)
+    print("%d song titles cleaned, %d left for you. Read %s" % (len(actions), len(review), os.path.join(a.out, "plan.txt")))
+
+
 # ---- covers: which picture each song carries, and the one the album should show --------------------------
 import hashlib
 
@@ -999,7 +1057,7 @@ def cmd_undo(a):
 
 HOME_OUT = os.path.join(os.path.expanduser("~"), "MusicFix")  # everything this tool writes lands here
 DEFAULT_LIBRARY = os.environ.get("MUSIC_LIBRARY") or "/Volumes/Hobbies/music"
-PLAN_KINDS = ("plan", "lookup", "names", "art")
+PLAN_KINDS = ("plan", "lookup", "names", "titles", "art")
 
 
 SKIP_FRAMES = re.compile(r"(?i)^(APIC|covr|USLT|\xa9lyr|GEOB|PRIV|COMM|SYLT|PCNT|POPM|WXXX|TXXX:(?:ENCODER|ENCODING|SOFTWARE))")
@@ -1070,7 +1128,7 @@ def cmd_inspect(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "albums", "inspect", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "titles", "covers", "cover", "art", "albums", "inspect", "apply", "undo"])
     ap.add_argument("root", nargs="?", default=DEFAULT_LIBRARY, help="the music folder (default: %s)" % DEFAULT_LIBRARY)
     ap.add_argument("--out", help="where reports go (default: ~/MusicFix/<command>)")
     ap.add_argument("--plan")
@@ -1095,6 +1153,8 @@ def main():
         cmd_lookup(a)
     elif a.action == "names":
         cmd_names(a)
+    elif a.action == "titles":
+        cmd_titles(a)
     elif a.action == "covers":
         cmd_covers(a)
     elif a.action == "art":

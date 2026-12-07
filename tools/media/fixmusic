@@ -4,6 +4,7 @@
 #   ./fixmusic plan              artist spellings, editions, genres: writes a plan
 #   ./fixmusic lookup            one-song downloads matched to their album (MusicBrainz)
 #   ./fixmusic names             edition words out of album names and folders
+#   ./fixmusic titles            version text out of song titles: "(original 1969 single mix)", "- 2012 - Remaster"
 #   ./fixmusic art               official covers (Cover Art Archive)
 #   ./fixmusic albums --user U   what Navidrome shows, and which albums it shows twice
 #   ./fixmusic inspect --only "Artist"   every tag of an artist, and which differ inside an album (why Navidrome shows it twice)
