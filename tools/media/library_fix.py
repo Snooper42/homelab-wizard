@@ -250,7 +250,31 @@ def plan_identity(rows):
                 if r[field] != want:
                     actions.append({"kind": "identity", "path": r["rel"], "set": {tag: want}, "why": "%s: %s %r -> %r" % (ad, tag, r[field], want)})
         actions += plan_release_dates(ad, rs)
+        actions += plan_compilation_dates(ad, rs)
     return actions
+
+
+def plan_compilation_dates(ad, rs):
+    """A compilation folder whose songs each carry their own recording year (Navidrome then shows one
+    album per year): every song gets the most common date, the earliest when they all differ."""
+    if len(rs) < 2 or not all(r["albumartist"] == "Various Artists" for r in rs):
+        return []
+    dates = collections.Counter(r["fulldate"] or r["year"] for r in rs if (r["fulldate"] or r["year"]) and not (r["fulldate"] or r["year"]).startswith("0000"))
+    if len({d[:4] for d in dates}) < 2:
+        return []
+    want = sorted(dates, key=lambda d: (-dates[d], d))[0]
+    out = []
+    for r in rs:
+        have = r["fulldate"] or r["year"]
+        ch = {}
+        if have != want:
+            ch["date"] = want
+        if r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
+            ch["releasedate"] = want
+        if ch:
+            out.append({"kind": "identity", "path": r["rel"], "set": ch,
+                        "why": "%s: compilation date %r -> %r (so it counts as one album)" % (ad, have, want)})
+    return out
 
 
 def plan_release_dates(ad, rs):
@@ -703,6 +727,95 @@ def cmd_titles(a):
     print("%d song titles cleaned, %d left for you. Read %s" % (len(actions), len(review), os.path.join(a.out, "plan.txt")))
 
 
+# ---- merge: folders you name become one album ----------------------------------------------------------
+# groups.txt, one album per line: the folder that stays, then the folders that move into it, separated by " ; "
+#   Juice WRLD/Fighting Demons ; Juice WRLD/Fighting Demons (Extended Edition)
+def cmd_merge(a):
+    groups_file = a.groups or os.path.join(HOME_OUT, "merge", "groups.txt")
+    if not os.path.isfile(groups_file):
+        sys.exit("Write the albums to merge into %s, one line each: keep ; move ; move" % groups_file)
+    rows = sv.scan(a.root)
+    for r in rows:
+        r["albumdir"], r["discdir"] = sv.album_dir(r["dir"])
+    folders = collections.defaultdict(list)
+    for r in rows:
+        folders[r["albumdir"]].append(r)
+    actions, review = [], []
+    for line in open(groups_file, encoding="utf-8"):
+        names = [n.strip().strip("/") for n in line.split(" ; ") if n.strip()]
+        if len(names) < 2 or line.lstrip().startswith("#"):
+            continue
+        missing = [n for n in names if n not in folders]
+        if missing:
+            review.append("%s  (no such folder: %s)" % (line.strip(), "; ".join(missing)))
+            continue
+        keep, others = names[0], names[1:]
+        keep_rows = folders[keep]
+        keep_name = collections.Counter(r["album"] for r in keep_rows if r["album"]).most_common(1)
+        title = clean_name(keep_name[0][0] if keep_name else keep.split(os.sep)[-1])
+        dates = collections.Counter(r["fulldate"] or r["year"] for r in keep_rows if (r["fulldate"] or r["year"]) and not (r["fulldate"] or r["year"]).startswith("0000"))
+        want = dates.most_common(1)[0][0] if dates else ""
+        taken = {(r["disc"] or 1, r["track"]): r for r in keep_rows}
+        mine = list(keep_rows)
+        moves, clash = [], None
+        for o in others:
+            for r in folders[o]:
+                slot = (r["disc"] or 1, r["track"])
+                same = next((x for x in mine if abs(x["secs"] - r["secs"]) <= 2 and
+                             (sv.key(re.sub(r"\(.*?\)", "", x["title"])) == sv.key(re.sub(r"\(.*?\)", "", r["title"])) or
+                              (slot == (x["disc"] or 1, x["track"]) and r["track"]))), None)
+                if same:
+                    moves.append((r, "duplicate", same))
+                elif r["track"] and slot in taken:
+                    clash = "%s and %s both have track %s" % (r["title"], taken[slot]["title"], r["track"])
+                    break
+                else:
+                    moves.append((r, "move", None))
+                    taken[slot] = r
+                    mine.append(r)
+            if clash:
+                break
+        if clash:
+            review.append("%s  (different songs share a track number: %s)" % (line.strip(), clash))
+            continue
+        why = "%s: %s" % (keep, " + ".join(names[1:]))
+        for r in keep_rows + [m[0] for m in moves if m[1] == "move"]:
+            ch = {}
+            if r["album"] != title:
+                ch["album"] = title
+            if want and (r["fulldate"] or r["year"]) != want:
+                ch["date"] = want
+            if want and r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
+                ch["releasedate"] = want
+            move = next((m for m in moves if m[0] is r), None)
+            act = {"kind": "edition", "path": r["rel"], "why": why}
+            if ch:
+                act["set"] = ch
+            if move:
+                act["move_to"] = os.path.join(keep, r["file"])
+            if act.get("set") or act.get("move_to"):
+                actions.append(act)
+        for r, how, same in moves:
+            if how == "duplicate":
+                actions.append({"kind": "duplicate", "path": r["rel"], "move_to": os.path.join(QUARANTINE, r["rel"]),
+                                "why": "%s: same song as %s" % (why, same["rel"])})
+    for i, x in enumerate(actions):
+        x["id"] = i
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as fh:
+        json.dump({"root": a.root, "actions": actions}, fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as fh:
+        seen = []
+        for x in actions:
+            if x["why"] not in seen:
+                seen.append(x["why"])
+        fh.write("== albums merged (%d)\n" % len({x["why"].split(": same song")[0] for x in actions}))
+        fh.writelines("  %s\n" % w for w in seen)
+        fh.write("== left alone, needs a human (%d)\n" % len(review))
+        fh.writelines("  %s\n" % l for l in review)
+    print("%d changes, %d groups left for you. Read %s" % (len(actions), len(review), os.path.join(a.out, "plan.txt")))
+
+
 # ---- covers: which picture each song carries, and the one the album should show --------------------------
 import hashlib
 
@@ -1057,7 +1170,7 @@ def cmd_undo(a):
 
 HOME_OUT = os.path.join(os.path.expanduser("~"), "MusicFix")  # everything this tool writes lands here
 DEFAULT_LIBRARY = os.environ.get("MUSIC_LIBRARY") or "/Volumes/Hobbies/music"
-PLAN_KINDS = ("plan", "lookup", "names", "titles", "art")
+PLAN_KINDS = ("plan", "lookup", "names", "titles", "merge", "art")
 
 
 SKIP_FRAMES = re.compile(r"(?i)^(APIC|covr|USLT|\xa9lyr|GEOB|PRIV|COMM|SYLT|PCNT|POPM|WXXX|TXXX:(?:ENCODER|ENCODING|SOFTWARE))")
@@ -1128,11 +1241,12 @@ def cmd_inspect(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "names", "titles", "covers", "cover", "art", "albums", "inspect", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "titles", "merge", "covers", "cover", "art", "albums", "inspect", "apply", "undo"])
     ap.add_argument("root", nargs="?", default=DEFAULT_LIBRARY, help="the music folder (default: %s)" % DEFAULT_LIBRARY)
     ap.add_argument("--out", help="where reports go (default: ~/MusicFix/<command>)")
     ap.add_argument("--plan")
     ap.add_argument("--journal")
+    ap.add_argument("--groups", help="merge: the file listing the albums to merge (default ~/MusicFix/merge/groups.txt)")
     ap.add_argument("--url", default="http://localhost:4533", help="albums: where Navidrome is")
     ap.add_argument("--user", help="albums: the Navidrome user")
     ap.add_argument("--all", action="store_true", help="art: also albums that already have a folder picture")
@@ -1155,6 +1269,8 @@ def main():
         cmd_names(a)
     elif a.action == "titles":
         cmd_titles(a)
+    elif a.action == "merge":
+        cmd_merge(a)
     elif a.action == "covers":
         cmd_covers(a)
     elif a.action == "art":
