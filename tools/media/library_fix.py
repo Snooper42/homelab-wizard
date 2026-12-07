@@ -725,10 +725,33 @@ def cmd_albums(a):
     for x in albums:
         by[(sv.artist_key(x.get("artist", "")), sv.album_key(x.get("name", "")))].append(x)
     dup = [v for v in by.values() if len(v) > 1]
+
+    def get_album(album_id):
+        salt = secrets.token_hex(6)
+        q = urllib.parse.urlencode({"u": user, "t": hl.md5((pw + salt).encode()).hexdigest(), "s": salt, "v": "1.16.1",
+                                    "c": "library-fix", "f": "json", "id": album_id})
+        with urllib.request.urlopen("%s/rest/getAlbum?%s" % (base, q), timeout=60) as r:
+            return (json.load(r).get("subsonic-response") or {}).get("album") or {}
+
+    # What Navidrome keeps apart: these fields, plus which files sit in each copy.
+    FIELDS = ("artist", "musicBrainzId", "version", "year", "originalReleaseDate", "releaseDate", "isCompilation", "genre")
     with open(os.path.join(a.out, "navidrome-duplicates.txt"), "w", encoding="utf-8") as fh:
         for v in sorted(dup, key=lambda v: v[0].get("artist", "")):
             fh.write("%s - %s\n" % (v[0].get("artist"), v[0].get("name")))
-            fh.writelines("    %s  (%s songs, %s)\n" % (x.get("name"), x.get("songCount"), x.get("year", "no year")) for x in v)
+            detail = []
+            for x in v:
+                full = get_album(x.get("id"))
+                detail.append(full)
+                songs = full.get("song") or []
+                fh.write("  copy %s: %s, %s songs\n" % (x.get("id"), x.get("name"), x.get("songCount")))
+                for k in FIELDS:
+                    val = full.get(k, x.get(k))
+                    if k == "releaseDate" or k == "originalReleaseDate":
+                        val = "-".join(str(val.get(p)) for p in ("year", "month", "day") if val.get(p)) if isinstance(val, dict) else val
+                    fh.write("      %s = %s\n" % (k, val))
+                for s in songs:
+                    fh.write("      %s  [%s, track %s, disc %s]\n" % (s.get("path"), s.get("suffix"), s.get("track"), s.get("discNumber")))
+            fh.write("  differs: %s\n\n" % (", ".join(k for k in FIELDS if len({json.dumps(d.get(k)) for d in detail}) > 1) or "none of the fields above"))
     print("%d albums in Navidrome; %d are shown more than once. Read %s" % (len(albums), len(dup), os.path.join(a.out, "navidrome-duplicates.txt")))
 
 
