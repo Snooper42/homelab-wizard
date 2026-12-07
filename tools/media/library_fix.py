@@ -565,7 +565,13 @@ def clean_name(name):
     def drop(m):
         inner = m.group(1)
         return "" if EDITION_KEYWORD.search(inner) and not KEEP_BRACKET.search(inner) else m.group(0)
-    out = re.sub(r"\s+", " ", EDITION_BRACKET.sub(drop, name or "")).strip()
+    out = name or ""
+    for _ in range(3):  # nested brackets: "[(Deluxe Edition) [Remastered]]" empties from the inside out
+        new = re.sub(r"\s*[\(\[]\s*[\)\]]", "", EDITION_BRACKET.sub(drop, out))
+        if new == out:
+            break
+        out = new
+    out = re.sub(r"\s+", " ", out).strip()
     return out if out and out != name else (name or "")
 
 
@@ -577,6 +583,14 @@ def cmd_names(a):
     for r in rows:
         folders[r["albumdir"]].append(r)
     actions, review = [], []
+    # the name each album would have afterwards; a name that two albums of one artist would share is left alone
+    would = collections.defaultdict(collections.Counter)
+    for ad, rs in folders.items():
+        p = ad.split(os.sep)
+        if len(p) >= 2:
+            t = collections.Counter(r["album"] for r in rs if r["album"]).most_common(1)
+            would[os.sep.join(p[:-1])][clean_name(t[0][0] if t else p[-1]).casefold()] += 1
+    names_taken = collections.defaultdict(set, {k: {n for n, c in v.items() if c > 1} for k, v in would.items()})
     for ad, rs in sorted(folders.items()):
         parts = ad.split(os.sep)
         if len(parts) < 2:
@@ -589,6 +603,11 @@ def cmd_names(a):
         if not (tag_change or folder_change):
             continue
         target = os.sep.join(parts[:-1] + [folder_new])
+        final = (tag_new if tag_change else (old_tag[0][0] if old_tag else parts[-1])).casefold()
+        # two different albums of one artist must not end up with the same name
+        if final in names_taken[os.sep.join(parts[:-1])] and (tag_change or folder_change):
+            review.append("%s -> %s  (another album of theirs would have the same name: left as it is)" % (ad, tag_new or folder_new))
+            continue
         if folder_change and os.path.isdir(os.path.join(a.root, target)):
             review.append("%s -> %s  (that folder already exists: merge it with the edition step first)" % (ad, folder_new))
             folder_change = False
