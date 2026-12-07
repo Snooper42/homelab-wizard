@@ -648,10 +648,10 @@ def cmd_names(a):
 # ---- titles: version text out of song titles ----------------------------------------------------------
 # "Break Away (original 1969 single mix)" -> "Break Away". Only remaster / single / album / mono / stereo
 # / explicit / clean wording goes; anything that is a different recording (live, remix, acoustic, demo,
-# radio edit, extended, instrumental, feat.) stays.
+# radio edit, extended, instrumental, feat., "original version", "2012 version") stays.
 TITLE_NOISE = re.compile(
-    r"(?i)\b(?:remaster(?:ed)?|(?:single|album|mono|stereo|explicit|clean|lp|original)\s+(?:mix|version|edit|recording)|"
-    r"(?:mono|stereo)|(?:19|20)\d\d\s+(?:mix|version|stereo|mono)|bonus track|digital)\b")
+    r"(?i)\b(?:remaster(?:ed)?|(?:single|album|mono|stereo|explicit|clean|lp)\s+(?:mix|version|edit|recording)|"
+    r"(?:mono|stereo)|(?:19|20)\d\d\s+(?:mix|stereo|mono)|bonus track)\b")
 TITLE_KEEP = re.compile(
     r"(?i)live|remix|acoustic|instrumental|demo|karaoke|radio|extended|edit\b|feat|ft\.|with |from |reprise|cover|piano|"
     r"unplugged|sessions?|a cappella|\bvs\b|dub|club|orchestral|version \d|\bpart\b|medley|rehearsal|alternate|alt\.|take \d|outtake")
