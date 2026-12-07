@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -10,9 +10,9 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
-// updates shows, pauses, or resumes nightly image updates, and shows
+// Updates shows, pauses, or resumes nightly image updates, and shows
 // what updating an app brings.
-func (h *homelab) updates(ctx context.Context, args []string) error {
+func (h *Cmd) Updates(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("updates")
 	apply := cli.ApplyFlag(fs)
 	rest, err := cli.ParseFlags(fs, args)
@@ -69,7 +69,7 @@ func (h *homelab) updates(ctx context.Context, args []string) error {
 		if len(rest) != 2 {
 			return fmt.Errorf("usage: homelab updates notes <app>")
 		}
-		return h.releaseNotes(ctx, rest[1])
+		return h.ReleaseNotes(ctx, rest[1])
 	case "hold", "release":
 		if len(rest) != 2 {
 			return fmt.Errorf("usage: homelab updates %s <app>", action)
@@ -78,7 +78,7 @@ func (h *homelab) updates(ctx context.Context, args []string) error {
 		if !ok || a.Native() != nil {
 			return fmt.Errorf("unknown container app %q", rest[1])
 		}
-		if err := h.backupCmd().HoldUpdates(a.ID, action == "hold"); err != nil {
+		if err := h.Backup().HoldUpdates(a.ID, action == "hold"); err != nil {
 			return err
 		}
 		if action == "hold" {

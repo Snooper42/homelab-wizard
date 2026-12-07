@@ -6,9 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
-	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
-	"github.com/Snooper42/homelab-wizard/internal/wiring"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -25,6 +22,9 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appicon"
 	"github.com/Snooper42/homelab-wizard/internal/board"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
@@ -32,6 +32,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 	usagehistory "github.com/Snooper42/homelab-wizard/internal/usage"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // gitRepo makes root a git checkout of origin (a bare repository) with one
@@ -251,10 +252,10 @@ func TestRuntimeInstall(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	var out strings.Builder
 	u := &ui.UI{Out: &out}
-	if err := runtimeCmd(context.Background(), u, nil); err == nil || !strings.Contains(err.Error(), "usage") {
+	if err := carecmd.RuntimeCmd(context.Background(), u, nil); err == nil || !strings.Contains(err.Error(), "usage") {
 		t.Fatalf("no subcommand: %v", err)
 	}
-	err := runtimeCmd(context.Background(), u, []string{"install"})
+	err := carecmd.RuntimeCmd(context.Background(), u, []string{"install"})
 	me, _ := user.Current()
 	switch {
 	case runtime.GOOS != "linux":

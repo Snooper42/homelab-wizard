@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -55,13 +55,13 @@ func (r *cleanRunner) Output(ctx context.Context, name string, args ...string) (
 
 // cleanLab is a homelab folder with an engine holding the owner's kinds of
 // leftovers, and the images nothing may remove.
-func cleanLab(t *testing.T, env string) (*homelab, *cleanRunner, *docker.Client, *detect.Report, []docker.Container) {
+func cleanLab(t *testing.T, env string) (*Cmd, *cleanRunner, *docker.Client, *detect.Report, []docker.Container) {
 	t.Helper()
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, ".env"), []byte(env), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
+	h := &Cmd{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	r := &cleanRunner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{
 		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", ImageID: "sha256:vw", Running: true, Project: "homelab_security", Service: "vaultwarden"},
 		// Stopped, by hand: still installed, and its container needs its image.
@@ -295,24 +295,24 @@ func TestWeeklyCleanNeverTouchesFiles(t *testing.T) {
 func TestWeeklyCleanOnceAWeekAndItsSwitch(t *testing.T) {
 	h, r, client, report, containers := cleanLab(t, "")
 	now := time.Now()
-	h.weeklyClean(context.Background(), client, report, containers, now)
+	h.WeeklyClean(context.Background(), client, report, containers, now)
 	entries, _ := history.List(h.Root, history.Filter{})
 	i := slices.IndexFunc(entries, func(e history.Entry) bool { return e.Kind == "cleanup" })
 	if i < 0 || entries[i].Text != "Cleared the homelab's leftovers: 5.1 GB freed (1 image of apps no longer installed, Docker's build cache and untagged images)" {
 		t.Fatalf("Recent activity: %+v", entries)
 	}
 	calls := len(r.Calls)
-	h.weeklyClean(context.Background(), client, report, containers, now.Add(24*time.Hour))
+	h.WeeklyClean(context.Background(), client, report, containers, now.Add(24*time.Hour))
 	if len(r.Calls) != calls {
 		t.Errorf("ran again the next day: %v", r.Calls[calls:])
 	}
-	h.weeklyClean(context.Background(), client, report, containers, now.Add(7*24*time.Hour))
+	h.WeeklyClean(context.Background(), client, report, containers, now.Add(7*24*time.Hour))
 	if len(r.Calls) == calls {
 		t.Error("a week on, it didn't run")
 	}
 
 	h, r, client, report, containers = cleanLab(t, "DISK_CLEANUP=false\n")
-	h.weeklyClean(context.Background(), client, report, containers, time.Now())
+	h.WeeklyClean(context.Background(), client, report, containers, time.Now())
 	for _, c := range r.Calls {
 		if strings.Contains(c, "prune") || strings.HasPrefix(c, "image") {
 			t.Errorf("switched off, it ran %q", c)

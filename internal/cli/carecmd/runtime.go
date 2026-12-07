@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -18,13 +18,13 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// runtimeCmd sets up the container runtime where the homelab can do it
+// RuntimeCmd sets up the container runtime where the homelab can do it
 // itself: Docker in the home folder, run as this user (internal/rootless),
 // for SteamOS and any Linux without Docker. It needs no homelab folder, so
 // it runs before one exists.
 //
 //	homelab runtime install [--apply]
-func runtimeCmd(ctx context.Context, u *ui.UI, args []string) error {
+func RuntimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 	if len(args) == 0 || args[0] != "install" {
 		return errors.New("usage: homelab runtime install [--apply]")
 	}
@@ -76,7 +76,7 @@ func runtimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 	if problems := check.Problems(); len(problems) > 0 {
 		return fmt.Errorf("Docker cannot run as you here: %s", strings.Join(problems, "; "))
 	}
-	if err := (&homelab{Homelab: &cli.Homelab{UI: u}}).GoAhead(*apply, "\nSet it up?"); err != nil {
+	if err := (&Cmd{Homelab: &cli.Homelab{UI: u}}).GoAhead(*apply, "\nSet it up?"); err != nil {
 		return err
 	}
 

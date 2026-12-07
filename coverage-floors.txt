@@ -21,6 +21,7 @@ internal/catalog 71
 internal/claim 91
 internal/cli 25
 internal/cli/backupcmd 0
+internal/cli/carecmd 11
 internal/cli/domaincmd 1
 internal/cli/jobscmd 8
 internal/cli/mediacmd 38

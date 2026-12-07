@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -36,7 +36,7 @@ import (
 // doctorRun is one homelab doctor: each method checks one part, in the order
 // the report shows them, and counts the blocking problems it finds.
 type doctorRun struct {
-	h        *homelab
+	h        *Cmd
 	u        *ui.UI
 	hp       host.Profile
 	home     string
@@ -145,9 +145,9 @@ func (d *doctorRun) apps(ctx context.Context) {
 	if st, _ := report.State("open-webui"); st == detect.Running && !explain.Up(ctx) {
 		u.Warn("Open WebUI is installed but Ollama does not answer on this machine: %s", hp.InstallOllama)
 	}
-	h.domainCmd().DoctorUpstreams(ctx, client, report)
+	h.Domain().DoctorUpstreams(ctx, client, report)
 	if st, _ := report.State("adguard-home"); st == detect.Running {
-		h.domainCmd().WarnHostDNS(ctx)
+		h.Domain().WarnHostDNS(ctx)
 	}
 	if ms := cli.Moves(h.Catalog, containers); len(ms) > 0 {
 		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].Container.Project())
@@ -232,7 +232,7 @@ func (d *doctorRun) network(ctx context.Context) {
 	}
 	if dom := h.EnvMap()["HOMELAB_DOMAIN"]; dom != "" {
 		// Kept home only, checked as the internet sees each name.
-		for _, r := range h.domainCmd().HomeOnlyChecks(ctx, dom) {
+		for _, r := range h.Domain().HomeOnlyChecks(ctx, dom) {
 			if r.Err != nil {
 				d.fail("%v", r.Err)
 			}
@@ -460,7 +460,7 @@ func (d *doctorRun) drives(ctx context.Context) {
 // jobs: the scheduled jobs, lingering on Linux, and the machine's sleep.
 func (d *doctorRun) jobs(ctx context.Context) {
 	h, u := d.h, d.u
-	l, err := h.jobsCmd().Scheduler()
+	l, err := h.Jobs().Scheduler()
 	if err != nil {
 		return
 	}

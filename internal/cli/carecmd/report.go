@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"bufio"
@@ -26,12 +26,12 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
 
-// report writes a diagnostics file to share when something goes wrong:
+// Report writes a diagnostics file to share when something goes wrong:
 // versions, doctor, status, the setup checklist, the jobs, Duplicati's
 // jobs, the weekly summary, the watchdog's last run, updates waiting, which settings are set, the
 // jobs' logs, and the logs of apps that are not well. Every
 // secret from .env, and anything shaped like a token, is replaced first.
-func (h *homelab) report(ctx context.Context, args []string) error {
+func (h *Cmd) Report(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("report")
 	stdout := fs.Bool("stdout", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -50,7 +50,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	}
 
 	fmt.Fprintf(&b, "Homelab report, %s\n", time.Now().Format("2006-01-02 15:04 MST"))
-	fmt.Fprintf(&b, "homelab %s (repository %s), %s/%s\n", version, h.RepoVersion(), runtime.GOOS, runtime.GOARCH)
+	fmt.Fprintf(&b, "homelab %s (repository %s), %s/%s\n", cli.Version, h.RepoVersion(), runtime.GOOS, runtime.GOARCH)
 	for _, c := range [][]string{
 		{"git", "-C", h.Root, "log", "-1", "--format=commit %h %cd %s", "--date=short"},
 		{"git", "-C", h.Root, "status", "--short", "--branch"},
@@ -67,12 +67,12 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 	}
 
-	run("doctor", h.doctor)
-	run("status", h.status, "--all")
-	run("setup checklist", h.setupChecklist)
-	run("scheduled jobs", h.jobsCmd().Schedule, "status")
-	run("duplicati jobs", h.backupCmd().DuplicatiCmd, "jobs")
-	run("weekly summary", h.jobsCmd().DigestCmd, "--no-money")
+	run("doctor", h.Doctor)
+	run("status", h.Status, "--all")
+	run("setup checklist", h.SetupChecklist)
+	run("scheduled jobs", h.Jobs().Schedule, "status")
+	run("duplicati jobs", h.Backup().DuplicatiCmd, "jobs")
+	run("weekly summary", h.Jobs().DigestCmd, "--no-money")
 	section("watchdog (last run)")
 	if w := health.LoadState(health.StatePath(h.Root)).Summary(); w.LastRun.IsZero() {
 		b.WriteString("not run yet\n")
@@ -83,7 +83,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 	}
 	section("restore tests (newest first)")
-	if l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath()); len(l.History) == 0 {
+	if l := backup.LoadRestoreLog(h.Backup().RestoreLogPath()); len(l.History) == 0 {
 		b.WriteString("none on record\n")
 	} else {
 		for i := len(l.History) - 1; i >= 0 && i >= len(l.History)-6; i-- {
@@ -128,13 +128,13 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 	}
 
 	section("how long Status takes here")
-	b.WriteString(strings.Join(h.jobsCmd().StatusTiming(ctx), "\n") + "\n")
+	b.WriteString(strings.Join(h.Jobs().StatusTiming(ctx), "\n") + "\n")
 
 	// The newest crash of the app, the menu bar item, or the agent, with
 	// the stack Go wrote (internal/crash).
 	if c, ok := crash.Newest(h.LogsDir()); ok {
 		section(fmt.Sprintf("crash: %s stopped unexpectedly %s (%s, last 80 lines)", c.Who, c.When.Format("2006-01-02 15:04"), c.File))
-		b.WriteString(tailFile(filepath.Join(h.Root, filepath.FromSlash(c.File)), 80))
+		b.WriteString(TailFile(filepath.Join(h.Root, filepath.FromSlash(c.File)), 80))
 	}
 
 	// Each job's log with the older half the agent moved to <job>.1.log,
@@ -154,11 +154,11 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 		if _, err := os.Stat(older); older != "" && err == nil {
 			section("log: " + h.Rel(path) + " and " + filepath.Base(older) + " (last 40 lines)")
-			b.WriteString(tailFile(path, 40, older))
+			b.WriteString(TailFile(path, 40, older))
 			continue
 		}
 		section("log: " + h.Rel(path) + " (last 40 lines)")
-		b.WriteString(tailFile(path, 40))
+		b.WriteString(TailFile(path, 40))
 	}
 
 	if client, err := h.Docker(ctx); err == nil {
@@ -180,7 +180,7 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 		}
 	}
 
-	text := personal(cli.Redact(b.String(), h.SecretValues()))
+	text := Personal(cli.Redact(b.String(), h.SecretValues()))
 	if *stdout {
 		h.UI.Printf("%s", text)
 		return nil
@@ -201,10 +201,10 @@ func (h *homelab) report(ctx context.Context, args []string) error {
 // the drive's name stays, the address goes.
 var emailPattern = regexp.MustCompile(`((?:ProtonDrive|GoogleDrive|OneDrive|Dropbox|Box)-)?[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
 
-// personal takes out what says who you are, for a report that may be
+// Personal takes out what says who you are, for a report that may be
 // posted publicly: the home folder becomes ~, the account name [user],
 // and email addresses (in a Proton Drive folder's name, say) [email].
-func personal(text string) string {
+func Personal(text string) string {
 	if home, err := os.UserHomeDir(); err == nil && len(home) > 1 {
 		text = strings.ReplaceAll(text, home, "~")
 	}
@@ -215,9 +215,9 @@ func personal(text string) string {
 	return text
 }
 
-// tailFile returns the last n lines of a file, read after the older
+// TailFile returns the last n lines of a file, read after the older
 // files given (a job's .1.log), as if they were one.
-func tailFile(path string, n int, older ...string) string {
+func TailFile(path string, n int, older ...string) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "error: " + err.Error() + "\n"
