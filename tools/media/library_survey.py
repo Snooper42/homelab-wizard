@@ -21,14 +21,14 @@ try:
 except ImportError:
     mutagen = None
 try:  # the same genre rules the playlists use, so this shows what each playlist holds
-    from music_tags import map_genre
+    from music_tags import map_genre, raw_read
 except Exception:
-    map_genre = None
+    map_genre = raw_read = None
 SINGLE_NAME = re.compile(r"(?i)[\(\[\-]\s*(?:single|ep|remix(?:es)?|radio edit|live|acoustic|instrumental)\b|\bremix\)?\s*$")
 
 DISC_DIR = re.compile(r"(?i)^(?:cd|dis[ck]|vol(?:ume)?)\s*\.?\s*(\d{1,2})\b")
 EDITION = re.compile(r"(?i)\s*[\(\[][^)\]]*(?:deluxe|remaster|edition|expanded|bonus|anniversary|"
-                     r"special|disc|cd\s*\d|version|mono|stereo)[^)\]]*[\)\]]")
+                     r"special|disc|cd\s*\d|version|mono|stereo|(?:19|20)\d\d\s+mix)[^)\]]*[\)\]]")
 TRAIL_DISC = re.compile(r"(?i)[\s\-_,:]*\b(?:cd|dis[ck])\s*\.?\s*\d{1,2}\s*$")
 TRACK_PREFIX = re.compile(r"^\s*(?:\d{1,2}\s*[-.:]\s*)?\d{1,3}\s*[-._)\]]?\s+(?=\S)")
 JUNK_TITLE = re.compile(r"(?i)(www\.|\.com\b|\.mp3\b|official (?:music )?video|lyrics?\)|\(hd\)|_{2,}|\bfree download\b|\bytmp3)")
@@ -70,7 +70,7 @@ def num(v):
 
 
 def read_tags(path):
-    t = {"artist": "", "albumartist": "", "album": "", "title": "", "track": 0, "disc": 0, "year": "", "genre": "", "genres": [], "secs": 0, "tagged": False}
+    t = {"artist": "", "albumartist": "", "album": "", "title": "", "track": 0, "disc": 0, "year": "", "fulldate": "", "mbid": "", "raw": {}, "genre": "", "genres": [], "secs": 0, "tagged": False}
     if not mutagen:
         return t
     try:
@@ -82,9 +82,11 @@ def read_tags(path):
     tags = f.tags or {}
     g = lambda k: first(tags.get(k)) if hasattr(tags, "get") else ""
     t.update(artist=g("artist"), albumartist=g("albumartist"), album=g("album"), title=g("title"),
-             track=num(g("tracknumber")), disc=num(g("discnumber")), year=g("date")[:4], genre=g("genre"),
+             track=num(g("tracknumber")), disc=num(g("discnumber")), year=g("date")[:4], fulldate=g("date"), mbid=g("musicbrainz_albumid"), genre=g("genre"),
              genres=[str(x).strip() for x in (tags.get("genre") or []) if str(x).strip()],
              tagged=bool(tags))
+    if raw_read:
+        t["raw"] = raw_read(path)
     try:
         t["secs"] = int(f.info.length)
     except Exception:
@@ -130,7 +132,7 @@ def main():
     rep = collections.OrderedDict((k, []) for k in (
         "split_albums", "mixed_folders", "numbering", "artist_variants", "album_variants", "title_problems",
         "placeholders", "folder_vs_tags", "encoding", "loose_files", "genres", "genre_artist_conflicts",
-        "playlist_samples", "duplicate_songs", "singles_as_albums"))
+        "playlist_samples", "duplicate_songs", "singles_as_albums", "navidrome_splits"))
 
     # ---- per-folder (album dir) groups
     folders = collections.defaultdict(list)
@@ -287,6 +289,22 @@ def main():
         names = {r["album"] for r in rs if r["album"]} or {os.path.basename(ad)}
         if ad and (len(rs) <= 2 or any(SINGLE_NAME.search(n) for n in names)):
             rep["singles_as_albums"].append("%d song(s)  %s   [%s]" % (len(rs), ad, "; ".join(sorted(names))[:80]))
+
+    # ---- what Navidrome counts as one album: album artist, album, release date, version, MusicBrainz id.
+    # Two songs in one folder that differ in any of them show as two albums in the apps.
+    for ad, rs in sorted(folders.items()):
+        if len(rs) < 2 or not ad:
+            continue
+        fields = {"album artist": lambda r: artist_key(r["albumartist"] or r["artist"]), "album": lambda r: album_key(r["album"]),
+                  "release date": lambda r: r["fulldate"] or r["raw"].get("RELEASEDATE", ""), "version": lambda r: r["raw"].get("ALBUMVERSION", ""),
+                  "MusicBrainz id": lambda r: r["mbid"]}
+        diff = []
+        for name, fn in fields.items():
+            c = collections.Counter(fn(r) for r in rs)
+            if len(c) > 1:
+                diff.append("%s: %s" % (name, " vs ".join("%s x%d" % (k or "(none)", n) for k, n in c.most_common(4))))
+        if diff:
+            rep["navidrome_splits"].append("%s  (%d songs, %s)\n    %s" % (ad, len(rs), "+".join(sorted({os.path.splitext(r["file"])[1] for r in rs})), "\n    ".join(diff)))
 
     # ---- write
     total = len(rows)

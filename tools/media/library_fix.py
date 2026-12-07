@@ -30,7 +30,7 @@ STICKY = {"Holiday", "Comedy", "Soundtrack"}
 # Names that look like editions but are different recordings: never merged.
 NOT_AN_EDITION = re.compile(r"(?i)taylor|live|acoustic|instrumental|karaoke|remix|demo|tribute|piano|unplugged|sessions?|mtv")
 EDITION_WORDS = re.compile(r"(?i)\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|"
-                           r"international|complete|extended|version|mono|stereo|super|collector'?s?|reissue)\b")
+                           r"international|complete|extended|version|mono|stereo|super|collector'?s?|reissue|(?:19|20)\d\d\s+mix)\b")
 QUARANTINE = ".homelab-quarantine"
 TAG_FIELDS = ("artist", "albumartist", "album", "genre", "date")
 
@@ -83,7 +83,7 @@ def plan_artists(rows):
 
 def base_title(name):
     s = re.sub(r"\s*[\(\[][^)\]]*\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|international|complete|"
-               r"extended|version|mono|stereo|super|reissue)\b[^)\]]*[\)\]]", "", name or "", flags=re.I)
+               r"extended|version|mono|stereo|super|reissue|(?:19|20)\d\d\s+mix)\b[^)\]]*[\)\]]", "", name or "", flags=re.I)
     return re.sub(r"\s+", " ", s).strip() or name
 
 
@@ -150,6 +150,27 @@ def plan_editions(rows):
     return actions, review
 
 
+def plan_identity(rows):
+    """Songs in one folder that Navidrome would count as different albums because their release date
+    (same year, different spelling or missing) or MusicBrainz id differ: made the same as the rest."""
+    folders = collections.defaultdict(list)
+    for r in rows:
+        folders[r["albumdir"]].append(r)
+    actions = []
+    for ad, rs in folders.items():
+        if len(rs) < 2:
+            continue
+        for field, tag, key in (("fulldate", "date", lambda v: v[:4]), ("mbid", "musicbrainz_albumid", lambda v: v)):
+            vals = collections.Counter(r[field] for r in rs if r[field])
+            if not vals or len({key(v) for v in vals}) > 1:
+                continue  # nothing to copy, or the years really differ: left for a human
+            want = max(vals, key=lambda v: (len(v), vals[v]) if field == "fulldate" else (vals[v], len(v)))
+            for r in rs:
+                if r[field] != want:
+                    actions.append({"kind": "identity", "path": r["rel"], "set": {tag: want}, "why": "%s: %s %r -> %r" % (ad, tag, r[field], want)})
+    return actions
+
+
 def plan_genres(rows, moved):
     """One genre per song, decided in this order: a named artist's override; Holiday, Comedy and
     Soundtrack songs stay as they are; an artist with one clear genre (70% of 8+ songs) gets it on
@@ -200,7 +221,8 @@ def cmd_plan(a):
     ed, review = plan_editions(rows)
     moved = {x["path"]: os.path.dirname(x["move_to"]) for x in ed if x.get("move_to") and x["kind"] == "edition"}
     gen = plan_genres(rows, moved)
-    actions = art + ed + gen
+    ident = plan_identity(rows)
+    actions = art + ed + ident + gen
     os.makedirs(a.out, exist_ok=True)
     for i, x in enumerate(actions):
         x["id"] = i
@@ -208,7 +230,7 @@ def cmd_plan(a):
         json.dump({"root": a.root, "actions": actions}, f, ensure_ascii=False, indent=1)
     kinds = collections.Counter(x["kind"] for x in actions)
     with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as f:
-        for kind in ("artist", "edition", "duplicate", "genre"):
+        for kind in ("artist", "edition", "duplicate", "identity", "genre"):
             f.write("== %s (%d)\n" % (kind, kinds[kind]))
             seen = set()
             for x in actions:
@@ -309,7 +331,9 @@ def cmd_lookup(a):
             continue
         for r in rs:
             odd = single_like(r) or r["file"].lower().endswith(".mp3") or r["track"] >= 14 or r["year"] in ("", "0000")
-            if len(rs) <= 3 and odd and r["title"] and (r["albumartist"] or r["artist"]):
+            top_no = max(x["track"] for x in rs)
+            playlist_pos = top_no >= 30 and top_no > 2 * len(rs)  # track numbers copied from a streaming playlist
+            if (len(rs) <= 3 or playlist_pos) and (odd or playlist_pos) and r["title"] and (r["albumartist"] or r["artist"]):
                 cands.append(r)
     os.makedirs(a.out, exist_ok=True)
     cpath = os.path.join(a.out, "lookup-cache.json")
@@ -348,7 +372,7 @@ def cmd_lookup(a):
         year = " (%s)" % best["year"] if best["year"] else ""
         top = r["rel"].split(os.sep)[0]
         dest = os.path.join(top, UNSAFE.sub("_", best["album"]) + year, "%s %s%s" % (num, UNSAFE.sub("_", r["title"]), os.path.splitext(r["file"])[1]))
-        if dest == r["rel"] or (k == sv.album_key(r["album"]) and len(folders[r["albumdir"]]) >= 2):
+        if dest == r["rel"] or (k == sv.album_key(r["album"]) and len(folders[r["albumdir"]]) >= 2 and best["track"] == r["track"]):
             continue
         line = "%s  -> %s #%d (%s)   [%s]" % (r["rel"], best["album"], best["track"], best["year"], "sure" if sure else "maybe")
         if not sure:
