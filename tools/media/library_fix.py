@@ -44,20 +44,49 @@ TAG_FIELDS = ("artist", "albumartist", "album", "genre", "date")
 
 
 # ---- reading and writing tags ----------------------------------------------------------------------
+# "releasedate" is the ID3 TDRL frame. Navidrome reads an .m4a's date as a release date but an .mp3's
+# only as a recording date, so a folder that mixes the two shows as two albums until the mp3s carry it too.
+def get_release(path):
+    import mutagen
+    f = mutagen.File(path)
+    fr = f.tags.get("TDRL") if f is not None and f.tags is not None and hasattr(f.tags, "getall") else None
+    return [str(t) for t in fr.text] if fr else []
+
+
+def set_release(path, values):
+    import mutagen
+    from mutagen.id3 import TDRL
+    f = mutagen.File(path)
+    if f is None or f.tags is None:
+        raise RuntimeError("cannot open " + path)
+    f.tags.delall("TDRL")
+    if values:
+        f.tags.add(TDRL(encoding=3, text=list(values)))
+    f.save()
+
+
 def write_tags(path, changes):
     import mutagen
-    f = mutagen.File(path, easy=True)
-    if f is None:
-        raise RuntimeError("cannot open " + path)
-    for k, v in changes.items():
-        f[k] = [v]
-    f.save()
+    release = changes.get("releasedate")
+    easy = {k: v for k, v in changes.items() if k != "releasedate"}
+    if easy:
+        f = mutagen.File(path, easy=True)
+        if f is None:
+            raise RuntimeError("cannot open " + path)
+        for k, v in easy.items():
+            f[k] = [v]
+        f.save()
+    if release:
+        set_release(path, [release])
 
 
 def read_fields(path, fields):
     import mutagen
     f = mutagen.File(path, easy=True)
-    return {k: (list(f.tags.get(k, [])) if f and f.tags else []) for k in fields}
+    out = {k: (list(f.tags.get(k, [])) if f and f.tags else []) for k in fields if k != "releasedate"}
+    if "releasedate" in fields:
+        out["releasedate"] = get_release(path)
+    return out
 
 
 # ---- planning -------------------------------------------------------------------------------------
@@ -180,7 +209,24 @@ def plan_identity(rows):
             for r in rs:
                 if r[field] != want:
                     actions.append({"kind": "identity", "path": r["rel"], "set": {tag: want}, "why": "%s: %s %r -> %r" % (ad, tag, r[field], want)})
+        actions += plan_release_dates(ad, rs)
     return actions
+
+
+def plan_release_dates(ad, rs):
+    """A folder with .m4a and .mp3 songs: give each .mp3 the release date the .m4a songs already show."""
+    if not ({os.path.splitext(r["rel"])[1].lower() for r in rs} >= {".m4a", ".mp3"}):
+        return []
+    vals = collections.Counter(r["fulldate"] for r in rs if r["fulldate"] and r["rel"].lower().endswith(".m4a"))
+    if not vals or len({v[:4] for v in vals}) > 1:
+        return []
+    want = max(vals, key=lambda v: (len(v), vals[v]))
+    out = []
+    for r in rs:
+        if r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
+            out.append({"kind": "identity", "path": r["rel"], "set": {"releasedate": want},
+                        "why": "%s: release date %r -> %r (so mp3 and m4a songs count as one album)" % (ad, "".join(get_release(r["path"])), want)})
+    return out
 
 
 def plan_genres(rows, moved):
@@ -844,7 +890,10 @@ def cmd_undo(a):
             import mutagen
             f = mutagen.File(cur, easy=True)
             for k, v in e["before"].items():
-                if v:
+                if k == "releasedate":
+                    set_release(cur, v)
+                    f = mutagen.File(cur, easy=True)
+                elif v:
                     f[k] = v
                 elif k in f:
                     del f[k]
