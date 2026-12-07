@@ -17,6 +17,7 @@ the journal, so `undo` puts files and tags back. Edit plan.json to drop anything
 """
 import argparse
 import collections
+import difflib
 import json
 import os
 import re
@@ -741,10 +742,14 @@ def cmd_merge(a):
     for r in rows:
         folders[r["albumdir"]].append(r)
     actions, review = [], []
+    by_name = collections.defaultdict(list)  # "Artist/Album" without the "(year)" the folder may end with
+    for ad in folders:
+        by_name[re.sub(r"\s*\((?:19|20)\d\d\)$", "", ad)].append(ad)
     for line in open(groups_file, encoding="utf-8"):
         names = [n.strip().strip("/") for n in line.split(" ; ") if n.strip()]
         if len(names) < 2 or line.lstrip().startswith("#"):
             continue
+        names = [n if n in folders else (by_name[n][0] if len(by_name.get(n, [])) == 1 else n) for n in names]
         missing = [n for n in names if n not in folders]
         if missing:
             review.append("%s  (no such folder: %s)" % (line.strip(), "; ".join(missing)))
@@ -761,9 +766,12 @@ def cmd_merge(a):
         for o in others:
             for r in folders[o]:
                 slot = (r["disc"] or 1, r["track"])
-                same = next((x for x in mine if abs(x["secs"] - r["secs"]) <= 2 and
+                # the same song: same title (or, in the same track slot, nearly the same title) and length;
+                # never another song from the folder it is moving out of
+                same = next((x for x in mine if x["albumdir"] != r["albumdir"] and abs(x["secs"] - r["secs"]) <= 2 and
                              (sv.key(re.sub(r"\(.*?\)", "", x["title"])) == sv.key(re.sub(r"\(.*?\)", "", r["title"])) or
-                              (slot == (x["disc"] or 1, x["track"]) and r["track"]))), None)
+                              (slot == (x["disc"] or 1, x["track"]) and r["track"] and
+                               difflib.SequenceMatcher(None, sv.key(x["title"]), sv.key(r["title"])).ratio() >= 0.6))), None)
                 if same:
                     moves.append((r, "duplicate", same))
                 elif r["track"] and slot in taken:
