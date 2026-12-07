@@ -20,6 +20,11 @@ try:
     import mutagen
 except ImportError:
     mutagen = None
+try:  # the same genre rules the playlists use, so this shows what each playlist holds
+    from music_tags import map_genre
+except Exception:
+    map_genre = None
+SINGLE_NAME = re.compile(r"(?i)[\(\[\-]\s*(?:single|ep|remix(?:es)?|radio edit|live|acoustic|instrumental)\b|\bremix\)?\s*$")
 
 DISC_DIR = re.compile(r"(?i)^(?:cd|dis[ck]|vol(?:ume)?)\s*\.?\s*(\d{1,2})\b")
 EDITION = re.compile(r"(?i)\s*[\(\[][^)\]]*(?:deluxe|remaster|edition|expanded|bonus|anniversary|"
@@ -65,7 +70,7 @@ def num(v):
 
 
 def read_tags(path):
-    t = {"artist": "", "albumartist": "", "album": "", "title": "", "track": 0, "disc": 0, "year": "", "genre": "", "secs": 0, "tagged": False}
+    t = {"artist": "", "albumartist": "", "album": "", "title": "", "track": 0, "disc": 0, "year": "", "genre": "", "genres": [], "secs": 0, "tagged": False}
     if not mutagen:
         return t
     try:
@@ -78,6 +83,7 @@ def read_tags(path):
     g = lambda k: first(tags.get(k)) if hasattr(tags, "get") else ""
     t.update(artist=g("artist"), albumartist=g("albumartist"), album=g("album"), title=g("title"),
              track=num(g("tracknumber")), disc=num(g("discnumber")), year=g("date")[:4], genre=g("genre"),
+             genres=[str(x).strip() for x in (tags.get("genre") or []) if str(x).strip()],
              tagged=bool(tags))
     try:
         t["secs"] = int(f.info.length)
@@ -123,7 +129,8 @@ def main():
     rows = scan(a.root)
     rep = collections.OrderedDict((k, []) for k in (
         "split_albums", "mixed_folders", "numbering", "artist_variants", "album_variants", "title_problems",
-        "placeholders", "folder_vs_tags", "encoding", "loose_files"))
+        "placeholders", "folder_vs_tags", "encoding", "loose_files", "genres", "genre_artist_conflicts",
+        "playlist_samples", "duplicate_songs", "singles_as_albums"))
 
     # ---- per-folder (album dir) groups
     folders = collections.defaultdict(list)
@@ -239,6 +246,47 @@ def main():
             rep["encoding"].append(where)
         if mutagen and r["artist"] and r["albumartist"] and not r["track"]:
             pass
+
+
+    # ---- genres: what each playlist would hold, and why songs land where they do
+    if mutagen and map_genre:
+        raw = collections.defaultdict(collections.Counter)
+        per_artist = collections.defaultdict(collections.Counter)
+        in_list = collections.defaultdict(list)
+        for r in rows:
+            pl = map_genre(r["genres"]) if r["genres"] else None
+            r["playlist"] = pl or "(none)"
+            for g in r["genres"] or ["(empty)"]:
+                raw[g][r["playlist"]] += 1
+            per_artist[artist_key(r["albumartist"] or r["artist"])][r["playlist"]] += 1
+            in_list[r["playlist"]].append(r)
+        rep["genres"].append("PLAYLIST SIZES\n" + "\n".join("    %5d  %s" % (len(v), k) for k, v in sorted(in_list.items(), key=lambda kv: -len(kv[1]))))
+        rep["genres"].append("RAW GENRE TAG -> PLAYLIST (every distinct value; more than one playlist means the rules disagree with themselves)")
+        for g, c in sorted(raw.items(), key=lambda kv: -sum(kv[1].values())):
+            rep["genres"].append("    %-34s %5d  -> %s" % (g[:34], sum(c.values()), ", ".join("%s %d" % kv for kv in c.most_common(3))))
+        for k, c in sorted(per_artist.items(), key=lambda kv: -sum(kv[1].values())):
+            if len(c) > 1 and k and sum(c.values()) >= 5:
+                rep["genre_artist_conflicts"].append("%-28s %s" % (k[:28], ", ".join("%s %d" % kv for kv in c.most_common(5))))
+        for pl, rs in sorted(in_list.items()):
+            if len(rs) <= 400 or pl == "(none)":
+                arts = collections.Counter((r["albumartist"] or r["artist"] or "?") for r in rs)
+                rep["playlist_samples"].append("%s (%d)  top artists: %s" % (pl, len(rs), "; ".join("%s %d" % kv for kv in arts.most_common(12))))
+    # ---- duplicates: the same song on two albums or in two folders
+    seen = collections.defaultdict(list)
+    for r in rows:
+        if r["title"]:
+            seen[(artist_key(r["artist"] or r["albumartist"]), key(re.sub(r"(?i)\s*[\(\[].*?[\)\]]", "", r["title"])))].append(r)
+    for (ak, tk), rs in sorted(seen.items()):
+        folders_ = {x["albumdir"] for x in rs}
+        if len(rs) > 1 and len(folders_) > 1 and tk:
+            near = [x for x in rs if abs(x["secs"] - rs[0]["secs"]) <= 2]
+            if len(near) > 1:
+                rep["duplicate_songs"].append("%s - %s  (%d copies)\n%s" % (rs[0]["artist"], rs[0]["title"], len(near), "\n".join("    [%s | %ds] %s" % (x["album"], x["secs"], x["rel"]) for x in near[:6])))
+    # ---- albums that are really one song: singles, remixes, EPs
+    for ad, rs in sorted(folders.items()):
+        names = {r["album"] for r in rs if r["album"]} or {os.path.basename(ad)}
+        if ad and (len(rs) <= 2 or any(SINGLE_NAME.search(n) for n in names)):
+            rep["singles_as_albums"].append("%d song(s)  %s   [%s]" % (len(rs), ad, "; ".join(sorted(names))[:80]))
 
     # ---- write
     total = len(rows)
