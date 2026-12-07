@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -26,7 +26,7 @@ import (
 // (app/autostart.go): a LaunchAgent, an autostart entry, or a Run value.
 const trayAutostartID = "io.github.snooper42.HomelabWizard.tray"
 
-// uninstall takes the homelab off this machine: every container and its
+// Uninstall takes the homelab off this machine: every container and its
 // images, the scheduled jobs, the menu bar item at login, and the shared
 // network. The homelab folder, its data, and the backups stay unless asked:
 //
@@ -39,7 +39,7 @@ const trayAutostartID = "io.github.snooper42.HomelabWizard.tray"
 //	                   the container runtime, the homelab's or not
 //
 // The media drive is never touched.
-func (h *homelab) uninstall(ctx context.Context, args []string) error {
+func (h *Cmd) Uninstall(ctx context.Context, args []string) error {
 	r, err := h.newUninstall(args)
 	if err != nil {
 		return err
@@ -59,7 +59,7 @@ func (h *homelab) uninstall(ctx context.Context, args []string) error {
 // uninstallRun is one uninstall: what was asked, the folders it deletes or
 // keeps, and what it found and did on the way.
 type uninstallRun struct {
-	h *homelab
+	h *Cmd
 	u *ui.UI
 
 	apply, data, folder, backups, app, everythingElse bool
@@ -79,7 +79,7 @@ type uninstallRun struct {
 
 // newUninstall reads the flags and finds the folders: the data, the
 // backups (and those in a cloud drive or held), and what --folder keeps.
-func (h *homelab) newUninstall(args []string) (*uninstallRun, error) {
+func (h *Cmd) newUninstall(args []string) (*uninstallRun, error) {
 	fs := cli.NewFlags("uninstall")
 	apply := cli.ApplyFlag(fs)
 	data := fs.Bool("data", false, "")
@@ -100,7 +100,7 @@ func (h *homelab) newUninstall(args []string) (*uninstallRun, error) {
 		dataDirs: []string{"data", "appdata", "recovery-staging"},
 	}
 	if r.folder {
-		if err := homelabFolderSafe(h.Root); err != nil {
+		if err := HomelabFolderSafe(h.Root); err != nil {
 			return nil, err
 		}
 	}
@@ -108,7 +108,7 @@ func (h *homelab) newUninstall(args []string) (*uninstallRun, error) {
 	if r.folder {
 		r.folderKeeps = h.folderKeeps(r.env, r.backupDirs, r.cloudDirs, r.heldDirs, r.backups)
 	}
-	r.installed = installedApp()
+	r.installed = InstalledApp()
 	return r, nil
 }
 
@@ -303,7 +303,7 @@ func (r *uninstallRun) finish() error {
 		} else {
 			r.u.OK("took back %s", domain.ResolverWhere(r.env["HOMELAB_DOMAIN"]))
 		}
-	} else if r.h.domainCmd().FindsByName() {
+	} else if r.h.Domain().FindsByName() {
 		r.u.Info("%s still finds its apps by name: homelab domain resolver --undo takes that back (it asks for the administrator's password)", r.h.Host.Machine)
 	}
 	var left []string
@@ -317,9 +317,9 @@ func (r *uninstallRun) finish() error {
 		left = append(left, "the backups in the cloud drive (delete them there once no machine uses them)")
 	}
 	if !r.app {
-		left = append(left, "Homelab Wizard ("+removeApp(r.h.Host)+", or homelab uninstall --app)")
+		left = append(left, "Homelab Wizard ("+RemoveApp(r.h.Host)+", or homelab uninstall --app)")
 	}
-	left = append(left, r.h.Host.Runtime+" itself ("+removeRuntime(r.h.Host)+")")
+	left = append(left, r.h.Host.Runtime+" itself ("+RemoveRuntime(r.h.Host)+")")
 	r.u.Printf("\n  %s\n", r.u.Dim("Left for you: "+strings.Join(left, ", ")+","))
 	r.u.Printf("  %s\n", r.u.Dim("and anything outside this machine: Cloudflare's tunnel and DNS records, the apps your phones point at this machine."))
 	if r.failed {
@@ -333,7 +333,7 @@ func (r *uninstallRun) finish() error {
 // catalog), with --data their volumes, and the images the homelab made
 // outside compose. It returns the containers that are not the homelab's,
 // by compose project (or name), so uninstall can say they are left.
-func (h *homelab) removeLeftovers(ctx context.Context, client *docker.Client, data bool) (others []string) {
+func (h *Cmd) removeLeftovers(ctx context.Context, client *docker.Client, data bool) (others []string) {
 	u := h.UI
 	ctrs, _ := client.Containers(ctx)
 	seen := map[string]bool{}
@@ -446,12 +446,12 @@ func joinQuoted(list []string) string {
 	return out
 }
 
-// removeAll deletes a folder and what is in it; tests replace it.
-var removeAll = os.RemoveAll
+// RemoveAll deletes a folder and what is in it; tests replace it.
+var RemoveAll = os.RemoveAll
 
-// removeApp is how the desktop app itself is removed on each system: on
+// RemoveApp is how the desktop app itself is removed on each system: on
 // Linux its package (apt, dnf, or pacman), or the AppImage SteamOS runs.
-func removeApp(p host.Profile) string {
+func RemoveApp(p host.Profile) string {
 	switch {
 	case p.OS == "darwin":
 		return "drag it to the Trash"

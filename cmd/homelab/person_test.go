@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -174,8 +175,8 @@ func TestPersonAppAccounts(t *testing.T) {
 		}
 	}))
 	defer jfSrv.Close()
-	jellyfinAPI = jfSrv.URL
-	defer func() { jellyfinAPI = "http://127.0.0.1:8096" }()
+	appscmd.JellyfinAPI = jfSrv.URL
+	defer func() { appscmd.JellyfinAPI = "http://127.0.0.1:8096" }()
 	nd := map[string]string{"homelab": "nd-admin"}
 	ndSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
@@ -266,22 +267,22 @@ func TestPersonAppAccountsOnSteamOS(t *testing.T) {
 	}))
 	defer jfSrv.Close()
 	jfURL, _ := url.Parse(jfSrv.URL)
-	jellyfinAPI = "http://127.0.0.1:1" // the native app's, which SteamOS has not
-	defer func() { jellyfinAPI = "http://127.0.0.1:8096" }()
+	appscmd.JellyfinAPI = "http://127.0.0.1:1" // the native app's, which SteamOS has not
+	defer func() { appscmd.JellyfinAPI = "http://127.0.0.1:8096" }()
 	c := clitest.CatalogOf(t)
 	c.ForSteamOS()
 	var out strings.Builder
 	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out}, Catalog: c}}
 	env := map[string]string{"HOMELAB_DOMAIN": "example.com", "JELLYFIN_API_KEY": "old-key", "JELLYFIN_PORT": jfURL.Port()}
 
-	if accts := h.appAccounts(context.Background(), env, people.Person{Username: "anna"}, "welcome", ""); len(accts) != 0 {
+	if accts := h.appsCmd().AppAccounts(context.Background(), env, people.Person{Username: "anna"}, "welcome", ""); len(accts) != 0 {
 		t.Fatalf("a refused key gives no account: %+v", accts)
 	}
 	if !strings.Contains(out.String(), "the key in JELLYFIN_API_KEY was refused") {
 		t.Errorf("Jellyfin on JELLYFIN_PORT, refusing the key, should say so:\n%s", out.String())
 	}
 	a, _ := c.Get("jellyfin")
-	if acct := h.account("jellyfin", a, env, "anna", "pw"); !strings.Contains(acct.Steps, "In Infuse") || acct.For == "" {
+	if acct := h.appsCmd().Account("jellyfin", a, env, "anna", "pw"); !strings.Contains(acct.Steps, "In Infuse") || acct.For == "" {
 		t.Errorf("Jellyfin's login on SteamOS lacks what it is for and Infuse's steps: %+v", acct)
 	}
 }

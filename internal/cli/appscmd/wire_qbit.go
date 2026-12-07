@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 // writes its settings back as it stops, puts QBITTORRENT_USER and
 // QBITTORRENT_PASSWORD's hash in its settings file, and starts it again.
 // The password itself is written nowhere new.
-func (h *homelab) qbitPassword(ctx context.Context) error {
+func (h *Cmd) qbitPassword(ctx context.Context) error {
 	env := h.EnvMap()
 	password := env["QBITTORRENT_PASSWORD"]
 	if password == "" {
@@ -35,7 +35,7 @@ func (h *homelab) qbitPassword(ctx context.Context) error {
 	if _, err := os.Stat(path); err != nil {
 		return fmt.Errorf("qBittorrent has no settings file yet (%w): start it once, then connect again", err)
 	}
-	if err := h.lifecycle("stop")(ctx, []string{"qbittorrent"}); err != nil {
+	if err := h.Lifecycle("stop")(ctx, []string{"qbittorrent"}); err != nil {
 		return err
 	}
 	// Read after it stopped: it saved its settings as it went.
@@ -55,7 +55,7 @@ func (h *homelab) qbitPassword(ctx context.Context) error {
 		return os.WriteFile(path, next, info.Mode().Perm())
 	}()
 	// Started again either way: a failed write leaves it as it was.
-	if serr := h.lifecycle("start")(ctx, []string{"qbittorrent"}); err == nil {
+	if serr := h.Lifecycle("start")(ctx, []string{"qbittorrent"}); err == nil {
 		err = serr
 	}
 	if err == nil {

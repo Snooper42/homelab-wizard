@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"bufio"
@@ -11,8 +11,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 )
 
-// custom lists, adds, or removes your own apps (internal/custom).
-func (h *homelab) custom(ctx context.Context, args []string) error {
+// Custom lists, adds, or removes your own apps (internal/custom).
+func (h *Cmd) Custom(ctx context.Context, args []string) error {
 	action := "list"
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		action, args = args[0], args[1:]
@@ -107,7 +107,7 @@ func (h *homelab) custom(ctx context.Context, args []string) error {
 		h.Catalog = next
 		u.OK("added %s to %s (yours alone, like .env: git ignores it)", spec.ID, custom.File)
 		if *install {
-			return h.runInstall(ctx, []string{spec.ID}, installOptions{apply: *apply}, "Install plan")
+			return h.RunInstall(ctx, []string{spec.ID}, InstallOptions{Apply: *apply}, "Install plan")
 		}
 		u.Printf("\n  Install it with %s; %s gives it its address.\n", u.Bold("homelab install "+spec.ID), u.Bold("homelab domain setup"))
 		return nil

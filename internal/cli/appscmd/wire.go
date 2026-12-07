@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -15,12 +15,12 @@ import (
 
 // wire connects the running apps to each other (internal/wiring).
 
-// wireWait is how long Connect apps waits for an app's API to answer, as
+// WireWait is how long Connect apps waits for an app's API to answer, as
 // wiring's own (3 minutes); a test of links to apps that aren't there sets
 // it short, so they fail at once rather than at a deadline.
-var wireWait = 3 * time.Minute
+var WireWait = 3 * time.Minute
 
-func (h *homelab) wire(ctx context.Context, args []string) error {
+func (h *Cmd) Wire(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("wire")
 	apply := cli.ApplyFlag(fs)
 	jfUser := fs.String("jellyfin-user", "", "")
@@ -34,7 +34,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 		return h.qbitPassword(ctx)
 	}
 	// Asked before anything else, so a missing terminal fails at once.
-	admin, err := h.jellyfinAdmin(*jfUser)
+	admin, err := h.JellyfinAdmin(*jfUser)
 	if err != nil {
 		return err
 	}
@@ -48,7 +48,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 	}
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
-	w.Wait = wireWait
+	w.Wait = WireWait
 	w.JellyfinAdmin = admin
 	u := h.UI
 	plan := w.Plan()
@@ -107,7 +107,7 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 	if len(fixes) > 0 && !u.JSON {
 		again := false
 		for _, fix := range fixes {
-			ok, admin, err := h.offerWireFix(fix)
+			ok, admin, err := h.OfferWireFix(fix)
 			if err != nil {
 				return err
 			}
@@ -128,11 +128,11 @@ func (h *homelab) wire(ctx context.Context, args []string) error {
 	return nil
 }
 
-// jellyfinAdmin asks for the Jellyfin password of user, for Seerr's first
+// JellyfinAdmin asks for the Jellyfin password of user, for Seerr's first
 // sign-in: in a terminal, hidden where it can be, never from a flag or the
 // environment (shell history, process lists). Wiring uses it once and keeps
 // it nowhere. No user, nothing asked.
-func (h *homelab) jellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
+func (h *Cmd) JellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 	if user == "" {
 		return nil, nil
 	}
@@ -155,11 +155,11 @@ func (h *homelab) jellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 	return &wiring.JellyfinAdmin{User: user, Password: p}, nil
 }
 
-// offerWireFix offers a link's one-click fix in a terminal (wiring.Link.Fix)
+// OfferWireFix offers a link's one-click fix in a terminal (wiring.Link.Fix)
 // and makes it on a yes, saying whether to connect again (and, for Seerr's
 // sign-in, with which Jellyfin administrator). Without a terminal it says
 // where the fix is instead.
-func (h *homelab) offerWireFix(fix string) (bool, *wiring.JellyfinAdmin, error) {
+func (h *Cmd) OfferWireFix(fix string) (bool, *wiring.JellyfinAdmin, error) {
 	u := h.UI
 	switch fix {
 	case wiring.FixInboxArrive:
@@ -199,7 +199,7 @@ func (h *homelab) offerWireFix(fix string) (bool, *wiring.JellyfinAdmin, error) 
 		if err != nil || name == "" {
 			return false, nil, err
 		}
-		admin, err := h.jellyfinAdmin(name)
+		admin, err := h.JellyfinAdmin(name)
 		return admin != nil, admin, err
 	}
 	return false, nil, nil
