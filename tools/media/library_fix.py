@@ -752,7 +752,9 @@ def cmd_merge(a):
         names = [n if n in folders else (by_name[n][0] if len(by_name.get(n, [])) == 1 else n) for n in names]
         missing = [n for n in names if n not in folders]
         if missing:
-            review.append("%s  (no such folder: %s)" % (line.strip(), "; ".join(missing)))
+            near = sorted(f for f in folders if any(os.path.dirname(m) == os.path.dirname(f) and
+                          sv.album_key(os.path.basename(m)) == sv.album_key(os.path.basename(f)) for m in missing))
+            review.append("%s  (no such folder: %s; folders like it: %s)" % (line.strip(), "; ".join(missing), "; ".join(near) or "none"))
             continue
         keep, others = names[0], names[1:]
         keep_rows = folders[keep]
@@ -762,27 +764,41 @@ def cmd_merge(a):
         want = dates.most_common(1)[0][0] if dates else ""
         taken = {(r["disc"] or 1, r["track"]): r for r in keep_rows}
         mine = list(keep_rows)
-        moves, clash = [], None
+        moves, clash, discs = [], None, {}  # discs: a song's new disc number when its folder goes on as a bonus disc
+
+        def same_song(r, slot):
+            # the same title (or, in the same track slot, nearly the same title) and nearly the same length;
+            # never another song from the folder it is moving out of
+            return next((x for x in mine if x["albumdir"] != r["albumdir"] and abs(x["secs"] - r["secs"]) <= 10 and
+                         (sv.key(re.sub(r"\(.*?\)", "", x["title"])) == sv.key(re.sub(r"\(.*?\)", "", r["title"])) or
+                          (slot == (x["disc"] or 1, x["track"]) and r["track"] and
+                           difflib.SequenceMatcher(None, sv.key(x["title"]), sv.key(r["title"])).ratio() >= 0.6))), None)
+
         for o in others:
-            for r in folders[o]:
-                slot = (r["disc"] or 1, r["track"])
-                # the same song: same title (or, in the same track slot, nearly the same title) and length;
-                # never another song from the folder it is moving out of
-                same = next((x for x in mine if x["albumdir"] != r["albumdir"] and abs(x["secs"] - r["secs"]) <= 2 and
-                             (sv.key(re.sub(r"\(.*?\)", "", x["title"])) == sv.key(re.sub(r"\(.*?\)", "", r["title"])) or
-                              (slot == (x["disc"] or 1, x["track"]) and r["track"] and
-                               difflib.SequenceMatcher(None, sv.key(x["title"]), sv.key(r["title"])).ratio() >= 0.6))), None)
-                if same:
-                    moves.append((r, "duplicate", same))
-                elif r["track"] and slot in taken:
-                    clash = "%s and %s both have track %s" % (r["title"], taken[slot]["title"], r["track"])
+            songs = folders[o]
+            dups = {id(r): same_song(r, (r["disc"] or 1, r["track"])) for r in songs}
+            fresh = [r for r in songs if not dups[id(r)]]
+            clashing = any(r["track"] and (r["disc"] or 1, r["track"]) in taken for r in fresh)
+            offset = max([d for d, _ in taken] or [1]) if clashing else 0  # different songs on the same numbers: a bonus disc
+            placed, bad = {}, None
+            for r in fresh:
+                slot = ((r["disc"] or 1) + offset, r["track"])
+                if r["track"] and (slot in taken or slot in placed):
+                    bad = "%s and %s both have track %s" % (r["title"], (taken.get(slot) or placed.get(slot))["title"], r["track"])
                     break
+                placed[slot] = r
+            if bad:
+                clash = bad
+                break
+            for r in songs:
+                if dups[id(r)]:
+                    moves.append((r, "duplicate", dups[id(r)]))
                 else:
                     moves.append((r, "move", None))
-                    taken[slot] = r
                     mine.append(r)
-            if clash:
-                break
+                    if offset:
+                        discs[id(r)] = (r["disc"] or 1) + offset
+            taken.update(placed)
         if clash:
             review.append("%s  (different songs share a track number: %s)" % (line.strip(), clash))
             continue
@@ -796,7 +812,9 @@ def cmd_merge(a):
             if want and r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
                 ch["releasedate"] = want
             move = next((m for m in moves if m[0] is r), None)
-            act = {"kind": "edition", "path": r["rel"], "why": why}
+            if id(r) in discs:
+                ch["discnumber"] = str(discs[id(r)])
+            act = {"kind": "edition", "path": r["rel"], "why": why + ("  (bonus disc: track numbers overlap)" if id(r) in discs else "")}
             if ch:
                 act["set"] = ch
             if move:
