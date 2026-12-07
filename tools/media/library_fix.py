@@ -74,7 +74,9 @@ def get_compilation(path):
     if hasattr(f.tags, "getall"):  # ID3
         return [str(t) for fr in f.tags.getall("TCMP") for t in fr.text]
     if "cpil" in f.tags:  # MP4
-        return ["1"] if f.tags["cpil"] and f.tags["cpil"][0] else []
+        v = f.tags["cpil"]  # mutagen gives a plain True/False here, older versions a list
+        v = v[0] if isinstance(v, (list, tuple)) and v else v
+        return ["1"] if v else []
     return [str(v) for v in f.tags.get("compilation", [])]
 
 
