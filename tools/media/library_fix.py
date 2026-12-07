@@ -766,11 +766,14 @@ def cmd_merge(a):
         mine = list(keep_rows)
         moves, clash, discs = [], None, {}  # discs: a song's new disc number when its folder goes on as a bonus disc
 
+        def plain(t):  # "Heatin Up (feat. Gunna)" and "Heatin Up feat. Gunna" are one song
+            return sv.key(re.sub(r"[\(\[]?\s*(?:feat|ft)\.?\s.*$", "", re.sub(r"\((?!\s*(?:feat|ft)).*?\)", "", t), flags=re.I))
+
         def same_song(r, slot):
             # the same title (or, in the same track slot, nearly the same title) and nearly the same length;
             # never another song from the folder it is moving out of
             return next((x for x in mine if x["albumdir"] != r["albumdir"] and abs(x["secs"] - r["secs"]) <= 10 and
-                         (sv.key(re.sub(r"\(.*?\)", "", x["title"])) == sv.key(re.sub(r"\(.*?\)", "", r["title"])) or
+                         (plain(x["title"]) == plain(r["title"]) or
                           (slot == (x["disc"] or 1, x["track"]) and r["track"] and
                            difflib.SequenceMatcher(None, sv.key(x["title"]), sv.key(r["title"])).ratio() >= 0.6))), None)
 
