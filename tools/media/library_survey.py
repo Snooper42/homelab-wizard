@@ -55,7 +55,7 @@ def artist_key(s):
 
 def album_key(s):
     s = TRAIL_DISC.sub("", EDITION.sub("", s or ""))
-    return key(s)
+    return key(s) or s.strip().casefold()  # an album named "+" or "?" has no letters to compare
 
 
 def first(v):
