@@ -4,6 +4,7 @@ scatter an album or artist across playlists.
 
     python3 library_fix.py plan  "/Volumes/Hobbies/music"            writes fix-plan/ and changes nothing
     python3 library_fix.py lookup "/Volumes/Hobbies/music" --only "Bruno Mars"   one-song downloads, matched to their real album
+    python3 library_fix.py names "/Volumes/Hobbies/music" --out fix-names   edition words out of album names and folders
     python3 library_fix.py apply "/Volumes/Hobbies/music" --plan fix-plan/plan.json
     python3 library_fix.py undo  "/Volumes/Hobbies/music" --journal fix-plan/journal-DATE.jsonl
 
@@ -412,6 +413,86 @@ def cmd_lookup(a):
     print("%d sure matches, %d to review, %d left as singles. Read %s" % (len(actions), len(review), nomatch, os.path.join(a.out, "plan.txt")))
 
 
+
+# ---- names: edition words out of album names ---------------------------------------------------------
+# A bracket is edition noise only when it holds an edition word and nothing that makes it a different
+# recording or a different person's version.
+EDITION_BRACKET = re.compile(
+    r"\s*[\(\[]([^()\[\]]*)[\)\]]")
+EDITION_KEYWORD = re.compile(
+    r"(?i)\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|international|complete|extended|"
+    r"super|reissue|re-?release|legacy|platinum|collector'?s?|standard|mono|stereo|"
+    r"(?:19|20)\d\d\s+mix|(?:deluxe|expanded|bonus track|international|explicit|clean|itunes|digital|ultimate|japanese)\s+version)\b")
+KEEP_BRACKET = re.compile(r"(?i)taylor|live|remix|acoustic|instrumental|demo|karaoke|tribute|piano|unplugged|sessions?|"
+                          r"feat|with |from |soundtrack|score|cast|film|motion|picture|original|mtv|\bvs\b")
+
+
+def clean_name(name):
+    """The name without its edition brackets: "Frank (Deluxe Edition)" -> "Frank"; the name itself when
+    nothing is edition noise or nothing would be left."""
+    def drop(m):
+        inner = m.group(1)
+        return "" if EDITION_KEYWORD.search(inner) and not KEEP_BRACKET.search(inner) else m.group(0)
+    out = re.sub(r"\s+", " ", EDITION_BRACKET.sub(drop, name or "")).strip()
+    return out if out and out != name else (name or "")
+
+
+def cmd_names(a):
+    rows = sv.scan(a.root)
+    for r in rows:
+        r["albumdir"], r["discdir"] = sv.album_dir(r["dir"])
+    folders = collections.defaultdict(list)
+    for r in rows:
+        folders[r["albumdir"]].append(r)
+    actions, review = [], []
+    for ad, rs in sorted(folders.items()):
+        parts = ad.split(os.sep)
+        if len(parts) < 2:
+            continue
+        old_tag = collections.Counter(r["album"] for r in rs if r["album"]).most_common(1)
+        tag_new = clean_name(old_tag[0][0]) if old_tag else ""
+        folder_new = clean_name(parts[-1])
+        tag_change = bool(old_tag) and tag_new != old_tag[0][0]
+        folder_change = folder_new != parts[-1]
+        if not (tag_change or folder_change):
+            continue
+        target = os.sep.join(parts[:-1] + [folder_new])
+        if folder_change and os.path.isdir(os.path.join(a.root, target)):
+            review.append("%s -> %s  (that folder already exists: merge it with the edition step first)" % (ad, folder_new))
+            folder_change = False
+        why = "%s: %s -> %s" % (os.sep.join(parts[:-1]), old_tag[0][0] if old_tag else parts[-1], tag_new or folder_new)
+        for r in rs:
+            act = {"kind": "name", "path": r["rel"], "why": why}
+            if tag_change and r["album"] == old_tag[0][0]:
+                act["set"] = {"album": tag_new}
+            if folder_change:
+                act["move_to"] = os.path.join(target, os.path.relpath(r["rel"], ad))
+            if act.get("set") or act.get("move_to"):
+                actions.append(act)
+        if folder_change:  # the cover, lyrics and anything else that lives beside the songs goes too
+            base = os.path.join(a.root, ad)
+            for dp, _, fns in os.walk(base):
+                for fn in fns:
+                    if os.path.splitext(fn)[1].lower() not in sv.AUDIO and not fn.startswith("."):
+                        rel = os.path.relpath(os.path.join(dp, fn), a.root)
+                        actions.append({"kind": "name", "path": rel, "why": why, "move_to": os.path.join(target, os.path.relpath(rel, ad))})
+    for i, x in enumerate(actions):
+        x["id"] = i
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "plan.json"), "w", encoding="utf-8") as fh:
+        json.dump({"root": a.root, "actions": actions}, fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(a.out, "plan.txt"), "w", encoding="utf-8") as fh:
+        seen = []
+        for x in actions:
+            if x["why"] not in seen:
+                seen.append(x["why"])
+        fh.write("== album names cleaned (%d albums, %d file changes)\n" % (len(seen), len(actions)))
+        fh.writelines("  %s\n" % w for w in seen)
+        fh.write("== left alone, needs a human (%d)\n" % len(review))
+        fh.writelines("  %s\n" % l for l in review)
+    print("%d albums renamed (%d file changes), %d left for you. Read %s" % (len(seen), len(actions), len(review), os.path.join(a.out, "plan.txt")))
+
+
 # ---- applying and undoing --------------------------------------------------------------------------
 def free_name(path):
     if not os.path.exists(path):
@@ -489,7 +570,7 @@ def cmd_undo(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "apply", "undo"])
     ap.add_argument("root")
     ap.add_argument("--out", default="fix-plan")
     ap.add_argument("--plan")
@@ -503,6 +584,8 @@ def main():
         cmd_plan(a)
     elif a.action == "lookup":
         cmd_lookup(a)
+    elif a.action == "names":
+        cmd_names(a)
     elif a.action == "apply":
         if not a.plan:
             sys.exit("apply needs --plan fix-plan/plan.json")
