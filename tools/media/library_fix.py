@@ -5,6 +5,7 @@ scatter an album or artist across playlists.
     python3 library_fix.py plan  "/Volumes/Hobbies/music"            writes fix-plan/ and changes nothing
     python3 library_fix.py lookup "/Volumes/Hobbies/music" --only "Bruno Mars"   one-song downloads, matched to their real album
     python3 library_fix.py names "/Volumes/Hobbies/music" --out fix-names   edition words out of album names and folders
+    python3 library_fix.py covers "/Volumes/Hobbies/music" --only "Bruno Mars" --out covers-report   albums whose songs carry different pictures
     python3 library_fix.py apply "/Volumes/Hobbies/music" --plan fix-plan/plan.json
     python3 library_fix.py undo  "/Volumes/Hobbies/music" --journal fix-plan/journal-DATE.jsonl
 
@@ -493,6 +494,91 @@ def cmd_names(a):
     print("%d albums renamed (%d file changes), %d left for you. Read %s" % (len(seen), len(actions), len(review), os.path.join(a.out, "plan.txt")))
 
 
+
+# ---- covers: which picture each song carries, and the one the album should show --------------------------
+import hashlib
+
+COVER_NAMES = ("cover", "folder", "front", "albumart", "album")
+
+
+def embedded_art(path):
+    """The picture inside a song (bytes), or None."""
+    import mutagen
+    try:
+        f = mutagen.File(path)
+    except Exception:
+        return None
+    if f is None:
+        return None
+    tags = f.tags
+    if tags is not None and hasattr(tags, "getall"):  # ID3
+        pics = tags.getall("APIC")
+        return pics[0].data if pics else None
+    if tags is not None and "covr" in tags and tags["covr"]:  # MP4
+        return bytes(tags["covr"][0])
+    pics = getattr(f, "pictures", None)  # FLAC
+    return pics[0].data if pics else None
+
+
+def folder_cover(d):
+    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        stem, ext = os.path.splitext(fn)
+        if stem.lower() in COVER_NAMES and ext.lower() in (".jpg", ".jpeg", ".png"):
+            return fn
+    return None
+
+
+def image_ext(data):
+    return ".png" if data[:4] == b"\x89PNG" else ".jpg"
+
+
+def cmd_covers(a):
+    """Report: albums whose songs carry different pictures, and the pictures themselves to look at."""
+    rows = sv.scan(a.root)
+    only = {n.strip().casefold() for n in (a.only or "").split(";") if n.strip()}
+    folders = collections.defaultdict(list)
+    for r in rows:
+        ad = os.path.dirname(r["rel"])
+        if ad and (not only or ad.split(os.sep)[0].casefold() in only):
+            folders[ad].append(r)
+    os.makedirs(a.out, exist_ok=True)
+    lines, shown = [], 0
+    for ad, rs in sorted(folders.items()):
+        by = collections.defaultdict(list)
+        for r in rs:
+            data = embedded_art(r["path"])
+            by[hashlib.sha1(data).hexdigest()[:8] if data else "none"].append((r, data))
+        cover = folder_cover(os.path.join(a.root, ad))
+        if len(by) <= 1 and (cover or "none" not in by):
+            continue
+        lines.append("%s%s" % (ad, "   [folder picture: %s]" % cover if cover else "   [no folder picture]"))
+        for h, items in sorted(by.items(), key=lambda kv: -len(kv[1])):
+            shown += 1
+            name = "%03d-%s%s" % (shown, h, image_ext(items[0][1]) if items[0][1] else "")
+            if items[0][1]:
+                open(os.path.join(a.out, name), "wb").write(items[0][1])
+            lines.append("    %s  %d song(s): %s" % (name if items[0][1] else "(no picture)", len(items), ", ".join(os.path.basename(r["rel"]) for r, _ in items[:3])))
+    with open(os.path.join(a.out, "covers.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(lines[:60]) or "Every album's songs carry the same picture.")
+    print("\nPictures to look at are in %s. Set one with: library_fix.py cover ROOT --folder \"Artist/Album\" --from \"path/to/song\"" % os.path.abspath(a.out))
+
+
+def cmd_cover(a):
+    """Put the picture from one song into the album's folder as cover.jpg: what Navidrome prefers."""
+    src = os.path.join(a.root, a.from_song)
+    dest_dir = os.path.join(a.root, a.folder)
+    data = embedded_art(src)
+    if not data:
+        sys.exit("That song has no picture inside it.")
+    for fn in os.listdir(dest_dir):
+        if os.path.splitext(fn)[0].lower() in COVER_NAMES and os.path.splitext(fn)[1].lower() in (".jpg", ".jpeg", ".png"):
+            os.replace(os.path.join(dest_dir, fn), os.path.join(dest_dir, fn + ".old"))  # kept, not deleted
+    out = os.path.join(dest_dir, "cover" + image_ext(data))
+    open(out, "wb").write(data)
+    print("Wrote %s. Rescan Navidrome, and refresh the app." % out)
+
+
 # ---- applying and undoing --------------------------------------------------------------------------
 def free_name(path):
     if not os.path.exists(path):
@@ -570,11 +656,13 @@ def cmd_undo(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "names", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "apply", "undo"])
     ap.add_argument("root")
     ap.add_argument("--out", default="fix-plan")
     ap.add_argument("--plan")
     ap.add_argument("--journal")
+    ap.add_argument("--folder", help="cover: the album folder, relative to the library")
+    ap.add_argument("--from", dest="from_song", help="cover: the song, relative to the library, whose picture the album should show")
     ap.add_argument("--only", help='apply only to these artist folders, e.g. "Bruno Mars;Drake"')
     ap.add_argument("--skip-genre", help='leave these artists\' genres alone, e.g. "Usher;Becky G"')
     a = ap.parse_args()
@@ -586,6 +674,12 @@ def main():
         cmd_lookup(a)
     elif a.action == "names":
         cmd_names(a)
+    elif a.action == "covers":
+        cmd_covers(a)
+    elif a.action == "cover":
+        if not (a.folder and a.from_song):
+            sys.exit('cover needs --folder "Artist/Album" and --from "Artist/Album/song file"')
+        cmd_cover(a)
     elif a.action == "apply":
         if not a.plan:
             sys.exit("apply needs --plan fix-plan/plan.json")
