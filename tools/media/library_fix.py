@@ -834,9 +834,75 @@ DEFAULT_LIBRARY = os.environ.get("MUSIC_LIBRARY") or "/Volumes/Hobbies/music"
 PLAN_KINDS = ("plan", "lookup", "names", "art")
 
 
+SKIP_FRAMES = re.compile(r"(?i)^(APIC|covr|USLT|\xa9lyr|GEOB|PRIV|COMM|SYLT|PCNT|POPM|WXXX|TXXX:(?:ENCODER|ENCODING|SOFTWARE))")
+
+
+def dump_tags(path):
+    """Every tag that could make Navidrome see a different album, as {name: short text}."""
+    import mutagen
+    out = {}
+    try:
+        f = mutagen.File(path)
+    except Exception as e:
+        return {"(unreadable)": str(e)[:60]}
+    if f is None or not f.tags:
+        return out
+    for k, v in f.tags.items():
+        if SKIP_FRAMES.match(str(k)):
+            continue
+        v = getattr(v, "text", v)
+        if not isinstance(v, (list, tuple)):
+            v = [v]
+        parts = []
+        for x in v:
+            x = x.decode("utf-8", "ignore") if isinstance(x, bytes) else str(x)
+            parts.append(x[:80])
+        out[str(k)] = " | ".join(parts)
+    return out
+
+
+def cmd_inspect(a):
+    """Show every tag of an artist's songs, and which tags differ inside each album folder."""
+    names = [n.strip() for n in (a.only or "").split(";") if n.strip()]
+    if not names:
+        sys.exit('inspect needs --only "Artist" (or "Artist;Artist")')
+    os.makedirs(a.out, exist_ok=True)
+    for name in names:
+        top = os.path.join(a.root, name)
+        if not os.path.isdir(top):
+            print("No folder %s" % top)
+            continue
+        folders = collections.defaultdict(list)
+        for dp, dns, fns in os.walk(top):
+            dns[:] = sorted(d for d in dns if not d.startswith("."))
+            for fn in sorted(fns):
+                if os.path.splitext(fn)[1].lower() in sv.AUDIO and not fn.startswith("."):
+                    folders[os.path.relpath(dp, a.root)].append(fn)
+        out = os.path.join(a.out, re.sub(r"[^\w.-]+", "_", name) + ".txt")
+        with open(out, "w", encoding="utf-8") as fh:
+            for fd, fns in sorted(folders.items()):
+                fh.write("\n=== %s  (%d songs)\n" % (fd, len(fns)))
+                tags = {fn: dump_tags(os.path.join(a.root, fd, fn)) for fn in fns}
+                keys = sorted({k for t in tags.values() for k in t})
+                fh.write("-- tags that differ between songs of this folder:\n")
+                diff = 0
+                for k in keys:
+                    vals = collections.Counter(t.get(k, "(none)") for t in tags.values())
+                    if len(vals) > 1 and not re.match(r"(?i)(TRCK|trkn|TIT2|\xa9nam|TPOS|disk|TLEN|TXXX:(?:ISRC|BARCODE)|TSRC|TSOT|TSOP)", k):
+                        diff += 1
+                        fh.write("   %s: %s\n" % (k, "; ".join("%s x%d" % (v, n) for v, n in vals.most_common())))
+                if not diff:
+                    fh.write("   (none)\n")
+                fh.write("-- first song, all tags: %s\n" % fns[0])
+                for k, v in sorted(tags[fns[0]].items()):
+                    fh.write("   %s = %s\n" % (k, v))
+                fh.write("-- files: %s\n" % ", ".join("%s(%s)" % (fn, os.path.splitext(fn)[1][1:]) for fn in fns))
+        print("Wrote %s" % out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "albums", "apply", "undo"])
+    ap.add_argument("action", choices=["plan", "lookup", "names", "covers", "cover", "art", "albums", "inspect", "apply", "undo"])
     ap.add_argument("root", nargs="?", default=DEFAULT_LIBRARY, help="the music folder (default: %s)" % DEFAULT_LIBRARY)
     ap.add_argument("--out", help="where reports go (default: ~/MusicFix/<command>)")
     ap.add_argument("--plan")
@@ -867,6 +933,8 @@ def main():
         cmd_art(a)
     elif a.action == "albums":
         cmd_albums(a)
+    elif a.action == "inspect":
+        cmd_inspect(a)
     elif a.action == "cover":
         if not (a.folder and a.from_song):
             sys.exit('cover needs --folder "Artist/Album" and --from "Artist/Album/song file"')

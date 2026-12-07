@@ -6,6 +6,7 @@
 #   ./fixmusic names             edition words out of album names and folders
 #   ./fixmusic art               official covers (Cover Art Archive)
 #   ./fixmusic albums --user U   what Navidrome shows, and which albums it shows twice
+#   ./fixmusic inspect --only "Artist"   every tag of an artist, and which differ inside an album (why Navidrome shows it twice)
 #   ./fixmusic apply --plan names     apply what that step planned (add --only "Artist" to try one artist)
 #   ./fixmusic undo --journal FILE    put a run back
 # Add --only "Bruno Mars" to plan, lookup, art or apply to try one artist first.
