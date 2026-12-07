@@ -28,11 +28,15 @@ import library_survey as sv
 
 # ---- the owner's decisions, edit here -------------------------------------------------------------
 # Artists whose songs all belong in one playlist, whatever their tags say.
-GENRE_ARTIST = {"johnwilliams": "Soundtrack", "hanszimmer": "Soundtrack"}
+GENRE_ARTIST = {"johnwilliams": "Soundtrack", "hanszimmer": "Soundtrack",
+                "chrisbrown": "R&B & Soul", "adele": "Pop", "theweeknd": "R&B & Soul"}
+# Artists whose official spelling the majority vote gets wrong.
+OFFICIAL_ARTIST = {"Commodores", "Goo Goo Dolls", "N*E*R*D", "RKM", "Ini Kamoze", "Vaughan Mason & Crew",
+                   "Sebastián Yatra", "charli xcx", "OMI", "JAY-Z"}
 # Songs in these playlists stay there: they are chosen by what the song is, not who sang it.
 STICKY = {"Holiday", "Comedy", "Soundtrack"}
 # Names that look like editions but are different recordings: never merged.
-NOT_AN_EDITION = re.compile(r"(?i)taylor|live|acoustic|instrumental|karaoke|remix|demo|tribute|piano|unplugged|sessions?|mtv")
+NOT_AN_EDITION = re.compile(r"(?i)mono\s*&\s*stereo|taylor|live|acoustic|instrumental|karaoke|remix|demo|tribute|piano|unplugged|sessions?|mtv")
 EDITION_WORDS = re.compile(r"(?i)\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|"
                            r"international|complete|extended|version|mono|stereo|super|collector'?s?|reissue|(?:19|20)\d\d\s+mix)\b")
 QUARANTINE = ".homelab-quarantine"
@@ -60,6 +64,10 @@ def read_fields(path, fields):
 def pick_spelling(counter):
     """The artist spelling to keep: the most used, and never one carrying a '_' stand-in or
     typographic hyphen when a plain one exists."""
+    for name in counter:
+        if name in OFFICIAL_ARTIST:
+            return name
+
     def score(item):
         name, n = item
         return (name.isascii() or not re.search("[‐‑’]", name), "_" not in name, n, name != name.lower(), name)
