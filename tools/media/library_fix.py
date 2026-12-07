@@ -750,7 +750,7 @@ def cmd_apply(a):
     only = {n.strip().casefold() for n in (a.only or "").split(";") if n.strip()}
     skip = {n.strip().casefold() for n in (a.skip_genre or "").split(";") if n.strip()}
     plan["actions"] = [x for x in plan["actions"]
-                       if (not only or top(x) in only) and not (x["kind"] == "genre" and top(x) in skip)]
+                       if (not only or top(x) in only) and not (x["kind"] == "genre" and ("all" in skip or top(x) in skip))]
     print("Applying %d planned changes%s" % (len(plan["actions"]), " (only: %s)" % a.only if only else ""))
     jpath = os.path.join(os.path.dirname(os.path.abspath(a.plan)), "journal-%s.jsonl" % time.strftime("%Y%m%d-%H%M%S"))
     done = 0
@@ -847,7 +847,7 @@ def main():
     ap.add_argument("--folder", help="cover: the album folder, relative to the library")
     ap.add_argument("--from", dest="from_song", help="cover: the song, relative to the library, whose picture the album should show")
     ap.add_argument("--only", help='apply only to these artist folders, e.g. "Bruno Mars;Drake"')
-    ap.add_argument("--skip-genre", help='leave these artists\' genres alone, e.g. "Usher;Becky G"')
+    ap.add_argument("--skip-genre", help='leave these artists\' genres alone, e.g. "Usher;Becky G"; "all" leaves every genre alone')
     a = ap.parse_args()
     if not a.out:
         a.out = os.path.join(HOME_OUT, a.action)
