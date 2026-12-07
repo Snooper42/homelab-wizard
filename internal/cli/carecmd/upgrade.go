@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -15,9 +15,9 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
 
-// upgradeCmd checks the homelab folder against GitHub and, on --apply (or
+// UpgradeCmd checks the homelab folder against GitHub and, on --apply (or
 // a yes), fast-forwards it and runs the new version's up.
-func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
+func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("upgrade")
 	apply := cli.ApplyFlag(fs)
 	back := fs.Bool("back", false, "")
@@ -142,7 +142,7 @@ func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
 
 // upgradeBack returns the folder to where it was before the last upgrade,
 // then runs that version's up.
-func (h *homelab) upgradeBack(ctx context.Context, apply bool) error {
+func (h *Cmd) upgradeBack(ctx context.Context, apply bool) error {
 	u := h.UI
 	p, ok := upgrade.LoadPoint(h.Root)
 	if !ok {
@@ -173,7 +173,7 @@ func (h *homelab) upgradeBack(ctx context.Context, apply bool) error {
 // launcher runs another homelab command: the repository's launcher, which
 // rebuilds the CLI when its sources changed, or this binary when Go is not
 // installed (the copy that ships with the desktop app).
-func (h *homelab) launcher(ctx context.Context, args ...string) *exec.Cmd {
+func (h *Cmd) launcher(ctx context.Context, args ...string) *exec.Cmd {
 	if !h.UI.Color {
 		args = append(args, "--no-color")
 	}

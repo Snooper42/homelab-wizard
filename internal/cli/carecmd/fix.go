@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -22,22 +22,22 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// installJobs installs the scheduled jobs; tests replace it so they never
+// InstallJobs installs the scheduled jobs; tests replace it so they never
 // touch this machine's scheduler.
-var installJobs = func(ctx context.Context, h *homelab) error {
-	return h.jobsCmd().Schedule(ctx, []string{"install", "--apply"})
+var InstallJobs = func(ctx context.Context, h *Cmd) error {
+	return h.Jobs().Schedule(ctx, []string{"install", "--apply"})
 }
 
-// fixWait is how long fix gives the runtime to start and a restarted app
+// FixWait is how long fix gives the runtime to start and a restarted app
 // to come back; tests shorten it.
-var fixWait = 90 * time.Second
+var FixWait = 90 * time.Second
 
-// fix repairs what usually goes wrong, in order: the container runtime not
+// Fix repairs what usually goes wrong, in order: the container runtime not
 // running, baseline apps down, apps unhealthy or crash-looping (restarted,
 // then recreated), apps still on settings that changed since they started,
 // unused images filling a low disk, and scheduled jobs missing. It shows
 // the plan first; nothing is deleted but unused images.
-func (h *homelab) fix(ctx context.Context, args []string) error {
+func (h *Cmd) Fix(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("fix")
 	apply := cli.ApplyFlag(fs)
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -81,7 +81,7 @@ func (h *homelab) fix(ctx context.Context, args []string) error {
 
 // fixRun is one fix: what was found wrong, the plan, and how its steps went.
 type fixRun struct {
-	h     *homelab
+	h     *Cmd
 	u     *ui.UI
 	apply bool
 
@@ -112,7 +112,7 @@ func (f *fixRun) startRuntime(ctx context.Context) error {
 			return fmt.Errorf("start %s: %w (%s)", f.h.Host.Runtime, err, f.h.Host.StartRuntime)
 		}
 		if !f.h.waitRuntime(ctx) {
-			return fmt.Errorf("%s did not start within %s: %s", f.h.Host.Runtime, fixWait, f.h.Host.StartRuntime)
+			return fmt.Errorf("%s did not start within %s: %s", f.h.Host.Runtime, FixWait, f.h.Host.StartRuntime)
 		}
 		f.u.OK("%s is running", f.h.Host.Runtime)
 		f.apply = true // they said yes to fixing
@@ -123,7 +123,7 @@ func (f *fixRun) startRuntime(ctx context.Context) error {
 // find looks for what is wrong: apps down, unwell or on changed settings,
 // a low disk, missing jobs, and the proxy's link to CrowdSec.
 func (f *fixRun) find(ctx context.Context) error {
-	st, err := f.h.statusOf(ctx, false)
+	st, err := f.h.StatusOf(ctx, false)
 	if err != nil {
 		return err
 	}
@@ -144,7 +144,7 @@ func (f *fixRun) find(ctx context.Context) error {
 	}
 	home, _ := os.UserHomeDir()
 	f.low = jobscmd.AnyLow(cli.CheckDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
-	if l, err := f.h.jobsCmd().Scheduler(); err == nil {
+	if l, err := f.h.Jobs().Scheduler(); err == nil {
 		for _, j := range jobscmd.Jobs() {
 			if !l.Status(j.Label).Loaded {
 				f.jobsMissing = append(f.jobsMissing, j.Label)
@@ -189,7 +189,7 @@ func (f *fixRun) makePlan() bool {
 func (f *fixRun) startDown(ctx context.Context) {
 	if len(f.down) > 0 {
 		f.step("Starting the apps that are down")
-		if err := f.h.up(ctx, []string{"--apply"}); err != nil {
+		if err := f.h.Up(ctx, []string{"--apply"}); err != nil {
 			f.warn("homelab up: %v", err)
 		}
 	}
@@ -206,7 +206,7 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 		if err := f.client.Compose(ctx, p, pa.Profiles, append([]string{"restart"}, pa.IDs...)...); err != nil {
 			f.warn("restart %s: %v", strings.Join(pa.IDs, ", "), err)
 		} else {
-			f.h.jobsCmd().NoteStarted(started.Fix, pa.IDs...)
+			f.h.Jobs().NoteStarted(started.Fix, pa.IDs...)
 		}
 	}
 	if len(f.unwell) > 0 {
@@ -217,7 +217,7 @@ func (f *fixRun) restartUnwell(ctx context.Context) {
 			if err := f.client.Compose(ctx, p, pa.Profiles, append([]string{"up", "--detach", "--force-recreate", "--no-deps"}, pa.IDs...)...); err != nil {
 				f.warn("recreate %s: %v", strings.Join(pa.IDs, ", "), err)
 			} else {
-				f.h.jobsCmd().NoteStarted(started.Fix, pa.IDs...)
+				f.h.Jobs().NoteStarted(started.Fix, pa.IDs...)
 			}
 		}
 		if still = f.h.stillUnwell(ctx, still); len(still) > 0 {
@@ -230,7 +230,7 @@ func (f *fixRun) recreateChanged(ctx context.Context) {
 	if len(f.changed) > 0 {
 		f.step("Recreating the apps whose settings changed")
 		// A copy first: what they hold just before they start on the new settings.
-		if err := f.h.backupCmd().DumpBefore(ctx, f.client, f.changed, "they start on their new settings"); err != nil {
+		if err := f.h.Backup().DumpBefore(ctx, f.client, f.changed, "they start on their new settings"); err != nil {
 			f.warn("%v", err)
 			f.changed = nil
 		}
@@ -265,7 +265,7 @@ func (f *fixRun) freeSpace(ctx context.Context) {
 func (f *fixRun) installMissingJobs(ctx context.Context) {
 	if len(f.jobsMissing) > 0 {
 		f.step("Installing the scheduled jobs")
-		if err := installJobs(ctx, f.h); err != nil {
+		if err := InstallJobs(ctx, f.h); err != nil {
 			f.warn("homelab schedule install: %v", err)
 		}
 	}
@@ -275,7 +275,7 @@ func (f *fixRun) installMissingJobs(ctx context.Context) {
 // entries CrowdSec made for each address the proxy called from, which
 // registers it again from CROWDSEC_BOUNCER_KEY when it restarts, then
 // restarts the proxy so it pulls the bans afresh.
-func (h *homelab) reconnectBouncer(ctx context.Context, client *docker.Client) {
+func (h *Cmd) reconnectBouncer(ctx context.Context, client *docker.Client) {
 	u := h.UI
 	if containers, err := client.Containers(ctx); err == nil {
 		if ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), crowdsec.App); ok {
@@ -297,12 +297,12 @@ func (h *homelab) reconnectBouncer(ctx context.Context, client *docker.Client) {
 	u.Info("the proxy reconnects to CrowdSec within a minute; Status › Protection shows it")
 }
 
-// stillUnwell waits up to fixWait for the apps to come back well and
+// stillUnwell waits up to FixWait for the apps to come back well and
 // returns those that have not.
-func (h *homelab) stillUnwell(ctx context.Context, apps []*catalog.App) []*catalog.App {
-	deadline := time.Now().Add(fixWait)
+func (h *Cmd) stillUnwell(ctx context.Context, apps []*catalog.App) []*catalog.App {
+	deadline := time.Now().Add(FixWait)
 	for {
-		st, err := h.statusOf(ctx, false)
+		st, err := h.StatusOf(ctx, false)
 		var bad []*catalog.App
 		if err == nil {
 			byID := map[string]api.AppStatus{}
@@ -327,9 +327,9 @@ func (h *homelab) stillUnwell(ctx context.Context, apps []*catalog.App) []*catal
 	}
 }
 
-// waitRuntime waits up to fixWait for the runtime to answer.
-func (h *homelab) waitRuntime(ctx context.Context) bool {
-	deadline := time.Now().Add(fixWait)
+// waitRuntime waits up to FixWait for the runtime to answer.
+func (h *Cmd) waitRuntime(ctx context.Context) bool {
+	deadline := time.Now().Add(FixWait)
 	for time.Now().Before(deadline) {
 		h.Client = nil
 		if _, err := h.Docker(ctx); err == nil {

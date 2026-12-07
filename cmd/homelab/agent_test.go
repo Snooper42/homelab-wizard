@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -97,7 +98,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 	}
 	last := start.Add((runs - 1) * jobscmd.WatchdogEvery).Format(time.RFC3339)
 	path := filepath.Join(dir, "watchdog.log")
-	if tail := tailFile(path, 40, filepath.Join(dir, "watchdog.1.log")); !strings.Contains(tail, last) {
+	if tail := carecmd.TailFile(path, 40, filepath.Join(dir, "watchdog.1.log")); !strings.Contains(tail, last) {
 		t.Errorf("the newest run (%s) is not in the last lines", last)
 	}
 
@@ -105,7 +106,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 	// into the older half for the rest of its 40 lines.
 	_ = os.WriteFile(filepath.Join(dir, "backup.1.log"), []byte("older 1\nolder 2\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(dir, "backup.log"), []byte("newer 1\n"), 0o644)
-	if got := tailFile(filepath.Join(dir, "backup.log"), 2, filepath.Join(dir, "backup.1.log")); got != "older 2\nnewer 1\n" {
+	if got := carecmd.TailFile(filepath.Join(dir, "backup.log"), 2, filepath.Join(dir, "backup.1.log")); got != "older 2\nnewer 1\n" {
 		t.Errorf("tail across the split = %q", got)
 	}
 }

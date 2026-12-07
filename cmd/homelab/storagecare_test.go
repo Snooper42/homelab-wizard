@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 
-	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
-	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,9 +10,11 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/storage"
 )
 
 // alertTitles are the alerts the homelab kept in its record, by title.
@@ -150,7 +150,7 @@ func TestGrowthMeasures(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), Catalog: clitest.CatalogOf(t)}}
-	got := h.growthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
+	got := h.careCmd().GrowthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
 	by := map[string]int64{}
 	for _, m := range got {
 		by[m.Name] = m.Bytes

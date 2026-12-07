@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"bytes"
@@ -12,12 +12,12 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 )
 
-// kitCmd is the homelab folder as the desktop app carries it:
+// KitCmd is the homelab folder as the desktop app carries it:
 //
 //	homelab kit                    which kit this folder was made from
 //	homelab kit pack -o FILE       write a kit of this checkout (release builds)
 //	homelab kit update FILE        update a folder the app made from a newer kit
-func (h *homelab) kitCmd(ctx context.Context, args []string) error {
+func (h *Cmd) KitCmd(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("kit")
 	out := fs.String("o", kit.FileName, "")
 	commit := fs.String("commit", "", "")
@@ -50,7 +50,7 @@ func (h *homelab) kitCmd(ctx context.Context, args []string) error {
 	return fmt.Errorf("unknown kit command %q (pack, update)", sub)
 }
 
-func (h *homelab) kitPack(ctx context.Context, out, commit string) error {
+func (h *Cmd) kitPack(ctx context.Context, out, commit string) error {
 	git := func(args ...string) (string, error) {
 		c := exec.CommandContext(ctx, "git", append([]string{"-C", h.Root}, args...)...)
 		b, err := c.Output()
@@ -77,7 +77,7 @@ func (h *homelab) kitPack(ctx context.Context, out, commit string) error {
 	return nil
 }
 
-func (h *homelab) kitUpdate(ctx context.Context, archive string, apply bool) error {
+func (h *Cmd) kitUpdate(ctx context.Context, archive string, apply bool) error {
 	old, ok := kit.Installed(h.Root)
 	if !ok {
 		return fmt.Errorf("%s is a git checkout: update it with homelab upgrade", h.Root)

@@ -17,6 +17,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
@@ -215,6 +216,24 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// careCmd is the care commands (internal/cli/carecmd) on this homelab,
+// with what they call in the other commands.
+func (h *homelab) careCmd() *carecmd.Cmd {
+	return &carecmd.Cmd{
+		Homelab:  h.Homelab,
+		Backup:   h.backupCmd,
+		Domain:   h.domainCmd,
+		Jobs:     h.jobsCmd,
+		Serve:    h.serveCmd,
+		Install:  h.install,
+		Up:       h.up,
+		Status:   h.status,
+		StatusOf: h.statusOf,
+		// homelab updates notes, from notes.go (with the Ollama explanations).
+		ReleaseNotes: h.releaseNotes,
+	}
+}
+
 // jobsCmd is the background jobs (internal/cli/jobscmd) on this homelab,
 // with what they call in the other commands.
 func (h *homelab) jobsCmd() *jobscmd.Cmd {
@@ -223,7 +242,7 @@ func (h *homelab) jobsCmd() *jobscmd.Cmd {
 		Backup:       h.backupCmd,
 		Domain:       h.domainCmd,
 		Serve:        h.serveCmd,
-		AlertFilling: h.alertFilling,
+		AlertFilling: h.careCmd().AlertFilling,
 		StartApps:    h.startApps,
 	}
 }
@@ -233,8 +252,8 @@ func (h *homelab) jobsCmd() *jobscmd.Cmd {
 func (h *homelab) backupCmd() *backupcmd.Cmd {
 	return &backupcmd.Cmd{
 		Homelab:          h.Homelab,
-		RecordGrowth:     h.recordGrowth,
-		WeeklyClean:      h.weeklyClean,
+		RecordGrowth:     h.careCmd().RecordGrowth,
+		WeeklyClean:      h.careCmd().WeeklyClean,
 		FinanceReminders: h.serveCmd().SendFinanceReminders,
 		SendWeekly:       h.jobsCmd().SendWeekly,
 		Schedule:         h.jobsCmd().Schedule,
@@ -284,7 +303,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 			return 0
 		case "runtime":
 			// Before there is a homelab folder: Docker comes first.
-			return exit(u, runtimeCmd(ctx, u, rest[1:]))
+			return exit(u, carecmd.RuntimeCmd(ctx, u, rest[1:]))
 		}
 	}
 	h, err := newHomelab(u, root)
@@ -296,11 +315,11 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 			fmt.Fprint(u.Out, usage)
 			return 2
 		}
-		return exit(u, h.menu(ctx))
+		return exit(u, h.careCmd().Menu(ctx))
 	}
 	cmd, cmdArgs := rest[0], rest[1:]
 	commands := map[string]func(context.Context, []string) error{
-		"menu":         func(ctx context.Context, _ []string) error { return h.menu(ctx) },
+		"menu":         func(ctx context.Context, _ []string) error { return h.careCmd().Menu(ctx) },
 		"up":           h.up,
 		"install":      h.install,
 		"plan":         h.plan,
@@ -311,7 +330,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"adopt":        h.adopt,
 		"custom":       h.custom,
 		"signups":      h.signups,
-		"cleanup":      h.cleanup,
+		"cleanup":      h.careCmd().Cleanup,
 		"start":        h.lifecycle("start"),
 		"stop":         h.lifecycle("stop"),
 		"restart":      h.lifecycle("restart"),
@@ -320,7 +339,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"logs":         h.logs,
 		"compose":      h.compose,
 		"wire":         h.wire,
-		"updates":      h.updates,
+		"updates":      h.careCmd().Updates,
 		"domain":       h.domainCmd().Domain,
 		"backup":       h.backupCmd().Backup,
 		"restore-test": h.backupCmd().RestoreTest,
@@ -336,14 +355,14 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"pin":          h.pin(true),
 		"unpin":        h.pin(false),
 		"schedule":     h.jobsCmd().Schedule,
-		"doctor":       h.doctor,
+		"doctor":       h.careCmd().Doctor,
 		"verify-live":  h.backupCmd().VerifyLive,
-		"report":       h.report,
-		"setup":        h.setupChecklist,
-		"docs":         h.docs,
-		"validate":     h.validate,
-		"upgrade":      h.upgradeCmd,
-		"kit":          h.kitCmd,
+		"report":       h.careCmd().Report,
+		"setup":        h.careCmd().SetupChecklist,
+		"docs":         h.careCmd().Docs,
+		"validate":     h.careCmd().Validate,
+		"upgrade":      h.careCmd().UpgradeCmd,
+		"kit":          h.careCmd().KitCmd,
 		"awake":        h.jobsCmd().Awake,
 		"agent":        h.jobsCmd().Agent,
 		"quit":         h.jobsCmd().Quit,
@@ -359,7 +378,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"move":         h.backupCmd().MoveCmd,
 		"rebuild":      h.backupCmd().Rebuild,
 		"phone":        h.serveCmd().PhoneCmd,
-		"fix":          h.fix,
+		"fix":          h.careCmd().Fix,
 		"migrate":      h.migrate,
 		"tailnet":      h.domainCmd().TailnetCmd,
 		"adguard":      h.domainCmd().AdguardCmd,
