@@ -30,7 +30,9 @@ import library_survey as sv
 # ---- the owner's decisions, edit here -------------------------------------------------------------
 # Artists whose songs all belong in one playlist, whatever their tags say.
 GENRE_ARTIST = {"johnwilliams": "Soundtrack", "hanszimmer": "Soundtrack",
-                "chrisbrown": "R&B & Soul", "adele": "Pop", "weeknd": "R&B & Soul"}
+                "chrisbrown": "R&B & Soul", "adele": "Pop", "weeknd": "R&B & Soul",
+                "ericclapton": "Rock & Metal", "philcollins": "Pop", "goose": "Rock & Metal",
+                "blackeyedpeas": "Hip-Hop & Rap", "usher": "R&B & Soul", "beckyg": "Latin"}
 # Artists whose official spelling the majority vote gets wrong.
 OFFICIAL_ARTIST = {"Commodores", "Goo Goo Dolls", "N*E*R*D", "RKM", "Ini Kamoze", "Vaughan Mason & Crew",
                    "Sebastián Yatra", "charli xcx", "OMI", "JAY-Z"}
