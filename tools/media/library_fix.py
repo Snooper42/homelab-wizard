@@ -38,6 +38,21 @@ OFFICIAL_ARTIST = {"Commodores", "Goo Goo Dolls", "N*E*R*D", "RKM", "Ini Kamoze"
                    "Sebastián Yatra", "charli xcx", "OMI", "JAY-Z"}
 # Songs in these playlists stay there: they are chosen by what the song is, not who sang it.
 STICKY = {"Holiday", "Comedy", "Soundtrack"}
+# A Christmas song is Holiday whoever sang it and however it was tagged: by its album or its title.
+HOLIDAY_ALBUM = re.compile(r"(?i)\b(?:christmas|xmas|noel|noël|navidad|navideñ\w*|yuletide|mistletoe|sleigh|winter wonderland|"
+                           r"holiday\s+(?:collection|album|songs?|season|wishes|classics|favou?rites|hits|cheer|spirit|party)|"
+                           r"(?:a\s+)?very\s+merry|merry\s+(?:and|&)\s+bright)\b")
+HOLIDAY_TITLE = re.compile(r"(?i)\b(?:christmas|xmas|navidad|noel|noël|santa\s+claus|santa\s+baby|jingle\s+bells?|silent\s+night|"
+                           r"o\s+holy\s+night|little\s+drummer\s+boy|rudolph|frosty|sleigh\s+ride|winter\s+wonderland|let\s+it\s+snow|"
+                           r"mistletoe|deck\s+the\s+halls?|joy\s+to\s+the\s+world|hark\s+the\s+herald|o\s+come\s+all\s+ye|"
+                           r"away\s+in\s+a\s+manger|carol\s+of\s+the\s+bells|auld\s+lang\s+syne|jingle\s+bell\s+rock)\b")
+SCREEN_ALBUM = re.compile(r"(?i)soundtrack|motion\s+picture|\bscore\b|cast\s+recording|original\s+(?:cast|series|television)|from\s+the\s+(?:film|movie)")
+
+
+def is_holiday(r):
+    if SCREEN_ALBUM.search(r.get("album") or ""):
+        return False  # a film's Christmas songs stay with the film
+    return bool(HOLIDAY_ALBUM.search(r.get("album") or "") or HOLIDAY_TITLE.search(r.get("title") or ""))
 # Names that look like editions but are different recordings: never merged.
 NOT_AN_EDITION = re.compile(r"(?i)mono\s*&\s*stereo|taylor|live|acoustic|instrumental|karaoke|remix|demo|tribute|piano|unplugged|sessions?|mtv")
 EDITION_WORDS = re.compile(r"(?i)\b(?:deluxe|remaster(?:ed)?|edition|expanded|bonus|anniversary|special|"
@@ -357,6 +372,11 @@ def plan_genres(rows, moved):
         have = first(r)
         want = GENRE_ARTIST.get(ak)
         if want != "Soundtrack" and have in STICKY:  # a Christmas album stays Holiday whoever sang it
+            continue
+        if want != "Soundtrack" and is_holiday(r):
+            if have != "Holiday":
+                actions.append({"kind": "genre", "path": r["rel"], "set": {"genre": "Holiday"}, "was": have,
+                                "why": "%s: Christmas song %s -> Holiday" % (r["artist"], have)})
             continue
         if not want:
             named = collections.Counter({g: n for g, n in artist[ak].items() if g})
