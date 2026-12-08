@@ -274,6 +274,22 @@ def plan_identity(rows):
     return actions
 
 
+def plan_release_dates(ad, rs):
+    """A folder with .m4a and .mp3 songs: give each .mp3 the release date the .m4a songs already show."""
+    if not ({os.path.splitext(r["rel"])[1].lower() for r in rs} >= {".m4a", ".mp3"}):
+        return []
+    vals = collections.Counter(r["fulldate"] for r in rs if r["fulldate"] and not r["fulldate"].startswith("0000") and r["rel"].lower().endswith(".m4a"))
+    if not vals or len({v[:4] for v in vals}) > 1:
+        return []
+    want = max(vals, key=lambda v: (len(v), vals[v]))
+    out = []
+    for r in rs:
+        if r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
+            out.append({"kind": "identity", "path": r["rel"], "set": {"releasedate": want},
+                        "why": "%s: release date %r -> %r (so mp3 and m4a songs count as one album)" % (ad, "".join(get_release(r["path"])), want)})
+    return out
+
+
 def plan_compilation_dates(rows):
     """A compilation (Various Artists) whose songs each carry their own recording year: Navidrome shows one
     album per year, wherever the songs are filed. Every song of one compilation gets the most common date,
