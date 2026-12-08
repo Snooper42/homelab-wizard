@@ -1,0 +1,32 @@
+{
+ "genre_artist": {
+  "johnwilliams": "Soundtrack",
+  "hanszimmer": "Soundtrack",
+  "chrisbrown": "R&B & Soul",
+  "adele": "Pop",
+  "weeknd": "R&B & Soul",
+  "ericclapton": "Rock & Metal",
+  "philcollins": "Pop",
+  "goose": "Rock & Metal",
+  "blackeyedpeas": "Hip-Hop & Rap",
+  "usher": "R&B & Soul",
+  "beckyg": "Latin"
+ },
+ "official_artist": [
+  "Commodores",
+  "Goo Goo Dolls",
+  "Ini Kamoze",
+  "JAY-Z",
+  "N*E*R*D",
+  "OMI",
+  "RKM",
+  "Sebastián Yatra",
+  "Vaughan Mason & Crew",
+  "charli xcx"
+ ],
+ "sticky": [
+  "Comedy",
+  "Holiday",
+  "Soundtrack"
+ ]
+}
