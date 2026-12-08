@@ -253,14 +253,20 @@ def plan_identity(rows):
                 if r[field] != want:
                     actions.append({"kind": "identity", "path": r["rel"], "set": {tag: want}, "why": "%s: %s %r -> %r" % (ad, tag, r[field], want)})
         actions += plan_release_dates(ad, rs)
-        actions += plan_compilation_dates(ad, rs)
+    # a compilation the organizer filed in one folder per year ("Name (1997)", "Name (2019)") is one album
+    same_name = collections.defaultdict(list)
+    for ad, rs in folders.items():
+        same_name[re.sub(r"\s*\((?:19|20)\d\d\)$", "", ad)].extend(rs)
+    for name, rs in same_name.items():
+        actions += plan_compilation_dates(name, rs)
     return actions
 
 
 def plan_compilation_dates(ad, rs):
     """A compilation folder whose songs each carry their own recording year (Navidrome then shows one
     album per year): every song gets the most common date, the earliest when they all differ."""
-    if len(rs) < 2 or not all(r["albumartist"] == "Various Artists" for r in rs):
+    if len(rs) < 2 or not (ad.split(os.sep)[0].casefold() == "various artists" or
+                           all(r["albumartist"] == "Various Artists" or get_compilation(r["path"]) == ["1"] for r in rs)):
         return []
     dates = collections.Counter(r["fulldate"] or r["year"] for r in rs if (r["fulldate"] or r["year"]) and not (r["fulldate"] or r["year"]).startswith("0000"))
     if len({d[:4] for d in dates}) < 2:
