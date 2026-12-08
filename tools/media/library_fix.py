@@ -270,52 +270,35 @@ def plan_identity(rows):
                 if r[field] != want:
                     actions.append({"kind": "identity", "path": r["rel"], "set": {tag: want}, "why": "%s: %s %r -> %r" % (ad, tag, r[field], want)})
         actions += plan_release_dates(ad, rs)
-    # a compilation the organizer filed in one folder per year ("Name (1997)", "Name (2019)") is one album
-    same_name = collections.defaultdict(list)
-    for ad, rs in folders.items():
-        same_name[re.sub(r"\s*\((?:19|20)\d\d\)$", "", ad)].extend(rs)
-    for name, rs in same_name.items():
-        actions += plan_compilation_dates(name, rs)
+    actions += plan_compilation_dates(rows)
     return actions
 
 
-def plan_compilation_dates(ad, rs):
-    """A compilation folder whose songs each carry their own recording year (Navidrome then shows one
-    album per year): every song gets the most common date, the earliest when they all differ."""
-    if len(rs) < 2 or not (ad.split(os.sep)[0].casefold() == "various artists" or
-                           all(r["albumartist"] == "Various Artists" or get_compilation(r["path"]) == ["1"] for r in rs)):
-        return []
-    dates = collections.Counter(r["fulldate"] or r["year"] for r in rs if (r["fulldate"] or r["year"]) and not (r["fulldate"] or r["year"]).startswith("0000"))
-    if len({d[:4] for d in dates}) < 2:
-        return []
-    want = sorted(dates, key=lambda d: (-dates[d], d))[0]
+def plan_compilation_dates(rows):
+    """A compilation (Various Artists) whose songs each carry their own recording year: Navidrome shows one
+    album per year, wherever the songs are filed. Every song of one compilation gets the most common date,
+    the earliest when they all differ."""
+    by = collections.defaultdict(list)
+    for r in rows:
+        if r["album"] and (r["albumartist"] == "Various Artists" or r["rel"].split(os.sep)[0].casefold() == "various artists"):
+            by[sv.album_key(r["album"])].append(r)
     out = []
-    for r in rs:
-        have = r["fulldate"] or r["year"]
-        ch = {}
-        if have != want:
-            ch["date"] = want
-        if r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
-            ch["releasedate"] = want
-        if ch:
-            out.append({"kind": "identity", "path": r["rel"], "set": ch,
-                        "why": "%s: compilation date %r -> %r (so it counts as one album)" % (ad, have, want)})
-    return out
-
-
-def plan_release_dates(ad, rs):
-    """A folder with .m4a and .mp3 songs: give each .mp3 the release date the .m4a songs already show."""
-    if not ({os.path.splitext(r["rel"])[1].lower() for r in rs} >= {".m4a", ".mp3"}):
-        return []
-    vals = collections.Counter(r["fulldate"] for r in rs if r["fulldate"] and not r["fulldate"].startswith("0000") and r["rel"].lower().endswith(".m4a"))
-    if not vals or len({v[:4] for v in vals}) > 1:
-        return []
-    want = max(vals, key=lambda v: (len(v), vals[v]))
-    out = []
-    for r in rs:
-        if r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
-            out.append({"kind": "identity", "path": r["rel"], "set": {"releasedate": want},
-                        "why": "%s: release date %r -> %r (so mp3 and m4a songs count as one album)" % (ad, "".join(get_release(r["path"])), want)})
+    for ak, rs in sorted(by.items()):
+        date = lambda r: r["fulldate"] or r["year"]
+        dates = collections.Counter(date(r) for r in rs if date(r) and not date(r).startswith("0000"))
+        if len(rs) < 2 or len({d[:4] for d in dates}) < 2:
+            continue
+        want = sorted(dates, key=lambda d: (-dates[d], d))[0]
+        name = collections.Counter(r["album"] for r in rs).most_common(1)[0][0]
+        for r in rs:
+            ch = {}
+            if date(r) != want:
+                ch["date"] = want
+            if r["rel"].lower().endswith(".mp3") and get_release(r["path"]) != [want]:
+                ch["releasedate"] = want
+            if ch:
+                out.append({"kind": "identity", "path": r["rel"], "set": ch,
+                            "why": "%s: compilation date %r -> %r (so it counts as one album)" % (name, date(r), want)})
     return out
 
 
