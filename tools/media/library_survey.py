@@ -26,7 +26,7 @@ except Exception:
     map_genre = raw_read = None
 SINGLE_NAME = re.compile(r"(?i)[\(\[\-]\s*(?:single|ep|remix(?:es)?|radio edit|live|acoustic|instrumental)\b|\bremix\)?\s*$")
 
-DISC_DIR = re.compile(r"(?i)^(?:cd|dis[ck]|vol(?:ume)?)\s*\.?\s*(\d{1,2})\b")
+DISC_DIR = re.compile(r"(?i)^(?:cd|dis[ck]|vol(?:ume)?)\s*\.?\s*(\d{1,2})\s*(?:[-–:].*)?$")  # the whole name: "Vol. 4 (2014 Remaster)" is an album
 EDITION = re.compile(r"(?i)\s*[\(\[][^)\]]*(?:deluxe|remaster|edition|expanded|bonus|anniversary|"
                      r"special|disc|cd\s*\d|version|mono|stereo|(?:19|20)\d\d\s+mix)[^)\]]*[\)\]]")
 TRAIL_DISC = re.compile(r"(?i)[\s\-_,:]*\b(?:cd|dis[ck])\s*\.?\s*\d{1,2}\s*$")
@@ -114,7 +114,7 @@ def scan(root):
 def album_dir(d):
     """The folder that is the album: a CD1/Disc 2 folder belongs to its parent."""
     parts = d.split(os.sep)
-    if len(parts) > 1 and DISC_DIR.match(parts[-1]):
+    if len(parts) > 2 and DISC_DIR.match(parts[-1]):  # Artist/Album/Disc 2: a disc folder is never straight under the artist
         return os.sep.join(parts[:-1]), int(DISC_DIR.match(parts[-1]).group(1))
     return d, 0
 
