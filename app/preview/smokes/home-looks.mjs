@@ -538,15 +538,16 @@ export const homeLooksSmokes = [
     const f = await page.evaluate(() => { const e = document.activeElement; return e.closest('.panel.sheet') && !e.matches('input, select, textarea') ? '' : `${e.tagName.toLowerCase()} "${(e.textContent || '').trim().slice(0, 20)}"`; });
     if (f) throw new Error(`the focus is on ${f}`);
   } },
-  // The icon sidebar: no badge on an icon, even with sixteen apps stopped (the owner, Nov 28: "I don't like excessive
-  // badge indicators"). Home says what needs you at its top instead.
-  ...[['Mac', 'MacIntel'], ['Windows', 'Win32'], ['Linux', 'Linux x86_64']].map(([os, platform]) => ({ name: `${os}: in the icon sidebar, no badge on an icon, with sixteen apps stopped`, screen: 'status', mock: { platform, status: { ...status, apps: status.apps.map((a, i) => (i < 16 ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
+  // The icon sidebar: no badge on an icon but Home's count, even with sixteen apps stopped (the owner, Nov 28: "I don't
+  // like excessive badge indicators"; Dec 10: Home's count says what needs a look, in place of the line on every screen).
+  ...[['Mac', 'MacIntel'], ['Windows', 'Win32'], ['Linux', 'Linux x86_64']].map(([os, platform]) => ({ name: `${os}: in the icon sidebar, only Home's count, amber, with sixteen apps stopped`, screen: 'status', mock: { platform, status: { ...status, apps: status.apps.map((a, i) => (i < 16 ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
     await page.waitForTimeout(400);
     await page.waitForSelector('nav button[data-screen="status"] .icon', { state: 'visible', timeout: 5000 });
     const shown = await page.$$eval('nav .count', (cs) => cs.filter((c) => c.checkVisibility() && c.textContent.trim()).map((c) => `${c.closest('button')?.dataset.screen}: ${c.textContent}`));
-    if (shown.length) throw new Error('badges in the sidebar: ' + shown.join(', '));
+    if (shown.length !== 1 || shown[0] !== 'status: 17') throw new Error('badges in the sidebar: ' + shown.join(', '));
+    if (!(await page.$eval('#statusCount', (c) => c.classList.contains('mild') && !c.classList.contains('bad')))) throw new Error('stopped apps alone left Home\'s count red');
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile', { timeout: 5000 });
     if (!(await page.$$eval('#statusPart .cattile:not(.toadd) .catline', (ls) => ls.filter((l) => /Stopped/.test(l.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on All apps');

@@ -28,6 +28,8 @@ export const financesDashboardSmokes = [
     if (narrow.menu || narrow.topbar) throw new Error('a phone-wide page shows the desktop layout: ' + JSON.stringify(narrow));
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.waitForSelector('#finMenu .finmenu', { state: 'visible', timeout: 5000 });
+    // The sidebar's menu is CSS and shows at once; Finances redraws on the width's change event, a moment later.
+    await page.waitForSelector('#finRoot > .seg', { state: 'hidden', timeout: 5000 }).catch(() => {});
     if ((await seen()).tabs) throw new Error('widened again, the phone’s tabs stayed');
   } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {

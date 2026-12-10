@@ -3,6 +3,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { tidy, tidyRun } from '../fixtures/library.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
+import { homeCount } from '../fixtures/steps.mjs';
 
 export const libraryOverviewSmokes = [
   // Every card on Tidy Up holds its words and buttons inside its edges, as Status's do (its own cards once had none),
@@ -333,15 +334,16 @@ export const libraryOverviewSmokes = [
       } },
     ];
   })(),
-  // Library and Finances keep to their own: no health line across Library's top; on Settings, stopped
-  // apps alone are amber, as their dots are, and an unwell one red.
-  { name: 'Health in one line: none on Library, amber for a stopped app, red for an unwell one', screen: 'tidy', run: async (page) => {
+  // No line across Library's top (the owner, Dec 10): Home's count says it, amber for a stopped app, red for an unwell one.
+  { name: "Home's count from Library: no line, amber for a stopped app, red for an unwell one", screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
-    await page.waitForTimeout(300);
-    if (await page.isVisible('#oneLine')) throw new Error('the health line shows on Library');
-    await page.click('nav button[data-screen="settings"]');
-    await page.waitForSelector('#oneLine.trouble.mild:has-text("Mealie: Stopped") #oneText.warn', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
+    let c = await homeCount(page);
+    if (c.line || c.openHome) throw new Error('the health line shows on Library');
+    if (c.tone !== 'warn' || c.title !== 'Mealie: Stopped') throw new Error(JSON.stringify(c));
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));
-    await page.waitForSelector('#oneLine.trouble:not(.mild) #oneText.bad', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '2', null, { timeout: 5000 });
+    c = await homeCount(page);
+    if (c.tone !== 'bad' || !/^Mealie: Stopped$/m.test(c.title) || !/^Vikunja: /m.test(c.title)) throw new Error(JSON.stringify(c));
   } },
 ];

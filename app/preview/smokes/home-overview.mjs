@@ -1,7 +1,7 @@
 // Home's smokes: the overview: its cards, the yellow and Fix it, crash notes, Setup's steps, media automation's place.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { crashed, setup, status, stoppedByItself, watchdog } from '../fixtures/home.mjs';
-import { findApp, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
+import { findApp, homeCount, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
 import { finAdd } from '../fixtures/steps-finances.mjs';
 
 export const homeOverviewSmokes = [
@@ -170,23 +170,17 @@ export const homeOverviewSmokes = [
     // With no apps yet, the starter sets are there to start from.
     await page.waitForSelector('#statusPart .cattile.set', { timeout: 5000 });
   } },
-  // Health in one line: at the top of every screen but Status, the one thing that needs you; nothing when all is well.
-  // On every screen but Home and its pages (Backups among them, the owner, Nov 28): on Settings, the one app that needs a look.
-  { name: 'Health in one line: on Settings the one app that needs a look, and Open Home; none on Backups', screen: 'backups', run: async (page) => {
-    await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
+  // The owner, Dec 10: no line across the top of every screen; Home's count in the sidebar says it, the names on hover.
+  ...['backups', 'settings', 'tidy', 'finances', 'app:vikunja'].map((screen) => ({ name: `Home's count names a stopped app in amber; no line across ${screen}'s top`, screen, run: async (page) => {
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() !== '', null, { timeout: 8000 });
     await page.waitForTimeout(300);
-    if (await page.isVisible('#oneLine')) throw new Error('the line shows on Backups, a page of Home');
-    await page.click('nav button[data-screen="settings"]');
-    await page.waitForSelector('#oneLine.trouble:has-text("Mealie: Stopped")', { timeout: 5000 });
-    await page.click('#oneOpen');
+    const c = await homeCount(page);
+    if (c.line || c.openHome) throw new Error(`the line across the top is still on ${screen}`);
+    if (!c.shown || c.text !== '1' || c.tone !== 'warn') throw new Error(`Home's count: ${JSON.stringify(c)}`);
+    if (c.title !== 'Mealie: Stopped' || !c.label === '1 needs a look: Mealie' && c.name === null) throw new Error(`Home's count says ${JSON.stringify(c.title)}, ${JSON.stringify(c.label)}`);
+    await page.click('nav button[data-screen="status"]');
     await page.waitForSelector('#status.active', { timeout: 3000 });
-    if (await page.isVisible('#oneLine')) throw new Error('the line shows on Status too');
-    await page.click('nav button[data-screen="settings"]');
-    await page.waitForSelector('#settings.active', { timeout: 5000 });
-    await page.waitForSelector('#oneLine:has-text("Mealie: Stopped")', { timeout: 5000 });
-    // A page shows under the line: Settings opened before it was read once kept no page, and came back empty.
-    await page.waitForSelector('#settings .setgroup:visible', { timeout: 5000 });
-  } },
+  } })),
   // The owner, Nov 29: "Fix 3 apps" up top, over an Apps card of 36 running and category rows all green ticks. Every
   // app running, two with changed settings: the button, the Apps card and each row's amber pill count them alike.
   { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {

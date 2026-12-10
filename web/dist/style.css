@@ -66,10 +66,10 @@ nav button.active, nav .finmenuitem.on { background:var(--nav-active); color:var
 nav button.active::before, nav .finmenuitem.on::before { content:""; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; border-radius:0 3px 3px 0; background:var(--sky); }
 nav .count { margin-left:auto; font-size:11px; font-weight:700; min-width:20px; padding:1px 7px; border-radius:999px; background:var(--amber); color:var(--amber-ink); text-align:center; }
 nav .count:empty { display:none; }
-/* No badges in the computer's sidebar (the owner, Nov 28: "I don't like excessive badge indicators"): each screen says
- * what needs you at its top, and the watchdog alerts. A count of apps (Network 4) is a .total, plain text, and stays.
- * The phone's page keeps its tab bar's (lane W). */
-html:not(.companion) nav .count { display:none !important; }
+/* No badges in the computer's sidebar (the owner, Nov 28: "I don't like excessive badge indicators") but Home's, which
+ * is where a problem shows off Home (the owner, Dec 10: it replaced the line across every screen's top). A count of
+ * apps (Network 4) is a .total, plain text, and stays. The phone's page keeps its tab bar's (lane W). */
+html:not(.companion) nav .count:not(#statusCount) { display:none !important; }
 .foot { margin-top:auto; font-size:12px; color:var(--nav-muted); padding:10px 8px 0; border-top:1px solid var(--nav-line); }
 html:not(.companion) nav > button[data-screen="settings"] { margin-top:auto; }
 html:not(.companion) nav:has(> button[data-screen="settings"]) .foot { margin-top:6px; }
@@ -267,10 +267,6 @@ dl { margin:0; }
 .usage .spark { width:72px; height:20px; margin:0 6px 0 14px; color:var(--link); align-self:center; }
 .tile .sub .trend { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .notice { padding:14px 18px; border-left:4px solid var(--warn); display:flex; flex-direction:column; gap:4px; color:var(--text); }
-.oneline { margin:0 0 12px; font-size:13px; color:var(--muted); }
-.oneline.trouble { padding:8px 12px; border-radius:var(--radius); background:var(--bad-soft); color:var(--text); }
-.oneline.trouble.mild { background:var(--warn-soft); }
-.oneline .linkbtn { margin-left:6px; }
 .awaynote { margin:0 0 14px; padding:10px 14px; border-radius:var(--radius); border-left:4px solid var(--warn); background:var(--warn-soft); color:var(--text); font-size:14px; }
 .disks > div + div { margin-top:4px; }
 .disks .small { font-size:12px; margin:2px 0 0 16px; white-space:normal; }
@@ -1231,7 +1227,7 @@ html.islands.os-mac main { padding-top:26px; }
 html.motion-less *, html.motion-less *::before, html.motion-less *::after { animation:none !important; transition-property:opacity, color, background-color, border-color !important; scroll-behavior:auto !important; }
 html.motion-none *, html.motion-none *::before, html.motion-none *::after { transition:none !important; }
 html.no-blur *, html.no-blur *::before, html.no-blur *::after { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-:is(#awayNote, #oneLine, #updateLine):not([hidden]) ~ .screen > .savebar:first-child { margin-top:0; top:calc(var(--below-bar) - 12px); padding-top:12px; }
+:is(#awayNote, #updateLine):not([hidden]) ~ .screen > .savebar:first-child { margin-top:0; top:calc(var(--below-bar) - 12px); padding-top:12px; }
 html.no-blur .savebar, html.no-blur.companion nav { background:var(--bg); }
 html.no-blur .error { background:var(--panel); }
 html.os-mac.no-blur body, html.os-mac.no-blur nav { background:var(--sunken); }
@@ -2048,7 +2044,6 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-stale { margin:-4px 0 var(--fin-gap); }
 /* Library and Finances keep to their own: the apps' health is Home's, and the watchdog alerts (the owner, Nov 29: a
  * stopped kitchen app across the top of Library). */
-html:not(.companion) body:is(:has(#finances.active), :has(#tidy.active)) #oneLine { display:none !important; }
 .fx-pastsums { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:var(--fin-gap); }
 .fx-acctrow { list-style:none; margin:0 0 16px; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px; }
 .fx-accttile { display:flex; flex-direction:column; gap:4px; min-width:0; padding:10px 12px; border-radius:var(--fin-radius-sm); box-shadow:inset 0 0 0 1px var(--line); }
@@ -3004,7 +2999,7 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   html:not(.companion) nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
   html:not(.companion) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="choose"], [data-screen="backups"], [data-screen="setup"]) { display:none; }
   /* The web page on an iPad or a browser: the computer's box of sections, a name under each icon, as many columns as
@@ -3017,7 +3012,7 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   html.companion nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:2; }
   html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
   html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
   html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:none; }
   html nav > .navbody { align-self:start; }
 }
@@ -3597,7 +3592,6 @@ html #settings .settingsmain > .card.alerts > .row:first-child .muted { font-siz
 html #settings .cardbody { padding:4px 14px 10px; }
 html #settings .cardbody > .alertlist > li { padding-top:9px; padding-bottom:9px; }
 /* The line atop the page (an app stopped) lines up with the column of boxes under it. */
-body:has(#settings.active) #oneLine { max-width:700px; margin-left:auto; margin-right:auto; }
 /* Show all settings: under the boxes, at their right. */
 #settings #settingsAll:not([hidden]) { display:block; width:fit-content; margin:-12px 12px 22px auto; }
 /* The list: a fold's name on one line; a page among the folds (Other apps) lined up with their names. */
@@ -3671,3 +3665,7 @@ html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
 .stackfoot .grow { flex:1; }
 .stackfoot .linkbtn.bad { color:var(--bad); }
 .titlerow #stackEdit { margin-left:12px; align-self:center; }
+/* Home's count says how bad: red for an app down, unwell or not answering, or a failing check; amber when the apps
+ * are only stopped (status/healthCount.ts). The id outranks each system's look for .count above. */
+nav #statusCount.bad { background:var(--bad-soft); color:var(--bad); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bad) 22%, transparent); }
+nav #statusCount.mild { background:var(--warn-soft); color:var(--warn); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }

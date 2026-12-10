@@ -19,7 +19,7 @@ import { parseMem } from '../status/memory';
 import { showSettingsPage } from './settings';
 import { catalog, renderApps } from './choose';
 import { navigate } from '../app';
-import { setHealthApps, setHealthChecks } from '../status/healthLine';
+import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
 import { cliFlow } from '../status/commandSheet';
@@ -64,6 +64,12 @@ function lastNight() {
 let seen = loadSeen();
 
 let lastAttention = -1;
+// The same count on the Dock icon (the Mac), as Mail shows unread mail; a phone has no Dock.
+onHealthCount((n) => {
+  if (n === lastAttention || document.documentElement.classList.contains('companion')) return;
+  lastAttention = n;
+  Promise.resolve(go().SetAttention(n)).catch(() => {});
+});
 function weekSquares(): { days: string[]; titles: string[]; checked: string } | null {
   if (!state.lastWatch) return null;
   const run = state.lastWatch.lastRun && !state.lastWatch.lastRun.startsWith('0001') ? `Checked ${ago(state.lastWatch.lastRun)}` : '';
@@ -118,16 +124,8 @@ export function renderTiles(st: api.Status) {
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
-  const n = trouble.length;
-  $('statusCount').textContent = n ? String(n) : '';
-  // Health in one line, at the top of the other screens: these, in their rows' words.
-  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })), () => { navigate('status'); pickStatusPart('overview'); });
-  // The same count on the Dock icon (the Mac), as Mail shows unread mail;
-  // a phone has no Dock.
-  if (n !== lastAttention && !document.documentElement.classList.contains('companion')) {
-    lastAttention = n;
-    Promise.resolve(go().SetAttention(n)).catch(() => {});
-  }
+  // Home's count in the sidebar: these, in their rows' words, on hover (status/healthCount.ts).
+  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })));
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
   // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).

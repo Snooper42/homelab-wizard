@@ -150,11 +150,11 @@ export const homeAddSmokes = [
     } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
-  // add with Install, never red, and nothing across the top names it; on the web page too.
+  // add with Install, never red, and Home's count doesn't name it; on the web page too.
   ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Cloudflare Tunnel not set up is one to add, never red${phone ? ', on the web page' : ''}`, screen: 'status', phone,
     mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'cloudflared') } }, run: async (page) => {
       await page.waitForSelector('#statusApps', { timeout: 8000 });
-      if (await page.isVisible('#oneLine') && /Cloudflare/.test(await page.textContent('#oneLine'))) throw new Error('the line across the top names the tunnel: ' + await page.textContent('#oneLine'));
+      if (/Cloudflare/.test(await page.getAttribute('#statusCount', 'title') || '')) throw new Error('Home\'s count names the tunnel: ' + await page.getAttribute('#statusCount', 'title'));
       if (await page.locator('#statusApps :text("Cloudflare Tunnel")').count()) throw new Error('Cloudflare Tunnel is among Your apps');
       await toStatusPart(page, 'network');
       const tile = page.locator('.cattile[data-app="cloudflared"]');
@@ -164,7 +164,7 @@ export const homeAddSmokes = [
       if (!(await tile.locator('button:has-text("Install")').count())) throw new Error('no Install on the tunnel\'s tile');
       await page.click('nav button[data-screen="settings"]');
       await page.waitForTimeout(400);
-      if (await page.isVisible('#oneLine') && /Cloudflare/.test(await page.textContent('#oneLine'))) throw new Error('Settings\' line names the tunnel');
+      if (/Cloudflare/.test(await page.getAttribute('#statusCount', 'title') || '')) throw new Error('Home\'s count names the tunnel from Settings');
     } })),
   // Parity, part 2 (the owner, Nov 26): the web page adds apps as the computer does. From a device allowed to make
   // changes, a category's shelf has Install, the plan comes, and Install runs to Done; Connect apps runs; nothing is
@@ -385,7 +385,8 @@ export const homeAddSmokes = [
     await page.waitForSelector('#started li:has-text("Frigate")', { timeout: 10000 });
     if (!/Next: add your camera/.test(await page.textContent('#started'))) throw new Error(`Done says nothing to do next: ${await page.textContent('#started')}`);
   } },
-  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it (the owner, Nov 28: no badges in the sidebar).
+  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it but Home's count (the owner,
+  // Nov 28: no badges in the sidebar; Dec 10: Home's count says what needs a look), whole on its icon.
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }]]
     .map(([sys, m]) => ({ name: `The sidebar becomes icons when the text is big for the window, ${sys}`, screen: 'status', mock: m, run: async (page) => {
       await page.setViewportSize({ width: 860, height: 560 });
@@ -393,7 +394,7 @@ export const homeAddSmokes = [
       const nav = async () => page.evaluate(() => {
         const n = document.querySelector('nav'), b = document.querySelector('nav button[data-screen="status"]'), label = b.querySelector('span:not(.count)'), count = b.querySelector('.count');
         const r = b.getBoundingClientRect(), c = count.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
+        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, badgeIn: c.left >= r.left - 1 && c.right <= r.right + 1 && c.top >= r.top - 1 && c.bottom <= r.bottom + 1, others: [...n.querySelectorAll('.count:not(#statusCount)')].some((x) => x.getBoundingClientRect().width > 0), cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
       });
       const wide = await nav();
       // At text size 1 the screens are the strip's icons (each named for a screen reader) and the open screen's menu has its names.
@@ -405,7 +406,8 @@ export const homeAddSmokes = [
         const rail = await nav();
         if (rail.width > 80) throw new Error(`at text size ${zoom} the sidebar is still ${Math.round(rail.width)}px wide`);
         if (rail.label > 3) throw new Error(`at text size ${zoom} the screen names still show in the rail`);
-        if (rail.badge) throw new Error(`at text size ${zoom} Home has a badge in the sidebar`);
+        if (!rail.badge || !rail.badgeIn) throw new Error(`at text size ${zoom} Home's count is ${rail.badge ? 'past its button' : 'hidden'}`);
+        if (rail.others) throw new Error(`at text size ${zoom} another screen has a badge in the sidebar`);
         if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
         if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
       }

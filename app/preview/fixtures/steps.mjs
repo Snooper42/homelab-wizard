@@ -126,4 +126,13 @@ async function webSettingsPage(page, name) {
   await page.waitForTimeout(200);
 }
 
-export { appTile, closeSheet, dnsShot, findApp, homeRows, installSheet, newStack, openAppPage, pick, pickScreen, settingsPage, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
+// Home's count in the sidebar (or the phone's tab bar): what it says, its tone, its hover and the button's description; and whether
+// the line that once crossed every screen's top, or its Open Home, is back.
+const homeCount = (page) => page.evaluate(() => {
+  const el = document.getElementById('statusCount'), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  const probe = (v) => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+  return { text: el.textContent.trim(), shown: r.width > 0 && r.height > 0 && cs.display !== 'none', tone: cs.color === probe('--bad') ? 'bad' : cs.color === probe('--warn') ? 'warn' : cs.color,
+    title: el.title, label: el.closest('button').getAttribute('aria-describedby') === 'statusCountWhy' ? document.getElementById('statusCountWhy').textContent : '', name: el.closest('button').getAttribute('aria-label'), line: !!document.getElementById('oneLine'), openHome: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Open Home') };
+});
+
+export { appTile, closeSheet, dnsShot, findApp, homeCount, homeRows, installSheet, newStack, openAppPage, pick, pickScreen, settingsPage, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
