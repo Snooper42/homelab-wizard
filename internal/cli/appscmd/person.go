@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"bytes"
@@ -29,11 +29,11 @@ import (
 // signInFor is how long a new person's first sign-in link works.
 const signInFor = 7 * 24 * time.Hour
 
-// personCmd adds people to the household (a Pocket ID account, their
+// PersonCmd adds people to the household (a Pocket ID account, their
 // Jellyfin and Navidrome accounts, a first sign-in link, and a welcome
 // page with their apps), lists them, gives them a new password for the
 // apps with one of their own, and removes them (sign-in off, data kept).
-func (h *homelab) personCmd(ctx context.Context, args []string) error {
+func (h *Cmd) PersonCmd(ctx context.Context, args []string) error {
 	sub := "list"
 	if len(args) > 0 {
 		sub, args = args[0], args[1:]
@@ -62,7 +62,7 @@ func (h *homelab) personCmd(ctx context.Context, args []string) error {
 	case "apps":
 		return h.personApps(ctx, r.list, pos, *all)
 	case "share":
-		return h.serveCmd().PersonShare(r.list, pos)
+		return h.Serve().PersonShare(r.list, pos)
 	case "add", "remove", "welcome", "password":
 	default:
 		return fmt.Errorf("usage: homelab person [list] | add \"<name>\" --email <address> [--apps <ids>] | apps <name> [<ids>|--all] | share <name> [bills,subscriptions,budgets|none] | welcome <name> | password <name> | remove <name> [--delete-finances]")
@@ -89,7 +89,7 @@ func (h *homelab) personCmd(ctx context.Context, args []string) error {
 // personRun is one person command: its flags, the household, and (beyond
 // list) .env and Pocket ID.
 type personRun struct {
-	h    *homelab
+	h    *Cmd
 	u    *ui.UI
 	pos  []string
 	path string
@@ -162,8 +162,8 @@ func (r *personRun) add(ctx context.Context) error {
 	if err := people.Save(r.path, r.list); err != nil {
 		return err
 	}
-	r.h.mediaCmd().AfterChange(ctx)
-	return r.h.welcome(ctx, r.api, r.issuer, p, r.h.appAccounts(ctx, r.env, p, "add", accounts.NewPassword()))
+	r.h.Media().AfterChange(ctx)
+	return r.h.welcome(ctx, r.api, r.issuer, p, r.h.AppAccounts(ctx, r.env, p, "add", accounts.NewPassword()))
 }
 
 // welcome makes a new sign-in link and welcome page.
@@ -172,7 +172,7 @@ func (r *personRun) welcome(ctx context.Context) error {
 	if !ok || !r.list[i].Active() {
 		return fmt.Errorf("%s is not in the household (homelab person list)", r.pos[0])
 	}
-	return r.h.welcome(ctx, r.api, r.issuer, r.list[i], r.h.appAccounts(ctx, r.env, r.list[i], "welcome", ""))
+	return r.h.welcome(ctx, r.api, r.issuer, r.list[i], r.h.AppAccounts(ctx, r.env, r.list[i], "welcome", ""))
 }
 
 // password gives a person a new password in the apps with one of their own.
@@ -191,7 +191,7 @@ func (r *personRun) password(ctx context.Context) error {
 	if err := r.h.GoAhead(r.apply, "\nSet it?"); err != nil {
 		return err
 	}
-	accts := r.h.appAccounts(ctx, r.env, p, "password", accounts.NewPassword())
+	accts := r.h.AppAccounts(ctx, r.env, p, "password", accounts.NewPassword())
 	set := 0
 	for _, a := range accts {
 		if a.Password != "" {
@@ -221,7 +221,7 @@ func (r *personRun) remove(ctx context.Context) error {
 	r.u.Info("Vaultwarden has a password of its own: turn their account off in its admin page")
 	sealed := people.Valid(p.Username) && finance.HasSealed(servecmd.MemberRoot(r.h.Root, p.Username))
 	if sealed {
-		r.u.Info("%s", privateOnRemove(r.deleteFinances))
+		r.u.Info("%s", PrivateOnRemove(r.deleteFinances))
 	}
 	if err := r.h.GoAhead(r.apply, "\nRemove them?"); err != nil {
 		return err
@@ -232,7 +232,7 @@ func (r *personRun) remove(ctx context.Context) error {
 	if err := r.api.SetDisabled(ctx, p.PocketID, true); err != nil {
 		return err
 	}
-	r.h.appAccounts(ctx, r.env, p, "remove", "")
+	r.h.AppAccounts(ctx, r.env, p, "remove", "")
 	r.list[i].Removed = time.Now()
 	if err := people.Save(r.path, r.list); err != nil {
 		return err
@@ -240,28 +240,28 @@ func (r *personRun) remove(ctx context.Context) error {
 	_ = os.Remove(people.WelcomePath(r.h.Root, p.Username))
 	_ = os.Remove(people.SheetPath(r.h.Root, p.Username))
 	if sealed && r.deleteFinances {
-		if err := deletePrivateFinances(servecmd.MemberRoot(r.h.Root, p.Username)); err != nil {
+		if err := DeletePrivateFinances(servecmd.MemberRoot(r.h.Root, p.Username)); err != nil {
 			return err
 		}
 		r.u.OK("their private Finances are deleted")
 	}
 	r.u.OK("%s can no longer sign in with Pocket ID; their data stays", p.Name)
-	r.h.mediaCmd().AfterChange(ctx)
+	r.h.Media().AfterChange(ctx)
 	return nil
 }
 
-// privateOnRemove is what Remove says of a member's private Finances: kept
+// PrivateOnRemove is what Remove says of a member's private Finances: kept
 // unless the owner asks, and never readable by the owner either way.
-func privateOnRemove(deleting bool) string {
+func PrivateOnRemove(deleting bool) string {
 	if deleting {
 		return "delete their private Finances: they're sealed on their phone, so the computer can delete them but never open them"
 	}
 	return "keep their private Finances, sealed as they are: you can delete them (--delete-finances), but never open them"
 }
 
-// deletePrivateFinances removes a removed member's sealed Finances and
+// DeletePrivateFinances removes a removed member's sealed Finances and
 // sealed receipts: all the computer can do with them.
-func deletePrivateFinances(froot string) error {
+func DeletePrivateFinances(froot string) error {
 	if err := os.Remove(finance.SealedPath(froot)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -272,7 +272,7 @@ func deletePrivateFinances(froot string) error {
 // password of its own that p uses (what is a format with the username and
 // the apps' names), and which settings the others need. It reports
 // whether there is any app to do it in.
-func (h *homelab) planAccounts(env map[string]string, p people.Person, what, username string) bool {
+func (h *Cmd) planAccounts(env map[string]string, p people.Person, what, username string) bool {
 	svcs, missing := h.passwordApps(env)
 	var names []string
 	for _, s := range svcs {
@@ -291,7 +291,7 @@ func (h *homelab) planAccounts(env map[string]string, p people.Person, what, use
 
 // welcome makes a person's first sign-in link and writes their page, with
 // their logins in the apps with a password of their own.
-func (h *homelab) welcome(ctx context.Context, api *sso.PocketID, issuer string, p people.Person, accts []people.Account) error {
+func (h *Cmd) welcome(ctx context.Context, api *sso.PocketID, issuer string, p people.Person, accts []people.Account) error {
 	u := h.UI
 	link, err := api.SignInLink(ctx, issuer, p.PocketID, signInFor)
 	if err != nil {
@@ -360,7 +360,7 @@ func (h *homelab) welcome(ctx context.Context, api *sso.PocketID, issuer string,
 
 // personApps shows or sets the apps a person uses: their welcome page and
 // their tab on Homepage list only these.
-func (h *homelab) personApps(ctx context.Context, list []people.Person, pos []string, all bool) error {
+func (h *Cmd) personApps(ctx context.Context, list []people.Person, pos []string, all bool) error {
 	if len(pos) == 0 {
 		return fmt.Errorf("usage: homelab person apps <name> [<app> ...|--all]")
 	}
@@ -400,13 +400,13 @@ func (h *homelab) personApps(ctx context.Context, list []people.Person, pos []st
 	} else {
 		h.UI.OK("%s uses %d app(s)", p.Name, len(uses))
 	}
-	h.mediaCmd().AfterChange(ctx)
+	h.Media().AfterChange(ctx)
 	h.UI.Printf("  %s\n", h.UI.Dim("Their Homepage tab follows now; homelab person welcome "+p.Username+" makes their welcome page again."))
 	return nil
 }
 
 // householdIDs checks app ids a person may use.
-func (h *homelab) householdIDs(ids []string) ([]string, error) {
+func (h *Cmd) householdIDs(ids []string) ([]string, error) {
 	var out []string
 	for _, id := range ids {
 		a, ok := h.Catalog.Get(id)
@@ -424,7 +424,7 @@ func (h *homelab) householdIDs(ids []string) ([]string, error) {
 }
 
 // startPage is the person's own tab on Homepage, when it runs.
-func (h *homelab) startPage(report *detect.Report, env map[string]string, p people.Person, tailnet bool, apps int) string {
+func (h *Cmd) startPage(report *detect.Report, env map[string]string, p people.Person, tailnet bool, apps int) string {
 	hp, ok := h.Catalog.Get("homepage")
 	if st, _ := report.State("homepage"); !ok || st != detect.Running || apps == 0 {
 		return ""
@@ -442,7 +442,7 @@ func (h *homelab) startPage(report *detect.Report, env map[string]string, p peop
 }
 
 // tailnetAddress is an app's address in Home mode, "" when it has none.
-func (h *homelab) tailnetAddress(a *catalog.App, env map[string]string) string {
+func (h *Cmd) tailnetAddress(a *catalog.App, env map[string]string) string {
 	host := env["TAILSCALE_HOST"]
 	if host == "" {
 		return ""
@@ -455,7 +455,7 @@ func (h *homelab) tailnetAddress(a *catalog.App, env map[string]string) string {
 
 // pocketIDAPI is Pocket ID's API on this machine and its address,
 // checking that it runs and the key is there.
-func (h *homelab) pocketIDAPI(ctx context.Context, env map[string]string) (*sso.PocketID, string, error) {
+func (h *Cmd) pocketIDAPI(ctx context.Context, env map[string]string) (*sso.PocketID, string, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, "", err

@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"bufio"
@@ -25,9 +25,9 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// installOptions are the flags shared by up, install, and plan.
-type installOptions struct {
-	apply, dryRun, includeExisting bool
+// InstallOptions are the flags shared by up, install, and plan.
+type InstallOptions struct {
+	Apply, dryRun, includeExisting bool
 	exclude                        string
 	waitMedia                      time.Duration
 	set                            map[string]string // --set and --set-stdin
@@ -36,7 +36,7 @@ type installOptions struct {
 var envKey = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // addSetting records one KEY=value. Errors never repeat the value.
-func (o *installOptions) addSetting(kv string) error {
+func (o *InstallOptions) addSetting(kv string) error {
 	k, v, ok := strings.Cut(strings.TrimSpace(kv), "=")
 	if !ok || !envKey.MatchString(k) {
 		return fmt.Errorf("settings are KEY=value")
@@ -48,9 +48,9 @@ func (o *installOptions) addSetting(kv string) error {
 	return nil
 }
 
-func (h *homelab) installFlags(name string, args []string) (installOptions, []string, error) {
+func (h *Cmd) installFlags(name string, args []string) (InstallOptions, []string, error) {
 	fs := cli.NewFlags(name)
-	var o installOptions
+	var o InstallOptions
 	apply := cli.ApplyFlag(fs)
 	fs.BoolVar(&o.dryRun, "dry-run", false, "")
 	fs.BoolVar(&o.includeExisting, "include-existing", false, "")
@@ -59,7 +59,7 @@ func (h *homelab) installFlags(name string, args []string) (installOptions, []st
 	fs.Func("set", "", o.addSetting)
 	setStdin := fs.Bool("set-stdin", false, "")
 	tokens, err := cli.ParseFlags(fs, args)
-	o.apply = *apply
+	o.Apply = *apply
 	if err == nil && *setStdin {
 		err = h.readSettings(&o)
 	}
@@ -68,7 +68,7 @@ func (h *homelab) installFlags(name string, args []string) (installOptions, []st
 
 // readSettings reads KEY=value lines from stdin; blank lines and # comments
 // are skipped.
-func (h *homelab) readSettings(o *installOptions) error {
+func (h *Cmd) readSettings(o *InstallOptions) error {
 	sc := bufio.NewScanner(h.UI.In)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
@@ -84,7 +84,7 @@ func (h *homelab) readSettings(o *installOptions) error {
 
 // up starts the baseline: every container app without a profile.
 
-func (h *homelab) up(ctx context.Context, args []string) error {
+func (h *Cmd) Up(ctx context.Context, args []string) error {
 	o, tokens, err := h.installFlags("up", args)
 	if err != nil {
 		return err
@@ -92,17 +92,17 @@ func (h *homelab) up(ctx context.Context, args []string) error {
 	if len(tokens) > 0 {
 		return fmt.Errorf("up starts the baseline; to add apps use: homelab install %s", strings.Join(tokens, " "))
 	}
-	err = h.runInstall(ctx, h.baselineToStart(), o, "Start the homelab")
-	if o.apply && !o.dryRun {
+	err = h.RunInstall(ctx, h.baselineToStart(), o, "Start the homelab")
+	if o.Apply && !o.dryRun {
 		h.retire(ctx)
 	}
 	if o.waitMedia > 0 {
 		// After a restart: the apps Docker could not start before their
 		// drive was mounted.
-		if started := h.jobsCmd().StartFailed(ctx, false); len(started) > 0 {
+		if started := h.Jobs().StartFailed(ctx, false); len(started) > 0 {
 			h.UI.OK("started what could not start before its drive was there: %s", strings.Join(started, ", "))
 		}
-		if opened := h.jobsCmd().OpenMacApps(ctx); len(opened) > 0 {
+		if opened := h.Jobs().OpenMacApps(ctx); len(opened) > 0 {
 			h.UI.OK("opened %s", strings.Join(opened, ", "))
 		}
 	}
@@ -119,7 +119,7 @@ var retired = []struct{ project, service, why string }{
 
 // retire removes the retired containers still on this machine. up runs it,
 // so a homelab drops them at the next login or update.
-func (h *homelab) retire(ctx context.Context) {
+func (h *Cmd) retire(ctx context.Context) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return
@@ -148,7 +148,7 @@ func (h *homelab) retire(ctx context.Context) {
 // apps that need one of them, since starting those would start it with
 // them (Feishin starts Navidrome). One of those that was running before
 // still comes back by itself: Docker restarts it without its dependency.
-func (h *homelab) baselineToStart() []string {
+func (h *Cmd) baselineToStart() []string {
 	held := stopped.Load(stopped.Path(h.Root))
 	if len(held) == 0 {
 		return h.BaselineIDs()
@@ -190,7 +190,7 @@ func (h *homelab) baselineToStart() []string {
 	return ids
 }
 
-func (h *homelab) install(ctx context.Context, args []string) error {
+func (h *Cmd) Install(ctx context.Context, args []string) error {
 	o, tokens, err := h.installFlags("install", args)
 	if err != nil {
 		return err
@@ -216,28 +216,28 @@ func (h *homelab) install(ctx context.Context, args []string) error {
 			return err
 		}
 	}
-	return h.runInstall(ctx, tokens, o, "Install plan")
+	return h.RunInstall(ctx, tokens, o, "Install plan")
 }
 
-// plan previews install (with apps) or up (without).
-func (h *homelab) plan(ctx context.Context, args []string) error {
+// Plan previews install (with apps) or up (without).
+func (h *Cmd) Plan(ctx context.Context, args []string) error {
 	o, tokens, err := h.installFlags("plan", args)
 	if err != nil {
 		return err
 	}
 	o.dryRun = true
 	if len(tokens) == 0 {
-		return h.runInstall(ctx, h.BaselineIDs(), o, "Start the homelab")
+		return h.RunInstall(ctx, h.BaselineIDs(), o, "Start the homelab")
 	}
-	return h.runInstall(ctx, tokens, o, "Install plan")
+	return h.RunInstall(ctx, tokens, o, "Install plan")
 }
 
-func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOptions, title string) error {
+func (h *Cmd) RunInstall(ctx context.Context, tokens []string, o InstallOptions, title string) error {
 	if o.waitMedia > 0 {
 		h.waitForRuntime(ctx, 3*time.Minute)
-		h.jobsCmd().WaitForDrives(ctx, o.waitMedia)
+		h.Jobs().WaitForDrives(ctx, o.waitMedia)
 		// Its turn now, not while it waited (turn.go's changes).
-		if o.apply && !o.dryRun {
+		if o.Apply && !o.dryRun {
 			if err := h.TakeTurn(ctx); err != nil {
 				return err
 			}
@@ -302,7 +302,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 		}
 		return nil
 	}
-	if err := h.GoAhead(o.apply, fmt.Sprintf("\nStart %d app(s)?", len(plan.Start))); err != nil {
+	if err := h.GoAhead(o.Apply, fmt.Sprintf("\nStart %d app(s)?", len(plan.Start))); err != nil {
 		return err
 	}
 	var progress func(install.Event)
@@ -313,14 +313,14 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	}
 	// Each app on the version .env keeps for it, the one that wrote its
 	// data, rather than whatever is newest.
-	if put := h.backupCmd().UseKeptVersions(ctx, client, plan.Start); len(put) > 0 && !j {
+	if put := h.Backup().UseKeptVersions(ctx, client, plan.Start); len(put) > 0 && !j {
 		h.UI.OK("on the versions .env keeps: %s", strings.Join(put, ", "))
 	}
 	if err := install.ApplyWithProgress(ctx, plan, client, h.Catalog, h.EnvFile, progress); err != nil {
 		return err
 	}
-	h.backupCmd().KeepVersions(ctx, client) // the apps started for the first time
-	h.mediaCmd().AfterChange(ctx)
+	h.Backup().KeepVersions(ctx, client) // the apps started for the first time
+	h.Media().AfterChange(ctx)
 	started := api.StartedOf(plan)
 	if j {
 		cli.Emit(h.UI, "done", map[string]any{"started": started})
@@ -340,7 +340,7 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 
 // autoDomain gives the apps just started their hostnames in Nginx Proxy
 // Manager (and the tunnel, for public ones), as Set up the domain would.
-func (h *homelab) autoDomain(ctx context.Context, plan *install.Plan) {
+func (h *Cmd) autoDomain(ctx context.Context, plan *install.Plan) {
 	var ids []string
 	for _, a := range plan.Start {
 		ids = append(ids, a.ID)
@@ -349,12 +349,12 @@ func (h *homelab) autoDomain(ctx context.Context, plan *install.Plan) {
 		return
 	}
 	h.UI.Println()
-	if err := h.domainCmd().DomainSetup(ctx, []string{"--auto", "--apps", strings.Join(ids, ",")}); err != nil {
+	if err := h.Domain().DomainSetup(ctx, []string{"--auto", "--apps", strings.Join(ids, ",")}); err != nil {
 		h.UI.Warn("could not give the new apps their addresses: %v (Setup › Set up the domain tries again)", err)
 	}
 	for _, id := range ids {
 		if id == cli.AdguardID || id == tailnet.DNSApp {
-			if err := h.domainCmd().AdguardSetup(ctx, true); err != nil {
+			if err := h.Domain().AdguardSetup(ctx, true); err != nil {
 				h.UI.Warn("could not set up AdGuard Home: %v (homelab adguard setup tries again)", err)
 			}
 			break
@@ -362,21 +362,21 @@ func (h *homelab) autoDomain(ctx context.Context, plan *install.Plan) {
 	}
 }
 
-// askRuntime starts the container runtime without a password, where it
+// AskRuntime starts the container runtime without a password, where it
 // can (host.AskRuntime). Tests replace it.
-var askRuntime = host.AskRuntime
+var AskRuntime = host.AskRuntime
 
 // waitForRuntime gives the container runtime time to start after login:
 // the startup job often runs before OrbStack or Docker Desktop is up. It is
 // asked to start once (its app, or the user's own Docker service).
-func (h *homelab) waitForRuntime(ctx context.Context, limit time.Duration) {
+func (h *Cmd) waitForRuntime(ctx context.Context, limit time.Duration) {
 	deadline := time.Now().Add(limit)
 	for asked := false; ; {
 		if _, err := h.Docker(ctx); err == nil || time.Now().After(deadline) {
 			return
 		}
 		if !asked {
-			_, _ = askRuntime(h.Host)
+			_, _ = AskRuntime(h.Host)
 			asked = true
 		}
 		select {
@@ -388,7 +388,7 @@ func (h *homelab) waitForRuntime(ctx context.Context, limit time.Duration) {
 }
 
 // pick shows the grouped catalog and reads a selection.
-func (h *homelab) pick(report *detect.Report) ([]string, error) {
+func (h *Cmd) pick(report *detect.Report) ([]string, error) {
 	u := h.UI
 	u.Title("Pick apps to install")
 	u.Printf("%s\n", u.Dim("Apps already running are marked; they will be skipped."))

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/proc"
@@ -92,7 +93,7 @@ func TestTurnWhat(t *testing.T) {
 		{"fix", []string{"--apply"}, "Fix it"},
 		{"domain", []string{"setup", "--apply"}, "homelab domain"},
 	} {
-		if got := h.turnWhat(c.cmd, c.args); got != c.want {
+		if got := h.appsCmd().TurnWhat(c.cmd, c.args); got != c.want {
 			t.Errorf("%s %v: %q, want %q", c.cmd, c.args, got, c.want)
 		}
 	}
@@ -116,7 +117,7 @@ func TestTurnWhat(t *testing.T) {
 		{"up", []string{"--apply", "--wait-media", "15m"}, false},
 		{"up", []string{"--apply", "--wait-media=15m"}, false},
 	} {
-		if got := changes(c.cmd, c.args); got != c.want {
+		if got := appscmd.Changes(c.cmd, c.args); got != c.want {
 			t.Errorf("changes(%s %v) = %v, want %v", c.cmd, c.args, got, c.want)
 		}
 	}

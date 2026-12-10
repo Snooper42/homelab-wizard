@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -19,8 +19,8 @@ import (
 // copyImage runs the copies; small, and pulled once.
 const copyImage = "alpine:3.20"
 
-// adopt moves apps that run outside the homelab into it (internal/adopt).
-func (h *homelab) adopt(ctx context.Context, args []string) error {
+// Adopt moves apps that run outside the homelab into it (internal/adopt).
+func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("adopt")
 	apply := cli.ApplyFlag(fs)
 	tokens, err := cli.ParseFlags(fs, args)
@@ -167,7 +167,7 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 		}
 		u.OK("carried %d setting(s) into .env", len(settings))
 	}
-	if err := h.runInstall(ctx, ids, installOptions{apply: true}, "Start in the homelab"); err != nil {
+	if err := h.RunInstall(ctx, ids, InstallOptions{Apply: true}, "Start in the homelab"); err != nil {
 		return err
 	}
 	var names []string
@@ -224,7 +224,7 @@ func copyData(ctx context.Context, client *docker.Client, project string, cp ado
 
 // describe names a copy end for people: a volume, or a folder (relative
 // to the homelab when inside it).
-func describe(h *homelab, path string, volume bool) string {
+func describe(h *Cmd, path string, volume bool) string {
 	if volume {
 		return "volume " + path
 	}

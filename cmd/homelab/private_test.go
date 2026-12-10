@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -317,11 +318,11 @@ func TestThePeopleRowSaysOnlyThatTheyArePrivate(t *testing.T) {
 // says plainly the owner can delete them but never open them; deleting
 // takes the envelope and her sealed receipts, nothing else of hers.
 func TestRemovingHerKeepsThemUnlessAsked(t *testing.T) {
-	if !strings.Contains(privateOnRemove(false), "keep") || !strings.Contains(privateOnRemove(false), "never open") {
-		t.Errorf("keeping: %q", privateOnRemove(false))
+	if !strings.Contains(appscmd.PrivateOnRemove(false), "keep") || !strings.Contains(appscmd.PrivateOnRemove(false), "never open") {
+		t.Errorf("keeping: %q", appscmd.PrivateOnRemove(false))
 	}
-	if !strings.Contains(privateOnRemove(true), "delete") || !strings.Contains(privateOnRemove(true), "never open") {
-		t.Errorf("deleting: %q", privateOnRemove(true))
+	if !strings.Contains(appscmd.PrivateOnRemove(true), "delete") || !strings.Contains(appscmd.PrivateOnRemove(true), "never open") {
+		t.Errorf("deleting: %q", appscmd.PrivateOnRemove(true))
 	}
 	h := memberHomelab(t, []people.Person{anna})
 	turnOn(t, h, "x")
@@ -333,7 +334,7 @@ func TestRemovingHerKeepsThemUnlessAsked(t *testing.T) {
 	if err := os.WriteFile(other, []byte("hers"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := deletePrivateFinances(froot); err != nil {
+	if err := appscmd.DeletePrivateFinances(froot); err != nil {
 		t.Fatal(err)
 	}
 	if finance.HasSealed(froot) {

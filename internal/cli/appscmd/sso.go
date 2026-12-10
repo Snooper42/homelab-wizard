@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"cmp"
@@ -16,9 +16,9 @@ import (
 
 const pocketID = "pocket-id"
 
-// ssoCmd connects the installed apps to Pocket ID: homelab sso shows
+// SsoCmd connects the installed apps to Pocket ID: homelab sso shows
 // which are, homelab sso setup connects the rest.
-func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
+func (h *Cmd) SsoCmd(ctx context.Context, args []string) error {
 	setup := len(args) > 0 && args[0] == "setup"
 	if len(args) > 0 && !setup {
 		return fmt.Errorf("usage: homelab sso [setup]")
@@ -146,7 +146,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 		}
 		// A copy first: an app signing in with Pocket ID may link or move
 		// its accounts the first time it starts that way.
-		if err := h.backupCmd().DumpBefore(ctx, client, []*catalog.App{a}, a.Name()+" signs in with Pocket ID"); err != nil {
+		if err := h.Backup().DumpBefore(ctx, client, []*catalog.App{a}, a.Name()+" signs in with Pocket ID"); err != nil {
 			return err
 		}
 		if err := sso.WriteEnv(path, spec.Env(c)); err != nil {
@@ -163,7 +163,7 @@ func (h *homelab) ssoCmd(ctx context.Context, args []string) error {
 
 // appAddress is where people open an app: its URL setting when it has
 // one (Home mode, or set by hand), else https://<subdomain>.<domain>.
-func (h *homelab) appAddress(a *catalog.App, env map[string]string) string {
+func (h *Cmd) appAddress(a *catalog.App, env map[string]string) string {
 	if k := a.Meta.URL; k != "" && env[k] != "" {
 		return strings.TrimRight(env[k], "/")
 	}

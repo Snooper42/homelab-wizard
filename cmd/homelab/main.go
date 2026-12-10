@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
@@ -216,6 +217,21 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// appsCmd is the app commands (internal/cli/appscmd) on this homelab,
+// with what they call in the other commands.
+func (h *homelab) appsCmd() *appscmd.Cmd {
+	return &appscmd.Cmd{
+		Homelab:     h.Homelab,
+		Backup:      h.backupCmd,
+		Domain:      h.domainCmd,
+		Jobs:        h.jobsCmd,
+		Media:       h.mediaCmd,
+		Serve:       h.serveCmd,
+		ExplainLogs: h.explainLogs,
+		WhatsNew:    h.whatsNew,
+	}
+}
+
 // careCmd is the care commands (internal/cli/carecmd) on this homelab,
 // with what they call in the other commands.
 func (h *homelab) careCmd() *carecmd.Cmd {
@@ -225,10 +241,10 @@ func (h *homelab) careCmd() *carecmd.Cmd {
 		Domain:   h.domainCmd,
 		Jobs:     h.jobsCmd,
 		Serve:    h.serveCmd,
-		Install:  h.install,
-		Up:       h.up,
-		Status:   h.status,
-		StatusOf: h.statusOf,
+		Install:  h.appsCmd().Install,
+		Up:       h.appsCmd().Up,
+		Status:   h.appsCmd().Status,
+		StatusOf: h.appsCmd().StatusOf,
 		// homelab updates notes, from notes.go (with the Ollama explanations).
 		ReleaseNotes: h.releaseNotes,
 	}
@@ -243,7 +259,7 @@ func (h *homelab) jobsCmd() *jobscmd.Cmd {
 		Domain:       h.domainCmd,
 		Serve:        h.serveCmd,
 		AlertFilling: h.careCmd().AlertFilling,
-		StartApps:    h.startApps,
+		StartApps:    h.appsCmd().StartApps,
 	}
 }
 
@@ -258,7 +274,7 @@ func (h *homelab) backupCmd() *backupcmd.Cmd {
 		SendWeekly:       h.jobsCmd().SendWeekly,
 		Schedule:         h.jobsCmd().Schedule,
 		InstallApply: func(ctx context.Context, ids []string, title string) error {
-			return h.runInstall(ctx, ids, installOptions{apply: true}, title)
+			return h.appsCmd().RunInstall(ctx, ids, appscmd.InstallOptions{Apply: true}, title)
 		},
 	}
 }
@@ -320,25 +336,25 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 	cmd, cmdArgs := rest[0], rest[1:]
 	commands := map[string]func(context.Context, []string) error{
 		"menu":         func(ctx context.Context, _ []string) error { return h.careCmd().Menu(ctx) },
-		"up":           h.up,
-		"install":      h.install,
-		"plan":         h.plan,
-		"status":       h.status,
-		"apps":         h.apps,
-		"bundles":      h.bundles,
-		"detect":       h.detect,
-		"adopt":        h.adopt,
-		"custom":       h.custom,
-		"signups":      h.signups,
+		"up":           h.appsCmd().Up,
+		"install":      h.appsCmd().Install,
+		"plan":         h.appsCmd().Plan,
+		"status":       h.appsCmd().Status,
+		"apps":         h.appsCmd().Apps,
+		"bundles":      h.appsCmd().Bundles,
+		"detect":       h.appsCmd().Detect,
+		"adopt":        h.appsCmd().Adopt,
+		"custom":       h.appsCmd().Custom,
+		"signups":      h.appsCmd().Signups,
 		"cleanup":      h.careCmd().Cleanup,
-		"start":        h.lifecycle("start"),
-		"stop":         h.lifecycle("stop"),
-		"restart":      h.lifecycle("restart"),
-		"update":       h.lifecycle("update"),
-		"remove":       h.lifecycle("remove"),
-		"logs":         h.logs,
-		"compose":      h.compose,
-		"wire":         h.wire,
+		"start":        h.appsCmd().Lifecycle("start"),
+		"stop":         h.appsCmd().Lifecycle("stop"),
+		"restart":      h.appsCmd().Lifecycle("restart"),
+		"update":       h.appsCmd().Lifecycle("update"),
+		"remove":       h.appsCmd().Lifecycle("remove"),
+		"logs":         h.appsCmd().Logs,
+		"compose":      h.appsCmd().Compose,
+		"wire":         h.appsCmd().Wire,
 		"updates":      h.careCmd().Updates,
 		"domain":       h.domainCmd().Domain,
 		"backup":       h.backupCmd().Backup,
@@ -352,8 +368,8 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"outside":      h.jobsCmd().OutsideCmd,
 		"notify":       h.jobsCmd().Notify,
 		"away":         h.domainCmd().Away,
-		"pin":          h.pin(true),
-		"unpin":        h.pin(false),
+		"pin":          h.appsCmd().Pin(true),
+		"unpin":        h.appsCmd().Pin(false),
 		"schedule":     h.jobsCmd().Schedule,
 		"doctor":       h.careCmd().Doctor,
 		"verify-live":  h.backupCmd().VerifyLive,
@@ -370,20 +386,20 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"serve":        h.serveCmd().Serve,
 		"rollback":     h.backupCmd().Rollback,
 		"db":           h.backupCmd().DbCmd,
-		"sso":          h.ssoCmd,
-		"person":       h.personCmd,
-		"uninstall":    h.uninstall,
+		"sso":          h.appsCmd().SsoCmd,
+		"person":       h.appsCmd().PersonCmd,
+		"uninstall":    h.appsCmd().Uninstall,
 		"recovery-kit": h.backupCmd().RecoveryKit,
 		"export":       h.backupCmd().ExportCmd,
 		"move":         h.backupCmd().MoveCmd,
 		"rebuild":      h.backupCmd().Rebuild,
 		"phone":        h.serveCmd().PhoneCmd,
 		"fix":          h.careCmd().Fix,
-		"migrate":      h.migrate,
+		"migrate":      h.appsCmd().Migrate,
 		"tailnet":      h.domainCmd().TailnetCmd,
 		"adguard":      h.domainCmd().AdguardCmd,
 		"media":        h.mediaCmd().Media,
-		"history":      h.history,
+		"history":      h.appsCmd().History,
 	}
 	fn, ok := commands[cmd]
 	if !ok {
@@ -392,9 +408,9 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 	}
 	// A command that changes the homelab waits its turn behind any other
 	// changing it (turn.go); a plan answered yes in a terminal takes it then.
-	h.TurnAs, h.TurnCtx = h.turnWhat(cmd, cmdArgs), ctx
+	h.TurnAs, h.TurnCtx = h.appsCmd().TurnWhat(cmd, cmdArgs), ctx
 	defer h.ReleaseTurn()
-	if changes(cmd, cmdArgs) {
+	if appscmd.Changes(cmd, cmdArgs) {
 		if err := h.TakeTurn(ctx); err != nil {
 			return exit(u, err)
 		}

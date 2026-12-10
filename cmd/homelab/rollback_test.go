@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -217,7 +218,7 @@ func TestUpdateSaysWhatChanged(t *testing.T) {
 	}
 	var buf strings.Builder
 	h := &homelab{Homelab: &cli.Homelab{Root: root, UI: &ui.UI{Out: &buf}, Catalog: c}}
-	h.sayUpdated(map[string]ranImage{"x": {"sha256:1", "latest"}}, map[string]ranImage{"x": {"sha256:2", "latest"}}, []string{"x"})
+	h.appsCmd().SayUpdated(map[string]appscmd.RanImage{"x": {ImageID: "sha256:1", Version: "latest"}}, map[string]appscmd.RanImage{"x": {ImageID: "sha256:2", Version: "latest"}}, []string{"x"})
 	if !strings.Contains(buf.String(), "Updated: x (a newer build).") {
 		t.Errorf("a newer build of the same tag: %q", buf.String())
 	}

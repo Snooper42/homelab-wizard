@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -30,10 +30,10 @@ func typed(u *ui.UI, phrase, prompt string) bool {
 	return err == nil && strings.EqualFold(strings.TrimSpace(got), phrase)
 }
 
-// homelabFolderSafe refuses to delete a folder that does not look like a
+// HomelabFolderSafe refuses to delete a folder that does not look like a
 // homelab folder, or one whose loss would take more than the homelab with
 // it: the home folder, a drive, or a folder right under one.
-func homelabFolderSafe(root string) error {
+func HomelabFolderSafe(root string) error {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -57,7 +57,7 @@ func homelabFolderSafe(root string) error {
 // here deletes it on every machine signed in to the drive. The media drive
 // is left out of both, and so is a folder that holds the home folder or
 // the homelab folder (held says why).
-func (h *homelab) backupFolders(env map[string]string) (dirs []string, cloud, held map[string]string) {
+func (h *Cmd) backupFolders(env map[string]string) (dirs []string, cloud, held map[string]string) {
 	cloud, held = map[string]string{}, map[string]string{}
 	home, _ := os.UserHomeDir()
 	seen := map[string]bool{}
@@ -109,7 +109,7 @@ func within(path, dir string) bool {
 // itself once it is empty. A backup folder may be a whole drive or hold
 // the household's own files beside the backups: those stay, and others
 // names them.
-func (h *homelab) removeBackups(ctx context.Context, client *docker.Client, dir string) (others []string, err error) {
+func (h *Cmd) removeBackups(ctx context.Context, client *docker.Client, dir string) (others []string, err error) {
 	if _, err := os.Stat(filepath.Join(dir, "kopia.repository.f")); err == nil {
 		if diskspace.DriveRoot(dir) {
 			return nil, fmt.Errorf("a Kopia repository at the top of a drive is left, as the drive may hold more: delete it in Kopia, or by hand")
@@ -148,7 +148,7 @@ func (h *homelab) removeBackups(ctx context.Context, client *docker.Client, dir 
 
 // removeKeeping deletes dir but the folders in keep, which stay where they
 // are with the folders that lead to them. It returns the ones kept.
-func (h *homelab) removeKeeping(ctx context.Context, client *docker.Client, dir string, keep []string) (kept []string, err error) {
+func (h *Cmd) removeKeeping(ctx context.Context, client *docker.Client, dir string, keep []string) (kept []string, err error) {
 	var inside []string
 	for _, k := range keep {
 		if k == dir {
@@ -179,7 +179,7 @@ func (h *homelab) removeKeeping(ctx context.Context, client *docker.Client, dir 
 // folderKeeps are the folders inside the homelab folder that --folder
 // leaves: the media drive's folders and the backups (unless --backups
 // deleted them first), such as the ./backups Duplicati writes to by default.
-func (h *homelab) folderKeeps(env map[string]string, backups []string, cloud, held map[string]string, deleteBackups bool) []string {
+func (h *Cmd) folderKeeps(env map[string]string, backups []string, cloud, held map[string]string, deleteBackups bool) []string {
 	var keep []string
 	add := func(p string) {
 		if p = strings.TrimSpace(p); p == "" {
@@ -211,15 +211,15 @@ func (h *homelab) folderKeeps(env map[string]string, backups []string, cloud, he
 
 // removeTree deletes a folder. With Docker Engine run as root on Linux,
 // the apps' files belong to root: a container empties the folder as root.
-func (h *homelab) removeTree(ctx context.Context, client *docker.Client, dir string) error {
-	err := removeAll(dir)
+func (h *Cmd) removeTree(ctx context.Context, client *docker.Client, dir string) error {
+	err := RemoveAll(dir)
 	// Never through a link: the container would empty what it points to.
 	if st, lerr := os.Lstat(dir); lerr == nil && st.Mode()&os.ModeSymlink != 0 {
 		return err
 	}
 	if errors.Is(err, iofs.ErrPermission) && client != nil {
 		if rerr := client.RunTo(ctx, io.Discard, "-v", dir+":/v", "alpine:3", "sh", "-c", "rm -rf /v/* /v/.[!.]* /v/..?*"); rerr == nil {
-			err = removeAll(dir)
+			err = RemoveAll(dir)
 		}
 	}
 	return err
@@ -228,7 +228,7 @@ func (h *homelab) removeTree(ctx context.Context, client *docker.Client, dir str
 // leaveTailnet signs the homelab's Tailscale out, so its device leaves the
 // tailnet (and its admin console) instead of staying there offline, with
 // the name a new machine's homelab would then not get.
-func (h *homelab) leaveTailnet(ctx context.Context, client *docker.Client) {
+func (h *Cmd) leaveTailnet(ctx context.Context, client *docker.Client) {
 	ctrs, err := client.Containers(ctx)
 	if err != nil {
 		return
@@ -247,7 +247,7 @@ func (h *homelab) leaveTailnet(ctx context.Context, client *docker.Client) {
 
 // removeEverythingElse empties the container runtime: every container,
 // volume, image, and network left after the homelab's, and the build cache.
-func (h *homelab) removeEverythingElse(ctx context.Context, client *docker.Client) {
+func (h *Cmd) removeEverythingElse(ctx context.Context, client *docker.Client) {
 	u := h.UI
 	run := func(args ...string) ([]byte, error) { return client.Runner.Output(ctx, client.Bin, args...) }
 	n := 0
@@ -300,10 +300,10 @@ func (h *homelab) removeEverythingElse(ctx context.Context, client *docker.Clien
 	}
 }
 
-// installedApp is how Homelab Wizard is installed here: the copy this
+// InstalledApp is how Homelab Wizard is installed here: the copy this
 // program came with, else the usual place on each system (a homelab run
 // from git may still have the app installed).
-var installedApp = func() selfupdate.Installed {
+var InstalledApp = func() selfupdate.Installed {
 	if in := selfupdate.Current(); in.Kind != "" {
 		return in
 	}
@@ -340,7 +340,7 @@ var installedApp = func() selfupdate.Installed {
 func appDescription(in selfupdate.Installed, p host.Profile) string {
 	switch in.Kind {
 	case "":
-		return "(no installed copy found; " + removeApp(p) + " if there is one)"
+		return "(no installed copy found; " + RemoveApp(p) + " if there is one)"
 	case selfupdate.KindDeb, selfupdate.KindRPM, selfupdate.KindArch:
 		return in.Path + " (the " + packageRemove(in.Kind) + " command to finish, as it needs your password)"
 	}
@@ -360,11 +360,11 @@ func packageRemove(kind string) string {
 	return ""
 }
 
-// appFolders are the app's own folders outside the homelab folder: its
+// AppFolders are the app's own folders outside the homelab folder: its
 // settings and window (config), its downloaded updates and the agent's
 // socket (cache), the scheduled jobs' scripts on Windows, and the app menu
 // entry an AppImage added on Linux.
-func appFolders(goos string) []string {
+func AppFolders(goos string) []string {
 	var out []string
 	if dir, err := os.UserConfigDir(); err == nil {
 		out = append(out, filepath.Join(dir, "Homelab Wizard"))
@@ -390,8 +390,8 @@ func appFolders(goos string) []string {
 	return out
 }
 
-// startDetached starts a program that outlives this one; tests replace it.
-var startDetached = func(name string, args ...string) error {
+// StartDetached starts a program that outlives this one; tests replace it.
+var StartDetached = func(name string, args ...string) error {
 	c := procattr.Hide(exec.Command(name, args...))
 	if err := c.Start(); err != nil {
 		return err
@@ -412,14 +412,14 @@ func psQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + 
 // removeHomelabWizard removes the app: its own folders, then the app in
 // each system's way. It reports whether all of it went (a Linux package
 // is left for its command, which needs a password, and counts as done).
-func (h *homelab) removeHomelabWizard(in selfupdate.Installed) bool {
+func (h *Cmd) removeHomelabWizard(in selfupdate.Installed) bool {
 	u := h.UI
 	ok := true
-	for _, d := range appFolders(h.Host.OS) {
+	for _, d := range AppFolders(h.Host.OS) {
 		if _, err := os.Lstat(d); err != nil {
 			continue
 		}
-		if err := removeAll(d); err != nil {
+		if err := RemoveAll(d); err != nil {
 			u.Warn("%s: %v", d, err)
 			ok = false
 			continue
@@ -436,14 +436,14 @@ func (h *homelab) removeHomelabWizard(in selfupdate.Installed) bool {
 		// have quit, as an administrator (Windows asks).
 		un := filepath.Join(in.Path, "uninstall.exe")
 		script := "Start-Sleep -Seconds 3; " + stopFrom(in.Path) + "Start-Process -FilePath " + psQuote(un) + " -ArgumentList '/S' -Verb RunAs"
-		if err := startDetached("powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script); err != nil {
+		if err := StartDetached("powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script); err != nil {
 			u.Warn("starting the uninstaller: %v (Settings > Apps > Installed apps)", err)
 			return false
 		}
 		u.OK("Homelab Wizard's uninstaller starts in a few seconds: Windows asks for your approval")
 	case selfupdate.KindWindowsPortable:
 		script := "Start-Sleep -Seconds 3; " + stopFrom(in.Path) + "Remove-Item -LiteralPath " + psQuote(in.Path) + " -Recurse -Force"
-		if err := startDetached("powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script); err != nil {
+		if err := StartDetached("powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script); err != nil {
 			u.Warn("removing %s: %v (delete the folder)", in.Path, err)
 			return false
 		}
@@ -457,13 +457,13 @@ func (h *homelab) removeHomelabWizard(in selfupdate.Installed) bool {
 	case selfupdate.KindDeb, selfupdate.KindRPM, selfupdate.KindArch:
 		u.Info("to finish, remove the package (it asks for your password): %s", packageRemove(in.Kind))
 	default:
-		u.Info("no installed copy of Homelab Wizard found: %s if there is one", removeApp(h.Host))
+		u.Info("no installed copy of Homelab Wizard found: %s if there is one", RemoveApp(h.Host))
 	}
 	return ok
 }
 
-// removeRuntime is how to take the container runtime off this machine.
-func removeRuntime(p host.Profile) string {
+// RemoveRuntime is how to take the container runtime off this machine.
+func RemoveRuntime(p host.Profile) string {
 	if p.RemoveRuntime != "" {
 		return p.RemoveRuntime
 	}
@@ -472,7 +472,7 @@ func removeRuntime(p host.Profile) string {
 
 // trashMacApp moves the app to the Trash, as dragging it there would: it
 // can be put back.
-func (h *homelab) trashMacApp(app string) bool {
+func (h *Cmd) trashMacApp(app string) bool {
 	if h.Host.OS == "darwin" {
 		home, _ := os.UserHomeDir()
 		to := filepath.Join(home, ".Trash", filepath.Base(app))

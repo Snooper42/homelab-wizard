@@ -1,4 +1,4 @@
-package main
+package appscmd
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
-func (h *homelab) status(ctx context.Context, args []string) error {
+func (h *Cmd) Status(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("status")
 	all := fs.Bool("all", false, "")
 	timing := fs.Bool("timing", false, "")
@@ -22,10 +22,10 @@ func (h *homelab) status(ctx context.Context, args []string) error {
 		return err
 	}
 	if *timing {
-		h.jobsCmd().PrintTiming(ctx)
+		h.Jobs().PrintTiming(ctx)
 		return nil
 	}
-	st, err := h.statusOf(ctx, *all)
+	st, err := h.StatusOf(ctx, *all)
 	if err != nil {
 		return err
 	}
@@ -86,8 +86,8 @@ func (h *homelab) status(ctx context.Context, args []string) error {
 	return nil
 }
 
-// statusOf is the state of every app; helpers only with all.
-func (h *homelab) statusOf(ctx context.Context, all bool) (api.Status, error) {
+// StatusOf is the state of every app; helpers only with all.
+func (h *Cmd) StatusOf(ctx context.Context, all bool) (api.Status, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return api.Status{}, err
@@ -101,7 +101,7 @@ func (h *homelab) statusOf(ctx context.Context, all bool) (api.Status, error) {
 	return st, nil
 }
 
-func (h *homelab) apps(_ context.Context, args []string) error {
+func (h *Cmd) Apps(_ context.Context, args []string) error {
 	fs := cli.NewFlags("apps")
 	category := fs.String("category", "", "")
 	all := fs.Bool("all", false, "")
@@ -160,7 +160,7 @@ func (h *homelab) apps(_ context.Context, args []string) error {
 	return nil
 }
 
-func (h *homelab) bundles(context.Context, []string) error {
+func (h *Cmd) Bundles(context.Context, []string) error {
 	u := h.UI
 	u.Title("Bundles")
 	var rows [][]string
@@ -176,7 +176,7 @@ func (h *homelab) bundles(context.Context, []string) error {
 	return nil
 }
 
-func (h *homelab) detect(ctx context.Context, _ []string) error {
+func (h *Cmd) Detect(ctx context.Context, _ []string) error {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
@@ -222,7 +222,7 @@ func (h *homelab) detect(ctx context.Context, _ []string) error {
 	return nil
 }
 
-func (h *homelab) logs(ctx context.Context, args []string) error {
+func (h *Cmd) Logs(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("logs")
 	follow := fs.Bool("f", false, "")
 	tail := fs.String("tail", "200", "")
@@ -247,7 +247,7 @@ func (h *homelab) logs(ctx context.Context, args []string) error {
 	}
 	cargs := []string{"logs", "--no-log-prefix", "--tail", *tail}
 	if *explain {
-		return h.explainLogs(ctx, client, a, append(cargs, a.ID))
+		return h.ExplainLogs(ctx, client, a, append(cargs, a.ID))
 	}
 	if *follow {
 		cargs = append(cargs, "--follow")
@@ -255,11 +255,11 @@ func (h *homelab) logs(ctx context.Context, args []string) error {
 	return client.Compose(ctx, h.Project(a.File), a.Profiles, append(cargs, a.ID)...)
 }
 
-// compose runs any docker compose command in the project of an app or stack:
+// Compose runs any docker compose command in the project of an app or stack:
 //
 //	homelab compose immich exec immich-database psql -U postgres
 //	homelab compose paperless ps
-func (h *homelab) compose(ctx context.Context, args []string) error {
+func (h *Cmd) Compose(ctx context.Context, args []string) error {
 	if len(args) < 2 {
 		return fmt.Errorf("usage: homelab compose <app|category|stack> <compose args...>")
 	}
@@ -287,7 +287,7 @@ func (h *homelab) compose(ctx context.Context, args []string) error {
 }
 
 // fileFor finds a compose file by app id/alias, stack folder, or project name.
-func (h *homelab) fileFor(name string) *compose.File {
+func (h *Cmd) fileFor(name string) *compose.File {
 	if a, ok := h.Catalog.Get(name); ok && a.Native() == nil {
 		return a.File
 	}
