@@ -151,7 +151,7 @@ func (h *homelab) retire(ctx context.Context) {
 func (h *homelab) baselineToStart() []string {
 	held := stopped.Load(stopped.Path(h.Root))
 	if len(held) == 0 {
-		return h.baselineIDs()
+		return h.BaselineIDs()
 	}
 	var needsHeld func(id string, seen map[string]bool) bool
 	needsHeld = func(id string, seen map[string]bool) bool {
@@ -171,7 +171,7 @@ func (h *homelab) baselineToStart() []string {
 		return false
 	}
 	var ids, left, with []string
-	for _, id := range h.baselineIDs() {
+	for _, id := range h.BaselineIDs() {
 		switch {
 		case held.Has(id):
 			left = append(left, id)
@@ -186,14 +186,6 @@ func (h *homelab) baselineToStart() []string {
 	}
 	if len(with) > 0 {
 		h.UI.Info("not started, as they need an app stopped on purpose: %s", strings.Join(with, ", "))
-	}
-	return ids
-}
-
-func (h *homelab) baselineIDs() []string {
-	var ids []string
-	for _, a := range h.Catalog.Baseline() {
-		ids = append(ids, a.ID)
 	}
 	return ids
 }
@@ -235,7 +227,7 @@ func (h *homelab) plan(ctx context.Context, args []string) error {
 	}
 	o.dryRun = true
 	if len(tokens) == 0 {
-		return h.runInstall(ctx, h.baselineIDs(), o, "Start the homelab")
+		return h.runInstall(ctx, h.BaselineIDs(), o, "Start the homelab")
 	}
 	return h.runInstall(ctx, tokens, o, "Install plan")
 }

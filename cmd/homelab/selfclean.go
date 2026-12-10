@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
@@ -161,7 +162,7 @@ func reclaimed(out string) int64 {
 	if m == nil {
 		return 0
 	}
-	return int64(parseSize(m[1]))
+	return int64(cli.ParseSize(m[1]))
 }
 
 // unusedAppImages are the images nothing needs of catalog apps no longer
@@ -251,7 +252,7 @@ func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, re
 		default:
 			continue
 		}
-		sizes[im.Ref()] = int64(parseSize(im.Size))
+		sizes[im.Ref()] = int64(cli.ParseSize(im.Size))
 	}
 	return gone, old, sizes
 }

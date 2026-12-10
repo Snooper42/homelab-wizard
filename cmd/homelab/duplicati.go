@@ -45,11 +45,11 @@ func (h *homelab) duplicatiCmd(ctx context.Context, args []string) error {
 		for _, j := range jobs {
 			last := "never"
 			if !j.LastFinished.IsZero() {
-				last = ago(j.LastFinished)
+				last = cli.Ago(j.LastFinished)
 			}
 			next := "-"
 			if !j.NextRun.IsZero() {
-				next = until(j.NextRun)
+				next = cli.Until(j.NextRun)
 			}
 			rows = append(rows, []string{j.Name, j.State, last, next, j.Size, j.ErrorMessage})
 		}

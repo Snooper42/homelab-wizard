@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
@@ -74,7 +73,7 @@ func (h *homelab) upgradeCmd(ctx context.Context, args []string) error {
 	}
 	u.Info("%d change(s) on %s:", c.Behind, where)
 	for _, ch := range c.Changes {
-		u.Printf("    %s %s %s\n", u.Dim(ch.Hash), ch.Subject, u.Dim("("+ago(ch.When)+")"))
+		u.Printf("    %s %s %s\n", u.Dim(ch.Hash), ch.Subject, u.Dim("("+cli.Ago(ch.When)+")"))
 	}
 	if c.Behind > len(c.Changes) {
 		u.Printf("    %s\n", u.Dim(fmt.Sprintf("and %d older", c.Behind-len(c.Changes))))
@@ -192,34 +191,4 @@ func (h *homelab) launcher(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := procattr.Hide(exec.CommandContext(ctx, self, append([]string{"--root", h.Root}, args...)...))
 	cmd.Dir = h.Root
 	return cmd
-}
-
-// ago is a short "3 hours ago" for a past time.
-func ago(t time.Time) string {
-	d := time.Since(t)
-	switch {
-	case d < time.Minute:
-		return "just now"
-	case d < time.Hour:
-		return fmt.Sprintf("%d min ago", int(d.Minutes()))
-	case d < 48*time.Hour:
-		return fmt.Sprintf("%d hours ago", int(d.Hours()))
-	default:
-		return fmt.Sprintf("%d days ago", int(d.Hours()/24))
-	}
-}
-
-// until is ago for a time ahead: "in 5 hours".
-func until(t time.Time) string {
-	d := time.Until(t)
-	switch {
-	case d < time.Minute:
-		return "now"
-	case d < time.Hour:
-		return fmt.Sprintf("in %d min", int(d.Minutes()))
-	case d < 48*time.Hour:
-		return fmt.Sprintf("in %d hours", int(d.Hours()))
-	default:
-		return fmt.Sprintf("in %d days", int(d.Hours()/24))
-	}
 }
