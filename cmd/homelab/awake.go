@@ -364,7 +364,7 @@ func (h *homelab) awakeAllow(ctx context.Context, args []string) error {
 		if err := h.GoAhead(*apply, "\nRemove it?"); err != nil {
 			return err
 		}
-		if err := asAdmin(ctx, awake.UndoScript()); err != nil {
+		if err := cli.AsAdmin(ctx, awake.UndoScript()); err != nil {
 			return fmt.Errorf("removing the rule: %w", err)
 		}
 		if err := awake.Mark(false); err != nil {
@@ -387,7 +387,7 @@ func (h *homelab) awakeAllow(ctx context.Context, args []string) error {
 	if err := h.GoAhead(*apply, "\nAllow it?"); err != nil {
 		return err
 	}
-	if err := asAdmin(ctx, script); err != nil {
+	if err := cli.AsAdmin(ctx, script); err != nil {
 		return fmt.Errorf("writing the rule: %w", err)
 	}
 	if err := awake.Mark(true); err != nil {

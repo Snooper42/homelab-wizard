@@ -95,9 +95,9 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 		// With --all, one project that fails to update leaves the others
 		// to go ahead; the failures are listed at the end.
 		var failed, updated, done []string
-		projects := h.byProject(apps)
+		projects := h.ByProject(apps)
 		for i, pa := range projects {
-			h.UI.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.ids, ", "))
+			h.UI.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.IDs, ", "))
 			ups, notCopied, err := h.lifecycleProject(ctx, client, action, pa)
 			failed = append(failed, notCopied...)
 			updated = append(updated, ups...)
@@ -107,12 +107,12 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 					h.noteLifecycle(action, o.nightly, done, updated)
 					return err
 				}
-				h.UI.Warn("%s: %v", strings.Join(pa.ids, ", "), err)
-				failed = append(failed, pa.ids...)
+				h.UI.Warn("%s: %v", strings.Join(pa.IDs, ", "), err)
+				failed = append(failed, pa.IDs...)
 				continue
 			}
 			if action != "update" {
-				done = append(done, pa.ids...)
+				done = append(done, pa.IDs...)
 			}
 		}
 		h.markStopped(action, append(done, updated...), end)
@@ -238,19 +238,19 @@ func (h *homelab) lifecycleApps(action string, tokens []string, o lifecycleOpts)
 // lifecycleProject runs one action on one compose project's apps. For update
 // it returns the apps updated and those whose data could not be copied first
 // (left on their old images), as well as any error.
-func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, action string, pa projectApps) (updated, notCopied []string, err error) {
-	p := h.Project(pa.file)
-	run := func(args ...string) error { return client.Compose(ctx, p, pa.profiles, args...) }
+func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, action string, pa cli.ProjectApps) (updated, notCopied []string, err error) {
+	p := h.Project(pa.File)
+	run := func(args ...string) error { return client.Compose(ctx, p, pa.Profiles, args...) }
 	switch action {
 	case "update":
-		err = run(append([]string{"pull", "--ignore-buildable"}, pa.ids...)...)
-		if err == nil && len(pa.built) > 0 {
-			err = run(append([]string{"build", "--pull"}, pa.built...)...)
+		err = run(append([]string{"pull", "--ignore-buildable"}, pa.IDs...)...)
+		if err == nil && len(pa.Built) > 0 {
+			err = run(append([]string{"build", "--pull"}, pa.Built...)...)
 		}
 		if err == nil {
 			// The new images are here: a copy of each app's
 			// data before it moves to its new one.
-			ids, notCp, copied := h.backupCmd().CopyUpdating(ctx, client, pa.ids)
+			ids, notCp, copied := h.backupCmd().CopyUpdating(ctx, client, pa.IDs)
 			notCopied = notCp
 			if len(ids) > 0 {
 				if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
@@ -263,11 +263,11 @@ func (h *homelab) lifecycleProject(ctx context.Context, client *docker.Client, a
 			}
 		}
 	case "remove":
-		err = run(append([]string{"rm", "--stop", "--force"}, pa.ids...)...)
+		err = run(append([]string{"rm", "--stop", "--force"}, pa.IDs...)...)
 	case "start", "restart":
-		err = h.startApps(ctx, client, p, pa.profiles, action, pa.ids)
+		err = h.startApps(ctx, client, p, pa.Profiles, action, pa.IDs)
 	default:
-		err = run(append([]string{action}, pa.ids...)...)
+		err = run(append([]string{action}, pa.IDs...)...)
 	}
 	return updated, notCopied, err
 }

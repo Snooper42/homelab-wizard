@@ -152,7 +152,7 @@ func (d *doctorRun) apps(ctx context.Context) {
 		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].container.Project())
 	}
 	d.tailscale(ctx, report)
-	if checked, ok, msg := crowdsecBouncer(ctx, client, report, time.Now()); checked && ok {
+	if checked, ok, msg := cli.CrowdsecBouncer(ctx, client, report, time.Now()); checked && ok {
 		u.OK("%s", msg)
 	} else if checked {
 		u.Warn("%s", msg)

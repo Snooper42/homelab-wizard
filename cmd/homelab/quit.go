@@ -49,7 +49,7 @@ func (h *homelab) quit(ctx context.Context, args []string) error {
 		return err
 	}
 	u := h.UI
-	tray := trayName()
+	tray := cli.TrayName()
 	u.Title("Quit the homelab")
 	u.Info("stop the background agent until the next login (it stays installed)")
 	u.Info("quit %s", tray)

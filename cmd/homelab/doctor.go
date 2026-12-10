@@ -9,11 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
-	"github.com/Snooper42/homelab-wizard/internal/crowdsec"
-	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/docs"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
@@ -206,21 +203,6 @@ func containerMemory(ctx context.Context, client *docker.Client) (float64, error
 		total += cli.ParseSize(used)
 	}
 	return total, nil
-}
-
-// crowdsecBouncer asks CrowdSec whether the proxy's bouncer pulls its ban
-// decisions. checked is false unless CrowdSec and the proxy both run.
-func crowdsecBouncer(ctx context.Context, client *docker.Client, report *detect.Report, now time.Time) (checked, ok bool, msg string) {
-	ctr, running := cli.RunningContainer(report, crowdsec.App)
-	if _, proxy := cli.RunningContainer(report, crowdsec.Proxy); !running || !proxy {
-		return false, false, ""
-	}
-	out, err := client.Exec(ctx, ctr.Name, crowdsec.ListCommand...)
-	if err != nil && len(out) == 0 {
-		return true, false, fmt.Sprintf("could not ask CrowdSec for its bouncers: %v", err)
-	}
-	ok, msg = crowdsec.Verdict(out, now)
-	return true, ok, msg
 }
 
 // tsVerdict is how doctor shows Tailscale's state: fine, a note, or a

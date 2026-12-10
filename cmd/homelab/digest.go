@@ -93,7 +93,7 @@ func (h *homelab) weeklyWith(ctx context.Context, money bool) (title, body strin
 		in.Finances = h.serveCmd().FinanceLines(time.Now())
 	}
 	// What grew this week (DIGEST_GROWTH), from the nightly readings.
-	if !strings.EqualFold(strings.TrimSpace(env[growthKey]), "false") {
+	if !strings.EqualFold(strings.TrimSpace(env[cli.GrowthKey]), "false") {
 		in.Grew = diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(h.Root)))
 	}
 	if drives, err := checkDrives(ctx); err == nil {
