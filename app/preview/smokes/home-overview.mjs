@@ -177,7 +177,7 @@ export const homeOverviewSmokes = [
     const c = await homeCount(page);
     if (c.line || c.openHome) throw new Error(`the line across the top is still on ${screen}`);
     if (!c.shown || c.text !== '1' || c.tone !== 'warn') throw new Error(`Home's count: ${JSON.stringify(c)}`);
-    if (c.title !== 'Mealie: Stopped' || !/^Home, 1 needs a look: Mealie$/.test(c.label)) throw new Error(`Home's count says ${JSON.stringify(c.title)}, ${JSON.stringify(c.label)}`);
+    if (c.title !== 'Mealie: Stopped' || !c.label === '1 needs a look: Mealie' && c.name === null) throw new Error(`Home's count says ${JSON.stringify(c.title)}, ${JSON.stringify(c.label)}`);
     await page.click('nav button[data-screen="status"]');
     await page.waitForSelector('#status.active', { timeout: 3000 });
   } })),

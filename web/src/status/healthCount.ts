@@ -25,7 +25,7 @@ export function healthLines(): string[] {
 /** Home's count in the sidebar (and the phone's tab bar) is the one place a problem shows off Home (the owner, Dec 10:
  * the line across every screen's top went). It counts the apps that need a look and the watchdog's failing checks
  * that are no app's; amber when every one is an app only stopped, as their dots are, red otherwise. The names are on
- * hover and in its spoken name. */
+ * hover and in the button's description. */
 export function drawHealth() {
   const el = document.getElementById('statusCount');
   if (!el) return;
@@ -34,13 +34,17 @@ export function drawHealth() {
   el.textContent = n ? String(n) : '';
   el.classList.toggle('mild', mild);
   el.classList.toggle('bad', n > 0 && !mild);
+  // Its spoken name stays the words shown ("Home 1"); who needs a look is its description.
+  const why = document.getElementById('statusCountWhy');
   const btn = el.closest('button');
   if (n) {
     el.title = healthLines().join('\n');
-    btn?.setAttribute('aria-label', `Home, ${n} ${n === 1 ? 'needs' : 'need'} a look: ${listed([...apps.map((a) => a.name), ...checks.map((c) => `watchdog: ${c}`)])}`);
+    if (why) why.textContent = `${n} ${n === 1 ? 'needs' : 'need'} a look: ${listed([...apps.map((a) => a.name), ...checks.map((c) => `watchdog: ${c}`)])}`;
+    btn?.setAttribute('aria-describedby', 'statusCountWhy');
   } else {
     el.removeAttribute('title');
-    btn?.removeAttribute('aria-label');
+    if (why) why.textContent = '';
+    btn?.removeAttribute('aria-describedby');
   }
   told?.(n);
 }

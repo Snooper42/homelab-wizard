@@ -175,7 +175,7 @@ export const settingsMachineSmokes = [
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));
     await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '4', null, { timeout: 5000 });
     c = await homeCount(page);
-    if (!c.shown || c.tone !== 'bad' || c.title.split('\n').length !== 4 || !/: Unhealthy$/m.test(c.title) || !/^Home, 4 need a look: .+ and 2 more$/.test(c.label)) throw new Error(JSON.stringify(c));
+    if (!c.shown || c.tone !== 'bad' || c.title.split('\n').length !== 4 || !/: Unhealthy$/m.test(c.title) || !/^4 need a look: .+ and 2 more$/.test(c.label)) throw new Error(JSON.stringify(c));
     if (c.line) throw new Error('the line across the top came back');
     await page.evaluate(() => window.__emit('status:changed', { status: window.__MOCK.status }));
     await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '', null, { timeout: 5000 });
@@ -186,7 +186,7 @@ export const settingsMachineSmokes = [
   { name: "Home's count: a failing check that is no app's counts, red, and is named", screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
     await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
     const c = await homeCount(page);
-    if (!c.shown || c.tone !== 'bad' || c.title !== 'Watchdog: crowdsec bouncer failing' || c.label !== 'Home, 1 needs a look: watchdog: crowdsec bouncer') throw new Error(JSON.stringify(c));
+    if (!c.shown || c.tone !== 'bad' || c.title !== 'Watchdog: crowdsec bouncer failing' || c.label !== '1 needs a look: watchdog: crowdsec bouncer') throw new Error(JSON.stringify(c));
   } },
   { name: 'What runs in the background', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);

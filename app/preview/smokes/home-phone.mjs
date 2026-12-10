@@ -192,7 +192,7 @@ export const homePhoneSmokes = [
     await page.waitForTimeout(300);
     let c = await homeCount(page);
     if (c.line || c.openHome) throw new Error('the line across the top is on the web page');
-    if (!c.shown || c.tone !== 'warn' || c.title !== 'Mealie: Stopped' || c.label !== 'Home, 1 needs a look: Mealie') throw new Error(JSON.stringify(c));
+    if (!c.shown || c.tone !== 'warn' || c.title !== 'Mealie: Stopped' || c.label !== '1 needs a look: Mealie' || c.name !== null) throw new Error(JSON.stringify(c));
     const inside = await page.evaluate(() => { const el = document.getElementById('statusCount'), r = el.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && r.right <= innerWidth; });
     if (!inside) throw new Error('the count runs past Home');
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));

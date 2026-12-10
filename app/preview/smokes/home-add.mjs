@@ -385,7 +385,8 @@ export const homeAddSmokes = [
     await page.waitForSelector('#started li:has-text("Frigate")', { timeout: 10000 });
     if (!/Next: add your camera/.test(await page.textContent('#started'))) throw new Error(`Done says nothing to do next: ${await page.textContent('#started')}`);
   } },
-  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it (the owner, Nov 28: no badges in the sidebar).
+  // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it but Home's count (the owner,
+  // Nov 28: no badges in the sidebar; Dec 10: Home's count says what needs a look), whole on its icon.
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }]]
     .map(([sys, m]) => ({ name: `The sidebar becomes icons when the text is big for the window, ${sys}`, screen: 'status', mock: m, run: async (page) => {
       await page.setViewportSize({ width: 860, height: 560 });
@@ -393,7 +394,7 @@ export const homeAddSmokes = [
       const nav = async () => page.evaluate(() => {
         const n = document.querySelector('nav'), b = document.querySelector('nav button[data-screen="status"]'), label = b.querySelector('span:not(.count)'), count = b.querySelector('.count');
         const r = b.getBoundingClientRect(), c = count.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
+        return { width: n.getBoundingClientRect().width / z, label: label.getBoundingClientRect().width, badge: c.width > 0, badgeIn: c.left >= r.left - 1 && c.right <= r.right + 1 && c.top >= r.top - 1 && c.bottom <= r.bottom + 1, others: [...n.querySelectorAll('.count:not(#statusCount)')].some((x) => x.getBoundingClientRect().width > 0), cut: n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'hidden' };
       });
       const wide = await nav();
       // At text size 1 the screens are the strip's icons (each named for a screen reader) and the open screen's menu has its names.
@@ -405,7 +406,8 @@ export const homeAddSmokes = [
         const rail = await nav();
         if (rail.width > 80) throw new Error(`at text size ${zoom} the sidebar is still ${Math.round(rail.width)}px wide`);
         if (rail.label > 3) throw new Error(`at text size ${zoom} the screen names still show in the rail`);
-        if (rail.badge) throw new Error(`at text size ${zoom} Home has a badge in the sidebar`);
+        if (!rail.badge || !rail.badgeIn) throw new Error(`at text size ${zoom} Home's count is ${rail.badge ? 'past its button' : 'hidden'}`);
+        if (rail.others) throw new Error(`at text size ${zoom} another screen has a badge in the sidebar`);
         if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
         if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
       }

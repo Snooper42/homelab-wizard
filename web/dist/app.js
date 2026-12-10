@@ -8408,13 +8408,16 @@
     el3.textContent = n3 ? String(n3) : "";
     el3.classList.toggle("mild", mild);
     el3.classList.toggle("bad", n3 > 0 && !mild);
+    const why = document.getElementById("statusCountWhy");
     const btn = el3.closest("button");
     if (n3) {
       el3.title = healthLines().join("\n");
-      btn?.setAttribute("aria-label", `Home, ${n3} ${n3 === 1 ? "needs" : "need"} a look: ${listed2([...apps.map((a4) => a4.name), ...checks.map((c4) => `watchdog: ${c4}`)])}`);
+      if (why) why.textContent = `${n3} ${n3 === 1 ? "needs" : "need"} a look: ${listed2([...apps.map((a4) => a4.name), ...checks.map((c4) => `watchdog: ${c4}`)])}`;
+      btn?.setAttribute("aria-describedby", "statusCountWhy");
     } else {
       el3.removeAttribute("title");
-      btn?.removeAttribute("aria-label");
+      if (why) why.textContent = "";
+      btn?.removeAttribute("aria-describedby");
     }
     told?.(n3);
   }
