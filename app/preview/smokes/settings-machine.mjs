@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
 import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
-import { settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+import { homeCount, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const settingsMachineSmokes = [
   // Under 5%: the red as before, and no yellow banner beside it.
@@ -165,20 +165,28 @@ export const settingsMachineSmokes = [
     await page.click('#trayAtLogin:has-text("Start at sign-in")', { timeout: 5000 });
     await page.waitForSelector('#hostInfo:has-text("starts at sign-in")', { timeout: 5000 });
   } },
-  // All well says nothing (the owner, Dec 5): no line, and no "All well" anywhere; a problem's line goes when it's fixed.
-  { name: 'Health in one line: nothing when all is well, several apps in one line, and gone once they are well', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
+  // All well says nothing (the owner, Dec 5): no count, and no "All well" anywhere; a problem's count goes when it's fixed.
+  { name: "Home's count: nothing when all is well, red with each unwell app named, and gone once they are well", screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) } }, run: async (page) => {
     await page.waitForSelector('#settings.active .setgroup:visible', { timeout: 5000 });
     await page.waitForTimeout(300);
-    if (await page.isVisible('#oneLine')) throw new Error('the line shows with every app well: ' + await page.textContent('#oneLine'));
+    let c = await homeCount(page);
+    if (c.shown || c.text || c.title || c.label) throw new Error('Home counts with every app well: ' + JSON.stringify(c));
     if (await page.locator('text=/All well/i').count()) throw new Error('"All well" is on the page');
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a, i) => (i < 4 ? { ...a, health: 'unhealthy' } : a)) } }));
-    await page.waitForSelector('#oneLine.trouble:has-text("4 apps need a look:"):has-text("and 2 more")', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '4', null, { timeout: 5000 });
+    c = await homeCount(page);
+    if (!c.shown || c.tone !== 'bad' || c.title.split('\n').length !== 4 || !/: Unhealthy$/m.test(c.title) || !/^Home, 4 need a look: .+ and 2 more$/.test(c.label)) throw new Error(JSON.stringify(c));
+    if (c.line) throw new Error('the line across the top came back');
     await page.evaluate(() => window.__emit('status:changed', { status: window.__MOCK.status }));
-    await page.waitForSelector('#oneLine', { state: 'hidden', timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '', null, { timeout: 5000 });
+    c = await homeCount(page);
+    if (c.shown || c.title || c.label) throw new Error('the count stayed once all was well: ' + JSON.stringify(c));
     if (await page.locator('text=/All well/i').count()) throw new Error('"All well" took the problem\'s place');
   } },
-  { name: 'Health in one line: a failing check that is no app’s', screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
-    await page.waitForSelector('#oneLine.trouble:has-text("The watchdog’s check of crowdsec bouncer is failing"), #oneLine.trouble:has-text("check of crowdsec bouncer is failing")', { timeout: 5000 });
+  { name: "Home's count: a failing check that is no app's counts, red, and is named", screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
+    const c = await homeCount(page);
+    if (!c.shown || c.tone !== 'bad' || c.title !== 'Watchdog: crowdsec bouncer failing' || c.label !== 'Home, 1 needs a look: watchdog: crowdsec bouncer') throw new Error(JSON.stringify(c));
   } },
   { name: 'What runs in the background', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);

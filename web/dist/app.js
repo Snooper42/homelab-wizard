@@ -624,10 +624,10 @@
     if (/^app\/[a-z0-9][a-z0-9_-]*$/.test(page)) return { screen: "app", app: page.slice(4) };
     return null;
   }
-  function showSent(o4, open5) {
+  function showSent(o4, open4) {
     const p3 = placeOf(o4.link);
     if (!p3) return;
-    showNote(`From the computer: ${o4.title || "a page"}`, "Open", () => open5(p3));
+    showNote(`From the computer: ${o4.title || "a page"}`, "Open", () => open4(p3));
   }
 
   // web/src/ActionLink.tsx
@@ -676,13 +676,13 @@
   // web/src/setup/Checklist.tsx
   var failedLine = (f4) => `Did not work: ${f4.why.replace(/^✗\s*/, "").replace(/[.\s]+$/, "")}. Once that is put right, press ${f4.again} again.`;
   function Actions({ s: s3, running: running5, on: on2 }) {
-    const open5 = s3.state !== "waiting" && s3.state !== "done";
+    const open4 = s3.state !== "waiting" && s3.state !== "done";
     const items = [
-      open5 && !!s3.settings?.length && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.fill(s3.settings), children: "Fill in settings" }),
-      open5 && !!s3.run?.length && /* @__PURE__ */ a3("button", { class: "small", disabled: running5, onClick: () => on2.run(s3), children: s3.runLabel || "Run" }),
-      ...open5 ? (s3.choices || []).map((c4, ci) => /* @__PURE__ */ a3("button", { class: "small choice", disabled: running5, onClick: () => on2.run(s3, ci), children: c4.label })) : [],
-      open5 && s3.open && /* @__PURE__ */ a3(ActionLink, { onClick: () => on2.open(s3.open), children: "Open " + s3.open.replace(/^https?:\/\//, "").replace(/\/$/, "") }),
-      open5 && s3.id === "vaultwarden" && /* @__PURE__ */ a3("button", { class: "small", onClick: on2.closeSignups, children: "Close sign-ups now" }),
+      open4 && !!s3.settings?.length && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.fill(s3.settings), children: "Fill in settings" }),
+      open4 && !!s3.run?.length && /* @__PURE__ */ a3("button", { class: "small", disabled: running5, onClick: () => on2.run(s3), children: s3.runLabel || "Run" }),
+      ...open4 ? (s3.choices || []).map((c4, ci) => /* @__PURE__ */ a3("button", { class: "small choice", disabled: running5, onClick: () => on2.run(s3, ci), children: c4.label })) : [],
+      open4 && s3.open && /* @__PURE__ */ a3(ActionLink, { onClick: () => on2.open(s3.open), children: "Open " + s3.open.replace(/^https?:\/\//, "").replace(/\/$/, "") }),
+      open4 && s3.id === "vaultwarden" && /* @__PURE__ */ a3("button", { class: "small", onClick: on2.closeSignups, children: "Close sign-ups now" }),
       s3.manual && s3.state !== "waiting" && /* @__PURE__ */ a3("label", { class: "small", children: [
         /* @__PURE__ */ a3("input", { type: "checkbox", checked: s3.state === "done", onChange: (e3) => on2.markDone(s3, e3.currentTarget.checked) }),
         " Done"
@@ -713,21 +713,21 @@
     const later2 = steps.filter(waits);
     const done = steps.filter((s3) => s3.state === "done");
     const row = (s3, n3) => {
-      const open5 = !!opened3[s3.id];
+      const open4 = !!opened3[s3.id];
       const more2 = s3.state !== "done" && !!s3.detail;
       return (
         // A row: the step's number, what it gives you, its buttons, and the
         // chevron that opens what else to know now (when there is any).
-        /* @__PURE__ */ a3("li", { class: s3.state + (open5 ? " open" : ""), children: [
+        /* @__PURE__ */ a3("li", { class: s3.state + (open4 ? " open" : ""), children: [
           /* @__PURE__ */ a3("span", { class: "mark", children: s3.state === "done" ? /* @__PURE__ */ a3(Icon, { name: "check" }) : String(n3) }),
           /* @__PURE__ */ a3("div", { class: "body", children: [
             /* @__PURE__ */ a3("strong", { class: "title", children: s3.title }),
             /* @__PURE__ */ a3("div", { class: "sub muted", children: s3.why }),
             failed[s3.id] && s3.state !== "done" && /* @__PURE__ */ a3("div", { class: "sub failed bad", children: failedLine(failed[s3.id]) }),
-            open5 && s3.state !== "done" && s3.detail && /* @__PURE__ */ a3("div", { class: "sub detail", children: s3.detail })
+            open4 && s3.state !== "done" && s3.detail && /* @__PURE__ */ a3("div", { class: "sub detail", children: s3.detail })
           ] }),
           /* @__PURE__ */ a3(Actions, { s: s3, running: running5 === s3.id, on: on2 }),
-          more2 && /* @__PURE__ */ a3("button", { class: "iconbtn more", "aria-expanded": open5, "aria-label": (open5 ? "Less about: " : "More about: ") + s3.title, onClick: () => toggle(s3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
+          more2 && /* @__PURE__ */ a3("button", { class: "iconbtn more", "aria-expanded": open4, "aria-label": (open4 ? "Less about: " : "More about: ") + s3.title, onClick: () => toggle(s3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
         ] }, s3.id)
       );
     };
@@ -1243,7 +1243,7 @@
     ] });
   }
   var signIn = (os) => os.startsWith("Windows") ? "sign-in" : "login";
-  function Runtime({ i: i3, start, open: open5 }) {
+  function Runtime({ i: i3, start, open: open4 }) {
     const service = (i3.os || "").startsWith("Linux");
     const steamos = i3.os === "SteamOS";
     const moves = "This screen moves on by itself once it is running.";
@@ -1272,7 +1272,7 @@
           /* @__PURE__ */ a3("li", { children: "Add yourself to the docker group, then log out and back in." })
         ] }),
         /* @__PURE__ */ a3("div", { class: "actions", children: [
-          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open5(i3.runtimeDownload), children: "Open the install guide" }),
+          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: "Open the install guide" }),
           /* @__PURE__ */ a3("span", { class: "muted", children: moves })
         ] })
       ] }) : /* @__PURE__ */ a3($2, { children: [
@@ -1282,7 +1282,7 @@
           /* @__PURE__ */ a3("li", { children: "Open it once and accept what it asks." })
         ] }),
         /* @__PURE__ */ a3("div", { class: "actions", children: [
-          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open5(i3.runtimeDownload), children: `Download ${i3.runtime}` }),
+          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: `Download ${i3.runtime}` }),
           /* @__PURE__ */ a3("span", { class: "muted", children: `Or in Terminal: ${i3.runtimeHint}. ${moves}` })
         ] })
       ] })
@@ -1319,12 +1319,12 @@
   var mountNewHomelab = (el3, props) => Q(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
 
   // web/src/setup/OnStatus.tsx
-  function SetupOnStatus({ steps, open: open5 }) {
+  function SetupOnStatus({ steps, open: open4 }) {
     const p3 = progress(steps);
     if (!p3.left) return null;
     const next = steps.filter((s3) => s3.state !== "done" && !waits(s3)).slice(0, 3);
     return /* @__PURE__ */ a3(Card, { kind: "setuponstatus", id: "setupOnStatusCard", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Finish setting up", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open5, children: "Continue" }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Finish setting up", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open4, children: "Continue" }) }),
       /* @__PURE__ */ a3("p", { class: "muted", children: [
         p3.left,
         " left"
@@ -1398,7 +1398,7 @@
   // web/src/parts/Hover.tsx
   var made = 0;
   function useHoverCard(tip, { wide: wide2, side = "below", lazy } = {}) {
-    const [open5, setOpen] = d2(false);
+    const [open4, setOpen] = d2(false);
     const [id2] = d2(() => `hover-${++made}`);
     const at2 = T2(null);
     const box = T2(null);
@@ -1414,7 +1414,7 @@
     };
     F2(() => {
       const t3 = at2.current, c4 = box.current;
-      if (!open5 || !t3 || !c4) return;
+      if (!open4 || !t3 || !c4) return;
       const r3 = t3.getBoundingClientRect(), cr = c4.getBoundingClientRect(), w3 = cr.width, h3 = cr.height, pad = 8;
       let left, top;
       if (side === "right") {
@@ -1435,7 +1435,7 @@
         top = Math.max(pad, Math.min(top, innerHeight - h3 - pad));
       }
       putAt(c4, left, top);
-    }, [open5]);
+    }, [open4]);
     const on2 = {
       ref: at2,
       "aria-describedby": id2,
@@ -1444,14 +1444,14 @@
       onFocus: () => show3(true),
       onBlur: hide,
       onKeyDown: (e3) => {
-        if (e3.key === "Escape" && open5) {
+        if (e3.key === "Escape" && open4) {
           e3.stopPropagation();
           hide();
         }
       }
     };
-    const card = /* @__PURE__ */ a3("span", { id: id2, role: "tooltip", class: "hovercard" + (wide2 ? " wide" : ""), ref: box, hidden: !open5, children: (!lazy || open5) && tip });
-    return { on: on2, card, show: show3, open: open5 };
+    const card = /* @__PURE__ */ a3("span", { id: id2, role: "tooltip", class: "hovercard" + (wide2 ? " wide" : ""), ref: box, hidden: !open4, children: (!lazy || open4) && tip });
+    return { on: on2, card, show: show3, open: open4 };
   }
   function Hover({ label, cls = "", tip, wide: wide2, lazy }) {
     const { on: on2, card, show: show3 } = useHoverCard(tip, { wide: wide2, lazy });
@@ -1869,21 +1869,21 @@
     const cols = nights.length ? 5 : 4;
     if (!groups4.length) return /* @__PURE__ */ a3("tr", { children: /* @__PURE__ */ a3("td", { colSpan: cols, class: "muted", children: "No installed app has a database to dump yet." }) });
     return /* @__PURE__ */ a3($2, { children: groups4.map((g3) => {
-      const open5 = picked[g3.key] ?? (g3.key === "stale" || g3.key === "fresh");
-      const toggle = () => setPicked({ ...picked, [g3.key]: !open5 });
+      const open4 = picked[g3.key] ?? (g3.key === "stale" || g3.key === "fresh");
+      const toggle = () => setPicked({ ...picked, [g3.key]: !open4 });
       return [
-        /* @__PURE__ */ a3("tr", { class: "grouphead fold copygroup " + g3.key + (g3.tone === "bad" ? " bad" : "") + (open5 ? " open" : ""), onClick: toggle, children: /* @__PURE__ */ a3("th", { colSpan: cols, children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "foldbtn", "aria-expanded": open5, onClick: (e3) => {
+        /* @__PURE__ */ a3("tr", { class: "grouphead fold copygroup " + g3.key + (g3.tone === "bad" ? " bad" : "") + (open4 ? " open" : ""), onClick: toggle, children: /* @__PURE__ */ a3("th", { colSpan: cols, children: [
+          /* @__PURE__ */ a3("button", { type: "button", class: "foldbtn", "aria-expanded": open4, onClick: (e3) => {
             e3.stopPropagation();
             toggle();
           }, children: [
-            /* @__PURE__ */ a3("span", { class: "chev", "aria-hidden": "true", children: open5 ? "▾" : "▸" }),
+            /* @__PURE__ */ a3("span", { class: "chev", "aria-hidden": "true", children: open4 ? "▾" : "▸" }),
             g3.label
           ] }),
           /* @__PURE__ */ a3("span", { class: "n", children: String(g3.copies.length) }),
-          !open5 && g3.note && /* @__PURE__ */ a3("span", { class: "names", children: g3.note })
+          !open4 && g3.note && /* @__PURE__ */ a3("span", { class: "names", children: g3.note })
         ] }) }, "g:" + g3.key),
-        ...open5 ? g3.copies.map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : ""), children: [
+        ...open4 ? g3.copies.map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : ""), children: [
           /* @__PURE__ */ a3("td", { class: "name", children: [
             /* @__PURE__ */ a3("span", { class: "dot " + (c4.shrank ? "bad" : g3.tone) }),
             /* @__PURE__ */ a3(AppMark, { id: c4.app, name: c4.name, icon: "", small: true }),
@@ -2090,7 +2090,7 @@
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
   }
-  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open5, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }) {
+  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open4, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }) {
     if (!st.apps.length) {
       return /* @__PURE__ */ a3(Card, { kind: "emptystate", id: "statusEmpty", children: [
         /* @__PURE__ */ a3("h2", { children: "No apps yet" }),
@@ -2099,11 +2099,11 @@
     }
     const running5 = st.apps.filter((a4) => a4.state === "running");
     const counted2 = st.apps.filter((a4) => !awaitingJobs(a4)).length;
-    const trouble2 = st.apps.filter((a4) => troubled(a4, st.stopped));
+    const trouble = st.apps.filter((a4) => troubled(a4, st.stopped));
     const fixing = st.apps.filter(attention);
     const u3 = st.updates;
     const lower = (w3) => w3.charAt(0).toLowerCase() + w3.slice(1);
-    const one = trouble2.length === 1 ? trouble2[0] : null;
+    const one = trouble.length === 1 ? trouble[0] : null;
     const outages2 = week2 ? week2.days.filter((d3) => d3 === "warn" || d3 === "bad").length : 0;
     const span = week2 && week2.days.length > 7 ? "in two weeks" : "this week";
     const days = week2?.days.length || 14;
@@ -2141,7 +2141,7 @@
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusApps", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "Apps" }) }),
-        /* @__PURE__ */ a3("div", { class: "antfig" + (trouble2.length ? " warn" : ""), children: trouble2.length ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("div", { class: "antfig" + (trouble.length ? " warn" : ""), children: trouble.length ? /* @__PURE__ */ a3($2, { children: [
           running5.length,
           /* @__PURE__ */ a3("span", { class: "muted", children: [
             " of ",
@@ -2159,7 +2159,7 @@
             " ",
             lower(words5 ? words5(one) : one.state)
           ] })
-        ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "antwho", children: /* @__PURE__ */ a3("span", { class: "antname", children: troubleLine(trouble2) }) }) : fixing.length ? /* @__PURE__ */ a3("span", { class: "antwho antfix", children: [
+        ] }) : trouble.length ? /* @__PURE__ */ a3("span", { class: "antwho", children: /* @__PURE__ */ a3("span", { class: "antname", children: troubleLine(trouble) }) }) : fixing.length ? /* @__PURE__ */ a3("span", { class: "antwho antfix", children: [
           fix ? /* @__PURE__ */ a3("button", { type: "button", class: "pillgo warn", title: fixing.map((a4) => a4.name).join(", "), onClick: () => fix(fixing), children: [
             (({ verb, more: more2 }) => `${verb}${more2}`)(fixAction(fixing)),
             " · ",
@@ -2176,9 +2176,9 @@
             /* @__PURE__ */ a3(Icon, { name: "logs" }),
             "Logs"
           ] }),
-          open5 && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `${one.name}: its page`, title: `${one.name}: its page`, onClick: () => open5(one), children: /* @__PURE__ */ a3(Icon, { name: "more" }) })
-        ] }) : trouble2.length ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
-          startAll && /* @__PURE__ */ a3("button", { type: "button", class: main2, onClick: () => startAll(trouble2), children: [
+          open4 && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `${one.name}: its page`, title: `${one.name}: its page`, onClick: () => open4(one), children: /* @__PURE__ */ a3(Icon, { name: "more" }) })
+        ] }) : trouble.length ? /* @__PURE__ */ a3("span", { class: "ovacts", children: [
+          startAll && /* @__PURE__ */ a3("button", { type: "button", class: main2, onClick: () => startAll(trouble), children: [
             /* @__PURE__ */ a3(Icon, { name: "start" }),
             "Start all"
           ] }),
@@ -2801,7 +2801,7 @@
       /* @__PURE__ */ a3("p", { class: "muted", children: "Show or print their sign-in, don't email it. The fridge sheet is safe to send." })
     ] });
   }
-  function AddPerson({ apps: apps2, open: open5, on: on2 }) {
+  function AddPerson({ apps: apps2, open: open4, on: on2 }) {
     const [name, setName] = d2("");
     const [email, setEmail] = d2("");
     const [picked, setPicked] = d2(/* @__PURE__ */ new Set());
@@ -2827,7 +2827,7 @@
       setBusy(false);
       if (ok) on2.added(who);
     };
-    return /* @__PURE__ */ a3("details", { class: "addperson", open: open5, children: [
+    return /* @__PURE__ */ a3("details", { class: "addperson", open: open4, children: [
       /* @__PURE__ */ a3("summary", { children: /* @__PURE__ */ a3("strong", { children: "Add a person" }) }),
       /* @__PURE__ */ a3("div", { class: "inputrow", children: [
         /* @__PURE__ */ a3("input", { id: "personName", placeholder: "Name, e.g. Anna Smith", autocomplete: "off", spellcheck: false, value: name, onInput: (e3) => setName(e3.currentTarget.value) }),
@@ -3035,7 +3035,7 @@
   var awayFor = 30 * 864e5;
   var away = (d3) => !d3.online && !never(d3.lastSeen) && Date.now() - new Date(d3.lastSeen).getTime() > awayFor;
   var systems = { iOS: "iPhone or iPad", macOS: "Mac", android: "Android", windows: "Windows", linux: "Linux" };
-  function TailnetDevices({ devices, open: open5 }) {
+  function TailnetDevices({ devices, open: open4 }) {
     const online = devices.filter((d3) => d3.online).length;
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: "Devices on your tailnet", children: /* @__PURE__ */ a3("span", { class: "muted", children: [
@@ -3051,7 +3051,7 @@
           title: d3.name,
           sub: [systems[d3.os || ""] || d3.os, d3.self ? "this machine" : d3.online ? "online now" : never(d3.lastSeen) ? "not seen yet" : `last seen ${ago(d3.lastSeen)}`].filter(Boolean).join(" · ") + (away(d3) ? ". Not seen for a month: if it is lost, remove it" : ""),
           subTone: away(d3) ? "warn" : void 0,
-          end: !d3.self && /* @__PURE__ */ a3("button", { class: "small", "aria-label": `Remove ${d3.name}`, title: "Opens it in Tailscale's admin console, where Remove is", onClick: () => open5(d3.admin || ""), children: "Remove…" })
+          end: !d3.self && /* @__PURE__ */ a3("button", { class: "small", "aria-label": `Remove ${d3.name}`, title: "Opens it in Tailscale's admin console, where Remove is", onClick: () => open4(d3.admin || ""), children: "Remove…" })
         },
         d3.ip || d3.name
       )) }) })
@@ -3143,26 +3143,26 @@
       downOnDim = e3.target === document.body && openSheets().length > 0;
     }, true);
     document.addEventListener("click", (e3) => {
-      const open5 = openSheets().pop();
-      if (!open5 || !downOnDim || e3.target !== document.body) return;
+      const open4 = openSheets().pop();
+      if (!open4 || !downOnDim || e3.target !== document.body) return;
       downOnDim = false;
-      closer(open5)?.click();
+      closer(open4)?.click();
       if (!openSheets().length) document.elementsFromPoint(e3.clientX, e3.clientY).find((el3) => el3.matches("nav button[data-screen]"))?.click();
     });
     document.addEventListener("keydown", (e3) => {
-      const open5 = openSheets().pop();
-      if (!open5) return;
+      const open4 = openSheets().pop();
+      if (!open4) return;
       if (e3.key === "Escape") {
-        const close3 = closer(open5);
+        const close3 = closer(open4);
         if (close3) {
           e3.preventDefault();
           close3.click();
         }
       } else if (e3.key === "Tab") {
-        const all = stops(open5);
+        const all = stops(open4);
         if (!all.length) {
           e3.preventDefault();
-          open5.focus();
+          open4.focus();
           return;
         }
         const at2 = all.indexOf(document.activeElement);
@@ -3269,7 +3269,7 @@
       setTyped("");
     };
     const sheet2 = T2(null);
-    const open5 = () => {
+    const open4 = () => {
       const el3 = sheet2.current?.querySelector("#uninstallSheet");
       if (el3) el3.hidden = false;
     };
@@ -3290,7 +3290,7 @@
       /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3($2, { children: [
         title,
         /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip })
-      ] }), end: hostOnly ? /* @__PURE__ */ a3("span", { id: "uninstallHostOnly", class: "muted", children: "Only on the Mac" }) : /* @__PURE__ */ a3("button", { id: "uninstallOpen", class: "small", onClick: open5, children: "Take off…" }) }),
+      ] }), end: hostOnly ? /* @__PURE__ */ a3("span", { id: "uninstallHostOnly", class: "muted", children: "Only on the Mac" }) : /* @__PURE__ */ a3("button", { id: "uninstallOpen", class: "small", onClick: open4, children: "Take off…" }) }),
       /* @__PURE__ */ a3("div", { ref: sheet2, children: /* @__PURE__ */ a3(Sheet, { id: "uninstallSheet", titleId: "uninstallTitle", children: /* @__PURE__ */ a3("div", { id: "uninstall", class: "uninstall", children: [
         /* @__PURE__ */ a3("h2", { id: "uninstallTitle", children: title }),
         choices(machine).map((c4) => /* @__PURE__ */ a3("label", { class: "check" + (c4.danger ? " danger" : ""), title: c4.note, children: [
@@ -3390,15 +3390,15 @@
         g3.head && /* @__PURE__ */ a3("div", { class: "navhead", children: g3.head }, "h:" + g3.head),
         ...g3.items.map((item) => {
           if (typeof item === "string") return /* @__PURE__ */ a3(PageButton, { name: item, active: active2, counts, pick }, item);
-          const f4 = item, open5 = isOpen2(f4);
+          const f4 = item, open4 = isOpen2(f4);
           const n3 = counts ? f4.pages.reduce((sum, p3) => sum + (counts[p3] || 0), 0) : f4.pages.length;
           return [
             /* @__PURE__ */ a3(
               "button",
               {
-                class: "navfold" + (open5 ? " open" : "") + (counts && !n3 ? " nomatch" : ""),
-                "aria-expanded": open5,
-                onClick: () => setPicked({ ...picked, [f4.label]: !open5 }),
+                class: "navfold" + (open4 ? " open" : "") + (counts && !n3 ? " nomatch" : ""),
+                "aria-expanded": open4,
+                onClick: () => setPicked({ ...picked, [f4.label]: !open4 }),
                 children: [
                   /* @__PURE__ */ a3("span", { children: [
                     /* @__PURE__ */ a3(Icon, { name: "chevron" }),
@@ -3409,7 +3409,7 @@
               },
               "f:" + f4.label
             ),
-            ...open5 ? f4.pages.map((name) => /* @__PURE__ */ a3(PageButton, { name, active: active2, counts, pick, inFold: true }, name)) : []
+            ...open4 ? f4.pages.map((name) => /* @__PURE__ */ a3(PageButton, { name, active: active2, counts, pick, inFold: true }, name)) : []
           ];
         })
       ])
@@ -3628,7 +3628,7 @@
       !p3.start.length && /* @__PURE__ */ a3("p", { id: "nothingToInstall", class: "muted", children: needs.length ? "Fill in the settings below to install the rest." : "Nothing left to install: everything you picked is already running." })
     ] });
   }
-  function Inputs({ keys: keys2, meta, values, label, input: input7, open: open5 }) {
+  function Inputs({ keys: keys2, meta, values, label, input: input7, open: open4 }) {
     return /* @__PURE__ */ a3($2, { children: [
       !!keys2.length && /* @__PURE__ */ a3("h2", { children: "Settings they need" }),
       keys2.map((k3) => {
@@ -3660,16 +3660,16 @@
             })(),
             !walk && m3.help && /* @__PURE__ */ a3("span", { class: "help", children: m3.help })
           ] }),
-          walk && /* @__PURE__ */ a3(Walk, { w: walk, open: open5 })
+          walk && /* @__PURE__ */ a3(Walk, { w: walk, open: open4 })
         ] }, k3);
       })
     ] });
   }
-  function Walk({ w: w3, open: open5 }) {
+  function Walk({ w: w3, open: open4 }) {
     return /* @__PURE__ */ a3("div", { class: "help walk", children: [
       /* @__PURE__ */ a3("p", { class: "walkLead", children: w3.lead }),
       /* @__PURE__ */ a3("ol", { children: w3.steps.map((s3) => /* @__PURE__ */ a3("li", { children: s3 }, s3)) }),
-      w3.link && open5 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open5(w3.link.url), children: w3.link.label })
+      w3.link && open4 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(w3.link.url), children: w3.link.label })
     ] });
   }
   var mountStarters = (el3, props) => Q(/* @__PURE__ */ a3(Starters, { ...props }), el3);
@@ -3739,12 +3739,12 @@
   }
 
   // web/src/choose/Started.tsx
-  function Started({ started, also = [], open: open5, close: close3 }) {
+  function Started({ started, also = [], open: open4, close: close3 }) {
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(CardHead, { title: "Ready to open" }),
       started.length ? /* @__PURE__ */ a3("ul", { children: started.map((s3) => /* @__PURE__ */ a3("li", { children: [
         /* @__PURE__ */ a3(AppMark, { id: s3.id, name: s3.name, icon: "", small: true }),
-        s3.url ? /* @__PURE__ */ a3(ActionLink, { onClick: () => open5(s3.url), children: s3.name }) : s3.name,
+        s3.url ? /* @__PURE__ */ a3(ActionLink, { onClick: () => open4(s3.url), children: s3.name }) : s3.name,
         s3.next && /* @__PURE__ */ a3("div", { class: "muted startednext", children: s3.next })
       ] }, s3.id)) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Nothing new to start." }),
       !!also.length && /* @__PURE__ */ a3("p", { class: "muted", id: "alsoStarted", children: also.map((x2) => `With ${x2.by}: ${x2.name}, ${x2.what.charAt(0).toLowerCase() + x2.what.slice(1)}.`).join(" ") }),
@@ -3822,10 +3822,10 @@
   var hidden = false;
   var show = () => {
   };
-  function bgStart(title, open5) {
+  function bgStart(title, open4) {
     bg = { title, state: "running", pct: 0, step: "" };
     hidden = false;
-    show = open5;
+    show = open4;
     draw();
   }
   function bgHide() {
@@ -4158,7 +4158,7 @@
   function StoreNotes(p3) {
     return /* @__PURE__ */ a3(Store, { ...p3, part: "notes" });
   }
-  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open5, guide, offers: offers2 = [], openURL, edit, part }) {
+  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open4, guide, offers: offers2 = [], openURL, edit, part }) {
     const name = (id2) => catalog2.apps.find((a4) => a4.id === id2)?.name || id2;
     if (set2) {
       const apps2 = set2.apps.map((id2) => catalog2.apps.find((a4) => a4.id === id2)).filter(Boolean);
@@ -4176,7 +4176,7 @@
         ] }) })
       ] });
       if (part === "facts") return null;
-      return /* @__PURE__ */ a3($2, { children: /* @__PURE__ */ a3("ul", { class: "storeapps card", children: apps2.map((a4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", onClick: () => open5(a4.id), children: [
+      return /* @__PURE__ */ a3($2, { children: /* @__PURE__ */ a3("ul", { class: "storeapps card", children: apps2.map((a4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", onClick: () => open4(a4.id), children: [
         /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: icons4?.[a4.id] || "", small: true }),
         /* @__PURE__ */ a3("span", { children: [
           /* @__PURE__ */ a3("strong", { children: a4.name }),
@@ -4254,7 +4254,7 @@
           notes.map((n3) => /* @__PURE__ */ a3("li", { class: "aboutnote", children: n3 }, n3)),
           goes.slice(1).map(([id2, why]) => /* @__PURE__ */ a3("li", { children: [
             "Goes with ",
-            /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open5(id2), children: name(id2) }),
+            /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(id2), children: name(id2) }),
             ": ",
             why
           ] }, id2)),
@@ -4267,7 +4267,7 @@
       ] }),
       g3.connects && g3.connects.length > 0 && /* @__PURE__ */ a3(Card, { kind: "storenotes storeworks", children: [
         /* @__PURE__ */ a3("h2", { children: "Works with" }),
-        /* @__PURE__ */ a3("ul", { class: "storeapps", children: g3.connects.map((l3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", onClick: () => open5(l3.id), children: [
+        /* @__PURE__ */ a3("ul", { class: "storeapps", children: g3.connects.map((l3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", onClick: () => open4(l3.id), children: [
           /* @__PURE__ */ a3(AppMark, { id: l3.id, name: l3.label, icon: icons4?.[l3.id] || "", small: true }),
           /* @__PURE__ */ a3("span", { children: [
             /* @__PURE__ */ a3("strong", { children: name(l3.id) }),
@@ -5613,7 +5613,7 @@
       notes.length > 12 && /* @__PURE__ */ a3("li", { class: "muted", children: `and ${notes.length - 12} more` })
     ] });
   }
-  function UpdateLine({ s: s3, step: step2, download: download2, log: log2, update, later: later2, close: close3, open: open5 }) {
+  function UpdateLine({ s: s3, step: step2, download: download2, log: log2, update, later: later2, close: close3, open: open4 }) {
     const [more2, setMore] = d2(false);
     const v3 = s3.version;
     const whatsNew = (notes) => !!notes.length && /* @__PURE__ */ a3(ActionLink, { id: "updateWhatsNew", cls: "small", onClick: () => setMore(!more2), children: more2 ? "Hide" : "What’s new" });
@@ -5639,7 +5639,7 @@
       head = v3 ? `Homelab Wizard ${v3} did not install` : "The update did not install";
       sub = s3.notInstalled;
       end = /* @__PURE__ */ a3($2, { children: [
-        s3.page && /* @__PURE__ */ a3("button", { id: "updateDownload", class: "small", onClick: () => open5(s3.page), children: "Download it" }),
+        s3.page && /* @__PURE__ */ a3("button", { id: "updateDownload", class: "small", onClick: () => open4(s3.page), children: "Download it" }),
         /* @__PURE__ */ a3("button", { id: "updateRetry", class: "small primary", onClick: update, children: "Try again" }),
         /* @__PURE__ */ a3("button", { id: "updateClose", class: "iconbtn", "aria-label": "Close", onClick: close3, children: "×" })
       ] });
@@ -5657,7 +5657,7 @@
       tone = "blocked";
       head = v3 ? `Homelab Wizard ${v3} is ready` : "An update is ready";
       sub = s3.blocked || "";
-      end = s3.page ? /* @__PURE__ */ a3("button", { id: "updateDownload", class: "small", onClick: () => open5(s3.page), children: "Download it" }) : null;
+      end = s3.page ? /* @__PURE__ */ a3("button", { id: "updateDownload", class: "small", onClick: () => open4(s3.page), children: "Download it" }) : null;
     } else if (s3.state === "ready") {
       head = v3 ? `Homelab Wizard ${v3} is ready` : "An update is ready";
       end = /* @__PURE__ */ a3($2, { children: [
@@ -6064,10 +6064,10 @@
     ] }) }, it.key)) });
   }
   function SideDropdown({ label, items, here: here3, pick, shown: shown10 }) {
-    const [open5, setOpen] = d2(false);
+    const [open4, setOpen] = d2(false);
     const wrap = T2(null);
     A2(() => {
-      if (!open5) return;
+      if (!open4) return;
       const outside = (e3) => {
         if (!wrap.current?.contains(e3.target)) setOpen(false);
       };
@@ -6085,17 +6085,17 @@
         document.removeEventListener("touchstart", outside, true);
         document.removeEventListener("keydown", esc2);
       };
-    }, [open5]);
+    }, [open4]);
     const now2 = items.find((i3) => i3.key === here3) || shown10 || items[0];
     const waiting2 = items.some((i3) => i3.dot);
-    return /* @__PURE__ */ a3("div", { class: "sidedrop" + (open5 ? " open" : ""), ref: wrap, children: [
-      /* @__PURE__ */ a3("button", { type: "button", class: "sidedropbtn", "aria-haspopup": "true", "aria-expanded": open5, onClick: () => setOpen(!open5), children: [
+    return /* @__PURE__ */ a3("div", { class: "sidedrop" + (open4 ? " open" : ""), ref: wrap, children: [
+      /* @__PURE__ */ a3("button", { type: "button", class: "sidedropbtn", "aria-haspopup": "true", "aria-expanded": open4, onClick: () => setOpen(!open4), children: [
         now2 && /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: now2.icon }) }),
         /* @__PURE__ */ a3("span", { children: now2?.label }),
-        waiting2 && !open5 && /* @__PURE__ */ a3("span", { class: "sidedot", role: "img", "aria-label": "One stopped" }),
+        waiting2 && !open4 && /* @__PURE__ */ a3("span", { class: "sidedot", role: "img", "aria-label": "One stopped" }),
         /* @__PURE__ */ a3("svg", { class: "icon chev", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M6 9l6 6 6-6" }) })
       ] }),
-      open5 && /* @__PURE__ */ a3(SideMenu, { label, items, here: here3, pick: (k3) => {
+      open4 && /* @__PURE__ */ a3(SideMenu, { label, items, here: here3, pick: (k3) => {
         setOpen(false);
         pick(k3);
       } })
@@ -7971,11 +7971,11 @@
     const mins = Math.max(1, Math.round(ms / 6e4)), hours = Math.round(mins / 60);
     return mins < 60 ? mins === 1 ? "a minute" : `${mins} minutes` : hours < 48 ? hours === 1 ? "an hour" : `${hours} hours` : `${Math.round(hours / 24)} days`;
   }
-  function NativeButton({ a: a4, title, label, open: open5 }) {
+  function NativeButton({ a: a4, title, label, open: open4 }) {
     const [busy2, setBusy] = d2(false);
     return /* @__PURE__ */ a3("button", { class: "small", title, disabled: busy2, onClick: () => {
       setBusy(true);
-      open5().catch(() => setBusy(false));
+      open4().catch(() => setBusy(false));
     }, children: label });
   }
   function Actions2({ a: a4, entry: entry2, busy: busy2, os, on: on2, marks: marks2 }) {
@@ -8036,9 +8036,9 @@
       el3.textContent = text3;
     });
   }
-  function GearButton({ name, unsaved, open: open5 }) {
+  function GearButton({ name, unsaved, open: open4 }) {
     const said2 = unsaved ? `${name}: sign-in details, ${unsaved === 1 ? "1 not" : unsaved + " not"} in your password manager yet` : `${name}: sign-in details`;
-    return /* @__PURE__ */ a3("button", { class: "iconbtn gear" + (unsaved ? " unsaved" : ""), title: said2, "aria-label": said2, onClick: open5, children: [
+    return /* @__PURE__ */ a3("button", { class: "iconbtn gear" + (unsaved ? " unsaved" : ""), title: said2, "aria-label": said2, onClick: open4, children: [
       /* @__PURE__ */ a3(Icon, { name: "gear" }),
       unsaved > 0 && /* @__PURE__ */ a3("span", { class: "gearDot", "aria-hidden": "true" })
     ] });
@@ -8046,7 +8046,7 @@
 
   // web/src/status/CategoryPanel.tsx
   var lineFits = 18;
-  function CategoryPanel({ rows, icons: icons4, open: open5, fix, still }) {
+  function CategoryPanel({ rows, icons: icons4, open: open4, fix, still }) {
     const act = fix;
     if (!rows.length) return null;
     return /* @__PURE__ */ a3(Card, { kind: "ovpanel", id: "statusPanelCard", children: /* @__PURE__ */ a3("ul", { class: "ovrows", children: rows.map((r3) => {
@@ -8072,7 +8072,7 @@
         ] })
       ] });
       return /* @__PURE__ */ a3("li", { class: "ovli", children: [
-        still ? /* @__PURE__ */ a3("div", { class: "ovrow", "data-key": r3.id, children: inside }) : /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open5(r3.id), children: inside }),
+        still ? /* @__PURE__ */ a3("div", { class: "ovrow", "data-key": r3.id, children: inside }) : /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", "data-key": r3.id, title: names5.join(", "), onClick: () => open4(r3.id), children: inside }),
         !still && fix2.length > 0 && /* @__PURE__ */ a3("span", { class: "pill warn ovfix", title: (({ verb, more: more2 }) => `${verb}${more2}: `)(fixAction(fix2)) + fix2.map((a4) => a4.name).join(", "), children: [
           act ? /* @__PURE__ */ a3("button", { type: "button", class: "pillgo", onClick: () => act(fix2), children: [
             fixAction(fix2).verb,
@@ -8090,7 +8090,7 @@
           ] }),
           /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": `Hide the warning on ${r3.label}`, title: "Hide this warning until something new goes wrong", onClick: () => dismiss(fix2), children: /* @__PURE__ */ a3(Icon, { name: "x" }) })
         ] }),
-        !still && /* @__PURE__ */ a3("button", { type: "button", class: "ovchev", tabIndex: -1, "aria-hidden": "true", onClick: () => open5(r3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
+        !still && /* @__PURE__ */ a3("button", { type: "button", class: "ovchev", tabIndex: -1, "aria-hidden": "true", onClick: () => open4(r3.id), children: /* @__PURE__ */ a3(Icon, { name: "chevron" }) })
       ] }, r3.id);
     }) }) });
   }
@@ -8381,43 +8381,42 @@
     return out;
   }
 
-  // web/src/status/healthLine.ts
-  var apps = null;
+  // web/src/status/healthCount.ts
+  var apps = [];
   var checks = [];
-  var open2 = null;
-  function setHealthApps(list, toStatus) {
+  var told = null;
+  function setHealthApps(list) {
     apps = list;
-    open2 = toStatus;
     drawHealth2();
   }
   function setHealthChecks(list) {
     checks = list;
     drawHealth2();
   }
+  function onHealthCount(fn) {
+    told = fn;
+  }
   var listed2 = (names5) => names5.length <= 3 ? names5.slice(0, -1).join(", ") + (names5.length > 1 ? " and " : "") + names5[names5.length - 1] : `${names5.slice(0, 2).join(", ")} and ${names5.length - 2} more`;
-  function trouble() {
-    if (!apps) return "";
-    if (apps.length === 1) return `${apps[0].name}: ${apps[0].words}`;
-    if (apps.length) return `${apps.length} apps need a look: ${listed2(apps.map((a4) => a4.name))}`;
-    if (checks.length === 1) return `The watchdog's check of ${checks[0]} is failing`;
-    if (checks.length) return `${checks.length} of the watchdog's checks are failing: ${listed2(checks)}`;
-    return "";
+  function healthLines() {
+    return [...apps.map((a4) => `${a4.name}: ${a4.words}`), ...checks.map((c4) => `Watchdog: ${c4} failing`)];
   }
   function drawHealth2() {
-    const el3 = document.getElementById("oneLine");
-    const text3 = document.getElementById("oneText");
-    const btn = document.getElementById("oneOpen");
-    if (!el3 || !text3 || !btn) return;
-    const on2 = document.querySelector(".screen.active")?.id;
-    const said2 = trouble();
-    el3.hidden = !said2 || on2 === "status" || on2 === "app" || on2 === "backups";
-    const mild = !!said2 && !!apps?.length && apps.every((a4) => /^Stopped/.test(a4.words));
-    el3.classList.toggle("trouble", !!said2);
+    const el3 = document.getElementById("statusCount");
+    if (!el3) return;
+    const n3 = apps.length + checks.length;
+    const mild = n3 > 0 && !checks.length && apps.every((a4) => /^Stopped/.test(a4.words));
+    el3.textContent = n3 ? String(n3) : "";
     el3.classList.toggle("mild", mild);
-    text3.className = mild ? "warn" : "bad";
-    text3.textContent = said2;
-    btn.hidden = !said2;
-    btn.onclick = () => open2?.();
+    el3.classList.toggle("bad", n3 > 0 && !mild);
+    const btn = el3.closest("button");
+    if (n3) {
+      el3.title = healthLines().join("\n");
+      btn?.setAttribute("aria-label", `Home, ${n3} ${n3 === 1 ? "needs" : "need"} a look: ${listed2([...apps.map((a4) => a4.name), ...checks.map((c4) => `watchdog: ${c4}`)])}`);
+    } else {
+      el3.removeAttribute("title");
+      btn?.removeAttribute("aria-label");
+    }
+    told?.(n3);
   }
 
   // web/src/screens/backups.ts
@@ -8609,7 +8608,7 @@
     const d3 = new Date(when3);
     return isNaN(d3.getTime()) || d3.getFullYear() < 2e3 ? "" : dayText(d3, { day: "numeric", month: "short", year: "numeric" });
   };
-  function ReleaseNotes({ name, load: load2, onUpdate, onCancel, open: open5 }) {
+  function ReleaseNotes({ name, load: load2, onUpdate, onCancel, open: open4 }) {
     const [preview, setPreview] = d2(null);
     const [problem, setProblem] = d2("");
     A2(() => {
@@ -8639,7 +8638,7 @@
         r3.notes && /* @__PURE__ */ a3("pre", { children: r3.notes }),
         /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
           e3.preventDefault();
-          open5(r3.url);
+          open4(r3.url);
         }, children: "Full notes" })
       ] }, r3.tag)),
       preview && preview.releases.length > shown10.length && preview.page && /* @__PURE__ */ a3("p", { class: "muted", children: [
@@ -8648,7 +8647,7 @@
         " older ones: ",
         /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
           e3.preventDefault();
-          open5(preview.page);
+          open4(preview.page);
         }, children: "all releases" }),
         "."
       ] }),
@@ -10245,6 +10244,12 @@
   }
   var seen = loadSeen();
   var lastAttention = -1;
+  onHealthCount((n3) => {
+    if (n3 === lastAttention || document.documentElement.classList.contains("companion")) return;
+    lastAttention = n3;
+    Promise.resolve(go().SetAttention(n3)).catch(() => {
+    });
+  });
   function weekSquares() {
     if (!state3.lastWatch) return null;
     const run2 = state3.lastWatch.lastRun && !state3.lastWatch.lastRun.startsWith("0001") ? `Checked ${ago(state3.lastWatch.lastRun)}` : "";
@@ -10271,7 +10276,7 @@
     return { days, titles: [], checked: run2 };
   }
   function renderTiles(st) {
-    const trouble2 = st.apps.filter((a4) => troubled(a4, st.stopped));
+    const trouble = st.apps.filter((a4) => troubled(a4, st.stopped));
     mountTiles($("tiles"), {
       status: st,
       history: state3.savingsHistory,
@@ -10305,7 +10310,7 @@
       mac: machineNow(),
       machine: remote() || state3.phoneMachine?.memory ? state3.phoneMachine : null,
       pauseInCard: onPhone(),
-      appsMemory: state3.lastStats.reduce((n4, x2) => n4 + parseMem(x2.mem), 0),
+      appsMemory: state3.lastStats.reduce((n3, x2) => n3 + parseMem(x2.mem), 0),
       dns: dnsTrouble,
       // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
       dnsActions: remote() ? void 0 : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open("adguard-home") }
@@ -10314,17 +10319,7 @@
       backupsAsked = Date.now();
       backupsData.fresh(10 * 6e4);
     }
-    const n3 = trouble2.length;
-    $("statusCount").textContent = n3 ? String(n3) : "";
-    setHealthApps(trouble2.map((a4) => ({ id: a4.id, name: a4.name, words: stateOf(a4, state3.batteryPaused, state3.held)[1] })), () => {
-      navigate("status");
-      pickStatusPart("overview");
-    });
-    if (n3 !== lastAttention && !document.documentElement.classList.contains("companion")) {
-      lastAttention = n3;
-      Promise.resolve(go().SetAttention(n3)).catch(() => {
-      });
-    }
+    setHealthApps(trouble.map((a4) => ({ id: a4.id, name: a4.name, words: stateOf(a4, state3.batteryPaused, state3.held)[1] })));
     labelPause(st);
     const fixable = st.apps.filter(attention);
     const fixN = Math.max(fixable.length, st.missing || 0);
@@ -10347,14 +10342,14 @@
     [automation]: automationSummary
   };
   function renderAppList(st) {
-    const trouble2 = (a4) => a4.health === "unhealthy" || a4.health === "restarting" || a4.state === "missing";
+    const trouble = (a4) => a4.health === "unhealthy" || a4.health === "restarting" || a4.state === "missing";
     const catOf = Object.fromEntries((catalog?.apps || []).map((x2) => [x2.id, x2.category]));
     if (catOf.seerr === automation) catOf.seerr = "media";
     const byId = Object.fromEntries(st.apps.map((a4) => [a4.id, a4]));
     const pinned = (st.pinned || []).map((id2) => byId[id2]).filter(Boolean);
-    const rest = (a4) => !trouble2(a4);
+    const rest = (a4) => !trouble(a4);
     const groups4 = [
-      { label: "Needs a look", id: "attention", apps: st.apps.filter(trouble2), alert: true },
+      { label: "Needs a look", id: "attention", apps: st.apps.filter(trouble), alert: true },
       ...[...catalog?.categories || []].sort((x2, y3) => Number(x2.id === automation) - Number(y3.id === automation)).map((c4) => ({ label: c4.id === automation ? "Media automation" : c4.label, id: c4.id, apps: st.apps.filter((a4) => rest(a4) && catOf[a4.id] === c4.id), summary: summaries[c4.id] })),
       { label: "Other", id: "other", apps: st.apps.filter((a4) => rest(a4) && !(catalog?.categories || []).some((c4) => c4.id === catOf[a4.id])) }
     ].filter((g3) => g3.apps.length);
@@ -10662,7 +10657,7 @@
 
   // web/src/parts/MenuButton.tsx
   function MenuButton({ label, title, menuLabel, items, foot: foot2, disabled, cls = "btn" }) {
-    const [open5, setOpen] = d2(false);
+    const [open4, setOpen] = d2(false);
     const wrap = T2(null);
     const btn = T2(null);
     const all = () => [...wrap.current?.querySelectorAll("[role=menuitem]") || []];
@@ -10671,13 +10666,13 @@
       if (refocus) btn.current?.focus();
     };
     A2(() => {
-      if (!open5) return;
+      if (!open4) return;
       const outside = (e3) => {
         if (!wrap.current?.contains(e3.target)) close3();
       };
       document.addEventListener("mousedown", outside, true);
       return () => document.removeEventListener("mousedown", outside, true);
-    }, [open5]);
+    }, [open4]);
     const show3 = (first2) => {
       setOpen(true);
       if (first2) requestAnimationFrame(() => {
@@ -10688,16 +10683,16 @@
     const menu2 = T2(null);
     F2(() => {
       const m3 = menu2.current;
-      if (!open5 || !m3) return;
+      if (!open4 || !m3) return;
       fitMenu(m3, btn.current);
-    }, [open5]);
+    }, [open4]);
     return /* @__PURE__ */ a3(
       "span",
       {
         class: "menuwrap",
         ref: wrap,
         onKeyDown: (e3) => {
-          if (!open5) return;
+          if (!open4) return;
           if (e3.key === "Escape") {
             e3.preventDefault();
             e3.stopPropagation();
@@ -10711,7 +10706,7 @@
           m3[(to + m3.length) % m3.length].focus();
         },
         onFocusOut: () => setTimeout(() => {
-          if (open5 && document.hasFocus() && !wrap.current?.contains(document.activeElement)) close3();
+          if (open4 && document.hasFocus() && !wrap.current?.contains(document.activeElement)) close3();
         }),
         children: [
           /* @__PURE__ */ a3(
@@ -10720,13 +10715,13 @@
               type: "button",
               ref: btn,
               class: cls,
-              title: open5 ? void 0 : title,
+              title: open4 ? void 0 : title,
               "aria-haspopup": "menu",
-              "aria-expanded": open5,
+              "aria-expanded": open4,
               disabled,
-              onClick: (e3) => open5 ? close3() : show3(e3.detail === 0 ? "first" : null),
+              onClick: (e3) => open4 ? close3() : show3(e3.detail === 0 ? "first" : null),
               onKeyDown: (e3) => {
-                if (!open5 && (e3.key === "ArrowDown" || e3.key === "ArrowUp")) {
+                if (!open4 && (e3.key === "ArrowDown" || e3.key === "ArrowUp")) {
                   e3.preventDefault();
                   show3(e3.key === "ArrowDown" ? "first" : "last");
                 }
@@ -10737,7 +10732,7 @@
               ]
             }
           ),
-          open5 && /* @__PURE__ */ a3("div", { class: "menu", role: "menu", "aria-label": menuLabel, ref: menu2, children: [
+          open4 && /* @__PURE__ */ a3("div", { class: "menu", role: "menu", "aria-label": menuLabel, ref: menu2, children: [
             items.map((it) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", onClick: () => {
               close3(true);
               it.onClick();
@@ -11373,7 +11368,7 @@
       const t3 = setTimeout(() => on2.allDone(q2).then(setAll, (e3) => setProblem(String(e3?.message || e3))), 200);
       return () => clearTimeout(t3);
     }, [q2]);
-    const open5 = () => {
+    const open4 = () => {
       on2.allDone(q2).then(setAll, (e3) => setProblem(String(e3?.message || e3)));
       const s3 = document.getElementById("doneSheet");
       if (s3) s3.hidden = false;
@@ -11384,7 +11379,7 @@
     };
     const shown10 = (rows || []).slice(0, 6);
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDone", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Recently done", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open5, children: "Everything that was done…" }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Recently done", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open4, children: "Everything that was done…" }) }),
       problem ? /* @__PURE__ */ a3(Empty, { children: problem }) : rows === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : shown10.length ? /* @__PURE__ */ a3(Rows, { children: shown10.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing yet." }),
       /* @__PURE__ */ a3(Sheet, { id: "doneSheet", titleId: "doneTitle", children: [
         /* @__PURE__ */ a3("h2", { id: "doneTitle", children: "Everything that was done" }),
@@ -14005,14 +14000,14 @@
   }
 
   // web/src/finances/ui/Widget.tsx
-  function Widget({ title, id: id2, actions: actions2, span = 1, kind, open: open5, openLabel = "Open what it sums up", seeAll, figure, label, chip, children }) {
-    const head = open5 ? /* @__PURE__ */ a3($2, { children: [
+  function Widget({ title, id: id2, actions: actions2, span = 1, kind, open: open4, openLabel = "Open what it sums up", seeAll, figure, label, chip, children }) {
+    const head = open4 ? /* @__PURE__ */ a3($2, { children: [
       title,
-      /* @__PURE__ */ a3("button", { type: "button", class: "fx-titleopen", tabIndex: -1, "aria-hidden": "true", title: openLabel, onClick: open5 })
+      /* @__PURE__ */ a3("button", { type: "button", class: "fx-titleopen", tabIndex: -1, "aria-hidden": "true", title: openLabel, onClick: open4 })
     ] }) : title;
-    const all = open5 && !seeAll ? /* @__PURE__ */ a3($2, { children: [
+    const all = open4 && !seeAll ? /* @__PURE__ */ a3($2, { children: [
       actions2,
-      /* @__PURE__ */ a3(IconButton, { icon: "open", label: openLabel, onClick: open5 })
+      /* @__PURE__ */ a3(IconButton, { icon: "open", label: openLabel, onClick: open4 })
     ] }) : actions2;
     return /* @__PURE__ */ a3(Card, { id: id2, kind: "fx-widget" + (span === 1 ? "" : span === 2 ? " span2" : " spanall") + (kind ? " " + kind : ""), children: [
       /* @__PURE__ */ a3(CardHead, { title: head, children: all ? /* @__PURE__ */ a3("span", { class: "fx-actions", children: all }) : void 0 }),
@@ -14035,7 +14030,7 @@
   // web/src/finances/widgets/Budgets.tsx
   var budgetTone = (b) => b.left < 0 ? "out" : b.spent > b.pace + 5e-3 ? "warn" : "";
   var toWatch = (b) => budgetTone(b) !== "" || b.spent >= b.amount * 0.9;
-  function BudgetsWidget({ v: v3, edit, only, open: open5, title = "Budgets", span = "all", show: show3 }) {
+  function BudgetsWidget({ v: v3, edit, only, open: open4, title = "Budgets", span = "all", show: show3 }) {
     const list = (v3.budgets || []).filter(only || (() => true));
     const rest = !only && list.length && v3.unbudgeted && v3.unbudgeted.spent > 5e-3 ? v3.unbudgeted : null;
     const [restOpen, setRestOpen] = d2(false);
@@ -14046,7 +14041,7 @@
         title,
         span,
         kind: "fx-budgets",
-        open: open5,
+        open: open4,
         openLabel: "Open Budgets",
         actions: edit && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: edit, children: v3.budgets?.length ? "Edit budgets" : "Set budgets" }),
         children: list.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: [
@@ -14743,7 +14738,7 @@
       const catHue = t3.category || t3.splits?.length ? categoryHue(t3.splits?.length ? t3.splits[0].category : t3.category, v3.categories) : 0;
       const on2 = picking && picked.has(t3.id);
       const opens = picking ? (e3) => toggle(t3.id, e3.shiftKey) : edit ? () => edit("transaction", t3.id) : t3.receipt && readReceipt ? () => look4(t3) : void 0;
-      const open5 = !picking && seen2?.id === t3.id ? seen2 : null;
+      const open4 = !picking && seen2?.id === t3.id ? seen2 : null;
       return /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3(
           Row,
@@ -14792,10 +14787,10 @@
             whenPlain: true,
             onOpen: opens,
             pressed: picking ? on2 : void 0,
-            openLabel: picking ? void 0 : edit ? "edit" : opens ? open5 ? "hide the receipt" : "see the receipt" : void 0
+            openLabel: picking ? void 0 : edit ? "edit" : opens ? open4 ? "hide the receipt" : "see the receipt" : void 0
           }
         ),
-        open5 && /* @__PURE__ */ a3("li", { class: "fx-receiptshown", children: open5.url ? /* @__PURE__ */ a3(ReceiptView, { url: open5.url }) : open5.problem ? /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: open5.problem }) : /* @__PURE__ */ a3("span", { class: "muted", role: "status", children: "Reading the receipt…" }) })
+        open4 && /* @__PURE__ */ a3("li", { class: "fx-receiptshown", children: open4.url ? /* @__PURE__ */ a3(ReceiptView, { url: open4.url }) : open4.problem ? /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: open4.problem }) : /* @__PURE__ */ a3("span", { class: "muted", role: "status", children: "Reading the receipt…" }) })
       ] }, t3.id);
     };
     return /* @__PURE__ */ a3("div", { class: "fin", children: [
@@ -15867,7 +15862,7 @@
   }
 
   // web/src/finances/widgets/Flow.tsx
-  function LastMonths({ v: v3, ledger, open: open5 }) {
+  function LastMonths({ v: v3, ledger, open: open4 }) {
     if (!ledger?.transactions.length) return null;
     const t3 = new Date(+v3.today.slice(0, 4), +v3.today.slice(5, 7) - 1, 1);
     const from2 = new Date(t3.getFullYear(), t3.getMonth() - 5, 1);
@@ -15895,17 +15890,17 @@
               " in, ",
               money2(x2.out),
               " out",
-              open5 ? ", see its transactions" : ""
+              open4 ? ", see its transactions" : ""
             ] })
           ] })
         ] });
-        return open5 ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-monthbar", title: said2, onClick: () => open5({ month: x2.month }), children: body }, x2.month) : /* @__PURE__ */ a3("span", { class: "fx-monthbar", title: said2, children: body }, x2.month);
+        return open4 ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-monthbar", title: said2, onClick: () => open4({ month: x2.month }), children: body }, x2.month) : /* @__PURE__ */ a3("span", { class: "fx-monthbar", title: said2, children: body }, x2.month);
       }) })
     ] });
   }
-  function CashFlowWidget({ v: v3, L: L2, open: open5, ledger, showIn: showIn2 }) {
+  function CashFlowWidget({ v: v3, L: L2, open: open4, ledger, showIn: showIn2 }) {
     const m3 = month(v3, L2);
-    return /* @__PURE__ */ a3(Widget, { title: "Cash flow", kind: "fx-flow", open: open5, openLabel: "Open Recurring: a typical month, payment by payment", children: [
+    return /* @__PURE__ */ a3(Widget, { title: "Cash flow", kind: "fx-flow", open: open4, openLabel: "Open Recurring: a typical month, payment by payment", children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: m3.left, sign: true, tone: "auto" }), caption: "Left in a typical month" }),
       /* @__PURE__ */ a3(SplitBar, { label: "A typical month's pay", parts: [{ label: "Spent", value: m3.spent, color: "out" }, { label: "Saved", value: m3.saved, color: "save" }, { label: "Left", value: Math.max(0, m3.left), color: "in" }] }),
       /* @__PURE__ */ a3(Tiles2, { items: [
@@ -15917,11 +15912,11 @@
     ] });
   }
   var filterOf = (kind) => ({ cards: "cards", subscriptions: "subscriptions", spending: "spending", savings: "saving" })[kind] || "bills";
-  function SpendingWidget({ v: v3, L: L2, open: open5, openKind }) {
+  function SpendingWidget({ v: v3, L: L2, open: open4, openKind }) {
     const m3 = month(v3, L2);
     if (!m3.byKind.length) return null;
     const slices = m3.byKind.map((k3) => ({ kind: k3.kind, label: kindName(k3.kind), value: k3.amount, color: kindHueOf(k3.kind, v3.categories) }));
-    return /* @__PURE__ */ a3(Widget, { title: "Where it goes", kind: "fx-spend", open: open5, openLabel: "Open Recurring: a typical month, payment by payment", children: [
+    return /* @__PURE__ */ a3(Widget, { title: "Where it goes", kind: "fx-spend", open: open4, openLabel: "Open Recurring: a typical month, payment by payment", children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: m3.spent }), caption: "Spent in a typical month" }),
       /* @__PURE__ */ a3("div", { class: "fx-donutrow", children: [
         /* @__PURE__ */ a3(Donut, { slices, label: "A typical month's spending", center: /* @__PURE__ */ a3($2, { children: [
@@ -16115,7 +16110,7 @@
     if (held2.length) out.push(heldTile());
     return out;
   }
-  function PaycheckWidget({ v: v3, L: L2, sel: sel2, edit, open: open5 }) {
+  function PaycheckWidget({ v: v3, L: L2, sel: sel2, edit, open: open4 }) {
     const [all, setAll] = d2(false);
     const i3 = Math.min(sel2, v3.periods.length - 1);
     const p3 = v3.periods[i3];
@@ -16123,7 +16118,7 @@
     const rows = all ? p3.rows : p3.rows.slice(0, shown6);
     const cushion = v3.plan.cushion || 0;
     const row = tiles(v3, L2, i3);
-    return /* @__PURE__ */ a3(Widget, { title: p3.now ? "Until the next paycheck" : "This paycheck", kind: "fx-paycheck", span: "all", open: open5, openLabel: "Open Paychecks", children: [
+    return /* @__PURE__ */ a3(Widget, { title: p3.now ? "Until the next paycheck" : "This paycheck", kind: "fx-paycheck", span: "all", open: open4, openLabel: "Open Paychecks", children: [
       /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead fx-dates", children: [
         dayShort(p3.start),
         " – ",
@@ -16336,11 +16331,11 @@
     return `${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}`;
   };
   function WhatIf({ v: v3, goals }) {
-    const open5 = goals.filter((g4) => g4.left > 0);
+    const open4 = goals.filter((g4) => g4.left > 0);
     const [id2, setId] = d2("");
     const [amount, setAmount] = d2("");
     const [day3, setDay] = d2("");
-    const g3 = open5.find((x2) => x2.id === id2) || open5[0];
+    const g3 = open4.find((x2) => x2.id === id2) || open4[0];
     if (!g3) return null;
     const per = paydaysAMonth(v3);
     const n3 = parseAmount(amount);
@@ -16352,8 +16347,8 @@
     return /* @__PURE__ */ a3("section", { class: "fx-whatif", "aria-label": "What if", children: [
       /* @__PURE__ */ a3("h3", { children: "What if" }),
       /* @__PURE__ */ a3("div", { class: "fx-whatifrow", children: [
-        open5.length > 1 && /* @__PURE__ */ a3("select", { "aria-label": "Which goal", value: g3.id, onChange: (e3) => setId(e3.target.value), children: open5.map((x2) => /* @__PURE__ */ a3("option", { value: x2.id, children: x2.name }, x2.id)) }),
-        open5.length === 1 && /* @__PURE__ */ a3("strong", { children: g3.name }),
+        open4.length > 1 && /* @__PURE__ */ a3("select", { "aria-label": "Which goal", value: g3.id, onChange: (e3) => setId(e3.target.value), children: open4.map((x2) => /* @__PURE__ */ a3("option", { value: x2.id, children: x2.name }, x2.id)) }),
+        open4.length === 1 && /* @__PURE__ */ a3("strong", { children: g3.name }),
         /* @__PURE__ */ a3("label", { children: [
           "I put by ",
           /* @__PURE__ */ a3("span", { class: "moneyfield", children: [
@@ -16708,7 +16703,7 @@
     return n3 <= 0 ? "updated today" : n3 === 1 ? "updated yesterday" : n3 < 14 ? `updated ${n3} days ago` : `updated ${dayShort(day3)}`;
   }
   var month2 = (day3) => monthName(day3).slice(0, 3);
-  function NetWorth({ v: v3, L: L2, edit, open: open5, keep: keep2, group: group2, setGroup }) {
+  function NetWorth({ v: v3, L: L2, edit, open: open4, keep: keep2, group: group2, setGroup }) {
     const [range, setRange] = d2("3");
     const [counted2, setCounted] = d2("all");
     const accounts = v3.plan.accounts || [];
@@ -16771,8 +16766,8 @@
           ] }) : void 0,
           when: /* @__PURE__ */ a3(Amount, { value: Math.abs(w3), form: "full" }),
           whenPlain: true,
-          onOpen: open5 ? () => open5(a4.id) : edit ? () => edit("account", a4.id) : void 0,
-          openLabel: open5 ? "open" : "edit"
+          onOpen: open4 ? () => open4(a4.id) : edit ? () => edit("account", a4.id) : void 0,
+          openLabel: open4 ? "open" : "edit"
         },
         a4.id
       );
@@ -18256,7 +18251,7 @@
   var share2 = (gain, paid) => Math.abs(paid) < 5e-3 ? "" : `${gain < 0 ? "−" : "+"}${Math.abs(gain / Math.abs(paid) * 100).toFixed(1)}%`;
   var shares = (n3) => amountsHidden() ? "•••" : n3.toLocaleString("en-US", { maximumFractionDigits: n3 < 1 ? 4 : 3 });
   function InvestmentsWidget({ v: v3, read, state: state5 = {}, keep: keep2, add, find: find2, trades, follow: follow3 }) {
-    const [open5, setOpen] = d2("");
+    const [open4, setOpen] = d2("");
     const [adding2, setAdding] = d2(false);
     const accounts = (v3.plan.accounts || []).filter((a4) => a4.holdings?.length);
     const ever = !!v3.plan.holdingsRead;
@@ -18361,7 +18356,7 @@
           /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Gain" }),
           /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Year" })
         ] }) }),
-        lines.map((l3) => /* @__PURE__ */ a3(HoldingRow, { v: v3, l: l3, open: open5 === l3.key, toggle: () => setOpen(open5 === l3.key ? "" : l3.key), trades }, l3.key))
+        lines.map((l3) => /* @__PURE__ */ a3(HoldingRow, { v: v3, l: l3, open: open4 === l3.key, toggle: () => setOpen(open4 === l3.key ? "" : l3.key), trades }, l3.key))
       ] }),
       /* @__PURE__ */ a3(Watchlist, { v: v3, keep: keep2, follow: follow3, find: find2 }),
       /* @__PURE__ */ a3(Unmatched, { v: v3, state: state5, keep: keep2, read }),
@@ -18467,7 +18462,7 @@
     ] });
   }
   var yearAgo = (day3) => `${+day3.slice(0, 4) - 1}${day3.slice(4)}`;
-  function HoldingRow({ v: v3, l: l3, open: open5, toggle, trades }) {
+  function HoldingRow({ v: v3, l: l3, open: open4, toggle, trades }) {
     const a4 = l3.account, cur = a4.currency;
     const symbol = l3.h ? l3.h.symbol : "Cash";
     const name = l3.h ? l3.h.name || l3.h.symbol : "Not in a holding";
@@ -18483,9 +18478,9 @@
         a4.name
       ] })
     ] });
-    return /* @__PURE__ */ a3("tbody", { class: "fx-hold" + (open5 ? " open" : ""), children: [
+    return /* @__PURE__ */ a3("tbody", { class: "fx-hold" + (open4 ? " open" : ""), children: [
       /* @__PURE__ */ a3("tr", { onClick: l3.h ? toggle : void 0, children: [
-        /* @__PURE__ */ a3("th", { scope: "row", children: l3.h ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-holdbtn", "aria-expanded": open5, "aria-controls": id2, onClick: (e3) => {
+        /* @__PURE__ */ a3("th", { scope: "row", children: l3.h ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-holdbtn", "aria-expanded": open4, "aria-controls": id2, onClick: (e3) => {
           e3.stopPropagation();
           toggle();
         }, children: [
@@ -18514,7 +18509,7 @@
         ] }) }),
         /* @__PURE__ */ a3("td", { class: "n fx-holdtrend" + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? " down" : ""), children: trend.length > 1 && /* @__PURE__ */ a3(Spark, { values: trend, w: 72, h: 20, title: `${l3.h.symbol} over the year: ${trend[trend.length - 1] < trend[0] ? "down" : "up"}` }) })
       ] }),
-      l3.h && open5 && /* @__PURE__ */ a3("tr", { class: "fx-holddetail", id: id2, children: /* @__PURE__ */ a3("td", { colSpan: 7, children: [
+      l3.h && open4 && /* @__PURE__ */ a3("tr", { class: "fx-holddetail", id: id2, children: /* @__PURE__ */ a3("td", { colSpan: 7, children: [
         /* @__PURE__ */ a3(HoldingHistory, { v: v3, h: l3.h, cur }),
         trades && /* @__PURE__ */ a3(Trades, { account: a4, h: l3.h, ops: trades })
       ] }) })
@@ -18960,7 +18955,7 @@
       r3.kept ? `${r3.kept === 1 ? "1 card keeps" : `${r3.kept} cards keep`} your own price.` : ""
     ].filter(Boolean).join(" ");
   }
-  function CollectionPage({ v: v3, open: open5, edit, read, update }) {
+  function CollectionPage({ v: v3, open: open4, edit, read, update }) {
     const [said2, setSaid] = d2("");
     const [busy2, setBusy] = d2(false);
     const run2 = async () => {
@@ -19054,7 +19049,7 @@
               /* @__PURE__ */ a3(Gain, { worth: cardWorth(c4), paid: cardPaid(c4) })
             ] }),
             whenPlain: true,
-            onOpen: () => open5(c4.id),
+            onOpen: () => open4(c4.id),
             openLabel: "its page"
           },
           c4.id
@@ -19233,7 +19228,7 @@ ${pays}
   }
 
   // web/src/finances/widgets/Worth.tsx
-  function NetWorthWidget({ v: v3, open: open5 }) {
+  function NetWorthWidget({ v: v3, open: open4 }) {
     if (!(v3.plan.accounts || []).length) return null;
     const now2 = netWorth(v3);
     const est = (v3.worthEstimated || []).filter((p3) => p3.date < v3.today);
@@ -19242,7 +19237,7 @@ ${pays}
     const month3 = worthByMonth(v3, 1, 0)[0];
     const each = (v3.plan.accounts || []).map((a4) => worthOf(v3, a4));
     const owned = each.filter((n3) => n3 > 0).reduce((t3, n3) => t3 + n3, 0), owes = -each.filter((n3) => n3 < 0).reduce((t3, n3) => t3 + n3, 0);
-    return /* @__PURE__ */ a3(Widget, { title: "Net worth", span: "all", kind: "fx-worthmini", open: open5, openLabel: "Open Net worth", children: [
+    return /* @__PURE__ */ a3(Widget, { title: "Net worth", span: "all", kind: "fx-worthmini", open: open4, openLabel: "Open Net worth", children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: now2 }), caption: "Today", aside: month3 && /* @__PURE__ */ a3(Delta, { value: now2 - month3.net, base: month3.net, shareOnly: true }) }),
       values.length > 2 && /* @__PURE__ */ a3(
         AreaChart,
@@ -19280,7 +19275,7 @@ ${pays}
     }
   };
   function Balances({ v: v3, go: go3, toggle }) {
-    const open5 = go3.group;
+    const open4 = go3.group;
     const [folded, setFolded] = d2(readFolded);
     const list = grouped(v3);
     if (!list.length) return null;
@@ -19306,7 +19301,7 @@ ${pays}
         return /* @__PURE__ */ a3("div", { class: "fx-balgroup", children: [
           /* @__PURE__ */ a3("div", { class: "fx-balrow", children: [
             /* @__PURE__ */ a3("button", { type: "button", class: "fx-balfold", "aria-expanded": !shut2, "aria-label": `${g3.name}'s accounts`, title: shut2 ? `Show ${g3.name}'s accounts` : `Hide ${g3.name}'s accounts`, onClick: () => fold(g3.key), children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) }) }),
-            /* @__PURE__ */ a3(Balance, { v: v3, g: g3, open: open5 })
+            /* @__PURE__ */ a3(Balance, { v: v3, g: g3, open: open4 })
           ] }),
           !shut2 && /* @__PURE__ */ a3("ul", { class: "fx-balaccts", "aria-label": `${g3.name}'s accounts`, children: g3.accounts.map((a4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "fx-balacct", title: a4.name, onClick: () => go3.account(a4.id), children: [
             /* @__PURE__ */ a3(AcctMark, { a: a4, size: "sm" }),
@@ -19353,10 +19348,10 @@ ${pays}
       ] })
     ] });
   }
-  function Balance({ v: v3, g: g3, open: open5 }) {
+  function Balance({ v: v3, g: g3, open: open4 }) {
     const { on: on2, card } = useHoverCard(/* @__PURE__ */ a3(GroupAccounts, { v: v3, accounts: g3.accounts }), { side: "right" });
     return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("button", { type: "button", class: "fx-balance", ...on2, onClick: () => open5(g3.key), children: [
+      /* @__PURE__ */ a3("button", { type: "button", class: "fx-balance", ...on2, onClick: () => open4(g3.key), children: [
         /* @__PURE__ */ a3(Dot, { color: g3.color }),
         /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: g3.name }),
         /* @__PURE__ */ a3(Amount, { value: g3.total, form: "compact", tone: g3.total < 0 ? "out" : "" })
@@ -19370,7 +19365,7 @@ ${pays}
 
   // web/src/finances/Accounts.tsx
   var trendDays = 90;
-  function AccountsPage({ v: v3, ledger, open: open5, add, ahead }) {
+  function AccountsPage({ v: v3, ledger, open: open4, add, ahead }) {
     const list = grouped(v3);
     if (!list.length) {
       return /* @__PURE__ */ a3("div", { class: "fin fx-accounts", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(Widget, { title: "Accounts", span: "all", kind: "finstart", children: add ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(Mark2, { kind: "checking", name: "Accounts" }), title: "Bank accounts, cards, and investments", end: /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add an account" }) }) }) : /* @__PURE__ */ a3(Empty, { children: "No accounts typed in yet." }) }) }) });
@@ -19381,11 +19376,11 @@ ${pays}
         g3.name,
         " ",
         /* @__PURE__ */ a3("span", { class: "fx-sub", children: /* @__PURE__ */ a3(Amount, { value: Math.abs(g3.total), form: "whole" }) })
-      ] }), span: "all", kind: "fx-acctgroup", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: g3.accounts.map((a4) => /* @__PURE__ */ a3(AccountRow, { v: v3, a: a4, all, open: open5 }, a4.id)) }) }, g3.key)),
+      ] }), span: "all", kind: "fx-acctgroup", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: g3.accounts.map((a4) => /* @__PURE__ */ a3(AccountRow, { v: v3, a: a4, all, open: open4 }, a4.id)) }) }, g3.key)),
       ahead
     ] }) });
   }
-  function AccountRow({ v: v3, a: a4, all, open: open5 }) {
+  function AccountRow({ v: v3, a: a4, all, open: open4 }) {
     const day3 = updatedOn(a4);
     const late = !!day3 && daysBetween(day3, v3.today) > staleDays;
     const said2 = day3 ? ago2(day3, v3.today) : "";
@@ -19403,14 +19398,14 @@ ${pays}
         end: moved ? /* @__PURE__ */ a3("span", { class: "fx-accttrend", title: `Last ${trendDays} days`, children: /* @__PURE__ */ a3(Spark, { values, w: 96, h: 24, title: `${a4.name}, last ${trendDays} days` }) }) : void 0,
         when: /* @__PURE__ */ a3(Amount, { value: Math.abs(w3), form: "full" }),
         whenPlain: true,
-        onOpen: () => open5(a4.id),
+        onOpen: () => open4(a4.id),
         openLabel: "open"
       }
     );
   }
 
   // web/src/finances/Reports.tsx
-  function Reports({ v: v3, ledger, exportFile: exportFile2, open: open5, flow }) {
+  function Reports({ v: v3, ledger, exportFile: exportFile2, open: open4, flow }) {
     const [key7, setKey] = d2("month");
     const [saved, setSaved] = d2("");
     const [tag, setTag] = d2("");
@@ -19444,7 +19439,7 @@ ${pays}
     const most = groups4[0]?.amount || 1;
     const spent = groups4.reduce((s3, g3) => s3 + g3.amount, 0);
     const inMonth = key7 === "month" || key7 === "last" ? r3.from.slice(0, 7) : void 0;
-    const opens = (f4) => open5 ? () => open5({ ...f4, month: inMonth }) : void 0;
+    const opens = (f4) => open4 ? () => open4({ ...f4, month: inMonth }) : void 0;
     return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
       /* @__PURE__ */ a3(Widget, { title: picked ? `Reports, tagged ${picked}` : "Reports", span: "all", kind: "fx-reportsum", actions: /* @__PURE__ */ a3($2, { children: [
         !!tags.length && /* @__PURE__ */ a3("select", { class: "fx-reporttag", "aria-label": "Tag", value: picked, onChange: (e3) => setTag(e3.target.value), children: [
@@ -19505,7 +19500,7 @@ ${pays}
           },
           x2.tag
         )) }) }),
-        !!yearGroups.length && /* @__PURE__ */ a3(Trend, { v: v3, txs, groups: yearGroups, group: trendOf, pick: setTrendOf, open: open5 }),
+        !!yearGroups.length && /* @__PURE__ */ a3(Trend, { v: v3, txs, groups: yearGroups, group: trendOf, pick: setTrendOf, open: open4 }),
         months.length > 1 && /* @__PURE__ */ a3(Widget, { title: "In and out, month by month", span: "all", kind: "fx-inout", children: [
           /* @__PURE__ */ a3(
             StackedBars,
@@ -19514,7 +19509,7 @@ ${pays}
               height: 220,
               label: `Money in above the line and out below it, each month ${r3.label.toLowerCase()}; the line is what was kept. The table under it has every number.`,
               columns: months.map((m3) => ({ label: m3.label, up: [{ value: m3.in, color: "in" }], down: [{ value: m3.out, color: "out" }], line: m3.in - m3.out })),
-              onPick: open5 && ((i3) => open5({ month: months[i3].month })),
+              onPick: open4 && ((i3) => open4({ month: months[i3].month })),
               tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                 /* @__PURE__ */ a3("div", { class: "fx-caption", children: [
                   months[i3].label,
@@ -19559,7 +19554,7 @@ ${pays}
       ] })
     ] }) });
   }
-  function Trend({ v: v3, txs, groups: groups4, group: group2, pick, open: open5 }) {
+  function Trend({ v: v3, txs, groups: groups4, group: group2, pick, open: open4 }) {
     const cats = v3.categories || [];
     const g3 = groups4.find((x2) => x2.name === group2) || groups4[0];
     const trend = categoryTrend(txs, cats, g3.name, v3.today).filter((m3) => tracked(v3, m3.month));
@@ -19596,7 +19591,7 @@ ${pays}
               height: 180,
               label: `${g3.name}: what was spent each of the last 12 months. The table under it has every number.`,
               columns: trend.map((t3) => ({ label: t3.label, up: [{ value: Math.max(0, t3.amount), color: categoryHue(g3.name, cats) || "out" }], down: [], line: 0 })),
-              onPick: open5 && g3.name !== "No category" ? (i3) => open5({ category: g3.name, month: trend[i3].month }) : void 0,
+              onPick: open4 && g3.name !== "No category" ? (i3) => open4({ category: g3.name, month: trend[i3].month }) : void 0,
               tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                 /* @__PURE__ */ a3("div", { class: "fx-caption", children: [
                   monthName(trend[i3].month + "-01"),
@@ -20245,7 +20240,7 @@ ${pays}
   // web/src/finances/widgets/InvestSummary.tsx
   var kinds3 = ["investment", "retirement"];
   var share3 = (was, now2) => Math.abs(was) < 5e-3 ? "" : `${now2 >= was ? "+" : "−"}${Math.abs((now2 - was) / Math.abs(was) * 100).toFixed(1)}%`;
-  function InvestSummaryWidget({ v: v3, open: open5, openAccount }) {
+  function InvestSummaryWidget({ v: v3, open: open4, openAccount }) {
     const first2 = v3.today.slice(0, 8) + "01";
     const accounts = (v3.plan.accounts || []).filter((a4) => kinds3.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x2, y3) => y3.now - x2.now);
     if (!accounts.length) return null;
@@ -20257,7 +20252,7 @@ ${pays}
       {
         title: "Investments",
         kind: "fx-investsum",
-        open: open5,
+        open: open4,
         openLabel: "Open Investments",
         figure: /* @__PURE__ */ a3(Amount, { value: total }),
         label: accounts.length === 1 ? "One account" : `${accounts.length} accounts`,
@@ -20328,7 +20323,7 @@ ${pays}
     ] });
   }
   var billsOf = (p3) => p3.rows.filter((r3) => !r3.outside && !r3.into);
-  function LeadWidget({ v: v3, L: L2, sel: sel2, open: open5 }) {
+  function LeadWidget({ v: v3, L: L2, sel: sel2, open: open4 }) {
     const now2 = v3.checkingNow, pay = v3.afterPay;
     const i3 = Math.max(0, Math.min(sel2, v3.periods.length - 1));
     const p3 = v3.periods[i3];
@@ -20399,7 +20394,7 @@ ${pays}
         title: "Left after this paycheck's bills",
         span: "all",
         kind: "fx-clear fx-lead",
-        open: open5,
+        open: open4,
         openLabel: "Open Paychecks",
         figure: /* @__PURE__ */ a3(Amount, { value: p3.left, tone: p3.left < 0 ? "out" : p3.left < cushion ? "warn" : "" }),
         label: /* @__PURE__ */ a3($2, { children: [
@@ -20531,7 +20526,7 @@ ${pays}
     }
     return out.sort((a4, b) => a4.due.localeCompare(b.due));
   }
-  function MissingWidget({ v: v3, L: L2, open: open5 }) {
+  function MissingWidget({ v: v3, L: L2, open: open4 }) {
     const list = missingBills(v3).filter((m3) => L2.payment[m3.payment]);
     if (!list.length) return null;
     return /* @__PURE__ */ a3(
@@ -20540,7 +20535,7 @@ ${pays}
         title: list.length === 1 ? "A bill not seen yet" : "Bills not seen yet",
         span: "all",
         kind: "fx-missing",
-        actions: open5 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open5, children: "Transactions" }),
+        actions: open4 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open4, children: "Transactions" }),
         children: [
           /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead", children: list.length === 1 ? "Nothing in your transactions pays it yet." : "Nothing in your transactions pays these yet." }),
           /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: list.map((m3) => {
@@ -20736,7 +20731,7 @@ ${pays}
 
   // web/src/finances/widgets/Spent.tsx
   var named9 = 5;
-  function SpentWidget({ v: v3, ledger, open: open5, days, title }) {
+  function SpentWidget({ v: v3, ledger, open: open4, days, title }) {
     if (!ledger?.transactions.length) return null;
     const month3 = days ? { key: "period", label: "", ...days } : ranges(v3.today, v3.today)[0];
     const inMonth = !days || days.from.slice(0, 7) === days.to.slice(0, 7);
@@ -20750,7 +20745,7 @@ ${pays}
       {
         title: days ? "Where it went" : title || "Spent this month",
         kind: "fx-spentmonth",
-        open: open5 && (() => open5(inMonth ? { month: month3.from.slice(0, 7) } : {})),
+        open: open4 && (() => open4(inMonth ? { month: month3.from.slice(0, 7) } : {})),
         openLabel: inMonth ? `Open ${monthName(month3.from)}'s transactions` : "Open Transactions",
         children: [
           /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: total }), caption: days ? `From your transactions, ${dayShort(days.from)} – ${dayShort(days.to)}` : `From your transactions, to ${dayShort(v3.today)}` }),
@@ -20766,7 +20761,7 @@ ${pays}
                 title: s3.label,
                 when: /* @__PURE__ */ a3(Amount, { value: s3.value, form: "whole" }),
                 whenPlain: true,
-                onOpen: open5 && s3.label !== "Everything else" && s3.label !== "No category" ? () => open5(inMonth ? { category: s3.label, month: month3.from.slice(0, 7) } : { category: s3.label }) : void 0,
+                onOpen: open4 && s3.label !== "Everything else" && s3.label !== "No category" ? () => open4(inMonth ? { category: s3.label, month: month3.from.slice(0, 7) } : { category: s3.label }) : void 0,
                 openLabel: "see its transactions"
               },
               s3.label
@@ -21093,8 +21088,8 @@ ${pays}
       /* @__PURE__ */ a3(MenuButton, { label: "Export", menuLabel: "Export", title: "Your plan and what's ahead, to keep, open in a spreadsheet, or print", items: exp.items })
     ] });
   }
-  function FinancesScreen({ v: v3, ledger, error, retry, tab: tab3, setTab, sel: sel2, pick, setSince: setSince2, saveSettings, keep: keep2, edit: open5, exportFile: exportFile2, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger: saveLedger2, running: running5, calendar, fromWallos, phone: phone2, compact: compact3, toggleHidden, group: group2, setGroup, investments }) {
-    const edit = (what3, id2, kind) => cardOf(id2) ? open5("account", cardOf(id2)) : open5(what3, id2, kind);
+  function FinancesScreen({ v: v3, ledger, error, retry, tab: tab3, setTab, sel: sel2, pick, setSince: setSince2, saveSettings, keep: keep2, edit: open4, exportFile: exportFile2, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger: saveLedger2, running: running5, calendar, fromWallos, phone: phone2, compact: compact3, toggleHidden, group: group2, setGroup, investments }) {
+    const edit = (what3, id2, kind) => cardOf(id2) ? open4("account", cardOf(id2)) : open4(what3, id2, kind);
     const L2 = v3 ? lookup(v3.plan) : null;
     setCurrency(v3?.plan.currency);
     setOwnLogos(v3?.plan.logos);
@@ -21313,7 +21308,7 @@ ${pays}
   function PageCards({ children }) {
     return /* @__PURE__ */ a3("div", { class: "fin fx-pagecards", children: /* @__PURE__ */ a3("div", { class: "fx-board", children }) });
   }
-  function InvestmentsPage({ v: v3, ledger, keep: keep2, invest: invest2, open: open5, add }) {
+  function InvestmentsPage({ v: v3, ledger, keep: keep2, invest: invest2, open: open4, add }) {
     const g3 = grouped(v3).find((x2) => x2.key === "investments");
     const held2 = (v3.plan.accounts || []).some((a4) => a4.holdings?.length);
     if (!g3 && !held2 && !invest2) return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3(Card, { kind: "finstart", children: /* @__PURE__ */ a3(Empty, { children: "No investments yet." }) }) });
@@ -21322,7 +21317,7 @@ ${pays}
       !held2 && (g3 ? /* @__PURE__ */ a3(Widget, { title: /* @__PURE__ */ a3($2, { children: [
         "Accounts ",
         /* @__PURE__ */ a3("span", { class: "fx-sub", children: /* @__PURE__ */ a3(Amount, { value: g3.total, form: "whole" }) })
-      ] }), span: "all", kind: "fx-acctgroup", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: g3.accounts.map((a4) => /* @__PURE__ */ a3(AccountRow, { v: v3, a: a4, all: ledger?.transactions || [], open: open5 }, a4.id)) }) }) : add && /* @__PURE__ */ a3(Widget, { title: "Accounts", span: "all", kind: "finstart", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(Mark2, { kind: "investment", name: "Investments" }), title: "A brokerage or retirement account", end: /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add an account" }) }) }) }))
+      ] }), span: "all", kind: "fx-acctgroup", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: g3.accounts.map((a4) => /* @__PURE__ */ a3(AccountRow, { v: v3, a: a4, all: ledger?.transactions || [], open: open4 }, a4.id)) }) }) : add && /* @__PURE__ */ a3(Widget, { title: "Accounts", span: "all", kind: "finstart", children: /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: /* @__PURE__ */ a3(Row, { lead: /* @__PURE__ */ a3(Mark2, { kind: "investment", name: "Investments" }), title: "A brokerage or retirement account", end: /* @__PURE__ */ a3("button", { class: "small", onClick: add, children: "Add an account" }) }) }) }))
     ] }) });
   }
   function GoalsPage({ v: v3, L: L2, edit, keep: keep2 }) {
@@ -21364,14 +21359,14 @@ ${pays}
   function FinMenu({ tab: tab3, setTab }) {
     const here3 = pageFor(tab3);
     return /* @__PURE__ */ a3("ul", { class: "finmenu", "aria-label": "Finances", children: menu.map((m3) => {
-      const open5 = m3.pages.includes(here3);
+      const open4 = m3.pages.includes(here3);
       return /* @__PURE__ */ a3("li", { children: [
         /* @__PURE__ */ a3(
           "button",
           {
             type: "button",
-            class: "finmenuitem" + (open5 ? " on" : ""),
-            "aria-current": open5 && !m3.sub ? "page" : void 0,
+            class: "finmenuitem" + (open4 ? " on" : ""),
+            "aria-current": open4 && !m3.sub ? "page" : void 0,
             onClick: () => setTab(m3.sub ? lastOf(m3.pages) : m3.pages[0]),
             children: [
               /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: menuIcons[m3.key] }) }),
@@ -21379,7 +21374,7 @@ ${pays}
             ]
           }
         ),
-        open5 && m3.sub && /* @__PURE__ */ a3("ul", { class: "finsubmenu", children: m3.sub.map(([t3, label]) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "finmenuitem sub" + (here3 === t3 ? " on" : ""), "aria-current": here3 === t3 ? "page" : void 0, onClick: () => setTab(t3), children: label }) }, t3)) })
+        open4 && m3.sub && /* @__PURE__ */ a3("ul", { class: "finsubmenu", children: m3.sub.map(([t3, label]) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "finmenuitem sub" + (here3 === t3 ? " on" : ""), "aria-current": here3 === t3 ? "page" : void 0, onClick: () => setTab(t3), children: label }) }, t3)) })
       ] }, m3.key);
     }) });
   }
@@ -21753,7 +21748,7 @@ ${pays}
     all.set(out, 12);
     return all;
   }
-  async function open3(key7, data2, ad) {
+  async function open2(key7, data2, ad) {
     if (data2.length < 28) throw new Error("nothing sealed");
     return new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: data2.subarray(0, 12), additionalData: ad }, key7, data2.subarray(12)));
   }
@@ -21767,7 +21762,7 @@ ${pays}
   async function unwrap(wrapping, wrapped, username, why) {
     let raw;
     try {
-      raw = await open3(wrapping, unb64(wrapped || ""), aad("homelab-finances-key", username));
+      raw = await open2(wrapping, unb64(wrapped || ""), aad("homelab-finances-key", username));
     } catch {
       throw new Error(why);
     }
@@ -21798,7 +21793,7 @@ ${pays}
   async function openSealed(key7, e3, username) {
     let plain4;
     try {
-      plain4 = await open3(key7, unb64(e3.sealed), aad("homelab-finances", username));
+      plain4 = await open2(key7, unb64(e3.sealed), aad("homelab-finances", username));
     } catch {
       throw new Error("These private Finances couldn’t be opened: they were changed, or aren’t yours.");
     }
@@ -21811,7 +21806,7 @@ ${pays}
   var sealText = async (key7, username, text3) => b64(await seal(key7, enc.encode(text3), aad("homelab-finances-receipt", username)));
   async function openText(key7, username, sealed) {
     try {
-      return new TextDecoder().decode(await open3(key7, unb64(sealed), aad("homelab-finances-receipt", username)));
+      return new TextDecoder().decode(await open2(key7, unb64(sealed), aad("homelab-finances-receipt", username)));
     } catch {
       throw new Error("This receipt couldn’t be opened: it was changed, or isn’t yours.");
     }
@@ -22670,7 +22665,7 @@ ${pays}
         sel = i3;
         draw5();
       },
-      edit: open4,
+      edit: open3,
       setSince,
       saveSettings: (s3) => save3({ ...financesData.value.plan, currency: s3.currency, holidays: s3.holidays, rates: s3.rates, quiet: s3.quiet?.length ? s3.quiet : void 0, calendarKey: s3.calendarKey, calendarAmounts: s3.calendarKey ? s3.calendarAmounts || void 0 : void 0 }),
       keep: save3,
@@ -22818,9 +22813,9 @@ ${pays}
     save3(plan);
   }
   function openFinanceForm(what2, id2, kind) {
-    open4(what2, id2, kind);
+    open3(what2, id2, kind);
   }
-  function open4(what2, id2, kind) {
+  function open3(what2, id2, kind) {
     const v3 = financesData.value;
     if (!v3 || v3.readOnly) return;
     editing = { what: what2, id: id2, kind, n: ++opened2 };
@@ -23068,7 +23063,7 @@ ${pays}
 
   // web/src/tidy/JobCards.tsx
   function InboxBar({ job: job2, stop: stop2, done, review: review2, copy }) {
-    const [open5, setOpen] = d2(false);
+    const [open4, setOpen] = d2(false);
     const r3 = job2.result || {};
     const filed = Object.entries(r3.filed || {}).flatMap(([kind, paths]) => (paths || []).map((path) => ({ kind, path })));
     const waiting2 = r3.waiting || [];
@@ -23104,10 +23099,10 @@ ${pays}
           waiting2.length,
           " waiting"
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn tidybartoggle", "aria-expanded": open5, onClick: () => setOpen(!open5), children: open5 ? "Hide details" : "Show details" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn tidybartoggle", "aria-expanded": open4, onClick: () => setOpen(!open4), children: open4 ? "Hide details" : "Show details" }),
         /* @__PURE__ */ a3("button", { type: "button", class: "tidybarclose", "aria-label": "Close", title: "Close", onClick: done, children: "×" })
       ] }),
-      open5 && /* @__PURE__ */ a3("div", { class: "tidybardetails", children: [
+      open4 && /* @__PURE__ */ a3("div", { class: "tidybardetails", children: [
         filed.length + waiting2.length + failed.length ? /* @__PURE__ */ a3(Rows, { kind: "tidylines", children: [
           filed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "ok", title: name(f4.path), sub: `Filed in ${names3[f4.kind] || f4.kind}` }, "f" + f4.path)),
           waiting2.map((w3) => /* @__PURE__ */ a3(Row, { dot: "warn", title: name(w3.path), sub: waitWords2(w3.why) }, "w" + w3.path)),
@@ -23145,7 +23140,7 @@ ${pays}
     const cause = st === "failed" ? causeOf(job2) : "";
     const calm = !!cause && needsFirst(cause);
     const sum = st === "done" ? summary2(job2) : null;
-    const trouble2 = st === "done" || st === "failed" ? problems(job2) : [];
+    const trouble = st === "done" || st === "failed" ? problems(job2) : [];
     const close3 = /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn jobclose", "aria-label": "Close", title: "Close", onClick: done, children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M6 6l12 12M18 6 6 18" }) }) });
     const icon = (k3) => /* @__PURE__ */ a3("span", { class: "jobicon " + k3, "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: k3 === "ok" ? "M20 6 9 17l-5-5" : k3 === "bad" ? "M12 8v5M12 16.5v.5" : "M9 6v12M15 6v12" }) }) });
     const said2 = st === "done" ? sum.headline : st === "failed" ? `${job2.title}: ${calm ? "nothing to compare with yet" : "didn't finish"}` : st === "paused" ? pausedLine(job2) : st === "stopping" ? `${job2.title}: stopping` : `${job2.title}${p3 ? ": " + howFar(p3) : ""}`;
@@ -23203,8 +23198,8 @@ ${pays}
         " ",
         c4.words
       ] }, c4.words)) }),
-      (trouble2.length > 0 || fix && st !== "paused") && /* @__PURE__ */ a3("div", { class: "jobproblems " + (trouble2.some((t3) => t3.tone === "bad") || st === "failed" ? "bad" : "warn"), children: [
-        trouble2.map((t3) => /* @__PURE__ */ a3("p", { children: [
+      (trouble.length > 0 || fix && st !== "paused") && /* @__PURE__ */ a3("div", { class: "jobproblems " + (trouble.some((t3) => t3.tone === "bad") || st === "failed" ? "bad" : "warn"), children: [
+        trouble.map((t3) => /* @__PURE__ */ a3("p", { children: [
           /* @__PURE__ */ a3("span", { children: t3.text }),
           t3.retry && again && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: again, children: [
             "Retry ",
@@ -23297,7 +23292,7 @@ ${pays}
     if (!job2.ended || job2.ended.ok || !ff || !["movies", "tv", "audiobooks"].includes(job2.kind)) return void 0;
     return { label: "Install ffmpeg", run: () => act.install({ kind: job2.kind, action: job2.action }) };
   }
-  function JobBar({ job: job2, stop: stop2, open: open5 }) {
+  function JobBar({ job: job2, stop: stop2, open: open4 }) {
     const far = howFar(job2.progress);
     return /* @__PURE__ */ a3("div", { class: "jobbar", role: "status", "aria-label": `${job2.title}${far ? ": " + far : ""}`, children: [
       /* @__PURE__ */ a3("span", { class: "jobbarname", children: job2.title }),
@@ -23307,7 +23302,7 @@ ${pays}
           /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => stop2(true), children: "Pause" }),
           /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => stop2(false), children: "Stop" })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: open5, children: [
+        /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: open4, children: [
           "Open ",
           names3[mediaTypeOf(job2)] === "Downloads" ? "Inbox" : names3[mediaTypeOf(job2)],
           " →"
@@ -24616,13 +24611,13 @@ ${pays}
           showError(e3);
           return "";
         }),
-        places: (open5) => {
-          placing = open5;
-          if (open5) {
+        places: (open4) => {
+          placing = open4;
+          if (open4) {
             tab2 = "overview";
           }
           draw6();
-          if (open5) document.querySelector("#tidy .tidyplaces")?.scrollIntoView({ block: "start" });
+          if (open4) document.querySelector("#tidy .tidyplaces")?.scrollIntoView({ block: "start" });
         },
         drives: () => Promise.resolve(go().TidyDrives()),
         place: (root) => Promise.resolve(go().TidyPlace(root)),
@@ -25311,17 +25306,17 @@ ${pays}
   function wireNavMenus() {
     $$("nav button[data-screen]").forEach((b) => {
       const screen = b.dataset.screen, name = b.querySelector("span")?.textContent?.trim() || screen;
-      const open5 = (x2, y3) => openContextMenu(name, x2, y3, navItems(screen));
+      const open4 = (x2, y3) => openContextMenu(name, x2, y3, navItems(screen));
       b.addEventListener("contextmenu", (e3) => {
         if (onPhone()) return;
         e3.preventDefault();
-        open5(e3.clientX, e3.clientY);
+        open4(e3.clientX, e3.clientY);
       });
       b.addEventListener("keydown", (e3) => {
         if (onPhone() || !(e3.key === "ContextMenu" || e3.key === "F10" && e3.shiftKey)) return;
         e3.preventDefault();
         const r3 = b.getBoundingClientRect();
-        open5(r3.left + 12, r3.bottom + 4);
+        open4(r3.left + 12, r3.bottom + 4);
       });
     });
   }
@@ -25411,7 +25406,6 @@ ${pays}
     setupNav();
     statusSideChanged();
     freshen(name);
-    drawHealth2();
   }
   function freshen(name) {
     if (name === "status") {

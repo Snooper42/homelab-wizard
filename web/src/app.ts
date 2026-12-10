@@ -1,7 +1,6 @@
 import { placeOf, readTargets, showSent } from './phone/send';
 import { progress } from './setup/Checklist';
 import { drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
-import { drawHealth } from './status/healthLine';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
 import { changed, loadSettings, settingsData } from './screens/settings';
 import { loadCatalog } from './screens/choose';
@@ -44,7 +43,6 @@ export function show(name) {
   setupNav();
   statusSideChanged();
   freshen(name);
-  drawHealth(); // the line at the top: not on Status, on every other screen
 }
 function freshen(name) {
   if (name === 'status') { statusData.fresh(minute); healthData.fresh(minute); }

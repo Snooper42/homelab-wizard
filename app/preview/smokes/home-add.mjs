@@ -150,11 +150,11 @@ export const homeAddSmokes = [
     } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
-  // add with Install, never red, and nothing across the top names it; on the web page too.
+  // add with Install, never red, and Home's count doesn't name it; on the web page too.
   ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Cloudflare Tunnel not set up is one to add, never red${phone ? ', on the web page' : ''}`, screen: 'status', phone,
     mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'cloudflared') } }, run: async (page) => {
       await page.waitForSelector('#statusApps', { timeout: 8000 });
-      if (await page.isVisible('#oneLine') && /Cloudflare/.test(await page.textContent('#oneLine'))) throw new Error('the line across the top names the tunnel: ' + await page.textContent('#oneLine'));
+      if (/Cloudflare/.test(await page.getAttribute('#statusCount', 'title') || '')) throw new Error('Home\'s count names the tunnel: ' + await page.getAttribute('#statusCount', 'title'));
       if (await page.locator('#statusApps :text("Cloudflare Tunnel")').count()) throw new Error('Cloudflare Tunnel is among Your apps');
       await toStatusPart(page, 'network');
       const tile = page.locator('.cattile[data-app="cloudflared"]');
@@ -164,7 +164,7 @@ export const homeAddSmokes = [
       if (!(await tile.locator('button:has-text("Install")').count())) throw new Error('no Install on the tunnel\'s tile');
       await page.click('nav button[data-screen="settings"]');
       await page.waitForTimeout(400);
-      if (await page.isVisible('#oneLine') && /Cloudflare/.test(await page.textContent('#oneLine'))) throw new Error('Settings\' line names the tunnel');
+      if (/Cloudflare/.test(await page.getAttribute('#statusCount', 'title') || '')) throw new Error('Home\'s count names the tunnel from Settings');
     } })),
   // Parity, part 2 (the owner, Nov 26): the web page adds apps as the computer does. From a device allowed to make
   // changes, a category's shelf has Install, the plan comes, and Install runs to Done; Connect apps runs; nothing is

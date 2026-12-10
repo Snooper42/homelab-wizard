@@ -1,7 +1,7 @@
 // Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { phoneMethods } from '../fixtures/base.mjs';
-import { findApp, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
+import { findApp, homeCount, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homePhoneSmokes = [
   // A wall screen (kiosk) shows Home's categories, each with its name.
@@ -183,5 +183,21 @@ export const homePhoneSmokes = [
     if (!tiles) throw new Error('the card is not above the tiles');
     const buttons = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim() || b.title));
     if (buttons.length) throw new Error('buttons show: ' + buttons.join(', '));
+  } })),
+  // The owner, Dec 10: on the web page too, no line across the top; Home's count, in the tab bar on a phone and in the
+  // sidebar on an iPad or a laptop, says a stopped app in amber and names it; an unwell one turns it red.
+  ...[[390, 844], [1180, 820]].map(([w, h]) => ({ name: `The web page at ${w}: Home's count names a stopped app, and no line across the top`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 8000 });
+    await page.waitForTimeout(300);
+    let c = await homeCount(page);
+    if (c.line || c.openHome) throw new Error('the line across the top is on the web page');
+    if (!c.shown || c.tone !== 'warn' || c.title !== 'Mealie: Stopped' || c.label !== 'Home, 1 needs a look: Mealie') throw new Error(JSON.stringify(c));
+    const inside = await page.evaluate(() => { const el = document.getElementById('statusCount'), r = el.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && r.right <= innerWidth; });
+    if (!inside) throw new Error('the count runs past Home');
+    await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '2', null, { timeout: 5000 });
+    c = await homeCount(page);
+    if (c.tone !== 'bad') throw new Error('an unwell app left the count ' + c.tone);
   } })),
 ];
