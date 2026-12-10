@@ -657,6 +657,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     if (document.documentElement) mark();
     else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); mark(); } }).observe(document, { childList: true });
     M.refused = [];
+    // /api/me, as companion.js reads it: what the computer leaves to someone at it (companion.Computer); a member's phone adds hers below.
+    window.phoneMe = Promise.resolve({ canChange: M.phone.includes('can-change'), computer: { hostOnly: M.hostOnly || [], hostOnlyJobs: M.hostOnlyJobs || [] } });
     for (const name of Object.keys(app)) {
       // The stand-in's own helpers (lower case, as playApps) are no method of the computer's: never refused.
       if (name === 'Open' || M.phoneMethods.includes(name) || /^[a-z]/.test(name)) continue;
@@ -673,7 +675,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   // passkey stands in, giving the same secret each time ('noprf': a passkey
   // that gives none, so a passphrase instead).
   if (M.person) {
-    window.phoneMe = Promise.resolve({ person: M.person, personName: 'Anna', finances: M.phoneFinances || 'edit' });
+    window.phoneMe = Promise.resolve({ person: M.person, personName: 'Anna', finances: M.phoneFinances || 'edit', computer: { hostOnly: M.hostOnly || [], hostOnlyJobs: M.hostOnlyJobs || [] } });
     // M.away: the computer doesn't answer (as companion.js says it: an Away error); M.meAway, nor does /api/me.
     // sessionStorage's mock.next is what a case sets for the page opened again (its reload), as the phone would be.
     try { const next = sessionStorage.getItem('mock.next'); if (next) { Object.assign(M, JSON.parse(next)); sessionStorage.removeItem('mock.next'); } } catch { /* none */ }

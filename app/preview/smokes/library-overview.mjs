@@ -346,4 +346,36 @@ export const libraryOverviewSmokes = [
     c = await homeCount(page);
     if (c.tone !== 'bad' || !/^Mealie: Stopped$/m.test(c.title) || !/^Vikunja: /m.test(c.title)) throw new Error(JSON.stringify(c));
   } },
+  // The owner, Dec 10: Library on the web page, on an iPhone, an iPad and a laptop's browser, as the mirror shows it:
+  // what removes media and every Undo say Only on the Mac in their place (companion.OnlyOnHostJobs), the host window's own
+  // (Choose files…) isn't there, and the rest runs from the browser.
+  ...[[390, 844], [768, 1024], [1180, 820]].map(([w, h]) => ({ name: `The web page at ${w}: Library, with what only the Mac does marked`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
+    await page.waitForSelector('#tidy.active .tidyneeds li', { timeout: 5000 });
+    const free = page.locator('#tidy .tidyneeds li:has-text("Free the old music library")');
+    if ((await free.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error('Free the old music library doesn\'t say Only on the Mac');
+    if (await free.locator('button:has-text("Free it")').count()) throw new Error('Free it… is offered on the web page');
+    // A title's ⓘ stays on the line of its last word, however narrow the row.
+    const alone = await page.$$eval('#tidy .tidyneeds strong .tidyhint', (hs) => hs.filter((h) => h.checkVisibility()).filter((h) => {
+      const t = h.previousSibling, r = document.createRange();
+      if (!t || t.nodeType !== 3 || !t.textContent.length) return false;
+      r.setStart(t, t.textContent.length - 1); r.setEnd(t, t.textContent.length);
+      const last = r.getBoundingClientRect(), i = h.getClientRects()[h.getClientRects().length - 1];
+      return Math.abs((last.top + last.bottom) / 2 - (i.top + i.bottom) / 2) > 8;
+    }).map((h) => h.closest('strong').textContent));
+    if (alone.length) throw new Error('an ⓘ on a line of its own: ' + alone.join(', '));
+    const shown = await page.$$eval('#tidy button', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+    for (const gone of ['Choose files…', 'Undo']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
+    // What any device that may make changes runs goes to the computer, and isn't refused.
+    await page.click('#tidy .tidyneeds li:has-text("Shrink 42 films") button:text-is("Shrink")');
+    await page.waitForFunction(() => (window.__MOCK.calls.TidyRun || 0) > 0 || !document.getElementById('tidySheet').hidden, null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.refused.length)) throw new Error('refused: ' + await page.evaluate(() => window.__MOCK.refused.join(', ')));
+  } })),
+  // A wall screen and a device that only looks: no Library (a job changes the computer's drives).
+  ...[[['companion'], 'a device that only looks'], [['companion', 'can-change', 'kiosk'], 'a wall screen']].map(([phone, who]) => ({ name: `The web page on ${who}: no Library`, screen: 'status', phone, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#statusApps, #status.active', { timeout: 8000 });
+    if (await page.isVisible('nav button[data-screen="tidy"]')) throw new Error(`Library is in the sidebar on ${who}`);
+  } })),
 ];

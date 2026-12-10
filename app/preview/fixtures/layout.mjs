@@ -165,6 +165,8 @@ const layoutScreens = [
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   // The web page on a laptop's browser: Finances as the desktop app draws it (its menu in the sidebar).
   ...['Dashboard', 'Transactions', 'Net worth'].map((t) => [`The web page › Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
+  // Library on the web page (the owner, Dec 10), as the desktop app draws it, with Only on the Mac in place of what removes media.
+  ...['Overview', 'Music', 'Inbox'].map((t) => [`The web page › Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active .card', { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'can-change'] }]),
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
@@ -249,6 +251,7 @@ const webLayoutScreens = [
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
+  ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active .card', { timeout: 5000 }); await page.waitForTimeout(300); }]),
   // F12: Goals joined Plan, Investments Net worth; four in each row of the phone's tabs.
   // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.
   ...['Dashboard', 'Transactions'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),

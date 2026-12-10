@@ -1,6 +1,6 @@
 // The cards a library's numbers fill: podcasts, genres, the drive, shrinking, space, and what was done.
 import { useState } from 'preact/hooks';
-import { mirrored } from '../mirror';
+import { remote } from '../core';
 import { ago } from '../format';
 import { Empty } from '../parts/Empty';
 import { Hover } from '../parts/Hover';
@@ -178,8 +178,8 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
   const swapIdx = was('music', 'finalize', 'Cleaned library swapped in');
   const applyIdx = was('books', 'apply', 'Books tidied');
   const undo = (i: number) => {
-    // Every Undo is the host's (rule 6): on the mirror the lines show, without it.
-    if (mirrored()) return null;
+    // Every Undo is the host's (rule 6): on the mirror and the web page the lines show, without it.
+    if (remote()) return null;
     if (i === swapIdx && (music.stage === 'swapped' || music.stage === 'verified')) {
       return () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) });
     }
