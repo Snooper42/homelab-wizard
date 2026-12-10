@@ -356,6 +356,9 @@ export const libraryOverviewSmokes = [
     const free = page.locator('#tidy .tidyneeds li:has-text("Free the old music library")');
     if ((await free.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error('Free the old music library doesn\'t say Only on the Mac');
     if (await free.locator('button:has-text("Free it")').count()) throw new Error('Free it… is offered on the web page');
+    // A title's ⓘ stays on the line of its last word, however narrow the row.
+    const alone = await page.$$eval('#tidy .tidyneeds .nobreak', (ns) => ns.filter((n) => n.checkVisibility() && n.getClientRects().length > 1).map((n) => n.closest('strong').textContent));
+    if (alone.length) throw new Error('an ⓘ on a line of its own: ' + alone.join(', '));
     const shown = await page.$$eval('#tidy button', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
     for (const gone of ['Choose files…', 'Undo']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
     // What any device that may make changes runs goes to the computer, and isn't refused.

@@ -73,8 +73,11 @@ export const libraryPlacesSmokes = [
   // drive is unplugged says that. It said "its drive isn't plugged in" of both, beside the drive's card saying it was.
   { name: "Library: a folder gone from a plugged-in drive says so, with Choose another", screen: 'tidy', run: async (page) => {
     // Said in a few words, the folder under them; that its drive is plugged in is behind ⓘ (Library audit L14).
-    const row = page.locator('#tidy .tidyneeds li:has(strong:text-is("Audiobooks: folder not found"))');
+    // Its title's last word and ⓘ are kept together in a span (a narrow row never leaves the ⓘ alone), so the row is found
+    // by its words and the title's whole text is then held to them exactly.
+    const row = page.locator('#tidy .tidyneeds li:has(strong:has-text("Audiobooks: folder not found"))');
     await row.first().waitFor({ timeout: 5000 });
+    if ((await row.first().locator('strong').first().textContent()) !== 'Audiobooks: folder not found') throw new Error('the title says ' + await row.first().locator('strong').first().textContent());
     if (await page.locator('#tidy :text("drive not plugged in")').count()) throw new Error('it says the drive is unplugged, with the drive plugged in');
     await row.first().locator('.tidyhint').hover();
     await row.first().locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
