@@ -18,6 +18,7 @@ series ("[Group] Show - 112 [1080p]") keeps its absolute number: Show/Show - 112
 For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 error, 130 stopped.
 """
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 import media_common as mc
@@ -32,6 +33,44 @@ ABS_RE = re.compile(r"(?i)^(?:\[[^\]]+\]\s*)?(?P<show>.+?)\s+(?:-\s+|Ep\.?\s*|Ep
                     r"(?:\s*-\s*(?P<ep2>\d{2,4})(?:v\d)?)?(?=\s|\[|\(|$|\.)")
 SEASON_DIR_RE = re.compile(r"(?i)^(?:season|series|staffel|saison|temporada)[\s._-]*(\d{1,2})$|^s(\d{1,2})$")
 PACK_RE = re.compile(r"(?i)[\s._-]S(\d{1,2})(?:[\s._-]|$)(?!E\d)")
+
+# Sonarr's missing list, a page at a time, and at most this many pages (10,000 episodes).
+SONARR_PAGE, SONARR_PAGES = 250, 40
+
+
+def _aired(when, now):
+    try:
+        return datetime.fromisoformat(str(when).replace("Z", "+00:00")) <= now
+    except ValueError:
+        return False
+
+
+def sonarr_missing(now=None):
+    """The episodes Sonarr counts as missing: monitored, with no file, and already aired (a special only when
+    it's monitored). None where Sonarr isn't installed, has no key, or doesn't answer (resting, Tidy Up stops it
+    while nothing is pending): the file names are read instead. It's never started for this. The key comes from
+    the environment (SONARR_API_KEY) and goes only in a header to Sonarr."""
+    url, key = (mc.cfg("arr", "sonarr") or {}).get("url", "").rstrip("/"), mc.secret("SONARR_API_KEY")
+    if not url or not key:
+        return None
+    now = now or datetime.now(timezone.utc)
+    have = {}
+    try:
+        for page in range(1, SONARR_PAGES + 1):
+            ans = mc.http_json("GET", "%s/api/v3/wanted/missing?page=%d&pageSize=%d&includeSeries=true&monitored=true"
+                               % (url, page, SONARR_PAGE), headers={"X-Api-Key": key}, timeout=10) or {}
+            recs = ans.get("records") or []
+            for r in recs:
+                if not r.get("monitored") or r.get("hasFile") or not _aired(r.get("airDateUtc"), now):
+                    continue
+                series = r.get("series") or {}
+                show = re.split(r"[\\/]", (series.get("path") or "").rstrip("\\/"))[-1] or series.get("title") or "?"
+                have.setdefault((show, int(r.get("seasonNumber") or 0)), set()).add(int(r.get("episodeNumber") or 0))
+            if not recs or page * SONARR_PAGE >= int(ans.get("totalRecords") or 0):
+                break
+    except (RuntimeError, AttributeError, TypeError, ValueError):
+        return None
+    return have
 
 
 def episode_numbers(first, more):
@@ -137,8 +176,13 @@ class TV(ve.VideoEngine):
     noun = ("show", "shows")
 
     def scan_more(self, files):
-        """Episodes missing from a season: a gap in its numbering (S02E01, E02, E05: E03 and E04),
-        read from the files alone. One missing after a season's last is past what files can tell."""
+        """Episodes missing: Sonarr's list where it answers (a missing finale and monitored specials
+        included), else a gap in a season's numbering (S02E01, E02, E05: E03 and E04) read from the files,
+        which can't see one missing after a season's last. missing_from says which."""
+        sonarr = sonarr_missing()
+        if sonarr is not None:
+            return self.missing_result([{"show": show, "season": season, "episodes": sorted(eps)}
+                                        for (show, season), eps in sonarr.items()], "sonarr")
         have = {}
         for p in files:
             ep = parse_episode(p.name, p.parent)
@@ -151,11 +195,16 @@ class TV(ve.VideoEngine):
             missing = sorted(set(range(1, max(eps) + 1)) - eps)
             if missing:
                 gaps.append({"show": show, "season": season, "episodes": missing})
+        return self.missing_result(gaps, "names")
+
+    def missing_result(self, gaps, source):
+        gaps = sorted(gaps, key=lambda g: (mc.name_key(g["show"]), g["season"] if g["season"] is not None else -1))
         n = sum(len(g["episodes"]) for g in gaps)
         if n:
             shows = len({g["show"] for g in gaps})
-            mc.ui.kv("Episodes missing", "%s, in %s show%s" % (mc.fmt_n(n), mc.fmt_n(shows), "" if shows == 1 else "s"))
-        return {"missing": n, "missing_list": gaps[:50], **self.scan_posters()}
+            mc.ui.kv("Episodes missing", "%s, in %s show%s (from %s)" % (mc.fmt_n(n), mc.fmt_n(shows), "" if shows == 1 else "s",
+                                                                       "Sonarr" if source == "sonarr" else "the file names"))
+        return {"missing": n, "missing_list": gaps[:50], "missing_from": source, **self.scan_posters()}
 
     def dup_key(self, path):
         ep = parse_episode(path.name, path.parent)

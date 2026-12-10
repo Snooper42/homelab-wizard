@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // mediaEngine runs one engine action: settings, the checks, the lock,
@@ -85,6 +86,9 @@ func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []strin
 			msg = fmt.Sprintf("Library's beets setup in %s doesn't work and couldn't be removed (%v). Delete that folder and run again", media.VenvPath(HomeDir()), rerr)
 		}
 		warn(msg)
+	}
+	if kind == "tv" {
+		env = withSonarrKey(env, h.sonarrKey(ctx, env))
 	}
 	job := media.Job{Root: h.Root, Kind: kind, Action: action, Args: f.rest, Env: env, Python: py, Yes: f.yes, Log: logf,
 		Out: h.mediaOut(f.events)}
@@ -282,4 +286,38 @@ func (h *Cmd) resumeDuplicati(ctx context.Context) {
 	rec = media.LoadRecord(h.Root)
 	rec.DuplicatiPaused = false
 	_ = rec.Save(h.Root)
+}
+
+// sonarrKey is Sonarr's API key, from the config.xml in its config folder,
+// for TV's missing episodes; "" where it isn't running (resting, or not
+// installed) or has none. It is never started for this: TV then reads the
+// file names.
+func (h *Cmd) sonarrKey(ctx context.Context, env map[string]string) string {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return ""
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return ""
+	}
+	app, ok := wiring.New(h.Catalog, containers, env, HomeDir()).Apps["sonarr"]
+	if !ok {
+		return ""
+	}
+	return media.ArrKey(app.ConfigDir)
+}
+
+// withSonarrKey is env with SONARR_API_KEY added, as a copy: the engine's
+// environment carries it (media.Environ), never its command line or settings.
+func withSonarrKey(env map[string]string, key string) map[string]string {
+	if key == "" {
+		return env
+	}
+	out := make(map[string]string, len(env)+1)
+	for k, v := range env {
+		out[k] = v
+	}
+	out["SONARR_API_KEY"] = key
+	return out
 }

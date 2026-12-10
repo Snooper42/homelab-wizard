@@ -111,12 +111,15 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
         go: { label: 'Check again', run: () => act.run('music', 'lyrics', ['--check']), quiet: true } });
     }
   }
-  // Episodes missing from a season (a gap in its numbering, as the scan read it): said, with nothing to press.
-  const gaps = kind === 'tv' && l.found ? n(last(l, 'scan')?.result?.missing) : 0;
+  // Episodes missing (Sonarr's list where it answered, else a gap in a season's numbering): said, with nothing to
+  // press; where the list came from behind the ⓘ.
+  const scan = last(l, 'scan')?.result;
+  const gaps = kind === 'tv' && l.found ? n(scan?.missing) : 0;
   if (gaps) {
-    const list = (last(l, 'scan')?.result?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[];
-    const where = list.slice(0, 3).map((g) => `${g.show}${g.season ? ' season ' + g.season : ''}: ${g.episodes.slice(0, 6).join(', ')}${g.episodes.length > 6 ? '…' : ''}`).join(' · ');
-    extra.push({ kind: 'tv', title: `${count(gaps, 'episode')} ${gaps === 1 ? 'is' : 'are'} missing from ${count(new Set(list.map((g) => g.show)).size, 'show')}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, 'season')} more` : '') });
+    const list = (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[];
+    const where = list.slice(0, 3).map((g) => `${g.show}${g.season === 0 ? ' specials' : g.season ? ' season ' + g.season : ''}: ${g.episodes.slice(0, 6).join(', ')}${g.episodes.length > 6 ? '…' : ''}`).join(' · ');
+    extra.push({ kind: 'tv', title: `${count(gaps, 'episode')} ${gaps === 1 ? 'is' : 'are'} missing from ${count(new Set(list.map((g) => g.show)).size, 'show')}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, 'season')} more` : ''),
+      hint: scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names' });
   }
   // Until the download apps are handed over (that leaves a line in what was done), it's offered here.
   if ((kind === 'movies' || kind === 'tv') && l.found && !d.activity.some((a) => a.kind === 'arr')) {

@@ -205,6 +205,108 @@ class MissingEpisodes(Base):
                                                {"show": "The Office (US)", "season": 2, "episodes": [3, 4]}])
 
 
+class MissingFromSonarr(Base):
+    """Where Sonarr answers, its list: a missing finale and a monitored special are found, an unaired or
+    unmonitored episode isn't counted. Where it doesn't, the gap guess, and the result says which."""
+
+    KEY = "sonarr-test-key-7f3a"
+
+    def sonarr(self, records, status=200):
+        import http.server
+        import json as _json
+        import threading
+        seen = []
+
+        class Answer(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("X-Api-Key")))
+                body = _json.dumps({"page": 1, "pageSize": 250, "totalRecords": len(records), "records": records}).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Answer)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.use("http://127.0.0.1:%d" % srv.server_port)
+        return seen
+
+    def use(self, url):
+        self.http.stop()  # the real http_json, to the stub
+        mc.mo.config.CFG["arr"] = {"sonarr": {"url": url}}
+        mock.patch.dict(os.environ, {"SONARR_API_KEY": self.KEY}).start()
+
+    @staticmethod
+    def ep(season, number, aired="2024-03-01T02:00:00Z", monitored=True, has_file=False, show="/tv/The Office (US)"):
+        return {"seasonNumber": season, "episodeNumber": number, "airDateUtc": aired, "monitored": monitored,
+                "hasFile": has_file, "series": {"title": "The Office", "path": show}}
+
+    def season_on_disk(self, n=9):
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="hevc")).start()
+        for e in range(1, n + 1):  # E01 to E09 whole: the file names see nothing missing
+            self.touch(self.lib["tv"] / "The Office (US)" / "Season 02" / ("The Office (US) - S02E%02d.mkv" % e))
+
+    def test_a_missing_finale_and_a_monitored_special_are_found(self):
+        self.season_on_disk()
+        seen = self.sonarr([self.ep(2, 10), self.ep(0, 3)])
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual(res["missing_from"], "sonarr")
+        self.assertEqual(res["missing"], 2)
+        self.assertEqual(res["missing_list"], [{"show": "The Office (US)", "season": 0, "episodes": [3]},
+                                               {"show": "The Office (US)", "season": 2, "episodes": [10]}])
+        self.assertTrue(seen and seen[0][1] == self.KEY and "/api/v3/wanted/missing" in seen[0][0])
+        self.assertNotIn(self.KEY, seen[0][0], "the key goes in a header, never the address")
+
+    def test_an_unaired_episode_isnt_counted(self):
+        self.season_on_disk()
+        self.sonarr([self.ep(2, 10), self.ep(2, 11, aired="2999-01-01T00:00:00Z"), self.ep(2, 12, aired=None)])
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual((res["missing"], res["missing_list"][0]["episodes"]), (1, [10]))
+
+    def test_an_unmonitored_episode_or_special_isnt_counted(self):
+        self.season_on_disk()
+        self.sonarr([self.ep(2, 10, monitored=False), self.ep(0, 1, monitored=False), self.ep(2, 4, has_file=True)])
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual((res["missing_from"], res["missing"], res["missing_list"]), ("sonarr", 0, []))
+
+    def test_sonarr_down_falls_back_to_the_gap_guess_and_says_so(self):
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="hevc")).start()
+        for e in (1, 2, 5):
+            self.touch(self.lib["tv"] / "Show" / "Season 01" / ("Show - S01E%02d.mkv" % e))
+        import socket
+        with socket.socket() as s:  # a port nothing answers on: Sonarr resting
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        self.use("http://127.0.0.1:%d" % port)
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual((res["missing_from"], res["missing"], res["missing_list"]),
+                         ("names", 2, [{"show": "Show", "season": 1, "episodes": [3, 4]}]))
+        self.assertNotIn(self.KEY, self.out.getvalue())
+
+    def test_sonarr_answering_an_error_falls_back_too(self):
+        self.season_on_disk()
+        self.sonarr([], status=401)
+        tv_organizer.TV().scan()
+        self.assertEqual(self.results()[-1]["missing_from"], "names")
+        self.assertNotIn(self.KEY, self.out.getvalue())
+
+    def test_no_key_means_the_file_names_and_sonarr_isnt_asked(self):
+        self.season_on_disk()
+        seen = self.sonarr([self.ep(2, 10)])
+        del os.environ["SONARR_API_KEY"]
+        tv_organizer.TV().scan()
+        self.assertEqual((self.results()[-1]["missing_from"], seen), ("names", []))
+
+
 class Posters(Base):
     """What Jellyfin shows with no poster, in this library only; Fetch posters asks it to look again."""
 

@@ -43,6 +43,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0034: TV's missing episodes from Sonarr not yet compared with a real Sonarr
+
+Merged Dec 2026: TV's scan asks a running Sonarr which episodes are missing (`/api/v3/wanted/missing`: monitored, no file, aired), with its key from Sonarr's `config.xml` passed in the engine's environment (`SONARR_API_KEY`), and reads the file names when Sonarr rests or isn't there. Proven in CI against a stub Sonarr (`tools/media/tests/test_video.py` `MissingFromSonarr`, `TestSonarrKeyForTV`, `TestSettings`). Not yet seen: a real Sonarr's answer, and its count matching Sonarr's own screen.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. With Sonarr running: `./homelab media tv scan`. Expected: a line `Episodes missing  N, in M shows (from Sonarr)`, where N is the number of episodes Sonarr's **Wanted › Missing** lists (monitored only) that have already aired.
+2. `./homelab stop sonarr`, then `./homelab media tv scan` again. Expected: `(from the file names)` on that line, or no line when no season has a gap. Then `./homelab start sonarr`.
+3. In Library › TV, hover the ⓘ beside *… episodes are missing …*: *From Sonarr: monitored, aired, no file* after step 1.
+
+Paste the two lines from steps 1 and 2, and the count from Sonarr's Wanted › Missing.
 
 ---
 
