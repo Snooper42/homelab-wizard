@@ -42,6 +42,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
 | ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0033: Syncthing over the tailnet not yet run with a real phone away from home
+
+Merged Dec 2026: with Syncthing running, `homelab tailnet setup` passes TCP 22000 on the tailnet through to its container (`TCPForward` in `serve.json`, `internal/tailnet` `Forwards`), so a device on Tailscale syncs with the Mac at `tcp://homelab.<tailnet>.ts.net:22000` from anywhere. Proven in CI: the config decodes as Tailscale's own `ipn.ServeConfig` (v1.106.4) with no port both HTTPS and forwarded (`TestSyncthingSyncPortOnTheTailnet`, `TestForwardNeverSharesAWebPort`, `TestTailnetSetupPassesSyncthingsSyncPort`). Not yet seen: Tailscale Serve reaching the container by its service name, and a real device syncing over it.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. With Syncthing running, `./homelab tailnet setup`: *On your tailnet* lists `tcp://homelab.<tailnet>.ts.net:22000  Syncthing devices`.
+2. On the phone, in this Mac's device entry, Advanced › Addresses: `tcp://192.168.1.10:22000, tcp://homelab.<tailnet>.ts.net:22000, dynamic`.
+3. Wi-Fi off, mobile data and Tailscale on: in the phone's Syncthing app, this Mac's entry says *Connected* at `homelab.<tailnet>.ts.net:22000` or a `100.x` address, not *relay*. A file added on the phone appears in the Mac's folder.
+
+Paste step 1's table and a screenshot of step 3 back.
 
 ---
 

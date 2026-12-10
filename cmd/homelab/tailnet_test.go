@@ -34,6 +34,10 @@ func TestTailnetSetupServesTheRunningApps(t *testing.T) {
 	if err != nil || !strings.Contains(string(cfg), "8087") || strings.Contains(string(cfg), "41641") {
 		t.Errorf("serve config (%v):\n%s", err, cfg)
 	}
+	// No Syncthing, no sync port.
+	if strings.Contains(string(cfg), "TCPForward") || strings.Contains(out, "tcp://") {
+		t.Errorf("a sync port without Syncthing:\n%s\n%s", cfg, out)
+	}
 	env, _ := envfile.Load(filepath.Join(root, ".env"))
 	if v, _ := env.Get("TAILSCALE_HOST"); v != "homelab.tail1.ts.net" {
 		t.Errorf("TAILSCALE_HOST = %q", v)
@@ -52,6 +56,27 @@ func TestTailnetSetupServesTheRunningApps(t *testing.T) {
 	// After an install, an unchanged config says nothing.
 	if out, code = homelabCmd(t, root, "", "tailnet", "setup", "--auto"); code != 0 || strings.Contains(out, "On your tailnet") {
 		t.Errorf("auto with nothing new (exit %d):\n%s", code, out)
+	}
+}
+
+// Syncthing's devices sync with the Mac from anywhere on the tailnet: TCP
+// 22000 passes through to its container, and setup lists the address.
+func TestTailnetSetupPassesSyncthingsSyncPort(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "tailscale", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
+		{Name: "syncthing", Image: "lscr.io/linuxserver/syncthing:latest", Running: true, Project: "homelab_cloud", Service: "syncthing"},
+	})
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
+	out, code := homelabCmd(t, root, "", "tailnet", "setup")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if !strings.Contains(out, "tcp://homelab.tail1.ts.net:22000") || !strings.Contains(out, "https://homelab.tail1.ts.net:8384") {
+		t.Errorf("want the sync address and the web page listed:\n%s", out)
+	}
+	cfg, _ := os.ReadFile(filepath.Join(root, tailnet.ConfigFile))
+	if !strings.Contains(string(cfg), `"TCPForward": "syncthing:22000"`) {
+		t.Errorf("no sync port in the serve config:\n%s", cfg)
 	}
 }
 

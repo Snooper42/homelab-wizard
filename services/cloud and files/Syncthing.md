@@ -28,12 +28,13 @@ Keeps folders in sync between your devices directly over the home network, with 
 1. `./homelab install syncthing`. Shared folders live under `SYNC_ROOT` (`data/sync` by default).
 2. Open the web UI, set a GUI user and password under Actions › Settings › GUI.
 3. Install Syncthing (or Möbius Sync on iPhone) on each device, add this Mac by its device ID, and share folders.
-4. On each device, edit this Mac's entry: Advanced › Addresses `tcp://192.168.1.10:22000, dynamic`. In a container Syncthing cannot announce the Mac's own address, so without this devices go through slow relays.
+4. On each device, edit this Mac's entry: Advanced › Addresses `tcp://192.168.1.10:22000, tcp://homelab.<tailnet>.ts.net:22000, dynamic`. In a container Syncthing cannot announce the Mac's own address, so without this devices go through slow relays. The tailnet address works away from home too, once `./homelab tailnet setup` has run with Syncthing running; `./homelab tailnet setup` lists it.
 
 ## How it works
 
 - A Go program. Each device has an ID derived from its TLS certificate; devices only talk to IDs you have accepted, and all traffic is encrypted.
 - Devices sync on port 22000 (TCP, and QUIC over UDP) and find each other on the LAN with broadcasts on 21027/UDP. When no direct path works they fall back to global discovery and public relays run by the Syncthing project.
+- On the tailnet, Tailscale Serve passes TCP 22000 through to the container (`homelab:22000` on the tailnet, in `data/appdata/tailscale/serve.json`). QUIC and LAN discovery don't cross it; devices use TCP there by themselves.
 - Each folder has a folder ID; devices sharing that ID keep it in step block by block, both ways unless the folder is send-only or receive-only.
 - The container's host name is `homelab`, the name other devices see by default.
 - The web UI and its REST API listen on 8384.
@@ -61,7 +62,7 @@ Keeps folders in sync between your devices directly over the home network, with 
 
 - Complements [File Browser](<../cloud and files/File Browser.md>) (the media drive), [Immich](<../cloud and files/Immich.md>) (photos), and [PairDrop](<../cloud and files/PairDrop.md>) (one-off transfers).
 - `SYNC_ROOT` is mounted read-only in [Duplicati](<../system/Duplicati.md>) as `/source/sync`, and the Homelab Files job copies it every night.
-- Only the web UI goes through [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) (`sync.example.com`); sync traffic uses ports 22000 and 21027 on the Mac directly (`LAN_BIND_IP`).
+- Only the web UI goes through [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) (`sync.example.com`); sync traffic uses ports 22000 and 21027 on the Mac directly (`LAN_BIND_IP`), and TCP 22000 on the tailnet through [Tailscale](<../network/Tailscale.md>).
 - `.env`: `SYNCTHING_PORT`, `SYNC_ROOT`, `LAN_BIND_IP`, and `PUID`/`PGID` (who owns the synced files).
 
 ## Tinkering ideas
@@ -111,3 +112,4 @@ The configuration in `data/appdata/syncthing` is covered by the AppData job, and
 
 - **Devices do not connect:** ports 22000 (TCP and UDP) and 21027 (UDP) must be free on the Mac; a VPN on the Mac can block the LAN.
 - **Slow syncing ("relay" in the device list):** the device does not have this Mac's address; see step 4.
+- **Away from home, "relay" or no connection:** the device needs Tailscale on, and the tailnet address in step 4. `./homelab tailnet setup` lists `tcp://homelab.<tailnet>.ts.net:22000` once Syncthing runs.

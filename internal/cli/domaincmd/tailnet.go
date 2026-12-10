@@ -94,7 +94,8 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 		}
 	}
 	routes := tailnet.Routes(running, compose.MapLookup(env))
-	cfg := tailnet.ServeConfig(routes)
+	forwards := tailnet.Forwards(running, compose.MapLookup(env))
+	cfg := tailnet.ServeConfig(routes, forwards...)
 	path := appdata.Path(h.Root, "tailscale", "serve.json")
 	old, _ := os.ReadFile(path)
 	if !bytes.Equal(old, cfg) {
@@ -148,6 +149,16 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 	var rows [][]string
 	for _, r := range routes {
 		rows = append(rows, []string{u.Cyan("https://" + tailnet.Address(self.Host, r.Port)), r.App.Name()})
+	}
+	web := map[int]bool{}
+	for _, r := range routes {
+		web[r.Port] = true
+	}
+	for _, f := range forwards {
+		if web[f.Port] {
+			continue // the page keeps the port (ServeConfig)
+		}
+		rows = append(rows, []string{u.Cyan("tcp://" + tailnet.Address(self.Host, f.Port)), f.App.Name() + " devices"})
 	}
 	u.Table(nil, rows)
 	u.Printf("\n  %s\n", u.Dim("Open these on any device signed in to your Tailscale account, at home or away."))

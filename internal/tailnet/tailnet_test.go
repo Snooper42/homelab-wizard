@@ -85,3 +85,90 @@ func TestLocalAppsHaveNoRoute(t *testing.T) {
 		t.Errorf("routes: %+v", r)
 	}
 }
+
+func serveTCP(t *testing.T, data []byte) map[string]map[string]any {
+	t.Helper()
+	var cfg struct {
+		TCP map[string]map[string]any
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	return cfg.TCP
+}
+
+// Syncthing's devices reach its sync port on the tailnet as plain TCP,
+// passed to the container; its web page keeps its HTTPS address.
+func TestSyncthingSyncPortOnTheTailnet(t *testing.T) {
+	c := repoCatalog(t)
+	st, ok := c.Get("syncthing")
+	if !ok {
+		t.Fatal("no syncthing")
+	}
+	lookup := compose.MapLookup(nil)
+	apps := []*catalog.App{st}
+	fw := Forwards(apps, lookup)
+	if len(fw) != 1 || fw[0].Port != 22000 || fw[0].Target != "syncthing:22000" {
+		t.Fatalf("forwards %+v", fw)
+	}
+	tcp := serveTCP(t, ServeConfig(Routes(apps, lookup), fw...))
+	if got := tcp["22000"]; len(got) != 1 || got["TCPForward"] != "syncthing:22000" {
+		t.Errorf("22000: %v, want only TCPForward syncthing:22000", got)
+	}
+	if got := tcp["8384"]; len(got) != 1 || got["HTTPS"] != true {
+		t.Errorf("8384: %v, want only HTTPS", got)
+	}
+}
+
+// Without Syncthing running there's no sync port, and the web routes' config
+// is byte for byte what it was before forwards existed.
+func TestNoSyncPortWithoutSyncthing(t *testing.T) {
+	c := repoCatalog(t)
+	vw, _ := c.Get("vaultwarden")
+	lookup := compose.MapLookup(map[string]string{"VAULTWARDEN_PORT": "8087"})
+	apps := []*catalog.App{vw}
+	if fw := Forwards(apps, lookup); len(fw) != 0 {
+		t.Fatalf("forwards %+v", fw)
+	}
+	got := string(ServeConfig(Routes(apps, lookup), Forwards(apps, lookup)...))
+	want := `{
+  "TCP": {
+    "8087": {
+      "HTTPS": true
+    }
+  },
+  "Web": {
+    "${TS_CERT_DOMAIN}:8087": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://vaultwarden:80"
+        }
+      }
+    }
+  }
+}
+`
+	if got != want {
+		t.Errorf("serve config:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Tailscale takes HTTPS or TCPForward on a port, never both: when a web page
+// already has the port, the forward is left out and the page keeps it.
+func TestForwardNeverSharesAWebPort(t *testing.T) {
+	c := repoCatalog(t)
+	vw, _ := c.Get("vaultwarden")
+	st, _ := c.Get("syncthing")
+	lookup := compose.MapLookup(map[string]string{"VAULTWARDEN_PORT": "22000"})
+	routes := Routes([]*catalog.App{vw}, lookup)
+	tcp := serveTCP(t, ServeConfig(routes, Forwards([]*catalog.App{st}, lookup)...))
+	if got := tcp["22000"]; len(got) != 1 || got["HTTPS"] != true {
+		t.Errorf("22000: %v, want the web page's HTTPS alone", got)
+	}
+	// Two forwards on one port: the first keeps it.
+	other := Forward{App: st, Port: 22000, Target: "other:22000"}
+	tcp = serveTCP(t, ServeConfig(nil, Forward{App: st, Port: 22000, Target: "syncthing:22000"}, other))
+	if tcp["22000"]["TCPForward"] != "syncthing:22000" {
+		t.Errorf("22000: %v", tcp["22000"])
+	}
+}
