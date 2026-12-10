@@ -87,7 +87,7 @@ func (h *homelab) lifecycle(action string) func(context.Context, []string) error
 		// The nightly updates (--all) wait out a new release's first days for
 		// the apps marked hold (items 87, 88); one asked for by name goes now.
 		if action == "update" && o.all {
-			apps = h.holdNew(ctx, client, apps)
+			apps = h.jobsCmd().HoldNew(ctx, client, apps)
 			if len(apps) == 0 {
 				return nil
 			}
@@ -324,13 +324,13 @@ func (h *homelab) noteLifecycle(action string, nightly bool, done, updated []str
 	}
 	switch action {
 	case "start", "restart":
-		h.noteStarted(started.You, done...)
+		h.jobsCmd().NoteStarted(started.You, done...)
 	case "update":
 		why := started.Updated
 		if nightly {
 			why = started.Nightly
 		}
-		h.noteStarted(why, updated...)
+		h.jobsCmd().NoteStarted(why, updated...)
 	}
 }
 

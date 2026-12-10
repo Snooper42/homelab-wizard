@@ -67,7 +67,7 @@ func TestBackupCheck(t *testing.T) {
 		"com.docker.compose.project": "homelab_system", "com.docker.compose.service": "duplicati",
 	}}})
 	watch := func() string {
-		for _, r := range h.duplicatiChecks(context.Background(), report, map[string]string{"DUPLICATI_PASSWORD": "pw", "DUPLICATI_PORT": port}, time.Now()) {
+		for _, r := range h.jobsCmd().DuplicatiChecks(context.Background(), report, map[string]string{"DUPLICATI_PASSWORD": "pw", "DUPLICATI_PORT": port}, time.Now()) {
 			if r.Name == "duplicati Homelab Apps" && !r.OK() {
 				return r.Problem()
 			}

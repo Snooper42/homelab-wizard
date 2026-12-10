@@ -43,7 +43,7 @@ func TestTheNightlyUpdateHoldsANewRelease(t *testing.T) {
 	}
 	client := &docker.Client{Runner: f, Bin: "docker"}
 	apps := []*catalog.App{get("vaultwarden"), get("pocket-id"), get("crowdsec"), get("ntfy")}
-	kept := h.holdNew(context.Background(), client, apps)
+	kept := h.jobsCmd().HoldNew(context.Background(), client, apps)
 	var ids []string
 	for _, a := range kept {
 		ids = append(ids, a.ID)

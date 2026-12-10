@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 )
 
 // The sleep setting doctor warns about, changed and read back on the
@@ -30,14 +32,14 @@ func TestSleepSettingForReal(t *testing.T) {
 	}
 	read := func(want int) {
 		t.Helper()
-		got, ok := systemSleep(ctx)
+		got, ok := jobscmd.SystemSleep(ctx)
 		if !ok || got != want {
 			t.Fatalf("the sleep setting reads %d (%v), want %d", got, ok, want)
 		}
 	}
 	switch runtime.GOOS {
 	case "darwin":
-		before, ok := systemSleep(ctx)
+		before, ok := jobscmd.SystemSleep(ctx)
 		if !ok {
 			t.Fatal("pmset -g custom has no sleep setting on power")
 		}
@@ -48,7 +50,7 @@ func TestSleepSettingForReal(t *testing.T) {
 		set(0)
 		read(0)
 	case "windows":
-		before, ok := systemSleep(ctx)
+		before, ok := jobscmd.SystemSleep(ctx)
 		if !ok {
 			t.Fatal("powercfg has no sleep setting on power")
 		}

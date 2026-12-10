@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -86,7 +87,7 @@ func TestBatterySaverLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.batterySaver(context.Background(), client, containers)
+	h.jobsCmd().BatterySaver(context.Background(), client, containers)
 	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "start radarr") || strings.Contains(log, "sonarr") {
 		t.Fatalf("calls:\n%s", log)
@@ -149,7 +150,7 @@ func TestStartWhenDue(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.startWhenDue(context.Background(), client, containers, now)
+	h.jobsCmd().StartWhenDue(context.Background(), client, containers, now)
 	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"start sonarr", "start lidarr"} {
 		if !strings.Contains(log, want) {
@@ -172,9 +173,9 @@ func TestStartWhenDue(t *testing.T) {
 // The awake job starts an app within its minute of looking once its time
 // comes.
 func TestResumeStopped(t *testing.T) {
-	was := powerEvery
-	powerEvery = 10 * time.Millisecond
-	t.Cleanup(func() { powerEvery = was })
+	was := jobscmd.PowerEvery
+	jobscmd.PowerEvery = 10 * time.Millisecond
+	t.Cleanup(func() { jobscmd.PowerEvery = was })
 	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-sonarr-1", Image: "x", Project: "homelab_media_automation", Service: "sonarr"},
 	})
@@ -189,7 +190,7 @@ func TestResumeStopped(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	done := make(chan struct{})
-	go func() { h.resumeStopped(ctx); close(done) }()
+	go func() { h.jobsCmd().ResumeStopped(ctx); close(done) }()
 	for len(stopped.Load(stopped.Path(root))) > 0 {
 		if ctx.Err() != nil {
 			t.Fatal("still stopped after 20s")
@@ -269,7 +270,7 @@ func TestStartWhenDueKeepsAStopMadeMeanwhile(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.startWhenDue(context.Background(), client, containers, now)
+	h.jobsCmd().StartWhenDue(context.Background(), client, containers, now)
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("sonarr was not started:\n%s", log)
 	}

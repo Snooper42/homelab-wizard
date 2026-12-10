@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -39,7 +40,7 @@ func TestMemoryAlert(t *testing.T) {
 		{Name: "tiny", Mem: "20MiB / 8GiB"},
 		{Name: "not-measured", Mem: "-- / --"},
 	}
-	m := appsMemory(stats, report, 8<<30)
+	m := jobscmd.AppsMemory(stats, report, 8<<30)
 	if m.Total != 8<<30 || m.Used != (2560+300+3072+20)<<20 {
 		t.Fatalf("used %d of %d", m.Used, m.Total)
 	}
@@ -55,7 +56,7 @@ func TestMemoryAlert(t *testing.T) {
 
 	m.Used, m.Since = 7_500<<20, time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC)
 	m.Biggest = m.Biggest[1:]
-	msg := memoryAlert(m, m.Since.Add(15*time.Minute))
+	msg := jobscmd.MemoryAlert(m, m.Since.Add(15*time.Minute))
 	for _, w := range []string{"92% of the 8.0 GB", "for 15 minutes", "The biggest: Immich 2.5 GB, Duplicati 300 MB.", "from Home (or homelab stop immich-server)."} {
 		if !strings.Contains(msg.Body, w) {
 			t.Fatalf("alert lacks %q:\n%s", w, msg.Body)
@@ -65,7 +66,7 @@ func TestMemoryAlert(t *testing.T) {
 		t.Fatalf("alert: %q priority %d", msg.Title, msg.Priority)
 	}
 	m.Used = 4 << 30
-	if b := memoryBack(m); !strings.Contains(b.Body, "50%") {
+	if b := jobscmd.MemoryBack(m); !strings.Contains(b.Body, "50%") {
 		t.Fatalf("back: %s", b.Body)
 	}
 }
