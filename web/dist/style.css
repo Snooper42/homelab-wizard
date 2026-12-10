@@ -1624,7 +1624,7 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
   .fx-board.fx-dash > .fx-latest { grid-row:auto; }
 }
 @container (max-width: 600px) { .fx-board.fx-dash { grid-template-columns:minmax(0, 1fr); } .fx-board.fx-dash > .fx-widget { grid-column:auto; } }
-.fx-txcat { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.fx-txcat { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:normal; }
 .fx-whenstack { display:flex; flex-direction:column; align-items:flex-end; gap:2px; white-space:nowrap; }
 .fx-pagecards { margin-bottom:var(--fin-gap); }
 @container (max-width: 760px) { .fx-widget.span2 { grid-column:auto; } }
@@ -1659,6 +1659,10 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
 .fx-stat.lg .fx-figure { font-size:var(--fin-figure-lg); } .fx-stat.md .fx-figure { font-size:var(--fin-figure); } .fx-stat.sm .fx-figure { font-size:var(--fin-figure-sm); }
 .fx-caption { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:3px; }
 .fx-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(92px, 1fr)); gap:8px; }
+:has(> .fx-tiles) { container:fxtiles / inline-size; }
+/* Room for two a row (a third of the Dashboard): each row starts at the left edge, with no line before it. */
+@container fxtiles (max-width: 291px) { .fx-tiles { grid-template-columns:repeat(2, minmax(0,1fr)); row-gap:12px; } .fx-tiles > .fx-tile:nth-child(odd) { border-left:0; padding-left:0; } }
+@container fxtiles (max-width: 191px) { .fx-tiles > .fx-tile { border-left:0; padding-left:0; } }
 .fx-tile { border:1px solid var(--line); border-radius:var(--fin-radius-sm); padding:10px 12px; min-width:0; }
 .fx-tile .fx-caption { margin:0 0 4px; }
 .fx-tilevalue { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
@@ -1750,8 +1754,9 @@ button.fx-monthbar:focus-visible { outline:2px solid var(--fin-accent); outline-
 }
 
 .fx-navbalances { display:block; }
-html.companion .fx-navbalances { display:none !important; }
-nav:not(:has(> button[data-screen="finances"].active)) :is(#finMenu, #finNav), html.companion #finMenu { display:none !important; }
+@media (max-width: 700px) { html.companion .fx-navbalances { display:none !important; } }
+nav:not(:has(> button[data-screen="finances"].active)) :is(#finMenu, #finNav) { display:none !important; }
+@media (max-width: 700px) { html.companion #finMenu { display:none !important; } }
 .finmenu, .finsubmenu { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
 .finmenu { margin-bottom:14px; }
 .finsubmenu { margin:2px 0 4px 28px; }
@@ -2021,6 +2026,9 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-topperiod { flex:1 1 320px; display:flex; justify-content:center; min-width:0; }
 .fx-topperiod:empty { display:none; }
 .fx-topicons { display:flex; align-items:center; gap:8px; margin-left:auto; }
+/* Finances narrower than the three side by side (a browser on an iPad held upright): Add and the icons on one row, the
+   period under them, centred. */
+@container (max-width: 800px) { #finRoot .fx-topbar .fx-topperiod { order:3; flex-basis:100%; } }
 #finRoot .fx-topperiod .fx-periodbar { display:flex; align-items:center; justify-content:center; gap:8px 12px; flex-wrap:wrap; min-width:0; }
 #finRoot .fx-topperiod .fx-periodbar .fx-periodstep { display:flex; align-items:center; gap:8px; }
 #finRoot .fx-topperiod .fx-periodbar .fx-periodname { text-align:center; padding:0 6px; }
@@ -3085,6 +3093,13 @@ html.os-mac nav #settingsNav .pagebtn.active .icon { color:var(--fin-accent); }
 .fx-tile:first-child { border-left:0; padding-left:0; }
 .fx-clearrow > .fx-clearfig > .fx-clearbtn { box-shadow:none; border-radius:0; padding:2px 0 2px 14px; border-left:1px solid var(--line); }
 .fx-clearrow > .fx-clearfig:first-child > .fx-clearbtn { border-left:0; padding-left:0; }
+/* A row of figures that wraps (minmax 170px in the lead card, 220px elsewhere, 12px apart): each row starts at the left
+   edge, with no line before it. */
+:has(> .fx-clearrow) { container:fxclear / inline-size; }
+@container fxclear (max-width: 683px) { :not(.fx-lead) .fx-clearrow > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 451px) { :not(.fx-lead) .fx-clearrow > .fx-clearfig > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 533px) { .fx-lead .fx-clearrow > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 351px) { .fx-lead .fx-clearrow > .fx-clearfig > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
 .fx-clearrow > .fx-clearfig > .fx-clearbtn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
 .tiles > .tile:not(.headline) .warn, #backupTiles > .bkcard:not(.bkneeds) .warn { color:color-mix(in srgb, var(--warn) 70%, var(--text)); }
 .fx-clearrow > .fx-clearfig > .fx-cleartile { box-shadow:none; border:0; border-radius:0; background:none; padding:2px 0 2px 14px; border-left:1px solid var(--line); }
