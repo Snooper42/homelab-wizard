@@ -244,7 +244,7 @@ func (h *homelab) ntfyTokens(ctx context.Context, client *docker.Client, ctr str
 func (h *homelab) notifySetupAfter(ctx context.Context, env map[string]string) {
 	u := h.UI
 	if c, err := h.DuplicatiLogin(ctx); err == nil {
-		if err := h.duplicatiAlerts(ctx, c, h.EnvMap(), true); err != nil {
+		if err := h.backupCmd().DuplicatiAlerts(ctx, c, h.EnvMap(), true); err != nil {
 			u.Warn("Duplicati alerts: %v", err)
 		}
 	} else {

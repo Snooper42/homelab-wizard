@@ -81,7 +81,7 @@ func (h *homelab) migrate(ctx context.Context, args []string) error {
 		return err
 	}
 
-	if err := h.backup(ctx, []string{"--apply"}); err != nil {
+	if err := h.backupCmd().Backup(ctx, []string{"--apply"}); err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was moved: %w", err)
 	}
 	for _, m := range ms {

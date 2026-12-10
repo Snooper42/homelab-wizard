@@ -146,7 +146,7 @@ func (h *homelab) trackUpdatesIf(ctx context.Context, client *docker.Client, con
 	if !on {
 		return nil
 	}
-	return h.trackUpdates(ctx, client, containers, true)
+	return h.backupCmd().TrackUpdates(ctx, client, containers, true)
 }
 
 func (h *homelab) stopRestartLoopsIf(ctx context.Context, client *docker.Client, containers []docker.Container, env map[string]string, on bool) ([]string, []string) {

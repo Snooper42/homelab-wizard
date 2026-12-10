@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"bytes"
@@ -16,7 +16,7 @@ import (
 )
 
 // KitFile is the printable recovery kit in the homelab folder.
-const kitFile = "recovery-kit.html"
+const KitFile = "recovery-kit.html"
 
 // backupHolds says, per Duplicati job folder, what the job keeps.
 var backupHolds = map[string]string{ // #nosec G101 -- descriptions of backup jobs, no credentials
@@ -31,9 +31,9 @@ var backupHolds = map[string]string{ // #nosec G101 -- descriptions of backup jo
 	"files":          "the synced Files (SYNC_ROOT)",
 }
 
-// recoveryKit writes the printable recovery kit: where the backups and
+// RecoveryKit writes the printable recovery kit: where the backups and
 // the passphrases are (never the passphrases), and how to restore.
-func (h *homelab) recoveryKit(ctx context.Context, args []string) error {
+func (h *Cmd) RecoveryKit(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("recovery-kit")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
@@ -70,7 +70,7 @@ func (h *homelab) recoveryKit(ctx context.Context, args []string) error {
 	if err := recovery.Render(&b, k); err != nil {
 		return err
 	}
-	path := filepath.Join(h.Root, kitFile)
+	path := filepath.Join(h.Root, KitFile)
 	if err := os.WriteFile(path, b.Bytes(), 0o600); err != nil {
 		return err
 	}

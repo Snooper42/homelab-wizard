@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"os"
@@ -43,7 +43,7 @@ func TestDuplicatiIsPinned(t *testing.T) {
 	if !strings.Contains(string(example), "\nDUPLICATI_VERSION="+tag+"\n") {
 		t.Errorf(".env.example does not name DUPLICATI_VERSION=%s", tag)
 	}
-	h := &homelab{Homelab: &cli.Homelab{Root: clitest.RepoDir(), Catalog: c, EnvFile: filepath.Join(t.TempDir(), ".env")}}
+	h := &Cmd{Homelab: &cli.Homelab{Root: clitest.RepoDir(), Catalog: c, EnvFile: filepath.Join(t.TempDir(), ".env")}}
 	if got := h.duplicatiImage(); got != duplicatiPinned {
 		t.Errorf("the rebuild's image is %q, want %q", got, duplicatiPinned)
 	}

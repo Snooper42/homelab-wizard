@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -22,7 +23,7 @@ import (
 // Only the errors every pg_dumpall --clean load prints are let through.
 func TestDumpErrors(t *testing.T) {
 	expected := "psql:<stdin>:14: ERROR:  current user cannot be dropped\npsql:<stdin>:22: ERROR:  role \"immich\" already exists\nSET\nWARNING:  SET LOCAL can only be used in transaction blocks\n"
-	if bad := dumpErrors([]byte(expected)); len(bad) != 0 {
+	if bad := backupcmd.DumpErrors([]byte(expected)); len(bad) != 0 {
 		t.Errorf("the expected errors failed it: %q", bad)
 	}
 	for _, line := range []string{
@@ -31,7 +32,7 @@ func TestDumpErrors(t *testing.T) {
 		`psql:<stdin>:91: ERROR:  duplicate key value violates unique constraint "assets_pkey"`,
 		`psql: FATAL:  the database system is shutting down`,
 	} {
-		bad := dumpErrors([]byte(expected + line + "\n"))
+		bad := backupcmd.DumpErrors([]byte(expected + line + "\n"))
 		if len(bad) != 1 || bad[0] != line {
 			t.Errorf("%s: %q", line, bad)
 		}
@@ -43,9 +44,9 @@ func TestDumpErrors(t *testing.T) {
 // its newline included.
 func TestSearchPathRelaxed(t *testing.T) {
 	long := strings.Repeat("x", 200<<10)
-	in := "-- dump\n" + string(searchPathEmpty) + "\n" + long + "\nSELECT 1;\r\n" + string(searchPathEmpty) + "\r\nlast"
-	want := "-- dump\n" + string(searchPathDefault) + "\n" + long + "\nSELECT 1;\r\n" + string(searchPathDefault) + "\r\nlast"
-	got, err := io.ReadAll(searchPathRelaxed(strings.NewReader(in)))
+	in := "-- dump\n" + string(backupcmd.SearchPathEmpty) + "\n" + long + "\nSELECT 1;\r\n" + string(backupcmd.SearchPathEmpty) + "\r\nlast"
+	want := "-- dump\n" + string(backupcmd.SearchPathDefault) + "\n" + long + "\nSELECT 1;\r\n" + string(backupcmd.SearchPathDefault) + "\r\nlast"
+	got, err := io.ReadAll(backupcmd.SearchPathRelaxed(strings.NewReader(in)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +54,7 @@ func TestSearchPathRelaxed(t *testing.T) {
 		t.Errorf("got %d bytes, want %d (the lines differ)", len(got), len(want))
 	}
 	// A reader that fails part way fails the load, not a short dump read as whole.
-	_, err = io.ReadAll(searchPathRelaxed(io.MultiReader(strings.NewReader("SELECT 1;\n"), errReader{})))
+	_, err = io.ReadAll(backupcmd.SearchPathRelaxed(io.MultiReader(strings.NewReader("SELECT 1;\n"), errReader{})))
 	if err == nil {
 		t.Error("a broken dump read as whole")
 	}
@@ -92,10 +93,10 @@ func TestRestoreDumpChecksThatItLoaded(t *testing.T) {
 		t.Fatal(err)
 	}
 	dump := filepath.Join(t.TempDir(), "immich-database-20261127-010000.sql.gz")
-	gzipped(t, dump, string(searchPathEmpty)+"\nCREATE TABLE assets (id int);\n-- PostgreSQL database cluster dump complete\n")
+	gzipped(t, dump, string(backupcmd.SearchPathEmpty)+"\nCREATE TABLE assets (id int);\n-- PostgreSQL database cluster dump complete\n")
 
 	t.Setenv("FAKE_PSQL_OUT", `psql:<stdin>:3: ERROR:  current user cannot be dropped\npsql:<stdin>:5: ERROR:  role "postgres" already exists\n`)
-	if out, err := restoreDump(context.Background(), client, "immich_postgres", dump); err != nil {
+	if out, err := backupcmd.RestoreDump(context.Background(), client, "immich_postgres", dump); err != nil {
 		t.Fatalf("a clean load failed: %v\n%s", err, out)
 	}
 	log := clitest.ReadCalls(t, calls)
@@ -104,14 +105,14 @@ func TestRestoreDumpChecksThatItLoaded(t *testing.T) {
 		t.Fatalf("the other sessions are ended before the load:\n%s", log)
 	}
 	sent, _ := os.ReadFile(filepath.Join(filepath.Dir(calls), "psql-stdin.sql"))
-	if !bytes.Contains(sent, searchPathDefault) || bytes.Contains(sent, searchPathEmpty) || !bytes.Contains(sent, []byte("CREATE TABLE assets")) {
+	if !bytes.Contains(sent, backupcmd.SearchPathDefault) || bytes.Contains(sent, backupcmd.SearchPathEmpty) || !bytes.Contains(sent, []byte("CREATE TABLE assets")) {
 		t.Errorf("psql was sent:\n%s", sent)
 	}
 
 	// A newer version's migration had already made the table: the load
 	// half failed, and says so.
 	t.Setenv("FAKE_PSQL_OUT", `psql:<stdin>:3: ERROR:  current user cannot be dropped\npsql:<stdin>:9: ERROR:  relation "assets" already exists\n`)
-	_, err = restoreDump(context.Background(), client, "immich_postgres", dump)
+	_, err = backupcmd.RestoreDump(context.Background(), client, "immich_postgres", dump)
 	if err == nil || !strings.Contains(err.Error(), `relation "assets" already exists`) {
 		t.Fatalf("a half-loaded dump read as loaded: %v", err)
 	}
@@ -194,20 +195,20 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 
 	// An update that made no dump of it (its database was stopped).
 	h.DumpsSince = time.Now().Add(-time.Second)
-	cp, err := h.copyBeforeUpdate(context.Background(), client, a, ctr)
+	cp, err := h.backupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(cp.Dumps) != 0 {
 		t.Fatalf("last week's dump kept as the one before this update: %+v", cp.Dumps)
 	}
-	if said := h.copySaid(cp); !strings.Contains(said, "paperless-db's dump") || !strings.Contains(said, "leaves its database as it is") {
+	if said := h.backupCmd().CopySaid(cp); !strings.Contains(said, "paperless-db's dump") || !strings.Contains(said, "leaves its database as it is") {
 		t.Errorf("not said: %s", said)
 	}
 
 	// A command that made no dump at all keeps none either.
 	h.DumpsSince = time.Time{}
-	if cp, err = h.copyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 0 {
+	if cp, err = h.backupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 0 {
 		t.Fatalf("no dump made, one kept: %+v %v", cp.Dumps, err)
 	}
 
@@ -215,7 +216,7 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 	h.DumpsSince = time.Now().Add(-time.Second)
 	fresh := filepath.Join(root, "recovery-staging", "databases", "paperless-db", "paperless-db-"+time.Now().Format("20060102-150405")+".sql.gz")
 	gzipped(t, fresh, "-- PostgreSQL database cluster dump complete\n")
-	if cp, err = h.copyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 1 || cp.Dumps[0].App != "paperless-db" {
+	if cp, err = h.backupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 1 || cp.Dumps[0].App != "paperless-db" {
 		t.Fatalf("today's dump not kept: %+v %v", cp.Dumps, err)
 	}
 }

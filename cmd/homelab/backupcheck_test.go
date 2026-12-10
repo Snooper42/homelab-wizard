@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -116,7 +117,7 @@ func TestVerifyDue(t *testing.T) {
 		{at(15, 7), at(8, 7), true},     // the next Sunday
 		{at(7, 23), at(1, 7), false},    // Saturday night
 	} {
-		if got := verifyDue(c.now, c.last); got != c.due {
+		if got := backupcmd.VerifyDue(c.now, c.last); got != c.due {
 			t.Errorf("verifyDue(%s, %s) = %v, want %v", c.now.Format("Mon 2 15:04"), c.last.Format("Mon 2 15:04"), got, c.due)
 		}
 	}

@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"bytes"
@@ -37,7 +37,7 @@ type rebuildState struct {
 	Restored time.Time `json:"restored"`
 }
 
-// rebuild is Disaster Recovery's full rebuild in one command, for a machine
+// Rebuild is Disaster Recovery's full rebuild in one command, for a machine
 // that lost its homelab: from the backup folder Duplicati wrote to (the
 // cloud drive's folder, or the backup drive), it restores the Secrets job
 // with DUPLICATI_SECRETS_PASSPHRASE (.env and the household's records),
@@ -48,7 +48,7 @@ type rebuildState struct {
 // the apps that ran, the jobs) and makes Duplicati's jobs again from their
 // backups. The photos, the Jellyfin library, and the books, which live on
 // their own drives, are left for a restore of their own.
-func (h *homelab) rebuild(ctx context.Context, args []string) error {
+func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("rebuild")
 	apply := cli.ApplyFlag(fs)
 	force := fs.Bool("force", false, "")
@@ -111,7 +111,7 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 		if err := restoreJob(ctx, client, image, folder, "secrets", staging, secret); err != nil {
 			return fmt.Errorf("Homelab Secrets: %w", err)
 		}
-		if err := h.takeSecrets(staging); err != nil {
+		if err := h.TakeSecrets(staging); err != nil {
 			return err
 		}
 		u.OK(".env and the household's records restored")
@@ -157,7 +157,7 @@ func (h *homelab) rebuild(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := h.duplicatiSetup(ctx, []string{"--apply", "--no-run"}); err != nil {
+	if err := h.DuplicatiSetup(ctx, []string{"--apply", "--no-run"}); err != nil {
 		u.Warn("Duplicati's jobs: %v (Setup › Create the backup jobs tries again)", err)
 	}
 	if err := os.Rename(mark, filepath.Join(h.Root, "data", "homelab-rebuild-done.json")); err != nil {
@@ -182,7 +182,7 @@ type rebuildJob struct {
 	path []string
 }
 
-func (j rebuildJob) dir(h *homelab) string {
+func (j rebuildJob) dir(h *Cmd) string {
 	// The apps' data goes where the restored .env says (APPDATA_ROOT), as the apps will look for it.
 	if j.job.Folder == "appdata" {
 		return appdata.Dir(h.Root)
@@ -212,16 +212,16 @@ func rebuildJobs(folder string) []rebuildJob {
 	return out
 }
 
-// datalessFile says which files a cloud drive keeps online only
+// DatalessFile says which files a cloud drive keeps online only
 // (backup.Dataless); a test stands in for macOS's flag.
-var datalessFile = backup.Dataless
+var DatalessFile = backup.Dataless
 
 // hydrateBackup makes a backup job's folder whole on this machine before
 // Duplicati reads it from inside Docker: on a new Mac, Proton Drive (or any
 // cloud drive) has synced it as placeholders, which a restore from inside
 // Docker's Linux machine cannot be relied on to fetch (ISSUE-0003).
-func (h *homelab) hydrateBackup(ctx context.Context, dir string) error {
-	n, err := backup.Hydrate(ctx, dir, datalessFile, backup.HydrateEach)
+func (h *Cmd) hydrateBackup(ctx context.Context, dir string) error {
+	n, err := backup.Hydrate(ctx, dir, DatalessFile, backup.HydrateEach)
 	if n > 0 {
 		h.UI.OK("downloaded %d file(s) of %s the cloud drive kept online only", n, h.Rel(dir))
 	}
@@ -284,7 +284,7 @@ func withoutTrace(out []byte) []byte {
 }
 
 // duplicatiImage is the image the homelab's Duplicati runs.
-func (h *homelab) duplicatiImage() string {
+func (h *Cmd) duplicatiImage() string {
 	if a, ok := h.Catalog.Get("duplicati"); ok {
 		if ref, err := compose.Interpolate(a.Image, compose.MapLookup(h.EnvMap())); err == nil && ref != "" {
 			return ref
@@ -297,10 +297,10 @@ func (h *homelab) duplicatiImage() string {
 // homelab folder whose catalog can't say.
 const duplicatiPinned = "lscr.io/linuxserver/duplicati:v2.4.1.1_stable_2026-11-25-ls320"
 
-// takeSecrets puts what the Secrets job restored in place: homelab.env as
+// TakeSecrets puts what the Secrets job restored in place: homelab.env as
 // .env (only this account may read it), and the household's records
 // (the people, the paired phones, the sign-in settings) into data.
-func (h *homelab) takeSecrets(staging string) error {
+func (h *Cmd) TakeSecrets(staging string) error {
 	copied := filepath.Join(staging, "homelab.env")
 	env, err := os.ReadFile(copied)
 	if err != nil {
@@ -326,14 +326,14 @@ func (h *homelab) takeSecrets(staging string) error {
 
 // takeCustomApps puts your own apps (stacks/custom) from the restored
 // infrastructure in place; the rest of stacks comes with the homelab files.
-func (h *homelab) takeCustomApps(restored string) error {
+func (h *Cmd) takeCustomApps(restored string) error {
 	return cli.CopyTree(filepath.Join(restored, "custom"), filepath.Join(h.Root, "stacks", "custom"), false)
 }
 
 // backupApps are the apps the newest backup found running (its record of
 // their images), which a rebuild starts again.
-func (h *homelab) backupApps() []string {
-	path := newestIn(h.StagingDir("databases", backup.ImagesFolder))
+func (h *Cmd) backupApps() []string {
+	path := NewestIn(h.StagingDir("databases", backup.ImagesFolder))
 	if path == "" {
 		return nil
 	}
@@ -352,21 +352,21 @@ func (h *homelab) backupApps() []string {
 // secretsPassphrase is DUPLICATI_SECRETS_PASSPHRASE: from this process's
 // environment (the app gives it so), else asked for in a terminal, the
 // typing hidden where the terminal can hide it.
-func (h *homelab) secretsPassphrase() (string, error) {
+func (h *Cmd) secretsPassphrase() (string, error) {
 	if p := os.Getenv(duplicati.SecretsPassphraseKey); p != "" {
 		return p, nil
 	}
 	if !h.UI.Interactive {
 		return "", fmt.Errorf("%s is needed to open Homelab Secrets: set it in the environment, or run this in a terminal to be asked", duplicati.SecretsPassphraseKey)
 	}
-	hidden := echo(false)
+	hidden := Echo(false)
 	prompt := "The Secrets passphrase (" + duplicati.SecretsPassphraseKey + ", from Vaultwarden or the recovery kit):"
 	if !hidden {
 		prompt += " (it shows as you type)"
 	}
 	p, err := h.UI.Ask(prompt)
 	if hidden {
-		echo(true)
+		Echo(true)
 		h.UI.Printf("\n")
 	}
 	if err != nil {
@@ -378,9 +378,9 @@ func (h *homelab) secretsPassphrase() (string, error) {
 	return p, nil
 }
 
-// echo turns a Unix terminal's echo off or on (stty), saying whether it
+// Echo turns a Unix terminal's echo off or on (stty), saying whether it
 // could.
-func echo(on bool) bool {
+func Echo(on bool) bool {
 	if runtime.GOOS == "windows" {
 		return false
 	}

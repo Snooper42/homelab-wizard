@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"bytes"
@@ -28,7 +28,7 @@ const defaultCopyLimit = "2GB"
 
 // updateCopyLimit is UPDATE_COPY_LIMIT in bytes ("2GB", "500MB"); 0 copies
 // any size.
-func (h *homelab) updateCopyLimit() int64 {
+func (h *Cmd) updateCopyLimit() int64 {
 	s := strings.TrimSpace(h.EnvMap()["UPDATE_COPY_LIMIT"])
 	if s == "" {
 		s = defaultCopyLimit
@@ -47,7 +47,7 @@ func (h *homelab) updateCopyLimit() int64 {
 // what it only reads, recovery-staging (the dumps and restores of the
 // backup apps), and folders outside the homelab folder (the media), whose
 // apps keep their schemas in their databases.
-func (h *homelab) dataMounts(ctr docker.Container) []docker.Mount {
+func (h *Cmd) dataMounts(ctr docker.Container) []docker.Mount {
 	staging := h.StagingDir()
 	var out []docker.Mount
 	for _, m := range ctr.Mounts {
@@ -114,12 +114,12 @@ func archiveMount(ctx context.Context, client *docker.Client, ref, path string) 
 	return nil
 }
 
-// copyBeforeUpdate keeps the app's own data just before its update: it
+// CopyBeforeUpdate keeps the app's own data just before its update: it
 // stops the app, archives each folder and volume it writes to (up to
 // UPDATE_COPY_LIMIT each), and keeps its databases' newest dumps beside
-// them, made just before by beforeUpdate. The caller starts the update,
+// them, made just before by BeforeUpdate. The caller starts the update,
 // or the app again if this fails. Older copies of the app go.
-func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container) (backup.UpdateCopy, error) {
+func (h *Cmd) CopyBeforeUpdate(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container) (backup.UpdateCopy, error) {
 	cp := backup.NewCopy(h.StagingDir(), a.ID, ctr.ImageID, time.Now())
 	if err := os.MkdirAll(cp.Dir, 0o700); err != nil {
 		return cp, err
@@ -157,12 +157,12 @@ func (h *homelab) copyBeforeUpdate(ctx context.Context, client *docker.Client, a
 		if !ok || d.Meta.Dump == "" {
 			continue
 		}
-		dump := newestIn(h.StagingDir("databases", id))
+		dump := NewestIn(h.StagingDir("databases", id))
 		if dump == "" {
 			continue
 		}
 		// Only the dump made for this update: an older one (its database
-		// was not running, so beforeUpdate made none) would take the
+		// was not running, so BeforeUpdate made none) would take the
 		// database back to that night if the update were rolled back.
 		if info, err := os.Stat(dump); err != nil || h.DumpsSince.IsZero() || info.ModTime().Before(h.DumpsSince) {
 			cp.Skipped = append(cp.Skipped, backup.SkippedMount{Kind: "dump", Source: id, Why: "no dump of it was made just before this update, so a rollback leaves its database as it is"})
@@ -192,8 +192,8 @@ func copyFile(from, to string) error {
 	return os.WriteFile(to, data, 0o600)
 }
 
-// copySaid is one line on what a copy holds and what it left out.
-func (h *homelab) copySaid(cp backup.UpdateCopy) string {
+// CopySaid is one line on what a copy holds and what it left out.
+func (h *Cmd) CopySaid(cp backup.UpdateCopy) string {
 	var held []string
 	for _, m := range cp.Mounts {
 		held = append(held, h.Rel(m.Source))
@@ -219,7 +219,7 @@ func (h *homelab) copySaid(cp backup.UpdateCopy) string {
 // recovery-staging/rolled-back/<app>/<time>/ (the rollback never deletes
 // it), puts each folder and volume back from the copy, and loads its
 // PostgreSQL dumps into their databases. The caller starts the app.
-func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
+func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
 	base := h.StagingDir(backup.RolledBackFolder, a.ID, time.Now().Format(backup.CopyStamp))
 	if err := os.MkdirAll(filepath.Dir(base), 0o700); err != nil {
 		return "", err
@@ -255,10 +255,10 @@ func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog
 			continue // SQLite files came back with their folder
 		}
 		// Today's database first, beside today's folders.
-		if err := h.backup(ctx, []string{"--apply", "--apps", d.App}); err != nil {
+		if err := h.Backup(ctx, []string{"--apply", "--apps", d.App}); err != nil {
 			return aside, partlyIf(len(cp.Mounts) > 0, fmt.Errorf("dumping today's %s, so its dump was not loaded: %w", d.App, err))
 		}
-		if today := newestIn(h.StagingDir("databases", d.App)); today != "" {
+		if today := NewestIn(h.StagingDir("databases", d.App)); today != "" {
 			if err := copyFile(today, filepath.Join(aside, d.App+"-"+filepath.Base(today))); err != nil {
 				return aside, partlyIf(len(cp.Mounts) > 0, err)
 			}
@@ -267,7 +267,7 @@ func (h *homelab) putBack(ctx context.Context, client *docker.Client, a *catalog
 		if err != nil {
 			return aside, partlyIf(len(cp.Mounts) > 0, err)
 		}
-		if out, err := restoreDump(ctx, client, ctr, filepath.Join(cp.Dir, d.File)); err != nil {
+		if out, err := RestoreDump(ctx, client, ctr, filepath.Join(cp.Dir, d.File)); err != nil {
 			return aside, partly(fmt.Errorf("loading %s's dump (today's is in %s): %w\n%s", d.App, h.Rel(aside), err, lastLines(out, 5)))
 		}
 	}
@@ -290,10 +290,10 @@ func partlyIf(changed bool, err error) error {
 	return err
 }
 
-// copyUpdating copies the data of each app whose image the pull just
+// CopyUpdating copies the data of each app whose image the pull just
 // changed, and returns the apps to start on their new images. An app whose
 // copy failed starts again as it was and is not updated.
-func (h *homelab) copyUpdating(ctx context.Context, client *docker.Client, ids []string) (update, notCopied []string, copied map[string]docker.Container) {
+func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string) (update, notCopied []string, copied map[string]docker.Container) {
 	copied = map[string]docker.Container{}
 	containers, err := client.Containers(ctx)
 	if err != nil {
@@ -317,7 +317,7 @@ func (h *homelab) copyUpdating(ctx context.Context, client *docker.Client, ids [
 			update = append(update, id) // no newer image: compose leaves it be
 			continue
 		}
-		cp, err := h.copyBeforeUpdate(ctx, client, a, ctr)
+		cp, err := h.CopyBeforeUpdate(ctx, client, a, ctr)
 		if err != nil {
 			h.UI.Warn("%s: the copy of its data before the update failed, so it was not updated: %v", a.Name(), err)
 			if serr := client.Compose(ctx, h.Project(a.File), a.Profiles, "start", a.ID); serr != nil {
@@ -327,21 +327,21 @@ func (h *homelab) copyUpdating(ctx context.Context, client *docker.Client, ids [
 			notCopied = append(notCopied, id)
 			continue
 		}
-		h.UI.Info("%s: %s (%s)", a.Name(), h.copySaid(cp), h.Rel(cp.Dir))
+		h.UI.Info("%s: %s (%s)", a.Name(), h.CopySaid(cp), h.Rel(cp.Dir))
 		update = append(update, id)
 		copied[id] = ctr
 	}
 	return update, notCopied, copied
 }
 
-// backAfterFailedUp puts each app that was stopped for its copy, and whose
+// BackAfterFailedUp puts each app that was stopped for its copy, and whose
 // new image then did not start (Compose's up failed: a port taken, a
 // dependency unwell, a new image that cannot run here), back on the image
 // it ran, with its data from just before. It never came up on the new one,
 // so nothing new is lost (ADR-0020). Before, it stayed stopped: the update
 // had stopped it, the watchdog starts no stopped app, and no rollback knew
 // of an earlier image, as the new one had never run (Phase 3, flow 3).
-func (h *homelab) backAfterFailedUp(ctx context.Context, client *docker.Client, copied map[string]docker.Container, why error) {
+func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copied map[string]docker.Container, why error) {
 	if len(copied) == 0 {
 		return
 	}

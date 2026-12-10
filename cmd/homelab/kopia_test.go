@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -100,7 +101,7 @@ func TestKopiaRestoreTest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := h.restoreTest(context.Background(), []string{"--auto", "--engine", "kopia"}); err != nil {
+	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto", "--engine", "kopia"}); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if len(*restored) != 3 {
@@ -109,13 +110,13 @@ func TestKopiaRestoreTest(t *testing.T) {
 	if _, err := os.Stat(staging); !os.IsNotExist(err) {
 		t.Error("a passing restore should be removed")
 	}
-	l := backup.LoadRestoreLog(h.restoreLogPath())
+	l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath())
 	if l.LastKopiaTest.IsZero() || !l.LastTest.IsZero() || len(l.History) != 1 || l.History[0].Engine != "kopia" || !strings.Contains(l.History[0].Summary, "3 files checked, all the same as now") {
 		t.Errorf("recorded as Kopia's, not Duplicati's: %+v\n%s", l, out)
 	}
 
 	corrupt, *restored = true, nil
-	if err := h.restoreTest(context.Background(), []string{"--auto", "--engine", "kopia"}); err == nil || !strings.Contains(err.Error(), "1 different") {
+	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto", "--engine", "kopia"}); err == nil || !strings.Contains(err.Error(), "1 different") {
 		t.Fatalf("a damaged file should fail the test: %v", err)
 	}
 	if _, err := os.Stat(staging); err != nil {
@@ -125,13 +126,13 @@ func TestKopiaRestoreTest(t *testing.T) {
 	// A wrong password is recorded as a failed drill, in Kopia's words.
 	env, _ := os.ReadFile(filepath.Join(root, ".env"))
 	_ = os.WriteFile(filepath.Join(root, ".env"), bytes.ReplaceAll(env, []byte("KOPIA_SERVER_PASSWORD=pw"), []byte("KOPIA_SERVER_PASSWORD=nope")), 0o600)
-	if err := h.restoreTest(context.Background(), []string{"--auto", "--engine", "kopia"}); err == nil || !strings.Contains(err.Error(), "refused KOPIA_SERVER_PASSWORD") {
+	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto", "--engine", "kopia"}); err == nil || !strings.Contains(err.Error(), "refused KOPIA_SERVER_PASSWORD") {
 		t.Fatalf("a wrong password: %v", err)
 	}
-	if f, failed := backup.LoadRestoreLog(h.restoreLogPath()).LastFailed(); !failed || !strings.Contains(f.Summary, "Kopia's restore failed") {
+	if f, failed := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath()).LastFailed(); !failed || !strings.Contains(f.Summary, "Kopia's restore failed") {
 		t.Errorf("failure on record: %+v", f)
 	}
-	if err := h.restoreTest(context.Background(), []string{"--auto", "--engine", "restic"}); err == nil || !strings.Contains(err.Error(), "duplicati or kopia") {
+	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto", "--engine", "restic"}); err == nil || !strings.Contains(err.Error(), "duplicati or kopia") {
 		t.Fatalf("an unknown engine: %v", err)
 	}
 }
@@ -143,18 +144,18 @@ func TestRemindKopiaRestoreTest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.remindKopiaRestoreTest(context.Background())
+	h.backupCmd().RemindKopiaRestoreTest(context.Background())
 	if strings.Contains(out.String(), "Kopia") {
 		t.Fatalf("Kopia is not set up, yet: %s", out)
 	}
 	config := filepath.Join(root, "data", "appdata", "kopia", "config", "repository.config")
 	_ = os.MkdirAll(filepath.Dir(config), 0o755)
 	_ = os.WriteFile(config, []byte("{}"), 0o600)
-	h.remindKopiaRestoreTest(context.Background())
+	h.backupCmd().RemindKopiaRestoreTest(context.Background())
 	if !strings.Contains(out.String(), "Kopia's monthly restore test is due (last: never)") {
 		t.Fatalf("Kopia never tested: %s", out)
 	}
-	if l := backup.LoadRestoreLog(h.restoreLogPath()); l.LastKopiaReminder.IsZero() || !l.LastReminder.IsZero() {
+	if l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath()); l.LastKopiaReminder.IsZero() || !l.LastReminder.IsZero() {
 		t.Errorf("the reminder is Kopia's own: %+v", l)
 	}
 }
@@ -172,7 +173,7 @@ func TestClearRestoreEmptiesReadOnlyFolders(t *testing.T) {
 	if err := os.Chmod(inner, 0o555); err != nil {
 		t.Fatal(err)
 	}
-	if err := clearRestore(dir); err != nil {
+	if err := backupcmd.ClearRestore(dir); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {

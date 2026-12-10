@@ -313,13 +313,13 @@ func (h *homelab) runInstall(ctx context.Context, tokens []string, o installOpti
 	}
 	// Each app on the version .env keeps for it, the one that wrote its
 	// data, rather than whatever is newest.
-	if put := h.useKeptVersions(ctx, client, plan.Start); len(put) > 0 && !j {
+	if put := h.backupCmd().UseKeptVersions(ctx, client, plan.Start); len(put) > 0 && !j {
 		h.UI.OK("on the versions .env keeps: %s", strings.Join(put, ", "))
 	}
 	if err := install.ApplyWithProgress(ctx, plan, client, h.Catalog, h.EnvFile, progress); err != nil {
 		return err
 	}
-	h.keepVersions(ctx, client) // the apps started for the first time
+	h.backupCmd().KeepVersions(ctx, client) // the apps started for the first time
 	h.mediaCmd().AfterChange(ctx)
 	started := api.StartedOf(plan)
 	if j {

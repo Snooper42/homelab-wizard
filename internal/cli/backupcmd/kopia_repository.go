@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -12,8 +12,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
-// kopiaCmd is homelab kopia repository.
-func (h *homelab) kopiaCmd(ctx context.Context, args []string) error {
+// KopiaCmd is homelab kopia repository.
+func (h *Cmd) KopiaCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: homelab kopia repository <folder>")
 	}
@@ -28,7 +28,7 @@ func (h *homelab) kopiaCmd(ctx context.Context, args []string) error {
 // in, and starts Kopia again on it when it is installed. The folder is
 // never inside Duplicati's backups or the folders Kopia backs up
 // (ADR-0019): a second copy in the same place is no second copy.
-func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
+func (h *Cmd) kopiaRepository(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("kopia repository")
 	apply := cli.ApplyFlag(fs)
 	pos, err := cli.ParseFlags(fs, args)
@@ -94,7 +94,7 @@ func (h *homelab) kopiaRepository(ctx context.Context, args []string) error {
 // restartKopia recreates Kopia's container, when there is one, so it
 // mounts the new repository folder; without one, homelab install kopia
 // uses it.
-func (h *homelab) restartKopia(ctx context.Context) error {
+func (h *Cmd) restartKopia(ctx context.Context) error {
 	a, ok := h.Catalog.Get("kopia")
 	if !ok {
 		return nil

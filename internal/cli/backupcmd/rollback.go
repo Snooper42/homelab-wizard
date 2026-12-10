@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -20,12 +20,12 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
-// trackUpdates notes the image every running app runs. When one changed
+// TrackUpdates notes the image every running app runs. When one changed
 // (the nightly update, or homelab update), the image it
 // ran before is kept under its rollback name for a week. With auto, an app
 // updated a little while ago that stays unwell is rolled back by itself.
 // It returns what it did, for the watchdog to report.
-func (h *homelab) trackUpdates(ctx context.Context, client *docker.Client, containers []docker.Container, auto bool) []string {
+func (h *Cmd) TrackUpdates(ctx context.Context, client *docker.Client, containers []docker.Container, auto bool) []string {
 	path := updates.HistoryPath(h.Root)
 	hist := updates.LoadHistory(path)
 	was := hist.Clone() // to save only what this run changed
@@ -116,7 +116,7 @@ func (h *homelab) trackUpdates(ctx context.Context, client *docker.Client, conta
 	}
 	// .env keeps the version each app now runs: after an update, a
 	// rollback, or a change made by hand.
-	h.keepVersions(ctx, client)
+	h.KeepVersions(ctx, client)
 	return notes
 }
 
@@ -124,7 +124,7 @@ func (h *homelab) trackUpdates(ctx context.Context, client *docker.Client, conta
 // and holds its updates, so the nightly update does not update it again.
 // With cp, the copy made before that update, its data goes back too
 // (putBack), and today's is set aside in the folder it returns.
-func (h *homelab) doRollback(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, hist *updates.History, cp *backup.UpdateCopy) (aside string, err error) {
+func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, hist *updates.History, cp *backup.UpdateCopy) (aside string, err error) {
 	r := hist.Apps[a.ID]
 	if !hist.CanRollBack(a.ID) {
 		return "", fmt.Errorf("no earlier image of %s is kept (one is kept for a week after each update)", a.ID)
@@ -147,7 +147,7 @@ func (h *homelab) doRollback(ctx context.Context, client *docker.Client, a *cata
 	}
 	_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
 	r.Current, r.Previous, r.RolledBack = r.Previous, "", time.Now()
-	if err := h.holdUpdates(a.ID, true); err != nil {
+	if err := h.HoldUpdates(a.ID, true); err != nil {
 		return aside, fmt.Errorf("went back, but holding its updates failed: %w", err)
 	}
 	_ = client.PruneDangling(ctx) // the update it left
@@ -159,7 +159,7 @@ func (h *homelab) doRollback(ctx context.Context, client *docker.Client, a *cata
 
 // copyFor is the copy made before the update that brought the image
 // imageID replaced: the one a rollback to imageID puts back.
-func (h *homelab) copyFor(app, imageID string) (*backup.UpdateCopy, bool) {
+func (h *Cmd) copyFor(app, imageID string) (*backup.UpdateCopy, bool) {
 	cp, ok := backup.LatestCopy(h.StagingDir(), app)
 	if !ok || imageID == "" || cp.ImageID != imageID {
 		return nil, false
@@ -167,9 +167,9 @@ func (h *homelab) copyFor(app, imageID string) (*backup.UpdateCopy, bool) {
 	return &cp, true
 }
 
-// holdUpdates leaves an app out of the nightly updates (UPDATES_HELD), or
+// HoldUpdates leaves an app out of the nightly updates (UPDATES_HELD), or
 // puts it back in; homelab update --all passes over a held app.
-func (h *homelab) holdUpdates(app string, held bool) error {
+func (h *Cmd) HoldUpdates(app string, held bool) error {
 	f, err := envfile.Load(h.EnvFile)
 	if err != nil {
 		return err
@@ -178,8 +178,8 @@ func (h *homelab) holdUpdates(app string, held bool) error {
 	return f.Save()
 }
 
-// rollback puts an app back on the image it ran before its last update.
-func (h *homelab) rollback(ctx context.Context, args []string) error {
+// Rollback puts an app back on the image it ran before its last update.
+func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("rollback")
 	apply := cli.ApplyFlag(fs)
 	imageOnly := fs.Bool("image-only", false, "")
@@ -234,7 +234,7 @@ func (h *homelab) rollback(ctx context.Context, args []string) error {
 		u.Info("keep today's data (--image-only)")
 		cp = nil
 	case haveCopy:
-		u.Info("put back its data from just before the update (%s), and set today's aside in %s", h.copySaid(*cp), h.Rel(h.StagingDir(backup.RolledBackFolder, a.ID)))
+		u.Info("put back its data from just before the update (%s), and set today's aside in %s", h.CopySaid(*cp), h.Rel(h.StagingDir(backup.RolledBackFolder, a.ID)))
 	default:
 		u.Info("its data stays as it is: no copy from before that update is kept")
 	}
@@ -253,7 +253,7 @@ func (h *homelab) rollback(ctx context.Context, args []string) error {
 	if err := updates.SaveChanges(path, was, hist); err != nil {
 		return err
 	}
-	h.keepVersions(ctx, client) // .env keeps the version it went back to
+	h.KeepVersions(ctx, client) // .env keeps the version it went back to
 	h.Record("rollback", a.ID, h.Who(), "Rolled back "+a.Name()+" to the version from before its update")
 	u.OK("%s runs the image from before %s; updates held (homelab updates release %s)", a.Name(), r.Updated.Local().Format("2 Jan"), a.ID)
 	h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: " + a.Name() + " rolled back", Body: "It runs the version from before its update again. Its nightly updates are held until released.", Tags: []string{"rewind"}})
@@ -263,7 +263,7 @@ func (h *homelab) rollback(ctx context.Context, args []string) error {
 // restoreData is homelab rollback <app> --data: after a rollback that kept
 // today's data (the watchdog's, or --image-only), the copy from before the
 // update goes back under the earlier image the app runs now.
-func (h *homelab) restoreData(ctx context.Context, client *docker.Client, a *catalog.App, r *updates.Record, apply bool) error {
+func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog.App, r *updates.Record, apply bool) error {
 	if r == nil || r.RolledBack.IsZero() {
 		return fmt.Errorf("%s was not rolled back: homelab rollback %s puts back its image and its data together", a.Name(), a.ID)
 	}
@@ -273,7 +273,7 @@ func (h *homelab) restoreData(ctx context.Context, client *docker.Client, a *cat
 	}
 	u := h.UI
 	u.Title("Restore " + a.Name() + "'s data")
-	u.Info("put back its data from just before the update on %s (%s)", cp.When.Local().Format("Mon 2 Jan 15:04"), h.copySaid(*cp))
+	u.Info("put back its data from just before the update on %s (%s)", cp.When.Local().Format("Mon 2 Jan 15:04"), h.CopySaid(*cp))
 	u.Info("set what it holds now aside in %s, never deleted", h.Rel(h.StagingDir(backup.RolledBackFolder, a.ID)))
 	if err := h.GoAhead(apply, "\nRestore its data?"); err != nil {
 		return err
@@ -292,15 +292,15 @@ func (h *homelab) restoreData(ctx context.Context, client *docker.Client, a *cat
 	return nil
 }
 
-// beforeUpdate dumps the databases of the apps about to be updated (and of
+// BeforeUpdate dumps the databases of the apps about to be updated (and of
 // the databases they use), and notes the images they run now, so the
 // update can be undone.
-func (h *homelab) beforeUpdate(ctx context.Context, client *docker.Client, apps []*catalog.App) error {
+func (h *Cmd) BeforeUpdate(ctx context.Context, client *docker.Client, apps []*catalog.App) error {
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		return err
 	}
-	h.trackUpdates(ctx, client, containers, false)
+	h.TrackUpdates(ctx, client, containers, false)
 	// A second's grace: a dump's file time is the file system's, which may
 	// round down.
 	h.DumpsSince = time.Now().Add(-time.Second)
@@ -309,16 +309,16 @@ func (h *homelab) beforeUpdate(ctx context.Context, client *docker.Client, apps 
 		return nil
 	}
 	h.UI.Info("dumping %s first", strings.Join(dumps, ", "))
-	if err := h.backup(ctx, []string{"--apply", "--apps", strings.Join(dumps, ",")}); err != nil {
+	if err := h.Backup(ctx, []string{"--apply", "--apps", strings.Join(dumps, ",")}); err != nil {
 		return fmt.Errorf("the dump before the update failed, so nothing was updated: %w", err)
 	}
 	return nil
 }
 
-// copiedFirst is, by name, which of the apps (ids) have a database the
-// update dumps first (beforeUpdate), for its plan to say; none when Docker
+// CopiedFirst is, by name, which of the apps (ids) have a database the
+// update dumps first (BeforeUpdate), for its plan to say; none when Docker
 // can't be asked.
-func (h *homelab) copiedFirst(ctx context.Context, ids []string) []string {
+func (h *Cmd) CopiedFirst(ctx context.Context, ids []string) []string {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
@@ -339,7 +339,7 @@ func (h *homelab) copiedFirst(ctx context.Context, ids []string) []string {
 
 // dumpsFor is which databases to dump before changing apps: each running
 // app's own and those of the databases it uses, once each.
-func (h *homelab) dumpsFor(report *detect.Report, apps []*catalog.App) []string {
+func (h *Cmd) dumpsFor(report *detect.Report, apps []*catalog.App) []string {
 	var dumps []string
 	for _, a := range apps {
 		for _, id := range append([]string{a.ID}, a.DependsOn...) {
@@ -354,12 +354,12 @@ func (h *homelab) dumpsFor(report *detect.Report, apps []*catalog.App) []string 
 	return dumps
 }
 
-// dumpBefore dumps the databases of apps about to start again on changed
+// DumpBefore dumps the databases of apps about to start again on changed
 // settings (a new address, signing in with Pocket ID, settings changed
 // by hand), so what they hold just before is in the backups folder beside
 // the nightly dumps, rotated out as they are. what names the change; a
 // dump that fails stops it, as before an update.
-func (h *homelab) dumpBefore(ctx context.Context, client *docker.Client, apps []*catalog.App, what string) error {
+func (h *Cmd) DumpBefore(ctx context.Context, client *docker.Client, apps []*catalog.App, what string) error {
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		return err
@@ -369,7 +369,7 @@ func (h *homelab) dumpBefore(ctx context.Context, client *docker.Client, apps []
 		return nil
 	}
 	h.UI.Info("dumping %s first, before %s", strings.Join(dumps, ", "), what)
-	if err := h.backup(ctx, []string{"--apply", "--apps", strings.Join(dumps, ",")}); err != nil {
+	if err := h.Backup(ctx, []string{"--apply", "--apps", strings.Join(dumps, ",")}); err != nil {
 		return fmt.Errorf("the dump before %s failed, so it was not done: %w", what, err)
 	}
 	return nil

@@ -1,4 +1,4 @@
-package main
+package backupcmd
 
 import (
 	"context"
@@ -32,10 +32,10 @@ var machinePaths = []struct{ key, what string }{
 	{"JELLYFIN_DATA_DIR", "Jellyfin's data"},
 }
 
-// moveCmd moves the homelab to another machine: move out packs it on the
+// MoveCmd moves the homelab to another machine: move out packs it on the
 // old one (a fresh backup first, then the apps stopped), move in unpacks it
 // on the new one, loads the databases, and starts what ran before.
-func (h *homelab) moveCmd(ctx context.Context, args []string) error {
+func (h *Cmd) MoveCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: homelab move out [--to <file>] | homelab move in [<file>]")
 	}
@@ -48,7 +48,7 @@ func (h *homelab) moveCmd(ctx context.Context, args []string) error {
 	return fmt.Errorf("unknown move command %q (out, in)", args[0])
 }
 
-func (h *homelab) moveOut(ctx context.Context, args []string) error {
+func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("move out")
 	apply := cli.ApplyFlag(fs)
 	to := fs.String("to", "", "")
@@ -93,7 +93,7 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 	if err := h.GoAhead(*apply, "\nMove out?"); err != nil {
 		return err
 	}
-	if err := h.backup(ctx, []string{"--apply"}); err != nil {
+	if err := h.Backup(ctx, []string{"--apply"}); err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was stopped: %w", err)
 	}
 	stop := func(verb string) {
@@ -126,7 +126,7 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 	if len(r.Skipped) > 0 {
 		u.Warn("%d file(s) could not be read and were left out: %s", len(r.Skipped), strings.Join(first(r.Skipped, 5), ", "))
 	}
-	if err := h.schedule(ctx, []string{"remove", "--apply"}); err != nil {
+	if err := h.Schedule(ctx, []string{"remove", "--apply"}); err != nil {
 		u.Warn("removing the scheduled jobs: %v", err)
 	}
 	u.Printf("\n  %s\n", u.Bold("On the new machine"))
@@ -141,7 +141,7 @@ func (h *homelab) moveOut(ctx context.Context, args []string) error {
 	return nil
 }
 
-func (h *homelab) moveIn(ctx context.Context, args []string) error {
+func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("move in")
 	apply := cli.ApplyFlag(fs)
 	force := fs.Bool("force", false, "")
@@ -237,7 +237,7 @@ func (h *homelab) moveIn(ctx context.Context, args []string) error {
 // the databases, starts the baseline and apps, and installs the jobs. It
 // returns the apps on the backup's older versions. again is the command to
 // run once a missing folder is fixed.
-func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
+func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
 	u := h.UI
 	env := h.EnvMap()
 	var missing []string
@@ -262,7 +262,7 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 	if err != nil {
 		return nil, err
 	}
-	pinned := h.pinImages(ctx, client)
+	pinned := h.PinImages(ctx, client)
 	if err := h.restoreVolumes(ctx, client); err != nil {
 		return nil, err
 	}
@@ -275,10 +275,10 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 			ids = append(ids, id)
 		}
 	}
-	if err := h.runInstall(ctx, ids, installOptions{apply: true}, "Start the homelab"); err != nil {
+	if err := h.InstallApply(ctx, ids, "Start the homelab"); err != nil {
 		return nil, fmt.Errorf("starting the apps: %w (%s again carries on)", err, again)
 	}
-	if err := h.schedule(ctx, []string{"install", "--apply"}); err != nil {
+	if err := h.Schedule(ctx, []string{"install", "--apply"}); err != nil {
 		u.Warn("the scheduled jobs: %v", err)
 	}
 	return pinned, nil
@@ -286,7 +286,7 @@ func (h *homelab) bringBack(ctx context.Context, apps []string, again string) ([
 
 // leftToDo lists what a person does after a move or a rebuild: checking
 // Status, the address and Tailscale, the apps on older versions, and more.
-func (h *homelab) leftToDo(pinned []string, more ...string) {
+func (h *Cmd) leftToDo(pinned []string, more ...string) {
 	u, env := h.UI, h.EnvMap()
 	u.Printf("\n  %s\n", u.Bold("Left to do"))
 	steps := []string{"Check Status: every app green, and a photo, a password, and a document open."}
@@ -307,10 +307,10 @@ func (h *homelab) leftToDo(pinned []string, more ...string) {
 
 // restoreVolumes loads the named volumes the backup archives (each app's
 // `archive` list) from their newest archive, before the apps first start.
-func (h *homelab) restoreVolumes(ctx context.Context, client *docker.Client) error {
+func (h *Cmd) restoreVolumes(ctx context.Context, client *docker.Client) error {
 	for _, a := range h.Catalog.Apps {
 		for _, v := range a.Meta.Archive {
-			archive := newestIn(h.StagingDir("volumes", v))
+			archive := NewestIn(h.StagingDir("volumes", v))
 			if archive == "" {
 				continue
 			}
@@ -327,13 +327,13 @@ func (h *homelab) restoreVolumes(ctx context.Context, client *docker.Client) err
 	return nil
 }
 
-// loadScript replaces the folder $1 with the gzipped tar on stdin, the
+// LoadScript replaces the folder $1 with the gzipped tar on stdin, the
 // archive read whole first: it goes into a folder beside the contents, and
 // only once it has read to its end are the old contents removed and the new
 // moved in (a rename, within the folder). Before, the folder was emptied
 // first, so an archive cut short left it half full, the data from before
 // gone (docs/SRE-Audit-2026-11.md, M2); now it is left as it was.
-const loadScript = `set -e
+const LoadScript = `set -e
 v="$1"; new="$v/.homelab-loading"
 rm -rf "$new"; mkdir "$new"
 if ! tar xzf - -C "$new"; then rm -rf "$new"; echo "the archive did not read whole, so $v was left as it was" >&2; exit 3; fi
@@ -341,14 +341,14 @@ find "$v" -mindepth 1 -maxdepth 1 ! -name .homelab-loading -exec rm -rf {} +
 find "$new" -mindepth 1 -maxdepth 1 -exec mv {} "$v/" \;
 rmdir "$new"`
 
-// loadVolume replaces a volume's contents with a gzipped tar (loadScript).
+// loadVolume replaces a volume's contents with a gzipped tar (LoadScript).
 func loadVolume(ctx context.Context, client *docker.Client, volume, archive string) error {
 	f, err := os.Open(archive)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	cmd := procattr.Hide(exec.CommandContext(ctx, client.Bin, "run", "--rm", "-i", "-v", volume+":/v", "alpine:3", "sh", "-c", loadScript, "sh", "/v"))
+	cmd := procattr.Hide(exec.CommandContext(ctx, client.Bin, "run", "--rm", "-i", "-v", volume+":/v", "alpine:3", "sh", "-c", LoadScript, "sh", "/v"))
 	cmd.Stdin = f
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("loading %s: %w\n%s", volume, err, lastLines(out, 3))
@@ -358,12 +358,12 @@ func loadVolume(ctx context.Context, client *docker.Client, volume, archive stri
 
 // restoreDatabases starts each PostgreSQL database that has a dump on its
 // own, before its app, and loads the dump.
-func (h *homelab) restoreDatabases(ctx context.Context, client *docker.Client) error {
+func (h *Cmd) restoreDatabases(ctx context.Context, client *docker.Client) error {
 	for _, a := range h.Catalog.Apps {
 		if a.Meta.Dump != "postgres" {
 			continue
 		}
-		dump := newestIn(h.StagingDir("databases", a.ID))
+		dump := NewestIn(h.StagingDir("databases", a.ID))
 		if dump == "" {
 			continue
 		}
@@ -377,7 +377,7 @@ func (h *homelab) restoreDatabases(ctx context.Context, client *docker.Client) e
 		if err := pgReady(ctx, client, ctr, 3*time.Minute); err != nil {
 			return err
 		}
-		if out, err := restoreDump(ctx, client, ctr, dump); err != nil {
+		if out, err := RestoreDump(ctx, client, ctr, dump); err != nil {
 			return fmt.Errorf("%s: loading %s: %w\n%s", a.ID, filepath.Base(dump), err, lastLines(out, 5))
 		}
 		h.UI.OK("%s loaded from %s", a.ID, filepath.Base(dump))
@@ -386,7 +386,7 @@ func (h *homelab) restoreDatabases(ctx context.Context, client *docker.Client) e
 }
 
 // containerOf is the running container of an app just started.
-func (h *homelab) containerOf(ctx context.Context, client *docker.Client, a *catalog.App) (string, error) {
+func (h *Cmd) containerOf(ctx context.Context, client *docker.Client, a *catalog.App) (string, error) {
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		return "", err
@@ -397,10 +397,10 @@ func (h *homelab) containerOf(ctx context.Context, client *docker.Client, a *cat
 	return "", fmt.Errorf("%s did not start (homelab logs %s)", a.ID, a.ID)
 }
 
-// newestIn is the newest file in dir, as the backup names them. Two
+// NewestIn is the newest file in dir, as the backup names them. Two
 // written within the same tick share a time, so the later name (they are
 // named by when they were made, and ReadDir sorts by name) wins a tie.
-func newestIn(dir string) string {
+func NewestIn(dir string) string {
 	entries, _ := os.ReadDir(dir)
 	newest, when := "", time.Time{}
 	for _, e := range entries {
