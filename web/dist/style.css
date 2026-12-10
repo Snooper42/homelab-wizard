@@ -1093,8 +1093,13 @@ html:is(.os-mac, .os-windows, .os-linux) .checklist > li.fold, html:is(.os-mac, 
 /* The ⓘ's card: the help in plain type, not the ⓘ's own small italic. A Setup step still to do: a word on the row. */
 .helptip .hovercard { font:400 12px/1.4 var(--font, inherit); font-style:normal; }
 .setting .rowword { margin-left:8px; font-size:12px; font-weight:500; color:var(--warn); }
-/* Library's rows: the "i" drawn here, so a row's name is its title's words alone. */
-.helptip.tidyhint::before { content:"i"; }
+/* Library's rows: the "i" drawn here, so a row's name is its title's words alone. It is plain inline text after a word
+ * joiner (U+2060), not a box, so a narrow row's title wraps with the ⓘ on its last word's line ("… / library ⓘ", never
+ * "… library / ⓘ"); its circle is the inline box's border. Neither the joiner nor the "i" is in the title's text. */
+.helptip.tidyhint { display:inline; width:auto; height:auto; margin:0; border:0; border-radius:0; vertical-align:baseline; }
+.helptip.tidyhint::before { content:"\2060"; }
+.helptip.tidyhint::after { content:"i"; display:inline; margin-left:6px; padding:0 5.5px 0 4.5px; border-radius:999px; border:1px solid var(--line); line-height:1; }
+.helptip.tidyhint:is(:hover, :focus-visible)::after { color:var(--text); border-color:var(--muted); }
 html #settingsForm .setting.toggle { grid-template-columns:minmax(0,1fr) auto; column-gap:18px; }
 html #settingsForm .setting.toggle .key { grid-column:1; grid-row:1; padding-top:0; }
 html #settingsForm .setting.toggle > input.switch { grid-column:2; grid-row:1 / span 2; align-self:center; }
@@ -3649,7 +3654,6 @@ html #settings #updatesSettings > .alertlist strong { font-weight:400; }
 html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
 /* What only someone at the Mac may do: a few grey words where its button would be. */
 .hostonly { white-space:nowrap; }
-.nobreak { white-space:nowrap; }
 
 /* New stack (All apps), and a stack you made's Edit: its name, its apps ticked from a list, or a pasted compose file. */
 .stackhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 6px; font-size:13px; font-weight:500; }

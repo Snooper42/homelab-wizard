@@ -1,14 +1,10 @@
 // The libraries, as things to do: what each could do now, in the order to do them, and their rows.
-import type { ComponentChildren } from 'preact';
 import { hostOnlyJob } from '../mirror';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, count, last, lead, lib, LIBRARIES, n, names, reviewApplied, size, tdarrAway, things } from './words';
 import { Go, LibIcon, OnHost } from './shared';
-
-/** A title with its ⓘ: the last word and the ⓘ never part, so a narrow row doesn't leave the ⓘ on a line alone. */
-const withTip = (title: string, tip: ComponentChildren) => { const at = title.lastIndexOf(' ') + 1; return <>{title.slice(0, at)}<span class="nobreak">{title.slice(at)}{tip}</span></>; };
 
 /** One thing a library could do now: what, why, what it wins back, and its one button. */
 export interface Todo {
@@ -157,7 +153,7 @@ export function TodoRows({ todos, job }: { todos: Todo[]; job: TidyJob | null })
   return (
     <Rows kind="fx-rows tidytodo">
       {order.map((t, i) => (
-        <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.hint ? withTip(t.title, <Hover label="" cls="helptip tidyhint" lazy tip={t.hint} />) : t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
+        <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
           end={<>{!!t.gain && <><span class="fx-amount fx-in tidygain">{size(t.gain)}</span><span class="sr"> to win back</span></>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />
       ))}
     </Rows>

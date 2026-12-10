@@ -23400,16 +23400,6 @@ ${pays}
   }
 
   // web/src/tidy/todos.tsx
-  var withTip = (title, tip) => {
-    const at2 = title.lastIndexOf(" ") + 1;
-    return /* @__PURE__ */ a3($2, { children: [
-      title.slice(0, at2),
-      /* @__PURE__ */ a3("span", { class: "nobreak", children: [
-        title.slice(at2),
-        tip
-      ] })
-    ] });
-  };
   function todosFor(l3, d3, act, review2, pick) {
     if (!l3.found) return [];
     const k3 = l3.kind, out = [];
@@ -23543,7 +23533,10 @@ ${pays}
       Row,
       {
         lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
-        title: t3.hint ? withTip(t3.title, /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })) : t3.title,
+        title: t3.hint ? /* @__PURE__ */ a3($2, { children: [
+          t3.title,
+          /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })
+        ] }) : t3.title,
         sub: t3.sub,
         subTone: t3.warn ? "warn" : void 0,
         end: /* @__PURE__ */ a3($2, { children: [
