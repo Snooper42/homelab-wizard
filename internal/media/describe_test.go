@@ -254,3 +254,25 @@ func TestDescribePodcasts(t *testing.T) {
 		t.Errorf("tend: %+v %v", a, err)
 	}
 }
+
+// Audiobooks matched through Audiobookshelf: a line only when a book changed, Undo's when one was put back; the
+// match writes no files, so it takes no lock, and Undo asks first.
+func TestDescribeAudiobookMatch(t *testing.T) {
+	if text, sub := Describe("audiobooks", Run{Action: "match", OK: true, Result: map[string]any{"matched": 3.0, "waiting": 2.0}}); text != "Audiobooks matched" || sub != "3 books through Audiobookshelf" {
+		t.Errorf("matched: %q, %q", text, sub)
+	}
+	if text, sub := Describe("audiobooks", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Audiobook match undone" || sub != "1 book put back" {
+		t.Errorf("undone: %q, %q", text, sub)
+	}
+	for _, r := range []Run{{Action: "match", OK: true, Result: map[string]any{"matched": 0.0, "skipped": true}}, {Action: "undo", OK: true, Result: map[string]any{"restored": 0.0}}} {
+		if text, _ := Describe("audiobooks", r); text != "" {
+			t.Errorf("%+v: %q", r, text)
+		}
+	}
+	if a, err := Lookup("audiobooks", "match"); err != nil || a.Lock || a.Confirm || a.Script != "audiobook_organizer.py" {
+		t.Errorf("match: %+v %v", a, err)
+	}
+	if a, err := Lookup("audiobooks", "undo"); err != nil || !a.Confirm || a.Script != "audiobook_organizer.py" {
+		t.Errorf("undo: %+v %v", a, err)
+	}
+}

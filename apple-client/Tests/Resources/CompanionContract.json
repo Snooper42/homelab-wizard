@@ -115,6 +115,7 @@
         "inbox discard",
         "music undo",
         "books undo",
+        "audiobooks undo",
         "inbox undo",
         "trash restore",
         "inbox organize"

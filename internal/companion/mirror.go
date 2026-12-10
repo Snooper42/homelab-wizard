@@ -51,7 +51,7 @@ var OnlyOnHost = []string{
 // window. Every other job runs from the mirror too, shrinking and merging included.
 var OnlyOnHostJobs = []string{
 	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "inbox discard",
-	"music undo", "books undo", "inbox undo", "trash restore",
+	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
 	"inbox organize",
 }
 

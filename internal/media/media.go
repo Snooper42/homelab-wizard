@@ -86,6 +86,10 @@ var actions = map[string]map[string]Action{
 		"scan":   {Script: "audiobook_organizer.py"},
 		"run":    {Script: "audiobook_organizer.py", Lock: true, Power: true},
 		"file":   {Script: "audiobook_organizer.py", Lock: true},
+		// Through Audiobookshelf's own matching: it writes metadata, never
+		// files, so no lock. Undo puts back what the last match changed.
+		"match": {Script: "audiobook_organizer.py"},
+		"undo":  {Script: "audiobook_organizer.py", Confirm: true},
 	},
 	// Not a library: the Downloads watcher and the nightly scrubber.
 	"inbox": {"scan": {Script: "inbox.py", Lock: true},

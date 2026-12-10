@@ -262,6 +262,16 @@ func Describe(kind string, run Run) (text, sub string) {
 		return "Put back from the Trash", plural(num(res["restored"]), "thing") + " where they were"
 	case "audiobooks run":
 		return "Audiobooks merged", plural(num(res["merged"]), "book") + " into one .m4b each"
+	case "audiobooks match":
+		if num(res["matched"]) == 0 {
+			return "", ""
+		}
+		return "Audiobooks matched", plural(num(res["matched"]), "book") + " through Audiobookshelf"
+	case "audiobooks undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Audiobook match undone", plural(num(res["restored"]), "book") + " put back"
 	case "podcasts tend":
 		var eps int64
 		var names []string

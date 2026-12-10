@@ -44,6 +44,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0035: Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf
+
+Merged Dec 2026: `homelab media audiobooks match` keeps each unmatched book's metadata, asks Audiobookshelf's finder (Audible), applies a match only where title and author agree (`POST /api/items/{id}/match` with that ASIN, covers added only where none), lists the rest with why, and rescans; `homelab media audiobooks undo` puts the last match's books back (`PATCH /api/items/{id}/media`). Endpoints read from Audiobookshelf 2.38.0's code. Proven in CI against a stand-in Audiobookshelf (`tools/media/tests/test_audiobook_match.py`, `TestDescribeAudiobookMatch`, `TestEveryLibraryUndoIsHostOnly`). Not yet seen: a real Audiobookshelf's finder and Quick Match, and Undo leaving a book exactly as it was.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. In Audiobookshelf, note one unmatched book's title, author, narrator and series (no ASIN under its details).
+2. With Audiobookshelf running: `./homelab media audiobooks match`. Expected: `Matched <title>` lines, then the result line with `matched` and `waiting`. In Library › Audiobooks, *N books need a look* lists the rest, each with why.
+3. In Audiobookshelf, the book from step 1 shows the matched details and an ASIN.
+4. `./homelab media audiobooks undo` and answer `y`. Expected: `Put back N books`. The book from step 1 shows exactly what you noted, and no ASIN.
+5. `./homelab stop audiobookshelf`, then `./homelab media audiobooks match`. Expected: `Audiobookshelf isn't answering at http://localhost:13378 … Nothing was changed.` Then `./homelab start audiobookshelf`.
+
+Paste the output of steps 2, 4 and 5, and say whether steps 3 and 4 matched what you noted.
 
 ---
 
