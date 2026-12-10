@@ -146,6 +146,25 @@ func TestSettings(t *testing.T) {
 	if _, ok := s["arr"]; ok {
 		t.Errorf("no Sonarr, yet an address: %v", s["arr"])
 	}
+	if _, ok := s2["arr"].(map[string]any)["radarr"]; ok {
+		t.Errorf("no Radarr, yet an address: %v", s2["arr"])
+	}
+	// Radarr installed too: its address for the inbox's check of what a film is; its key never in the settings.
+	s3 := Settings(Inputs{Root: "/h", Env: map[string]string{"RADARR_PORT": "17878", "RADARR_API_KEY": "radarr-key-zz8"}, Home: "/Users/me",
+		Installed: func(id string) bool { return id == "sonarr" || id == "radarr" }})
+	arr := s3["arr"].(map[string]any)
+	if u := arr["radarr"].(map[string]any)["url"]; u != "http://localhost:17878" {
+		t.Errorf("Radarr's address: %v", u)
+	}
+	if u := arr["sonarr"].(map[string]any)["url"]; u != "http://localhost:8989" {
+		t.Errorf("Sonarr's address beside Radarr's: %v", u)
+	}
+	if b, _ := json.Marshal(s3); strings.Contains(string(b), "radarr-key-zz8") {
+		t.Errorf("Radarr's key in the settings: %s", b)
+	}
+	if !strings.Contains(strings.Join(Environ(map[string]string{"RADARR_API_KEY": "rk"}), "\n"), "RADARR_API_KEY=rk") {
+		t.Error("Radarr's key in the engine's environment")
+	}
 	if !strings.Contains(strings.Join(Environ(map[string]string{"SONARR_API_KEY": "sk"}), "\n"), "SONARR_API_KEY=sk") {
 		t.Error("Sonarr's key in the engine's environment")
 	}

@@ -171,10 +171,18 @@ func Settings(in Inputs) map[string]any {
 		servers["plex"] = map[string]any{"url": u, "kinds": []string{"movies", "tv", "music"},
 			"path_map": pathMap(env["PLEX_PATH_MAP"], in.Home)}
 	}
-	// Sonarr's address, for TV's missing episodes (its key reaches the engine
-	// in its environment, SONARR_API_KEY, never here).
+	// Sonarr's and Radarr's addresses, for TV's missing episodes and for
+	// checking what a download is before the inbox files it (their keys reach
+	// the engine in its environment, SONARR_API_KEY and RADARR_API_KEY, never here).
+	arr := map[string]any{}
 	if installed("sonarr") {
-		s["arr"] = map[string]any{"sonarr": map[string]any{"url": "http://localhost:" + port("SONARR_PORT", "8989")}}
+		arr["sonarr"] = map[string]any{"url": "http://localhost:" + port("SONARR_PORT", "8989")}
+	}
+	if installed("radarr") {
+		arr["radarr"] = map[string]any{"url": "http://localhost:" + port("RADARR_PORT", "7878")}
+	}
+	if len(arr) > 0 {
+		s["arr"] = arr
 	}
 	if installed("audiobookshelf") {
 		servers["audiobookshelf"] = map[string]any{"url": "http://localhost:" + port("AUDIOBOOKSHELF_PORT", "13378"),
@@ -203,7 +211,7 @@ func Write(root string, s map[string]any) (string, error) {
 // SecretKeys are the .env keys the engines read from their environment
 // (never from a command line or the settings file).
 var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD", "PLEX_TOKEN",
-	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY"}
+	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY"}
 
 // Environ is the engines' environment: this one, with their keys from .env.
 func Environ(env map[string]string) []string {

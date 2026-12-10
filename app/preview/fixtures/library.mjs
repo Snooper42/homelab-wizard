@@ -78,4 +78,10 @@ const mirrorTidyBusy = { mirror: { host: 'Mac mini', os: 'darwin' }, tidy: { ...
   today: [{ id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: ['renamed and filed'], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) }],
   needs: [{ path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' }] } };
 
-export { absMatched, absNeeds, absTidy, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };
+// Needs a look with downloads Radarr or Sonarr read otherwise, or don't know: both readings in the reason.
+const arrNeeds = { ...tidy, needs: [
+  { path: '/Users/you/Downloads/Heat.1986.1080p.BluRay.x264-GRP.mkv', name: 'Heat.1986.1080p.BluRay.x264-GRP.mkv', kind: 'movies', why: 'Radarr says Heat\u00a0(1995), not Heat\u00a0(1986).' },
+  { path: '/Users/you/Downloads/The.Office.US.S02E04.720p.WEB.mkv', name: 'The.Office.US.S02E04.720p.WEB.mkv', kind: 'tv', why: 'Sonarr says The Office (US)\u00a0S02E03, not The Office US\u00a0S02E04.' },
+  { path: '/Users/you/Downloads/Holiday.Clips.2019.mkv', name: 'Holiday.Clips.2019.mkv', kind: 'movies', why: 'Radarr finds no film Holiday Clips\u00a0(2019).' }] };
+
+export { absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };

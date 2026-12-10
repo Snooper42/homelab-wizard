@@ -45,6 +45,23 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0036: The inbox's check of a download with Radarr and Sonarr not yet run against the real apps
+
+Merged Dec 2026: before the inbox files a film or an episode, it asks Radarr or Sonarr what the file is (`GET /api/v3/parse`, then `/api/v3/movie/lookup` or `/api/v3/series/lookup` for one not in the app's list), with each key from the app's `config.xml` passed in the engine's environment (`RADARR_API_KEY`, `SONARR_API_KEY`). One the app reads otherwise, or doesn't know, waits under Needs a look with both readings; where the app rests or isn't there, the download is filed from its name. Endpoints and fields read from Radarr 7.1.1's and Sonarr 5.0's (develop) code. Proven in CI against a stub Radarr and Sonarr (`tools/media/tests/test_inbox.py` `InboxAsksTheArrApps`, `TestArrKeysByKind`, `TestSettings`). Not yet seen: the real apps' answers for real downloads.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab start radarr` and `./homelab start sonarr`. Pick a film in Radarr and a show in Sonarr.
+2. In Terminal, make three stand-in downloads (a word of text each; nothing is filed into a library), old enough that the inbox takes them at once:
+   `cd ~/Downloads && echo x > "<Film>.<a wrong year>.mkv" && echo x > Holiday.Clips.2019.mkv && echo x > "<Show>.S01E99.mkv" && touch -t 202601010000 *.mkv`
+3. `./homelab media inbox --apply`. Expected, one line each: `Radarr says <Film> (<its year>), not <Film> (<the wrong year>)` (or `Radarr finds no film …` if no film of that title has that year), `Radarr finds no film Holiday Clips (2019)`, and `Sonarr finds no <Show> S01E99`. In Library, **Needs a look** lists the three with the same words.
+4. **Leave it** on each (or delete the three files).
+5. The next film or episode Radarr or Sonarr downloads shows in **What I did today** as filed, as before.
+
+Paste the output of step 3, and say whether step 5 happened.
 
 ---
 
@@ -65,7 +82,7 @@ Paste the output of steps 2, 4 and 5, and say whether steps 3 and 4 matched what
 
 ## ISSUE-0034: TV's missing episodes from Sonarr not yet compared with a real Sonarr
 
-Merged Dec 2026: TV's scan asks a running Sonarr which episodes are missing (`/api/v3/wanted/missing`: monitored, no file, aired), with its key from Sonarr's `config.xml` passed in the engine's environment (`SONARR_API_KEY`), and reads the file names when Sonarr rests or isn't there. Proven in CI against a stub Sonarr (`tools/media/tests/test_video.py` `MissingFromSonarr`, `TestSonarrKeyForTV`, `TestSettings`). Not yet seen: a real Sonarr's answer, and its count matching Sonarr's own screen.
+Merged Dec 2026: TV's scan asks a running Sonarr which episodes are missing (`/api/v3/wanted/missing`: monitored, no file, aired), with its key from Sonarr's `config.xml` passed in the engine's environment (`SONARR_API_KEY`), and reads the file names when Sonarr rests or isn't there. Proven in CI against a stub Sonarr (`tools/media/tests/test_video.py` `MissingFromSonarr`, `TestArrKeysByKind` (was `TestSonarrKeyForTV`), `TestSettings`). Not yet seen: a real Sonarr's answer, and its count matching Sonarr's own screen.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):**
 1. With Sonarr running: `./homelab media tv scan`. Expected: a line `Episodes missing  N, in M shows (from Sonarr)`, where N is the number of episodes Sonarr's **Wanted › Missing** lists (monitored only) that have already aired.

@@ -87,9 +87,7 @@ func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []strin
 		}
 		warn(msg)
 	}
-	if kind == "tv" {
-		env = withSonarrKey(env, h.sonarrKey(ctx, env))
-	}
+	env = withArrKeys(env, h.arrKeys(ctx, env, kind))
 	job := media.Job{Root: h.Root, Kind: kind, Action: action, Args: f.rest, Env: env, Python: py, Yes: f.yes, Log: logf,
 		Out: h.mediaOut(f.events)}
 	run, err := media.Execute(ctx, job)
@@ -288,36 +286,56 @@ func (h *Cmd) resumeDuplicati(ctx context.Context) {
 	_ = rec.Save(h.Root)
 }
 
-// sonarrKey is Sonarr's API key, from the config.xml in its config folder,
-// for TV's missing episodes; "" where it isn't running (resting, or not
-// installed) or has none. It is never started for this: TV then reads the
-// file names.
-func (h *Cmd) sonarrKey(ctx context.Context, env map[string]string) string {
+// arrKeyNames are the Arr apps a Library job asks, by kind, and the name
+// each one's key has in the engine's environment: TV's missing episodes ask
+// Sonarr; the inbox asks Radarr and Sonarr what a download is before filing it.
+var arrKeyNames = map[string]map[string]string{
+	"tv":     {"sonarr": "SONARR_API_KEY"},
+	"movies": {"radarr": "RADARR_API_KEY"},
+	"inbox":  {"sonarr": "SONARR_API_KEY", "radarr": "RADARR_API_KEY"},
+}
+
+// arrKeys are the API keys of the Arr apps a kind's job asks, from the
+// config.xml in each app's config folder, by their environment names. An app
+// that isn't running (resting, or not installed) or has no key gives none,
+// and is never started for this: the engine then reads the file names.
+func (h *Cmd) arrKeys(ctx context.Context, env map[string]string, kind string) map[string]string {
+	want := arrKeyNames[kind]
+	if len(want) == 0 {
+		return nil
+	}
 	client, err := h.Docker(ctx)
 	if err != nil {
-		return ""
+		return nil
 	}
 	containers, err := client.Containers(ctx)
 	if err != nil {
-		return ""
+		return nil
 	}
-	app, ok := wiring.New(h.Catalog, containers, env, HomeDir()).Apps["sonarr"]
-	if !ok {
-		return ""
+	apps := wiring.New(h.Catalog, containers, env, HomeDir()).Apps
+	out := map[string]string{}
+	for id, name := range want {
+		if app, ok := apps[id]; ok {
+			if key := media.ArrKey(app.ConfigDir); key != "" {
+				out[name] = key
+			}
+		}
 	}
-	return media.ArrKey(app.ConfigDir)
+	return out
 }
 
-// withSonarrKey is env with SONARR_API_KEY added, as a copy: the engine's
-// environment carries it (media.Environ), never its command line or settings.
-func withSonarrKey(env map[string]string, key string) map[string]string {
-	if key == "" {
+// withArrKeys is env with the keys added, as a copy: the engine's
+// environment carries them (media.Environ), never its command line or settings.
+func withArrKeys(env map[string]string, keys map[string]string) map[string]string {
+	if len(keys) == 0 {
 		return env
 	}
-	out := make(map[string]string, len(env)+1)
+	out := make(map[string]string, len(env)+len(keys))
 	for k, v := range env {
 		out[k] = v
 	}
-	out["SONARR_API_KEY"] = key
+	for k, v := range keys {
+		out[k] = v
+	}
 	return out
 }
