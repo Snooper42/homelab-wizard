@@ -46,6 +46,8 @@
   // web/src/core.ts
   var go = () => mirrored() ? mirrorApp(window.go.main.App) : window.go.main.App;
   var onPhone = () => document.documentElement.classList.contains("companion");
+  var narrowScreen = matchMedia("(max-width: 700px)");
+  var compact = () => onPhone() && narrowScreen.matches;
   var remote = () => onPhone() || mirrored();
   var notOnPhone = (e3) => e3?.name === "NotOnPhone" || e3?.name === "HostOnly";
   var $ = (id2) => document.getElementById(id2);
@@ -6898,7 +6900,7 @@
     const trim = (x2) => String(+x2.toFixed(2));
     return sign + currencySign() + (a4 >= 1e6 ? `${trim(a4 / 1e6)}M` : a4 >= 1e3 ? `${trim(a4 / 1e3)}k` : String(Math.round(a4)));
   }
-  function compact(n3) {
+  function compact2(n3) {
     if (hidden2) return mask(currencySign());
     const a4 = Math.abs(n3), sign = n3 <= -0.5 ? "−" : "";
     const s3 = a4 >= 1e6 ? `${(a4 / 1e6).toFixed(2)}M` : a4 >= 1e4 ? `${(a4 / 1e3).toFixed(1)}k` : a4 >= 1e3 ? `${(a4 / 1e3).toFixed(2)}k` : String(Math.round(a4));
@@ -13943,7 +13945,7 @@
       sign && value > 5e-3 ? "+" : "",
       moneyIn(value, currency)
     ] });
-    if (form2 === "compact") return /* @__PURE__ */ a3("span", { class: cls, children: compact(value) });
+    if (form2 === "compact") return /* @__PURE__ */ a3("span", { class: cls, children: compact2(value) });
     if (form2 === "whole") return /* @__PURE__ */ a3("span", { class: cls, children: [
       sign && value > 0.5 ? "+" : "",
       whole(value)
@@ -15520,7 +15522,7 @@
                 /* @__PURE__ */ a3("div", { class: "fx-sub", children: [
                   "lowest, ",
                   dayLong(days[low].date),
-                  values[low] < cushion ? `, under your ${compact(cushion)} cushion` : ""
+                  values[low] < cushion ? `, under your ${compact2(cushion)} cushion` : ""
                 ] })
               ] })
             }
@@ -15560,14 +15562,14 @@
               /* @__PURE__ */ a3(Dot, { color: "out" }),
               /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: [
                 "Bill of ",
-                compact(bigBill),
+                compact2(bigBill),
                 " or more"
               ] })
             ] }),
             !!cushion && /* @__PURE__ */ a3("li", { children: [
               /* @__PURE__ */ a3(Dot, { color: "out", shape: "dash" }),
               /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: [
-                compact(cushion),
+                compact2(cushion),
                 " cushion"
               ] })
             ] }),
@@ -16138,7 +16140,7 @@
           /* @__PURE__ */ a3(Amount, { value: t3.after * sign, form: "full" }),
           /* @__PURE__ */ a3("span", { class: "fx-acctnote", children: [
             Math.abs(d3) >= 5e-3 ? /* @__PURE__ */ a3("span", { class: d3 < 0 ? "fx-out" : "fx-in", children: signed(d3) }) : /* @__PURE__ */ a3("span", { class: "fx-sub", children: "No change" }),
-            t3.in >= 5e-3 && /* @__PURE__ */ a3("span", { class: "fx-gotin", children: t3.owes ? `${compact(t3.in)} paid` : `${compact(t3.in)} in` })
+            t3.in >= 5e-3 && /* @__PURE__ */ a3("span", { class: "fx-gotin", children: t3.owes ? `${compact2(t3.in)} paid` : `${compact2(t3.in)} in` })
           ] })
         ] }, t3.key);
       }) }),
@@ -16153,7 +16155,7 @@
               money2(-p3.left)
             ] }) : p3.left < cushion ? /* @__PURE__ */ a3("span", { children: [
               ", under your ",
-              compact(cushion),
+              compact2(cushion),
               " cushion"
             ] }) : ""
           ] }),
@@ -16759,7 +16761,7 @@
           sub: sub + car,
           end: Math.abs(d3) >= 0.5 ? /* @__PURE__ */ a3("span", { class: "fx-change " + (d3 > 0 ? "fx-in" : "fx-out"), title: `Since ${dayShort(start.date)}`, children: [
             /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: d3 > 0 === w3 >= 0 ? "↑ " : "↓ " }),
-            compact(Math.abs(d3)),
+            compact2(Math.abs(d3)),
             /* @__PURE__ */ a3("span", { class: "fx-hidden", children: [
               " ",
               w3 >= 0 ? d3 > 0 ? "more" : "less" : d3 > 0 ? "less owed" : "more owed",
@@ -16992,12 +16994,12 @@
   function latest(txs, n3 = latestCount) {
     return txs.map((t3, i3) => ({ t: t3, i: i3 })).sort((a4, b) => b.t.date.localeCompare(a4.t.date) || b.i - a4.i).slice(0, n3).map((x2) => x2.t);
   }
-  function TxRow({ t: t3, v: v3, L: L2, edit, end, compact: compact2 }) {
+  function TxRow({ t: t3, v: v3, L: L2, edit, end, compact: compact3 }) {
     const a4 = L2.account[t3.account];
     const what2 = t3.splits?.length ? t3.splits.map((sp) => sp.category).join(", ") : t3.category || (t3.to ? "Transfer" : "No category");
     const day3 = t3.date === v3.today ? "Today" : dayShort(t3.date);
     const amount = /* @__PURE__ */ a3(Amount, { value: t3.amount, sign: t3.amount > 0, tone: t3.amount > 0 && !t3.to ? "in" : "", form: "full", currency: a4?.currency });
-    if (compact2) {
+    if (compact3) {
       const catHue = t3.splits?.length || t3.category ? categoryHue(t3.splits?.length ? t3.splits[0].category : t3.category, v3.categories) : 0;
       return /* @__PURE__ */ a3(
         Row,
@@ -17101,7 +17103,7 @@
     return [
       dayLong(d3.date) + (d3.holiday ? `, ${d3.holiday}` : ""),
       said2.length ? said2.join(", ") : "nothing comes or goes",
-      d3.later ? "planned, past where checking is read ahead" : `checking ${money2(d3.balance)} after` + (d3.low ? `, under your ${compact(cushion)} cushion` : "")
+      d3.later ? "planned, past where checking is read ahead" : `checking ${money2(d3.balance)} after` + (d3.low ? `, under your ${compact2(cushion)} cushion` : "")
     ].join(". ");
   }
   var opening2 = "";
@@ -17180,7 +17182,7 @@
             /* @__PURE__ */ a3(IconButton, { icon: "next", label: "The month after", onClick: () => turn(1), disabled: month3 >= monthOf3(last2) })
           ] }),
           children: [
-            /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead", children: month3 < monthOf3(from2) ? pastLead(inMonth.map((d3) => days[d3]).filter(Boolean)) : lowCount ? `Checking falls under your ${compact(cushion)} cushion on ${lowCount === 1 ? "1 day" : `${lowCount} days`} this month.` : month3 > monthOf3(read) ? `What is planned this month. Checking is read ahead to ${dayShort(read)}, so no balance shows.` : last2 > read ? `Checking each day to ${dayShort(read)}; after it, what is planned, to ${dayShort(last2)}${last2.slice(0, 4) !== v3.today.slice(0, 4) ? `, ${last2.slice(0, 4)}` : ""}.` : `From today to ${dayShort(last2)}, as far as Finances reads ahead.` }),
+            /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead", children: month3 < monthOf3(from2) ? pastLead(inMonth.map((d3) => days[d3]).filter(Boolean)) : lowCount ? `Checking falls under your ${compact2(cushion)} cushion on ${lowCount === 1 ? "1 day" : `${lowCount} days`} this month.` : month3 > monthOf3(read) ? `What is planned this month. Checking is read ahead to ${dayShort(read)}, so no balance shows.` : last2 > read ? `Checking each day to ${dayShort(read)}; after it, what is planned, to ${dayShort(last2)}${last2.slice(0, 4) !== v3.today.slice(0, 4) ? `, ${last2.slice(0, 4)}` : ""}.` : `From today to ${dayShort(last2)}, as far as Finances reads ahead.` }),
             /* @__PURE__ */ a3("table", { class: "fx-month", ref: grid, "aria-label": `${monthTitle(month3)}: paydays, payments, and checking each day`, children: [
               /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: heads.map((d3) => /* @__PURE__ */ a3("th", { scope: "col", abbr: weekday(d3, "long"), children: weekday(d3, "short") }, d3)) }) }),
               /* @__PURE__ */ a3("tbody", { children: weeks.map((w3, i3) => /* @__PURE__ */ a3("tr", { children: w3.map((d3, k3) => {
@@ -17222,7 +17224,7 @@
                       ] }),
                       info.spent.some((t3) => !t3.to) && /* @__PURE__ */ a3("span", { class: "fx-daybal" + (info.net > 0 ? " fx-in" : ""), "aria-hidden": "true", children: [
                         info.net > 0 ? "+" : "",
-                        compact(info.net)
+                        compact2(info.net)
                       ] })
                     ]
                   }
@@ -17251,7 +17253,7 @@
                           marks2.length - shownMarks
                         ] })
                       ] }),
-                      !info.later && /* @__PURE__ */ a3("span", { class: "fx-daybal" + (info.low ? " fx-out" : ""), "aria-hidden": "true", children: compact(info.balance) })
+                      !info.later && /* @__PURE__ */ a3("span", { class: "fx-daybal" + (info.low ? " fx-out" : ""), "aria-hidden": "true", children: compact2(info.balance) })
                     ]
                   }
                 ) }, k3);
@@ -17264,7 +17266,7 @@
               ] }),
               /* @__PURE__ */ a3("li", { children: [
                 /* @__PURE__ */ a3("span", { class: "fx-key" + (cushion ? " fx-keylow" : "") }),
-                /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: cushion ? `Under your ${compact(cushion)} cushion` : "Checking at the end of the day" })
+                /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: cushion ? `Under your ${compact2(cushion)} cushion` : "Checking at the end of the day" })
               ] }),
               /* @__PURE__ */ a3("li", { children: [
                 /* @__PURE__ */ a3("span", { class: "fx-key fx-keyhol" }),
@@ -17306,7 +17308,7 @@
         Row,
         {
           title: "Lowest in checking",
-          sub: dayLong(low.date) + (low.low ? `, under your ${compact(cushion)} cushion` : ""),
+          sub: dayLong(low.date) + (low.low ? `, under your ${compact2(cushion)} cushion` : ""),
           subTone: low.low ? "warn" : "",
           when: /* @__PURE__ */ a3(Amount, { value: low.balance, tone: low.balance < 0 ? "out" : low.low ? "warn" : "", form: "full" }),
           whenPlain: true
@@ -17360,7 +17362,7 @@
                 "In checking at the end of the day",
                 d3.low && /* @__PURE__ */ a3("span", { children: [
                   ", under your ",
-                  compact(cushion),
+                  compact2(cushion),
                   " cushion"
                 ] })
               ] })
@@ -17465,7 +17467,7 @@
               money2(info.balance),
               /* @__PURE__ */ a3("span", { class: "fx-sub", children: [
                 " after",
-                info.low ? `, under ${compact(cushion)}` : ""
+                info.low ? `, under ${compact2(cushion)}` : ""
               ] })
             ] })
           ] }),
@@ -17778,7 +17780,7 @@
                   xLabels: [0, Math.round(days / 2), days].map((i3) => ({ i: i3, label: i3 === days ? "Today" : dayShort(steps[i3]) })),
                   zero: false,
                   height: 180,
-                  format: compact,
+                  format: compact2,
                   label: `${a4.name}, ${owes ? "owed" : "held"} at the end of each day over the last ${spans.find(([k3]) => k3 === span)[1].toLowerCase()}: lowest ${money2(values[low])} on ${dayShort(steps[low])}, ${money2(values[values.length - 1])} today`,
                   tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                     /* @__PURE__ */ a3("strong", { children: dayShort(steps[i3]) }),
@@ -18344,7 +18346,7 @@
           values: year.map((d3) => accounts.reduce((t3, a4) => t3 + worthOn(v3, a4, d3), 0)),
           zero: false,
           height: 140,
-          format: compact,
+          format: compact2,
           xLabels: [{ i: 0, label: monthName(year[0]).slice(0, 3) }, { i: 6, label: monthName(year[6]).slice(0, 3) }, { i: 12, label: "Today" }],
           label: `Investments' worth over the last year, month by month, to ${money2(total)} today`
         }
@@ -19023,7 +19025,7 @@
                   xLabels: [0, values.length - 1].map((i3) => ({ i: i3, label: i3 === values.length - 1 ? "Today" : dayShort(days[i3]) })),
                   zero: false,
                   height: 160,
-                  format: compact,
+                  format: compact2,
                   label: `The collection's worth on each day a price was set, from ${dayShort(days[0])}: ${money2(values[values.length - 1])} now`,
                   tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                     /* @__PURE__ */ a3("strong", { children: dayShort(days[i3]) }),
@@ -19115,7 +19117,7 @@
                   xLabels: [0, points.length - 1].map((i3) => ({ i: i3, label: i3 === points.length - 1 ? "Today" : dayShort(points[i3].date) })),
                   zero: false,
                   height: 160,
-                  format: compact,
+                  format: compact2,
                   label: `${c4.name}'s price on each day it was read, from ${dayShort(points[0].date)}: ${money2(points[points.length - 1].amount)} now`,
                   tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                     /* @__PURE__ */ a3("strong", { children: dayShort(points[i3].date) }),
@@ -19318,7 +19320,7 @@ ${pays}
       }),
       /* @__PURE__ */ a3("div", { class: "fx-balance total", children: [
         /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: "Net worth" }),
-        /* @__PURE__ */ a3("span", { class: "fx-amount", children: compact(netWorth(v3)) })
+        /* @__PURE__ */ a3("span", { class: "fx-amount", children: compact2(netWorth(v3)) })
       ] })
     ] });
   }
@@ -20410,7 +20412,7 @@ ${pays}
             money2(-p3.left)
           ] }) : p3.left < cushion ? /* @__PURE__ */ a3("span", { children: [
             ", under your ",
-            compact(cushion),
+            compact2(cushion),
             " cushion"
           ] }) : ""
         ] }),
@@ -20428,7 +20430,7 @@ ${pays}
               stepped: true,
               threshold: cushion || void 0,
               format: tick,
-              label: `Checking each day from ${dayShort(days[0].date)} to ${dayShort(days[days.length - 1].date)}, ${money2(values[0])} at the start and ${money2(p3.left)} at the end${cushion ? `, against your ${compact(cushion)} cushion` : ""}. The figures under it say how they add up.`,
+              label: `Checking each day from ${dayShort(days[0].date)} to ${dayShort(days[days.length - 1].date)}, ${money2(values[0])} at the start and ${money2(p3.left)} at the end${cushion ? `, against your ${compact2(cushion)} cushion` : ""}. The figures under it say how they add up.`,
               tip: (k3) => /* @__PURE__ */ a3($2, { children: [
                 /* @__PURE__ */ a3("div", { class: "fx-tiphead", children: [
                   /* @__PURE__ */ a3("span", { children: dayLong(days[k3].date) }),
@@ -20445,7 +20447,7 @@ ${pays}
           !!cushion && days.length >= 2 && /* @__PURE__ */ a3("p", { class: "fx-sub fx-leadcushion", "aria-hidden": "true", children: [
             /* @__PURE__ */ a3("span", { class: "fx-leaddash" }),
             "Cushion ",
-            compact(cushion)
+            compact2(cushion)
           ] }),
           figures
         ]
@@ -21091,7 +21093,7 @@ ${pays}
       /* @__PURE__ */ a3(MenuButton, { label: "Export", menuLabel: "Export", title: "Your plan and what's ahead, to keep, open in a spreadsheet, or print", items: exp.items })
     ] });
   }
-  function FinancesScreen({ v: v3, ledger, error, retry, tab: tab3, setTab, sel: sel2, pick, setSince: setSince2, saveSettings, keep: keep2, edit: open5, exportFile: exportFile2, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger: saveLedger2, running: running5, calendar, fromWallos, phone: phone2, toggleHidden, group: group2, setGroup, investments }) {
+  function FinancesScreen({ v: v3, ledger, error, retry, tab: tab3, setTab, sel: sel2, pick, setSince: setSince2, saveSettings, keep: keep2, edit: open5, exportFile: exportFile2, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger: saveLedger2, running: running5, calendar, fromWallos, phone: phone2, compact: compact3, toggleHidden, group: group2, setGroup, investments }) {
     const edit = (what3, id2, kind) => cardOf(id2) ? open5("account", cardOf(id2)) : open5(what3, id2, kind);
     const L2 = v3 ? lookup(v3.plan) : null;
     setCurrency(v3?.plan.currency);
@@ -21153,7 +21155,7 @@ ${pays}
           } }),
           page: /* @__PURE__ */ a3(Calendar, { v: v4, L: L3, ledger, edit: may(editAs) }, may(freshAt))
         },
-        transactions: { page: /* @__PURE__ */ a3(Transactions, { v: v4, L: L3, ledger, edit: may(editAs), readReceipt: ro ? readReceipt : void 0, saveLedger: may(saveLedger2), keep: may(keep2), logos: may(!phone2), bank: may(!phone2 && !mirrored()), back: back2, summary: may(phone2) }) },
+        transactions: { page: /* @__PURE__ */ a3(Transactions, { v: v4, L: L3, ledger, edit: may(editAs), readReceipt: ro ? readReceipt : void 0, saveLedger: may(saveLedger2), keep: may(keep2), logos: may(!phone2), bank: may(!phone2 && !mirrored()), back: back2, summary: may(compact3) }) },
         budgets: { look: false, page: /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
           /* @__PURE__ */ a3(ThisMonthWidget, { v: v4, ledger }),
           /* @__PURE__ */ a3(BudgetsWidget, { v: v4, edit: () => edit("budgets"), show: (category, month3) => toTx({ category, month: month3 }) })
@@ -21163,7 +21165,7 @@ ${pays}
             showDay(day3);
             setTab("calendar");
           }, openAccount }),
-          page: /* @__PURE__ */ a3(Reports, { v: v4, ledger, exportFile: exportFile2, open: toTx, flow: !phone2 && /* @__PURE__ */ a3(MoneyFlowWidget, { v: v4, L: L3, ledger, edit: may(editAs) }) })
+          page: /* @__PURE__ */ a3(Reports, { v: v4, ledger, exportFile: exportFile2, open: toTx, flow: !compact3 && /* @__PURE__ */ a3(MoneyFlowWidget, { v: v4, L: L3, ledger, edit: may(editAs) }) })
         },
         recurring: {
           cards: /* @__PURE__ */ a3($2, { children: [
@@ -21221,19 +21223,19 @@ ${pays}
             },
             openRecurring,
             openTransactions: () => toTx({}),
-            openBudgets: may(phone2 ? void 0 : () => setTab("budgets")),
+            openBudgets: may(compact3 ? void 0 : () => setTab("budgets")),
             showIn: toTx,
             openCalendar,
             openPay: () => setTab("pay"),
             openAccount,
-            phone: phone2
+            phone: compact3
           }
         ) }
       };
       const at2 = pages2[tab3.startsWith("account:") ? "account" : tab3.startsWith("card:") ? "card" : tab3];
       const p3 = at2 && !(ro && at2.look === false) ? at2 : pages2.overview;
       return /* @__PURE__ */ a3($2, { children: [
-        !phone2 && !ro && p3.cards && /* @__PURE__ */ a3(PageCards, { children: p3.cards }),
+        !compact3 && !ro && p3.cards && /* @__PURE__ */ a3(PageCards, { children: p3.cards }),
         p3.page
       ] });
     };
@@ -21242,9 +21244,9 @@ ${pays}
       label
     ] });
     const updateBtn = !!v3?.plan.accounts?.length && /* @__PURE__ */ a3("button", { class: "btn", onClick: () => edit("balances"), children: "Update balances" });
-    const eye = toggleHidden && v3 && /* @__PURE__ */ a3(HideAmounts, { hidden: !!v3.plan.hideAmounts, toggle: toggleHidden, small: !phone2 });
+    const eye = toggleHidden && v3 && /* @__PURE__ */ a3(HideAmounts, { hidden: !!v3.plan.hideAmounts, toggle: toggleHidden, small: !compact3 });
     return /* @__PURE__ */ a3($2, { children: [
-      phone2 ? /* @__PURE__ */ a3("div", { class: "row header", children: [
+      compact3 ? /* @__PURE__ */ a3("div", { class: "row header", children: [
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("h1", { children: "Finances" }),
           /* @__PURE__ */ a3("p", { class: "lead" + (age >= 7 ? " warn" : ""), children: lead2 })
@@ -21298,8 +21300,8 @@ ${pays}
         ] }),
         age >= 7 && /* @__PURE__ */ a3("p", { class: "lead warn fx-stale", children: lead2 })
       ] }),
-      phone2 && /* @__PURE__ */ a3(Segmented, { label: "View", value: groupOf(tab3)[0], pick: (g3) => pickTab2(pageOf(g3)), options: groups3.map(([k3, label2]) => [k3, label2]) }),
-      phone2 && groupOf(tab3)[2].length > 1 && /* @__PURE__ */ a3("div", { class: "fx-subtabs", children: /* @__PURE__ */ a3(Segmented, { label: groupOf(tab3)[1], value: pageFor(tab3), pick: pickTab2, options: tabs.filter(([k3]) => groupOf(tab3)[2].includes(k3)) }) }),
+      compact3 && /* @__PURE__ */ a3(Segmented, { label: "View", value: groupOf(tab3)[0], pick: (g3) => pickTab2(pageOf(g3)), options: groups3.map(([k3, label2]) => [k3, label2]) }),
+      compact3 && groupOf(tab3)[2].length > 1 && /* @__PURE__ */ a3("div", { class: "fx-subtabs", children: /* @__PURE__ */ a3(Segmented, { label: groupOf(tab3)[1], value: pageFor(tab3), pick: pickTab2, options: tabs.filter(([k3]) => groupOf(tab3)[2].includes(k3)) }) }),
       /* @__PURE__ */ a3("div", { class: "finbody", children: !v3 && error ? /* @__PURE__ */ a3(Empty, { children: [
         "The finances file could not be read: ",
         error,
@@ -22632,6 +22634,9 @@ ${pays}
     read: () => go().FinancesReadBank(),
     turnOff: async () => !(await go().FinancesTurnOffBank()).on
   };
+  narrowScreen.addEventListener("change", () => {
+    if (onPhone()) draw5();
+  });
   function draw5() {
     mountPrivate($("finPrivate"));
     mountShared($("finShared"), sharedData.value);
@@ -22688,6 +22693,7 @@ ${pays}
       // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
       fromWallos: !wallosRunning() ? void 0 : () => go().FinancesFromWallos(),
       phone,
+      compact: compact(),
       // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
       // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
       investments: !v3 || v3.readOnly ? void 0 : { read: readInvestments, state: invest, add: addInvestment, find: (q2) => go().FinancesFindSymbol(q2), trades: tradeOps, follow: async (sym) => {
@@ -22697,7 +22703,7 @@ ${pays}
     if (v3) readEachMorning(v3);
     if (v3) findLogos();
     if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
-    if (!phone) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
+    if (!compact()) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
       tab = t3;
       group = "";
       navigate("finances");

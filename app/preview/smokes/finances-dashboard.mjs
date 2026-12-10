@@ -4,6 +4,32 @@ import { finances, ledgerMonths } from '../fixtures/finances.mjs';
 import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
+  // The web page on an iPad or a laptop draws Finances as the desktop app does (the owner, Dec 10: "the finances section is
+  // still an older version"): its menu and balances in the sidebar, the computer's top bar, and none of the phone's four
+  // tabs. Narrowed to a phone's width (Split View, a phone) it keeps the tabs; widened again, the menu is back.
+  { name: 'The web page: Finances on an iPad has the menu, not the phone’s tabs', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    const seen = () => page.evaluate(() => {
+      const on = (sel) => !!document.querySelector(sel)?.checkVisibility();
+      return { menu: on('#finMenu .finmenu'), balances: on('#finNav .fx-navbalances, #finNav > *'), topbar: on('#finRoot .fx-topbar'), tabs: on('#finRoot > .seg'), subtabs: on('#finRoot .fx-subtabs'), header: on('#finRoot > .row.header') };
+    });
+    for (const [w, h] of [[1180, 820], [820, 1180]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#finMenu .finmenu', { state: 'visible', timeout: 5000 });
+      const s = await seen();
+      if (!s.menu || !s.balances || !s.topbar) throw new Error(`at ${w}×${h} the desktop layout is missing: ${JSON.stringify(s)}`);
+      if (s.tabs || s.subtabs || s.header) throw new Error(`at ${w}×${h} the phone's tabs or header still show: ${JSON.stringify(s)}`);
+    }
+    // A page picked in the sidebar's menu opens, as on the computer.
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-transactions', { timeout: 5000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#finRoot > .seg', { state: 'visible', timeout: 5000 });
+    const narrow = await seen();
+    if (narrow.menu || narrow.topbar) throw new Error('a phone-wide page shows the desktop layout: ' + JSON.stringify(narrow));
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#finMenu .finmenu', { state: 'visible', timeout: 5000 });
+    if ((await seen()).tabs) throw new Error('widened again, the phone’s tabs stayed');
+  } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {
     const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
     await page.click('#finRoot button[aria-label="Arrange the Dashboard"]', { timeout: 5000 });

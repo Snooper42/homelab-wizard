@@ -75,8 +75,12 @@ export interface FinancesProps {
   exportFile: (name: string, text: string) => Promise<string>;
   /** Opens a month's page to print (the browser prints it); on a phone, shared or downloaded. Says where it went. */
   printMonth: (name: string, html: string) => Promise<string>;
-  /** Shown on a phone (the companion), not on the computer. */
+  /** Shown on a phone (the companion), not on the computer: what it may do there (no bank, no logo service, files saved
+   *  rather than opened). */
   phone?: boolean;
+  /** The phone's compact layout (its tabs, its own dashboard): the web page on a narrow screen. A wider browser (an iPad,
+   *  a laptop) draws the desktop app's, with Finances' menu in the sidebar. */
+  compact?: boolean;
   /** The group of accounts Net worth shows on its own (a sidebar balance), "" for all; and picking another. */
   group?: string;
   setGroup?: (group: string) => void;
@@ -135,7 +139,7 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, toggleHidden, group, setGroup, investments }: FinancesProps) {
+function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
@@ -192,10 +196,10 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     const pages: Record<string, { cards?: ComponentChildren; page: ComponentChildren; look?: false }> = {
       calendar: { cards: <CheckingWidget v={v} L={L} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} />,
         page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
-      transactions: { page: <Transactions v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} back={back} summary={may(phone)} /> },
+      transactions: { page: <Transactions v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} back={back} summary={may(compact)} /> },
       budgets: { look: false, page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={() => edit('budgets')} show={(category, month) => toTx({ category, month })} /></div></div> },
       reports: { cards: <TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />,
-        page: <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!phone && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
+        page: <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!compact && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
       recurring: { cards: <><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
         page: <Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /> },
       pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} />,
@@ -210,18 +214,18 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
       card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
       overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
         openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
-        openTransactions={() => toTx({})} openBudgets={may(phone ? undefined : () => setTab('budgets'))} showIn={toTx} openCalendar={openCalendar} openPay={() => setTab('pay')} openAccount={openAccount} phone={phone} /> },
+        openTransactions={() => toTx({})} openBudgets={may(compact ? undefined : () => setTab('budgets'))} showIn={toTx} openCalendar={openCalendar} openPay={() => setTab('pay')} openAccount={openAccount} phone={compact} /> },
     };
     const at = pages[tab.startsWith('account:') ? 'account' : tab.startsWith('card:') ? 'card' : tab];
     const p = at && !(ro && at.look === false) ? at : pages.overview;
-    return <>{!phone && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
+    return <>{!compact && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
   };
   const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
   const updateBtn = !!v?.plan.accounts?.length && <button class="btn" onClick={() => edit('balances')}>Update balances</button>;
-  const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!phone} />;
+  const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!compact} />;
   return (
     <>
-      {phone ? <div class="row header">
+      {compact ? <div class="row header">
         <div><h1>Finances</h1><p class={'lead' + (age >= 7 ? ' warn' : '')}>{lead}</p></div>
         {/* Export on its own, before the toolbar's capsule: it wraps by itself on a narrow screen, and the capsule keeps to what fits.
             The two share a box at the header's top, level by their middles. */}
@@ -252,9 +256,9 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
           </div>
           {age >= 7 && <p class="lead warn fx-stale">{lead}</p>}
         </>}
-      {/* On the computer, Finances' menu in the sidebar picks the page (FinMenu); the phone keeps its tabs. */}
-      {phone && <Segmented label="View" value={groupOf(tab)[0]} pick={(g) => pickTab(pageOf(g))} options={groups.map(([k, label]) => [k, label] as [string, string])} />}
-      {phone && groupOf(tab)[2].length > 1 && <div class="fx-subtabs"><Segmented label={groupOf(tab)[1]} value={pageFor(tab)} pick={pickTab} options={tabs.filter(([k]) => groupOf(tab)[2].includes(k))} /></div>}
+      {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone keeps its tabs. */}
+      {compact && <Segmented label="View" value={groupOf(tab)[0]} pick={(g) => pickTab(pageOf(g))} options={groups.map(([k, label]) => [k, label] as [string, string])} />}
+      {compact && groupOf(tab)[2].length > 1 && <div class="fx-subtabs"><Segmented label={groupOf(tab)[1]} value={pageFor(tab)} pick={pickTab} options={tabs.filter(([k]) => groupOf(tab)[2].includes(k))} /></div>}
       <div class="finbody">
         {!v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
@@ -357,5 +361,5 @@ function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) 
   );
 }
 
-/** Finances' menu, into the sidebar (index.html's #finMenu); the sidebar shows it only while Finances does, on the computer. */
+/** Finances' menu, into the sidebar (index.html's #finMenu); the sidebar shows it only while Finances does, on the computer and a wide browser. */
 export function mountFinMenu(el: Element, props: { tab: string; setTab: (t: string) => void }) { render(<FinMenu {...props} />, el); }
