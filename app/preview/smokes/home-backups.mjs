@@ -19,6 +19,16 @@ export const homeBackupsSmokes = [
     const letters = await page.$$eval('td.name', (ts) => ts.filter((t) => t.querySelector('.appmark') && !t.querySelector('.appmark img')).map((t) => t.textContent.trim()));
     if (letters.length) throw new Error('a letter for a logo: ' + letters.join(', '));
   } },
+  // Each app's name whole at every laptop width, on the computer and the web page: two columns cut them to four
+  // letters ("Mon…" twice, MoneyMatter's database and attachments) from 761 to about 1440 wide.
+  ...[[undefined, 'the computer'], [['companion', 'can-change'], 'the web page']].map(([phone, on]) => ({ name: `Backups: each app's name whole at every laptop width, on ${on}`, screen: 'backups', phone, run: async (page) => {
+    for (const width of [1100, 1180, 1280, 1440, 1536]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForSelector('#copiesCard td.name:has-text("MoneyMatter (attachments)")', { timeout: 5000 });
+      const cut = await page.$$eval('#copiesCard tr.copy td.name', (ts) => ts.filter((t) => t.checkVisibility() && (t.scrollWidth > t.clientWidth + 1 || getComputedStyle(t).textOverflow === 'ellipsis')).map((t) => t.textContent.trim()));
+      if (cut.length) throw new Error(`${width} wide, cut: ${cut.join(', ')}`);
+    }
+  } })),
   // What changed since last night: a copy's size beside the night before's, said when it moved by a tenth, and a
   // copy less than half the night before's warned about on its row.
   { name: 'Backups: a copy beside the night before’s, and one that shrank', screen: 'backups', mock: { backups: { ...backups, shrank: 1, copies: backups.copies.map((c) =>
