@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -27,10 +27,10 @@ var libraryNames = map[string]string{"music": "Music", "books": "Books", "movies
 // measures when its screen is open, which may not be every week).
 const libraryMeasureAge = 6 * 24 * time.Hour
 
-// growthMeasures are the sizes the homelab already has: each app's folder,
+// GrowthMeasures are the sizes the homelab already has: each app's folder,
 // as the nightly backup just measured it, and each library, as Library
 // last measured it (again, when that is older than six days).
-func (h *homelab) growthMeasures(rec storage.Record, env map[string]string, now time.Time) []diskspace.Measure {
+func (h *Cmd) GrowthMeasures(rec storage.Record, env map[string]string, now time.Time) []diskspace.Measure {
 	var out []diskspace.Measure
 	dir := appdata.Dir(h.Root)
 	for _, f := range rec.Apps {
@@ -56,9 +56,9 @@ func (h *homelab) growthMeasures(rec storage.Record, env map[string]string, now 
 	return out
 }
 
-// recordGrowth keeps tonight's sizes, for what grew this week.
-func (h *homelab) recordGrowth(rec storage.Record, now time.Time) {
-	if err := diskspace.RecordGrowth(diskspace.GrowthPath(h.Root), now, h.growthMeasures(rec, h.EnvMap(), now)); err != nil {
+// RecordGrowth keeps tonight's sizes, for what grew this week.
+func (h *Cmd) RecordGrowth(rec storage.Record, now time.Time) {
+	if err := diskspace.RecordGrowth(diskspace.GrowthPath(h.Root), now, h.GrowthMeasures(rec, h.EnvMap(), now)); err != nil {
 		h.UI.Warn("recording what each folder takes: %v", err)
 	}
 }
@@ -75,10 +75,10 @@ func fillingWords(v diskspace.Volume, machine string, grew []diskspace.Measure) 
 	return title, body
 }
 
-// alertFilling tells the phone, once, of each disk that started getting
+// AlertFilling tells the phone, once, of each disk that started getting
 // full (diskspace.StepFilling). Run while the engine is up, so ntfy is
 // there to take it: a run without is not counted as said.
-func (h *homelab) alertFilling(ctx context.Context, vols []diskspace.Volume, env map[string]string) {
+func (h *Cmd) AlertFilling(ctx context.Context, vols []diskspace.Volume, env map[string]string) {
 	pct := diskspace.WarnPercent(env)
 	started, err := diskspace.StepFilling(diskspace.FillingPath(h.Root), vols, pct)
 	if err != nil {

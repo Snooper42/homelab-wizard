@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -9,11 +9,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 )
 
-// cleanup removes the stopped containers an older setup left behind once
+// Cleanup removes the stopped containers an older setup left behind once
 // their apps run in the homelab (after homelab adopt). Volumes go only with
 // --volumes, and only when no other container uses them; folders are
 // never touched.
-func (h *homelab) cleanup(ctx context.Context, args []string) error {
+func (h *Cmd) Cleanup(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("cleanup")
 	apply := cli.ApplyFlag(fs)
 	withVolumes := fs.Bool("volumes", false, "")

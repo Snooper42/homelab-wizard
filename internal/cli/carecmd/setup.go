@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -17,9 +17,9 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 )
 
-// setupChecklist shows the first-time bring-up as a checklist with live
+// SetupChecklist shows the first-time bring-up as a checklist with live
 // checks (internal/setup). The desktop app's Setup screen shows the same.
-func (h *homelab) setupChecklist(ctx context.Context, args []string) error {
+func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 	if _, err := cli.ParseFlags(cli.NewFlags("setup"), args); err != nil {
 		return err
 	}
@@ -86,12 +86,12 @@ func (h *homelab) setupChecklist(ctx context.Context, args []string) error {
 
 // setupInputs gathers what the checklist reads; a stopped runtime or a
 // missing scheduler just leaves those steps to do.
-func (h *homelab) setupInputs(ctx context.Context) setup.Inputs {
+func (h *Cmd) setupInputs(ctx context.Context) setup.Inputs {
 	env := h.EnvMap()
 	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
-	restore := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath())
+	restore := backup.LoadRestoreLog(h.Backup().RestoreLogPath())
 	in.Restore = &restore
 	if runtime.GOOS == "darwin" {
 		in.ThisMac = setup.MacFinds
@@ -104,7 +104,7 @@ func (h *homelab) setupInputs(ctx context.Context) setup.Inputs {
 	} else {
 		in.RuntimeErr = err
 	}
-	if l, err := h.jobsCmd().Scheduler(); err == nil {
+	if l, err := h.Jobs().Scheduler(); err == nil {
 		in.Jobs = func() (int, int) {
 			n := 0
 			for _, j := range jobscmd.Jobs() {

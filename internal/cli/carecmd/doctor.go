@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"context"
@@ -26,9 +26,9 @@ func airPlayPorts(hp host.Profile) []int {
 	return nil
 }
 
-func (h *homelab) doctor(ctx context.Context, args []string) error {
+func (h *Cmd) Doctor(ctx context.Context, args []string) error {
 	if slices.Contains(args, "--live") {
-		return h.backupCmd().VerifyLive(ctx, slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--live" }))
+		return h.Backup().VerifyLive(ctx, slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--live" }))
 	}
 	home, _ := os.UserHomeDir()
 	d := &doctorRun{h: h, u: h.UI, hp: h.Host, home: home}
@@ -41,7 +41,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	d.drives(ctx)
 	d.jobs(ctx)
 	if d.hp.OS == "darwin" {
-		h.jobsCmd().AfterRestart(ctx, jobscmd.MacCommand)
+		h.Jobs().AfterRestart(ctx, jobscmd.MacCommand)
 	}
 	d.upgrades(ctx)
 	if d.problems > 0 {
@@ -51,7 +51,7 @@ func (h *homelab) doctor(ctx context.Context, args []string) error {
 	return nil
 }
 
-func (h *homelab) docsGenerator() (docs.Generator, error) {
+func (h *Cmd) docsGenerator() (docs.Generator, error) {
 	ex, err := envfile.Load(filepath.Join(h.Root, ".env.example"))
 	if err != nil {
 		return docs.Generator{}, err
@@ -59,9 +59,9 @@ func (h *homelab) docsGenerator() (docs.Generator, error) {
 	return docs.Generator{Catalog: h.Catalog, Env: ex.Map(), Version: h.RepoVersion()}, nil
 }
 
-// docs refreshes the generated facts in docs/ and services/ and creates a
+// Docs refreshes the generated facts in docs/ and services/ and creates a
 // note for any app that has none yet.
-func (h *homelab) docs(_ context.Context, args []string) error {
+func (h *Cmd) Docs(_ context.Context, args []string) error {
 	fs := cli.NewFlags("docs")
 	check := fs.Bool("check", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -90,8 +90,8 @@ func (h *homelab) docs(_ context.Context, args []string) error {
 	return nil
 }
 
-// validate checks compose metadata and the knowledge base (CI runs this).
-func (h *homelab) validate(_ context.Context, _ []string) error {
+// Validate checks compose metadata and the knowledge base (CI runs this).
+func (h *Cmd) Validate(_ context.Context, _ []string) error {
 	issues := h.Catalog.Validate(h.declaredVars())
 	errs, warnings := 0, 0
 	for _, i := range issues {
@@ -130,7 +130,7 @@ func (h *homelab) validate(_ context.Context, _ []string) error {
 	return nil
 }
 
-func (h *homelab) declaredVars() map[string]bool {
+func (h *Cmd) declaredVars() map[string]bool {
 	ex, err := envfile.Load(filepath.Join(h.Root, ".env.example"))
 	if err != nil {
 		return nil
@@ -153,20 +153,20 @@ func versionAtLeast(v string, major, minor int) bool {
 	return ma > major || ma == major && mi >= minor
 }
 
-func (h *homelab) menu(ctx context.Context) error {
+func (h *Cmd) Menu(ctx context.Context) error {
 	u := h.UI
 	items := []struct {
 		label string
 		run   func() error
 	}{
-		{"Start everything (homelab up)", func() error { return h.up(ctx, nil) }},
-		{"Status and addresses", func() error { return h.status(ctx, nil) }},
-		{"Add an optional app", func() error { return h.install(ctx, nil) }},
-		{"Set up the domain (proxy, DNS, tunnel)", func() error { return h.domainCmd().DomainSetup(ctx, nil) }},
-		{"Back up now", func() error { return h.backupCmd().Backup(ctx, nil) }},
-		{"Run the watchdog", func() error { return h.jobsCmd().Watchdog(ctx, nil) }},
-		{"Scheduled jobs", func() error { return h.jobsCmd().Schedule(ctx, []string{"status"}) }},
-		{"Check " + h.Host.Machine + " (doctor)", func() error { return h.doctor(ctx, nil) }},
+		{"Start everything (homelab up)", func() error { return h.Up(ctx, nil) }},
+		{"Status and addresses", func() error { return h.Status(ctx, nil) }},
+		{"Add an optional app", func() error { return h.Install(ctx, nil) }},
+		{"Set up the domain (proxy, DNS, tunnel)", func() error { return h.Domain().DomainSetup(ctx, nil) }},
+		{"Back up now", func() error { return h.Backup().Backup(ctx, nil) }},
+		{"Run the watchdog", func() error { return h.Jobs().Watchdog(ctx, nil) }},
+		{"Scheduled jobs", func() error { return h.Jobs().Schedule(ctx, []string{"status"}) }},
+		{"Check " + h.Host.Machine + " (doctor)", func() error { return h.Doctor(ctx, nil) }},
 	}
 	for {
 		u.Printf("\n%s  %s\n\n", u.Bold("Homelab "+h.RepoVersion()), u.Dim(h.Root))

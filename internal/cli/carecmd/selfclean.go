@@ -1,4 +1,4 @@
-package main
+package carecmd
 
 import (
 	"bufio"
@@ -49,7 +49,7 @@ type cleanState struct {
 	Last time.Time `json:"last"`
 }
 
-func (h *homelab) cleanStatePath() string { return filepath.Join(h.LogsDir(), "selfclean.json") }
+func (h *Cmd) cleanStatePath() string { return filepath.Join(h.LogsDir(), "selfclean.json") }
 
 // cleaned is what one clean did.
 type cleaned struct {
@@ -59,9 +59,9 @@ type cleaned struct {
 	Logs   int      // Library's logs removed
 }
 
-// weeklyClean runs the clean when it is on and a week has passed, and says
+// WeeklyClean runs the clean when it is on and a week has passed, and says
 // in Recent activity what it freed.
-func (h *homelab) weeklyClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) {
+func (h *Cmd) WeeklyClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) {
 	env := h.EnvMap()
 	if strings.EqualFold(strings.TrimSpace(env[cleanKey]), "false") {
 		return
@@ -122,7 +122,7 @@ func commaInt(n int) string {
 }
 
 // selfClean clears the leftovers now.
-func (h *homelab) selfClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) cleaned {
+func (h *Cmd) selfClean(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) cleaned {
 	var c cleaned
 	// Docker's build cache, and images no tag points to (as Fix does when a
 	// disk is low): the engine never removes one a container uses.
@@ -169,7 +169,7 @@ func reclaimed(out string) int64 {
 // unusedAppImages are the images nothing needs of catalog apps no longer
 // installed (gone), and the older versions of apps still installed (old),
 // with the size each frees.
-func (h *homelab) unusedAppImages(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) (gone, old []string, sizes map[string]int64) {
+func (h *Cmd) unusedAppImages(ctx context.Context, client *docker.Client, report *detect.Report, containers []docker.Container, now time.Time) (gone, old []string, sizes map[string]int64) {
 	images, err := client.Images(ctx)
 	if err != nil {
 		h.UI.Warn("listing the images: %v", err)
