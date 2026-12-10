@@ -545,6 +545,10 @@ html.companion:not(.can-change) .memstop { display:none; }
 html.companion:not(.can-change) .snoozepick { display:none; }
 
 html.companion #choose, html.companion:not(.finances) #finances, html.companion:not(.finances) nav button[data-screen="finances"], html.companion nav button[data-screen="choose"], html.companion nav button[data-screen="setup"], html.companion.kiosk nav button[data-screen="settings"], html.companion.kiosk #settings, html.companion nav button[data-screen="tidy"], html.companion #tidy { display:none; }
+/* Library on the web page (the owner, Dec 10: "Show it, Mac-only jobs marked"): for a device that may make changes, not a
+ * wall screen. What only someone at the Mac runs says Only on the Mac in its place (mirror.ts hostOnlyJob). */
+html.companion.can-change:not(.kiosk) nav button[data-screen="tidy"] { display:flex; }
+html.companion.can-change:not(.kiosk) #tidy.active { display:block; }
 html.companion #settings :is(.reportrow, #reportLog, #reportActions, #appearanceCard) { display:none !important; }
 /* This Mac's Updates (the app updating itself) and its Help box (the diagnostics report) are the computer window's own. */
 html.companion #thisMacCard .setgroup:is(:has(#updatesSettings), :has(.reportrow)) { display:none; }
@@ -2918,8 +2922,10 @@ html.companion .bkboard > :is(#restoreTile, #offsiteTile) .value { font-size:19p
 .tidycount { display:inline-block; min-width:20px; padding:0 7px; border-radius:999px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600; text-align:center; }
 .tidyneedslead { margin:0 0 6px; font-size:13px; }
 
-nav:not(:has(> button[data-screen="tidy"].active)) #tidyMenu, html.companion #tidyMenu { display:none !important; }
+nav:not(:has(> button[data-screen="tidy"].active)) #tidyMenu { display:none !important; }
+@media (max-width: 700px) { html.companion #tidyMenu { display:none !important; } }
 html:not(.companion) #tidy .tidytabs { display:none; }
+@media (min-width: 701px) { html.companion #tidy .tidytabs { display:none; } }
 nav .tidymenuitem { position:relative; }
 .tidynavdrives { margin:4px 0 10px; padding:10px 0 0; border-top:1px solid var(--nav-line); }
 .tidynavdrives > .fx-caption { color:var(--nav-muted); padding:0 10px 6px; margin:0; }
@@ -3005,21 +3011,24 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   /* The web page on an iPad or a browser: the computer's box of sections, a name under each icon, as many columns as
    * sections the device may open (Home, and Finances where it may), so none is left empty (the owner, Dec 3). */
   html.companion nav { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:0; }
-  html.companion.finances nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion:is(.finances, .can-change:not(.kiosk)) nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion.finances.can-change:not(.kiosk) nav { grid-template-columns:repeat(3, minmax(0, 1fr)); }
   html.companion nav::before { content:""; grid-row:2; grid-column:1 / -1; margin-bottom:12px; border-radius:12px; background:color-mix(in srgb, var(--nav-text) 9%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nav-text) 10%, transparent); }
   html.os-mac.companion nav::before { background:var(--shade-05); box-shadow:inset 0 0 0 1px var(--shade-06); }
   html.companion nav[aria-label="Screens"] > button[data-screen="status"] { grid-column:1; }
   html.companion nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:2; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:none; }
+  html.companion nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
+  html.companion.can-change:not(.kiosk) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
   html nav > .navbody { align-self:start; }
 }
 @media (forced-colors: active) {
   @container window (min-width: 701px) {
     html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
-    html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+    html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
   }
 }
 html.companion nav .navbody { display:contents; }
@@ -3640,6 +3649,7 @@ html #settings #updatesSettings > .alertlist strong { font-weight:400; }
 html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
 /* What only someone at the Mac may do: a few grey words where its button would be. */
 .hostonly { white-space:nowrap; }
+.nobreak { white-space:nowrap; }
 
 /* New stack (All apps), and a stack you made's Edit: its name, its apps ticked from a list, or a pasted compose file. */
 .stackhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 6px; font-size:13px; font-weight:500; }

@@ -13,7 +13,11 @@
   }
   var proxy = null;
   var jobsOnHost = [];
-  var hostOnlyJob = (kind, action) => mirrored() && jobsOnHost.includes(`${kind} ${action}`);
+  var hostOnlyJob = (kind, action) => (mirrored() || html.classList.contains("companion")) && jobsOnHost.includes(`${kind} ${action}`);
+  Promise.resolve(window.phoneMe).then((me2) => {
+    if (me2?.computer?.hostOnlyJobs) jobsOnHost = me2.computer.hostOnlyJobs;
+  }, () => {
+  });
   function mirrorApp(real2) {
     if (proxy) return proxy;
     const info = real2.MirrorState();
@@ -23396,6 +23400,16 @@ ${pays}
   }
 
   // web/src/tidy/todos.tsx
+  var withTip = (title, tip) => {
+    const at2 = title.lastIndexOf(" ") + 1;
+    return /* @__PURE__ */ a3($2, { children: [
+      title.slice(0, at2),
+      /* @__PURE__ */ a3("span", { class: "nobreak", children: [
+        title.slice(at2),
+        tip
+      ] })
+    ] });
+  };
   function todosFor(l3, d3, act, review2, pick) {
     if (!l3.found) return [];
     const k3 = l3.kind, out = [];
@@ -23529,10 +23543,7 @@ ${pays}
       Row,
       {
         lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
-        title: t3.hint ? /* @__PURE__ */ a3($2, { children: [
-          t3.title,
-          /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })
-        ] }) : t3.title,
+        title: t3.hint ? withTip(t3.title, /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })) : t3.title,
         sub: t3.sub,
         subTone: t3.warn ? "warn" : void 0,
         end: /* @__PURE__ */ a3($2, { children: [
@@ -23757,7 +23768,7 @@ ${pays}
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
     const applyIdx = was("books", "apply", "Books tidied");
     const undo = (i3) => {
-      if (mirrored()) return null;
+      if (remote()) return null;
       if (i3 === swapIdx && (music.stage === "swapped" || music.stage === "verified")) {
         return () => act.ask({ title: "Put the old library back?", action: "Put it back", lead: "Navidrome is paused while the folders swap back, exactly as they were.", go: () => act.run("music", "undo", [], true) });
       }
@@ -24478,7 +24489,7 @@ ${pays}
   var staged = [];
   var stagedHeard = false;
   function hearStaged() {
-    if (stagedHeard || mirrored()) return;
+    if (stagedHeard || remote()) return;
     stagedHeard = true;
     window.runtime?.EventsOn?.("tidy:staged", (s3) => {
       staged = s3 || [];
@@ -24504,7 +24515,7 @@ ${pays}
   function draw6() {
     hearStaged();
     const d3 = tidyData.value || null;
-    const onHost = mirrored();
+    const onHost = remote();
     mountTidyMenu($("tidyMenu"), { tab: tab2, d: d3, pick: (t3) => pickTab(t3) });
     mountTidy($("tidyRoot"), {
       d: d3,

@@ -169,9 +169,9 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| The Inbox: watched folders, Tidy up now, What I did today, Undo | yes | on purpose for now: it moves files on the computer's drives | on purpose for now | on purpose for now | |
-| Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | on purpose for now (`unison-handoff.md` item 9 brings the questions to the phone) | on purpose for now | on purpose for now | |
-| Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | on purpose: they move files on the computer | on purpose | on purpose | |
+| The Inbox: watched folders, Tidy up now, What I did today, Undo | yes | yes, on a device that may make changes, not a wall screen (the owner, Dec 10); Choose files…, Show in Finder, throwing a download away and every Undo say *Only on the Mac* (`companion.OnlyOnHost`, `companion.OnlyOnHostJobs`), and the Mac refuses them | on purpose for now | on purpose for now | `TidyUp`, `TidyRun`, `TidyStop` (`serve_library.go`) |
+| Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | yes, as the Inbox | on purpose for now | on purpose for now | |
+| Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | yes, as the Inbox: freeing the space, removing duplicates and deleting the backup are *Only on the Mac* | on purpose | on purpose | `TidyReview`, `TidyDrives` |
 | `homelab media` from a terminal | yes, on every system ([Host](<Host.md>)) | — | — | — | |
 
 ## Setup
@@ -252,4 +252,4 @@ The cells marked *gap*, gathered, each with what closing it takes (S a few hours
 8. ~~**The Mac app's Dock badge and menu bar item.**~~ **Dropped:** the Mac version of the Homelab app was removed (Nov 12, 2026); on a Mac, Homelab Wizard is the way in, with its own menu bar item.
 9. ~~**A command palette on the iPad.**~~ **Closed, Nov 15:** ⌘K, as the computer's. (With it, the iPad's wide layout: pages open on the right beside a screen's list, and Backups across the whole width in two columns.)
 
-Tidy Up and Choose apps stay on the computer for now, on purpose; Tidy Up's questions on the phone are `unison-handoff.md` item 9.
+Choose apps stays on the computer for now, on purpose. Tidy Up is on the web page where a device may make changes (the owner, Dec 10), with what removes media and every Undo left to someone at the Mac.
