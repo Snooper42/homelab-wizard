@@ -11,7 +11,9 @@ export const financesTransactionsSmokes = [
     const costco = await page.evaluate(() => [...window.__MOCK.ledger.transactions].reverse().find((t) => t.payee === 'Costco'));
     await page.keyboard.press('n');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
-    if (!(await page.evaluate(() => document.activeElement?.closest('label')?.textContent?.startsWith('Paid to')))) throw new Error('Paid to has not the cursor');
+    // The sheet gives the cursor out one frame after it shows (parts/Sheet.tsx): waited for, not read at once.
+    await page.waitForFunction(() => document.activeElement?.closest('label')?.textContent?.startsWith('Paid to'), null, { timeout: 3000 })
+      .catch(() => { throw new Error('Paid to has not the cursor'); });
     // The rest waits behind More details: none of it shows yet.
     for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'button:text-is("Change logo")', 'label:has-text("Day") input', 'label:has-text("Category") input']) {
       if (await page.locator(`#finSheet ${sel}`).count()) throw new Error(`${sel} shows before More details`);
