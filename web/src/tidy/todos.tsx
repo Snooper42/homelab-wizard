@@ -134,6 +134,16 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     else if (n(scan.books)) out.push({ kind: k, title: `Merge ${things(k, n(scan.books))}`, sub: `${count(n(scan.files), 'file')} into one .m4b each, with chapters and one cover`, gain: n(scan.saving), go: { label: 'Merge', run: () => act.run('audiobooks', 'run') } });
     // Nothing split: said with how many are whole, rather than a bare nought.
     else if (n(scan.whole)) out.push({ kind: k, title: `All ${things(k, n(scan.whole))} are one file each`, sub: 'Nothing to merge' });
+    // Matching through Audiobookshelf, where it's set up (its podcasts are looked at): offered until the first match,
+    // then the books it wasn't sure of, each with why.
+    const m = last(l, 'match')?.result, waiting = n(m?.waiting);
+    if (d.podcasts && !m) out.push({ kind: k, title: 'Match titles, authors and covers', sub: '', hint: 'Through Audiobookshelf. Undo puts them back.', go: { label: 'Match', run: () => act.run('audiobooks', 'match') } });
+    else if (waiting) {
+      const list = (m?.needs || []) as { title: string; why: string }[];
+      out.push({ kind: k, title: `${count(waiting, 'book')} ${waiting === 1 ? 'needs' : 'need'} a look`,
+        sub: list.slice(0, 3).map((b) => `${b.title}: ${b.why.toLowerCase()}`).join(' · ') + (waiting > 3 ? ` · and\u00a0${waiting - 3}\u00a0more` : ''),
+        hint: "Audiobookshelf wasn't sure of these. Fix them there, then match again.", go: { label: 'Match again', quiet: true, run: () => act.run('audiobooks', 'match') } });
+    }
   }
   return out;
 }

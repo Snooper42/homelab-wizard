@@ -28,7 +28,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
       books       review [--skip 12,34], apply, undo, genre-counts, status,
                   build [--yes] (a Calibre library from a folder of books with none)
       movies, tv  scan, run (into Tdarr's queue), collect, dedupe, posters, file <paths>, genre-counts, status
-      audiobooks  scan, run (one .m4b a book), file <paths>, status
+      audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo, status
   homelab media inbox [--apply]            file what's finished downloading in Downloads
   homelab media inbox undo <id>            put one download What I did today filed back where it was
   homelab media inbox name <path> movie "<title>" [<year>]

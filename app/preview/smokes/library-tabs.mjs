@@ -1,10 +1,59 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
-// missing episodes), Books (the review), Audiobooks (Merge) and podcasts.
+// missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf) and podcasts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { shrinkShot, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
+  // L2: with Audiobookshelf set up, Audiobooks offers a match; it runs from any device that may make changes.
+  { name: 'Tidy Up: Audiobooks offers to match through Audiobookshelf', screen: 'tidy', mock: { tidy: absTidy(null) }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const row = '#tidy .tidyneeds li:has-text("Match titles, authors and covers")';
+    await page.waitForSelector(row, { timeout: 3000 });
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== 'Through Audiobookshelf. Undo puts them back.') throw new Error('ⓘ says ' + (await tip.textContent()));
+    await page.click(`${row} button:text-is("Match")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['audiobooks', 'match', [], false])) throw new Error(JSON.stringify(runs));
+  } },
+  // Without Audiobookshelf set up (no podcasts looked at), nothing to match through: no row.
+  { name: 'Tidy Up: Audiobooks offers no match without Audiobookshelf', screen: 'tidy', mock: { tidy: { ...absTidy(null), podcasts: undefined } }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidyneeds li:has-text("are one file each")', { timeout: 3000 });
+    if (await page.$('#tidy li:has-text("Match titles")')) throw new Error('a match is offered with no Audiobookshelf');
+  } },
+  // After a match: the books it wasn't sure of, each with why, in place of the offer; Match again is the quiet button.
+  { name: 'Tidy Up: Audiobooks lists the books it could not match, with why', screen: 'tidy', mock: { tidy: absMatched }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const row = '#tidy .tidyneeds li:has-text("4 books need a look")';
+    const t = await page.textContent(row, { timeout: 3000 });
+    if (!t.includes('Leviathan Wakes: title differs · The Hobbit: author differs · Untitled 03: no match · and\u00a01\u00a0more')) throw new Error('the row says ' + t);
+    if (await page.$('#tidy li:has-text("Match titles, authors and covers")')) throw new Error('the first offer stayed after the match');
+    if (!(await page.$(`${row} button:text-is("Match again")`))) throw new Error('no Match again');
+  } },
+  // Undo on the match asks first, then puts the books back.
+  { name: 'Tidy Up: Undo on the audiobook match asks first, then puts the books back', screen: 'tidy', mock: { tidy: absMatched }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.click('#tidy .tidydone li:has-text("Audiobooks matched") button:text-is("Undo")', { timeout: 3000 });
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Undo the last match?")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
+    await page.click('#tidySheet button:text-is("Undo")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['audiobooks', 'undo', [], true])) throw new Error(JSON.stringify(runs));
+  } },
+  // On the web page the match line shows, without Undo (every Undo is the Mac's); Match again still runs.
+  { name: 'The web page: the audiobook match line has no Undo', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: absMatched }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidydone li:has-text("Audiobooks matched")', { timeout: 3000 });
+    if (await page.$('#tidy .tidydone li:has-text("Audiobooks matched") button')) throw new Error('Undo is on the web page');
+    if (!(await page.$('#tidy .tidyneeds li:has-text("4 books need a look") button:text-is("Match again")'))) throw new Error('Match again is not on the web page');
+  } },
   // A genre count that found nothing says what it counted and why (no Jellyfin key, no .nfo files), with Count again,
   // not the first ask as if nothing ran.
   { name: 'Tidy Up: a genre count with nothing to read says why', screen: 'tidy', mock: {

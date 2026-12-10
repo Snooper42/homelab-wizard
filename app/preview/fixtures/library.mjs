@@ -58,6 +58,13 @@ const podTidy = (result, ok = true) => ({ ...tidy, libraries: tidy.libraries.map
 const podsUp = podTidy({ podcasts: 9, fetched: [], put_back: [], behind: [] });
 const podsBehind = podTidy({ podcasts: 9, fetched: [], put_back: ['Hardcore History'], behind: [{ title: 'Hardcore History', why: 'Feed not answering' }, { title: 'The Daily', why: "1 episode won't download" }] });
 const podsDown = podTidy({}, false);
+// Audiobooks matched through Audiobookshelf (L2): set up (its podcasts are looked at), the folder there, every book whole;
+// with the last match's result, and lines for Recently done.
+const absTidy = (match, activity = []) => { const t = podsUp; return { ...t, activity: [...t.activity, ...activity],
+  libraries: t.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, last: { scan: tidyRun('scan', 3, { books: 0, files: 0, whole: 40 }), ...(match ? { match } : {}) } } : l)) }; };
+const absNeeds = tidyRun('match', 1, { matched: 3, waiting: 4, known: 12, needs: [{ title: 'Leviathan Wakes', author: 'James S.A. Corey', why: 'Title differs', found: "Caliban's War by James S. A. Corey" },
+  { title: 'The Hobbit', author: 'J.R.R. Tolkien', why: 'Author differs', found: 'The Hobbit by Bilbo Baggins' }, { title: 'Untitled 03', author: '', why: 'No match', found: '' }, { title: 'Zoo', author: '', why: 'No author to check', found: 'Zoo by James Patterson' }] });
+const absMatched = absTidy(absNeeds, [{ at: tidyAt(1), kind: 'audiobooks', text: 'Audiobooks matched', sub: '3 books through Audiobookshelf', action: 'match' }]);
 const tidyAway = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) };
 const tidyReview = [
   { id: 12, title: 'dune', changes: [{ field: 'title', old: 'dune', new: 'Dune', reason: 'case' }, { field: 'series', old: '', new: 'Dune', reason: 'online' }], cover: false, held: false },
@@ -71,4 +78,4 @@ const mirrorTidyBusy = { mirror: { host: 'Mac mini', os: 'darwin' }, tidy: { ...
   today: [{ id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: ['renamed and filed'], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) }],
   needs: [{ path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' }] } };
 
-export { mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };
+export { absMatched, absNeeds, absTidy, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };

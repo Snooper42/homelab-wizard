@@ -22850,6 +22850,8 @@ ${pays}
     "tv collect": "Collecting Tdarr's work",
     "audiobooks scan": "Scanning your audiobooks",
     "audiobooks run": "Merging your audiobooks",
+    "audiobooks match": "Matching your audiobooks",
+    "audiobooks undo": "Putting the books back",
     "podcasts tend": "Catching up the podcasts",
     "podcasts status": "Looking at the podcasts",
     "inbox scan": "Checking Downloads",
@@ -23496,6 +23498,18 @@ ${pays}
       if (!scan) out.push({ kind: k3, title: "Look at your audiobooks first", sub: "", go: { label: "Scan", run: () => act.run("audiobooks", "scan") } });
       else if (n2(scan.books)) out.push({ kind: k3, title: `Merge ${things(k3, n2(scan.books))}`, sub: `${count(n2(scan.files), "file")} into one .m4b each, with chapters and one cover`, gain: n2(scan.saving), go: { label: "Merge", run: () => act.run("audiobooks", "run") } });
       else if (n2(scan.whole)) out.push({ kind: k3, title: `All ${things(k3, n2(scan.whole))} are one file each`, sub: "Nothing to merge" });
+      const m3 = last(l3, "match")?.result, waiting2 = n2(m3?.waiting);
+      if (d3.podcasts && !m3) out.push({ kind: k3, title: "Match titles, authors and covers", sub: "", hint: "Through Audiobookshelf. Undo puts them back.", go: { label: "Match", run: () => act.run("audiobooks", "match") } });
+      else if (waiting2) {
+        const list = m3?.needs || [];
+        out.push({
+          kind: k3,
+          title: `${count(waiting2, "book")} ${waiting2 === 1 ? "needs" : "need"} a look`,
+          sub: list.slice(0, 3).map((b) => `${b.title}: ${b.why.toLowerCase()}`).join(" · ") + (waiting2 > 3 ? ` · and ${waiting2 - 3} more` : ""),
+          hint: "Audiobookshelf wasn't sure of these. Fix them there, then match again.",
+          go: { label: "Match again", quiet: true, run: () => act.run("audiobooks", "match") }
+        });
+      }
     }
     return out;
   }
@@ -23737,6 +23751,7 @@ ${pays}
     const was = (kind2, action, words5) => d3.activity.map((a4) => a4.kind === kind2 && (a4.action ? a4.action === action : a4.text.startsWith(words5))).lastIndexOf(true);
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
     const applyIdx = was("books", "apply", "Books tidied");
+    const matchIdx = was("audiobooks", "match", "Audiobooks matched");
     const undo = (i3) => {
       if (remote()) return null;
       if (i3 === swapIdx && (music.stage === "swapped" || music.stage === "verified")) {
@@ -23745,6 +23760,10 @@ ${pays}
       if (d3.activity[i3].undo) {
         const run2 = d3.activity[i3].undo;
         return () => act.ask({ title: "Put it all back?", action: "Put it back", lead: `What this put in ${d3.trash} goes back where it was. Anything since moved, replaced, or emptied from ${d3.trash} stays as it is.`, go: () => act.run("trash", "restore", [run2], true) });
+      }
+      const ab = lib(d3, "audiobooks"), abUndo = last(ab, "undo");
+      if (i3 === matchIdx && (!abUndo || Date.parse(abUndo.at) < Date.parse(d3.activity[i3].at))) {
+        return () => act.ask({ title: "Undo the last match?", action: "Undo", lead: "Puts back the titles, authors, narrators, series, and covers it changed.", go: () => act.run("audiobooks", "undo", [], true) });
       }
       const ap = last(books, "apply"), un = last(books, "undo");
       if (i3 === applyIdx && ap?.ok && (!un || un.at < ap.at)) {

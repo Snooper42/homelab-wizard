@@ -169,7 +169,7 @@ export function SpaceWidget({ l, d }: { l: library.TidyLibrary; d: library.TidyU
   );
 }
 
-/** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply). */
+/** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply, the audiobooks' match). */
 export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all' }) {
   const items = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse().slice(0, 6);
   const music = lib(d, 'music'), books = lib(d, 'books');
@@ -177,6 +177,7 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
   const was = (kind: string, action: string, words: string) => d.activity.map((a) => a.kind === kind && (a.action ? a.action === action : a.text.startsWith(words))).lastIndexOf(true);
   const swapIdx = was('music', 'finalize', 'Cleaned library swapped in');
   const applyIdx = was('books', 'apply', 'Books tidied');
+  const matchIdx = was('audiobooks', 'match', 'Audiobooks matched');
   const undo = (i: number) => {
     // Every Undo is the host's (rule 6): on the mirror and the web page the lines show, without it.
     if (remote()) return null;
@@ -187,6 +188,11 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
     if (d.activity[i].undo) {
       const run = d.activity[i].undo!;
       return () => act.ask({ title: 'Put it all back?', action: 'Put it back', lead: `What this put in ${d.trash} goes back where it was. Anything since moved, replaced, or emptied from ${d.trash} stays as it is.`, go: () => act.run('trash', 'restore', [run], true) });
+    }
+    // The newest match, until it's undone: Undo puts those books back.
+    const ab = lib(d, 'audiobooks'), abUndo = last(ab, 'undo');
+    if (i === matchIdx && (!abUndo || Date.parse(abUndo.at) < Date.parse(d.activity[i].at))) {
+      return () => act.ask({ title: 'Undo the last match?', action: 'Undo', lead: 'Puts back the titles, authors, narrators, series, and covers it changed.', go: () => act.run('audiobooks', 'undo', [], true) });
     }
     const ap = last(books, 'apply'), un = last(books, 'undo');
     if (i === applyIdx && ap?.ok && (!un || un.at < ap.at)) {
