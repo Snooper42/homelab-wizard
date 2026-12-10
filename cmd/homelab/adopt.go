@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -81,7 +80,7 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 		if name == "" {
 			continue // nothing old to adopt; it starts fresh
 		}
-		old, isRunning, err := inspectOld(ctx, client, name)
+		old, isRunning, err := cli.InspectOld(ctx, client, name)
 		if err != nil {
 			return err
 		}
@@ -177,32 +176,6 @@ func (h *homelab) adopt(ctx context.Context, args []string) error {
 	}
 	u.Printf("\n  %s\n", u.Dim(fmt.Sprintf("To go back: homelab remove %s --apply, then docker start %s", strings.Join(ids, " "), strings.Join(names, " "))))
 	return nil
-}
-
-// inspectOld reads an old container's image, mounts, and environment.
-func inspectOld(ctx context.Context, client *docker.Client, name string) (adopt.Old, bool, error) {
-	out, err := client.Runner.Output(ctx, client.Bin, "inspect", name)
-	if err != nil {
-		return adopt.Old{}, false, fmt.Errorf("inspecting %s: %w", name, err)
-	}
-	var info []struct {
-		Config struct {
-			Image string
-			Env   []string
-		}
-		State  struct{ Running bool }
-		Mounts []adopt.Mount
-	}
-	if err := json.Unmarshal(out, &info); err != nil || len(info) == 0 {
-		return adopt.Old{}, false, fmt.Errorf("reading docker inspect %s: %v", name, err)
-	}
-	old := adopt.Old{Name: name, Image: info[0].Config.Image, Mounts: info[0].Mounts, Env: map[string]string{}}
-	for _, kv := range info[0].Config.Env {
-		if k, v, ok := strings.Cut(kv, "="); ok {
-			old.Env[k] = v
-		}
-	}
-	return old, info[0].State.Running, nil
 }
 
 // occupied explains why a copy's destination cannot take the data, or "".

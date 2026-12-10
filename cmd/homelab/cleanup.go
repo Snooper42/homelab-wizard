@@ -57,7 +57,7 @@ func (h *homelab) cleanup(ctx context.Context, args []string) error {
 	var volumes, kept []string
 	if *withVolumes {
 		for _, o := range olds {
-			info, _, err := inspectOld(ctx, client, o.name)
+			info, _, err := cli.InspectOld(ctx, client, o.name)
 			if err != nil {
 				return err
 			}
