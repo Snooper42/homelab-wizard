@@ -149,6 +149,22 @@ export const libraryTabsSmokes = [
     const t = await page.textContent(row, { timeout: 3000 });
     if (!t.includes('Frieren: 2 · The Office (US) season 2: 3, 4')) throw new Error('the row says ' + t);
     if (await page.$(`${row} button`)) throw new Error('a button on a row with nothing to do');
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== 'From gaps in the file names') throw new Error('ⓘ says ' + (await tip.textContent()));
+  } },
+  // Sonarr's list where it answered (L1): a missing finale and a special, said as specials, and the ⓘ names Sonarr.
+  { name: 'Tidy Up: TV says which episodes Sonarr counts missing, a finale and a special', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, missing: 2, missing_from: 'sonarr', missing_list: [{ show: 'The Office (US)', season: 0, episodes: [3] }, { show: 'The Office (US)', season: 2, episodes: [22] }] }) } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    const row = '#tidy .tidyneeds li:has-text("2 episodes are missing from 1 show")';
+    const t = await page.textContent(row, { timeout: 3000 });
+    if (!t.includes('The Office (US) specials: 3 · The Office (US) season 2: 22')) throw new Error('the row says ' + t);
+    if (t.includes('From Sonarr')) throw new Error('where the list came from is on the row, not behind the ⓘ');
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== 'From Sonarr: monitored, aired, no file') throw new Error('ⓘ says ' + (await tip.textContent()));
   } },
   // What Jellyfin shows with no poster: named, and one button asks it to look again.
   { name: 'Tidy Up: shows with no poster in Jellyfin can fetch them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, posterless: 2, posterless_list: ['Frieren', 'Severance'] }) } } : l)) } }, run: async (page) => {

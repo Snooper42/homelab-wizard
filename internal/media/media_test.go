@@ -134,6 +134,21 @@ func TestSettings(t *testing.T) {
 	if _, err := os.Stat(ReportsDir(root)); err != nil {
 		t.Error("reports folder")
 	}
+	// Sonarr installed: its address for TV's missing episodes, at its own port; its key never in the settings.
+	s2 := Settings(Inputs{Root: "/h", Env: map[string]string{"SONARR_PORT": "18989", "SONARR_API_KEY": "sonarr-key-zz9"}, Home: "/Users/me",
+		Installed: func(id string) bool { return id == "sonarr" }})
+	if u := s2["arr"].(map[string]any)["sonarr"].(map[string]any)["url"]; u != "http://localhost:18989" {
+		t.Errorf("Sonarr's address: %v", u)
+	}
+	if b, _ := json.Marshal(s2); strings.Contains(string(b), "sonarr-key-zz9") {
+		t.Errorf("Sonarr's key in the settings: %s", b)
+	}
+	if _, ok := s["arr"]; ok {
+		t.Errorf("no Sonarr, yet an address: %v", s["arr"])
+	}
+	if !strings.Contains(strings.Join(Environ(map[string]string{"SONARR_API_KEY": "sk"}), "\n"), "SONARR_API_KEY=sk") {
+		t.Error("Sonarr's key in the engine's environment")
+	}
 	env2 := Environ(map[string]string{"JELLYFIN_API_KEY": "k", "TDARR_API_KEY": "__REPLACE_ME__", "OTHER_SECRET": "x"})
 	joined := strings.Join(env2, "\n")
 	if !strings.Contains(joined, "JELLYFIN_API_KEY=k") || strings.Contains(joined, "TDARR_API_KEY=__") || strings.Contains(joined, "OTHER_SECRET") {

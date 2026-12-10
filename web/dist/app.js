@@ -24204,11 +24204,17 @@ ${pays}
         });
       }
     }
-    const gaps = kind === "tv" && l3.found ? n2(last(l3, "scan")?.result?.missing) : 0;
+    const scan = last(l3, "scan")?.result;
+    const gaps = kind === "tv" && l3.found ? n2(scan?.missing) : 0;
     if (gaps) {
-      const list = last(l3, "scan")?.result?.missing_list || [];
-      const where = list.slice(0, 3).map((g3) => `${g3.show}${g3.season ? " season " + g3.season : ""}: ${g3.episodes.slice(0, 6).join(", ")}${g3.episodes.length > 6 ? "…" : ""}`).join(" · ");
-      extra.push({ kind: "tv", title: `${count(gaps, "episode")} ${gaps === 1 ? "is" : "are"} missing from ${count(new Set(list.map((g3) => g3.show)).size, "show")}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, "season")} more` : "") });
+      const list = scan?.missing_list || [];
+      const where = list.slice(0, 3).map((g3) => `${g3.show}${g3.season === 0 ? " specials" : g3.season ? " season " + g3.season : ""}: ${g3.episodes.slice(0, 6).join(", ")}${g3.episodes.length > 6 ? "…" : ""}`).join(" · ");
+      extra.push({
+        kind: "tv",
+        title: `${count(gaps, "episode")} ${gaps === 1 ? "is" : "are"} missing from ${count(new Set(list.map((g3) => g3.show)).size, "show")}`,
+        sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, "season")} more` : ""),
+        hint: scan?.missing_from === "sonarr" ? "From Sonarr: monitored, aired, no file" : "From gaps in the file names"
+      });
     }
     if ((kind === "movies" || kind === "tv") && l3.found && !d3.activity.some((a4) => a4.kind === "arr")) {
       extra.push({ kind: "inbox", title: kind === "tv" ? "Auto-file new TV downloads" : "Auto-file new movie downloads", sub: "They find and download; it's renamed and filed here", go: { label: "Turn on…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Turn on", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
