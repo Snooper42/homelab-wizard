@@ -13,9 +13,16 @@ export const homePhoneSmokes = [
     // Each card keeps its name: Backups' is a button elsewhere (it opens Backups), and the wall shows no buttons.
     if (!(await page.locator('#tiles h2:text-is("Backups")').isVisible())) throw new Error("the wall screen's Backups card has no name");
   } },
-  { name: 'Home on a phone: Pause updates stays in This machine, which has no More…', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.waitForSelector('#statusMachine button:has-text("updates")', { timeout: 5000 });
-  } },
+  // The web page shows More… at every width, so Pause updates is there only, as on the computer, never also in This
+  // machine (the card's second copy went in the browser lift, Dec 10).
+  ...[390, 1180].map((width) => ({ name: `Home on the web page: Pause updates is in More…, not in This machine (${width} wide)`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForSelector('#statusMachine .antfig:has-text("GB")', { timeout: 5000 });
+    const inCard = await page.locator('#statusMachine button, #statusMac button').filter({ hasText: /Pause updates|Resume updates/ }).count();
+    if (inCard !== 0) throw new Error(`${inCard} Pause updates in This machine`);
+    await page.click('#statusMore');
+    await page.waitForSelector('#statusMenu button#pauseUpdates:visible:text-is("Pause updates")', { timeout: 3000 });
+  } })),
   { name: 'On a phone, Status’ menu names All apps while it shows, and Overview again after', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.evaluate(() => window.__emit('navigate', 'choose'));
     await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });

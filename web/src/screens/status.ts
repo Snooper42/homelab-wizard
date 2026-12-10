@@ -25,7 +25,7 @@ import { loadSeen, saveSeen } from '../status/changed';
 import { cliFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
-import { $, go, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { $, go, osName, remote, showError, thisMachine } from '../core';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
@@ -97,10 +97,6 @@ export function renderTiles(st: api.Status) {
   mountTiles($('tiles'), {
     status: st,
     history: state.savingsHistory,
-    onPause: async (paused) => {
-      try { await go().SetUpdatesPaused(paused); } catch (err) { showError(err); }
-      await loadStatus();
-    },
     onChoose: () => pickStatusPart('find'),
     words: (a) => stateOf(a, state.batteryPaused, state.held)[1],
     start: (a) => appActions.act(a, 'start'),
@@ -116,7 +112,6 @@ export function renderTiles(st: api.Status) {
     openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
     mac: machineNow(),
     machine: remote() || state.phoneMachine?.memory ? state.phoneMachine : null,
-    pauseInCard: onPhone(),
     appsMemory: state.lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.

@@ -2078,23 +2078,11 @@
   }
   var attention = (a4) => needsFix(a4) && !isDismissed(a4);
   var troubled = (a4, held2 = {}) => a4.health === "unhealthy" || a4.health === "restarting" || !!a4.notAnswering || a4.state === "missing" || a4.state === "stopped" && (!held2[a4.id] || keptRestarting(held2[a4.id]));
-  function PauseButton({ paused, onPause }) {
-    const [busy2, setBusy] = d2(false);
-    const click = async () => {
-      setBusy(true);
-      try {
-        await onPause(!paused);
-      } finally {
-        setBusy(false);
-      }
-    };
-    return /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: click, children: paused ? "Resume updates" : "Pause updates" });
-  }
   function gb(n3) {
     const g3 = n3 / 2 ** 30;
     return g3 >= 10 ? String(Math.round(g3)) : g3.toFixed(1).replace(/\.0$/, "");
   }
-  function Tiles({ status: st, history: history2, onPause, onChoose, words: words5, start, logs, open: open4, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }) {
+  function Tiles({ status: st, history: history2, onChoose, words: words5, start, logs, open: open4, backups, openBackups, mac, machine, week: week2, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions }) {
     if (!st.apps.length) {
       return /* @__PURE__ */ a3(Card, { kind: "emptystate", id: "statusEmpty", children: [
         /* @__PURE__ */ a3("h2", { children: "No apps yet" }),
@@ -2223,19 +2211,19 @@
           }
         ) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
       ] }),
-      mac ? /* @__PURE__ */ a3(MacCard, { mac, facts: machine, appsMemory, updates: u3, onPause }) : machine?.total ? /* @__PURE__ */ a3(MachineCard, { m: machine, appsMemory, updates: u3, onPause, pause: !!pauseInCard }) : /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusMachine", children: [
+      mac ? /* @__PURE__ */ a3(MacCard, { mac, facts: machine, appsMemory, updates: u3 }) : machine?.total ? /* @__PURE__ */ a3(MachineCard, { m: machine, appsMemory, updates: u3 }) : /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusMachine", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "Updates" }) }),
         /* @__PURE__ */ a3("div", { class: "antfig", children: u3?.paused ? "Paused" : "On" }),
         /* @__PURE__ */ a3("div", { class: "antline muted" }),
-        /* @__PURE__ */ a3("div", { class: "antfoot", children: pauseInCard ? /* @__PURE__ */ a3(PauseButton, { paused: !!u3?.paused, onPause }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        /* @__PURE__ */ a3("div", { class: "antfoot", children: /* @__PURE__ */ a3("span", { class: "antempty" }) })
       ] })
     ] });
   }
-  function MachineCard({ m: m3, appsMemory, updates: u3, onPause, pause }) {
+  function MachineCard({ m: m3, appsMemory, updates: u3 }) {
     const power = m3.power === "battery" ? { words: "On battery", tone: "warn" } : m3.power === "plugged" && !m3.keptAwake ? { words: "May sleep", tone: "warn" } : null;
-    return /* @__PURE__ */ a3(Machine, { pause, id: "statusMachine", name: mirrored() ? thisMachine : "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, onPause, memory: m3.memory, appsMemory });
+    return /* @__PURE__ */ a3(Machine, { id: "statusMachine", name: mirrored() ? thisMachine : "This machine", free: m3.free, total: m3.total, low: m3.low, line: power ? /* @__PURE__ */ a3("span", { class: power.tone, children: power.words }) : null, u: u3, memory: m3.memory, appsMemory });
   }
-  function MacCard({ mac, facts: m3, appsMemory, updates: u3, onPause }) {
+  function MacCard({ mac, facts: m3, appsMemory, updates: u3 }) {
     const all = facts(mac);
     const stopped2 = mac.h.agent === "stopped" || mac.h.agent === "quit";
     const wrong = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
@@ -2254,7 +2242,6 @@
         low: !!d3?.low,
         filling: !!d3?.filling,
         u: u3,
-        onPause,
         line: /* @__PURE__ */ a3($2, { children: [
           ...filling.map((x2) => /* @__PURE__ */ a3("span", { class: "warn diskfull", title: hover(x2), children: x2 === d3 ? "Getting full" : `${x2.name || "Drive"} getting full` }, x2.label)),
           ...wrong.map((f4) => /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short }, f4.key))
@@ -2267,7 +2254,7 @@
       }
     );
   }
-  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, onPause, extra, memory: memory2, appsMemory, pause }) {
+  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, extra, memory: memory2, appsMemory }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory2 && appsMemory ? Math.min(1, appsMemory / memory2) : 0;
     const pct2 = Math.round(share4 * 100);
@@ -2304,8 +2291,7 @@
           /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct2)}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: appsMemory ? `${gb(appsMemory)} of ${gb(memory2)} GB` : `${gb(memory2)} GB` })
         ] }) : null,
-        !total && !memory2 && /* @__PURE__ */ a3("span", { class: "antempty" }),
-        pause && /* @__PURE__ */ a3(PauseButton, { paused: !!u3?.paused, onPause })
+        !total && !memory2 && /* @__PURE__ */ a3("span", { class: "antempty" })
       ] })
     ] });
   }
@@ -10287,14 +10273,6 @@
     mountTiles($("tiles"), {
       status: st,
       history: state3.savingsHistory,
-      onPause: async (paused) => {
-        try {
-          await go().SetUpdatesPaused(paused);
-        } catch (err) {
-          showError(err);
-        }
-        await loadStatus();
-      },
       onChoose: () => pickStatusPart("find"),
       words: (a4) => stateOf(a4, state3.batteryPaused, state3.held)[1],
       start: (a4) => appActions.act(a4, "start"),
@@ -10316,7 +10294,6 @@
       openBackups: document.documentElement.classList.contains("kiosk") ? void 0 : () => navigate("backups"),
       mac: machineNow(),
       machine: remote() || state3.phoneMachine?.memory ? state3.phoneMachine : null,
-      pauseInCard: onPhone(),
       appsMemory: state3.lastStats.reduce((n3, x2) => n3 + parseMem(x2.mem), 0),
       dns: dnsTrouble,
       // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
