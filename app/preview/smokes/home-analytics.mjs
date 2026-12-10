@@ -150,13 +150,14 @@ export const homeAnalyticsSmokes = [
     if (await page.$('#savingsCard, #subscriptionsMore')) throw new Error('the old savings tile is still there');
   } },
   // The phone's Status beside Backups: This machine from the computer's machine card (core.Machine), as the iPhone app's,
-  // in place of the Nightly updates tile; the updates and Pause under it. On battery is amber; little room is red.
+  // in place of the Nightly updates tile; its storage bar under it (Pause updates is in More…). On battery is amber;
+  // little room is red.
   { name: "The phone's Status: This machine beside Backups, its free space and power", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig:has-text("412 GB")', { timeout: 5000 });
     if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This machine') throw new Error('not named This machine');
     // A machine that's fine says nothing on its line.
     if (/Plugged in/.test(await page.textContent('#statusMachine'))) throw new Error('the card says Plugged in');
-    await page.waitForSelector('#statusMachine .antfoot button');
+    await page.waitForSelector('#statusMachine .antfoot .diskline');
     if (await page.locator('#tiles .tile:has(.label:text-is("Nightly updates"))').count()) throw new Error('the Nightly updates tile is still there');
   } },
   { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3e9, total: 994e9, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {
