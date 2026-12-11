@@ -249,6 +249,10 @@ class File(ComicsBase):
         tool.parent.mkdir()
         tool.write_text("#!%s\n" % sys.executable + FAKE_COMICTAGGER % {"log": str(self.ct_log)})
         tool.chmod(0o755)
+        if os.name == "nt":  # Windows runs no #! script: a .cmd that hands it to Python, as an .exe would run
+            script, tool = tool.with_suffix(".py"), tool.with_suffix(".cmd")
+            (self.tmp / "bin" / "comictagger").rename(script)
+            tool.write_text('@"%s" "%s" %%*\r\n' % (sys.executable, script))
         mc.mo.config.CFG["comics"]["comictagger"] = str(tool)
         mc.mo.config.CFG["servers"] = {"komga": {"url": "http://komga:25600", "kinds": ["comics"]},
                                       "kavita": {"url": "http://kavita:5500", "kinds": ["comics"]}}
