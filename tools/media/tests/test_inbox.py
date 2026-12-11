@@ -622,3 +622,250 @@ class InboxKeepOrDiscard(Base):
                 act(str(mine))
         self.assertTrue(mine.exists())
         self.assertEqual(self.trashed, [])
+
+
+class InboxAsksTheArrApps(Base):
+    """Before a film or episode is filed, Radarr or Sonarr is asked what it is (/api/v3/parse): agreeing, it's filed
+    as its name says; reading it otherwise, or not knowing it, it waits under Needs a look with both readings; not
+    there to ask (not installed, no key, not answering), it's filed from its name as before."""
+
+    RADARR_KEY, SONARR_KEY = "radarr-test-key-41c2", "sonarr-test-key-7f3a"
+
+    def setUp(self):
+        super().setUp()
+        self.needs = self.tmp / "media-needs.json"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
+        self.d = self.tmp / "Downloads"
+        self.calls = []
+
+        def engine(kind, paths, apply):
+            self.calls.append((kind, [Path(p).name for p in paths]))
+            for p in paths:  # filed: gone from Downloads
+                shutil.rmtree(str(p)) if Path(p).is_dir() else Path(p).unlink()
+            return True, {"filed": []}
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
+        mock.patch.object(mc, "ffprobe", return_value=facts_info()).start()
+        self.answers, self.seen = {}, []
+
+    def serve(self, radarr=True, sonarr=True):
+        """A Radarr and a Sonarr in one stub: each path's answer from self.answers, the key checked per app."""
+        import http.server
+        import threading
+        import urllib.parse as up
+        test = self
+
+        class Answer(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                u = up.urlparse(self.path)
+                test.seen.append((u.path, dict(up.parse_qsl(u.query)), self.headers.get("X-Api-Key"), self.path))
+                app = u.path.split("/")[1]
+                want = {"radarr": test.RADARR_KEY, "sonarr": test.SONARR_KEY}.get(app)
+                if self.headers.get("X-Api-Key") != want:
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                body = json.dumps(test.answers.get(u.path[len(app) + 1:], {})).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Answer)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        base = "http://127.0.0.1:%d" % srv.server_port
+        self.use({**({"radarr": {"url": base + "/radarr"}} if radarr else {}),
+                  **({"sonarr": {"url": base + "/sonarr"}} if sonarr else {})})
+
+    def use(self, arr):
+        self.http.stop()  # the real http_json, to the stub
+        mc.mo.config.CFG["arr"] = arr
+        mock.patch.dict(os.environ, {"RADARR_API_KEY": self.RADARR_KEY, "SONARR_API_KEY": self.SONARR_KEY}).start()
+
+    def sweep(self):
+        inbox.sweep(apply=True)
+        return self.results()[-1]
+
+    def listed(self):
+        return json.loads(self.needs.read_text()) if self.needs.exists() else []
+
+    @staticmethod
+    def movie(title, year, alternates=()):
+        return {"title": title, "year": year, "originalTitle": title, "alternateTitles": [{"title": a} for a in alternates]}
+
+    # ------------------------------------------------------------------ films, Radarr
+    def test_a_film_radarr_agrees_with_is_filed(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = {"title": "x", "movie": self.movie("Heat", 1995)}
+        self.touch(self.d / "Heat.1995.1080p.BluRay.x264-GRP.mkv", age=600)
+        res = self.sweep()
+        self.assertEqual(self.calls, [("movies", ["Heat.1995.1080p.BluRay.x264-GRP.mkv"])])
+        self.assertEqual((res["doubted"], self.listed()), ([], []))
+        path, query, key, raw = self.seen[0]
+        self.assertEqual((path, query["title"], key), ("/radarr/api/v3/parse", "Heat.1995.1080p.BluRay.x264-GRP.mkv", self.RADARR_KEY))
+        self.assertNotIn(self.RADARR_KEY, raw, "the key goes in a header, never the address")
+
+    def test_a_film_radarr_reads_otherwise_waits_with_both_readings(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = {"title": "x", "movie": self.movie("Heat", 1986)}
+        item = self.touch(self.d / "Heat.1995.1080p.mkv", age=600)
+        res = self.sweep()
+        self.assertEqual(self.calls, [], "filed under a guess")
+        self.assertTrue(item.exists())
+        self.assertEqual(res["doubted"], [str(item)])
+        self.assertTrue(res["ok"], "waiting for a person isn't a failure")
+        self.assertEqual([(n["name"], n["kind"], n["why"]) for n in self.listed()],
+                         [("Heat.1995.1080p.mkv", "movies", "Radarr says Heat\u00a0(1986), not Heat\u00a0(1995).")])
+        asked = len(self.seen)
+        self.sweep()
+        self.assertEqual((self.calls, len(self.seen)), ([], asked), "asked again every minute")
+
+    def test_a_film_known_by_another_title_is_filed(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = {"title": "x", "movie": self.movie("Spirited Away", 2001, ["Sen to Chihiro no Kamikakushi"])}
+        self.touch(self.d / "Sen.to.Chihiro.no.Kamikakushi.2001.mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["movies"])
+
+    def test_a_film_not_in_radarrs_list_is_searched_for_in_its_catalogue(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = {"title": "x", "parsedMovieInfo": {"movieTitles": ["Arrival"], "year": 2016}}
+        self.answers["/api/v3/movie/lookup"] = [self.movie("Arrival", 2016), self.movie("The Arrival", 1996)]
+        self.touch(self.d / "Arrival (2016)" / "arrival.2016.mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["movies"])
+        lookup = [q for p, q, _, _ in self.seen if p.endswith("/movie/lookup")]
+        self.assertEqual(lookup, [{"term": "Arrival (2016)"}])
+
+    def test_a_film_no_catalogue_knows_waits(self):
+        self.serve()
+        self.answers["/api/v3/movie/lookup"] = []
+        self.touch(self.d / "Holiday.Clips.2019.mkv", age=600)
+        self.sweep()
+        self.assertEqual(self.calls, [])
+        self.assertEqual([n["why"] for n in self.listed()], ["Radarr finds no film Holiday Clips\u00a0(2019)."])
+
+    def test_a_catalogue_film_of_another_year_says_which(self):
+        self.serve()
+        self.answers["/api/v3/movie/lookup"] = [self.movie("Dune", 2021), self.movie("Dune", 1984)]
+        self.touch(self.d / "Dune.2020.mkv", age=600)
+        self.sweep()
+        self.assertEqual([n["why"] for n in self.listed()], ["Radarr says Dune\u00a0(2021), not Dune\u00a0(2020)."])
+
+    # ------------------------------------------------------------------ not there to ask: as before
+    def test_radarr_not_answering_files_from_the_name(self):
+        import socket
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()  # nothing listens there: Radarr resting
+        self.use({"radarr": {"url": "http://127.0.0.1:%d" % port}})
+        self.touch(self.d / "Heat.1995.mkv", age=600)
+        res = self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["movies"])
+        self.assertEqual(res["doubted"], [])
+
+    def test_a_wrong_key_files_from_the_name(self):
+        self.serve()
+        self.RADARR_KEY = "another-key"  # Radarr answers 401 to what the homelab sends
+        mock.patch.dict(os.environ, {"RADARR_API_KEY": "radarr-test-key-41c2"}).start()
+        self.touch(self.d / "Heat.1995.mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["movies"])
+
+    def test_not_installed_or_no_key_asks_nothing(self):
+        self.serve(radarr=False)
+        self.touch(self.d / "Heat.1995.mkv", age=600)
+        self.sweep()
+        self.assertEqual(([k for k, _ in self.calls], self.seen), (["movies"], []))
+        self.calls.clear()
+        self.serve()
+        os.environ.pop("RADARR_API_KEY")
+        self.touch(self.d / "Ronin.1998.mkv", age=600)
+        self.sweep()
+        self.assertEqual(([k for k, _ in self.calls], self.seen), (["movies"], []))
+
+    # ------------------------------------------------------------------ episodes, Sonarr
+    @staticmethod
+    def office(*eps, season=2):
+        return {"title": "x", "series": {"title": "The Office (US)", "year": 2005, "path": "/tv/The Office (US)",
+                                         "alternateTitles": [{"title": "The Office US"}]},
+                "episodes": [{"seasonNumber": season, "episodeNumber": e} for e in eps]}
+
+    def test_an_episode_sonarr_agrees_with_is_filed(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = self.office(4)
+        item = self.touch(self.d / "The.Office.US.S02E04.720p.mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["tv"])
+        path, query, key, _ = self.seen[0]
+        self.assertEqual((path, query, key), ("/sonarr/api/v3/parse", {"title": item.name, "path": str(item)}, self.SONARR_KEY))
+
+    def test_an_episode_sonarr_numbers_otherwise_waits_with_both_readings(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = self.office(3)
+        self.touch(self.d / "The.Office.US.S02E04.720p.mkv", age=600)
+        self.sweep()
+        self.assertEqual(self.calls, [])
+        self.assertEqual([(n["kind"], n["why"]) for n in self.listed()],
+                         [("tv", "Sonarr says The Office (US)\u00a0S02E03, not The Office US\u00a0S02E04.")])
+
+    def test_another_show_waits(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = {"title": "x", "series": {"title": "Parks and Recreation", "path": "/tv/Parks and Recreation"},
+                                         "episodes": [{"seasonNumber": 2, "episodeNumber": 4}]}
+        self.touch(self.d / "The.Office.US.S02E04.mkv", age=600)
+        self.sweep()
+        self.assertEqual([n["why"] for n in self.listed()], ["Sonarr says Parks and Recreation, not The Office US."])
+
+    def test_an_episode_sonarr_doesnt_have_waits(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = self.office()
+        self.touch(self.d / "The.Office.US.S02E40.mkv", age=600)
+        self.sweep()
+        self.assertEqual([n["why"] for n in self.listed()], ["Sonarr finds no The Office US\u00a0S02E40."])
+
+    def test_a_season_pack_is_asked_episode_by_episode(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = self.office(1)  # every episode answered as E01: the second disagrees
+        self.touch(self.d / "The.Office.US.S02.720p" / "The.Office.US.S02E01.mkv", age=600)
+        self.touch(self.d / "The.Office.US.S02.720p" / "The.Office.US.S02E02.mkv", age=600)
+        self.touch(self.d / "The.Office.US.S02.720p" / "Sample" / "the.office.s02e01.sample.mkv", age=600)
+        self.sweep()
+        self.assertEqual(self.calls, [], "half a season filed")
+        self.assertEqual(len(self.seen), 2, "the sample was asked about")
+        self.assertEqual([n["why"] for n in self.listed()], ["Sonarr says The Office (US)\u00a0S02E01, not The Office US\u00a0S02E02."])
+
+    def test_a_show_not_in_sonarrs_list_is_searched_for_in_its_catalogue(self):
+        self.serve()
+        self.answers["/api/v3/series/lookup"] = [{"title": "Severance", "year": 2022}]
+        self.touch(self.d / "Severance.S01E01.mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["tv"])
+        self.calls.clear()
+        self.answers["/api/v3/series/lookup"] = []
+        self.touch(self.d / "Grandmas.Birthday.S01E01.mkv", age=600)
+        self.sweep()
+        self.assertEqual(self.calls, [])
+        self.assertEqual([n["why"] for n in self.listed()], ["Sonarr finds no show Grandmas Birthday."])
+
+    def test_anime_numbered_from_the_first_episode_compares_that_number(self):
+        self.serve()
+        self.answers["/api/v3/parse"] = {"title": "x", "series": {"title": "One Piece", "path": "/tv/One Piece"},
+                                         "episodes": [{"seasonNumber": 5, "episodeNumber": 12, "absoluteEpisodeNumber": 112}]}
+        self.touch(self.d / "[Group] One Piece - 112 [1080p].mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["tv"])
+
+    def test_sonarr_alone_leaves_films_as_before(self):
+        self.serve(radarr=False)
+        self.answers["/api/v3/parse"] = self.office(3)
+        self.touch(self.d / "Heat.1995.mkv", age=600)
+        self.touch(self.d / "The.Office.US.S02E04.mkv", age=600)
+        self.sweep()
+        self.assertEqual([k for k, _ in self.calls], ["movies"])
+        self.assertEqual([n["kind"] for n in self.listed()], ["tv"])
