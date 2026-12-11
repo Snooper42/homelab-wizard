@@ -46,7 +46,23 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0038 | `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0038: `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad
+
+Merged Dec 2026: `homelab notes add <Vault> --via syncthing|livesync` makes a vault's Syncthing folder (`obsidian-<slug>`, staggered versions for a year, workspace and trash ignored) or CouchDB database, and sets Syncthing's page login from `.env` when it has none; `homelab notes status [--json]` reads each vault's devices, completion, conflicts and pending devices from the apps themselves; `homelab notes setup-uri <Vault>` runs LiveSync 1.0.54's own generator (`config/couchdb/setup-uri`) in `denoland/deno:2.9.8`, only with a Terminal on stdout. Proven in CI against stand-ins for Syncthing's and CouchDB's APIs and a fake `docker` (`internal/notes`, `cmd/homelab/obsidian_test.go`: no secret on docker's command line or in the output). Not yet seen: the real Syncthing and CouchDB answers, the generator's real run (it fetches LiveSync's library from npm), and an iPad opening the URI.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab install syncthing --apply` and `./homelab install couchdb --apply` (if not yet), then `./homelab notes add "Test Vault" --via syncthing --apply`. Expected: `Test Vault syncs through Syncthing`, `Syncthing's page asks for a login` (the first time), and this Mac's device ID. Opening `http://localhost:8384` asks for `admin` and `SYNCTHING_GUI_PASSWORD` from `.env`.
+2. `./homelab notes add "Test Notes" --via livesync --apply`. Expected: `Test Notes has its database (obsidian-test-notes)`.
+3. `./homelab notes setup-uri "Test Notes"`. Expected: `Generated couchdb Setup URI.`, `Ephemeral: usable until …`, a passphrase line, and a line starting `obsidian://setuplivesync?settings=`. Don't paste the URI or the passphrase back: say only that they printed.
+4. On the iPad, in Obsidian with Self-hosted LiveSync: *Use the copied setup URI*, paste the URI, then the passphrase. Edit a note; it appears in Fauxton's `obsidian-test-notes` (`http://localhost:5984/_utils/`) within about 10 seconds.
+5. Add the Mac's device ID to Möbius Sync on the iPad, accept it in Syncthing's page, and share `Test Vault` with it. Then `./homelab notes status --json`. Expected: `"device_id"` is the Mac's ID; `Test Vault` lists the iPad under `"devices"` with `"connected": true` and `"state": "up_to_date"`; `Test Notes` has `"address": "https://<TAILSCALE_HOST>:5984"`.
+
+Paste the output of steps 1, 2 and 5, and say whether steps 3 and 4 happened.
 
 ---
 

@@ -26,7 +26,7 @@ Keeps folders in sync between your devices directly over the home network, with 
 ## Setup
 
 1. `./homelab install syncthing`. Shared folders live under `SYNC_ROOT` (`data/sync` by default).
-2. Open the web UI, set a GUI user and password under Actions › Settings › GUI.
+2. Open the web UI, set a GUI user and password under Actions › Settings › GUI. `./homelab notes add` sets them from `.env` (`SYNCTHING_GUI_USER`, `SYNCTHING_GUI_PASSWORD`) when there are none.
 3. Install Syncthing (or Möbius Sync on iPhone) on each device, add this Mac by its device ID, and share folders.
 4. On each device, edit this Mac's entry: Advanced › Addresses `tcp://192.168.1.10:22000, tcp://homelab.<tailnet>.ts.net:22000, dynamic`. In a container Syncthing cannot announce the Mac's own address, so without this devices go through slow relays. The tailnet address works away from home too, once `./homelab tailnet setup` has run with Syncthing running; `./homelab tailnet setup` lists it.
 
@@ -73,6 +73,8 @@ Keeps folders in sync between your devices directly over the home network, with 
 - Keep it on the LAN: Actions › Settings › Connections, untick Global Discovery and Enable Relaying (devices then need this Mac's address, step 4 of Setup).
 - Share a folder with an untrusted device (a friend's computer) encrypted, for an off-site copy it cannot read.
 - Sync a notes folder, such as an Obsidian vault, between the Mac and a phone.
+
+For an Obsidian vault, `./homelab notes add "My Vault" --via syncthing --apply` makes the folder (`SYNC_ROOT/Obsidian/My Vault`, ID `obsidian-my-vault`) with a year of old versions and each device's open tabs and trash left out, and prints this Mac's device ID for Möbius Sync on the iPad. `./homelab notes status` says *Up to date*, *Syncing*, *iPad offline* or *2 conflicts* for each vault, and which devices wait to be accepted. A vault synced by both Syncthing and LiveSync is flagged *Two syncs*: keep one.
 
 ## Useful commands
 
