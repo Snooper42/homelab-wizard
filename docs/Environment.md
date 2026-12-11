@@ -138,6 +138,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_MUSIC_ENGINE` | empty | Where beets runs: `local` (this computer, fastest) or `container`; empty picks `local` when Python can make its own environment here |
 | `PLEX_URL`, `PLEX_TOKEN`, `PLEX_PATH_MAP` | empty | A Plex server to tell about each new or changed file, its token, and how its folders map to this computer's (`/Volumes/Media=/data`) |
 | `AUDIOBOOKSHELF_API_KEY` | empty | Audiobookshelf's API token (Settings › Users › your user), so Library tells it about new files |
+| `COMICVINE_API_KEY` | empty | A free Comic Vine API key (comicvine.gamespot.com/api, signed in), so Library matches comics and manga against Comic Vine. A secret |
 | `TDARR_API_KEY` | generated | Library's key to Tdarr, which Tdarr takes as its own when it starts. A secret |
 | `TDARR_USER`, `TDARR_PASSWORD` | empty | An older Tdarr's sign-in: made by Library (user `homelab`) when Tdarr had none; one you made first goes here |
 

@@ -51,7 +51,7 @@ func Library(env map[string]string, home, kind string) string {
 		return expand(v, home)
 	}
 	root := expand(or(env["MEDIA_ROOT"], "/Volumes/Media"), home)
-	sub := map[string]string{"music": "music", "books": "Books", "movies": "movies", "tv": "tv", "audiobooks": "audiobooks"}[kind]
+	sub := map[string]string{"music": "music", "books": "Books", "movies": "movies", "tv": "tv", "audiobooks": "audiobooks", "comics": "comics"}[kind]
 	return filepath.Join(root, sub)
 }
 
@@ -125,7 +125,9 @@ func Settings(in Inputs) map[string]any {
 		"movies":     map[string]any{"library": lib("movies")},
 		"tv":         map[string]any{"library": lib("tv")},
 		"audiobooks": map[string]any{"library": lib("audiobooks"), "bitrate": or(env["TIDY_AUDIOBOOK_BITRATE"], "64k")},
-		"video":      map[string]any{"keep_languages": list(or(env["TIDY_KEEP_LANGUAGES"], "eng"))},
+		// Komga and Kavita read ${MEDIA_ROOT}/comics; manga is its Manga folder.
+		"comics": map[string]any{"library": lib("comics")},
+		"video":  map[string]any{"keep_languages": list(or(env["TIDY_KEEP_LANGUAGES"], "eng"))},
 		"inbox": map[string]any{"folders": InboxFolders(env, in.Home), "settle_minutes": 5,
 			"pdf_min_pages": 50},
 		"lyrics": map[string]any{"where": or(env["TIDY_LYRICS"], "embed"), "prefer_synced": true,
@@ -211,7 +213,8 @@ func Write(root string, s map[string]any) (string, error) {
 // SecretKeys are the .env keys the engines read from their environment
 // (never from a command line or the settings file).
 var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD", "PLEX_TOKEN",
-	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY"}
+	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY",
+	"COMICVINE_API_KEY"}
 
 // Environ is the engines' environment: this one, with their keys from .env.
 func Environ(env map[string]string) []string {

@@ -91,6 +91,13 @@ var actions = map[string]map[string]Action{
 		"match": {Script: "audiobook_organizer.py"},
 		"undo":  {Script: "audiobook_organizer.py", Confirm: true},
 	},
+	// Comics and manga, matched against Comic Vine (L4). Not in Kinds until
+	// Library has its Comics tab. The scan writes only its own record, never
+	// a comic, so no lock.
+	"comics": {
+		"status": {Script: "comics_organizer.py"},
+		"scan":   {Script: "comics_organizer.py"},
+	},
 	// Not a library: the Downloads watcher and the nightly scrubber.
 	"inbox": {"scan": {Script: "inbox.py", Lock: true},
 		// What I did today's Undo: one entry's files back where they came from.

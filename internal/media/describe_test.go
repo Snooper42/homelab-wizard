@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -274,5 +275,25 @@ func TestDescribeAudiobookMatch(t *testing.T) {
 	}
 	if a, err := Lookup("audiobooks", "undo"); err != nil || !a.Confirm || a.Script != "audiobook_organizer.py" {
 		t.Errorf("undo: %+v %v", a, err)
+	}
+}
+
+// Comics checked against Comic Vine: a line once a scan matched or set aside something, none for a scan with
+// no key or no comics; the scan writes no comic, so it takes no lock and asks nothing.
+func TestDescribeComicsScan(t *testing.T) {
+	if text, sub := Describe("comics", Run{Action: "scan", OK: true, Result: map[string]any{"matched": 12.0, "waiting": 3.0}}); text != "Comics checked against Comic Vine" || sub != "12 comics matched · 3 need a look" {
+		t.Errorf("scan: %q, %q", text, sub)
+	}
+	if _, sub := Describe("comics", Run{Action: "scan", OK: true, Result: map[string]any{"matched": 1.0, "waiting": 0.0}}); sub != "1 comic matched" {
+		t.Errorf("nothing waiting: %q", sub)
+	}
+	if text, _ := Describe("comics", Run{Action: "scan", OK: true, Result: map[string]any{"matched": 0.0, "skipped": true}}); text != "" {
+		t.Errorf("no key: %q", text)
+	}
+	if a, err := Lookup("comics", "scan"); err != nil || a.Lock || a.Confirm || a.Power || a.Script != "comics_organizer.py" {
+		t.Errorf("scan: %+v %v", a, err)
+	}
+	if slices.Contains(Kinds, "comics") {
+		t.Error("comics joins Kinds (and Library's tabs) with its Comics tab, not before")
 	}
 }

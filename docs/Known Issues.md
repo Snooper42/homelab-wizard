@@ -47,6 +47,21 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0039: Comics' match against Comic Vine not yet run against the real Comic Vine
+
+Merged Dec 2026: `homelab media comics scan` matches each `.cbz` and `.cbr` in `MEDIA_ROOT/comics` against Comic Vine (`GET /api/search/?resources=volume`, then `/api/issues/?filter=volume:<id>`, the key as `api_key` from `COMICVINE_API_KEY` in the engine's environment, a User-Agent of its own, a second between calls, at most 180 a run), plans where each would be filed and lists what needs a look and why; it changes no comic. Endpoints read from Comic Vine's API page and ComicTagger 1.5.5's code (Dec 11, 2026). Proven in CI against a stand-in Comic Vine (`tools/media/tests/test_comics.py`, `TestDescribeComicsScan`, `TestSettings`). Not yet seen: the real Comic Vine's answers for a real collection, and whether its velocity limit tolerates a call a second.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. Get a free key at https://comicvine.gamespot.com/api/ (signed in) and add it in Settings › Library › *Comic Vine API key*.
+2. `./homelab media comics scan`. Expected: a few lines and no error; it ends within a few minutes, or says how many are left for the next run.
+3. `./homelab media comics status`. Expected: *Matched*, *To file* and *Needs a look* counts that add up to about the number of comics and manga.
+4. Nothing in `MEDIA_ROOT/comics` changed (Komga and Kavita show the same).
+
+Paste the output of steps 2 and 3, and a few lines of `~/.homelab-media/comics.json` `needs` (titles only; no key is in it).
 
 ---
 
