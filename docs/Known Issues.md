@@ -64,8 +64,9 @@ Merged Dec 2026: `homelab media comics file --apply` builds each matched comic's
 4. `./homelab media comics file --apply`, answer `y`. Expected: Komga and Kavita stopped and started again, *N comics filed. Undo puts them back.*, and for each reader either nothing more (asked to rescan) or *finds the changes on its own next scan*.
 5. Open one filed comic in Komga or Kavita. Expected: its series, number, title and publisher as Comic Vine has them; a manga volume reads right to left.
 6. `./homelab media comics undo --apply`, answer `y`. Expected: *N comics are back where they were.*, the folder as it was before step 4, and the copies in the Trash.
+7. In Homelab Wizard, Library › **Comics**: **Check again**, then **File N comics…** › **File them**. Expected: the same as step 4, and *Comics filed* in Recently done with **Undo**, which puts them back as step 6 did.
 
-Paste the output of steps 1, 3 (the first few lines), 4 and 6, and say what step 5 showed.
+Paste the output of steps 1, 3 (the first few lines), 4 and 6, and say what steps 5 and 7 showed.
 
 ---
 

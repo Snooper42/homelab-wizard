@@ -1181,6 +1181,7 @@ declare namespace library {
     noCalibre?: boolean;
     loose?: number;
     shrinking?: library.TidyShrinking | null;
+    comicVineKey?: boolean;
   }
   interface TidyPlace {
     root: string;

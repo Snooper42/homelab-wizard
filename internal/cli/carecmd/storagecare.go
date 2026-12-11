@@ -20,7 +20,7 @@ import (
 // in Settings › Storage.
 
 // libraryNames are Library's libraries as people say them.
-var libraryNames = map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks"}
+var libraryNames = map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks", "comics": "Comics"}
 
 // libraryMeasureAge is how old Library's own measure of a library may be
 // for the nightly reading; an older one is measured again (Library

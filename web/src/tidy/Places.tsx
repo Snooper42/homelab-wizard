@@ -9,8 +9,8 @@ import { count, names, size } from './words';
 import { Go, LibIcon } from './shared';
 
 /** What a library's folders are, counted: artists in music, films, shows, authors. */
-const shelfUnit: Record<string, [string, string]> = { music: ['artist', 'artists'], movies: ['film', 'films'], tv: ['show', 'shows'], books: ['author', 'authors'], audiobooks: ['author', 'authors'] };
-const kindWords: Record<string, string> = { music: 'music', movies: 'films', tv: 'TV', books: 'books', audiobooks: 'audiobooks' };
+const shelfUnit: Record<string, [string, string]> = { music: ['artist', 'artists'], movies: ['film', 'films'], tv: ['show', 'shows'], books: ['author', 'authors'], audiobooks: ['author', 'authors'], comics: ['series', 'series'] };
+const kindWords: Record<string, string> = { music: 'music', movies: 'films', tv: 'TV', books: 'books', audiobooks: 'audiobooks', comics: 'comics' };
 const listWords = (w: string[]) => w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1];
 
 /** Where should your libraries live?: this computer's disk and each drive plugged in (its space, what's on it), or
@@ -44,13 +44,13 @@ export function PlacesWidget({ d, job, act, first }: { d: library.TidyUp; job: T
     const free = x.total ? `${size(x.free)} free. ` : '';
     if (x.backups) return 'Duplicati backs up to it, so your libraries stay off it';
     if (x.current) return `${free}Your libraries are here now`;
-    if (x.found.length) return `${free}Your ${listWords(x.found.map((k) => kindWords[k]))} ${x.found.length === 1 && x.found[0] !== 'books' && x.found[0] !== 'films' ? 'is' : 'are'} already here`;
+    if (x.found.length) return `${free}Your ${listWords(x.found.map((k) => kindWords[k]))} ${x.found.length === 1 && (x.found[0] === 'music' || x.found[0] === 'tv') ? 'is' : 'are'} already here`;
     if (x.internal) return `${free}It fills up fast: better for a few things`;
     return x.total ? `${free}Nothing here yet` : 'A folder you chose';
   };
   return (
     <Widget title="Where should your libraries live?" span="all" kind="tidyplaces">
-      <p class="muted tidyinboxlead">{first ? "Pick the drive for your music, films, shows, books, and audiobooks. The homelab looks for libraries already on it, and files everything new there. You can change this later." : 'Pick the drive or folder for your music, films, shows, books, and audiobooks. Nothing is moved or copied: the homelab and your apps look there from now on.'}</p>
+      <p class="muted tidyinboxlead">{first ? "Pick the drive for your music, films, shows, books, audiobooks, and comics. The homelab looks for libraries already on it, and files everything new there. You can change this later." : 'Pick the drive or folder for your music, films, shows, books, audiobooks, and comics. Nothing is moved or copied: the homelab and your apps look there from now on.'}</p>
       {!drives ? <Empty>Looking at your drives…</Empty> : (
         <div class="tidydrives" role="radiogroup" aria-label="Where your libraries live">
           {drives.map((x) => (

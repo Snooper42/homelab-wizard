@@ -293,8 +293,9 @@ func TestDescribeComicsScan(t *testing.T) {
 	if a, err := Lookup("comics", "scan"); err != nil || a.Lock || a.Confirm || a.Power || a.Script != "comics_organizer.py" {
 		t.Errorf("scan: %+v %v", a, err)
 	}
-	if slices.Contains(Kinds, "comics") {
-		t.Error("comics joins Kinds (and Library's tabs) with its Comics tab, not before")
+	// With Library's Comics tab, comics is a library: last, after the five before it.
+	if Kinds[len(Kinds)-1] != "comics" || slices.Index(Kinds, "comics") != len(Kinds)-1 {
+		t.Errorf("comics is Library's last library: %v", Kinds)
 	}
 }
 

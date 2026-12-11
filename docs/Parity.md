@@ -173,6 +173,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | The Inbox: watched folders, Tidy up now, What I did today, Undo | yes | yes, on a device that may make changes, not a wall screen (the owner, Dec 10); Choose files…, Show in Finder, throwing a download away and every Undo say *Only on the Mac* (`companion.OnlyOnHost`, `companion.OnlyOnHostJobs`), and the Mac refuses them | on purpose for now | on purpose for now | `TidyUp`, `TidyRun`, `TidyStop` (`serve_library.go`) |
 | Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | yes, as the Inbox | on purpose for now | on purpose for now | |
 | Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | yes, as the Inbox: freeing the space, removing duplicates and deleting the backup are *Only on the Mac* | on purpose | on purpose | `TidyReview`, `TidyDrives` |
+| Comics: Add a Comic Vine key, Check against Comic Vine, File, Undo | yes | yes, as the Inbox: Check runs from there; File and its Undo are *Only on the Mac* (`companion.OnlyOnHostJobs`) | on purpose | on purpose | `TidyUp`, `TidyRun` |
 | `homelab media` from a terminal | yes, on every system ([Host](<Host.md>)) | — | — | — | |
 
 ## Setup

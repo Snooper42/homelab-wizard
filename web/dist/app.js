@@ -20979,8 +20979,8 @@ ${pays}
       addEventListener("homelab:arrange", start);
       return () => removeEventListener("homelab:arrange", start);
     }, []);
-    const present = slots.filter((s3) => !!s3.node);
-    if (phone2) return /* @__PURE__ */ a3("div", { class: "fx-board", children: present.map((s3) => s3.node) });
+    const present2 = slots.filter((s3) => !!s3.node);
+    if (phone2) return /* @__PURE__ */ a3("div", { class: "fx-board", children: present2.map((s3) => s3.node) });
     const button = /* @__PURE__ */ a3("div", { class: "fx-arrange", children: editing2 ? /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3("span", { class: "fx-arrangehint", children: "Kept on this device." }),
       /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: () => {
@@ -20989,8 +20989,8 @@ ${pays}
       }, children: "Reset to the usual" }),
       /* @__PURE__ */ a3("button", { type: "button", class: "btn fx-primary", onClick: () => setEditing(false), children: "Done" })
     ] }) : null });
-    if (!layout && !editing2) return /* @__PURE__ */ a3("div", { class: "fx-board" + (kind ? " " + kind : ""), children: present.map((s3) => s3.node) });
-    const all = ordered(present, layout);
+    if (!layout && !editing2) return /* @__PURE__ */ a3("div", { class: "fx-board" + (kind ? " " + kind : ""), children: present2.map((s3) => s3.node) });
+    const all = ordered(present2, layout);
     const hidden3 = new Set(layout?.hidden || []);
     const shown10 = all.filter((s3) => !hidden3.has(s3.id));
     const widthOf = (s3) => layout?.widths[s3.id] || s3.width;
@@ -23000,7 +23000,7 @@ ${pays}
   draw5();
 
   // web/src/tidy/words.ts
-  var names3 = { music: "Music", books: "Books", movies: "Movies", tv: "TV", audiobooks: "Audiobooks", inbox: "Downloads", scrubber: "Leftovers", tdarr: "Tdarr", arr: "Downloads" };
+  var names3 = { music: "Music", books: "Books", movies: "Movies", tv: "TV", audiobooks: "Audiobooks", comics: "Comics", inbox: "Downloads", scrubber: "Leftovers", tdarr: "Tdarr", arr: "Downloads" };
   var titles = {
     "music scan": "Scanning your music",
     "music run": "Tidying your music",
@@ -23038,6 +23038,9 @@ ${pays}
     "audiobooks run": "Merging your audiobooks",
     "audiobooks match": "Matching your audiobooks",
     "audiobooks undo": "Putting the books back",
+    "comics scan": "Checking your comics against Comic Vine",
+    "comics file": "Filing your comics",
+    "comics undo": "Putting the comics back",
     "podcasts tend": "Catching up the podcasts",
     "podcasts status": "Looking at the podcasts",
     "inbox scan": "Checking Downloads",
@@ -23084,8 +23087,10 @@ ${pays}
     const root = (drive?.note?.replace(/ isn't there$/, "") || "").replace(/[\\/]$/, "");
     return root && (l3.folder === root || l3.folder.startsWith(root + "/") || l3.folder.startsWith(root + "\\")) ? "drive" : "folder";
   }
-  var LIBRARIES = ["music", "movies", "tv", "books", "audiobooks"];
-  var unit = { movies: ["film", "films"], tv: ["episode", "episodes"], books: ["book", "books"], audiobooks: ["audiobook", "audiobooks"], music: ["song", "songs"] };
+  var LIBRARIES = ["music", "movies", "tv", "books", "audiobooks", "comics"];
+  var present = (d3) => LIBRARIES.filter((k3) => !d3 || d3.libraries.some((l3) => l3.kind === k3));
+  var ORGANIZED = ["music", "movies", "tv", "books", "audiobooks"];
+  var unit = { movies: ["film", "films"], tv: ["episode", "episodes"], books: ["book", "books"], audiobooks: ["audiobook", "audiobooks"], music: ["song", "songs"], comics: ["comic", "comics"] };
   var things = (kind, v3) => count(v3, unit[kind][0], unit[kind][1]);
   var lead = (s3) => s3[0].toUpperCase() + s3.slice(1);
   function tdarrAway(l3) {
@@ -23113,7 +23118,7 @@ ${pays}
   }
   function factsOf(l3) {
     const c4 = l3.counts || {};
-    const many = l3.kind === "music" ? n2(last(l3, "run")?.result?.in_library) || n2(last(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n2(c4.lean) + n2(c4.bloated) + n2(c4.queued) + n2(l3.waiting) : l3.kind === "books" ? n2(last(l3, "review")?.result?.books) : 0;
+    const many = l3.kind === "music" ? n2(last(l3, "run")?.result?.in_library) || n2(last(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n2(c4.lean) + n2(c4.bloated) + n2(c4.queued) + n2(l3.waiting) : l3.kind === "books" ? n2(last(l3, "review")?.result?.books) : l3.kind === "comics" ? n2(last(l3, "scan")?.result?.files) : 0;
     return [many ? things(l3.kind, many) : "", l3.size ? size(l3.size) : ""].filter(Boolean).map((f4) => f4.replace(/ /g, " ")).join(" · ");
   }
   var tabNow = (t3) => t3 === "inbox" ? "overview" : t3 === "lyrics" ? "music" : ["overview", ...LIBRARIES].includes(t3) ? t3 : "overview";
@@ -23221,6 +23226,8 @@ ${pays}
     tv: { hue: 1, icon: "M2 7h20v15H2zM17 2l-5 5-5-5" },
     books: { hue: 2, icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" },
     audiobooks: { hue: 6, icon: "M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" },
+    // A page of panels.
+    comics: { hue: 4, icon: "M3 3h18v18H3zM3 11h10M13 3v18M13 14h8" },
     inbox: { hue: 3, icon: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" },
     machine: { hue: "muted", icon: "M2 4h20v12H2zM8 20h8M12 16v4" },
     drive: { hue: 3, icon: "M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01" },
@@ -23696,6 +23703,49 @@ ${pays}
           go: { label: "Match again", quiet: true, run: () => act.run("audiobooks", "match") }
         });
       }
+    } else if (k3 === "comics") {
+      const check = () => act.run("comics", "scan");
+      const filed = last(l3, "file");
+      const sinceFiled = !!(scan && filed?.ok && n2(filed.result?.filed) > 0 && Date.parse(filed.at) > Date.parse(last(l3, "scan").at));
+      if (!l3.comicVineKey) {
+        out.push({ kind: k3, title: "Add a Comic Vine key", sub: "", hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: { label: "Add key…", run: () => act.settings(["COMICVINE_API_KEY"]) } });
+        return out;
+      }
+      if (!scan || scan.skipped) {
+        out.push({ kind: k3, title: "Check your comics against Comic Vine", sub: "", hint: "Each comic and manga volume is matched. Nothing on disk changes.", go: { label: "Check", run: check } });
+        return out;
+      }
+      if (n2(scan.left)) out.push({ kind: k3, title: `${count(n2(scan.left), "comic")} left to check`, sub: "", hint: "Comic Vine allows 200 lookups an hour: each check carries on where the last one stopped.", go: { label: "Carry on", run: check } });
+      const ready2 = sinceFiled ? 0 : n2(scan.to_file ?? scan.to_move);
+      const tagger = d3.checks.find((c4) => c4.id === "comictagger" && !c4.ok);
+      if (ready2 && tagger) {
+        out.push({ kind: "machine", title: "Install ComicTagger", sub: dropTitle(tagger.fix || "", tagger.name), warn: true, hint: `It writes Comic Vine's details into each comic before ${count(ready2, "comic")} are filed.` });
+      } else if (ready2) {
+        out.push({
+          kind: k3,
+          title: `File ${count(ready2, "comic")}`,
+          sub: "",
+          hint: "A folder for each series, its issues numbered (manga by volume), Comic Vine's details written in. Undo puts them back.",
+          go: { label: "File…", onHost: hostOnlyJob("comics", "file"), run: () => act.ask({
+            title: `File ${count(ready2, "comic")}?`,
+            action: "File them",
+            lead: "Your originals are kept, and Undo puts every one back where it was.",
+            steps: ["Copy each one, with Comic Vine's details written in (a .cbr becomes a .cbz)", "Pause the apps that read your comics (Komga, Kavita)", "Move the originals aside and the copies in", "Start them again, and ask them to rescan"],
+            go: () => act.run("comics", "file", ["--apply"], true)
+          }) }
+        });
+      }
+      const waiting2 = n2(scan.waiting);
+      if (waiting2) {
+        const list = scan.needs || [];
+        out.push({
+          kind: k3,
+          title: `${count(waiting2, "comic")} ${waiting2 === 1 ? "needs" : "need"} a look`,
+          sub: list.slice(0, 3).map((c4) => `${c4.series}${c4.issue ? " #" + c4.issue : ""}: ${c4.why.toLowerCase()}`).join(" · ") + (waiting2 > 3 ? ` · and ${waiting2 - 3} more` : ""),
+          // Check again is the card's own, above: no second one here.
+          hint: "Comic Vine wasn't sure of these. Name each by its series, number and year, then check again."
+        });
+      }
     }
     return out;
   }
@@ -23765,7 +23815,7 @@ ${pays}
       hint: `${onIt.length ? root + ". " : ""}Each library shows up once it's back; or choose the folder your media is in.`,
       go: { label: "Choose another…", run: () => act.places(true), quiet: true }
     }] : [];
-    const gone = away2.filter((l3) => !onIt.includes(l3)).map((l3) => ({
+    const gone = away2.filter((l3) => !onIt.includes(l3) && !(l3.kind === "comics" && !Object.keys(l3.last || {}).length)).map((l3) => ({
       kind: l3.kind,
       title: `${names3[l3.kind]}: folder not found`,
       sub: l3.folder,
@@ -23777,7 +23827,7 @@ ${pays}
     const here3 = new Set(d3.libraries.filter((l3) => l3.found).map((l3) => l3.kind));
     const tools = toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).some((k3) => here3.has(k3)));
     const machine = d3.checks.filter((c4) => !c4.ok && c4.needs && c4.id !== "drive" && !TOOLS.has(c4.id)).map((c4) => ({ kind: "machine", title: c4.name, sub: `${c4.note}. ${c4.fix}`, warn: true }));
-    return [...plug, ...tools, ...machine, ...LIBRARIES.flatMap((k3) => todosFor(lib(d3, k3), d3, act, review2, pick)), ...gone];
+    return [...plug, ...tools, ...machine, ...present(d3).flatMap((k3) => todosFor(lib(d3, k3), d3, act, review2, pick)), ...gone];
   }
 
   // web/src/tidy/widgets.tsx
@@ -23938,6 +23988,7 @@ ${pays}
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
     const applyIdx = was("books", "apply", "Books tidied");
     const matchIdx = was("audiobooks", "match", "Audiobooks matched");
+    const comicsIdx = was("comics", "file", "Comics filed");
     const undo = (i3) => {
       if (remote()) return null;
       if (i3 === swapIdx && (music.stage === "swapped" || music.stage === "verified")) {
@@ -23950,6 +24001,9 @@ ${pays}
       const ab = lib(d3, "audiobooks"), abUndo = last(ab, "undo");
       if (i3 === matchIdx && (!abUndo || Date.parse(abUndo.at) < Date.parse(d3.activity[i3].at))) {
         return () => act.ask({ title: "Undo the last match?", action: "Undo", lead: "Puts back the titles, authors, narrators, series, and covers it changed.", go: () => act.run("audiobooks", "undo", [], true) });
+      }
+      if (i3 === comicsIdx && lib(d3, "comics")?.stage === "filed") {
+        return () => act.ask({ title: "Put the comics back?", action: "Put them back", lead: `Every comic filed goes back where it was, and the copies go to ${d3.trash}. The apps that read your comics are paused meanwhile.`, go: () => act.run("comics", "undo", ["--apply"], true) });
       }
       const ap = last(books, "apply"), un = last(books, "undo");
       if (i3 === applyIdx && ap?.ok && (!un || un.at < ap.at)) {
@@ -24149,8 +24203,8 @@ ${pays}
   }
 
   // web/src/tidy/Places.tsx
-  var shelfUnit = { music: ["artist", "artists"], movies: ["film", "films"], tv: ["show", "shows"], books: ["author", "authors"], audiobooks: ["author", "authors"] };
-  var kindWords2 = { music: "music", movies: "films", tv: "TV", books: "books", audiobooks: "audiobooks" };
+  var shelfUnit = { music: ["artist", "artists"], movies: ["film", "films"], tv: ["show", "shows"], books: ["author", "authors"], audiobooks: ["author", "authors"], comics: ["series", "series"] };
+  var kindWords2 = { music: "music", movies: "films", tv: "TV", books: "books", audiobooks: "audiobooks", comics: "comics" };
   var listWords = (w3) => w3.length < 2 ? w3.join("") : w3.slice(0, -1).join(", ") + " and " + w3[w3.length - 1];
   function PlacesWidget({ d: d3, job: job2, act, first: first2 }) {
     const [drives, setDrives] = d2(null);
@@ -24179,12 +24233,12 @@ ${pays}
       const free = x2.total ? `${size(x2.free)} free. ` : "";
       if (x2.backups) return "Duplicati backs up to it, so your libraries stay off it";
       if (x2.current) return `${free}Your libraries are here now`;
-      if (x2.found.length) return `${free}Your ${listWords(x2.found.map((k3) => kindWords2[k3]))} ${x2.found.length === 1 && x2.found[0] !== "books" && x2.found[0] !== "films" ? "is" : "are"} already here`;
+      if (x2.found.length) return `${free}Your ${listWords(x2.found.map((k3) => kindWords2[k3]))} ${x2.found.length === 1 && (x2.found[0] === "music" || x2.found[0] === "tv") ? "is" : "are"} already here`;
       if (x2.internal) return `${free}It fills up fast: better for a few things`;
       return x2.total ? `${free}Nothing here yet` : "A folder you chose";
     };
     return /* @__PURE__ */ a3(Widget, { title: "Where should your libraries live?", span: "all", kind: "tidyplaces", children: [
-      /* @__PURE__ */ a3("p", { class: "muted tidyinboxlead", children: first2 ? "Pick the drive for your music, films, shows, books, and audiobooks. The homelab looks for libraries already on it, and files everything new there. You can change this later." : "Pick the drive or folder for your music, films, shows, books, and audiobooks. Nothing is moved or copied: the homelab and your apps look there from now on." }),
+      /* @__PURE__ */ a3("p", { class: "muted tidyinboxlead", children: first2 ? "Pick the drive for your music, films, shows, books, audiobooks, and comics. The homelab looks for libraries already on it, and files everything new there. You can change this later." : "Pick the drive or folder for your music, films, shows, books, audiobooks, and comics. Nothing is moved or copied: the homelab and your apps look there from now on." }),
       !drives ? /* @__PURE__ */ a3(Empty, { children: "Looking at your drives…" }) : /* @__PURE__ */ a3("div", { class: "tidydrives", role: "radiogroup", "aria-label": "Where your libraries live", children: [
         drives.map((x2) => /* @__PURE__ */ a3("button", { role: "radio", "aria-checked": x2.root === picked, class: "tidydrive" + (x2.root === picked ? " picked" : ""), disabled: x2.backups, onClick: () => setPicked(x2.root), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: x2.internal ? "machine" : "drive" }),
@@ -24275,10 +24329,11 @@ ${pays}
         const m3 = l3.found ? meterOf(l3) : void 0;
         const facts2 = l3.found ? factsOf(l3) : "";
         const pct2 = m3 ? Math.round(m3.share * 100) : 0;
+        const never3 = k3 === "comics" && !l3.found && !Object.keys(l3.last || {}).length && awayBecause(d3, l3) !== "drive";
         return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks[k3].hue) + (l3.found ? "" : " away"), onClick: () => pick(k3), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: k3 }),
           /* @__PURE__ */ a3("span", { class: "tidytilename", children: names3[k3] }),
-          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found" }),
+          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : never3 ? "No folder yet" : awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found" }),
           m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct2}%` } }) }),
           /* @__PURE__ */ a3("span", { class: "tidytilenext", children: [
             m3 && /* @__PURE__ */ a3("strong", { children: [
@@ -24287,7 +24342,7 @@ ${pays}
               m3.words
             ] }),
             m3 && next && /* @__PURE__ */ a3("br", {}),
-            l3.found ? next ? next.title : "Nothing to tidy" : "Shows up again once it is back"
+            l3.found ? next ? next.title : "Nothing to tidy" : never3 ? "Comes with Komga or Kavita" : "Shows up again once it is back"
           ] })
         ] }) }, k3);
       }) })
@@ -24389,7 +24444,7 @@ ${pays}
     const l3 = lib(d3, kind);
     const todos = todosFor(l3, d3, act, review2, pick);
     const scanned = !!last(l3, "scan") || !!last(l3, "review");
-    const again = kind === "books" ? last(l3, "review") && /* @__PURE__ */ a3(Go, { label: "Review again", job: job2, onClick: () => act.run("books", "review") }) : kind !== "music" && scanned ? /* @__PURE__ */ a3(Go, { label: "Scan again", job: job2, onClick: () => act.run(kind, "scan") }) : null;
+    const again = kind === "books" ? last(l3, "review") && /* @__PURE__ */ a3(Go, { label: "Review again", job: job2, onClick: () => act.run("books", "review") }) : kind === "comics" ? l3.comicVineKey && scanned && !last(l3, "scan")?.result?.skipped ? /* @__PURE__ */ a3(Go, { label: "Check again", job: job2, onClick: () => act.run("comics", "scan") }) : null : kind !== "music" && scanned ? /* @__PURE__ */ a3(Go, { label: "Scan again", job: job2, onClick: () => act.run(kind, "scan") }) : null;
     const extra = [];
     if (kind === "music" && l3.found) {
       const genres = last(l3, "genres");
@@ -24442,6 +24497,13 @@ ${pays}
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
         (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
         kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }),
+        kind === "comics" && l3.found && last(l3, "scan") && !last(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
+          "Series and issues from ",
+          /* @__PURE__ */ a3("a", { href: "https://comicvine.gamespot.com", onClick: (e3) => {
+            e3.preventDefault();
+            act.open("https://comicvine.gamespot.com");
+          }, children: "Comic Vine" })
+        ] }),
         (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }),
         kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
           /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
@@ -24476,7 +24538,7 @@ ${pays}
     for (const f4 of staged2) if (f4.kind) counts.set(f4.kind, (counts.get(f4.kind) || 0) + 1);
     const looks2 = [...counts.entries()].sort((a4, b) => b[1] - a4[1]);
     const guess = looks2.length === 1 ? looks2[0][0] : looks2.length ? "auto" : "";
-    const onLib = LIBRARIES.includes(tab3);
+    const onLib = ORGANIZED.includes(tab3);
     const [lib2, setLib] = d2(onLib ? tab3 : guess || "auto");
     A2(() => {
       setLib(onLib ? tab3 : guess || "auto");
@@ -24514,7 +24576,7 @@ ${pays}
       /* @__PURE__ */ a3("div", { class: "stagego", children: [
         /* @__PURE__ */ a3("label", { children: [
           "Into ",
-          /* @__PURE__ */ a3("select", { value: lib2, onChange: (e3) => setLib(e3.target.value), children: [...LIBRARIES, "auto"].map((k3) => /* @__PURE__ */ a3("option", { value: k3, children: kindName3(k3) }, k3)) })
+          /* @__PURE__ */ a3("select", { value: lib2, onChange: (e3) => setLib(e3.target.value), children: [...ORGANIZED, "auto"].map((k3) => /* @__PURE__ */ a3("option", { value: k3, children: kindName3(k3) }, k3)) })
         ] }),
         /* @__PURE__ */ a3("button", { type: "button", class: "primary small", disabled: busy(job2) || !act.organize, onClick: () => act.organize(lib2, staged2.map((f4) => f4.id)), children: [
           "Organize ",
@@ -24538,7 +24600,7 @@ ${pays}
       /* @__PURE__ */ a3("div", { class: "row header", children: [
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("h1", { children: "Library" }),
-          /* @__PURE__ */ a3("p", { class: "lead", children: say || "Your music, films, TV, books, and audiobooks: sorted, tagged, and lean" })
+          /* @__PURE__ */ a3("p", { class: "lead", children: say || "Your music, films, TV, books, audiobooks, and comics: sorted, tagged, and lean" })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
           act.choose && !organizing && /* @__PURE__ */ a3("button", { type: "button", class: "btn", title: "Or drop files on Library", onClick: act.choose, children: "Choose files…" }),
@@ -24546,7 +24608,7 @@ ${pays}
           d3 && /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Go, { label: "Tidy up now", job: job2, onClick: () => act.run("inbox", "scan", ["--apply"]) }) })
         ] })
       ] }),
-      /* @__PURE__ */ a3("div", { class: "tidytabs", children: /* @__PURE__ */ a3(Segmented, { label: "Library's sections", value: tab3, pick: (v3) => p3.pick(v3), options: [["overview", "Inbox"], ...LIBRARIES.map((k3) => [k3, names3[k3]])] }) }),
+      /* @__PURE__ */ a3("div", { class: "tidytabs", children: /* @__PURE__ */ a3(Segmented, { label: "Library's sections", value: tab3, pick: (v3) => p3.pick(v3), options: [["overview", "Inbox"], ...present(d3).map((k3) => [k3, names3[k3]])] }) }),
       other && /* @__PURE__ */ a3(RunningCard, { lock: other, now: p3.running?.lock ? p3.running.now : void 0, stop: () => p3.act.stopElsewhere(other), stopping: p3.stoppingElsewhere === other.start }),
       d3?.stale && !other && !job2 && (() => {
         const c4 = carryOn(d3.stale, d3, act, p3.pick);
@@ -24599,7 +24661,7 @@ ${pays}
           /* @__PURE__ */ a3("button", { class: "small", onClick: p3.reload, children: "Try again" })
         ] })
       ] }),
-      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "overview" ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick }) }) }) }),
+      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick }) }) }) }),
       job2 && !job2.ended && !jobHere && /* @__PURE__ */ a3(JobBar, { job: job2, stop: act.stop, open: () => p3.pick(mediaTypeOf(job2) === "inbox" ? "overview" : mediaTypeOf(job2)) })
     ] });
   }
@@ -24614,7 +24676,7 @@ ${pays}
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3("ul", { class: "finmenu tidymenu", "aria-label": "Library", children: [
         item("overview", "Overview", "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z", (d3?.needs || []).length || void 0),
-        LIBRARIES.map((k3) => item(k3, names3[k3], looks[k3].icon))
+        present(d3).map((k3) => item(k3, names3[k3], looks[k3].icon))
       ] }),
       dr && /* @__PURE__ */ a3("div", { class: "tidynavdrives", children: [
         /* @__PURE__ */ a3("p", { class: "fx-caption", children: "Drives" }),

@@ -335,7 +335,7 @@ func Describe(kind string, run Run) (text, sub string) {
 
 func title(kind string) string {
 	return map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks",
-		"inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
+		"comics": "Comics", "inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
 }
 
 func num(v any) int64 {

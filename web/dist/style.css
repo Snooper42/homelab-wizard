@@ -2528,8 +2528,10 @@ tr.menued > td { background:var(--accent-soft); }
 .tidytodo > li:has(button.primary) .tidygain { font-size:18px; }
 .tidyshelf { margin:var(--fin-gap) 0; }
 #tidyRoot .tidyshelf > h2 { margin:0 0 12px; font-size:18px; font-weight:700; letter-spacing:-.01em; }
-.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; }
-@media (max-width: 900px) { .tidyshelf > ul { grid-template-columns:repeat(auto-fill, minmax(min(100%, 140px), 1fr)); } }
+/* Six libraries: one row where they fit, else two rows of three, else three of two: never one left alone on a row. */
+.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px; }
+@media (max-width: 1240px) { .tidyshelf > ul { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .tidyshelf > ul > li .muted, .tidyshelf > ul > li small { overflow-wrap:normal; word-break:keep-all; }
 .tidyshelf > ul > li { display:flex; min-width:0; }
 .tidytile { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding:16px; border:0; border-radius:var(--fin-radius); background:color-mix(in srgb, var(--fx-hue) 12%, var(--panel)); color:var(--text); font:inherit; text-align:left; box-shadow:none; }
@@ -3695,3 +3697,5 @@ html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
  * are only stopped (status/healthCount.ts). The id outranks each system's look for .count above. */
 nav #statusCount.bad { background:var(--bad-soft); color:var(--bad); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bad) 22%, transparent); }
 nav #statusCount.mild { background:var(--warn-soft); color:var(--warn); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }
+/* Library › Comics: Comic Vine's link back, under the tab's cards. */
+.tidycredit { grid-column:1 / -1; margin:0; font-size:12px; }
