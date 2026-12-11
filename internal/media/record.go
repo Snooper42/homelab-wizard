@@ -267,6 +267,15 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Audiobooks matched", plural(num(res["matched"]), "book") + " through Audiobookshelf"
+	case "comics scan":
+		if num(res["matched"])+num(res["waiting"]) == 0 {
+			return "", ""
+		}
+		sub := plural(num(res["matched"]), "comic") + " matched"
+		if w := num(res["waiting"]); w > 0 {
+			sub += " · " + commas(w) + " need a look"
+		}
+		return "Comics checked against Comic Vine", sub
 	case "audiobooks undo":
 		if num(res["restored"]) == 0 {
 			return "", ""

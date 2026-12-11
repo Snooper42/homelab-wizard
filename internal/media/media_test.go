@@ -168,6 +168,17 @@ func TestSettings(t *testing.T) {
 	if !strings.Contains(strings.Join(Environ(map[string]string{"SONARR_API_KEY": "sk"}), "\n"), "SONARR_API_KEY=sk") {
 		t.Error("Sonarr's key in the engine's environment")
 	}
+	// Comics: the folder Komga and Kavita read, and Comic Vine's key in the engine's environment, never in the settings.
+	s4 := Settings(Inputs{Root: "/h", Env: map[string]string{"MEDIA_ROOT": "/Volumes/Media", "COMICVINE_API_KEY": "cv-key-41aa"}, Home: "/Users/me"})
+	if lib := s4["comics"].(map[string]any)["library"]; lib != filepath.Join("/Volumes/Media", "comics") {
+		t.Errorf("comics library: %v", lib)
+	}
+	if b, _ := json.Marshal(s4); strings.Contains(string(b), "cv-key-41aa") {
+		t.Errorf("Comic Vine's key in the settings: %s", b)
+	}
+	if !strings.Contains(strings.Join(Environ(map[string]string{"COMICVINE_API_KEY": "cv"}), "\n"), "COMICVINE_API_KEY=cv") {
+		t.Error("Comic Vine's key in the engine's environment")
+	}
 	env2 := Environ(map[string]string{"JELLYFIN_API_KEY": "k", "TDARR_API_KEY": "__REPLACE_ME__", "OTHER_SECRET": "x"})
 	joined := strings.Join(env2, "\n")
 	if !strings.Contains(joined, "JELLYFIN_API_KEY=k") || strings.Contains(joined, "TDARR_API_KEY=__") || strings.Contains(joined, "OTHER_SECRET") {
