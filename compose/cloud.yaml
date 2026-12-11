@@ -111,7 +111,7 @@ services:
       # domain address and never public.
       tailnet_only: true
       phone: Obsidian, with the Self-hosted LiveSync plugin
-      aliases: [obsidian, livesync, notes]
+      aliases: [obsidian, livesync]
 
   baikal:
     <<: *service

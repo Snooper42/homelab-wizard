@@ -17,7 +17,7 @@ Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync).
 | On this machine | http://localhost:5984 (`COUCHDB_PORT`) |
 | Data | `data/appdata/couchdb/data` → `/opt/couchdb/data`<br>`data/appdata/couchdb/etc` → `/opt/couchdb/etc/local.d`<br>`config/couchdb/livesync.ini, read-only` → `/homelab/livesync.ini` |
 | Updates | Nightly at 4 AM, with a copy of its data first |
-| Also known as | obsidian, livesync, notes |
+| Also known as | obsidian, livesync |
 <!-- END homelab:generated -->
 
 ## Purpose
