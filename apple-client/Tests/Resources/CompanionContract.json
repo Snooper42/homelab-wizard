@@ -105,7 +105,9 @@
         "TidyPickMediaFolder",
         "TidyReveal",
         "TidyStaged",
-        "TidyUnstage"
+        "TidyUnstage",
+        "Notes",
+        "AcceptNotesDevice"
       ],
       "hostOnlyJobs": [
         "music free-space",

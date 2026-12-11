@@ -51,7 +51,7 @@ The server for Obsidian's Self-hosted LiveSync plugin: notes edited on the iPhon
 ## Everyday use
 
 - Obsidian's LiveSync status shows in the vault's status bar; nothing to do on the Mac.
-- `./homelab notes status` lists each vault: *Up to date*, *Syncing*, *2 conflicts*, or *Not running* (`--json` for scripts).
+- `./homelab notes status` lists each vault: *Up to date*, *Syncing*, *2 conflicts*, or *Not running* (`--json` for scripts). CouchDB's page in the app shows the same as a **Notes** card, with the tailnet address to copy.
 - Fauxton (`http://localhost:5984/_utils/`) lists the databases, their size, and the replications running.
 - Apps: Obsidian on macOS, Windows, Linux, iPhone, iPad and Android, with the Self-hosted LiveSync plugin.
 

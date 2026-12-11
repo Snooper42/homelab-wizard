@@ -11,6 +11,7 @@ import { usedByPeople } from './settings';
 import { navigate, show } from '../app';
 import { $, $1, go, minute, showError, thisMachine } from '../core';
 import { dayText } from '../format';
+import { mirrored } from '../mirror';
 
 // The app shown, and what was read for it.
 let id = '';
@@ -142,7 +143,7 @@ async function readRest() {
   const at = id;
   const [w, st, ppl, ex, pr, pv, dn, nt] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
     at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null),
-    notesApps.has(at) && !onCompanion() ? go().Notes() : Promise.resolve(null)]);
+    notesApps.has(at) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null)]);
   if (at !== id) return;
   stopped = pr.status === 'fulfilled' ? pr.value : null;
   privacy = pv.status === 'fulfilled' ? pv.value : null;
@@ -182,7 +183,8 @@ function draw() {
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
     dns: id === dnsApp && !companion ? homeDNS : undefined,
-    notes: notesApps.has(id) && !companion ? notesView : undefined,
+    // This window only: not the phone, the web page, or the mirror on another computer (companion.OnlyOnHost).
+    notes: notesApps.has(id) && !companion && !mirrored() ? notesView : undefined,
     relaySwitching,
     on: {
       back: () => navigate('status'),

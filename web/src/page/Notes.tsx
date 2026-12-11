@@ -59,7 +59,7 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
   const pending = st && via === 'syncthing' ? st.pending_devices : [];
   const address = vaults.find((v) => v.address)?.address || '';
   return (
-    <Card kind="pagecard" id="appNotes">
+    <Card kind="alerts pagecard" id="appNotes">
       <CardHead title="Notes">
         <Hover label="i" cls="helptip" tip={via === 'syncthing'
           ? 'Obsidian vaults this computer keeps in sync with Syncthing: homelab notes add "Vault" --via syncthing'

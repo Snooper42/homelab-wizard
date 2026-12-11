@@ -10971,7 +10971,7 @@
     const vaults = st ? st.vaults.filter((v3) => v3.via === via) : [];
     const pending2 = st && via === "syncthing" ? st.pending_devices : [];
     const address = vaults.find((v3) => v3.address)?.address || "";
-    return /* @__PURE__ */ a3(Card, { kind: "pagecard", id: "appNotes", children: [
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appNotes", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Notes", children: /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: via === "syncthing" ? 'Obsidian vaults this computer keeps in sync with Syncthing: homelab notes add "Vault" --via syncthing' : 'Obsidian vaults the LiveSync plugin keeps in sync here: homelab notes add "Vault" --via livesync, then homelab notes setup-uri "Vault" in Terminal' }) }),
       reading3 && /* @__PURE__ */ a3(Empty, { children: "Reading…" }),
       !reading3 && !st && /* @__PURE__ */ a3(Empty, { id: "notesError", children: "Can't read the vaults right now" }),
@@ -11699,7 +11699,7 @@
       guards.has(at2) ? go().Protection() : Promise.resolve(null),
       at2 === privateApp ? go().DownloadsPrivate() : Promise.resolve(null),
       at2 === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null),
-      notesApps.has(at2) && !onCompanion() ? go().Notes() : Promise.resolve(null)
+      notesApps.has(at2) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null)
     ]);
     if (at2 !== id) return;
     stopped = pr.status === "fulfilled" ? pr.value : null;
@@ -11752,7 +11752,8 @@
       stopped: guards.has(id) ? stopped : void 0,
       privacy: id === privateApp ? privacy : void 0,
       dns: id === dnsApp && !companion2 ? homeDNS : void 0,
-      notes: notesApps.has(id) && !companion2 ? notesView : void 0,
+      // This window only: not the phone, the web page, or the mirror on another computer (companion.OnlyOnHost).
+      notes: notesApps.has(id) && !companion2 && !mirrored() ? notesView : void 0,
       relaySwitching,
       on: {
         back: () => navigate("status"),

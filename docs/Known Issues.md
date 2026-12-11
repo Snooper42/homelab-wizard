@@ -75,9 +75,11 @@ Merged Dec 2026: `homelab notes add <Vault> --via syncthing|livesync` makes a va
 2. `./homelab notes add "Test Notes" --via livesync --apply`. Expected: `Test Notes has its database (obsidian-test-notes)`.
 3. `./homelab notes setup-uri "Test Notes"`. Expected: `Generated couchdb Setup URI.`, `Ephemeral: usable until …`, a passphrase line, and a line starting `obsidian://setuplivesync?settings=`. Don't paste the URI or the passphrase back: say only that they printed.
 4. On the iPad, in Obsidian with Self-hosted LiveSync: *Use the copied setup URI*, paste the URI, then the passphrase. Edit a note; it appears in Fauxton's `obsidian-test-notes` (`http://localhost:5984/_utils/`) within about 10 seconds.
-5. Add the Mac's device ID to Möbius Sync on the iPad, accept it in Syncthing's page, and share `Test Vault` with it. Then `./homelab notes status --json`. Expected: `"device_id"` is the Mac's ID; `Test Vault` lists the iPad under `"devices"` with `"connected": true` and `"state": "up_to_date"`; `Test Notes` has `"address": "https://<TAILSCALE_HOST>:5984"`.
+5. Add the Mac's device ID to Möbius Sync on the iPad, then in Homelab Wizard open Syncthing's page: under **Notes** the iPad *wants to join*; click **Accept** (it shares every vault with it). Then `./homelab notes status --json`. Expected: `"device_id"` is the Mac's ID; `Test Vault` lists the iPad under `"devices"` with `"connected": true` and `"state": "up_to_date"`; `Test Notes` has `"address": "https://<TAILSCALE_HOST>:5984"`.
 
-Paste the output of steps 1, 2 and 5, and say whether steps 3 and 4 happened.
+6. Syncthing's page › **Notes**: `Test Vault` reads *Up to date* in green; turn the iPad's Wi-Fi off and wait a minute: it reads *iPad offline* in yellow, with when it was last seen on hover. **Show** gives this Mac's ID as a QR code that Möbius Sync can scan. CouchDB's page › **Notes** lists `Test Notes` with the tailnet address and **Copy**.
+
+Paste the output of steps 1, 2 and 5, and say whether steps 3, 4 and 6 happened.
 
 ---
 
