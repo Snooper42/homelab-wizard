@@ -22,6 +22,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/notescmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -131,6 +132,12 @@ Tidy Up (homelab media help for more):
   homelab media <library> <action>     music|books|movies|tv|audiobooks scan, run, file, ...
   homelab media inbox|scrub [--apply]  file finished downloads; sweep leftovers to the Trash
   homelab media arr [--apply]          the *arr apps stop renaming and importing: Tidy Up files
+
+Notes (Obsidian on the iPhone and iPad):
+  homelab notes add <Vault> --via syncthing|livesync [--apply]
+                                       a vault synced by Syncthing or by LiveSync (CouchDB)
+  homelab notes status [--json]        each vault: up to date, syncing, offline, conflicts
+  homelab notes setup-uri <Vault>      LiveSync's Setup URI, in a terminal on this computer only
 
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks
@@ -399,6 +406,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"tailnet":      h.domainCmd().TailnetCmd,
 		"adguard":      h.domainCmd().AdguardCmd,
 		"media":        h.mediaCmd().Media,
+		"notes":        (&notescmd.Cmd{Homelab: h.Homelab}).Notes,
 		"history":      h.appsCmd().History,
 	}
 	fn, ok := commands[cmd]

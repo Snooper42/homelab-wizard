@@ -28,7 +28,8 @@ The server for Obsidian's Self-hosted LiveSync plugin: notes edited on the iPhon
 
 1. `./homelab install couchdb`. Its administrator (`COUCHDB_USER`, `COUCHDB_PASSWORD`) is made on the first start, from `.env`.
 2. `./homelab tailnet setup` gives it `https://homelab.<tailnet>.ts.net:5984`. Obsidian on the iPhone and iPad only connects over HTTPS, which the tailnet provides; the device needs Tailscale on.
-3. In Obsidian, install the community plugin Self-hosted LiveSync and point it at that address, with the user and password from `.env` and a passphrase of your own for end-to-end encryption.
+3. `./homelab notes add "My Vault" --via livesync --apply` makes the vault's database (`obsidian-my-vault`) and its end-to-end passphrase, kept in `.env` (`LIVESYNC_MY_VAULT_PASSPHRASE`, with `LIVESYNC_MY_VAULT_ID_KEY`).
+4. `./homelab notes setup-uri "My Vault"`, in the Mac's Terminal (it refuses anywhere else), prints LiveSync's encrypted Setup URI and the passphrase that opens it. In Obsidian on the iPad, install the community plugin Self-hosted LiveSync, then *Use the copied setup URI*. The URI is made by LiveSync's own generator (`config/couchdb/setup-uri`, from LiveSync 1.0.54, MIT), run in a `denoland/deno` container with the secrets passed by name, never on a command line; it works for a few days.
 
 ## How it works
 
@@ -50,6 +51,7 @@ The server for Obsidian's Self-hosted LiveSync plugin: notes edited on the iPhon
 ## Everyday use
 
 - Obsidian's LiveSync status shows in the vault's status bar; nothing to do on the Mac.
+- `./homelab notes status` lists each vault: *Up to date*, *Syncing*, *2 conflicts*, or *Not running* (`--json` for scripts).
 - Fauxton (`http://localhost:5984/_utils/`) lists the databases, their size, and the replications running.
 - Apps: Obsidian on macOS, Windows, Linux, iPhone, iPad and Android, with the Self-hosted LiveSync plugin.
 
