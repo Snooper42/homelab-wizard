@@ -162,6 +162,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `VIKUNJA_SECRET` | Secret |
 | `POCKET_ID_ENCRYPTION_KEY` | Secret. Pocket ID encrypts its keys with it; losing it means registering the passkeys again |
 | `PSITRANSFER_ADMIN_PASSWORD`, `PSITRANSFER_UPLOAD_PASSWORD` | Secrets. The admin page's password, and the one needed to upload (keep it set so only the household can send files) |
+| `COUCHDB_USER`, `COUCHDB_PASSWORD` | Secret (the password). CouchDB's administrator, made on its first start; Obsidian's Self-hosted LiveSync signs in with it |
 | `HOMEBOX_ALLOW_REGISTRATION` | `true`. Turn it off once everyone has an account |
 | `HOMEBOX_API_KEY_PEPPER` | Secret. Homebox signs the API keys it gives out with it; changing it ends every one of them |
 | `ROMM_DB_PASSWORD`, `ROMM_AUTH_SECRET_KEY` | Secrets |

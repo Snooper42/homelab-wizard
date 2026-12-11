@@ -1583,6 +1583,7 @@
     "calibre-web",
     "changedetection",
     "cloudflared",
+    "couchdb",
     "crowdsec",
     "dawarich",
     "docker-socket-proxy",

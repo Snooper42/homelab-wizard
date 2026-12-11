@@ -119,9 +119,13 @@ type Meta struct {
 	Admin bool `yaml:"admin"`
 	// Local keeps an app's pages on this computer: no address on the tailnet
 	// or the domain, for an app without a sign-in of its own (Dozzle).
-	Local     bool     `yaml:"local"`
-	Aliases   []string `yaml:"aliases"`
-	Conflicts []string `yaml:"conflicts"`
+	Local bool `yaml:"local"`
+	// TailnetOnly gives an app an address on the tailnet and none on the
+	// domain: no Nginx Proxy Manager host and never the tunnel (CouchDB,
+	// which the Obsidian apps reach at https://<tailnet name>:5984).
+	TailnetOnly bool     `yaml:"tailnet_only"`
+	Aliases     []string `yaml:"aliases"`
+	Conflicts   []string `yaml:"conflicts"`
 	// GoesWith are the apps this one adds to, each with a line on what it
 	// brings them: Choose apps suggests it to those who run one.
 	GoesWith map[string]string `yaml:"goes_with"`

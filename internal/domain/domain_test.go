@@ -674,3 +674,21 @@ func TestRoutesProwlarrThroughTheVPN(t *testing.T) {
 		}
 	}
 }
+
+// An app kept to the tailnet (CouchDB) gets no proxy host on the domain,
+// so it is never on the LAN through Nginx Proxy Manager nor on the tunnel.
+func TestTailnetOnlyAppsHaveNoDomainRoute(t *testing.T) {
+	as := apps(t, "couchdb", "syncthing")
+	if !as[0].TailnetOnly() || as[0].OnDomain() || !as[1].OnDomain() {
+		t.Fatalf("couchdb tailnet only %v, on the domain %v; syncthing on the domain %v", as[0].TailnetOnly(), as[0].OnDomain(), as[1].OnDomain())
+	}
+	routes := Routes(as, "example.com", compose.MapLookup(nil))
+	if len(routes) != 1 || routes[0].App.ID != "syncthing" {
+		t.Errorf("routes: %+v", routes)
+	}
+	for _, r := range routes {
+		if strings.Contains(r.Host, "couchdb") {
+			t.Errorf("couchdb has a proxy host: %s", r.Host)
+		}
+	}
+}
