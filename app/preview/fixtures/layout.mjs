@@ -174,6 +174,8 @@ const layoutScreens = [
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  // Every Library setting: Komga's and Kavita's optional keys beside Comic Vine's.
+  ['Settings › Library, every setting', 'settings', async (page) => { await settingsPage(page, 'Library'); await page.click('#settingsAll'); await page.waitForSelector('#setting-KAVITA_API_KEY', { state: 'visible', timeout: 5000 }); await page.waitForSelector('#setting-KOMGA_API_KEY', { state: 'visible', timeout: 3000 }); }],
   ['Settings › Devices, pairing', 'settings', async (page) => { await settingsPage(page, 'Devices'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
   ['Settings, searching', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); await page.fill('#settingsSearch', 'backup'); await page.waitForTimeout(200); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],

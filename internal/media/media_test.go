@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -60,6 +61,30 @@ func TestLookup(t *testing.T) {
 	}
 	if !IsApp("navidrome") || IsApp("ntfy") {
 		t.Error("IsApp")
+	}
+}
+
+// Komga and Kavita, where installed: their addresses for the rescan after comics are filed, their keys only
+// in the engine's environment (never in the settings file).
+func TestSettingsKnowTheComicReaders(t *testing.T) {
+	s := Settings(Inputs{Env: map[string]string{"KOMGA_PORT": "25601", "KAVITA_API_KEY": "kv-secret-1"},
+		Installed: func(id string) bool { return id == "komga" || id == "kavita" }})
+	servers := s["servers"].(map[string]any)
+	if k := servers["komga"].(map[string]any); k["url"] != "http://localhost:25601" || !slices.Equal(k["kinds"].([]string), []string{"comics"}) {
+		t.Errorf("komga: %v", k)
+	}
+	if k := servers["kavita"].(map[string]any); k["url"] != "http://localhost:5500" {
+		t.Errorf("kavita: %v", k)
+	}
+	raw, _ := json.Marshal(s)
+	if strings.Contains(string(raw), "kv-secret-1") {
+		t.Error("a key in the settings file")
+	}
+	if !slices.Contains(Environ(map[string]string{"KAVITA_API_KEY": "kv-secret-1"}), "KAVITA_API_KEY=kv-secret-1") {
+		t.Error("Kavita's key isn't in the engine's environment")
+	}
+	if none := Settings(Inputs{Installed: func(string) bool { return false }})["servers"].(map[string]any); none["komga"] != nil || none["kavita"] != nil {
+		t.Errorf("not installed: %v", none)
 	}
 }
 
@@ -502,6 +527,20 @@ func TestPreflight(t *testing.T) {
 	}
 	if c := Blocking(checks, "movies", false); c != nil {
 		t.Errorf("a look at the films needs nothing more: %+v", c)
+	}
+	// ComicTagger: missing says how to get it, yet never stops a comics scan (only filing needs it);
+	// its Mac app counts as installed.
+	if c := by["comictagger"]; c.OK || !strings.Contains(c.Fix, "pipx install") {
+		t.Errorf("ComicTagger missing: %+v", c)
+	}
+	if c := Blocking(checks, "comics", false); c != nil && c.ID == "comictagger" {
+		t.Errorf("a comics scan doesn't need ComicTagger: %+v", c)
+	}
+	files[ComicTaggerApp] = true
+	for _, c := range Preflight(context.Background(), p, map[string]string{"MEDIA_ROOT": "/Volumes/Hobbies"}, "/Users/me") {
+		if c.ID == "comictagger" && !c.OK {
+			t.Errorf("ComicTagger's Mac app: %+v", c)
+		}
 	}
 	win := Probe{GOOS: "windows", LookPath: func(s string) (string, error) { return s, nil }, Stat: p.Stat,
 		Output: func(_ context.Context, name string, args ...string) (string, error) {

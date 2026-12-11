@@ -276,6 +276,16 @@ func Describe(kind string, run Run) (text, sub string) {
 			sub += " · " + commas(w) + " need a look"
 		}
 		return "Comics checked against Comic Vine", sub
+	case "comics file":
+		if num(res["filed"]) == 0 {
+			return "", ""
+		}
+		return "Comics filed", plural(num(res["filed"]), "comic") + " · Undo puts them back"
+	case "comics undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Comics put back", plural(num(res["restored"]), "comic") + " where they were"
 	case "audiobooks undo":
 		if num(res["restored"]) == 0 {
 			return "", ""

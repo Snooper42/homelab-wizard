@@ -15,7 +15,7 @@ that series; anything else waits under Needs a look with why. Manga is matched t
 volume number as the issue (Comic Vine lists a manga's volumes as its issues). A .cbz whose
 ComicInfo.xml already names its Comic Vine issue was matched before and is not looked up again.
 
-Where each would go: Series (Year)/Series #001.cbz, or for manga Series/Series v01.cbz (a .cbr becomes
+Where each would go: Series (Year)/Series #001.cbz, or for manga Manga/Series/Series v01.cbz (a .cbr becomes
 a .cbz then). This scan writes only its own record; building and filing the copies is another step.
 The key is COMICVINE_API_KEY, from the environment, never on a command line or in what this prints."""
 import re
@@ -197,7 +197,7 @@ def target(series, start_year, number, manga):
     name = mc.safe_name(series)
     if manga:
         vol = number.zfill(2) if number.isdigit() else number
-        return "%s/%s v%s.cbz" % (name, name, vol)
+        return "Manga/%s/%s v%s.cbz" % (name, name, vol)
     folder = "%s (%s)" % (name, start_year) if start_year else name
     return "%s/%s #%s.cbz" % (folder, name, pad(number))
 
