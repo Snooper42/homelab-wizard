@@ -190,6 +190,14 @@ func Settings(in Inputs) map[string]any {
 		servers["audiobookshelf"] = map[string]any{"url": "http://localhost:" + port("AUDIOBOOKSHELF_PORT", "13378"),
 			"kinds": []string{"audiobooks"}, "path_map": [][]string{{filepath.Join(mediaRoot, "audiobooks"), "/audiobooks"}}}
 	}
+	// Komga and Kavita, asked to rescan after comics are filed when their key
+	// is in Settings (KOMGA_API_KEY, KAVITA_API_KEY, in the engine's environment).
+	if installed("komga") {
+		servers["komga"] = map[string]any{"url": "http://localhost:" + port("KOMGA_PORT", "25600"), "kinds": []string{"comics"}}
+	}
+	if installed("kavita") {
+		servers["kavita"] = map[string]any{"url": "http://localhost:" + port("KAVITA_PORT", "5500"), "kinds": []string{"comics"}}
+	}
 	s["servers"] = servers
 	return s
 }
@@ -214,7 +222,7 @@ func Write(root string, s map[string]any) (string, error) {
 // (never from a command line or the settings file).
 var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD", "PLEX_TOKEN",
 	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY",
-	"COMICVINE_API_KEY"}
+	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY"}
 
 // Environ is the engines' environment: this one, with their keys from .env.
 func Environ(env map[string]string) []string {

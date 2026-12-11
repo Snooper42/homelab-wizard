@@ -64,7 +64,9 @@ def cbz(path, info=None):
     return path
 
 
-class Scan(Base):
+class ComicsBase(Base):
+    """A comics folder and a stand-in Comic Vine."""
+
     def setUp(self):
         super().setUp()
         self.cv = ComicVineStub()
@@ -115,6 +117,8 @@ class Scan(Base):
     def files(self):
         return sorted((p.relative_to(self.root).as_posix(), p.stat().st_size) for p in self.root.rglob("*") if p.is_file())
 
+
+class Scan(ComicsBase):
     def test_a_scan_plans_sure_matches_and_says_why_the_rest_wait(self):
         before = self.files()
         comics_match.scan()
@@ -125,7 +129,7 @@ class Scan(Base):
         # The 2016 issue is the series that had started by then, the latest one: not Batman (1940) or (2011).
         self.assertEqual(plan["Batman v3 012 (2016) (Webrip).cbz"]["to"], "Batman (2016)/Batman #012.cbz")
         self.assertEqual(plan["Batman v3 012 (2016) (Webrip).cbz"]["cv_issue"], 500012)
-        self.assertEqual(plan["Manga/One Piece v01.cbr"]["to"], "One Piece/One Piece v01.cbz")
+        self.assertEqual(plan["Manga/One Piece v01.cbr"]["to"], "Manga/One Piece/One Piece v01.cbz")
         self.assertTrue(plan["Manga/One Piece v01.cbr"]["manga"])
         self.assertTrue(plan["Old/tagged.cbz"]["known"])
         self.assertEqual(plan["Old/tagged.cbz"]["to"], "Saga (2012)/Saga #002.cbz")
@@ -197,9 +201,202 @@ class Reading(unittest.TestCase):
         t = comics_match.target
         self.assertEqual(t("Saga", 2012, "1", False), "Saga (2012)/Saga #001.cbz")
         self.assertEqual(t("Saga", 2012, "1.5", False), "Saga (2012)/Saga #1.5.cbz")
-        self.assertEqual(t("Berserk", None, "3", True), "Berserk/Berserk v03.cbz")
+        self.assertEqual(t("Berserk", None, "3", True), "Manga/Berserk/Berserk v03.cbz")
         self.assertEqual(comics_match.number_key("001"), comics_match.number_key("1"))
         self.assertEqual(comics_match.number_key("1.50"), "1.5")
+
+
+
+# A stand-in for ComicTagger: -e turns a .cbr into a .cbz (deleting the .cbr, as --delete-original
+# does), -s writes ComicInfo.xml from -m @file into the .cbz; every call's arguments are kept.
+FAKE_COMICTAGGER = r'''
+import json, sys, zipfile
+from pathlib import Path
+args = sys.argv[1:]
+with open(%(log)r, "a") as f:
+    f.write(json.dumps(args) + "\n")
+target = Path(args[-1])
+if "-e" in args:
+    out = target.with_suffix(".cbz")
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("page001.jpg", b"jpg")
+    target.unlink()
+elif "-s" in args:
+    md = json.loads(Path(args[args.index("-m") + 1][1:]).read_text())
+    fields = {"Series": md["series"], "Number": md["issue"], "Web": md["web_links"][0]}
+    for k, tag in (("title", "Title"), ("publisher", "Publisher"), ("volume", "Volume"), ("year", "Year"), ("manga", "Manga")):
+        if k in md:
+            fields[tag] = md[k]
+    with zipfile.ZipFile(target) as z:
+        pages = {n: z.read(n) for n in z.namelist() if n.lower() != "comicinfo.xml"}
+    with zipfile.ZipFile(target, "w") as z:
+        for n, b in pages.items():
+            z.writestr(n, b)
+        z.writestr("ComicInfo.xml", "<?xml version='1.0'?><ComicInfo>%%s</ComicInfo>" %% "".join(
+            "<%%s>%%s</%%s>" %% (k, v, k) for k, v in fields.items()))
+'''
+
+
+class File(ComicsBase):
+    """Filing what the scan matched, and Undo: with the readers stopped, the originals kept, every move undone."""
+
+    def setUp(self):
+        super().setUp()
+        import comics_file
+        self.cf = comics_file
+        self.ct_log = self.tmp / "comictagger.jsonl"
+        tool = self.tmp / "bin" / "comictagger"
+        tool.parent.mkdir()
+        tool.write_text("#!%s\n" % sys.executable + FAKE_COMICTAGGER % {"log": str(self.ct_log)})
+        tool.chmod(0o755)
+        mc.mo.config.CFG["comics"]["comictagger"] = str(tool)
+        mc.mo.config.CFG["servers"] = {"komga": {"url": "http://komga:25600", "kinds": ["comics"]},
+                                      "kavita": {"url": "http://kavita:5500", "kinds": ["comics"]}}
+        mock.patch.object(mc.mo.config, "YES", True).start()
+        mock.patch.object(comics_file, "RESCAN_WAIT", 0).start()
+        self.docker = []
+        import music_docker
+        mock.patch.object(music_docker, "docker_ok", return_value=True).start()
+        mock.patch.object(music_docker, "containers_using",
+                          return_value=[{"name": "komga", "running": True}, {"name": "kavita", "running": True}]).start()
+        mock.patch.object(music_docker, "docker", side_effect=lambda *a, **k: self.docker.append(a)).start()
+        mock.patch.object(music_docker, "announce_pause").start()
+        comics_match.scan()  # against the stand-in Comic Vine, as Scan's tests do
+        self.scanned = self.files()
+        self.asked = []
+
+        def readers_api(method, url, body=None, headers=None, **kw):
+            self.asked.append((method, url, dict(headers or {})))
+            if url.endswith("/api/v1/libraries"):
+                return [{"id": "L1"}, {"id": "L2"}]
+            return None
+        self.http_json = mock.patch.object(mc, "http_json", side_effect=readers_api)
+        self.http_json.start()
+        mock.patch.dict(os.environ, {"KOMGA_API_KEY": "komga-secret-9f"}).start()
+
+    def comicinfo(self, rel):
+        return comics_match.comicinfo(self.root / rel)
+
+    def test_a_preview_changes_nothing(self):
+        self.cf.file(apply=False)
+        res = self.results()[-1]
+        self.assertEqual((res["filed"], res["would_file"], res["applied"]), (0, 4, False))
+        self.assertEqual(self.scanned, self.files())
+        self.assertFalse(self.ct_log.exists(), "a preview runs nothing")
+
+    def test_filing_puts_each_comic_in_place_with_its_details_and_keeps_the_originals(self):
+        self.cf.file(apply=True)
+        res = self.results()[-1]
+        self.assertEqual(res["filed"], 4)
+        names = {p for p, _ in self.files() if not p.startswith(".homelab-comics/")}
+        self.assertEqual(names, {"Saga (2012)/Saga #001.cbz", "Saga (2012)/Saga #002.cbz", "Batman (2016)/Batman #012.cbz",
+                                 "Manga/One Piece/One Piece v01.cbz",
+                                 # what needs a look stays where it was
+                                 "Watchman 001 (1986).cbz", "Saga 099 (2012).cbz", "Unknown Thing 001.cbz"})
+        info = self.comicinfo("Batman (2016)/Batman #012.cbz")
+        self.assertEqual((info["Series"], info["Number"], info["Title"], info["Publisher"], info["Volume"]),
+                         ("Batman", "12", "I Am Suicide, Part Four", "DC Comics", "2016"))
+        self.assertEqual(comics_match.cv_issue_id(info), 500012)
+        self.assertEqual(self.comicinfo("Manga/One Piece/One Piece v01.cbz")["Manga"], "YesAndRightToLeft")
+        # Already tagged: copied as it was, ComicTagger not asked to write it.
+        self.assertEqual(self.comicinfo("Saga (2012)/Saga #002.cbz")["Web"], "https://comicvine.gamespot.com/saga-2/4000-300002/")
+        kept = {p for p, _ in self.files() if p.startswith(".homelab-comics/originals/")}
+        self.assertEqual(kept, {".homelab-comics/originals/" + r for r in (
+            "Saga 001 (2012) (Digital).cbz", "Batman v3 012 (2016) (Webrip).cbz", "Manga/One Piece v01.cbr", "Old/tagged.cbz")})
+        self.assertFalse((self.root / "Old").exists(), "an emptied folder goes")
+        # The readers stopped and started again around the moves.
+        self.assertEqual(self.docker, [("stop", "komga"), ("stop", "kavita"), ("start", "komga"), ("start", "kavita")])
+        # Komga, with its key, asked to rescan each library; Kavita, without one, waits for its own scan.
+        self.assertEqual([(m, u) for m, u, _ in self.asked], [("GET", "http://komga:25600/api/v1/libraries"),
+                                                             ("POST", "http://komga:25600/api/v1/libraries/L1/scan"),
+                                                             ("POST", "http://komga:25600/api/v1/libraries/L2/scan")])
+        self.assertTrue(all(h == {"X-API-Key": "komga-secret-9f"} for _, _, h in self.asked))
+        self.assertEqual((res["rescanned"], res["waiting_for_own_scan"]), (["komga"], ["kavita"]))
+        # ComicTagger: offline (never --online, never a key), its own settings folder.
+        calls = [json.loads(l) for l in self.ct_log.read_text().splitlines()]
+        self.assertEqual(len(calls), 4)  # One Piece's -e, then three -s
+        for c in calls:
+            self.assertNotIn("--online", c)
+            self.assertNotIn("-o", c)
+            self.assertEqual(c[:3], ["--no-gui", "--config", str(self.root / ".homelab-comics" / "comictagger")])
+        out = self.out.getvalue() + self.ct_log.read_text()
+        for secret in (KEY, "komga-secret-9f"):
+            self.assertNotIn(secret, out, "a key never shows")
+        # A scan after: each filed comic is known and where it belongs, nothing more to file.
+        self.http_json.stop()
+        comics_match.scan()
+        self.cf.file(apply=False)
+        self.assertEqual(self.results()[-1].get("would_file", 0), 0)
+
+    def test_undo_puts_every_comic_back_exactly(self):
+        self.cf.file(apply=True)
+        self.docker.clear()
+        self.cf.undo(apply=True)
+        res = self.results()[-1]
+        self.assertEqual(res["restored"], 4)
+        self.assertEqual(self.scanned, [(p, s) for p, s in self.files() if not p.startswith(".homelab-comics/")])
+        self.assertEqual(len(self.trashed), 4, "the copies go to the Trash")
+        self.assertFalse((self.root / ".homelab-comics" / "filed.json").exists())
+        self.assertEqual(self.docker, [("stop", "komga"), ("stop", "kavita"), ("start", "komga"), ("start", "kavita")])
+        with self.assertRaises(mc.Expected):
+            self.cf.undo(apply=True)
+
+    def test_a_second_filing_adds_to_what_undo_puts_back(self):
+        plan = mc.load_state(comics_match.STATE)["plan"]
+        later = {k: plan.pop(k) for k in ["Batman v3 012 (2016) (Webrip).cbz"]}
+        mc.save_state(comics_match.STATE, dict(mc.load_state(comics_match.STATE), plan=plan))
+        self.cf.file(apply=True)
+        self.assertEqual(self.results()[-1]["filed"], 3)
+        st = mc.load_state(comics_match.STATE)
+        mc.save_state(comics_match.STATE, dict(st, plan=later))
+        self.cf.file(apply=True)
+        self.assertEqual(self.results()[-1]["filed"], 1)
+        self.cf.undo(apply=True)
+        self.assertEqual(self.results()[-1]["restored"], 4)
+        self.assertEqual(self.scanned, [(p, s) for p, s in self.files() if not p.startswith(".homelab-comics/")])
+
+    def test_something_else_at_the_new_place_leaves_that_comic_as_it_is(self):
+        cbz(self.root / "Saga (2012)" / "Saga #001.cbz")
+        before = (self.root / "Saga (2012)" / "Saga #001.cbz").read_bytes()
+        self.cf.file(apply=True)
+        res = self.results()[-1]
+        self.assertEqual(res["skipped"], ["Saga (2012)/Saga #001.cbz"])
+        self.assertEqual(res["filed"], 3)
+        self.assertTrue((self.root / "Saga 001 (2012) (Digital).cbz").is_file(), "it stays where it was")
+        self.assertEqual((self.root / "Saga (2012)" / "Saga #001.cbz").read_bytes(), before)
+        self.assertIn("Saga 001 (2012) (Digital).cbz", mc.load_state(comics_match.STATE)["plan"])
+
+    def test_without_comictagger_nothing_changes(self):
+        mc.mo.config.CFG["comics"]["comictagger"] = str(self.tmp / "nowhere")
+        with mock.patch.object(mc, "which", return_value=None), mock.patch.object(self.cf, "APP_PATHS", []):
+            with self.assertRaises(mc.Expected) as e:
+                self.cf.file(apply=True)
+        self.assertIn("pipx install", str(e.exception))
+        self.assertEqual(self.scanned, self.files())
+
+    def test_not_enough_room_changes_nothing(self):
+        with mock.patch.object(self.cf.shutil, "disk_usage", return_value=mock.Mock(free=10)):
+            with self.assertRaises(mc.Expected) as e:
+                self.cf.file(apply=True)
+        self.assertIn("Not enough room", str(e.exception))
+        self.assertEqual(self.scanned, self.files())
+
+    def test_an_interrupted_filing_finishes_when_run_again(self):
+        real = mc.move_file
+        calls = []
+
+        def flaky(src, dst):
+            calls.append(src)
+            if len(calls) == 6:  # the originals are out, the second copy is going in
+                raise OSError("drive unplugged")
+            return real(src, dst)
+        with mock.patch.object(mc, "move_file", side_effect=flaky):
+            with self.assertRaises(OSError):
+                self.cf.file(apply=True)
+        self.cf.file(apply=True)
+        self.assertEqual(self.results()[-1]["filed"], 4)
+        self.cf.undo(apply=True)
+        self.assertEqual(self.scanned, [(p, s) for p, s in self.files() if not p.startswith(".homelab-comics/")])
 
 
 if __name__ == "__main__":

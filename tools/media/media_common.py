@@ -67,7 +67,7 @@ SUB_EXT = {".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"}
 PARTIAL_EXT = {".part", ".crdownload", ".download", ".!qb", ".partial", ".tmp", ".aria2", ".opdownload"}
 
 # Folders the engines keep their own working files in; never scanned, never scrubbed.
-WORK_DIRS = {".music-cleanup", ".tdarr-output", ".tidy-staging", ".tidy-unzip", ".tidy-trash", ".Trashes", ".Trash",
+WORK_DIRS = {".music-cleanup", ".homelab-comics", ".tdarr-output", ".tidy-staging", ".tidy-unzip", ".tidy-trash", ".Trashes", ".Trash",
              "$RECYCLE.BIN", "System Volume Information", "@eaDir", "lost+found", ".stfolder"}
 
 

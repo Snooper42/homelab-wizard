@@ -411,6 +411,7 @@ const settingLabels = {
   UPDATES_HELD: 'Apps with updates held',
   // Whichever Jellyfin runs, the Mac's own or the container: not named after the container's catalog entry.
   JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port', COMICVINE_API_KEY: 'Comic Vine API key',
+  KOMGA_API_KEY: 'Komga API key', KAVITA_API_KEY: 'Kavita API key',
   NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
 // The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
