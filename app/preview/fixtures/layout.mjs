@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { dnsReached, dnsUnreached, fillingDisks, host, pastedRead, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { dnsReached, dnsUnreached, fillingDisks, host, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, reviewLedger } from './finances.mjs';
 import { absMatched, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { newStack, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
@@ -234,6 +234,54 @@ const layoutScreens = [
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
+  // Syncthing's and CouchDB's Notes card: each vault's word, yellow when something needs a look; the ID a click away.
+  ["Syncthing's page, Notes", 'app:syncthing', async (page) => {
+    await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });
+    const words = await page.locator('#appNotes .notesword').allTextContents();
+    if (words.join('|') !== 'Up to date|iPhone offline|2 conflicts') throw new Error('the vaults read ' + words.join(', '));
+    if (await page.locator('#appNotes .notesword.warn').count() !== 2) throw new Error('the offline and conflicts words are not yellow');
+    if (await page.locator('#appNotes .notesvaults :text-is("Notes"), #appNotes .notesvaults :text-is("Ideas")').count()) throw new Error("LiveSync's vaults show on Syncthing's page");
+    if (await page.locator('#appNotes .notesqr').count()) throw new Error("this computer's ID shows before a click");
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, Notes, a device asks to join", 'app:syncthing', async (page) => { await page.waitForSelector('#appNotes .notespending button:text-is("Accept")', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesAsked } }],
+  ["Syncthing's page, Notes, this computer's ID", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesid button:text-is("Show")');
+    await page.waitForSelector('#appNotes .notesqr img', { timeout: 5000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, no vaults", 'app:syncthing', async (page) => { await page.waitForSelector('#notesEmpty', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesNone } }],
+  ["Syncthing's page, Notes reading", 'app:syncthing', async (page) => { await page.waitForSelector('#appNotes :text("Reading…")', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView, notesMs: 60000 } }],
+  ["Syncthing's page, Notes can't be read", 'app:syncthing', async (page) => { await page.waitForSelector('#notesError', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb') } }],
+  // Add a vault: the name typed in, Add and Cancel at the end; on CouchDB's page, the Terminal command for the iPad after.
+  ["Syncthing's page, Notes, adding a vault", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Garden');
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, no vaults, adding one", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Journal');
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesNone } }],
+  ["CouchDB's page, Notes, a name taken", 'app:couchdb', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'ideas');
+    await page.waitForSelector('#appNotes :text("There is one by that name")', { timeout: 3000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["CouchDB's page, Notes, a vault added", 'app:couchdb', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Work notes');
+    await page.click('#appNotes .notesadd button:text-is("Add")');
+    await page.waitForSelector('#appNotes :text("Work notes on the iPad")', { timeout: 5000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["CouchDB's page, Notes", 'app:couchdb', async (page) => {
+    await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });
+    if (await page.locator('#appNotes .notesaddr').count()) throw new Error("CouchDB's address shows on the card as well as the page's head");
+    const words = await page.locator('#appNotes .notesword').allTextContents();
+    if (words.join('|') !== 'Up to date|Syncing') throw new Error('the vaults read ' + words.join(', '));
+    if (await page.locator('#appNotes .notesid, #appNotes .notespending').count()) throw new Error("Syncthing's ID or Accept shows on CouchDB's page");
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {

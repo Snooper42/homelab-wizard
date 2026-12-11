@@ -29,6 +29,10 @@ export interface AppPageActions {
   relay?: (on: boolean) => void;
   /** AdGuard Home's page, on this computer: read the house's DNS again (the setup's "check a device"). */
   checkDNS?: () => void;
+  /** Syncthing's page, in this window only: add a device that asked to connect, with every vault (homelab notes accept). */
+  acceptNotes?: (id: string) => Promise<void>;
+  /** Syncthing's and CouchDB's page, in this window only: make a vault (homelab notes add); true once made. */
+  addNotes?: (name: string, via: string) => Promise<boolean>;
   copy: (text: string) => Promise<string>;
   /** The end of its log: its last lines. */
   logs: (lines: number) => Promise<string>;
@@ -107,6 +111,8 @@ export interface AppPageProps {
   privacy?: wiring.Privacy | null | 'reading';
   /** AdGuard Home's page, on this computer: the address to give the phones and computers, and whether the house reaches it ('reading' until it answers, null when it could not be read). Left out elsewhere. */
   dns?: dnsguard.Devices | null | 'reading';
+  /** Syncthing's and CouchDB's pages, in this window: the Obsidian vaults that sync through it ('reading' until it answers, null when it could not be read). Left out elsewhere, and on the phone and the web page. */
+  notes?: app.NotesView | null | 'reading';
   /** The relay being switched on AdGuard Home's page, until the house's DNS settles: 'on' or 'off'; '' when not. */
   relaySwitching?: '' | 'on' | 'off';
   on: AppPageActions;

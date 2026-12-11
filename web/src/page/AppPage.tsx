@@ -16,6 +16,7 @@ import { Tile } from '../status/Tiles';
 import { stopChoices } from '../status/stopFor';
 import { dismiss, isDismissed, reason } from '../status/dismissed';
 import { DevicesDNS } from './DevicesDNS';
+import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
 import { Log } from './Log';
 import { AppPageActions, AppPageProps, Day } from './types';
@@ -261,6 +262,7 @@ export function AppPage(p: AppPageProps) {
       <div class="pagecols">
         <div class="pagecol">
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
+          {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} busy={p.busy} />}

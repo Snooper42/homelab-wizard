@@ -361,3 +361,59 @@ func HasLiveSync(dir string) bool {
 	st, err := os.Stat(filepath.Join(dir, ".obsidian", "plugins", "obsidian-livesync"))
 	return err == nil && st.IsDir()
 }
+
+// ErrNotPending: Accept is only for a device that asked to connect.
+var ErrNotPending = errors.New("that device hasn't asked to connect: it shows under Waiting to join once it has")
+
+// AcceptDevice adds a device that asked to connect and shares every vault's
+// folder with it, as Syncthing's own Add Device and Share would: the device
+// by PUT, each folder by PATCH of its device list alone, so the folder's
+// other settings stay as they are. It returns the device's name and the
+// vaults now shared with it.
+func (s *Syncthing) AcceptDevice(ctx context.Context, id string) (name string, shared []string, err error) {
+	pending, err := s.Pending(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	var asked *PendingDevice
+	for i := range pending {
+		if pending[i].ID == id {
+			asked = &pending[i]
+		}
+	}
+	if asked == nil {
+		return "", nil, ErrNotPending
+	}
+	if err := s.do(ctx, http.MethodPut, "/rest/config/devices/"+url.PathEscape(id), map[string]any{"deviceID": id, "name": asked.Name}, nil); err != nil {
+		return "", nil, err
+	}
+	var all []map[string]any
+	if err := s.do(ctx, http.MethodGet, "/rest/config/folders", nil, &all); err != nil {
+		return asked.Name, nil, err
+	}
+	for _, f := range all {
+		fid, _ := f["id"].(string)
+		if !strings.HasPrefix(fid, Prefix) {
+			continue
+		}
+		devices, _ := f["devices"].([]any)
+		has := false
+		for _, d := range devices {
+			if m, _ := d.(map[string]any); m["deviceID"] == id {
+				has = true
+			}
+		}
+		label, _ := f["label"].(string)
+		if label == "" {
+			label = fid
+		}
+		if !has {
+			devices = append(devices, map[string]any{"deviceID": id})
+			if err := s.do(ctx, http.MethodPatch, "/rest/config/folders/"+url.PathEscape(fid), map[string]any{"devices": devices}, nil); err != nil {
+				return asked.Name, shared, err
+			}
+		}
+		shared = append(shared, label)
+	}
+	return asked.Name, shared, nil
+}

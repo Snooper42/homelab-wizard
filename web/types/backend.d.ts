@@ -263,6 +263,10 @@ declare namespace app {
     hostOnly: string[];
     hostOnlyJobs: string[];
   }
+  interface NotesView {
+    status: notes.Status;
+    deviceQR: string;
+  }
   interface PendingUpdate {
     commit: string;
     version?: string;
@@ -1314,6 +1318,35 @@ declare namespace media {
   }
 }
 
+declare namespace notes {
+  interface Device {
+    id: string;
+    name: string;
+    connected: boolean;
+    last_seen?: string | null;
+  }
+  interface PendingDevice {
+    id: string;
+    name: string;
+    address: string;
+    time: string;
+  }
+  interface Status {
+    device_id: string;
+    pending_devices: notes.PendingDevice[];
+    vaults: notes.Vault[];
+  }
+  interface Vault {
+    name: string;
+    via: string;
+    state: string;
+    devices: notes.Device[];
+    conflicts: number;
+    address: string;
+    two_syncs: boolean;
+  }
+}
+
 declare namespace notify {
   interface Event {
     id: string;
@@ -1587,7 +1620,9 @@ declare namespace wiring {
 
 /** The Go methods the frontend calls: window.go.main.App. */
 interface Backend {
+    AcceptNotesDevice(arg1: string): Promise<void>;
     AddCustom(arg1: custom.Spec): Promise<api.Catalog>;
+    AddNotesVault(arg1: string, arg2: string): Promise<void>;
     AlertLog(): Promise<history.Alert[]>;
     Alerts(): Promise<notify.Event[]>;
     Answers(): Promise<Record<string, string>>;
@@ -1661,6 +1696,7 @@ interface Backend {
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
+    Notes(): Promise<app.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;
     OpenSheet(arg1: string): Promise<void>;

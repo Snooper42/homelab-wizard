@@ -965,12 +965,12 @@
   }
 
   // web/src/job/done.ts
-  function jobStarted(details, done) {
-    if (details) details.open = true;
+  function jobStarted(details2, done) {
+    if (details2) details2.open = true;
     done.hidden = true;
   }
-  function jobFinished(details, done, ok) {
-    if (details) details.open = !ok;
+  function jobFinished(details2, done, ok) {
+    if (details2) details2.open = !ok;
     done.hidden = false;
   }
 
@@ -3584,7 +3584,7 @@
     const outside = p3.skips.filter((s3) => /^(runs natively|is installed on)/.test(s3.reason));
     const needs = p3.skips.filter((s3) => !running5.includes(s3) && !quiet2.includes(s3) && !outside.includes(s3));
     const lead2 = picked.length ? `Installs ${plural(picked.length, "app", "apps")}` + (helpers.length ? `, with ${plural(helpers.length, "more app", "more apps")} they need` : "") + "." : "";
-    const details = [
+    const details2 = [
       { title: "Also started, as they need them", items: helpers.map((id2) => `${appName2(id2)} (for ${appName2(p3.added[id2])})`) },
       { title: "Port changes", items: p3.portChanges.map((c4) => `${c4.var}: ${c4.from} → ${c4.to} (${c4.reason})`) },
       { title: "Settings written", items: p3.envChanges.map((c4) => c4.secret ? `${c4.key} (hidden)` : `${c4.key} = ${c4.value}`) }
@@ -3612,9 +3612,9 @@
         running5.map((s3) => appName2(s3.app)).join(", "),
         "."
       ] }),
-      !!details.length && /* @__PURE__ */ a3("details", { class: "planDetails", children: [
+      !!details2.length && /* @__PURE__ */ a3("details", { class: "planDetails", children: [
         /* @__PURE__ */ a3("summary", { class: "muted", children: "Details" }),
-        details.map((d3) => /* @__PURE__ */ a3(List, { title: d3.title, items: d3.items }, d3.title))
+        details2.map((d3) => /* @__PURE__ */ a3(List, { title: d3.title, items: d3.items }, d3.title))
       ] }),
       !p3.start.length && /* @__PURE__ */ a3("p", { id: "nothingToInstall", class: "muted", children: needs.length ? "Fill in the settings below to install the rest." : "Nothing left to install: everything you picked is already running." })
     ] });
@@ -8858,11 +8858,11 @@
   var cliStop = null;
   async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
     if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details = $("cliDetails");
+    const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details2 = $("cliDetails");
     log2.hidden = false;
     plan.textContent = "";
     plan.hidden = !plain4;
-    details.open = !plain4;
+    details2.open = !plain4;
     if (cliStop) cliStop();
     panel.hidden = false;
     $("cliTitle").textContent = title;
@@ -8897,7 +8897,7 @@
         if (cancelled) return;
         log2.textContent = "";
         startJob("cli");
-        if (plain4) details.open = false;
+        if (plain4) details2.open = false;
         listen();
         try {
           await go().Homelab(action, target, false);
@@ -8918,7 +8918,7 @@
         log2.textContent += "\n";
         plan.hidden = true;
         plan.textContent = "";
-        details.open = true;
+        details2.open = true;
         runInSheet(title);
         cliButtons([hideButton]);
         let failed = false;
@@ -10931,6 +10931,152 @@
     ] });
   }
 
+  // web/src/page/Notes.tsx
+  var notesVia = { syncthing: "syncthing", couchdb: "livesync" };
+  var unnamed = (name) => name || "A device";
+  var shellWord = (s3) => "'" + s3.replace(/'/g, "'\\''") + "'";
+  function stateWords(v3) {
+    switch (v3.state) {
+      case "not_running":
+        return "Not running";
+      case "conflicts":
+        return v3.conflicts === 1 ? "1 conflict" : `${v3.conflicts} conflicts`;
+      case "syncing":
+        return "Syncing";
+      case "device_offline": {
+        const off2 = v3.devices.filter((d3) => !d3.connected);
+        return off2.length === 1 ? `${unnamed(off2[0].name)} offline` : `${off2.length} devices offline`;
+      }
+    }
+    return "Up to date";
+  }
+  var stateTone = (v3) => v3.two_syncs || !["up_to_date", "syncing"].includes(v3.state) ? "warn" : "ok";
+  function details(v3) {
+    return /* @__PURE__ */ a3("span", { class: "notestip", children: [
+      v3.devices.length === 0 && /* @__PURE__ */ a3("span", { children: "No device shares it yet." }),
+      v3.devices.map((d3) => /* @__PURE__ */ a3("span", { children: [
+        unnamed(d3.name),
+        ": ",
+        d3.connected ? "connected" : d3.last_seen ? `last seen ${ago(d3.last_seen)}` : "not seen yet"
+      ] }, d3.id)),
+      v3.conflicts > 0 && /* @__PURE__ */ a3("span", { children: [
+        v3.conflicts === 1 ? "A file" : `${v3.conflicts} files`,
+        " named *.sync-conflict-*: open both, keep one."
+      ] }),
+      v3.two_syncs && /* @__PURE__ */ a3("span", { children: "It syncs through both Syncthing and LiveSync. Keep one, or edits can be lost." })
+    ] });
+  }
+  function Notes2({ app: id2, notes: n3, on: on2 }) {
+    const [showID, setShowID] = d2(false);
+    const [accepting, setAccepting] = d2("");
+    const [adding2, setAdding] = d2("");
+    const [name, setName] = d2("");
+    const [made2, setMade] = d2("");
+    const reading3 = n3 === "reading", st = reading3 || !n3 ? null : n3.status;
+    const via = notesVia[id2];
+    const vaults = st ? st.vaults.filter((v3) => v3.via === via) : [];
+    const pending2 = st && via === "syncthing" ? st.pending_devices : [];
+    const fresh = name.trim();
+    const taken = vaults.some((v3) => v3.name.toLowerCase() === fresh.toLowerCase());
+    const add = () => {
+      if (!fresh || taken || !on2.addNotes) return;
+      setAdding("busy");
+      void on2.addNotes(fresh, via).then((ok) => {
+        setAdding(ok ? "" : "open");
+        if (ok) {
+          setName("");
+          if (via === "livesync") setMade(fresh);
+        }
+      });
+    };
+    return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appNotes", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Notes", children: /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: via === "syncthing" ? "Obsidian vaults this computer keeps in sync with Syncthing. A device joins with this computer's ID." : "Obsidian vaults the LiveSync plugin keeps in sync here. A device joins with the Setup URI that homelab notes setup-uri prints in Terminal, and only there." }) }),
+      reading3 && /* @__PURE__ */ a3(Empty, { children: "Reading…" }),
+      !reading3 && !st && /* @__PURE__ */ a3(Empty, { id: "notesError", children: "Can't read the vaults right now" }),
+      st && vaults.length === 0 && pending2.length === 0 && /* @__PURE__ */ a3(Empty, { id: "notesEmpty", children: "No vaults" }),
+      st && vaults.length > 0 && /* @__PURE__ */ a3(Rows, { kind: "notesvaults", children: vaults.map((v3) => /* @__PURE__ */ a3(
+        Row,
+        {
+          dot: stateTone(v3),
+          title: v3.name,
+          end: /* @__PURE__ */ a3(Hover, { label: /* @__PURE__ */ a3("span", { class: "notesword " + stateTone(v3), children: v3.two_syncs && v3.state === "up_to_date" ? "Two syncs" : stateWords(v3) }), tip: details(v3) })
+        },
+        v3.name
+      )) }),
+      pending2.length > 0 && /* @__PURE__ */ a3(Rows, { kind: "notespending", children: pending2.map((p3) => /* @__PURE__ */ a3(
+        Row,
+        {
+          dot: "warn",
+          title: `${unnamed(p3.name)} wants to join`,
+          sub: /* @__PURE__ */ a3(Hover, { label: p3.id.slice(0, 7), tip: p3.id }),
+          end: on2.acceptNotes && /* @__PURE__ */ a3("button", { class: "small", disabled: !!accepting, onClick: () => {
+            setAccepting(p3.id);
+            void on2.acceptNotes(p3.id).finally(() => setAccepting(""));
+          }, children: accepting === p3.id ? "Accepting…" : "Accept" })
+        },
+        p3.id
+      )) }),
+      st && via === "syncthing" && st.device_id && /* @__PURE__ */ a3(Rows, { kind: "notesid", children: [
+        /* @__PURE__ */ a3(Row, { title: "This computer's ID", end: /* @__PURE__ */ a3("button", { class: "small", "aria-expanded": showID, onClick: () => setShowID(!showID), children: showID ? "Hide" : "Show" }) }),
+        showID && /* @__PURE__ */ a3("div", { class: "notesqr", children: [
+          n3 && n3 !== "reading" && n3.deviceQR && /* @__PURE__ */ a3("img", { src: n3.deviceQR, alt: "QR code of this computer's Syncthing ID", width: 160, height: 160 }),
+          /* @__PURE__ */ a3("code", { class: "notesdevice", children: st.device_id }),
+          /* @__PURE__ */ a3(CopyButton, { text: st.device_id, copy: on2.copy })
+        ] })
+      ] }),
+      st && on2.addNotes && /* @__PURE__ */ a3(Rows, { kind: "notesadd", children: [
+        adding2 === "" ? /* @__PURE__ */ a3(Row, { title: "New vault", end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => setAdding("open"), children: "Add…" }) }) : /* @__PURE__ */ a3(
+          Row,
+          {
+            end: /* @__PURE__ */ a3("span", { class: "notesaddbtns", children: [
+              /* @__PURE__ */ a3("button", { class: "small", disabled: adding2 === "busy", onClick: () => {
+                setAdding("");
+                setName("");
+              }, children: "Cancel" }),
+              /* @__PURE__ */ a3("button", { class: "small", disabled: !fresh || taken || adding2 === "busy", onClick: add, children: adding2 === "busy" ? "Adding…" : "Add" })
+            ] }),
+            children: [
+              /* @__PURE__ */ a3("label", { class: "field notesname", children: /* @__PURE__ */ a3(
+                "input",
+                {
+                  type: "text",
+                  value: name,
+                  placeholder: "Vault name",
+                  "aria-label": "Vault name",
+                  maxLength: 100,
+                  autoFocus: true,
+                  disabled: adding2 === "busy",
+                  spellcheck: false,
+                  autocomplete: "off",
+                  onInput: (e3) => setName(e3.currentTarget.value),
+                  onKeyDown: (e3) => {
+                    if (e3.key === "Enter") add();
+                    if (e3.key === "Escape") {
+                      setAdding("");
+                      setName("");
+                    }
+                  }
+                }
+              ) }),
+              taken && /* @__PURE__ */ a3("span", { class: "notestaken", children: "There is one by that name" })
+            ]
+          }
+        ),
+        made2 && /* @__PURE__ */ a3(
+          Row,
+          {
+            title: `${made2} on the iPad`,
+            sub: /* @__PURE__ */ a3("code", { class: "notesdevice", children: [
+              "homelab notes setup-uri ",
+              shellWord(made2)
+            ] }),
+            end: /* @__PURE__ */ a3(CopyButton, { text: `homelab notes setup-uri ${shellWord(made2)}`, copy: on2.copy })
+          }
+        )
+      ] })
+    ] });
+  }
+
   // web/src/status/attack.ts
   var words2 = [
     [/(^|-)cve-|^vpatch-/i, "Probing for a known security hole"],
@@ -11463,6 +11609,7 @@
       /* @__PURE__ */ a3("div", { class: "pagecols", children: [
         /* @__PURE__ */ a3("div", { class: "pagecol", children: [
           p3.dns !== void 0 && /* @__PURE__ */ a3(DevicesDNS, { dns: p3.dns, machine: p3.machine, on: p3.on, switching: p3.relaySwitching || "" }),
+          p3.notes !== void 0 && /* @__PURE__ */ a3(Notes2, { app: p3.a.id, notes: p3.notes, on: p3.on }),
           p3.entry?.kind !== "native" && p3.a.state !== "missing" && p3.a.state !== "elsewhere" && /* @__PURE__ */ a3(Log, { explainer: p3.explainer, machine: p3.machine, dozzle: p3.dozzle, on: p3.on }),
           p3.stopped !== void 0 && /* @__PURE__ */ a3(Stopped, { stopped: p3.stopped, clear: p3.on.clearStopped }),
           p3.privacy !== void 0 && /* @__PURE__ */ a3(Private, { privacy: p3.privacy, connect: p3.on.connect, busy: p3.busy }),
@@ -11494,6 +11641,16 @@
   var privateApp = "qbittorrent";
   var homeDNS = "reading";
   var dnsApp = "adguard-home";
+  var notesView = "reading";
+  var notesApps = /* @__PURE__ */ new Set(["syncthing", "couchdb"]);
+  var notesNow = async () => {
+    try {
+      notesView = await go().Notes();
+    } catch {
+      notesView = null;
+    }
+    if (notesApps.has(id)) draw4();
+  };
   var relaySwitching = "";
   var homeDNSNow = async () => {
     try {
@@ -11549,6 +11706,7 @@
       stopped = "reading";
       privacy = "reading";
       homeDNS = "reading";
+      notesView = "reading";
     }
     id = appId;
     navigate("app");
@@ -11600,19 +11758,21 @@
   }
   async function readRest() {
     const at2 = id;
-    const [w3, st, ppl, ex, pr, pv, dn] = await Promise.allSettled([
+    const [w3, st, ppl, ex, pr, pv, dn, nt] = await Promise.allSettled([
       go().Watchdog(),
       go().Storage(),
       go().People(),
       go().Explainer(),
       guards.has(at2) ? go().Protection() : Promise.resolve(null),
       at2 === privateApp ? go().DownloadsPrivate() : Promise.resolve(null),
-      at2 === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null)
+      at2 === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null),
+      notesApps.has(at2) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null)
     ]);
     if (at2 !== id) return;
     stopped = pr.status === "fulfilled" ? pr.value : null;
     privacy = pv.status === "fulfilled" ? pv.value : null;
     homeDNS = dn.status === "fulfilled" ? dn.value : null;
+    notesView = nt.status === "fulfilled" ? nt.value : null;
     watch = w3.status === "fulfilled" ? w3.value : null;
     disk = st.status === "fulfilled" ? st.value?.apps?.find((x2) => x2.app === id)?.bytes : void 0;
     household = ppl.status === "fulfilled" ? (ppl.value || []).filter((p3) => never2(p3.removed) && (!p3.apps?.length || p3.apps.includes(id))) : null;
@@ -11659,6 +11819,8 @@
       stopped: guards.has(id) ? stopped : void 0,
       privacy: id === privateApp ? privacy : void 0,
       dns: id === dnsApp && !companion2 ? homeDNS : void 0,
+      // This window only: not the phone, the web page, or the mirror on another computer (companion.OnlyOnHost).
+      notes: notesApps.has(id) && !companion2 && !mirrored() ? notesView : void 0,
       relaySwitching,
       on: {
         back: () => navigate("status"),
@@ -11686,6 +11848,26 @@
         },
         checkDNS: companion2 ? void 0 : () => {
           void homeDNSNow();
+        },
+        // Accept only in this window: the phone and the web page have no such call (rule 6's spirit: a device joins at the computer).
+        acceptNotes: companion2 ? void 0 : async (device) => {
+          try {
+            await inTurn("Accepting a device", () => go().AcceptNotesDevice(device));
+          } catch (e3) {
+            showError(e3);
+          }
+          await notesNow();
+        },
+        addNotes: companion2 ? void 0 : async (name, via) => {
+          let made2 = false;
+          try {
+            await inTurn("Adding a vault", () => go().AddNotesVault(name, via));
+            made2 = true;
+          } catch (e3) {
+            showError(e3);
+          }
+          await notesNow();
+          return made2;
         },
         act: (action) => appActions.act(a4, action),
         details: () => appActions.details(a4),

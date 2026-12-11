@@ -445,6 +445,18 @@ html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 #appDNS .dnsip { font-family:var(--mono); font-size:28px; font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 #appDNS .dnsaddr p { flex-basis:100%; margin:0; font-size:13px; }
 #appDNS .dnsinline { font-family:var(--mono); white-space:nowrap; -webkit-user-select:text; user-select:text; }
+/* Syncthing's and CouchDB's Notes card: each vault's word in its tone, details on hover; the device ID and QR a click away. */
+#appNotes .notesword { font-size:12px; font-weight:600; white-space:nowrap; }
+#appNotes .notesword.ok { color:var(--ok); }
+#appNotes .notesword.warn { color:var(--warn); }
+#appNotes .notestip { display:flex; flex-direction:column; gap:2px; }
+#appNotes .notesqr { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:4px 0 12px; }
+#appNotes .notesqr img { border-radius:6px; }
+#appNotes .notesdevice { font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+#appNotes .notesname { margin:0; }
+#appNotes .notesname input { margin-top:0; }
+#appNotes .notesaddbtns { display:inline-flex; gap:6px; }
+#appNotes .notestaken { display:block; margin-top:4px; font-size:12px; color:var(--warn); }
 #appDNS .dnshow { margin-top:10px; font-size:13px; }
 #appDNS .dnshow summary { cursor:pointer; color:var(--link, var(--text)); }
 #appDNS .dnshow ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }

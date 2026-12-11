@@ -208,3 +208,32 @@ func TestNotesSetupURIOnlyInATerminal(t *testing.T) {
 		t.Error("the password stayed in this process's environment")
 	}
 }
+
+// Accept: a preview first, then the device that asked is added with every vault; one that never asked is refused.
+func TestNotesAcceptAddsADeviceThatAsked(t *testing.T) {
+	root, _, st, _ := notesHomelab(t)
+	if _, code := homelabCmd(t, root, "", "notes", "add", "Journal", "--via", "syncthing", "--apply"); code != 0 {
+		t.Fatal("add failed")
+	}
+	ipad := "IPADIPA-BBBBBBB-CCCCCCC"
+	st.Pending = map[string]map[string]any{ipad: {"name": "iPad", "address": "100.64.0.7:22000", "time": "2026-12-11T10:00:00Z"}}
+
+	out, code := homelabCmd(t, root, "", "notes", "accept", "STRANGE-1111111")
+	if code == 0 || !strings.Contains(out, "hasn't asked to connect") {
+		t.Fatalf("a device that never asked (exit %d):\n%s", code, out)
+	}
+	out, code = homelabCmd(t, root, "", "notes", "accept", strings.ToLower(ipad))
+	if code != 0 || !strings.Contains(out, "Preview only") || !strings.Contains(out, "iPad") {
+		t.Fatalf("preview (exit %d):\n%s", code, out)
+	}
+	if len(st.Devices) != 0 {
+		t.Fatal("a preview added the device")
+	}
+	out, code = homelabCmd(t, root, "", "notes", "accept", ipad, "--apply")
+	if code != 0 || !strings.Contains(out, "iPad added, with Journal") {
+		t.Fatalf("accept --apply (exit %d):\n%s", code, out)
+	}
+	if len(st.Devices) != 1 || st.Devices[0]["deviceID"] != ipad {
+		t.Errorf("devices: %v", st.Devices)
+	}
+}
