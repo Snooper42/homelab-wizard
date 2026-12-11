@@ -30,6 +30,14 @@ const privateApp = 'qbittorrent';
 // (the owner, Nov 30: "make it easy for me to locate the DNS"). On this computer: the phone has no such call.
 let homeDNS: dnsguard.Devices | null | 'reading' = 'reading';
 const dnsApp = 'adguard-home';
+// Syncthing's and CouchDB's pages list the Obsidian vaults that sync through each (homelab notes status). On this
+// computer: the phone and the web page have no such call.
+let notesView: app.NotesView | null | 'reading' = 'reading';
+const notesApps = new Set(['syncthing', 'couchdb']);
+const notesNow = async () => {
+  try { notesView = await go().Notes(); } catch { notesView = null; }
+  if (notesApps.has(id)) draw();
+};
 // The relay being switched, until the house's DNS settles: 'on' or 'off', '' when not.
 let relaySwitching: '' | 'on' | 'off' = '';
 const homeDNSNow = async () => {
@@ -80,7 +88,7 @@ export const openedApp = () => id;
 
 /** Opens an app's page, from its row or the app's --screen app:<id>. */
 export function openApp(appId: string) {
-  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; }
+  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; notesView = 'reading'; }
   id = appId;
   navigate('app');
   const h1 = $1('#app h1');
@@ -132,12 +140,14 @@ async function readIconOf(of: string) {
 
 async function readRest() {
   const at = id;
-  const [w, st, ppl, ex, pr, pv, dn] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
-    at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null)]);
+  const [w, st, ppl, ex, pr, pv, dn, nt] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
+    at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null),
+    notesApps.has(at) && !onCompanion() ? go().Notes() : Promise.resolve(null)]);
   if (at !== id) return;
   stopped = pr.status === 'fulfilled' ? pr.value : null;
   privacy = pv.status === 'fulfilled' ? pv.value : null;
   homeDNS = dn.status === 'fulfilled' ? dn.value : null;
+  notesView = nt.status === 'fulfilled' ? nt.value : null;
   watch = w.status === 'fulfilled' ? w.value : null;
   disk = st.status === 'fulfilled' ? st.value?.apps?.find((x) => x.app === id)?.bytes : undefined;
   household = ppl.status === 'fulfilled' ? (ppl.value || []).filter((p) => never(p.removed) && (!p.apps?.length || p.apps.includes(id))) : null;
@@ -172,6 +182,7 @@ function draw() {
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
     dns: id === dnsApp && !companion ? homeDNS : undefined,
+    notes: notesApps.has(id) && !companion ? notesView : undefined,
     relaySwitching,
     on: {
       back: () => navigate('status'),
@@ -186,6 +197,11 @@ function draw() {
       addApp: (appId: string) => { navigate('status'); pickStatusPart('add:' + appId); },
       relay: companion ? undefined : (on: boolean) => { void setRelay(on); },
       checkDNS: companion ? undefined : () => { void homeDNSNow(); },
+      // Accept only in this window: the phone and the web page have no such call (rule 6's spirit: a device joins at the computer).
+      acceptNotes: companion ? undefined : async (device: string) => {
+        try { await inTurn('Accepting a device', () => go().AcceptNotesDevice(device)); } catch (e) { showError(e); }
+        await notesNow();
+      },
       act: (action) => appActions.act(a, action),
       details: () => appActions.details(a),
       stopFor: (until) => appActions.stopFor(a, until),
