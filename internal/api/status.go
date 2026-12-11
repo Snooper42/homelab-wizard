@@ -73,7 +73,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 	lookup := compose.MapLookup(env)
 	domainName := env["HOMELAB_DOMAIN"]
 	tailHost, tailAddress := env["TAILSCALE_HOST"], map[string]string{}
-	if domainName == "" && tailHost != "" {
+	if tailHost != "" {
 		for _, r := range tailnet.Routes(c.Apps, lookup) {
 			tailAddress[r.App.ID] = tailnet.Address(tailHost, r.Port)
 		}
@@ -161,11 +161,11 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 				st.Missing++
 			}
 		}
-		if domainName != "" && a.HasWeb() && !a.Internal() && !a.Local() {
+		if domainName != "" && a.OnDomain() {
 			s.Address = a.Subdomain() + "." + domainName
 		}
-		if domainName == "" && tailHost != "" {
-			s.Address = tailAddress[a.ID] // Home mode: on the tailnet
+		if (domainName == "" || a.TailnetOnly()) && tailHost != "" {
+			s.Address = tailAddress[a.ID] // Home mode, or kept to the tailnet
 		}
 		s.URL = ports.AppWebURL(c, a, lookup)
 		if r := hist.Apps[a.ID]; r != nil && r.Previous != "" {

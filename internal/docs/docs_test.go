@@ -57,6 +57,10 @@ func TestServiceBlocks(t *testing.T) {
 	if !strings.Contains(jf, "A native app, not a container") || !strings.Contains(jf, "http://localhost:8096") {
 		t.Errorf("Jellyfin block:\n%s", jf)
 	}
+	couch := blocks["services/cloud and files/CouchDB.md"]
+	if !strings.Contains(couch, "https://homelab.<tailnet>.ts.net:5984 (tailnet only: no domain address, never public)") || strings.Contains(couch, "example.com") || strings.Contains(couch, "Nginx Proxy Manager") {
+		t.Errorf("CouchDB block:\n%s", couch)
+	}
 	inv := blocks["docs/Inventory.md"]
 	if !strings.Contains(inv, "[Immich](<../services/cloud and files/Immich.md>)") || !strings.Contains(inv, "- photos.example.com") || strings.Contains(inv, "- npm.example.com") {
 		t.Errorf("inventory:\n%s", inv)

@@ -117,6 +117,9 @@ func (v *validation) exposure() {
 		if a.Public() && a.Local() {
 			v.errf("%s is kept to this computer (local) and cannot be public", a.ID)
 		}
+		if a.TailnetOnly() && (a.Public() || a.Local()) {
+			v.errf("%s is kept to the tailnet (tailnet_only) and cannot also be public or local", a.ID)
+		}
 	}
 }
 

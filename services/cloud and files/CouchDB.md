@@ -1,0 +1,97 @@
+---
+version: 0.54.0
+---
+
+# CouchDB
+
+Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync).
+
+<!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
+| | |
+|---|---|
+| Service | `couchdb` in `compose/cloud.yaml` (project `homelab_cloud`) |
+| Image | `couchdb:3` |
+| Category | Cloud & Files |
+| Starts with `./homelab up` | No: optional, `./homelab install couchdb` |
+| Address | https://homelab.<tailnet>.ts.net:5984 (tailnet only: no domain address, never public) |
+| On this machine | http://localhost:5984 (`COUCHDB_PORT`) |
+| Data | `data/appdata/couchdb/data` → `/opt/couchdb/data`<br>`data/appdata/couchdb/etc` → `/opt/couchdb/etc/local.d`<br>`config/couchdb/livesync.ini, read-only` → `/homelab/livesync.ini` |
+| Updates | Nightly at 4 AM, with a copy of its data first |
+| Also known as | obsidian, livesync, notes |
+<!-- END homelab:generated -->
+
+## Purpose
+
+The server for Obsidian's Self-hosted LiveSync plugin: notes edited on the iPhone or iPad show up on the other devices within seconds, through this Mac, with no cloud in between. Desktops and Android can use [Syncthing](<../cloud and files/Syncthing.md>) instead, as plain files.
+
+## Setup
+
+1. `./homelab install couchdb`. Its administrator (`COUCHDB_USER`, `COUCHDB_PASSWORD`) is made on the first start, from `.env`.
+2. `./homelab tailnet setup` gives it `https://homelab.<tailnet>.ts.net:5984`. Obsidian on the iPhone and iPad only connects over HTTPS, which the tailnet provides; the device needs Tailscale on.
+3. In Obsidian, install the community plugin Self-hosted LiveSync and point it at that address, with the user and password from `.env` and a passphrase of your own for end-to-end encryption.
+
+## How it works
+
+- Apache CouchDB 3, a document database that speaks HTTP and replicates. LiveSync keeps each vault in a database of its own, in chunks, encrypted on the device before it leaves.
+- `config/couchdb/livesync.ini` holds what LiveSync needs, as its own setup script sets it: a sign-in on every request but the health check (`/_up`), documents up to 50 MB and requests up to 4 GB, and CORS for the Obsidian apps (`app://obsidian.md`, `capacitor://localhost`, `http://localhost`).
+- It runs as a single node. The image writes the administrator, hashed, and the server's ID to `data/appdata/couchdb/etc`.
+- Tailnet only: Tailscale Serve proxies `:5984` on the tailnet to the container. It gets no domain address and is never put on the internet.
+- Fauxton, its admin page, is at `/_utils/`.
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Databases (one per vault) | `data/appdata/couchdb/data` (`/opt/couchdb/data`) |
+| Administrator and server ID | `data/appdata/couchdb/etc/docker.ini` |
+| LiveSync settings | `config/couchdb/livesync.ini` (read-only in the container) |
+| Administrator's login | `.env`: `COUCHDB_USER`, `COUCHDB_PASSWORD` |
+
+## Everyday use
+
+- Obsidian's LiveSync status shows in the vault's status bar; nothing to do on the Mac.
+- Fauxton (`http://localhost:5984/_utils/`) lists the databases, their size, and the replications running.
+- Apps: Obsidian on macOS, Windows, Linux, iPhone, iPad and Android, with the Self-hosted LiveSync plugin.
+
+## Connects to
+
+- [Tailscale](<../network/Tailscale.md>) gives it its HTTPS address on the tailnet.
+- [Syncthing](<../cloud and files/Syncthing.md>) is the other way to sync a vault; use one per vault, not both.
+- `.env`: `COUCHDB_PORT`, `COUCHDB_USER`, `COUCHDB_PASSWORD`.
+
+## Tinkering ideas
+
+- Compact a big vault's database from Fauxton (Database › Compact) after many deletions.
+- Keep the end-to-end passphrase in Vaultwarden: without it a new device cannot read the vault.
+
+## Useful commands
+
+Its health (no sign-in needed for this one), the logs, and a restart. For the databases, open Fauxton: the password stays in `.env`, never on a command line.
+
+```zsh
+curl -s http://localhost:5984/_up
+./homelab logs couchdb -f
+./homelab compose couchdb restart couchdb
+```
+
+## API
+
+- Basic auth with the administrator from `.env`; every request needs it (`require_valid_user`).
+- Base URL on this Mac: `http://localhost:5984`.
+- Reference: https://docs.couchdb.org/en/stable/api/
+
+## Learn more
+
+- Docs: https://docs.couchdb.org/
+- LiveSync: https://github.com/vrtmrz/obsidian-livesync
+- Source: https://github.com/apache/couchdb
+
+## Backup
+
+`data/appdata/couchdb` is covered by the AppData job. CouchDB only ever appends to its files, so a copy made while it runs opens as it was at that moment; the nightly rebuild test restores a vault database from Duplicati's copy and reads it back. The notes are also on every synced device.
+
+## Troubleshooting
+
+- **The iPhone or iPad cannot connect:** Tailscale must be on there, and the address must be the `https://…ts.net:5984` one; a plain `http://` address is refused by Obsidian on iOS.
+- **401 Unauthorized:** the user or password in LiveSync differs from `.env`'s.
+- **"Request entity too large":** `config/couchdb/livesync.ini` was changed; put back `max_http_request_size` and `max_document_size`.
