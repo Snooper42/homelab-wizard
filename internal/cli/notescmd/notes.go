@@ -30,6 +30,7 @@ type Cmd struct {
 const usage = `homelab notes: Obsidian vaults on the iPhone and iPad
   homelab notes add <Vault> --via syncthing|livesync [--apply]
   homelab notes status [--json]
+  homelab notes accept <device ID> [--apply]   (Syncthing: add a device that asked, with every vault)
   homelab notes setup-uri <Vault>    (LiveSync; in a terminal on this computer only)`
 
 // Notes is homelab notes.
@@ -43,6 +44,8 @@ func (h *Cmd) Notes(ctx context.Context, args []string) error {
 		return h.add(ctx, args[1:])
 	case "status":
 		return h.status(ctx, args[1:])
+	case "accept":
+		return h.accept(ctx, args[1:])
 	case "setup-uri":
 		return h.setupURI(ctx, args[1:])
 	case "-h", "--help", "help":

@@ -2,6 +2,7 @@ package notes_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -239,5 +240,54 @@ func TestCouchDBVaults(t *testing.T) {
 	wrong := &notes.CouchDB{URL: db.URL, User: "admin", Password: "nope"}
 	if _, err := wrong.Create(ctx, "X"); err == nil || !strings.Contains(err.Error(), ".env") || strings.Contains(err.Error(), "nope") {
 		t.Errorf("a refused login says where it comes from, never what it is: %v", err)
+	}
+}
+
+// Accept adds only a device that asked, and shares every vault with it, once; a folder's other settings stay.
+func TestAcceptDeviceSharesEveryVaultOnce(t *testing.T) {
+	ipad := "IPAD-AAAAAAA-BBBBBBB"
+	fake := &notestest.Syncthing{APIKey: "k", MyID: "MAC-1",
+		Pending: map[string]map[string]any{ipad: {"name": "iPad", "address": "100.64.0.7:22000", "time": "2026-12-11T10:00:00Z"}},
+		Folders: []map[string]any{
+			{"id": "obsidian-journal", "label": "Journal", "path": "/data/Obsidian/Journal", "rescanIntervalS": 3600.0, "devices": []any{map[string]any{"deviceID": "MAC-1"}}},
+			{"id": "obsidian-work", "label": "Work", "path": "/data/Obsidian/Work", "devices": []any{map[string]any{"deviceID": "MAC-1"}}},
+			{"id": "photos", "label": "Photos", "path": "/data/Photos", "devices": []any{map[string]any{"deviceID": "MAC-1"}}},
+		}}
+	st := &notes.Syncthing{URL: fake.Serve(t).URL, APIKey: "k"}
+	ctx := context.Background()
+	if _, _, err := st.AcceptDevice(ctx, "STRANGER-1"); !errors.Is(err, notes.ErrNotPending) {
+		t.Fatalf("a device that never asked: %v", err)
+	}
+	if len(fake.Devices) != 0 {
+		t.Fatalf("a device was added that never asked: %v", fake.Devices)
+	}
+	name, shared, err := st.AcceptDevice(ctx, ipad)
+	if err != nil || name != "iPad" || !reflect.DeepEqual(shared, []string{"Journal", "Work"}) {
+		t.Fatalf("AcceptDevice = %q, %v, %v", name, shared, err)
+	}
+	if len(fake.Devices) != 1 || fake.Devices[0]["deviceID"] != ipad || fake.Devices[0]["name"] != "iPad" {
+		t.Errorf("devices: %v", fake.Devices)
+	}
+	ids := func(f map[string]any) []string {
+		var out []string
+		for _, d := range f["devices"].([]any) {
+			out = append(out, d.(map[string]any)["deviceID"].(string))
+		}
+		return out
+	}
+	for _, f := range fake.Folders[:2] {
+		if got := ids(f); !reflect.DeepEqual(got, []string{"MAC-1", ipad}) {
+			t.Errorf("%s shared with %v", f["id"], got)
+		}
+	}
+	if got := ids(fake.Folders[2]); !reflect.DeepEqual(got, []string{"MAC-1"}) {
+		t.Errorf("a folder that isn't a vault was shared too: %v", got)
+	}
+	if fake.Folders[0]["rescanIntervalS"] != 3600.0 || fake.Folders[0]["path"] != "/data/Obsidian/Journal" {
+		t.Errorf("the folder's other settings changed: %v", fake.Folders[0])
+	}
+	// Accepted: no longer waiting, so a second Accept is refused rather than sharing again.
+	if _, _, err := st.AcceptDevice(ctx, ipad); !errors.Is(err, notes.ErrNotPending) {
+		t.Errorf("a second accept: %v", err)
 	}
 }

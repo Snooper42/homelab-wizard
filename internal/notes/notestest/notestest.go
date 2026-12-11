@@ -83,6 +83,31 @@ func (s *Syncthing) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		// Syncthing keeps a hash, never the password.
 		s.GUIUser, s.GUIPassword = body["user"], "$2a$10$hashof"+body["password"][:2]
+	case strings.HasPrefix(r.URL.Path, "/rest/config/devices/") && r.Method == http.MethodPut:
+		var d map[string]string
+		id := strings.TrimPrefix(r.URL.Path, "/rest/config/devices/")
+		if err := json.NewDecoder(r.Body).Decode(&d); err != nil || d["deviceID"] != id {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		s.Devices = append(s.Devices, d)
+		delete(s.Pending, id) // Syncthing forgets a device's request once it is added
+	case strings.HasPrefix(r.URL.Path, "/rest/config/folders/") && r.Method == http.MethodPatch:
+		var patch map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		id := strings.TrimPrefix(r.URL.Path, "/rest/config/folders/")
+		for _, f := range s.Folders {
+			if f["id"] == id {
+				for k, v := range patch {
+					f[k] = v
+				}
+				return
+			}
+		}
+		w.WriteHeader(http.StatusNotFound)
 	case r.URL.Path == "/rest/config/devices":
 		devices := []map[string]string{}
 		devices = append(devices, s.Devices...)
