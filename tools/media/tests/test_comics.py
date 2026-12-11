@@ -137,6 +137,7 @@ class Scan(ComicsBase):
         self.assertEqual(why, {"Watchman 001 (1986).cbz": "Series differs", "Saga 099 (2012).cbz": "No such issue",
                                "Unknown Thing 001.cbz": "No match"})
         self.assertEqual((res["matched"], res["waiting"], res["known"], res["left"]), (4, 3, 1, 0))
+        self.assertEqual(res["to_file"], 4, "the tagged one moves too, so all four are filed")
         self.assertNotIn(KEY, self.out.getvalue(), "the key never shows")
         # Each series asked once (Saga's two files, one search), with a User-Agent of the homelab's own.
         searches = [p for p, _ in self.cv.seen if p.startswith("/api/search/")]

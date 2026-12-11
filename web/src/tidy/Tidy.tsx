@@ -8,7 +8,7 @@ import { Empty } from '../parts/Empty';
 import { Segmented } from '../parts/Segmented';
 import { stateOf } from './jobWords';
 import type { TidyActions, TidyConfirm, TidyJob, TidyProps, TidyTab } from './types';
-import { busy, count, jobTitle, LIBRARIES, mediaTypeOf, names, size, tabNow } from './words';
+import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, present, size, tabNow } from './words';
 import { Demoted, Elsewhere, Go, looks } from './shared';
 import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningCard, staleFlags } from './JobCards';
 import { ConfirmSheet } from './ConfirmSheet';
@@ -26,7 +26,7 @@ function StagingCard({ staged, tab, act, job }: { staged: app.TidyStaged[]; tab:
   for (const f of staged) if (f.kind) counts.set(f.kind, (counts.get(f.kind) || 0) + 1);
   const looks = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const guess = looks.length === 1 ? looks[0][0] : looks.length ? 'auto' : '';
-  const onLib = (LIBRARIES as readonly string[]).includes(tab);
+  const onLib = ORGANIZED.includes(tab);
   const [lib, setLib] = useState(onLib ? tab : guess || 'auto');
   // A new tab, or other files, start from where they look like they go.
   useEffect(() => { setLib(onLib ? tab : guess || 'auto'); }, [tab, guess]);
@@ -47,7 +47,7 @@ function StagingCard({ staged, tab, act, job }: { staged: app.TidyStaged[]; tab:
       {odd && <p class="stagenudge">{n === 1 ? 'It looks like' : 'They look like'} {names[guess].toLowerCase()}, not {names[tab].toLowerCase()}. <button type="button" class="small" onClick={() => setLib(guess)}>Switch to {names[guess]}</button></p>}
       <div class="stagego">
         <label>Into <select value={lib} onChange={(e) => setLib((e.target as HTMLSelectElement).value)}>
-          {[...LIBRARIES, 'auto'].map((k) => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
+          {[...ORGANIZED, 'auto'].map((k) => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
         <button type="button" class="primary small" disabled={busy(job) || !act.organize} onClick={() => act.organize!(lib, staged.map((f) => f.id))}>Organize {count(n, 'file')}</button>
       </div>
       <p class="muted stagehow">Moved into the library, renamed and tagged as a download is, with Undo in What I did today.</p>
@@ -71,14 +71,14 @@ export function TidyScreen(p: TidyProps) {
   return (
     <>
       <div class="row header">
-        <div><h1>Library</h1><p class="lead">{say || 'Your music, films, TV, books, and audiobooks: sorted, tagged, and lean'}</p></div>
+        <div><h1>Library</h1><p class="lead">{say || 'Your music, films, TV, books, audiobooks, and comics: sorted, tagged, and lean'}</p></div>
         <div class="toolbar tidytools">
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>
           {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
         </div>
       </div>
-      <div class="tidytabs"><Segmented label="Library's sections" value={tab} pick={(v) => p.pick(v as TidyTab)} options={[['overview', 'Inbox'], ...LIBRARIES.map((k): [string, string] => [k, names[k]])]} /></div>
+      <div class="tidytabs"><Segmented label="Library's sections" value={tab} pick={(v) => p.pick(v as TidyTab)} options={[['overview', 'Inbox'], ...present(d).map((k): [string, string] => [k, names[k]])]} /></div>
       {other && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
       {d?.stale && !other && !job && (() => {
         const c = carryOn(d.stale, d, act, p.pick);
@@ -94,7 +94,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
-            {tab === 'overview' ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
+            {tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>
@@ -118,7 +118,7 @@ function TidyMenu({ tab, pick, d }: { tab: TidyTab; pick: (t: TidyTab) => void; 
     <>
       <ul class="finmenu tidymenu" aria-label="Library">
         {item('overview', 'Overview', 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', (d?.needs || []).length || undefined)}
-        {LIBRARIES.map((k) => item(k, names[k], looks[k].icon))}
+        {present(d).map((k) => item(k, names[k], looks[k].icon))}
       </ul>
       {dr && <div class="tidynavdrives">
         <p class="fx-caption">Drives</p>

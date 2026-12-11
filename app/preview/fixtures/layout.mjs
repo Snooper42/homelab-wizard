@@ -2,7 +2,7 @@
 import { guides, hoursAgo } from './base.mjs';
 import { dnsReached, dnsUnreached, fillingDisks, host, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, reviewLedger } from './finances.mjs';
-import { absMatched, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { newStack, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -202,7 +202,14 @@ const layoutScreens = [
   }, { mock: { usageSeries } }],
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
-  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.
+  ...[['no Comic Vine key', comicsNoKey, 'Add a Comic Vine key'], ['not checked yet', comicsUnchecked, 'Check your comics against Comic Vine'],
+    ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
+    ['ComicTagger missing', comicsNoTagger, 'Install ComicTagger'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
+  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
+    { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp], ['two behind', podsBehind], ['Audiobookshelf stopped', podsDown]].map(([state, t]) => [`Library › Audiobooks, podcasts ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ...[['match offered', absTidy(null), 'Match titles'], ['books need a look', absMatched, 'need a look']].map(([state, t, row]) => [`Library › Audiobooks, ${state}`, 'tidy',

@@ -3,7 +3,7 @@ import { hostOnlyJob } from '../mirror';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { about, count, last, lead, lib, LIBRARIES, n, names, reviewApplied, size, tdarrAway, things } from './words';
+import { about, count, last, lead, lib, LIBRARIES, n, names, present, reviewApplied, size, tdarrAway, things } from './words';
 import { Go, LibIcon, OnHost } from './shared';
 
 /** One thing a library could do now: what, why, what it wins back, and its one button. */
@@ -144,6 +144,39 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
         sub: list.slice(0, 3).map((b) => `${b.title}: ${b.why.toLowerCase()}`).join(' · ') + (waiting > 3 ? ` · and\u00a0${waiting - 3}\u00a0more` : ''),
         hint: "Audiobookshelf wasn't sure of these. Fix them there, then match again.", go: { label: 'Match again', quiet: true, run: () => act.run('audiobooks', 'match') } });
     }
+  } else if (k === 'comics') {
+    // Comic Vine's key first (Settings › Library); then a check, which changes nothing; then the filing, Mac only.
+    const check = () => act.run('comics', 'scan');
+    const filed = last(l, 'file');
+    const sinceFiled = !!(scan && filed?.ok && n(filed.result?.filed) > 0 && Date.parse(filed.at) > Date.parse(last(l, 'scan')!.at));
+    if (!l.comicVineKey) {
+      out.push({ kind: k, title: 'Add a Comic Vine key', sub: '', hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: { label: 'Add key…', run: () => act.settings(['COMICVINE_API_KEY']) } });
+      return out;
+    }
+    if (!scan || scan.skipped) {
+      out.push({ kind: k, title: 'Check your comics against Comic Vine', sub: '', hint: 'Each comic and manga volume is matched. Nothing on disk changes.', go: { label: 'Check', run: check } });
+      return out;
+    }
+    if (n(scan.left)) out.push({ kind: k, title: `${count(n(scan.left), 'comic')} left to check`, sub: '', hint: 'Comic Vine allows 200 lookups an hour: each check carries on where the last one stopped.', go: { label: 'Carry on', run: check } });
+    const ready = sinceFiled ? 0 : n(scan.to_file ?? scan.to_move);
+    const tagger = d.checks.find((c) => c.id === 'comictagger' && !c.ok);
+    if (ready && tagger) {
+      out.push({ kind: 'machine', title: 'Install ComicTagger', sub: dropTitle(tagger.fix || '', tagger.name), warn: true, hint: `It writes Comic Vine's details into each comic before ${count(ready, 'comic')} are filed.` });
+    } else if (ready) {
+      out.push({ kind: k, title: `File ${count(ready, 'comic')}`, sub: '', hint: "A folder for each series, its issues numbered (manga by volume), Comic Vine's details written in. Undo puts them back.",
+        go: { label: 'File…', onHost: hostOnlyJob('comics', 'file'), run: () => act.ask({ title: `File ${count(ready, 'comic')}?`, action: 'File them',
+          lead: 'Your originals are kept, and Undo puts every one back where it was.',
+          steps: ["Copy each one, with Comic Vine's details written in (a .cbr becomes a .cbz)", 'Pause the apps that read your comics (Komga, Kavita)', 'Move the originals aside and the copies in', 'Start them again, and ask them to rescan'],
+          go: () => act.run('comics', 'file', ['--apply'], true) }) } });
+    }
+    const waiting = n(scan.waiting);
+    if (waiting) {
+      const list = (scan.needs || []) as { series: string; issue: string; why: string }[];
+      out.push({ kind: k, title: `${count(waiting, 'comic')} ${waiting === 1 ? 'needs' : 'need'} a look`,
+        sub: list.slice(0, 3).map((c) => `${c.series}${c.issue ? ' #' + c.issue : ''}: ${c.why.toLowerCase()}`).join(' · ') + (waiting > 3 ? ` · and\u00a0${waiting - 3}\u00a0more` : ''),
+        // Check again is the card's own, above: no second one here.
+        hint: "Comic Vine wasn't sure of these. Name each by its series, number and year, then check again." });
+    }
   }
   return out;
 }
@@ -205,11 +238,12 @@ export function needsFor(d: library.TidyUp, act: TidyActions, review: library.Ti
     hint: `${onIt.length ? root + '. ' : ''}Each library shows up once it's back; or choose the folder your media is in.`,
     go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }] : [];
   // Not on the missing drive: the folder itself is gone from a drive that's here (moved or renamed): choosing where the libraries live is the fix.
-  const gone: Todo[] = away.filter((l) => !onIt.includes(l)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: folder not found`, sub: l.folder, hint: 'Its drive is plugged in: moved or renamed?', warn: true, away: true,
+  // Comics is optional (its folder comes with Komga or Kavita): one never used isn't asked about.
+  const gone: Todo[] = away.filter((l) => !onIt.includes(l) && !(l.kind === 'comics' && !Object.keys(l.last || {}).length)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: folder not found`, sub: l.folder, hint: 'Its drive is plugged in: moved or renamed?', warn: true, away: true,
     go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }));
   // A tool only a library that's away needs waits for it: with the drive unplugged, only Python is asked for.
   const here = new Set(d.libraries.filter((l) => l.found).map((l) => l.kind));
   const tools = toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).some((k) => here.has(k)));
   const machine: Todo[] = d.checks.filter((c) => !c.ok && c.needs && c.id !== 'drive' && !TOOLS.has(c.id)).map((c) => ({ kind: 'machine', title: c.name, sub: `${c.note}. ${c.fix}`, warn: true }));
-  return [...plug, ...tools, ...machine, ...LIBRARIES.flatMap((k) => todosFor(lib(d, k), d, act, review, pick)), ...gone];
+  return [...plug, ...tools, ...machine, ...present(d).flatMap((k) => todosFor(lib(d, k), d, act, review, pick)), ...gone];
 }

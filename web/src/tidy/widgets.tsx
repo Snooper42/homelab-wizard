@@ -178,6 +178,7 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
   const swapIdx = was('music', 'finalize', 'Cleaned library swapped in');
   const applyIdx = was('books', 'apply', 'Books tidied');
   const matchIdx = was('audiobooks', 'match', 'Audiobooks matched');
+  const comicsIdx = was('comics', 'file', 'Comics filed');
   const undo = (i: number) => {
     // Every Undo is the host's (rule 6): on the mirror and the web page the lines show, without it.
     if (remote()) return null;
@@ -193,6 +194,10 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
     const ab = lib(d, 'audiobooks'), abUndo = last(ab, 'undo');
     if (i === matchIdx && (!abUndo || Date.parse(abUndo.at) < Date.parse(d.activity[i].at))) {
       return () => act.ask({ title: 'Undo the last match?', action: 'Undo', lead: 'Puts back the titles, authors, narrators, series, and covers it changed.', go: () => act.run('audiobooks', 'undo', [], true) });
+    }
+    // The comics filed, until an Undo: every one filed so far goes back.
+    if (i === comicsIdx && lib(d, 'comics')?.stage === 'filed') {
+      return () => act.ask({ title: 'Put the comics back?', action: 'Put them back', lead: `Every comic filed goes back where it was, and the copies go to ${d.trash}. The apps that read your comics are paused meanwhile.`, go: () => act.run('comics', 'undo', ['--apply'], true) });
     }
     const ap = last(books, 'apply'), un = last(books, 'undo');
     if (i === applyIdx && ap?.ok && (!un || un.at < ap.at)) {

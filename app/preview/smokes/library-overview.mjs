@@ -156,6 +156,13 @@ export const libraryOverviewSmokes = [
     const head = (await page.textContent('#tidy .header .lead')).trim();
     if (!head.endsWith('Everything is tidy')) throw new Error('the heading says ' + head);
   } },
+  // A Mac older than this window (the mirror draws its Library) sends five libraries, no comics: no Comics section,
+  // and Overview reads as before.
+  { name: 'Tidy Up from a Mac with five libraries: no Comics section, and Overview reads', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.filter((l) => l.kind !== 'comics') } }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    if (await page.$('#tidyMenu .tidymenuitem[data-tab="comics"]')) throw new Error('a Comics section with no comics library');
+    if ((await page.$$('#tidy .tidyshelf .tidytile')).length !== 5) throw new Error('the shelf is not five libraries');
+  } },
   // Overview's books row opens the Books tab, with its review.
   { name: 'Tidy Up: Overview’s books row opens Books and its review', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Inbox');
@@ -230,13 +237,13 @@ export const libraryOverviewSmokes = [
     const main = await page.$$eval('#tidy .tidyneeds button.primary', (b) => b.map((x) => x.textContent));
     if (main.length !== 1 || main[0] !== 'Add lyrics') throw new Error(`main buttons: ${JSON.stringify(main)}`);
   } },
-  // A window as narrow as a phone: the six sections are the sidebar's strip of icons, one under another (the tabs were
-  // two rows of three before the menu).
-  { name: 'Tidy Up: in a window as narrow as a phone, the six sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
+  // A window as narrow as a phone: the seven sections (Overview and six libraries, Comics the last) are the sidebar's
+  // strip of icons, one under another (the tabs were two rows of three before the menu).
+  { name: 'Tidy Up: in a window as narrow as a phone, the seven sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.waitForSelector(tidyItem('Audiobooks'), { timeout: 5000 });
     const at = await page.$$eval('#tidyMenu .tidymenuitem', (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width > 0 && r.height > 0]; }));
-    if (at.length !== 6 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
+    if (at.length !== 7 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
     if (new Set(at.map(([l]) => l)).size !== 1 || at.some(([, t], i) => i && t <= at[i - 1][1])) throw new Error(`not one under another: ${JSON.stringify(at)}`);
     // Needs your OK's count reads as its subtitle, from the heading's left edge, not alone at the right.
     const [h, c] = await page.$$eval('#tidy .tidyneeds > .row h2, #tidy .tidyneeds > .row .fx-actions > *', (e) => e.map((x) => Math.round(x.getBoundingClientRect().left)));
@@ -262,8 +269,8 @@ export const libraryOverviewSmokes = [
     const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
     const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksFolder not found"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
-    if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksFolder not found", 'ComicsNo folder yet']; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3); comics, never used, has none yet
+    if (tiles.length !== 6 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
     await page.waitForSelector(tidyItem('Movies') + '.on', { timeout: 3000 });

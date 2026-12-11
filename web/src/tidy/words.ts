@@ -1,7 +1,7 @@
 // The Library screen's words and figures, worked out from Tidy Up's record: no drawing here.
 import type { TidyJob, TidyTab } from './types';
 
-export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
+export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
 /** What each job is called while it runs: "Scanning your films". */
 const titles: Record<string, string> = {
   'music scan': 'Scanning your music', 'music run': 'Tidying your music', 'music finalize': 'Swapping in your cleaned library',
@@ -10,7 +10,8 @@ const titles: Record<string, string> = {
   'music genres': 'Checking genres', 'music genre-counts': 'Counting your genres', 'movies genre-counts': "Counting your films' genres", 'tv genre-counts': "Counting your shows' genres", 'books genre-counts': "Counting your books' genres", 'books review': 'Reviewing your books', 'books apply': 'Tidying your books', 'books undo': 'Undoing the last apply', 'books build': 'Making your Calibre library', 'inbox undo': 'Putting it back', 'inbox name': 'Filing it as you named it', 'inbox leave': 'Leaving it be',
   'movies scan': 'Scanning your films', 'movies run': 'Handing films to Tdarr', 'movies collect': "Collecting Tdarr's work",
   'tv scan': 'Scanning your TV', 'movies dedupe': 'Removing the extra copies', 'trash restore': 'Putting it back', 'movies posters': 'Asking Jellyfin for posters', 'tv posters': 'Asking Jellyfin for posters', 'tv dedupe': 'Removing the extra copies', 'tv run': 'Handing episodes to Tdarr', 'tv collect': "Collecting Tdarr's work",
-  'audiobooks scan': 'Scanning your audiobooks', 'audiobooks run': 'Merging your audiobooks', 'audiobooks match': 'Matching your audiobooks', 'audiobooks undo': 'Putting the books back', 'podcasts tend': 'Catching up the podcasts', 'podcasts status': 'Looking at the podcasts',
+  'audiobooks scan': 'Scanning your audiobooks', 'audiobooks run': 'Merging your audiobooks', 'audiobooks match': 'Matching your audiobooks', 'audiobooks undo': 'Putting the books back',
+  'comics scan': 'Checking your comics against Comic Vine', 'comics file': 'Filing your comics', 'comics undo': 'Putting the comics back', 'podcasts tend': 'Catching up the podcasts', 'podcasts status': 'Looking at the podcasts',
   'inbox scan': 'Checking Downloads', 'scrubber scan': 'Sweeping up leftovers', 'music delete-backup': 'Removing the old backup', 'install ffmpeg': 'Getting ffmpeg', 'tdarr setup': 'Setting up Tdarr', 'arr apply': 'Handing the downloads over',
 };
 /** A job's name in words, never its command ("free-space"): for its panel, the lock's card, and one that stopped part-way. */
@@ -60,9 +61,13 @@ export function awayBecause(d: library.TidyUp, l: library.TidyLibrary): 'drive' 
   return root && (l.folder === root || l.folder.startsWith(root + '/') || l.folder.startsWith(root + '\\')) ? 'drive' : 'folder';
 }
 
-export const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks'] as const;
+export const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks', 'comics'] as const;
+/** The libraries this homelab has: every one, but a Mac older than this window (one the mirror draws) sends five, without comics. */
+export const present = (d: library.TidyUp | null) => LIBRARIES.filter((k) => !d || d.libraries.some((l) => l.kind === k));
+/** The libraries files dropped on Library are organized into: every one but comics, which the scan files. */
+export const ORGANIZED: readonly string[] = ['music', 'movies', 'tv', 'books', 'audiobooks'];
 
-export const unit: Record<string, [string, string]> = { movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'] };
+export const unit: Record<string, [string, string]> = { movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'], comics: ['comic', 'comics'] };
 export const things = (kind: string, v: number) => count(v, unit[kind][0], unit[kind][1]);
 export const lead = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -100,7 +105,8 @@ export function factsOf(l: library.TidyLibrary): string {
   const c = l.counts || {};
   const many = l.kind === 'music' ? n(last(l, 'run')?.result?.in_library) || n(last(l, 'scan')?.result?.files)
     : l.kind === 'movies' || l.kind === 'tv' ? n(c.lean) + n(c.bloated) + n(c.queued) + n(l.waiting)
-    : l.kind === 'books' ? n(last(l, 'review')?.result?.books) : 0;
+    : l.kind === 'books' ? n(last(l, 'review')?.result?.books)
+    : l.kind === 'comics' ? n(last(l, 'scan')?.result?.files) : 0;
   // Each figure whole (12 GB, never 12 / GB): a narrow tile breaks at the dot.
   return [many ? things(l.kind, many) : '', l.size ? size(l.size) : ''].filter(Boolean).map((f) => f.replace(/ /g, '\u00a0')).join(' · ');
 }

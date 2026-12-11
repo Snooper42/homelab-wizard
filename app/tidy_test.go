@@ -59,7 +59,7 @@ func TestTidyUpReadsTheRecordWithoutPython(t *testing.T) {
 	for _, l := range got.Libraries {
 		by[l.Kind] = l
 	}
-	if len(got.Libraries) != 5 || !by["music"].Found || by["movies"].Found || by["music"].Stage != "verified" {
+	if len(got.Libraries) != 6 || !by["music"].Found || by["movies"].Found || by["music"].Stage != "verified" {
 		t.Errorf("libraries: %+v", got.Libraries)
 	}
 	if by["movies"].Counts["bloated"] != 1 || by["movies"].Counts["queued"] != 1 || by["movies"].Waiting != 1 || by["movies"].Freed != 5e9 || got.Freed != 5e9 {

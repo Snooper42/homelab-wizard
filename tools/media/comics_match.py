@@ -319,10 +319,12 @@ def scan():
     st["scanned"] = time.time()
     mc.save_state(STATE, st)
     moves = sum(1 for rel, p in plan.items() if Path(rel).with_suffix(".cbz").as_posix() != p["to"])
+    # What filing would do: every match but those already tagged where they belong (comics_file.to_file).
+    to_file = sum(1 for rel, p in plan.items() if not (p.get("known") and Path(rel).as_posix() == p["to"]))
     out = sorted(needs.values(), key=lambda n: (plain(n["series"]), n["file"]))
     if left:
         ui.say("%s left for the next run (Comic Vine allows %d lookups an hour)." % (mc.fmt_n(left), MAX_CALLS))
     elif not out and not moves:
         ui.say("Every comic is where it belongs.")
-    ui.result(action="scan", ok=True, media="comics", files=len(files), matched=len(plan), to_move=moves,
+    ui.result(action="scan", ok=True, media="comics", files=len(files), matched=len(plan), to_move=moves, to_file=to_file,
               known=known, needs=out[:50], waiting=len(out), left=left, calls=cv.calls)
