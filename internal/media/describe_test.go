@@ -297,3 +297,16 @@ func TestDescribeComicsScan(t *testing.T) {
 		t.Error("comics joins Kinds (and Library's tabs) with its Comics tab, not before")
 	}
 }
+
+// Comics filed and put back: a line saying how many, none when nothing moved (a preview, or nothing to file).
+func TestDescribeComicsFileAndUndo(t *testing.T) {
+	if text, sub := Describe("comics", Run{Action: "file", OK: true, Result: map[string]any{"filed": 40.0}}); text != "Comics filed" || sub != "40 comics · Undo puts them back" {
+		t.Errorf("file: %q, %q", text, sub)
+	}
+	if text, _ := Describe("comics", Run{Action: "file", OK: true, Result: map[string]any{"filed": 0.0, "would_file": 40.0}}); text != "" {
+		t.Errorf("a preview files nothing: %q", text)
+	}
+	if text, sub := Describe("comics", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Comics put back" || sub != "1 comic where they were" {
+		t.Errorf("undo: %q, %q", text, sub)
+	}
+}

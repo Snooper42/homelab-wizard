@@ -121,7 +121,9 @@
         "audiobooks undo",
         "inbox undo",
         "trash restore",
-        "inbox organize"
+        "inbox organize",
+        "comics file",
+        "comics undo"
       ]
     }
   },

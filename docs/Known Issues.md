@@ -49,6 +49,23 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0038 | `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0040: Filing comics not yet run with the real ComicTagger, Komga and Kavita
+
+Merged Dec 2026: `homelab media comics file --apply` builds each matched comic's copy in `MEDIA_ROOT/comics/.homelab-comics/new` (ComicTagger offline: `--no-gui --config .homelab-comics/comictagger -e --abort-on-conflict --delete-original` for a `.cbr`, then `-s --tags-write cr -m @metadata.json`), stops Komga and Kavita, moves each original to `.homelab-comics/originals` and each copy to its place, starts them again, and asks each to rescan where its key is in Settings › Library (Komga: `GET /api/v1/libraries`, `POST /api/v1/libraries/{id}/scan`, `X-API-Key`; Kavita: `POST /api/Library/scan-all`, `x-api-key`). `homelab media comics undo --apply` puts every original back and the copies in the Trash. Read from ComicTagger's, Komga 1.6.4's and Kavita 0.9.1.4's code (Dec 11, 2026). Proven in CI with a stand-in ComicTagger and stand-in readers (`tools/media/tests/test_comics.py` `File`, `TestDescribeComicsFileAndUndo`, `TestSettingsKnowTheComicReaders`, `TestPreflight`). Not yet seen: the real ComicTagger's `-m` with `web_links` and `manga`, its `.cbr` export (it needs `unrar`), Komga and Kavita accepting their keys on these calls, and whether Kavita's admin-only scan takes an auth key.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION),** after ISSUE-0039's scan, with a copy of a few comics if you'd rather try it small first:
+1. `pipx install 'comictagger[CBR]'` (or the ComicTagger app). `./homelab media preflight`. Expected: *ComicTagger · Installed*.
+2. Optional: Komga's API key (your account › API Keys) and Kavita's auth key (User Settings › Auth Keys) in Settings › Library.
+3. `./homelab media comics file`. Expected: a list of *old name → new place*, nothing changed.
+4. `./homelab media comics file --apply`, answer `y`. Expected: Komga and Kavita stopped and started again, *N comics filed. Undo puts them back.*, and for each reader either nothing more (asked to rescan) or *finds the changes on its own next scan*.
+5. Open one filed comic in Komga or Kavita. Expected: its series, number, title and publisher as Comic Vine has them; a manga volume reads right to left.
+6. `./homelab media comics undo --apply`, answer `y`. Expected: *N comics are back where they were.*, the folder as it was before step 4, and the copies in the Trash.
+
+Paste the output of steps 1, 3 (the first few lines), 4 and 6, and say what step 5 showed.
 
 ---
 

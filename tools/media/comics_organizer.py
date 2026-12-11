@@ -3,10 +3,13 @@
 
   python3 comics_organizer.py status    where things stand (--json for an app)
   python3 comics_organizer.py scan      match each .cbz and .cbr against Comic Vine; changes nothing on disk
+  python3 comics_organizer.py file      file what the scan matched, with Comic Vine's details written in (--apply)
+  python3 comics_organizer.py undo      put every comic the last filing moved back where it was (--apply)
 
 Comics are filed as Series (Year)/Series #001.cbz; manga (a folder named Manga, or ComicInfo.xml's
-Manga) as Series/Series v01.cbz. What can't be matched for sure waits under Needs a look, with why
-(comics_match.py). The Comic Vine key is COMICVINE_API_KEY, from the environment."""
+Manga) as Manga/Series/Series v01.cbz. What can't be matched for sure waits under Needs a look, with why
+(comics_match.py). Filing and Undo are comics_file.py's. The Comic Vine key is COMICVINE_API_KEY, from
+the environment."""
 import json
 import os
 
@@ -22,7 +25,8 @@ def status(as_json):
     plan = st.get("plan") or {}
     info = {"library": lib, "matched": len(plan), "waiting": len(st.get("needs") or {}),
             "to_move": sum(1 for rel, p in plan.items() if os.path.splitext(rel)[0] + ".cbz" != p["to"]),
-            "key": bool(mc.secret("COMICVINE_API_KEY")), "scanned": st.get("scanned")}
+            "key": bool(mc.secret("COMICVINE_API_KEY")), "scanned": st.get("scanned"),
+            "filed": st.get("filed"), "can_undo": bool(lib) and (mc.expand(lib) / ".homelab-comics" / "filed.json").is_file()}
     if as_json or ui.events:
         print(json.dumps(info))
         return
@@ -35,7 +39,7 @@ def status(as_json):
 
 
 def main():
-    ap = mc.base_parser("comics_organizer.py", __doc__, ["status", "scan"])
+    ap = mc.base_parser("comics_organizer.py", __doc__, ["status", "scan", "file", "undo"])
     args = ap.parse_args()
     if args.action == "status":
         mc.load_settings(args.config, events=args.events)
@@ -43,6 +47,12 @@ def main():
             mc.mo.config.CFG.setdefault("comics", {})["library"] = args.library
         return status(args.json)
     mc.begin(args, "comics", "comics %s" % args.action)
+    if args.action == "file":
+        import comics_file
+        return comics_file.file(apply=args.apply)
+    if args.action == "undo":
+        import comics_file
+        return comics_file.undo(apply=args.apply)
     import comics_match
     return comics_match.scan()
 
