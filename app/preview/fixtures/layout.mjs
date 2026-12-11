@@ -253,8 +253,29 @@ const layoutScreens = [
     { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView, notesMs: 60000 } }],
   ["Syncthing's page, Notes can't be read", 'app:syncthing', async (page) => { await page.waitForSelector('#notesError', { timeout: 5000 }); },
     { mock: { status: runningToo('syncthing', 'couchdb') } }],
+  // Add a vault: the name typed in, Add and Cancel at the end; on CouchDB's page, the Terminal command for the iPad after.
+  ["Syncthing's page, Notes, adding a vault", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Garden');
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, no vaults, adding one", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Journal');
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesNone } }],
+  ["CouchDB's page, Notes, a name taken", 'app:couchdb', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'ideas');
+    await page.waitForSelector('#appNotes :text("There is one by that name")', { timeout: 3000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["CouchDB's page, Notes, a vault added", 'app:couchdb', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Work notes');
+    await page.click('#appNotes .notesadd button:text-is("Add")');
+    await page.waitForSelector('#appNotes :text("Work notes on the iPad")', { timeout: 5000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
   ["CouchDB's page, Notes", 'app:couchdb', async (page) => {
-    await page.waitForSelector('#appNotes .notesaddr', { timeout: 5000 });
+    await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });
+    if (await page.locator('#appNotes .notesaddr').count()) throw new Error("CouchDB's address shows on the card as well as the page's head");
     const words = await page.locator('#appNotes .notesword').allTextContents();
     if (words.join('|') !== 'Up to date|Syncing') throw new Error('the vaults read ' + words.join(', '));
     if (await page.locator('#appNotes .notesid, #appNotes .notespending').count()) throw new Error("Syncthing's ID or Accept shows on CouchDB's page");

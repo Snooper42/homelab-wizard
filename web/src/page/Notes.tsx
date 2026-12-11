@@ -1,5 +1,6 @@
 // Syncthing's and CouchDB's page: the Obsidian vaults that sync through it (homelab notes status), each a word in the
-// card, details on hover; this computer's device ID or address a click away; Accept for a device that asked.
+// card, details on hover; this computer's device ID a click away (CouchDB's address is the page's own); Accept for a device that asked; and
+// Add a vault, through the page's own app (Syncthing's page a Syncthing folder, CouchDB's a LiveSync database).
 import { useState } from 'preact/hooks';
 import { ago } from '../format';
 import { Card, CardHead } from '../parts/Card';
@@ -13,6 +14,9 @@ import { AppPageActions } from './types';
 export const notesVia: Record<string, string> = { syncthing: 'syncthing', couchdb: 'livesync' };
 
 const unnamed = (name: string) => name || 'A device';
+
+/** A name as one shell word: in single quotes, a quote in it closed and reopened. */
+export const shellWord = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
 
 /** A vault's state in two or three words, as homelab notes status says it. */
 export function stateWords(v: notes.Vault): string {
@@ -53,17 +57,29 @@ export interface NotesProps {
 export function Notes({ app: id, notes: n, on }: NotesProps) {
   const [showID, setShowID] = useState(false);
   const [accepting, setAccepting] = useState('');
+  const [adding, setAdding] = useState<'' | 'open' | 'busy'>('');
+  const [name, setName] = useState('');
+  const [made, setMade] = useState('');
   const reading = n === 'reading', st = reading || !n ? null : n.status;
   const via = notesVia[id];
   const vaults = st ? st.vaults.filter((v) => v.via === via) : [];
   const pending = st && via === 'syncthing' ? st.pending_devices : [];
-  const address = vaults.find((v) => v.address)?.address || '';
+  const fresh = name.trim();
+  const taken = vaults.some((v) => v.name.toLowerCase() === fresh.toLowerCase());
+  const add = () => {
+    if (!fresh || taken || !on.addNotes) return;
+    setAdding('busy');
+    void on.addNotes(fresh, via).then((ok) => {
+      setAdding(ok ? '' : 'open');
+      if (ok) { setName(''); if (via === 'livesync') setMade(fresh); }
+    });
+  };
   return (
     <Card kind="alerts pagecard" id="appNotes">
       <CardHead title="Notes">
         <Hover label="i" cls="helptip" tip={via === 'syncthing'
-          ? 'Obsidian vaults this computer keeps in sync with Syncthing: homelab notes add "Vault" --via syncthing'
-          : 'Obsidian vaults the LiveSync plugin keeps in sync here: homelab notes add "Vault" --via livesync, then homelab notes setup-uri "Vault" in Terminal'} />
+          ? "Obsidian vaults this computer keeps in sync with Syncthing. A device joins with this computer's ID."
+          : 'Obsidian vaults the LiveSync plugin keeps in sync here. A device joins with the Setup URI that homelab notes setup-uri prints in Terminal, and only there.'} />
       </CardHead>
       {reading && <Empty>Reading…</Empty>}
       {!reading && !st && <Empty id="notesError">Can't read the vaults right now</Empty>}
@@ -81,7 +97,7 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
           {pending.map((p) => (
             <Row key={p.id} dot="warn" title={`${unnamed(p.name)} wants to join`} sub={<Hover label={p.id.slice(0, 7)} tip={p.id} />}
               end={on.acceptNotes && (
-                <button class="small primary" disabled={!!accepting} onClick={() => { setAccepting(p.id); void on.acceptNotes!(p.id).finally(() => setAccepting('')); }}>
+                <button class="small" disabled={!!accepting} onClick={() => { setAccepting(p.id); void on.acceptNotes!(p.id).finally(() => setAccepting('')); }}>
                   {accepting === p.id ? 'Accepting…' : 'Accept'}
                 </button>
               )} />
@@ -100,9 +116,31 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
           )}
         </Rows>
       )}
-      {st && via === 'livesync' && address && (
-        <Rows kind="notesaddr">
-          <Row title="Address" sub={<span class="notesdevice">{address}</span>} end={<CopyButton text={address} copy={on.copy} />} />
+      {st && on.addNotes && (
+        <Rows kind="notesadd">
+          {adding === '' ? (
+            <Row title="New vault" end={<button class="small" onClick={() => setAdding('open')}>Add…</button>} />
+          ) : (
+            <Row
+              end={
+                <span class="notesaddbtns">
+                  <button class="small" disabled={adding === 'busy'} onClick={() => { setAdding(''); setName(''); }}>Cancel</button>
+                  <button class="small" disabled={!fresh || taken || adding === 'busy'} onClick={add}>{adding === 'busy' ? 'Adding…' : 'Add'}</button>
+                </span>
+              }>
+              <label class="field notesname">
+                <input type="text" value={name} placeholder="Vault name" aria-label="Vault name" maxLength={100} autoFocus
+                  disabled={adding === 'busy'} spellcheck={false} autocomplete="off"
+                  onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { setAdding(''); setName(''); } }} />
+              </label>
+              {taken && <span class="notestaken">There is one by that name</span>}
+            </Row>
+          )}
+          {made && (
+            <Row title={`${made} on the iPad`} sub={<code class="notesdevice">homelab notes setup-uri {shellWord(made)}</code>}
+              end={<CopyButton text={`homelab notes setup-uri ${shellWord(made)}`} copy={on.copy} />} />
+          )}
         </Rows>
       )}
     </Card>

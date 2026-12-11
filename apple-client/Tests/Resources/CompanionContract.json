@@ -107,7 +107,8 @@
         "TidyStaged",
         "TidyUnstage",
         "Notes",
-        "AcceptNotesDevice"
+        "AcceptNotesDevice",
+        "AddNotesVault"
       ],
       "hostOnlyJobs": [
         "music free-space",

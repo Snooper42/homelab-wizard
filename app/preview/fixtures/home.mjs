@@ -193,7 +193,12 @@ const savingsHistory = Array.from({ length: 60 }, (_, i) => ({
 // would (the paths drawn straight): for Pay more's figures, worked out in web/src/finances/payoffPlan.ts.
 // Wallos running (Status), and the subscriptions it keeps: one in the plan by its brand (Netflix), two to add, one every
 // 6 months, one turned off.
-const runningToo = (...ids) => ({ ...status, apps: [...status.apps, ...ids.map((id) => ({ id, name: id, state: 'running', health: 'healthy' }))] });
+// Optional apps added running, by id: their catalog names, and an address as the real status gives one
+// (CouchDB's on the tailnet only).
+const tooAddresses = { syncthing: 'http://localhost:8384', couchdb: 'https://homelab.tail1234.ts.net:5984' };
+const runningToo = (...ids) => ({ ...status, apps: [...status.apps, ...ids.map((id) => ({
+  id, name: catalog.apps.find((a) => a.id === id)?.name || id, state: 'running', health: 'healthy',
+  ...(tooAddresses[id] ? { url: tooAddresses[id], address: tooAddresses[id] } : {}) }))] });
 const withWallos = { ...status, apps: [...status.apps, { id: 'wallos', name: 'Wallos', state: 'running', health: 'healthy', url: 'http://localhost:8282' }] };
 // The update the last look found (app/updates.go): the files and the app.
 const update = { state: 'ready', version: '0.15.0', files: 3, app: true, downloaded: true, notes: ['Backups: copies paused while their apps wait for a drive', 'Settings, organized by category', 'Updates are found by themselves, and take one step'] };

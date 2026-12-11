@@ -31,6 +31,8 @@ export interface AppPageActions {
   checkDNS?: () => void;
   /** Syncthing's page, in this window only: add a device that asked to connect, with every vault (homelab notes accept). */
   acceptNotes?: (id: string) => Promise<void>;
+  /** Syncthing's and CouchDB's page, in this window only: make a vault (homelab notes add); true once made. */
+  addNotes?: (name: string, via: string) => Promise<boolean>;
   copy: (text: string) => Promise<string>;
   /** The end of its log: its last lines. */
   logs: (lines: number) => Promise<string>;

@@ -45,7 +45,7 @@ var OnlyOnHost = []string{
 	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
 	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
 	// device joins the vaults at the host (rule 6's spirit).
-	"Notes", "AcceptNotesDevice",
+	"Notes", "AcceptNotesDevice", "AddNotesVault",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host

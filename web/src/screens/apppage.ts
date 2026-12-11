@@ -204,6 +204,12 @@ function draw() {
         try { await inTurn('Accepting a device', () => go().AcceptNotesDevice(device)); } catch (e) { showError(e); }
         await notesNow();
       },
+      addNotes: companion ? undefined : async (name: string, via: string) => {
+        let made = false;
+        try { await inTurn('Adding a vault', () => go().AddNotesVault(name, via)); made = true; } catch (e) { showError(e); }
+        await notesNow();
+        return made;
+      },
       act: (action) => appActions.act(a, action),
       details: () => appActions.details(a),
       stopFor: (until) => appActions.stopFor(a, until),

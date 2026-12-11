@@ -1622,6 +1622,7 @@ declare namespace wiring {
 interface Backend {
     AcceptNotesDevice(arg1: string): Promise<void>;
     AddCustom(arg1: custom.Spec): Promise<api.Catalog>;
+    AddNotesVault(arg1: string, arg2: string): Promise<void>;
     AlertLog(): Promise<history.Alert[]>;
     Alerts(): Promise<notify.Event[]>;
     Answers(): Promise<Record<string, string>>;

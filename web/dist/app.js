@@ -77,7 +77,7 @@
   var minute = 6e4;
   var errorText = (e3) => String(e3 && e3.message || e3);
 
-  // node_modules/preact/dist/preact.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/dist/preact.mjs
   var n;
   var t;
   var r;
@@ -369,7 +369,7 @@
     return n3.__v.__b - t3.__v.__b;
   }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
 
-  // node_modules/preact/hooks/dist/hooks.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/hooks/dist/hooks.mjs
   var t2;
   var r2;
   var u2;
@@ -527,7 +527,7 @@
     return "function" == typeof t3 ? t3(n3) : t3;
   }
 
-  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
   var f3 = /* @__PURE__ */ Symbol.for("pv");
   var o3 = 0;
   function a3(t3, e3, n3, u3, a4, i3) {
@@ -10932,6 +10932,7 @@
   // web/src/page/Notes.tsx
   var notesVia = { syncthing: "syncthing", couchdb: "livesync" };
   var unnamed = (name) => name || "A device";
+  var shellWord = (s3) => "'" + s3.replace(/'/g, "'\\''") + "'";
   function stateWords(v3) {
     switch (v3.state) {
       case "not_running":
@@ -10966,13 +10967,28 @@
   function Notes2({ app: id2, notes: n3, on: on2 }) {
     const [showID, setShowID] = d2(false);
     const [accepting, setAccepting] = d2("");
+    const [adding2, setAdding] = d2("");
+    const [name, setName] = d2("");
+    const [made2, setMade] = d2("");
     const reading3 = n3 === "reading", st = reading3 || !n3 ? null : n3.status;
     const via = notesVia[id2];
     const vaults = st ? st.vaults.filter((v3) => v3.via === via) : [];
     const pending2 = st && via === "syncthing" ? st.pending_devices : [];
-    const address = vaults.find((v3) => v3.address)?.address || "";
+    const fresh = name.trim();
+    const taken = vaults.some((v3) => v3.name.toLowerCase() === fresh.toLowerCase());
+    const add = () => {
+      if (!fresh || taken || !on2.addNotes) return;
+      setAdding("busy");
+      void on2.addNotes(fresh, via).then((ok) => {
+        setAdding(ok ? "" : "open");
+        if (ok) {
+          setName("");
+          if (via === "livesync") setMade(fresh);
+        }
+      });
+    };
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appNotes", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Notes", children: /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: via === "syncthing" ? 'Obsidian vaults this computer keeps in sync with Syncthing: homelab notes add "Vault" --via syncthing' : 'Obsidian vaults the LiveSync plugin keeps in sync here: homelab notes add "Vault" --via livesync, then homelab notes setup-uri "Vault" in Terminal' }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Notes", children: /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: via === "syncthing" ? "Obsidian vaults this computer keeps in sync with Syncthing. A device joins with this computer's ID." : "Obsidian vaults the LiveSync plugin keeps in sync here. A device joins with the Setup URI that homelab notes setup-uri prints in Terminal, and only there." }) }),
       reading3 && /* @__PURE__ */ a3(Empty, { children: "Reading…" }),
       !reading3 && !st && /* @__PURE__ */ a3(Empty, { id: "notesError", children: "Can't read the vaults right now" }),
       st && vaults.length === 0 && pending2.length === 0 && /* @__PURE__ */ a3(Empty, { id: "notesEmpty", children: "No vaults" }),
@@ -10991,7 +11007,7 @@
           dot: "warn",
           title: `${unnamed(p3.name)} wants to join`,
           sub: /* @__PURE__ */ a3(Hover, { label: p3.id.slice(0, 7), tip: p3.id }),
-          end: on2.acceptNotes && /* @__PURE__ */ a3("button", { class: "small primary", disabled: !!accepting, onClick: () => {
+          end: on2.acceptNotes && /* @__PURE__ */ a3("button", { class: "small", disabled: !!accepting, onClick: () => {
             setAccepting(p3.id);
             void on2.acceptNotes(p3.id).finally(() => setAccepting(""));
           }, children: accepting === p3.id ? "Accepting…" : "Accept" })
@@ -11006,7 +11022,56 @@
           /* @__PURE__ */ a3(CopyButton, { text: st.device_id, copy: on2.copy })
         ] })
       ] }),
-      st && via === "livesync" && address && /* @__PURE__ */ a3(Rows, { kind: "notesaddr", children: /* @__PURE__ */ a3(Row, { title: "Address", sub: /* @__PURE__ */ a3("span", { class: "notesdevice", children: address }), end: /* @__PURE__ */ a3(CopyButton, { text: address, copy: on2.copy }) }) })
+      st && on2.addNotes && /* @__PURE__ */ a3(Rows, { kind: "notesadd", children: [
+        adding2 === "" ? /* @__PURE__ */ a3(Row, { title: "New vault", end: /* @__PURE__ */ a3("button", { class: "small", onClick: () => setAdding("open"), children: "Add…" }) }) : /* @__PURE__ */ a3(
+          Row,
+          {
+            end: /* @__PURE__ */ a3("span", { class: "notesaddbtns", children: [
+              /* @__PURE__ */ a3("button", { class: "small", disabled: adding2 === "busy", onClick: () => {
+                setAdding("");
+                setName("");
+              }, children: "Cancel" }),
+              /* @__PURE__ */ a3("button", { class: "small", disabled: !fresh || taken || adding2 === "busy", onClick: add, children: adding2 === "busy" ? "Adding…" : "Add" })
+            ] }),
+            children: [
+              /* @__PURE__ */ a3("label", { class: "field notesname", children: /* @__PURE__ */ a3(
+                "input",
+                {
+                  type: "text",
+                  value: name,
+                  placeholder: "Vault name",
+                  "aria-label": "Vault name",
+                  maxLength: 100,
+                  autoFocus: true,
+                  disabled: adding2 === "busy",
+                  spellcheck: false,
+                  autocomplete: "off",
+                  onInput: (e3) => setName(e3.currentTarget.value),
+                  onKeyDown: (e3) => {
+                    if (e3.key === "Enter") add();
+                    if (e3.key === "Escape") {
+                      setAdding("");
+                      setName("");
+                    }
+                  }
+                }
+              ) }),
+              taken && /* @__PURE__ */ a3("span", { class: "notestaken", children: "There is one by that name" })
+            ]
+          }
+        ),
+        made2 && /* @__PURE__ */ a3(
+          Row,
+          {
+            title: `${made2} on the iPad`,
+            sub: /* @__PURE__ */ a3("code", { class: "notesdevice", children: [
+              "homelab notes setup-uri ",
+              shellWord(made2)
+            ] }),
+            end: /* @__PURE__ */ a3(CopyButton, { text: `homelab notes setup-uri ${shellWord(made2)}`, copy: on2.copy })
+          }
+        )
+      ] })
     ] });
   }
 
@@ -11790,6 +11855,17 @@
             showError(e3);
           }
           await notesNow();
+        },
+        addNotes: companion2 ? void 0 : async (name, via) => {
+          let made2 = false;
+          try {
+            await inTurn("Adding a vault", () => go().AddNotesVault(name, via));
+            made2 = true;
+          } catch (e3) {
+            showError(e3);
+          }
+          await notesNow();
+          return made2;
         },
         act: (action) => appActions.act(a4, action),
         details: () => appActions.details(a4),

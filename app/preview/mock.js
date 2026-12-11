@@ -172,6 +172,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     ClearStopped: () => { M.protection = { ...M.protection, todayGroups: [], cleared: new Date().toISOString() }; return later(M.protection); },
     // Syncthing's and CouchDB's Notes card: none (it can't be read) unless a case gives it; notesMs holds it back.
     Notes: () => (M.notes ? later(M.notes, M.notesMs) : Promise.reject(new Error('Syncthing is not running'))),
+    AddNotesVault: (name, via) => {
+      const st = M.notes.status;
+      M.added = [...(M.added || []), [name, via]];
+      const vault = { name, via, state: 'up_to_date', devices: [], conflicts: 0, two_syncs: false, address: via === 'livesync' ? 'https://homelab.tail1234.ts.net:5984' : '' };
+      M.notes = { ...M.notes, status: { ...st, vaults: [...st.vaults, vault] } };
+      return later(null, 300);
+    },
     AcceptNotesDevice: (id) => {
       const st = M.notes.status;
       M.accepted = [...(M.accepted || []), id];

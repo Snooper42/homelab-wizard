@@ -65,6 +65,21 @@ func notesStatus(out []byte) (notes.Status, error) {
 	return notes.Status{}, errors.New("the notes' status was empty")
 }
 
+// AddNotesVault makes a vault's Syncthing folder or CouchDB database
+// (homelab notes add <name> --via syncthing|livesync --apply), its output as
+// "cli:log" events. Only this window has it; LiveSync's Setup URI stays a
+// Terminal command (homelab notes setup-uri), since it carries the password.
+func (a *App) AddNotesVault(name, via string) error {
+	name = strings.TrimSpace(name)
+	if err := notes.CheckName(name); err != nil {
+		return err
+	}
+	if via != notes.ViaSyncthing && via != notes.ViaLiveSync {
+		return fmt.Errorf("a vault syncs through Syncthing or LiveSync, not %q", via)
+	}
+	return a.stream(core.CLI(a.root, "notes", "add", name, "--via", via, "--apply"), "cli:log")
+}
+
 // AcceptNotesDevice adds a device that asked to connect to Syncthing and
 // shares every vault with it (homelab notes accept --apply), its output as
 // "cli:log" events. Only this window has it.
