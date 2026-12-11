@@ -169,7 +169,7 @@ func TestNotesSetupURIOnlyInATerminal(t *testing.T) {
 
 	notescmd.StdoutIsTerminal = func() bool { return false }
 	out, code := homelabCmd(t, root, "", "notes", "setup-uri", "Work")
-	if code == 0 || !strings.Contains(out, "only in this Mac's Terminal") || strings.Contains(out, "setuplivesync") {
+	if code == 0 || !strings.Contains(out, "only in a terminal on this computer") || strings.Contains(out, "setuplivesync") {
 		t.Fatalf("not a terminal (exit %d):\n%s", code, out)
 	}
 	notescmd.StdoutIsTerminal = func() bool { return true }

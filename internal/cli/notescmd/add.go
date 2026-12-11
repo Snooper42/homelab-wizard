@@ -129,7 +129,7 @@ func (h *Cmd) addSyncthing(ctx context.Context, st *notes.Syncthing, env map[str
 		h.UI.OK("Syncthing's page asks for a login (SYNCTHING_GUI_USER, SYNCTHING_GUI_PASSWORD in .env)")
 	}
 	if me, err := st.MyID(ctx); err == nil {
-		h.UI.Printf("\nThis Mac's device ID, for the iPad:\n  %s\n", me)
+		h.UI.Printf("\nThis computer's device ID, for the iPad:\n  %s\n", me)
 	}
 	return nil
 }
@@ -163,6 +163,6 @@ func (h *Cmd) addLiveSync(ctx context.Context, db *notes.CouchDB, env map[string
 			return err
 		}
 	}
-	h.UI.Printf("\nNext, in this Mac's Terminal: homelab notes setup-uri %q\n", name)
+	h.UI.Printf("\nNext, in a terminal on this computer: homelab notes setup-uri %q\n", name)
 	return nil
 }

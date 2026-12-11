@@ -23,7 +23,7 @@ var setupVars = []string{"LIVESYNC_HOST", "LIVESYNC_DB", "LIVESYNC_USER", "LIVES
 // errNotTerminal: the Setup URI holds CouchDB's login and the vault's
 // passphrase, so it is printed only to a person at this Mac's Terminal,
 // never to a page, a job's log, a phone or --json.
-var errNotTerminal = errors.New("the Setup URI is shown only in this Mac's Terminal: open Terminal and run homelab notes setup-uri there")
+var errNotTerminal = errors.New("the Setup URI is shown only in a terminal on this computer: run homelab notes setup-uri there")
 
 // setupURI is homelab notes setup-uri <Vault>: the encrypted Setup URI that
 // sets up LiveSync on a device, and the passphrase that opens it.

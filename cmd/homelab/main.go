@@ -137,7 +137,7 @@ Notes (Obsidian on the iPhone and iPad):
   homelab notes add <Vault> --via syncthing|livesync [--apply]
                                        a vault synced by Syncthing or by LiveSync (CouchDB)
   homelab notes status [--json]        each vault: up to date, syncing, offline, conflicts
-  homelab notes setup-uri <Vault>      LiveSync's Setup URI, in this Mac's Terminal only
+  homelab notes setup-uri <Vault>      LiveSync's Setup URI, in a terminal on this computer only
 
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks
