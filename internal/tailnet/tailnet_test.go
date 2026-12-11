@@ -172,3 +172,25 @@ func TestForwardNeverSharesAWebPort(t *testing.T) {
 		t.Errorf("22000: %v", tcp["22000"])
 	}
 }
+
+// CouchDB, for Obsidian's LiveSync, is kept to the tailnet: there it has
+// HTTPS on its own port (Obsidian on the iPhone and iPad needs HTTPS),
+// proxied to the container from the root, where LiveSync talks to it.
+func TestCouchDBIsServedOnTheTailnet(t *testing.T) {
+	c := repoCatalog(t)
+	couch, ok := c.Get("couchdb")
+	if !ok || !couch.TailnetOnly() {
+		t.Fatal("couchdb should be in the catalog, kept to the tailnet")
+	}
+	routes := Routes([]*catalog.App{couch}, compose.MapLookup(nil))
+	if len(routes) != 1 || routes[0].Port != 5984 || routes[0].Target != "http://couchdb:5984" {
+		t.Fatalf("routes: %+v", routes)
+	}
+	cfg := string(ServeConfig(routes))
+	if !strings.Contains(cfg, `"5984": {`) || !strings.Contains(cfg, `"HTTPS": true`) || !strings.Contains(cfg, `"Proxy": "http://couchdb:5984"`) {
+		t.Errorf("serve config:\n%s", cfg)
+	}
+	if f := Forwards([]*catalog.App{couch}, compose.MapLookup(nil)); len(f) != 0 {
+		t.Errorf("CouchDB is reached over HTTPS, not a raw TCP forward: %+v", f)
+	}
+}

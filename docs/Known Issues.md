@@ -46,6 +46,21 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0037: CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet
+
+Merged Dec 2026: CouchDB 3 is a catalog app (`./homelab install couchdb`) with Self-hosted LiveSync's settings (`config/couchdb/livesync.ini`, checked against LiveSync 1.0.54's `utils/couchdb/provision.ts`), its administrator from `.env`, and an HTTPS address on the tailnet only (`https://<TAILSCALE_HOST>:5984`; no proxy host, never public). Proven in CI: the tailnet route and no domain route (`TestCouchDBIsServedOnTheTailnet`, `TestTailnetOnlyAppsHaveNoDomainRoute`), and against a real Docker Engine a vault's database made, a note put in and read back after the wipe and move in, and after a rebuild from Duplicati's copy of its live files (`test/realdocker` `couchdb`). Not yet seen: Docker Desktop or OrbStack on the Mac, Tailscale Serve's certificate, and Obsidian on iOS.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab install couchdb --apply`, then `./homelab tailnet setup`. Expected: its table lists `https://<TAILSCALE_HOST>:5984  CouchDB`.
+2. From another device on the tailnet (a laptop, or a terminal app on the iPad): `curl -s -o /dev/null -w "%{http_code}\n" https://<TAILSCALE_HOST>:5984/`. Expected: `401`.
+3. On the Mac, in the homelab folder (the password goes to curl on its input, not its command line): `printf 'user = "admin:%s"\n' "$(grep '^COUCHDB_PASSWORD=' .env | cut -d= -f2-)" | curl -s -K - https://<TAILSCALE_HOST>:5984/`. Expected: `{"couchdb":"Welcome","version":"3.…`.
+4. On the iPad, in Obsidian with Self-hosted LiveSync, connect a test vault to that address with the user and password from `.env`. Edit a note; it appears in the Mac's copy of the vault within about 10 seconds.
+
+Paste the output of steps 1 to 3, and say whether step 4 happened.
 
 ---
 

@@ -17,6 +17,12 @@ networks:
   default:
     name: homelab
     external: true
+  # The front network, for CouchDB alone here: a database stays off the
+  # shared network, and Tailscale Serve reaches it on this one
+  # (internal/docker FrontNetwork).
+  front:
+    name: homelab-front
+    external: true
 
 services:
   filebrowser:
@@ -72,6 +78,40 @@ services:
       subdomain: sync
       web: 8384
       warning: "its web page has no password until you set one (Actions > Settings > GUI): do that first"
+
+  couchdb:
+    <<: *service
+    image: couchdb:3
+    profiles: [optional]
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD}
+      # Its settings, then LiveSync's, then what it writes itself (local.d).
+      # LiveSync's file is mounted outside /opt/couchdb: the image re-owns
+      # everything there at start, and a read-only file stops it.
+      COUCHDB_INI_FILES: /opt/couchdb/etc/default.ini /opt/couchdb/etc/default.d /homelab/livesync.ini /opt/couchdb/etc/local.d
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${COUCHDB_PORT:-5984}:5984
+    networks: [front]
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/couchdb/data:/opt/couchdb/data
+      # The image keeps the admin's hash and the server's ID here.
+      - ${APPDATA_ROOT:-./data/appdata}/couchdb/etc:/opt/couchdb/etc/local.d
+      # What Obsidian's Self-hosted LiveSync needs: sign-in on every
+      # request, large documents, and CORS for the Obsidian apps.
+      - ./config/couchdb/livesync.ini:/homelab/livesync.ini:ro
+    x-homelab:
+      releases: apache/couchdb
+      name: CouchDB
+      category: cloud
+      description: Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync)
+      web: 5984
+      path: /_utils/
+      # The phone and iPad reach it at https://<tailnet name>:5984; no
+      # domain address and never public.
+      tailnet_only: true
+      phone: Obsidian, with the Self-hosted LiveSync plugin
+      aliases: [obsidian, livesync]
 
   baikal:
     <<: *service

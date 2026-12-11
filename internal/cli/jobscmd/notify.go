@@ -289,7 +289,7 @@ func (h *Cmd) HouseholdAddress(id string, env map[string]string) string {
 	if !ok {
 		return ""
 	}
-	if dom := env["HOMELAB_DOMAIN"]; dom != "" {
+	if dom := env["HOMELAB_DOMAIN"]; dom != "" && !a.TailnetOnly() {
 		return "https://" + a.Subdomain() + "." + dom
 	}
 	if host := env["TAILSCALE_HOST"]; host != "" {

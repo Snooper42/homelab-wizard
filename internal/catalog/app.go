@@ -82,6 +82,17 @@ func (a *App) Admin() bool {
 // domain address, since they have no sign-in of their own.
 func (a *App) Local() bool { return a.Meta.Local }
 
+// TailnetOnly reports whether the app's pages are on the tailnet alone:
+// no address on the domain, so no proxy host and no tunnel.
+func (a *App) TailnetOnly() bool { return a.Meta.TailnetOnly }
+
+// OnDomain reports whether the app gets an address on the domain
+// (https://<subdomain>.<domain>): a web page that is neither internal,
+// kept to this computer, nor kept to the tailnet.
+func (a *App) OnDomain() bool {
+	return a.HasWeb() && !a.Internal() && !a.Local() && !a.TailnetOnly()
+}
+
 // Stack is the folder of the app's own stack (stacks/<name>), or "" for an
 // app in compose/<category>.yaml.
 func (a *App) Stack() string {

@@ -37,7 +37,9 @@ func TestRebuildFromDuplicati(t *testing.T) {
 	})
 	var as []realApp
 	for _, a := range apps {
-		if slices.Contains([]string{"duplicati", "vaultwarden", "paperless", "actual-budget", "firefly-iii"}, a.id) {
+		// CouchDB is copied while it runs: its files are append-only, so
+		// the copy must open as it was (no dump of its own).
+		if slices.Contains([]string{"duplicati", "vaultwarden", "paperless", "actual-budget", "firefly-iii", "couchdb"}, a.id) {
 			as = append(as, a)
 		}
 	}

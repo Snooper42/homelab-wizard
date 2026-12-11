@@ -128,18 +128,32 @@ func (g Generator) relRoot(p string) string {
 }
 
 func (g Generator) address(a *catalog.App) string {
-	if !a.HasWeb() || a.Internal() || a.Local() {
+	if !a.OnDomain() {
 		return ""
 	}
 	return "https://" + a.Subdomain() + "." + g.domain()
 }
 
-// addressCell is an app's address for a table: this computer only for a local app.
+// addressCell is an app's address for a table: this computer only for a
+// local app, tailnet only for one kept to the tailnet.
 func (g Generator) addressCell(a *catalog.App) string {
 	if a.Local() && a.HasWeb() {
 		return "this computer only"
 	}
+	if a.TailnetOnly() && a.HasWeb() {
+		return "tailnet only"
+	}
 	return g.address(a)
+}
+
+// tailnetPort is the port a tailnet-only app has on the tailnet: the one it
+// has on this machine (tailnet.Routes).
+func (g Generator) tailnetPort(a *catalog.App) string {
+	local, _ := g.localURL(a)
+	if i := strings.LastIndex(local, ":"); i >= 0 {
+		return local[i+1:]
+	}
+	return "<port>"
 }
 
 func (g Generator) localURL(a *catalog.App) (string, string) {
@@ -248,6 +262,8 @@ func (g Generator) service(a *catalog.App) string {
 		add("Address", addr+" ("+where+")")
 	} else if a.Local() && a.HasWeb() {
 		add("Address", "this computer only: it has no sign-in of its own, so it gets no tailnet or domain address")
+	} else if a.TailnetOnly() && a.HasWeb() {
+		add("Address", "https://homelab.<tailnet>.ts.net:"+g.tailnetPort(a)+" (tailnet only: no domain address, never public)")
 	}
 	if local, v := g.localURL(a); local != "" {
 		if v != "" {
