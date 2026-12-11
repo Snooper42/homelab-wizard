@@ -59,6 +59,7 @@ internal/kit 84
 internal/kopia 90
 internal/media 76
 internal/move 74
+internal/notes 83
 internal/notify 97  # target 75
 internal/npm 75
 internal/outside 94
