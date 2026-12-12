@@ -203,7 +203,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
       recurring: { cards: <><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
         page: <Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /> },
       pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} />,
-        page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} /> },
+        page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(phone || mirrored() ? undefined : () => edit('whatif'))} /> },
       account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances'))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
       accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))}
         ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },

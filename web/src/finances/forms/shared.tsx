@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
-export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'card';
+export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'card' | 'whatif';
 
 export interface EditProps {
   what: What;
@@ -28,6 +28,9 @@ export interface EditProps {
   budgetIdeas?: finance.Budget[];
   /** Keeps the plan; false when it failed (the screen says why). */
   save: (plan: finance.Plan) => Promise<boolean>;
+  /** The year ahead as planned (View.Months), and a plan read forward without keeping it: Try a change. None on a phone. */
+  months?: finance.MonthAhead[];
+  tryPlan?: (plan: finance.Plan) => Promise<finance.View>;
   /** The categories a transaction is offered (the plan's, or the defaults). */
   categories?: finance.Category[];
   /** The ledger, and keeping it (a transaction's form); false when it failed. */

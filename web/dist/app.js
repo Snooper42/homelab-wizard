@@ -15556,6 +15556,191 @@
     ] });
   }
 
+  // web/src/finances/widgets/YearAhead.tsx
+  var monthName2 = (m3, today) => new Date(+m3.slice(0, 4), +m3.slice(5, 7) - 1, 1).toLocaleDateString(void 0, m3.slice(0, 4) === today.slice(0, 4) ? { month: "long" } : { month: "long", year: "numeric" });
+  function YearAheadWidget({ v: v3, tryChange }) {
+    const months2 = v3.months || [];
+    if (months2.length < 2) return null;
+    const cushion = v3.plan.cushion || 0;
+    return /* @__PURE__ */ a3(Widget, { title: "The year ahead", span: "all", kind: "fx-yearahead", actions: tryChange && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: tryChange, children: "Try a change" }), children: /* @__PURE__ */ a3("table", { class: "fx-holdings fx-yeartable", "aria-label": "Checking month by month for the year ahead", children: [
+      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+        /* @__PURE__ */ a3("th", { scope: "col", children: "Month" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Comes in" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Goes out" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Ends at" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Lowest" })
+      ] }) }),
+      /* @__PURE__ */ a3("tbody", { children: months2.map((m3, i3) => {
+        const tone = m3.low < 0 ? "out" : m3.low < cushion ? "warn" : "";
+        return /* @__PURE__ */ a3("tr", { children: [
+          /* @__PURE__ */ a3("th", { scope: "row", children: [
+            monthName2(m3.month, v3.today),
+            /* @__PURE__ */ a3("span", { class: "fx-sub", children: [i3 === 0 && m3.month === v3.today.slice(0, 7) ? "From today" : "", m3.paychecks ? plural2(m3.paychecks, "paycheck") : ""].filter(Boolean).join(" · ") })
+          ] }),
+          /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.in, form: "full", tone: m3.in ? "in" : "" }) }),
+          /* @__PURE__ */ a3("td", { class: "n", title: m3.saved >= 5e-3 ? `${money2(m3.saved)} of it saved` : void 0, children: /* @__PURE__ */ a3(Amount, { value: m3.out, form: "full" }) }),
+          /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.end, form: "full", tone: m3.end < 0 ? "out" : "" }) }),
+          /* @__PURE__ */ a3("td", { class: "n fx-yearlow" + (tone ? " fx-" + tone : ""), title: `On ${dayShort(m3.lowDate)}`, children: /* @__PURE__ */ a3(Amount, { value: m3.low, form: "full", tone }) })
+        ] }, m3.month);
+      }) })
+    ] }) });
+  }
+
+  // web/src/finances/forms/WhatIf.tsx
+  function WhatIfForm(props) {
+    const { plan, months: months2 = [], tryPlan: tryPlan2 } = props;
+    const people = plan.people || [];
+    const bills2 = (plan.payments || []).filter((x2) => !x2.payer && x2.schedule.every !== "once");
+    const [kind, setKind] = d2(people.length ? "raise" : "bill");
+    const [person, setPerson] = d2(people[0]?.id || "");
+    const [bill, setBill] = d2(bills2[0]?.id || "");
+    const [name, setName] = d2("");
+    const [amount, setAmount] = d2("");
+    const [every, setEvery] = d2("month");
+    const today = props.today || todayISO();
+    const monthWord = (m3) => monthName2(m3, today);
+    const [from2, setFrom] = d2(today);
+    const [day22, setDay2] = d2("15");
+    const [tried, setTried] = d2(null);
+    const [problem, setProblem] = d2("");
+    const [busy2, setBusy] = d2(false);
+    const changed5 = (() => {
+      const n3 = num(amount);
+      if (!from2) return "Pick the day it starts.";
+      if (kind === "raise") {
+        const e3 = people.find((q2) => q2.id === person);
+        if (!e3) return "Pick who is paid.";
+        if (n3 <= 0) return "Type the take-home from then.";
+        const changes = [...(e3.changes || []).filter((c4) => c4.from !== from2), { from: from2, net: n3 }].sort((a4, b) => a4.from.localeCompare(b.from));
+        return { ...plan, people: people.map((q2) => q2.id === e3.id ? { ...q2, changes } : q2) };
+      }
+      if (kind === "stop") {
+        const x3 = bills2.find((q2) => q2.id === bill);
+        if (!x3) return "Pick the bill.";
+        return { ...plan, payments: (plan.payments || []).map((q2) => q2.id === x3.id ? { ...q2, schedule: { ...q2.schedule, until: from2 } } : q2) };
+      }
+      if (n3 <= 0) return "Type how much.";
+      const x2 = {
+        id: "",
+        name: name.trim() || (kind === "once" ? "One-off" : "New bill"),
+        amount: n3,
+        kind: "other",
+        schedule: kind === "once" ? { every: "once", start: from2 } : { every, start: from2, day2: every === "twice a month" ? num(day22) : void 0 }
+      };
+      return { ...plan, payments: [...plan.payments || [], x2] };
+    })();
+    const key7 = typeof changed5 === "string" ? "" : JSON.stringify(changed5);
+    A2(() => {
+      if (!key7 || !tryPlan2) {
+        setTried(null);
+        return;
+      }
+      let live = true;
+      const t3 = setTimeout(() => {
+        tryPlan2(JSON.parse(key7)).then((v3) => {
+          if (live) {
+            setTried(v3);
+            setProblem("");
+          }
+        }, (e3) => {
+          if (live) {
+            setTried(null);
+            setProblem(String(e3?.message || e3));
+          }
+        });
+      }, 300);
+      return () => {
+        live = false;
+        clearTimeout(t3);
+      };
+    }, [key7]);
+    const after2 = tried?.months || [];
+    const pairs2 = months2.map((m3) => ({ m: m3, a: after2.find((x2) => x2.month === m3.month) })).filter((p3) => p3.a);
+    const low = (list) => list.reduce((l3, m3) => !l3 || m3.low < l3.low ? m3 : l3, null);
+    const lowWas = low(months2), lowNow = low(after2);
+    const last2 = pairs2.at(-1);
+    const cushion = plan.cushion || 0;
+    const keep2 = async () => {
+      if (typeof changed5 === "string" || busy2) return;
+      setBusy(true);
+      const ok = await props.save(changed5);
+      setBusy(false);
+      if (ok) props.close();
+    };
+    return /* @__PURE__ */ a3("form", { class: "finform fx-try", onSubmit: (e3) => {
+      e3.preventDefault();
+      keep2();
+    }, children: [
+      /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Try a change" }) }),
+      /* @__PURE__ */ a3("div", { class: "finway", children: /* @__PURE__ */ a3(
+        Segmented,
+        {
+          label: "What changes",
+          value: kind,
+          pick: (k3) => setKind(k3),
+          options: [...people.length ? [["raise", "A raise"]] : [], ["bill", "A new bill"], ...bills2.length ? [["stop", "Stop a bill"]] : [], ["once", "One-off"]]
+        }
+      ) }),
+      /* @__PURE__ */ a3("div", { class: "formgrid", children: [
+        kind === "raise" && /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3(Field, { label: "Who", children: /* @__PURE__ */ a3("select", { value: person, onChange: input(setPerson), children: people.map((e3) => /* @__PURE__ */ a3("option", { value: e3.id, children: e3.name }, e3.id)) }) }),
+          /* @__PURE__ */ a3(MoneyField, { label: "Take-home per check from then", value: amount, set: setAmount }),
+          /* @__PURE__ */ a3(Field, { label: "From", children: /* @__PURE__ */ a3("input", { type: "date", value: from2, onInput: input(setFrom), required: true }) })
+        ] }),
+        kind === "stop" && /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3(Field, { label: "Bill", children: /* @__PURE__ */ a3("select", { value: bill, onChange: input(setBill), children: bills2.map((x2) => /* @__PURE__ */ a3("option", { value: x2.id, children: x2.name }, x2.id)) }) }),
+          /* @__PURE__ */ a3(Field, { label: "Last one", children: /* @__PURE__ */ a3("input", { type: "date", value: from2, onInput: input(setFrom), required: true }) })
+        ] }),
+        (kind === "bill" || kind === "once") && /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3(Field, { label: "Name", children: /* @__PURE__ */ a3("input", { value: name, onInput: input(setName), placeholder: kind === "once" ? "A new sofa" : "Gym" }) }),
+          /* @__PURE__ */ a3(MoneyField, { label: "Amount", value: amount, set: setAmount }),
+          kind === "bill" ? /* @__PURE__ */ a3(ScheduleFields, { every, setEvery, start: from2, setStart: setFrom, day2: day22, setDay2, startLabel: "First one" }) : /* @__PURE__ */ a3(Field, { label: "On", children: /* @__PURE__ */ a3("input", { type: "date", value: from2, onInput: input(setFrom), required: true }) })
+        ] })
+      ] }),
+      typeof changed5 !== "string" && last2 && lowWas && lowNow ? /* @__PURE__ */ a3("div", { class: "fx-whatifsays", "aria-live": "polite", children: [
+        /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("span", { class: "fx-caption", children: [
+            "Checking at the end of ",
+            monthWord(last2.m.month)
+          ] }),
+          /* @__PURE__ */ a3("span", { class: "fx-whatiffig", children: [
+            /* @__PURE__ */ a3(Amount, { value: last2.a.end, form: "full" }),
+            /* @__PURE__ */ a3("span", { class: "fx-sub", children: signedMoney(last2.a.end - last2.m.end) })
+          ] })
+        ] }),
+        /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("span", { class: "fx-caption", children: "Lowest" }),
+          /* @__PURE__ */ a3("span", { class: "fx-whatiffig", children: [
+            /* @__PURE__ */ a3(Amount, { value: lowNow.low, form: "full", tone: lowNow.low < 0 ? "out" : lowNow.low < cushion ? "warn" : "" }),
+            /* @__PURE__ */ a3("span", { class: "fx-sub", children: [
+              dayShort(lowNow.lowDate),
+              ", was ",
+              money2(lowWas.low)
+            ] })
+          ] })
+        ] }),
+        /* @__PURE__ */ a3("table", { class: "fx-holdings fx-whatiftable", "aria-label": "Checking at each month's end, as planned and with the change", children: [
+          /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+            /* @__PURE__ */ a3("th", { scope: "col", children: "Month" }),
+            /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "As planned" }),
+            /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "With it" })
+          ] }) }),
+          /* @__PURE__ */ a3("tbody", { children: pairs2.map(({ m: m3, a: a4 }) => /* @__PURE__ */ a3("tr", { children: [
+            /* @__PURE__ */ a3("th", { scope: "row", children: monthWord(m3.month) }),
+            /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.end, form: "full" }) }),
+            /* @__PURE__ */ a3("td", { class: "n" + (Math.abs(a4.end - m3.end) >= 5e-3 ? " fx-whatifdiff" : ""), children: /* @__PURE__ */ a3(Amount, { value: a4.end, form: "full", tone: a4.low < 0 ? "out" : a4.low < cushion ? "warn" : "" }) })
+          ] }, m3.month)) })
+        ] })
+      ] }) : /* @__PURE__ */ a3("p", { class: "fx-sub fx-whatifwait", children: problem || (typeof changed5 === "string" ? changed5 : "Reading the year ahead…") }),
+      /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
+        /* @__PURE__ */ a3("span", { class: "grow" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: typeof changed5 === "string" || busy2 || !tried, children: "Keep it" })
+      ] })
+    ] });
+  }
+  var signedMoney = (n3) => Math.abs(n3) < 5e-3 ? "no change" : `${n3 > 0 ? "+" : "−"}${money2(Math.abs(n3))}`;
+
   // web/src/finances/Edit.tsx
   function FinanceSheet({ edit }) {
     return /* @__PURE__ */ a3(Sheet, { id: "finSheet", titleId: "finSheetTitle", children: [
@@ -15571,6 +15756,7 @@
       edit?.what === "rules" && /* @__PURE__ */ a3(RulesForm, { ...edit }, "r" + edit.n),
       edit?.what === "goal" && /* @__PURE__ */ a3(GoalForm, { ...edit }, "o" + edit.n),
       edit?.what === "card" && /* @__PURE__ */ a3(CardForm, { ...edit }, "k" + edit.n),
+      edit?.what === "whatif" && /* @__PURE__ */ a3(WhatIfForm, { ...edit }, "w" + edit.n),
       !edit && /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Finances" })
     ] });
   }
@@ -19433,7 +19619,7 @@
   }
   var planName = (today) => `finances-plan-${today}.json`;
   var aheadName = (today) => `finances-ahead-${today}.csv`;
-  var monthName2 = (month3) => `finances-${month3}.html`;
+  var monthName3 = (month3) => `finances-${month3}.html`;
   var esc = (s3) => s3.replace(/[&<>"]/g, (c4) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c4]);
   function monthPage(v3, month3, title) {
     const days = [...v3.days || [], ...v3.later || []].filter((d3) => d3.date.startsWith(month3) && ((d3.events || []).length || (d3.charges || []).length));
@@ -19920,36 +20106,6 @@ ${pays}
     );
   }
 
-  // web/src/finances/widgets/YearAhead.tsx
-  var monthName3 = (m3, today) => new Date(+m3.slice(0, 4), +m3.slice(5, 7) - 1, 1).toLocaleDateString(void 0, m3.slice(0, 4) === today.slice(0, 4) ? { month: "long" } : { month: "long", year: "numeric" });
-  function YearAheadWidget({ v: v3 }) {
-    const months2 = v3.months || [];
-    if (months2.length < 2) return null;
-    const cushion = v3.plan.cushion || 0;
-    return /* @__PURE__ */ a3(Widget, { title: "The year ahead", span: "all", kind: "fx-yearahead", children: /* @__PURE__ */ a3("table", { class: "fx-holdings fx-yeartable", "aria-label": "Checking month by month for the year ahead", children: [
-      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("th", { scope: "col", children: "Month" }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Comes in" }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Goes out" }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Ends at" }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Lowest" })
-      ] }) }),
-      /* @__PURE__ */ a3("tbody", { children: months2.map((m3, i3) => {
-        const tone = m3.low < 0 ? "out" : m3.low < cushion ? "warn" : "";
-        return /* @__PURE__ */ a3("tr", { children: [
-          /* @__PURE__ */ a3("th", { scope: "row", children: [
-            monthName3(m3.month, v3.today),
-            /* @__PURE__ */ a3("span", { class: "fx-sub", children: [i3 === 0 && m3.month === v3.today.slice(0, 7) ? "From today" : "", m3.paychecks ? plural2(m3.paychecks, "paycheck") : ""].filter(Boolean).join(" · ") })
-          ] }),
-          /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.in, form: "full", tone: m3.in ? "in" : "" }) }),
-          /* @__PURE__ */ a3("td", { class: "n", title: m3.saved >= 5e-3 ? `${money2(m3.saved)} of it saved` : void 0, children: /* @__PURE__ */ a3(Amount, { value: m3.out, form: "full" }) }),
-          /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.end, form: "full", tone: m3.end < 0 ? "out" : "" }) }),
-          /* @__PURE__ */ a3("td", { class: "n fx-yearlow" + (tone ? " fx-" + tone : ""), title: `On ${dayShort(m3.lowDate)}`, children: /* @__PURE__ */ a3(Amount, { value: m3.low, form: "full", tone }) })
-        ] }, m3.month);
-      }) })
-    ] }) });
-  }
-
   // web/src/finances/widgets/Homelab.tsx
   var and = (names5) => names5.length < 3 ? names5.join(" and ") : `${names5.slice(0, -1).join(", ")}, and ${names5.at(-1)}`;
   function HomelabWidget({ v: v3, replaced, keep: keep2 }) {
@@ -20410,7 +20566,7 @@ ${pays}
       )
     ] }) });
   }
-  function Pay({ v: v3, L: L2, edit, saveSettings, keep: keep2, calendar }) {
+  function Pay({ v: v3, L: L2, edit, saveSettings, keep: keep2, calendar, tryChange }) {
     const people = v3.plan.people || [];
     const read = v3.paydays || [];
     const lastMonth = read[9]?.date.slice(0, 7);
@@ -20512,7 +20668,7 @@ ${pays}
           p3.date
         )) })
       ] }, m3)) }),
-      /* @__PURE__ */ a3(YearAheadWidget, { v: v3 }),
+      /* @__PURE__ */ a3(YearAheadWidget, { v: v3, tryChange }),
       /* @__PURE__ */ a3(SetAsideWidget, { v: v3, keep: keep2 }),
       saveSettings && /* @__PURE__ */ a3(Settings2, { v: v3, save: saveSettings, calendar })
     ] }) });
@@ -21456,7 +21612,7 @@ ${pays}
       return isoDay(d3).slice(0, 7);
     };
     const label = (m3) => (/* @__PURE__ */ new Date(m3 + "-01T12:00:00")).toLocaleDateString("en-US", { month: "long" });
-    const print = (k3) => run2(() => printMonth(monthName2(month3(k3)), monthPage(v3, month3(k3), "Finances")));
+    const print = (k3) => run2(() => printMonth(monthName3(month3(k3)), monthPage(v3, month3(k3), "Finances")));
     return { said: said2, items: [
       { label: "The plan, as JSON", onClick: run2(() => exportFile2(planName(v3.today), planJson(v3.plan))) },
       { label: "The year ahead, as a spreadsheet (CSV)", onClick: run2(() => exportFile2(aheadName(v3.today), aheadCsv(v3))) },
@@ -21559,7 +21715,7 @@ ${pays}
         },
         pay: {
           cards: /* @__PURE__ */ a3(PaycheckWidget, { v: v4, L: L3, sel: Math.max(0, sel2), edit: editAs }),
-          page: /* @__PURE__ */ a3(Pay, { v: v4, L: L3, edit: may(edit), saveSettings: may(saveSettings), keep: may(keep2), calendar: may(calendar) })
+          page: /* @__PURE__ */ a3(Pay, { v: v4, L: L3, edit: may(edit), saveSettings: may(saveSettings), keep: may(keep2), calendar: may(calendar), tryChange: may(phone2 || mirrored() ? void 0 : () => edit("whatif")) })
         },
         account: { page: /* @__PURE__ */ a3(AccountPage, { v: v4, L: L3, ledger, id: id2, done: () => setTab("accounts"), edit: may(() => edit("account", id2)), update: may(() => edit("balances")), toTx, editTx: may(editAs), saveLedger: may(saveLedger2), keep: may(keep2) }) },
         accounts: { page: /* @__PURE__ */ a3(
@@ -23079,7 +23235,7 @@ ${pays}
     });
     if (v3) readEachMorning(v3);
     if (v3) findLogos();
-    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
+    if (editing && v3 && !v3.readOnly) mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, months: v3.months, tryPlan: tryPlan(), categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
     if (!compact()) mountFinMenu($("finMenu"), { tab, setTab: (t3) => {
       tab = t3;
       group = "";
@@ -23151,6 +23307,8 @@ ${pays}
     setTimeout(() => URL.revokeObjectURL(a4.href), 6e4);
     return `Downloaded ${name}`;
   }
+  var tryOn = (plan) => go().TryFinances(plan);
+  var tryPlan = () => phone || mirrored() ? void 0 : tryOn;
   async function save3(plan) {
     try {
       financesData.set(await go().SaveFinances(plan));
@@ -23201,7 +23359,7 @@ ${pays}
     const v3 = financesData.value;
     if (!v3 || v3.readOnly) return;
     editing = { what: what2, id: id2, kind, n: ++opened2 };
-    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
+    mountFinanceSheet($("finSheetBox"), { ...editing, plan: v3.plan, checking: v3.checking, start: v3.start, dues: v3.dues, cardSpend: v3.cardSpend, today: v3.today, budgetsNow: v3.budgets, budgetIdeas: v3.budgetIdeas, months: v3.months, tryPlan: tryPlan(), categories: v3.categories, ledger: ledgerData.value, save: save3, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close: close2 });
     $("finSheet").hidden = false;
   }
   function close2() {

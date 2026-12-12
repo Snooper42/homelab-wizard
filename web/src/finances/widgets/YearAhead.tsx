@@ -2,15 +2,16 @@ import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { dayShort, money, plural } from '../money';
 
-const monthName = (m: string, today: string) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString(undefined, m.slice(0, 4) === today.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
+/** A month as YYYY-MM in words: its year said when it isn't this one. */
+export const monthName = (m: string, today: string) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString(undefined, m.slice(0, 4) === today.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
 
 /** Checking month by month for a year: what comes in and goes out, where it ends, and its lowest day (yellow under the cushion, red below zero). */
-export function YearAheadWidget({ v }: { v: finance.View }) {
+export function YearAheadWidget({ v, tryChange }: { v: finance.View; /** Opens Try a change. */ tryChange?: () => void }) {
   const months = v.months || [];
   if (months.length < 2) return null;
   const cushion = v.plan.cushion || 0;
   return (
-    <Widget title="The year ahead" span="all" kind="fx-yearahead">
+    <Widget title="The year ahead" span="all" kind="fx-yearahead" actions={tryChange && <button type="button" class="small" onClick={tryChange}>Try a change</button>}>
       <table class="fx-holdings fx-yeartable" aria-label="Checking month by month for the year ahead">
         <thead><tr><th scope="col">Month</th><th scope="col" class="n">Comes in</th><th scope="col" class="n">Goes out</th><th scope="col" class="n">Ends at</th><th scope="col" class="n">Lowest</th></tr></thead>
         <tbody>

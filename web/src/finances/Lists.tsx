@@ -225,7 +225,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
   );
 }
 
-export function Pay({ v, L, edit, saveSettings, keep, calendar }: ListProps & { saveSettings?: SaveSettings; keep?: (plan: finance.Plan) => Promise<boolean>; calendar?: () => Promise<string> }) {
+export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange }: ListProps & { saveSettings?: SaveSettings; keep?: (plan: finance.Plan) => Promise<boolean>; calendar?: () => Promise<string>; /** Opens Try a change (the computer's, never a phone's). */ tryChange?: () => void }) {
   const people = v.plan.people || [];
   // Every paycheck ahead, a check into savings too, which says where it goes.
   // The next ten paydays, and the rest of the last one's month when it was read, so each month's total is the whole month.
@@ -290,7 +290,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar }: ListProps & { 
             </section>
           ))}
         </Widget>}
-        <YearAheadWidget v={v} />
+        <YearAheadWidget v={v} tryChange={tryChange} />
         <SetAsideWidget v={v} keep={keep} />
         {saveSettings && <Settings v={v} save={saveSettings} calendar={calendar} />}
       </div>
