@@ -93,6 +93,8 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   const todos = todosFor(l, d, act, review, pick);
   const scanned = !!last(l, 'scan') || !!last(l, 'review');
   const again = kind === 'books' ? (last(l, 'review') && <Go label="Review again" job={job} onClick={() => act.run('books', 'review')} />)
+    // Comics' check, once a key let one match: the tab says check, as its rows do.
+    : kind === 'comics' ? (l.comicVineKey && scanned && !last(l, 'scan')?.result?.skipped ? <Go label="Check again" job={job} onClick={() => act.run('comics', 'scan')} /> : null)
     : kind !== 'music' && scanned ? <Go label="Scan again" job={job} onClick={() => act.run(kind, 'scan')} /> : null;
   const extra: Todo[] = [];
   if (kind === 'music' && l.found) {
@@ -111,12 +113,15 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
         go: { label: 'Check again', run: () => act.run('music', 'lyrics', ['--check']), quiet: true } });
     }
   }
-  // Episodes missing from a season (a gap in its numbering, as the scan read it): said, with nothing to press.
-  const gaps = kind === 'tv' && l.found ? n(last(l, 'scan')?.result?.missing) : 0;
+  // Episodes missing (Sonarr's list where it answered, else a gap in a season's numbering): said, with nothing to
+  // press; where the list came from behind the ⓘ.
+  const scan = last(l, 'scan')?.result;
+  const gaps = kind === 'tv' && l.found ? n(scan?.missing) : 0;
   if (gaps) {
-    const list = (last(l, 'scan')?.result?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[];
-    const where = list.slice(0, 3).map((g) => `${g.show}${g.season ? ' season ' + g.season : ''}: ${g.episodes.slice(0, 6).join(', ')}${g.episodes.length > 6 ? '…' : ''}`).join(' · ');
-    extra.push({ kind: 'tv', title: `${count(gaps, 'episode')} ${gaps === 1 ? 'is' : 'are'} missing from ${count(new Set(list.map((g) => g.show)).size, 'show')}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, 'season')} more` : '') });
+    const list = (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[];
+    const where = list.slice(0, 3).map((g) => `${g.show}${g.season === 0 ? ' specials' : g.season ? ' season ' + g.season : ''}: ${g.episodes.slice(0, 6).join(', ')}${g.episodes.length > 6 ? '…' : ''}`).join(' · ');
+    extra.push({ kind: 'tv', title: `${count(gaps, 'episode')} ${gaps === 1 ? 'is' : 'are'} missing from ${count(new Set(list.map((g) => g.show)).size, 'show')}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, 'season')} more` : ''),
+      hint: scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names' });
   }
   // Until the download apps are handed over (that leaves a line in what was done), it's offered here.
   if ((kind === 'movies' || kind === 'tv') && l.found && !d.activity.some((a) => a.kind === 'arr')) {
@@ -147,6 +152,10 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
         </Widget>}
         {kind === 'audiobooks' && <PodcastsWidget d={d} />}
+        {/* Comic Vine asks for a link back wherever its data shows: under what the check found. */}
+        {kind === 'comics' && l.found && last(l, 'scan') && !last(l, 'scan')!.result?.skipped && (
+          <p class="muted tidycredit">Series and issues from <a href="https://comicvine.gamespot.com" onClick={(e) => { e.preventDefault(); act.open('https://comicvine.gamespot.com'); }}>Comic Vine</a></p>
+        )}
         {(kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget l={l} job={job} act={act} pace={d.settings.TIDY_TDARR_PACE} />}
         {kind === 'books' && !l.noCalibre && !review && reviewError && (
           <Widget title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">

@@ -1,8 +1,8 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { dnsReached, dnsUnreached, fillingDisks, host, pastedRead, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { dnsReached, dnsUnreached, fillingDisks, host, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, reviewLedger } from './finances.mjs';
-import { mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { newStack, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -159,13 +159,23 @@ const layoutScreens = [
   ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
   ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
+  ['The web page › Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds }, phone: ['companion', 'can-change'] }],
   ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
+  // The web page on a laptop's browser: Finances as the desktop app draws it (its menu in the sidebar).
+  ...['Dashboard', 'Transactions', 'Net worth'].map((t) => [`The web page › Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
+  // Library on the web page (the owner, Dec 10), as the desktop app draws it, with Only on the Mac in place of what removes media.
+  ...['Overview', 'Music', 'Inbox'].map((t) => [`The web page › Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active .card', { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'can-change'] }]),
+  // Home on the web page, as the desktop app draws it: Pause updates in More… only.
+  ['The web page › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  // Every Library setting: Komga's and Kavita's optional keys beside Comic Vine's.
+  ['Settings › Library, every setting', 'settings', async (page) => { await settingsPage(page, 'Library'); await page.click('#settingsAll'); await page.waitForSelector('#setting-KAVITA_API_KEY', { state: 'visible', timeout: 5000 }); await page.waitForSelector('#setting-KOMGA_API_KEY', { state: 'visible', timeout: 3000 }); }],
   ['Settings › Devices, pairing', 'settings', async (page) => { await settingsPage(page, 'Devices'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
   ['Settings, searching', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); await page.fill('#settingsSearch', 'backup'); await page.waitForTimeout(200); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
@@ -192,9 +202,18 @@ const layoutScreens = [
   }, { mock: { usageSeries } }],
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
-  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.
+  ...[['no Comic Vine key', comicsNoKey, 'Add a Comic Vine key'], ['not checked yet', comicsUnchecked, 'Check your comics against Comic Vine'],
+    ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
+    ['ComicTagger missing', comicsNoTagger, 'Install ComicTagger'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
+  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
+    { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp], ['two behind', podsBehind], ['Audiobookshelf stopped', podsDown]].map(([state, t]) => [`Library › Audiobooks, podcasts ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
+  ...[['match offered', absTidy(null), 'Match titles'], ['books need a look', absMatched, 'need a look']].map(([state, t, row]) => [`Library › Audiobooks, ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector(`#tidy .tidyneeds li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
   // F13: Everything else opened, a budget rolling over; Budgets' form after From what was spent.
@@ -222,6 +241,54 @@ const layoutScreens = [
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
+  // Syncthing's and CouchDB's Notes card: each vault's word, yellow when something needs a look; the ID a click away.
+  ["Syncthing's page, Notes", 'app:syncthing', async (page) => {
+    await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });
+    const words = await page.locator('#appNotes .notesword').allTextContents();
+    if (words.join('|') !== 'Up to date|iPhone offline|2 conflicts') throw new Error('the vaults read ' + words.join(', '));
+    if (await page.locator('#appNotes .notesword.warn').count() !== 2) throw new Error('the offline and conflicts words are not yellow');
+    if (await page.locator('#appNotes .notesvaults :text-is("Notes"), #appNotes .notesvaults :text-is("Ideas")').count()) throw new Error("LiveSync's vaults show on Syncthing's page");
+    if (await page.locator('#appNotes .notesqr').count()) throw new Error("this computer's ID shows before a click");
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, Notes, a device asks to join", 'app:syncthing', async (page) => { await page.waitForSelector('#appNotes .notespending button:text-is("Accept")', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesAsked } }],
+  ["Syncthing's page, Notes, this computer's ID", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesid button:text-is("Show")');
+    await page.waitForSelector('#appNotes .notesqr img', { timeout: 5000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, no vaults", 'app:syncthing', async (page) => { await page.waitForSelector('#notesEmpty', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesNone } }],
+  ["Syncthing's page, Notes reading", 'app:syncthing', async (page) => { await page.waitForSelector('#appNotes :text("Reading…")', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView, notesMs: 60000 } }],
+  ["Syncthing's page, Notes can't be read", 'app:syncthing', async (page) => { await page.waitForSelector('#notesError', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb') } }],
+  // Add a vault: the name typed in, Add and Cancel at the end; on CouchDB's page, the Terminal command for the iPad after.
+  ["Syncthing's page, Notes, adding a vault", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Garden');
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["Syncthing's page, no vaults, adding one", 'app:syncthing', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Journal');
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesNone } }],
+  ["CouchDB's page, Notes, a name taken", 'app:couchdb', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'ideas');
+    await page.waitForSelector('#appNotes :text("There is one by that name")', { timeout: 3000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["CouchDB's page, Notes, a vault added", 'app:couchdb', async (page) => {
+    await page.click('#appNotes .notesadd button:text-is("Add…")', { timeout: 5000 });
+    await page.fill('#appNotes .notesname input', 'Work notes');
+    await page.click('#appNotes .notesadd button:text-is("Add")');
+    await page.waitForSelector('#appNotes :text("Work notes on the iPad")', { timeout: 5000 });
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  ["CouchDB's page, Notes", 'app:couchdb', async (page) => {
+    await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });
+    if (await page.locator('#appNotes .notesaddr').count()) throw new Error("CouchDB's address shows on the card as well as the page's head");
+    const words = await page.locator('#appNotes .notesword').allTextContents();
+    if (words.join('|') !== 'Up to date|Syncing') throw new Error('the vaults read ' + words.join(', '));
+    if (await page.locator('#appNotes .notesid, #appNotes .notespending').count()) throw new Error("Syncthing's ID or Accept shows on CouchDB's page");
+  }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
@@ -247,7 +314,11 @@ const webLayoutScreens = [
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
+  ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active .card', { timeout: 5000 }); await page.waitForTimeout(300); }]),
+  ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
   // F12: Goals joined Plan, Investments Net worth; four in each row of the phone's tabs.
+  // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.
+  ...['Dashboard', 'Transactions'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
   ...['Goals', 'Investments'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances'] }]),
 ];
 const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({

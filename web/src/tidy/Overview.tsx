@@ -66,14 +66,16 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
           const m = l.found ? meterOf(l) : undefined;
           const facts = l.found ? factsOf(l) : '';
           const pct = m ? Math.round(m.share * 100) : 0;
+          // Comics is optional: a folder never there yet comes with Komga or Kavita, rather than "not found".
+          const never = k === 'comics' && !l.found && !Object.keys(l.last || {}).length && awayBecause(d, l) !== 'drive';
           return (
             <li key={k}>
               <button type="button" class={'tidytile ' + hue(looks[k].hue) + (l.found ? '' : ' away')} onClick={() => pick(k)}>
                 <LibIcon kind={k} />
                 <span class="tidytilename">{names[k]}</span>
-                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : awayBecause(d, l) === 'drive' ? 'Drive not plugged in' : 'Folder not found'}</span>
+                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : never ? 'No folder yet' : awayBecause(d, l) === 'drive' ? 'Drive not plugged in' : 'Folder not found'}</span>
                 {m && <span class="tidymeter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
-                <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : 'Shows up again once it is back'}</span>
+                <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : never ? 'Comes with Komga or Kavita' : 'Shows up again once it is back'}</span>
               </button>
             </li>
           );

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -27,15 +28,15 @@ func TestWatchdogKeepsAnotherRunsRestartNote(t *testing.T) {
 	if err := os.WriteFile(other, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(healPath(root)), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(jobscmd.HealPath(root)), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("FAKE_ON_RESTART", other+">"+healPath(root))
+	t.Setenv("FAKE_ON_RESTART", other+">"+jobscmd.HealPath(root))
 	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "restarted Vaultwarden") {
 		t.Fatalf("not restarted:\n%s", out)
 	}
 	last := map[string]time.Time{}
-	data, _ = os.ReadFile(healPath(root))
+	data, _ = os.ReadFile(jobscmd.HealPath(root))
 	if err := json.Unmarshal(data, &last); err != nil {
 		t.Fatalf("%s: %v", data, err)
 	}

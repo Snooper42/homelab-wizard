@@ -464,15 +464,28 @@ func (w *Wirer) ensure(ctx context.Context, id, key, kind, impl string, want map
 	var body resource
 	method, path, state, detail := http.MethodPost, kind, "done", ""
 	if cur != nil {
-		var wrong []string
+		var wrong, hidden []string
 		for name, v := range want {
+			if hiddenValue(fieldValue(cur, name)) {
+				hidden = append(hidden, name)
+				continue
+			}
 			if fmt.Sprint(fieldValue(cur, name)) != fmt.Sprint(v) {
 				wrong = append(wrong, name)
 				setField(cur, name, v)
 			}
 		}
+		// The apps read a saved key back as ********, so it can't be
+		// compared: their own connection test (the page's Test button,
+		// which uses the saved key) says whether it works.
+		if len(wrong) == 0 && len(hidden) > 0 && w.call(ctx, id, key, http.MethodPost, kind+"/test", cur, nil) != nil {
+			wrong = append(wrong, hidden...)
+		}
 		if len(wrong) == 0 {
 			return "already", "", nil
+		}
+		for _, name := range hidden {
+			setField(cur, name, want[name])
 		}
 		sort.Strings(wrong)
 		body, method, path = cur, http.MethodPut, fmt.Sprintf("%s/%v", kind, cur["id"])
@@ -504,6 +517,12 @@ func (w *Wirer) ensure(ctx context.Context, id, key, kind, impl string, want map
 		case <-time.After(retry):
 		}
 	}
+}
+
+// hiddenValue is a secret as the *arr apps read it back: asterisks.
+func hiddenValue(v any) bool {
+	s, ok := v.(string)
+	return ok && s != "" && strings.Trim(s, "*") == ""
 }
 
 func fieldValue(r resource, name string) any {

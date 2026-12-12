@@ -86,6 +86,9 @@ type TidyLibrary struct {
 	// the last Collect saw it (every few minutes); none when nothing is
 	// with Tdarr, or when that look is too old to say.
 	Shrinking *TidyShrinking `json:"shrinking,omitempty"`
+	// ComicVineKey: comics only, whether Settings has a Comic Vine key
+	// (COMICVINE_API_KEY), never the key; without one, Check asks for it.
+	ComicVineKey bool `json:"comicVineKey,omitempty"`
 }
 
 // TidyShrinking is a film or TV library's videos with Tdarr: how many
@@ -156,6 +159,10 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 		lib.Counts, lib.Waiting = engineCounts(home, kind)
 		lib.Shrinking = engineShrinking(home, kind, time.Now())
 		lib.Size = sizes[kind].Bytes
+		if kind == "comics" {
+			v := strings.TrimSpace(env["COMICVINE_API_KEY"])
+			lib.ComicVineKey = v != "" && !strings.HasPrefix(v, "__")
+		}
 		if lib.Found && kind == "books" && !media.IsCalibreLibrary(lib.Folder) {
 			lib.NoCalibre, lib.Loose = true, media.LooseBooks(lib.Folder)
 		}
@@ -276,6 +283,14 @@ func stage(kind string, last map[string]media.Run) string {
 			return "applied"
 		case last["review"].OK:
 			return "reviewed"
+		}
+	case "comics":
+		// Filed until an Undo after it: Recently done offers Undo meanwhile.
+		switch {
+		case after("file", "undo"):
+			return "filed"
+		case last["scan"].OK:
+			return "scanned"
 		}
 	default:
 		if last["run"].OK {

@@ -173,6 +173,12 @@ services:
     image: postgres
     volumes: [db-data:/var/lib/postgresql/data]
     x-homelab: {name: DB, category: media, web: false, dump: postgres}
+  hidden:
+    image: hd
+    x-homelab: {name: Hidden, category: media, web: 80, subdomain: hidden, tailnet_only: true, public: true}
+  kept:
+    image: kp
+    x-homelab: {name: Kept, category: media, web: 80, subdomain: kept, tailnet_only: true, local: true}
 `))
 	if err != nil {
 		t.Fatal(err)
@@ -223,6 +229,8 @@ services:
 		`keeper: named volume "forgotten" is in no backup`,
 		`keeper: rebuilds lists "ghostvol", which is not a named volume of this service`,
 		`keeper: "both" is both archived and rebuilt`,
+		"hidden is kept to the tailnet (tailnet_only) and cannot also be public or local",
+		"kept is kept to the tailnet (tailnet_only) and cannot also be public or local",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("missing %q in:\n%s", want, all)

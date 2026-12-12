@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
@@ -55,11 +56,11 @@ func TestLostNetwork(t *testing.T) {
 		c("dddd", "pr", "prowlarr", "container:ffff"),
 		c("eeee", "n", "named", "container:gluetun"),
 	}
-	got := lostNetwork(cs, "p")
+	got := appscmd.LostNetwork(cs, "p")
 	if len(got) != 1 || !got["prowlarr"] {
 		t.Fatalf("lost: %v", got)
 	}
-	if got := lostNetwork(cs, "other"); len(got) != 0 {
+	if got := appscmd.LostNetwork(cs, "other"); len(got) != 0 {
 		t.Fatalf("other project: %v", got)
 	}
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -39,14 +40,14 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		RepoDigests: map[string][]string{"sha256:old": {"lscr.io/linuxserver/sonarr@" + sum}},
 	}
 	client := &docker.Client{Runner: fake, Bin: "docker"}
-	if got := h.keepVersions(ctx, client); strings.Join(got, ",") != "sonarr" {
+	if got := h.backupCmd().KeepVersions(ctx, client); strings.Join(got, ",") != "sonarr" {
 		t.Fatalf("kept %v", got)
 	}
 	env, _ := os.ReadFile(h.EnvFile)
 	if !strings.Contains(string(env), "SONARR_DIGEST=lscr.io/linuxserver/sonarr:latest@"+sum) || strings.Contains(string(env), "NTFY_DIGEST") || !strings.Contains(string(env), "# The version each app runs") {
 		t.Errorf(".env:\n%s", env)
 	}
-	if got := h.keepVersions(ctx, client); len(got) != 0 {
+	if got := h.backupCmd().KeepVersions(ctx, client); len(got) != 0 {
 		t.Errorf("kept again with nothing changed: %v", got)
 	}
 	env, _ = os.ReadFile(h.EnvFile)
@@ -59,7 +60,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 	pin := "lscr.io/linuxserver/sonarr@" + sum
 	// A newer Sonarr has the name here: the kept one comes back under it.
 	fresh := &docker.FakeRunner{Images: map[string]string{"lscr.io/linuxserver/sonarr:latest": "sha256:new"}}
-	if put := h.useKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); strings.Join(put, ",") != "sonarr" {
+	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); strings.Join(put, ",") != "sonarr" {
 		t.Fatalf("put back %v", put)
 	}
 	calls := strings.Join(fresh.Calls, "\n")
@@ -71,43 +72,43 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		Images:      map[string]string{"lscr.io/linuxserver/sonarr:latest": "sha256:old"},
 		RepoDigests: map[string][]string{"lscr.io/linuxserver/sonarr:latest": {pin}},
 	}
-	if put := h.useKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "pull") {
+	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "pull") {
 		t.Errorf("put back %v with %v", put, fresh.Calls)
 	}
 	// Its registry cannot be reached: it starts on what is here.
 	fresh = &docker.FakeRunner{PullErr: map[string]error{pin: errors.New("manifest unknown")}}
-	if put := h.useKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "image tag") {
+	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "image tag") {
 		t.Errorf("put back %v with %v", put, fresh.Calls)
 	}
 	// The compose file names another image now (a version chosen by hand
 	// in .env): the kept one is for the old name, so it is left.
-	if err := h.SetEnv(versionKey("sonarr"), "lscr.io/linuxserver/sonarr:3@"+sum); err != nil {
+	if err := h.SetEnv(backupcmd.VersionKey("sonarr"), "lscr.io/linuxserver/sonarr:3@"+sum); err != nil {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}
-	if put := h.useKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
+	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
 		t.Errorf("put the old name's version back under the new one: %v with %v", put, fresh.Calls)
 	}
 	// Its line taken out: the newest starts.
-	if err := h.SetEnv(versionKey("sonarr"), ""); err != nil {
+	if err := h.SetEnv(backupcmd.VersionKey("sonarr"), ""); err != nil {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}
-	if put := h.useKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
+	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
 		t.Errorf("put back %v with %v", put, fresh.Calls)
 	}
 }
 
 func TestVersionKey(t *testing.T) {
 	for app, want := range map[string]string{"paperless": "PAPERLESS_DIGEST", "actual-budget": "ACTUAL_BUDGET_DIGEST"} {
-		if got := versionKey(app); got != want {
+		if got := backupcmd.VersionKey(app); got != want {
 			t.Errorf("%s: %s", app, got)
 		}
 	}
-	if got := repositoryOf("ghcr.io/paperless-ngx/paperless-ngx:latest"); got != "ghcr.io/paperless-ngx/paperless-ngx" {
+	if got := backupcmd.RepositoryOf("ghcr.io/paperless-ngx/paperless-ngx:latest"); got != "ghcr.io/paperless-ngx/paperless-ngx" {
 		t.Error(got)
 	}
-	if got := repositoryOf("localhost:5000/app"); got != "localhost:5000/app" {
+	if got := backupcmd.RepositoryOf("localhost:5000/app"); got != "localhost:5000/app" {
 		t.Error(got)
 	}
 }

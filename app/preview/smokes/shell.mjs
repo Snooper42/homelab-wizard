@@ -20,7 +20,7 @@ export const shellSmokes = [
 
   // The owner, 0.49.2: Pause updates sat in This machine, stretched past the card's edge. On the computer it is in More…
   // beside Update apps, and never in the machine card, whichever card shows (This Mac, or This machine before Setup's
-  // facts are read); the card holds the free space and its bars. A phone, without More…, keeps it in its card.
+  // facts are read); the card holds the free space and its bars. The web page has More… too (home-phone.mjs).
   ...[['with Setup read', {}, '#statusMac'], ['before Setup is read', { healthFails: true, machine: { free: 52e9, total: 494e9, memory: 17179869184, power: 'plugged', keptAwake: true } }, '#statusMachine']].map(([when, mock, card]) => ({
     name: `Home: Pause updates is in More…, not in the machine card (${when})`, screen: 'status', mock: { statusOpen: '', ...mock }, run: async (page) => {
       await page.waitForSelector(card, { timeout: 5000 });

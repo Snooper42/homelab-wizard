@@ -3,6 +3,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { tidy, tidyRun } from '../fixtures/library.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
+import { homeCount } from '../fixtures/steps.mjs';
 
 export const libraryOverviewSmokes = [
   // Every card on Tidy Up holds its words and buttons inside its edges, as Status's do (its own cards once had none),
@@ -155,6 +156,13 @@ export const libraryOverviewSmokes = [
     const head = (await page.textContent('#tidy .header .lead')).trim();
     if (!head.endsWith('Everything is tidy')) throw new Error('the heading says ' + head);
   } },
+  // A Mac older than this window (the mirror draws its Library) sends five libraries, no comics: no Comics section,
+  // and Overview reads as before.
+  { name: 'Tidy Up from a Mac with five libraries: no Comics section, and Overview reads', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.filter((l) => l.kind !== 'comics') } }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    if (await page.$('#tidyMenu .tidymenuitem[data-tab="comics"]')) throw new Error('a Comics section with no comics library');
+    if ((await page.$$('#tidy .tidyshelf .tidytile')).length !== 5) throw new Error('the shelf is not five libraries');
+  } },
   // Overview's books row opens the Books tab, with its review.
   { name: 'Tidy Up: Overview’s books row opens Books and its review', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Inbox');
@@ -229,13 +237,13 @@ export const libraryOverviewSmokes = [
     const main = await page.$$eval('#tidy .tidyneeds button.primary', (b) => b.map((x) => x.textContent));
     if (main.length !== 1 || main[0] !== 'Add lyrics') throw new Error(`main buttons: ${JSON.stringify(main)}`);
   } },
-  // A window as narrow as a phone: the six sections are the sidebar's strip of icons, one under another (the tabs were
-  // two rows of three before the menu).
-  { name: 'Tidy Up: in a window as narrow as a phone, the six sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
+  // A window as narrow as a phone: the seven sections (Overview and six libraries, Comics the last) are the sidebar's
+  // strip of icons, one under another (the tabs were two rows of three before the menu).
+  { name: 'Tidy Up: in a window as narrow as a phone, the seven sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.waitForSelector(tidyItem('Audiobooks'), { timeout: 5000 });
     const at = await page.$$eval('#tidyMenu .tidymenuitem', (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width > 0 && r.height > 0]; }));
-    if (at.length !== 6 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
+    if (at.length !== 7 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
     if (new Set(at.map(([l]) => l)).size !== 1 || at.some(([, t], i) => i && t <= at[i - 1][1])) throw new Error(`not one under another: ${JSON.stringify(at)}`);
     // Needs your OK's count reads as its subtitle, from the heading's left edge, not alone at the right.
     const [h, c] = await page.$$eval('#tidy .tidyneeds > .row h2, #tidy .tidyneeds > .row .fx-actions > *', (e) => e.map((x) => Math.round(x.getBoundingClientRect().left)));
@@ -261,8 +269,8 @@ export const libraryOverviewSmokes = [
     const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs your OK starts with ${JSON.stringify(first)}`);
     const tiles = await page.$$eval('#tidy .tidyshelf .tidytile', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksFolder not found"]; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3)
-    if (tiles.length !== 5 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
+    const want = ['Music13,932 songs · 520 GB83% with lyrics', 'Movies356 films · 1.4 TB87% space-optimized', 'TV820 GB', 'Books412 books · 12 GB', "AudiobooksFolder not found", 'ComicsNo folder yet']; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3); comics, never used, has none yet
+    if (tiles.length !== 6 || want.some((w, i) => !tiles[i].startsWith(w))) throw new Error(`the shelf: ${JSON.stringify(tiles)}`);
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
     await page.waitForSelector(tidyItem('Movies') + '.on', { timeout: 3000 });
@@ -333,15 +341,48 @@ export const libraryOverviewSmokes = [
       } },
     ];
   })(),
-  // Library and Finances keep to their own: no health line across Library's top; on Settings, stopped
-  // apps alone are amber, as their dots are, and an unwell one red.
-  { name: 'Health in one line: none on Library, amber for a stopped app, red for an unwell one', screen: 'tidy', run: async (page) => {
+  // No line across Library's top (the owner, Dec 10): Home's count says it, amber for a stopped app, red for an unwell one.
+  { name: "Home's count from Library: no line, amber for a stopped app, red for an unwell one", screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
-    await page.waitForTimeout(300);
-    if (await page.isVisible('#oneLine')) throw new Error('the health line shows on Library');
-    await page.click('nav button[data-screen="settings"]');
-    await page.waitForSelector('#oneLine.trouble.mild:has-text("Mealie: Stopped") #oneText.warn', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
+    let c = await homeCount(page);
+    if (c.line || c.openHome) throw new Error('the health line shows on Library');
+    if (c.tone !== 'warn' || c.title !== 'Mealie: Stopped') throw new Error(JSON.stringify(c));
     await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));
-    await page.waitForSelector('#oneLine.trouble:not(.mild) #oneText.bad', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '2', null, { timeout: 5000 });
+    c = await homeCount(page);
+    if (c.tone !== 'bad' || !/^Mealie: Stopped$/m.test(c.title) || !/^Vikunja: /m.test(c.title)) throw new Error(JSON.stringify(c));
   } },
+  // The owner, Dec 10: Library on the web page, on an iPhone, an iPad and a laptop's browser, as the mirror shows it:
+  // what removes media and every Undo say Only on the Mac in their place (companion.OnlyOnHostJobs), the host window's own
+  // (Choose files…) isn't there, and the rest runs from the browser.
+  ...[[390, 844], [768, 1024], [1180, 820]].map(([w, h]) => ({ name: `The web page at ${w}: Library, with what only the Mac does marked`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
+    await page.waitForSelector('#tidy.active .tidyneeds li', { timeout: 5000 });
+    const free = page.locator('#tidy .tidyneeds li:has-text("Free the old music library")');
+    if ((await free.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error('Free the old music library doesn\'t say Only on the Mac');
+    if (await free.locator('button:has-text("Free it")').count()) throw new Error('Free it… is offered on the web page');
+    // A title's ⓘ stays on the line of its last word, however narrow the row.
+    const alone = await page.$$eval('#tidy .tidyneeds strong .tidyhint', (hs) => hs.filter((h) => h.checkVisibility()).filter((h) => {
+      const t = h.previousSibling, r = document.createRange();
+      if (!t || t.nodeType !== 3 || !t.textContent.length) return false;
+      r.setStart(t, t.textContent.length - 1); r.setEnd(t, t.textContent.length);
+      const last = r.getBoundingClientRect(), i = h.getClientRects()[h.getClientRects().length - 1];
+      return Math.abs((last.top + last.bottom) / 2 - (i.top + i.bottom) / 2) > 8;
+    }).map((h) => h.closest('strong').textContent));
+    if (alone.length) throw new Error('an ⓘ on a line of its own: ' + alone.join(', '));
+    const shown = await page.$$eval('#tidy button', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
+    for (const gone of ['Choose files…', 'Undo']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
+    // What any device that may make changes runs goes to the computer, and isn't refused.
+    await page.click('#tidy .tidyneeds li:has-text("Shrink 42 films") button:text-is("Shrink")');
+    await page.waitForFunction(() => (window.__MOCK.calls.TidyRun || 0) > 0 || !document.getElementById('tidySheet').hidden, null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.refused.length)) throw new Error('refused: ' + await page.evaluate(() => window.__MOCK.refused.join(', ')));
+  } })),
+  // A wall screen and a device that only looks: no Library (a job changes the computer's drives).
+  ...[[['companion'], 'a device that only looks'], [['companion', 'can-change', 'kiosk'], 'a wall screen']].map(([phone, who]) => ({ name: `The web page on ${who}: no Library`, screen: 'status', phone, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#statusApps, #status.active', { timeout: 8000 });
+    if (await page.isVisible('nav button[data-screen="tidy"]')) throw new Error(`Library is in the sidebar on ${who}`);
+  } })),
 ];

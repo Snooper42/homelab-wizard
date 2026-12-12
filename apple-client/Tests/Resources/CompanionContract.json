@@ -105,7 +105,10 @@
         "TidyPickMediaFolder",
         "TidyReveal",
         "TidyStaged",
-        "TidyUnstage"
+        "TidyUnstage",
+        "Notes",
+        "AcceptNotesDevice",
+        "AddNotesVault"
       ],
       "hostOnlyJobs": [
         "music free-space",
@@ -115,9 +118,12 @@
         "inbox discard",
         "music undo",
         "books undo",
+        "audiobooks undo",
         "inbox undo",
         "trash restore",
-        "inbox organize"
+        "inbox organize",
+        "comics file",
+        "comics undo"
       ]
     }
   },

@@ -43,6 +43,9 @@ var OnlyOnHost = []string{
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
 	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
+	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
+	// device joins the vaults at the host (rule 6's spirit).
+	"Notes", "AcceptNotesDevice", "AddNotesVault",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host
@@ -51,8 +54,8 @@ var OnlyOnHost = []string{
 // window. Every other job runs from the mirror too, shrinking and merging included.
 var OnlyOnHostJobs = []string{
 	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "inbox discard",
-	"music undo", "books undo", "inbox undo", "trash restore",
-	"inbox organize",
+	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
+	"inbox organize", "comics file", "comics undo",
 }
 
 // IsHostOnlyJob is whether Library's job kind and action needs someone at the host.

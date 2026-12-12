@@ -2,10 +2,12 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 // Tidy Up's sections are its menu in the sidebar on the computer (redesign-loop R9); Inbox is Overview there.
-const tidyKeys = { Inbox: 'overview', Overview: 'overview', Music: 'music', Movies: 'movies', TV: 'tv', Books: 'books', Audiobooks: 'audiobooks' };
+const tidyKeys = { Inbox: 'overview', Overview: 'overview', Music: 'music', Movies: 'movies', TV: 'tv', Books: 'books', Audiobooks: 'audiobooks', Comics: 'comics' };
 const tidyItem = (label) => `#tidyMenu .tidymenuitem[data-tab="${tidyKeys[label] || label}"]`;
 async function tidyTab(page, label) {
-  await page.click(tidyItem(label), { timeout: 5000 });
+  // On a phone-wide web page the sections are the tabs atop Library (the sidebar's menu has no room).
+  if (await page.evaluate(() => !!document.querySelector('#tidy .tidytabs')?.checkVisibility())) await page.click(`#tidy .tidytabs [role="radio"]:text-is("${label === 'Overview' ? 'Inbox' : label}")`, { timeout: 5000 });
+  else await page.click(tidyItem(label), { timeout: 5000 });
 }
 /** A picture of Movies with its Shrinking card in this state and theme, for the pull request (SMOKE_SHOTS=folder). */
 async function shrinkShot(page, state) {

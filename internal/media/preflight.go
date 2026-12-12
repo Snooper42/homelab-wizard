@@ -191,6 +191,8 @@ func Preflight(ctx context.Context, p Probe, env map[string]string, home string)
 		{"ffsubsync", "ffsubsync", "ffsubsync (subtitle timing)", "pip install ffsubsync: subtitles are kept either way, aligned only with it", ""},
 		{"m4b-tool", "m4b-tool", "m4b-tool", "Optional: ffmpeg merges audiobooks without it", ""},
 		{"calibredb", "calibredb", "Calibre's tools", "Install the Calibre app (Calibre-Web doesn't include its tools)", "books"},
+		// Filing comics only (a scan doesn't need it): it writes ComicInfo.xml and turns a .cbr into a .cbz.
+		{"comictagger", "comictagger", "ComicTagger", "In Terminal: pipx install 'comictagger[CBR]'", ""},
 	} {
 		_, err := p.LookPath(t.bin)
 		note := "Installed"
@@ -220,6 +222,9 @@ func Preflight(ctx context.Context, p Probe, env map[string]string, home string)
 				t.fix = fmt.Sprintf("Install gets ffmpeg %s from %s (about %d MB, %s), checked before it runs; or %s", pin.Version, pin.Source, (pin.Size()+(1<<19))>>20, pin.Licence, lowerFirst(t.fix))
 			}
 		}
+		if t.id == "comictagger" && err != nil && p.GOOS == "darwin" {
+			_, err = p.Stat(ComicTaggerApp) // the app from ComicTagger's releases
+		}
 		if t.id == "calibredb" {
 			err = nil
 			if _, ok := CalibreDir(p, env, home); !ok {
@@ -231,6 +236,9 @@ func Preflight(ctx context.Context, p Probe, env map[string]string, home string)
 	}
 	return out
 }
+
+// ComicTaggerApp is where ComicTagger's Mac app keeps its command (tools/media/comics_file.py looks there too).
+const ComicTaggerApp = "/Applications/ComicTagger.app/Contents/MacOS/ComicTagger"
 
 // Blocking is the first failed check that kind needs, or nil.
 func Blocking(checks []Check, kind string, heavy bool) *Check {

@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
 import { alertLog, host, watchdog } from '../fixtures/home.mjs';
-import { pickScreen, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+import { homeCount, pickScreen, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const settingsGeneralSmokes = [
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
@@ -181,13 +181,12 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Take the homelab off this Mac")', { timeout: 5000 });
     await page.click('#uninstallClose');
     await page.waitForSelector('#uninstallSheet', { state: 'hidden', timeout: 5000 });
-    // The quirks the owner asked fixed (Dec 3): the stopped app's line lines up with the boxes; People's, Phones' and
+    // The quirks the owner asked fixed (Dec 3): People's, Phones' and
     // Alerts sent's titles sit over their box, not in it; Show all settings at the boxes' right; a fold's name on one
     // line and Other apps lined up with the folds' names; a phone's pop-ups all alike.
     await settingsPage(page, 'Storage');
     const edges = (sel) => page.$eval(sel, (x) => { const b = x.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right) }; });
-    const [line, col, all, box] = [await edges('#oneLine'), await edges('#settings .settingsmain'), await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
-    if (Math.abs(line.left - col.left) > 1 || Math.abs(line.right - col.right) > 1) throw new Error(`the line ${JSON.stringify(line)}, the boxes ${JSON.stringify(col)}`);
+    const [all, box] = [await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
     if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Show all settings ends at ${all.right}, the box at ${box.right}`);
     for (const [name, card] of [['Devices', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
       await settingsPage(page, name);
@@ -209,26 +208,26 @@ export const settingsGeneralSmokes = [
     await page.setViewportSize({ width: 640, height: 720 });
     await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
   } },
-  // Usability task 7, item 15: with an app stopped, the line atop Settings shows whole, above the heading, and its
-  // Open Home is uncovered and clicks through, at full width and at 320px with big text.
-  ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: the line on top shows whole, ${w}px`, screen: 'settings', run: async (page) => {
+  // Usability task 7, item 15, since the line atop every screen went (the owner, Dec 10): with an app stopped, Home's
+  // count shows whole and uncovered in the sidebar, and a click on it opens Home, at full width and at 320px with big text.
+  ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: Home's count shows whole, ${w}px`, screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
-    await page.waitForSelector('#oneLine:not([hidden]) #oneOpen:not([hidden])', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
     await page.waitForTimeout(200);
+    const c = await homeCount(page);
+    if (c.line || c.openHome) throw new Error('the line across the top is back');
     const covered = await page.evaluate(() => {
-      const line = document.getElementById('oneLine'), r = line.getBoundingClientRect(), btn = document.getElementById('oneOpen').getBoundingClientRect();
-      const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && line.contains(e); };
+      const el = document.getElementById('statusCount'), r = el.getBoundingClientRect(), btn = el.closest('button').getBoundingClientRect();
       const out = [];
-      if (!at(btn.left + btn.width / 2, btn.top + btn.height / 2)) out.push('Open Home is covered');
-      if (!at(r.left + r.width / 2, r.bottom - 3)) out.push('the line’s lower edge is covered');
-      // The page under the line (its title is in the bar now: the owner's pick, Dec 3).
-      const head = document.querySelector('#settings .settingscols').getBoundingClientRect();
-      if (head.top < r.bottom - 1) out.push('the page sits over the line');
+      if (r.width < 8 || r.height < 8) out.push(`the count is ${Math.round(r.width)}×${Math.round(r.height)}`);
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (at !== el) out.push('the count is covered');
+      if (r.left < btn.left - 1 || r.right > btn.right + 1 || r.top < btn.top - 1 || r.bottom > btn.bottom + 1) out.push('the count runs past Home');
       return out;
     });
-    if (covered.length) throw new Error(covered.join('; '));
-    await page.click('#oneOpen');
+    if (!c.shown || covered.length) throw new Error(covered.join('; ') || 'the count is hidden');
+    await page.click('#statusCount');
     await page.waitForSelector('#status.screen.active', { timeout: 5000 });
   } })),
   { name: 'Settings: the everyday ones first, Test saves what was typed', screen: 'settings', run: async (page) => {

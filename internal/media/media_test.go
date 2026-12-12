@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -60,6 +61,30 @@ func TestLookup(t *testing.T) {
 	}
 	if !IsApp("navidrome") || IsApp("ntfy") {
 		t.Error("IsApp")
+	}
+}
+
+// Komga and Kavita, where installed: their addresses for the rescan after comics are filed, their keys only
+// in the engine's environment (never in the settings file).
+func TestSettingsKnowTheComicReaders(t *testing.T) {
+	s := Settings(Inputs{Env: map[string]string{"KOMGA_PORT": "25601", "KAVITA_API_KEY": "kv-secret-1"},
+		Installed: func(id string) bool { return id == "komga" || id == "kavita" }})
+	servers := s["servers"].(map[string]any)
+	if k := servers["komga"].(map[string]any); k["url"] != "http://localhost:25601" || !slices.Equal(k["kinds"].([]string), []string{"comics"}) {
+		t.Errorf("komga: %v", k)
+	}
+	if k := servers["kavita"].(map[string]any); k["url"] != "http://localhost:5500" {
+		t.Errorf("kavita: %v", k)
+	}
+	raw, _ := json.Marshal(s)
+	if strings.Contains(string(raw), "kv-secret-1") {
+		t.Error("a key in the settings file")
+	}
+	if !slices.Contains(Environ(map[string]string{"KAVITA_API_KEY": "kv-secret-1"}), "KAVITA_API_KEY=kv-secret-1") {
+		t.Error("Kavita's key isn't in the engine's environment")
+	}
+	if none := Settings(Inputs{Installed: func(string) bool { return false }})["servers"].(map[string]any); none["komga"] != nil || none["kavita"] != nil {
+		t.Errorf("not installed: %v", none)
 	}
 }
 
@@ -133,6 +158,51 @@ func TestSettings(t *testing.T) {
 	}
 	if _, err := os.Stat(ReportsDir(root)); err != nil {
 		t.Error("reports folder")
+	}
+	// Sonarr installed: its address for TV's missing episodes, at its own port; its key never in the settings.
+	s2 := Settings(Inputs{Root: "/h", Env: map[string]string{"SONARR_PORT": "18989", "SONARR_API_KEY": "sonarr-key-zz9"}, Home: "/Users/me",
+		Installed: func(id string) bool { return id == "sonarr" }})
+	if u := s2["arr"].(map[string]any)["sonarr"].(map[string]any)["url"]; u != "http://localhost:18989" {
+		t.Errorf("Sonarr's address: %v", u)
+	}
+	if b, _ := json.Marshal(s2); strings.Contains(string(b), "sonarr-key-zz9") {
+		t.Errorf("Sonarr's key in the settings: %s", b)
+	}
+	if _, ok := s["arr"]; ok {
+		t.Errorf("no Sonarr, yet an address: %v", s["arr"])
+	}
+	if _, ok := s2["arr"].(map[string]any)["radarr"]; ok {
+		t.Errorf("no Radarr, yet an address: %v", s2["arr"])
+	}
+	// Radarr installed too: its address for the inbox's check of what a film is; its key never in the settings.
+	s3 := Settings(Inputs{Root: "/h", Env: map[string]string{"RADARR_PORT": "17878", "RADARR_API_KEY": "radarr-key-zz8"}, Home: "/Users/me",
+		Installed: func(id string) bool { return id == "sonarr" || id == "radarr" }})
+	arr := s3["arr"].(map[string]any)
+	if u := arr["radarr"].(map[string]any)["url"]; u != "http://localhost:17878" {
+		t.Errorf("Radarr's address: %v", u)
+	}
+	if u := arr["sonarr"].(map[string]any)["url"]; u != "http://localhost:8989" {
+		t.Errorf("Sonarr's address beside Radarr's: %v", u)
+	}
+	if b, _ := json.Marshal(s3); strings.Contains(string(b), "radarr-key-zz8") {
+		t.Errorf("Radarr's key in the settings: %s", b)
+	}
+	if !strings.Contains(strings.Join(Environ(map[string]string{"RADARR_API_KEY": "rk"}), "\n"), "RADARR_API_KEY=rk") {
+		t.Error("Radarr's key in the engine's environment")
+	}
+	if !strings.Contains(strings.Join(Environ(map[string]string{"SONARR_API_KEY": "sk"}), "\n"), "SONARR_API_KEY=sk") {
+		t.Error("Sonarr's key in the engine's environment")
+	}
+	// Comics: the folder Komga and Kavita read, and Comic Vine's key in the engine's environment, never in the settings.
+	s4 := Settings(Inputs{Root: "/h", Env: map[string]string{"MEDIA_ROOT": "/Volumes/Media", "COMICVINE_API_KEY": "cv-key-41aa"}, Home: "/Users/me"})
+	if lib := s4["comics"].(map[string]any)["library"]; lib != filepath.Join("/Volumes/Media", "comics") {
+		t.Errorf("comics library: %v", lib)
+	}
+	if b, _ := json.Marshal(s4); strings.Contains(string(b), "cv-key-41aa") {
+		t.Errorf("Comic Vine's key in the settings: %s", b)
+	}
+	if !strings.Contains(strings.Join(Environ(map[string]string{"COMICVINE_API_KEY": "cv"}), "\n"), "COMICVINE_API_KEY=cv") {
+		t.Error("Comic Vine's key in the engine's environment")
 	}
 	env2 := Environ(map[string]string{"JELLYFIN_API_KEY": "k", "TDARR_API_KEY": "__REPLACE_ME__", "OTHER_SECRET": "x"})
 	joined := strings.Join(env2, "\n")
@@ -457,6 +527,20 @@ func TestPreflight(t *testing.T) {
 	}
 	if c := Blocking(checks, "movies", false); c != nil {
 		t.Errorf("a look at the films needs nothing more: %+v", c)
+	}
+	// ComicTagger: missing says how to get it, yet never stops a comics scan (only filing needs it);
+	// its Mac app counts as installed.
+	if c := by["comictagger"]; c.OK || !strings.Contains(c.Fix, "pipx install") {
+		t.Errorf("ComicTagger missing: %+v", c)
+	}
+	if c := Blocking(checks, "comics", false); c != nil && c.ID == "comictagger" {
+		t.Errorf("a comics scan doesn't need ComicTagger: %+v", c)
+	}
+	files[ComicTaggerApp] = true
+	for _, c := range Preflight(context.Background(), p, map[string]string{"MEDIA_ROOT": "/Volumes/Hobbies"}, "/Users/me") {
+		if c.ID == "comictagger" && !c.OK {
+			t.Errorf("ComicTagger's Mac app: %+v", c)
+		}
 	}
 	win := Probe{GOOS: "windows", LookPath: func(s string) (string, error) { return s, nil }, Stat: p.Stat,
 		Output: func(_ context.Context, name string, args ...string) (string, error) {

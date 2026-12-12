@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -112,15 +114,15 @@ func TestUninstallDataOwnedByRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	emptied := false
-	saved := removeAll
-	removeAll = func(p string) error {
+	saved := appscmd.RemoveAll
+	appscmd.RemoveAll = func(p string) error {
 		if p == data && !strings.Contains(clitest.ReadCalls(t, calls), "-v "+data+":/v alpine:3 sh -c rm -rf") {
 			return &os.PathError{Op: "unlinkat", Path: p, Err: os.ErrPermission}
 		}
 		emptied = emptied || p == data
 		return os.RemoveAll(p)
 	}
-	t.Cleanup(func() { removeAll = saved })
+	t.Cleanup(func() { appscmd.RemoveAll = saved })
 	out, code := homelabCmd(t, root, "", "uninstall", "--data", "--apply")
 	if code != 0 || !emptied {
 		t.Fatalf("exit %d, emptied %v:\n%s\n%s", code, emptied, out, clitest.ReadCalls(t, calls))
@@ -141,12 +143,12 @@ func TestRemoveAppOnEachSystem(t *testing.T) {
 		{host.For("linux"), "homelab-wizard package"},
 		{host.SteamOS(host.For("linux")), "AppImage"},
 	} {
-		if got := removeApp(tc.p); !strings.Contains(got, tc.want) {
+		if got := appscmd.RemoveApp(tc.p); !strings.Contains(got, tc.want) {
 			t.Errorf("%s: %q, want %q in it", tc.p.Name, got, tc.want)
 		}
 	}
 	for goos, want := range map[string]string{"darwin": "open -e", "windows": "notepad", "linux": "text editor"} {
-		if got := editEnv(goos); !strings.Contains(got, want) {
+		if got := backupcmd.EditEnv(goos); !strings.Contains(got, want) {
 			t.Errorf("%s: %q, want %q in it", goos, got, want)
 		}
 	}
@@ -243,7 +245,7 @@ func TestUninstallKeepsTheTailnetWithTheData(t *testing.T) {
 func TestHomelabFolderSafe(t *testing.T) {
 	home := uninstallHome(t)
 	root, _ := clitest.RepoCopy(t)
-	if err := homelabFolderSafe(root); err != nil {
+	if err := appscmd.HomelabFolderSafe(root); err != nil {
 		t.Errorf("a homelab folder: %v", err)
 	}
 	for _, f := range []string{"compose.yaml", ".env.example"} {
@@ -251,14 +253,14 @@ func TestHomelabFolderSafe(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := homelabFolderSafe(home); err == nil {
+	if err := appscmd.HomelabFolderSafe(home); err == nil {
 		t.Error("the home folder could go")
 	}
-	if err := homelabFolderSafe(t.TempDir()); err == nil {
+	if err := appscmd.HomelabFolderSafe(t.TempDir()); err == nil {
 		t.Error("a folder that is not a homelab could go")
 	}
 	vol := filepath.VolumeName(home) + string(filepath.Separator)
-	if err := homelabFolderSafe(vol); err == nil {
+	if err := appscmd.HomelabFolderSafe(vol); err == nil {
 		t.Error("a drive could go")
 	}
 }
@@ -311,17 +313,17 @@ func TestUninstallEverythingElse(t *testing.T) {
 
 // --app removes Homelab Wizard in each system's way, and its own folders.
 func TestUninstallApp(t *testing.T) {
-	saved, savedStart := installedApp, startDetached
-	t.Cleanup(func() { installedApp, startDetached = saved, savedStart })
+	saved, savedStart := appscmd.InstalledApp, appscmd.StartDetached
+	t.Cleanup(func() { appscmd.InstalledApp, appscmd.StartDetached = saved, savedStart })
 	var started []string
-	startDetached = func(name string, args ...string) error {
+	appscmd.StartDetached = func(name string, args ...string) error {
 		started = append(started, name+" "+strings.Join(args, " "))
 		return nil
 	}
 	clitest.FakeDocker(t, nil)
 	home := uninstallHome(t)
 	root, _ := clitest.RepoCopy(t)
-	appFiles := appFolders(host.Current().OS)
+	appFiles := appscmd.AppFolders(host.Current().OS)
 	for _, f := range appFiles {
 		mkdirs(t, f)
 	}
@@ -332,7 +334,7 @@ func TestUninstallApp(t *testing.T) {
 	if err := os.WriteFile(img, []byte("ELF"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	installedApp = func() selfupdate.Installed { return selfupdate.Installed{Kind: selfupdate.KindAppImage, Path: img} }
+	appscmd.InstalledApp = func() selfupdate.Installed { return selfupdate.Installed{Kind: selfupdate.KindAppImage, Path: img} }
 	out, code := homelabCmd(t, root, "", "uninstall", "--app", "--apply")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -348,14 +350,14 @@ func TestUninstallApp(t *testing.T) {
 
 	// The Windows installer: its uninstaller, once the app has quit.
 	dir := filepath.Join(home, "Program Files", "Snooper42", "Homelab Wizard")
-	installedApp = func() selfupdate.Installed { return selfupdate.Installed{Kind: selfupdate.KindWindows, Path: dir} }
+	appscmd.InstalledApp = func() selfupdate.Installed { return selfupdate.Installed{Kind: selfupdate.KindWindows, Path: dir} }
 	if out, code := homelabCmd(t, root, "", "uninstall", "--app", "--apply"); code != 0 || len(started) != 1 ||
 		!strings.Contains(started[0], "Stop-Process -Force") || !strings.Contains(started[0], "Start-Process -FilePath '"+filepath.Join(dir, "uninstall.exe")+"' -ArgumentList '/S' -Verb RunAs") {
 		t.Errorf("exit %d, started %q:\n%s", code, started, out)
 	}
 
 	// A Linux package: its command, which needs a password, is left to say.
-	installedApp = func() selfupdate.Installed {
+	appscmd.InstalledApp = func() selfupdate.Installed {
 		return selfupdate.Installed{Kind: selfupdate.KindDeb, Path: "/usr/bin/homelab-wizard"}
 	}
 	if out, code := homelabCmd(t, root, "", "uninstall", "--app", "--apply"); code != 0 || !strings.Contains(out, "sudo apt remove homelab-wizard") {
@@ -374,7 +376,7 @@ func TestRemoveRuntimeOnEachSystem(t *testing.T) {
 		{host.For("linux"), "docker-ce"},
 		{host.SteamOS(host.For("linux")), "systemctl --user disable --now docker"},
 	} {
-		if got := removeRuntime(tc.p); !strings.Contains(got, tc.want) {
+		if got := appscmd.RemoveRuntime(tc.p); !strings.Contains(got, tc.want) {
 			t.Errorf("%s: %q, want %q in it", tc.p.Name, got, tc.want)
 		}
 	}

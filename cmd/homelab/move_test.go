@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 )
 
@@ -127,7 +128,7 @@ func TestNewestInBreaksATieByName(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got := filepath.Base(newestIn(dir)); got != "images-20261027-043000.json" {
+	if got := filepath.Base(backupcmd.NewestIn(dir)); got != "images-20261027-043000.json" {
 		t.Errorf("newest: %s", got)
 	}
 	// A newer time still wins over a later name.
@@ -135,7 +136,7 @@ func TestNewestInBreaksATieByName(t *testing.T) {
 	if err := os.Chtimes(newer, same.Add(time.Second), same.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if got := newestIn(dir); got != newer {
+	if got := backupcmd.NewestIn(dir); got != newer {
 		t.Errorf("newest: %s", got)
 	}
 }

@@ -57,8 +57,8 @@ func TestStartsKeepWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.batterySaver(context.Background(), client, containers)
-	h.startWhenDue(context.Background(), client, containers, now)
+	h.jobsCmd().BatterySaver(context.Background(), client, containers)
+	h.jobsCmd().StartWhenDue(context.Background(), client, containers, now)
 	r = started.Load(started.Path(root))
 	for id, want := range map[string]string{"sonarr": started.You, "radarr": started.Battery, "bazarr": started.Timer} {
 		if r[id].Why != want {
