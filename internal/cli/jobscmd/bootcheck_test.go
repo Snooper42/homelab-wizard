@@ -45,3 +45,38 @@ func TestAfterRestartSaysWhatHappens(t *testing.T) {
 		t.Errorf("unattended:\n%s", s)
 	}
 }
+
+// A MacBook has no "Start up automatically after a power failure": doctor
+// says its battery carries it, with no warning and no autorestart advice.
+func TestAfterRestartOnALaptop(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	var out strings.Builder
+	h, err := newCmd(&ui.UI{Out: &out}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.AfterRestart(context.Background(), func(_ context.Context, name string, args ...string) ([]byte, error) {
+		switch strings.Join(append([]string{name}, args...), " ") {
+		case "fdesetup status":
+			return []byte("FileVault is On.\n"), nil
+		case "pmset -g":
+			return []byte("System-wide power settings:\nCurrently in use:\n sleep                1\n"), nil
+		case "pmset -g batt":
+			return []byte("Now drawing from 'AC Power'\n -InternalBattery-0 (id=12345)\t100%; charged; 0:00 remaining present: true\n"), nil
+		}
+		return []byte("The domain/default pair of (x, autoLoginUser) does not exist"), errors.New("exit status 1")
+	})
+	s := out.String()
+	if !strings.Contains(s, "After a power cut, it runs on its battery") {
+		t.Errorf("no battery line:\n%s", s)
+	}
+	for _, gone := range []string{"Could not read whether it turns on again", "autorestart", "presses the power button"} {
+		if strings.Contains(s, gone) {
+			t.Errorf("%q still shows on a laptop:\n%s", gone, s)
+		}
+	}
+	// FileVault still waits at its unlock screen: that warning stays.
+	if !strings.Contains(s, "FileVault's unlock screen") {
+		t.Errorf("the FileVault line went:\n%s", s)
+	}
+}
