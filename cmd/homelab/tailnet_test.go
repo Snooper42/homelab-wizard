@@ -59,6 +59,51 @@ func TestTailnetSetupServesTheRunningApps(t *testing.T) {
 	}
 }
 
+// With a domain the apps keep https://<name>.<domain>: setup still serves
+// them on the tailnet and records TAILSCALE_HOST, but writes no app's URL
+// setting and restarts nothing.
+func TestTailnetSetupLeavesAppURLsAloneWithADomain(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "tailscale", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"},
+		{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
+		{Name: "ntfy", Image: "binwiederhier/ntfy:latest", Running: true, Project: "homelab_security", Service: "ntfy"},
+	})
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "VAULTWARDEN_URL=", "NTFY_URL=")
+
+	out, code := homelabCmd(t, root, "", "tailnet", "setup")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if !strings.Contains(out, "apps keep their example.com addresses") {
+		t.Errorf("want one line saying the apps keep their domain addresses:\n%s", out)
+	}
+	cfg, err := os.ReadFile(filepath.Join(root, tailnet.ConfigFile))
+	if err != nil || !strings.Contains(string(cfg), "8087") {
+		t.Errorf("the tailnet should still serve Vaultwarden (%v):\n%s", err, cfg)
+	}
+	env, _ := envfile.Load(filepath.Join(root, ".env"))
+	if v, _ := env.Get("TAILSCALE_HOST"); v != "homelab.tail1.ts.net" {
+		t.Errorf("TAILSCALE_HOST = %q", v)
+	}
+	for _, k := range []string{"VAULTWARDEN_URL", "NTFY_URL"} {
+		if v, _ := env.Get(k); v != "" {
+			t.Errorf("%s = %q, want it left blank (the domain address)", k, v)
+		}
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "up --detach --no-deps") {
+		t.Errorf("an app was recreated on a homelab with a domain:\n%s", log)
+	}
+	// Run by an install (--auto) on a domain homelab: the same, and quiet.
+	if out, code = homelabCmd(t, root, "", "tailnet", "setup", "--auto"); code != 0 || strings.Contains(out, "keep their") {
+		t.Errorf("auto (exit %d):\n%s", code, out)
+	}
+	if v, _ := envfile.Load(filepath.Join(root, ".env")); v != nil {
+		if u, _ := v.Get("VAULTWARDEN_URL"); u != "" {
+			t.Errorf("auto wrote VAULTWARDEN_URL = %q", u)
+		}
+	}
+}
+
 // Syncthing's devices sync with the Mac from anywhere on the tailnet: TCP
 // 22000 passes through to its container, and setup lists the address.
 func TestTailnetSetupPassesSyncthingsSyncPort(t *testing.T) {

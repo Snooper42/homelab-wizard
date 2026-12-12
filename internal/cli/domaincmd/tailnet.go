@@ -106,11 +106,14 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 			return err
 		}
 	}
-	// The apps that need their own address (sign-in, links) get the
-	// tailnet one in their URL setting; the ones running are recreated.
+	// Without a domain, the apps that need their own address (sign-in,
+	// links) get the tailnet one in their URL setting; the ones running are
+	// recreated. With a domain, their https://<name>.<domain> addresses win
+	// (clearTailnetURLs), so their settings and containers are left alone.
 	want := map[string]string{"TAILSCALE_HOST": self.Host}
+	dom := env["HOMELAB_DOMAIN"]
 	for _, r := range routes {
-		if v := r.App.Meta.URL; v != "" {
+		if v := r.App.Meta.URL; v != "" && dom == "" {
 			want[v] = "https://" + tailnet.Address(self.Host, r.Port)
 		}
 	}
@@ -138,6 +141,9 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 	}
 	if err := h.recreate(ctx, client, report, changed, "with its tailnet address"); err != nil {
 		return err
+	}
+	if dom != "" && !auto {
+		u.Info("apps keep their %s addresses", dom)
 	}
 	if !self.HTTPS {
 		u.Warn("the tailnet gives out no certificates yet, so the addresses do not open: Tailscale admin console › DNS › turn on MagicDNS and HTTPS Certificates")
