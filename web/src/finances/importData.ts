@@ -28,6 +28,15 @@ export function csvRows(text: string): string[][] {
   return rows.map((r) => r.map((x) => x.trim()));
 }
 
+/** A CSV's rows from its header on: a bank's summary above it (Bank of America's checking file opens with its balances,
+ *  then a blank line, then Date,Description,Amount) is left out. The header is the first row naming a day and an amount;
+ *  with none, the first row. */
+export function csvTable(text: string): string[][] {
+  const rows = csvRows(text);
+  const at = rows.slice(0, 30).findIndex((r) => { const c = guessColumns(r); return c.date >= 0 && (c.amount >= 0 || c.debit >= 0 || c.credit >= 0); });
+  return at > 0 ? rows.slice(at) : rows;
+}
+
 /** Which column holds what: indexes into a row, -1 for none. Debit and credit are a bank's two money columns. */
 export interface Columns { date: number; amount: number; debit: number; credit: number; payee: number; memo: number; town?: number; kind?: number }
 
@@ -76,7 +85,8 @@ export function readDay(s: string, dayFirst = false): string {
   return isNaN(t) ? '' : isoDay(new Date(t));
 }
 
-const ymd = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '');
+// A day that is on the calendar: 02/31 is none.
+const ymd = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate() ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '');
 
 /** Whether a file's days read as day first (a 13th or later in the first place, or dots): 30/10/2026 is. */
 export function daysFirst(cells: string[]): boolean {
@@ -108,7 +118,8 @@ export function fromOfx(text: string): Imported[] {
   for (const block of text.split(/<STMTTRN>/i).slice(1)) {
     const tag = (name: string) => block.match(new RegExp(`<${name}>([^<\\r\\n]*)`, 'i'))?.[1].trim() || '';
     const d = tag('DTPOSTED');
-    const amount = parseFloat(tag('TRNAMT'));
+    // Read as a CSV's are: some banks write the cents after a comma (-12,30).
+    const amount = parseAmount(tag('TRNAMT'));
     if (!/^\d{8}/.test(d) || isNaN(amount)) continue;
     out.push({ date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, amount: Math.round(amount * 100) / 100, payee: (tag('NAME') || tag('MEMO')).replace(/\s+/g, ' '), memo: tag('NAME') && tag('MEMO') ? tag('MEMO') : undefined, id: tag('FITID') || undefined });
   }

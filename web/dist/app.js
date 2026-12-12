@@ -6908,6 +6908,7 @@
   }
   function parseAmount(typed2) {
     let t3 = String(typed2 ?? "").replace(/[\s\u00a0\u202f']/g, "").replace(/[^0-9.,\-−]/g, "").replace("−", "-");
+    if (/\d-$/.test(t3) && !t3.startsWith("-")) t3 = "-" + t3.slice(0, -1);
     const mark = t3.search(/[.,]\d{1,2}$/);
     if (mark >= 0) t3 = t3.slice(0, mark).replace(/[.,]/g, "") + "." + t3.slice(mark + 1);
     else t3 = t3.replace(/[.,]/g, "");
@@ -7018,6 +7019,14 @@
     if (row.some((x2) => x2.trim())) rows.push(row);
     return rows.map((r3) => r3.map((x2) => x2.trim()));
   }
+  function csvTable(text3) {
+    const rows = csvRows(text3);
+    const at2 = rows.slice(0, 30).findIndex((r3) => {
+      const c4 = guessColumns(r3);
+      return c4.date >= 0 && (c4.amount >= 0 || c4.debit >= 0 || c4.credit >= 0);
+    });
+    return at2 > 0 ? rows.slice(at2) : rows;
+  }
   function guessColumns(header, body = []) {
     const lower = header.map((h3) => h3.toLowerCase());
     const find2 = (...words5) => {
@@ -7060,7 +7069,7 @@
     const t3 = Date.parse(s3);
     return isNaN(t3) ? "" : isoDay(new Date(t3));
   }
-  var ymd = (y3, m3, d3) => m3 >= 1 && m3 <= 12 && d3 >= 1 && d3 <= 31 ? `${y3}-${String(m3).padStart(2, "0")}-${String(d3).padStart(2, "0")}` : "";
+  var ymd = (y3, m3, d3) => m3 >= 1 && m3 <= 12 && d3 >= 1 && d3 <= new Date(Date.UTC(y3, m3, 0)).getUTCDate() ? `${y3}-${String(m3).padStart(2, "0")}-${String(d3).padStart(2, "0")}` : "";
   function daysFirst(cells) {
     return cells.some((c4) => /^\d{1,2}\./.test(c4) || /^(\d{1,2})\//.exec(c4) && +/^(\d{1,2})\//.exec(c4)[1] > 12);
   }
@@ -7089,7 +7098,7 @@
     for (const block of text3.split(/<STMTTRN>/i).slice(1)) {
       const tag = (name) => block.match(new RegExp(`<${name}>([^<\\r\\n]*)`, "i"))?.[1].trim() || "";
       const d3 = tag("DTPOSTED");
-      const amount = parseFloat(tag("TRNAMT"));
+      const amount = parseAmount(tag("TRNAMT"));
       if (!/^\d{8}/.test(d3) || isNaN(amount)) continue;
       out.push({ date: `${d3.slice(0, 4)}-${d3.slice(4, 6)}-${d3.slice(6, 8)}`, amount: Math.round(amount * 100) / 100, payee: (tag("NAME") || tag("MEMO")).replace(/\s+/g, " "), memo: tag("NAME") && tag("MEMO") ? tag("MEMO") : void 0, id: tag("FITID") || void 0 });
     }
@@ -13505,7 +13514,7 @@
     }, []);
     const bankAcc = bankRead?.accounts.find((b) => b.id === src);
     const ofx = !!text3 && isOfx(text3);
-    const rows = text3 && !ofx ? csvRows(text3) : [];
+    const rows = text3 && !ofx ? csvTable(text3) : [];
     const header = rows[0] || [];
     const read = async (f4) => {
       if (!f4) return;
@@ -13515,7 +13524,7 @@
       setProblem("");
       setPicked({});
       setFlip(null);
-      const all = isOfx(t3) ? [] : csvRows(t3);
+      const all = isOfx(t3) ? [] : csvTable(t3);
       setCols(isOfx(t3) ? null : guessColumns(all[0] || [], all.slice(1)));
     };
     const asRead = fromBank ? (bankAcc?.transactions || []).map((t3) => ({ date: t3.date, amount: t3.amount, payee: t3.payee, memo: t3.memo, id: t3.id })) : !text3 ? [] : ofx ? fromOfx(text3) : cols && cols.date >= 0 && (cols.amount >= 0 || cols.debit >= 0 || cols.credit >= 0) ? fromCsv(rows, cols) : [];

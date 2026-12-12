@@ -179,6 +179,7 @@ frontend-check:
 	node app/preview/subs.mjs
 	node app/preview/logos.mjs
 	node app/preview/jobwords.mjs
+	node app/preview/bankfiles.mjs
 	node web/build.mjs --check
 
 # Compiles web/src into web/dist/app.js (commit both).

@@ -1,0 +1,41 @@
+// A bank's file reads as the bank wrote it: each amount at its real size and sign, the header found under a summary, and
+// only days on the calendar. Checked under Node; make frontend-check runs it.
+import { build } from 'esbuild';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const entry = `export { csvTable, guessColumns, fromCsv, fromOfx, readDay } from './web/src/finances/importData'; export { parseAmount } from './web/src/finances/money';`;
+const out = await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+let failed = 0;
+const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`bankfiles: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
+const read = (text) => { const rows = m.csvTable(text); return m.fromCsv(rows, m.guessColumns(rows[0], rows.slice(1))); };
+
+// 1. A minus after the figure (some banks' and credit unions' files) is money out, not a hundred times as much in.
+same('12.30-', m.parseAmount('12.30-'), -12.3);
+same('1,234.56-', m.parseAmount('1,234.56-'), -1234.56);
+same('-12.30', m.parseAmount('-12.30'), -12.3);
+same('a minus alone', m.parseAmount('-'), NaN);
+same('a file of them', read('Date,Description,Amount\n10/02/2026,CORNER BAKERY,12.30-\n10/03/2026,PAYROLL,100.00\n').map((t) => t.amount), [-12.3, 100]);
+
+// 2. Bank of America's checking file: its balances, a blank line, then the header. The rows come in; the summary and
+// the beginning balance (no amount) don't.
+const bofa = 'Description,,Summary Amt.\nBeginning balance as of 10/01/2026,,"1,234.56"\nTotal credits,,"100.00"\nTotal debits,,"-12.30"\nEnding balance as of 10/31/2026,,"1,322.26"\n\n'
+  + 'Date,Description,Amount,Running Bal.\n10/01/2026,Beginning balance as of 10/01/2026,,"1,234.56"\n10/02/2026,"CORNER BAKERY","-12.30","1,222.26"\n10/03/2026,"PAYROLL","100.00","1,322.26"\n';
+same('Bank of America', read(bofa), [{ date: '2026-10-02', amount: -12.3, payee: 'CORNER BAKERY' }, { date: '2026-10-03', amount: 100, payee: 'PAYROLL' }]);
+// A file with its header first stays as it was.
+same('header first', m.csvTable('Date,Description,Amount\n10/02/2026,X,-1.00\n').length, 2);
+
+// 3. An OFX whose cents follow a comma keeps them.
+same('OFX -12,30', m.fromOfx('<OFX><STMTTRN><DTPOSTED>20261002<TRNAMT>-12,30<NAME>X</STMTTRN>').map((t) => t.amount), [-12.3]);
+same('OFX -12.30', m.fromOfx('<OFX><STMTTRN><DTPOSTED>20261002<TRNAMT>-12.30<NAME>X</STMTTRN>').map((t) => t.amount), [-12.3]);
+
+// 4. Only days on the calendar.
+same('02/31', m.readDay('02/31/2026'), '');
+same('2026-02-30', m.readDay('2026-02-30'), '');
+same('02/29 in a leap year', m.readDay('02/29/2028'), '2028-02-29');
+same('12/31', m.readDay('12/31/2026'), '2026-12-31');
+
+if (failed) process.exit(1);
+console.log('bankfiles: ok');

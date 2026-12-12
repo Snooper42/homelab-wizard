@@ -114,6 +114,22 @@ export const financesReviewSmokes = [
     await row.waitFor({ timeout: 5000 });
     if (/PPD ID|3590247775/.test(await row.innerText())) throw new Error('the bank wording is shown in the list');
   } },
+  // Bank of America's checking file opens with its balances, then the header: its rows come in, at their real amounts
+  // (one written 12.30- is money out), and nothing of the summary or the beginning balance does.
+  { name: 'Finances: a Bank of America file brings in its rows under its summary, and 12.30- is money out', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = 'Description,,Summary Amt.\nBeginning balance as of 10/01/2026,,"1,234.56"\nTotal credits,,"100.00"\nTotal debits,,"-56.08"\nEnding balance as of 10/31/2026,,"1,278.48"\n\n'
+      + 'Date,Description,Amount,Running Bal.\n10/01/2026,Beginning balance as of 10/01/2026,,"1,234.56"\n'
+      + '10/27/2026,"CORNER BAKERY CAFE","-43.78","1,190.78"\n10/28/2026,"TRADER JOES #552",12.30-,"1,178.48"\n10/29/2026,"ZELLE FROM SAM","100.00","1,278.48"\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'stmt.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.click('#finSheet button:text-is("Bring in 3")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const fresh = (await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions)).filter((t) => t.review);
+    const got = fresh.map((t) => `${t.date} ${t.amount}`).sort().join(', ');
+    if (got !== '2026-10-27 -43.78, 2026-10-28 -12.3, 2026-10-29 100') throw new Error(`brought in ${got}`);
+    if (fresh.some((t) => /balance|total/i.test(`${t.payee} ${t.note}`))) throw new Error(`the summary came in ${JSON.stringify(fresh)}`);
+  } },
   // A bill paid by what the payee is, its name saying nothing of it: FPL pays Electric though $157.06 is a tenth and more over
   // the planned $140 (a utility changes each time), and a car's make pays the car payment (Mazda, the plan's car payment
   // set up as a Toyota, about its amount); a grocer pays no spending envelope however close its amount.

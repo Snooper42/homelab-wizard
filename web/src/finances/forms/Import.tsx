@@ -3,7 +3,7 @@ import { brandOf, Mark, payeeBrand } from '../Mark';
 import { dayLong as dayLongOf, money, owed, signed as signedOf } from '../money';
 import { cleanPayee, withoutTown } from '../payees';
 import { guessFor, paysBill } from '../guessCategory';
-import { alike, already, chargesPlus, type Columns, csvRows, fromCsv, fromOfx, guessColumns, isOfx, paidDays, noted, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
+import { alike, already, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, noted, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
 import { AccountSelect, type EditProps, Field, held, input, named, text, tick } from './shared';
 
 /** What an error says, for the form. */
@@ -66,13 +66,13 @@ export function ImportForm(props: EditProps) {
   }, []);
   const bankAcc = bankRead?.accounts.find((b) => b.id === src);
   const ofx = !!text && isOfx(text);
-  const rows = text && !ofx ? csvRows(text) : [];
+  const rows = text && !ofx ? csvTable(text) : [];
   const header = rows[0] || [];
   const read = async (f?: File) => {
     if (!f) return;
     const t = await f.text();
     setName(f.name); setText(t); setProblem(''); setPicked({}); setFlip(null);
-    const all = isOfx(t) ? [] : csvRows(t);
+    const all = isOfx(t) ? [] : csvTable(t);
     setCols(isOfx(t) ? null : guessColumns(all[0] || [], all.slice(1)));
   };
   // Each payee as a person would write it ("NETFLIX.COM" is Netflix); the bank's own wording goes in the note.
