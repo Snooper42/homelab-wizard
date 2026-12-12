@@ -4584,9 +4584,9 @@
           if (!ids.includes(spec.id)) ids.push(spec.id);
         }
         const next = await go().SaveStack({ id: "", name: s3.name, apps: ids }, was);
-        const made2 = next.presets.find((p3) => p3.own && p3.name === s3.name.trim());
+        const made3 = next.presets.find((p3) => p3.own && p3.name === s3.name.trim());
         stackChanged(next);
-        if (made2) openInstall(made2.apps, { set: made2.id });
+        if (made3) openInstall(made3.apps, { set: made3.id });
       },
       remove: stackEditing ? async () => {
         stackChanged(await go().RemoveStack(stackEditing.id));
@@ -11020,7 +11020,7 @@
     const [accepting, setAccepting] = d2("");
     const [adding2, setAdding] = d2("");
     const [name, setName] = d2("");
-    const [made2, setMade] = d2("");
+    const [made3, setMade] = d2("");
     const reading3 = n3 === "reading", st = reading3 || !n3 ? null : n3.status;
     const via = notesVia[id2];
     const vaults = st ? st.vaults.filter((v3) => v3.via === via) : [];
@@ -11111,15 +11111,15 @@
             ]
           }
         ),
-        made2 && /* @__PURE__ */ a3(
+        made3 && /* @__PURE__ */ a3(
           Row,
           {
-            title: `${made2} on the iPad`,
+            title: `${made3} on the iPad`,
             sub: /* @__PURE__ */ a3("code", { class: "notesdevice", children: [
               "homelab notes setup-uri ",
-              shellWord(made2)
+              shellWord(made3)
             ] }),
-            end: /* @__PURE__ */ a3(CopyButton, { text: `homelab notes setup-uri ${shellWord(made2)}`, copy: on2.copy })
+            end: /* @__PURE__ */ a3(CopyButton, { text: `homelab notes setup-uri ${shellWord(made3)}`, copy: on2.copy })
           }
         )
       ] })
@@ -11908,15 +11908,15 @@
           await notesNow();
         },
         addNotes: companion2 ? void 0 : async (name, via) => {
-          let made2 = false;
+          let made3 = false;
           try {
             await inTurn("Adding a vault", () => go().AddNotesVault(name, via));
-            made2 = true;
+            made3 = true;
           } catch (e3) {
             showError(e3);
           }
           await notesNow();
-          return made2;
+          return made3;
         },
         act: (action) => appActions.act(a4, action),
         details: () => appActions.details(a4),
@@ -12063,9 +12063,9 @@
     const odd = a4.term && a4.charge ? oddDays(a4.firstDue, a4.original, a4.rate || 0, monthly, a4.charge) : 0;
     const rows = installments(a4.firstDue, a4.original, a4.rate || 0, monthly, odd);
     if (!rows) return null;
-    let made2 = 0;
-    while (made2 < rows.length && rows[made2].date < today) made2++;
-    return { rows, made: made2, owed: made2 ? rows[made2 - 1].after : c3(a4.original) };
+    let made3 = 0;
+    while (made3 < rows.length && rows[made3].date < today) made3++;
+    return { rows, made: made3, owed: made3 ? rows[made3 - 1].after : c3(a4.original) };
   }
 
   // web/src/finances/sites.ts
@@ -14550,6 +14550,125 @@
     return { now: spent(new Date(d3.getFullYear(), d3.getMonth(), 1), d3), then: txs.some((t3) => t3.date <= isoDay(end)) ? spent(start, end) : null };
   }
 
+  // web/src/finances/CategoryPick.tsx
+  var made2 = 0;
+  function CategoryPick({ category, options, categories: categories3, label, always, disabled, pick }) {
+    const [open4, setOpen] = d2(false);
+    const [q2, setQ] = d2("");
+    const [rule, setRule] = d2(false);
+    const [id2] = d2(() => `fxCatPick${++made2}`);
+    const btn = T2(null);
+    const box = T2(null);
+    const close3 = (refocus) => {
+      setOpen(false);
+      setQ("");
+      setRule(false);
+      if (refocus) btn.current?.focus();
+    };
+    A2(() => {
+      if (!open4) return;
+      const outside = (e3) => {
+        if (!box.current?.contains(e3.target) && !btn.current?.contains(e3.target)) close3();
+      };
+      const scrolled = (e3) => {
+        if (!box.current?.contains(e3.target)) close3();
+      };
+      document.addEventListener("mousedown", outside, true);
+      document.addEventListener("scroll", scrolled, true);
+      return () => {
+        document.removeEventListener("mousedown", outside, true);
+        document.removeEventListener("scroll", scrolled, true);
+      };
+    }, [open4]);
+    F2(() => {
+      const m3 = box.current, b = btn.current?.getBoundingClientRect();
+      if (!open4 || !m3 || !b) return;
+      putInside(m3, b.right - m3.getBoundingClientRect().width, b.bottom + 6, b.top - 6);
+      const list = m3.querySelector(".fx-catopts"), on2 = m3.querySelector(".fx-catopt.on");
+      if (list && on2) list.scrollTop = on2.offsetTop - list.offsetTop - (list.clientHeight - on2.offsetHeight) / 2;
+      m3.querySelector("input[type=search]")?.focus();
+    }, [open4]);
+    const words5 = q2.trim().toLowerCase();
+    const shown10 = [...options.filter((c4) => !words5 || c4.toLowerCase().includes(words5)), ...!words5 || "no category".includes(words5) ? [""] : []];
+    const take = (c4) => {
+      close3(true);
+      pick(c4, rule && !!c4);
+    };
+    const n3 = categoryHue(category, categories3);
+    const opts = () => [...box.current?.querySelectorAll(".fx-catopt") || []];
+    return /* @__PURE__ */ a3("span", { class: "fx-catpick", children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          ref: btn,
+          class: "fx-cattag fx-cattagbtn" + (category ? n3 ? " " + hue(n3) : " plain" : " fx-catnone"),
+          disabled,
+          "aria-label": `${label}: ${category || "no category"}`,
+          "aria-expanded": open4,
+          "aria-controls": open4 ? id2 : void 0,
+          onClick: () => open4 ? close3() : setOpen(true),
+          children: [
+            !!category && !!n3 && /* @__PURE__ */ a3("span", { class: "fx-cattagdot", "aria-hidden": "true" }),
+            category || "Pick a category",
+            /* @__PURE__ */ a3("span", { class: "drop", "aria-hidden": "true", children: "▾" })
+          ]
+        }
+      ),
+      open4 && /* @__PURE__ */ a3(
+        "div",
+        {
+          ref: box,
+          id: id2,
+          class: "menu fx-catmenu",
+          role: "group",
+          "aria-label": label,
+          onKeyDown: (e3) => {
+            if (e3.key === "Escape") {
+              e3.preventDefault();
+              e3.stopPropagation();
+              close3(true);
+              return;
+            }
+            if (e3.key !== "ArrowDown" && e3.key !== "ArrowUp") return;
+            const m3 = opts(), at2 = m3.indexOf(document.activeElement);
+            if (!m3.length) return;
+            e3.preventDefault();
+            m3[at2 < 0 ? e3.key === "ArrowDown" ? 0 : m3.length - 1 : (at2 + (e3.key === "ArrowDown" ? 1 : -1) + m3.length) % m3.length].focus();
+          },
+          children: [
+            /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "search",
+                class: "fx-catsearch",
+                placeholder: "Search categories",
+                "aria-label": "Search categories",
+                value: q2,
+                onInput: (e3) => setQ(e3.target.value),
+                onKeyDown: (e3) => {
+                  if (e3.key === "Enter" && shown10.length) {
+                    e3.preventDefault();
+                    take(shown10[0]);
+                  }
+                }
+              }
+            ),
+            /* @__PURE__ */ a3("div", { class: "fx-catopts", children: [
+              shown10.map((c4) => /* @__PURE__ */ a3("button", { type: "button", class: "fx-catopt" + (c4 === (category || "") ? " on" : ""), "aria-pressed": c4 === (category || ""), onClick: () => take(c4), children: c4 || "No category" }, c4 || "-")),
+              !shown10.length && /* @__PURE__ */ a3("p", { class: "menufoot muted", children: "None match" })
+            ] }),
+            always && /* @__PURE__ */ a3("label", { class: "fx-catalways", children: [
+              /* @__PURE__ */ a3("input", { type: "checkbox", checked: rule, onChange: (e3) => setRule(e3.target.checked) }),
+              "Always for ",
+              always
+            ] })
+          ]
+        }
+      )
+    ] });
+  }
+
   // web/src/finances/widgets/Review.tsx
   function toReview(ledger, also) {
     return (ledger?.transactions || []).map((t3, i3) => ({ t: t3, i: i3 })).filter((x2) => x2.t.review || also?.has(x2.t.id)).sort((a4, b) => b.t.date.localeCompare(a4.t.date) || b.i - a4.i).map((x2) => x2.t);
@@ -14613,7 +14732,7 @@
         kind: "fx-review",
         open: all,
         openLabel: "Review them on Transactions",
-        actions: !few && list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => change(`${plural2(list.length, "transaction")} reviewed`, new Set(list.map((t3) => t3.id)), (x2) => ({ ...x2, review: void 0 })), children: "All look right" }),
+        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => change(`${plural2(list.length, "transaction")} reviewed`, new Set(list.map((t3) => t3.id)), (x2) => ({ ...x2, review: void 0 })), children: "All look right" }),
         children: [
           /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: shown10.map((t3) => {
             const a4 = L2.account[t3.account];
@@ -14629,31 +14748,18 @@
                 whenPlain: true,
                 end: /* @__PURE__ */ a3("span", { class: "fx-reviewbtns" + (plain4 ? " plain" : ""), children: [
                   !plain4 && /* @__PURE__ */ a3(
-                    "select",
+                    CategoryPick,
                     {
-                      "aria-label": `Category for ${txTitle(t3, L2)} on ${dayShort(t3.date)}`,
-                      value: t3.category || "",
+                      category: t3.category,
+                      options: optionsFor(t3),
+                      categories: v3.categories,
+                      label: `Category for ${txTitle(t3, L2)} on ${dayShort(t3.date)}`,
+                      always: keep2 && t3.payee ? t3.payee : void 0,
                       disabled: busy2,
-                      onChange: (e3) => done(t3, e3.target.value),
-                      children: [
-                        /* @__PURE__ */ a3("option", { value: "", children: "No category" }),
-                        optionsFor(t3).map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4))
-                      ]
+                      pick: (c4, rule) => rule ? always(t3, c4) : done(t3, c4)
                     }
                   ),
-                  waits2 ? /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, "aria-label": `${txTitle(t3, L2)} on ${dayShort(t3.date)} looks right`, onClick: () => done(t3), children: "OK" }) : /* @__PURE__ */ a3("span", { class: "fx-reviewed", role: "img", "aria-label": "Reviewed", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) }),
-                  keep2 && !plain4 && t3.payee && t3.category && /* @__PURE__ */ a3(
-                    "button",
-                    {
-                      type: "button",
-                      class: "small",
-                      disabled: busy2,
-                      title: `Always ${t3.category} for ${t3.payee}`,
-                      "aria-label": `Always ${t3.category} for ${t3.payee}`,
-                      onClick: () => always(t3, t3.category),
-                      children: "Always for this payee"
-                    }
-                  )
+                  waits2 ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-reviewok", disabled: busy2, "aria-label": `${txTitle(t3, L2)} on ${dayShort(t3.date)} looks right`, title: "Looks right", onClick: () => done(t3), children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) }) : /* @__PURE__ */ a3("span", { class: "fx-reviewed", role: "img", "aria-label": "Reviewed", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) })
                 ] })
               },
               t3.id
@@ -14751,8 +14857,8 @@
       setBusy(false);
     };
     const join = (ps) => keep2((txs) => {
-      const gone = new Set(ps.map((p3) => p3.in.id)), made2 = new Map(ps.map((p3) => [p3.out.id, joined(p3)]));
-      return txs.filter((t3) => !gone.has(t3.id)).map((t3) => made2.get(t3.id) || t3);
+      const gone = new Set(ps.map((p3) => p3.in.id)), made3 = new Map(ps.map((p3) => [p3.out.id, joined(p3)]));
+      return txs.filter((t3) => !gone.has(t3.id)).map((t3) => made3.get(t3.id) || t3);
     });
     const apart = (p3) => keep2((txs) => txs.map((t3) => t3.id === p3.out.id || t3.id === p3.in.id ? { ...t3, apart: true } : t3));
     const name = (id2) => L2.account[id2]?.name || id2;
@@ -16884,15 +16990,15 @@
     return `${money2(p3.monthly)} a month: paid off ${monthOf2(p3.date)}${p3.interest ? `, ${money2(p3.interest)} interest still to pay` : ""}`;
   }
   var dayYear = (d3) => `${dayShort(d3)}, ${d3.slice(0, 4)}`;
-  function Ring({ made: made2, of }) {
-    const r3 = 52, round2 = 2 * Math.PI * r3, part = of ? Math.min(1, made2 / of) : 0;
-    return /* @__PURE__ */ a3("div", { class: "fx-ring", role: "img", "aria-label": `${made2} of ${of} payments made`, children: [
+  function Ring({ made: made3, of }) {
+    const r3 = 52, round2 = 2 * Math.PI * r3, part = of ? Math.min(1, made3 / of) : 0;
+    return /* @__PURE__ */ a3("div", { class: "fx-ring", role: "img", "aria-label": `${made3} of ${of} payments made`, children: [
       /* @__PURE__ */ a3("svg", { viewBox: "0 0 120 120", "aria-hidden": "true", children: [
         /* @__PURE__ */ a3("circle", { class: "fx-ringtrack", cx: "60", cy: "60", r: r3 }),
         /* @__PURE__ */ a3("circle", { class: "fx-ringfill", cx: "60", cy: "60", r: r3, "stroke-dasharray": `${(part * round2).toFixed(2)} ${round2.toFixed(2)}`, transform: "rotate(-90 60 60)" })
       ] }),
       /* @__PURE__ */ a3("div", { class: "fx-ringtext", "aria-hidden": "true", children: [
-        /* @__PURE__ */ a3("strong", { children: made2 }),
+        /* @__PURE__ */ a3("strong", { children: made3 }),
         /* @__PURE__ */ a3("span", { children: [
           "of ",
           of
@@ -16902,17 +17008,17 @@
     ] });
   }
   function Papers({ v: v3, L: L2, p: p3 }) {
-    const a4 = L2.account[p3.account], rows = p3.rows, made2 = p3.made || 0;
+    const a4 = L2.account[p3.account], rows = p3.rows, made3 = p3.made || 0;
     const original = rows.reduce((t3, x2) => t3 + x2.principal, 0);
     const down = Math.max(0, original - p3.balance), share4 = original ? down / original : 0;
-    const next = rows[made2];
+    const next = rows[made3];
     const half = rows.findIndex((x2) => x2.after <= original / 2 + 5e-3);
     const last2 = rows[rows.length - 1];
-    const paidIn = rows.slice(0, made2).reduce((t3, x2) => t3 + x2.interest, 0);
+    const paidIn = rows.slice(0, made3).reduce((t3, x2) => t3 + x2.interest, 0);
     const into2 = (v3.plan.payments || []).filter((x2) => x2.to === p3.account).map((x2) => ({ name: x2.name, amount: x2.amount * perMonth(x2.schedule, v3.plan.people, v3.checking) }));
     const planned2 = into2.reduce((t3, x2) => t3 + x2.amount, 0), rest = p3.monthly - planned2;
     return /* @__PURE__ */ a3("div", { class: "fx-papers", children: [
-      /* @__PURE__ */ a3(Ring, { made: made2, of: rows.length }),
+      /* @__PURE__ */ a3(Ring, { made: made3, of: rows.length }),
       /* @__PURE__ */ a3("div", { class: "fx-papersfacts", children: [
         /* @__PURE__ */ a3("p", { class: "fx-papersdown", children: [
           /* @__PURE__ */ a3("strong", { children: money2(down) }),
@@ -16949,7 +17055,7 @@
         ] }),
         /* @__PURE__ */ a3("p", { children: [
           half > 0 && /* @__PURE__ */ a3($2, { children: [
-            half < made2 ? "Half paid off" : "Half paid off on",
+            half < made3 ? "Half paid off" : "Half paid off on",
             " ",
             dayYear(rows[half].date),
             ". "
@@ -16957,7 +17063,7 @@
           "Paid off ",
           dayYear(last2.date),
           ", after ",
-          plural2(rows.length - made2, "more payment"),
+          plural2(rows.length - made3, "more payment"),
           p3.interest ? `, ${money2(p3.interest)} of interest still to pay` : "",
           paidIn > 5e-3 ? ` (${money2(paidIn)} paid so far)` : "",
           "."
@@ -16977,7 +17083,7 @@
               /* @__PURE__ */ a3("th", { scope: "col", children: "Interest" }),
               /* @__PURE__ */ a3("th", { scope: "col", children: "Owed after" })
             ] }) }),
-            /* @__PURE__ */ a3("tbody", { children: rows.map((x2, i3) => /* @__PURE__ */ a3("tr", { class: i3 < made2 ? "fx-made" : i3 === made2 ? "fx-nextrow" : void 0, children: [
+            /* @__PURE__ */ a3("tbody", { children: rows.map((x2, i3) => /* @__PURE__ */ a3("tr", { class: i3 < made3 ? "fx-made" : i3 === made3 ? "fx-nextrow" : void 0, children: [
               /* @__PURE__ */ a3("td", { children: i3 + 1 }),
               /* @__PURE__ */ a3("th", { scope: "row", children: dayYear(x2.date) }),
               /* @__PURE__ */ a3("td", { children: money2(x2.payment) }),

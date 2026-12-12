@@ -410,18 +410,24 @@ export const financesTransactionsSmokes = [
   { name: 'Finances: the Dashboard shows a few to review, Transactions takes all at once, Undo puts them back', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
     await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });
     if (await page.locator('.fx-dash .fx-review li').count() !== 3) throw new Error('the Dashboard lists more or fewer than three');
-    if (await page.locator('.fx-dash .fx-review button:text-is("All look right")').count()) throw new Error('All look right is on the Dashboard');
-    // A transfer and a split take no category: no menu, no Always.
+    if (await page.locator('.fx-dash .fx-review button:text-is("All look right")').count() !== 1) throw new Error('All look right is not on the Dashboard');
+    // A transfer and a split take no category: no tag, no Always.
     await page.click('.fx-dash .fx-review button[aria-label="Review them on Transactions"]');
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
     const tr = '.fx-review li:has-text("Chase Checking → ")';
     await page.waitForSelector(tr, { timeout: 5000 });
-    if (await page.locator(`${tr} select, ${tr} button:text-is("Always for this payee")`).count()) throw new Error('a transfer is offered a category');
-    // Money in is offered income categories only.
-    const opts = await page.locator('.fx-review li:has-text("Venmo Sam") select option').allTextContents();
+    if (await page.locator(`${tr} .fx-cattagbtn, ${tr} select`).count()) throw new Error('a transfer is offered a category');
+    // Money in is offered income categories only; Escape closes the menu, back on its tag.
+    await page.click('.fx-review li:has-text("Venmo Sam") .fx-cattagbtn');
+    const opts = await page.locator('.fx-catmenu .fx-catopt').allTextContents();
     if (!opts.includes('Refunds') || opts.includes('Groceries')) throw new Error(`money in offered ${opts}`);
-    // Always for Kroger takes both of Kroger's.
-    await page.click('.fx-review li:has-text("Kroger"):has-text("Today") button:text-is("Always for this payee")');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.fx-catmenu', { state: 'detached', timeout: 5000 });
+    if (!(await page.evaluate(() => document.activeElement?.closest('li')?.textContent.includes('Venmo Sam')))) throw new Error('Escape left the focus off its tag');
+    // Always for Kroger, ticked in its menu, takes both of Kroger's.
+    await page.click('.fx-review li:has-text("Kroger"):has-text("Today") .fx-cattagbtn');
+    await page.check('.fx-catmenu .fx-catalways input');
+    await page.click('.fx-catmenu .fx-catopt:text-is("Groceries")');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     if (txs.filter((t) => t.payee === 'Kroger').some((t) => t.review || t.category !== 'Groceries')) throw new Error(`Always left ${JSON.stringify(txs.filter((t) => t.payee === 'Kroger'))}`);
@@ -438,6 +444,27 @@ export const financesTransactionsSmokes = [
     await finTab(page, 'Dashboard', { timeout: 5000 });
     await page.waitForSelector('.fx-dash', { timeout: 5000 });
     if (await page.locator('.fx-review').count()) throw new Error('the Dashboard still shows To review');
+  } },
+  // On the Dashboard: a category typed in its tag's search and Enter takes it; All look right takes every one waiting, the
+  // ones not listed too, and Undo puts them back.
+  { name: 'Finances: the Dashboard reviews with a typed category, and All look right takes all five', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
+    await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });
+    await page.click('.fx-dash .fx-review li:has-text("Venmo Sam") .fx-cattagbtn');
+    await page.keyboard.type('refu');
+    if (JSON.stringify(await page.locator('.fx-catmenu .fx-catopt').allTextContents()) !== '["Refunds"]') throw new Error('the search does not narrow the categories');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 });
+    let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const venmo = txs.find((t) => t.payee === 'Venmo Sam');
+    if (venmo.review || venmo.category !== 'Refunds') throw new Error(`the typed category saved ${JSON.stringify(venmo)}`);
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('a rule was made with Always left unticked');
+    await page.waitForSelector('.fx-dash .fx-review h2:text-is("4 to review")', { timeout: 5000 });
+    await page.click('.fx-dash .fx-review button:text-is("All look right")');
+    await page.waitForSelector('.fx-dash .fx-review', { state: 'detached', timeout: 5000 });
+    txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    if (txs.some((t) => t.review)) throw new Error('All look right on the Dashboard left some waiting');
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForSelector('.fx-dash .fx-review h2:text-is("4 to review")', { timeout: 5000 });
   } },
   // Deleted, they come back with Undo; and with Ctrl+Z (⌘Z) after another delete.
   { name: 'Finances: deleted transactions come back with Undo', screen: 'finances', run: async (page) => {
