@@ -12,9 +12,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 |---|---|---|---|
 | ISSUE-0001 | Custom proxy image not yet built on the Mac | High | Verified on Linux, to verify on the Mac |
 | ISSUE-0002 | Client addresses for LAN requests through OrbStack | Low | To verify |
-| ISSUE-0003 | Duplicati writing into the Proton Drive folder | High | READY FOR MAC VERIFICATION |
+| ISSUE-0003 | Duplicati writing into the Proton Drive folder | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0004 | Domain automation not yet run against the live services | Medium | Partly verified, to verify |
-| ISSUE-0005 | Scheduled jobs not yet run under launchd | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0005 | Scheduled jobs not yet run under launchd | Medium | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0006 | No alert when OrbStack itself is down | Medium | Fixed, to verify |
 | ISSUE-0007 | Nothing starts after a restart until someone logs in | Medium | Accepted; doctor now says it (READY FOR MAC VERIFICATION) |
 | ISSUE-0008 | With a domain, each device's DNS is set by hand | Low | Accepted |
@@ -25,22 +25,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0013 | Windows host profile not yet run on the Windows PC | Medium | To verify |
 | ISSUE-0014 | Release builds not yet opened on a Mac, a Windows PC, or SteamOS | Medium | Partly verified, to verify |
 | ISSUE-0015 | App wiring and the menu bar item not yet run against real apps | Medium | Partly verified on Linux; READY FOR MAC VERIFICATION |
-| ISSUE-0016 | Duplicati jobs, restores, and repairs through its API not yet run against the real image | High | Partly verified on Linux; READY FOR MAC VERIFICATION |
+| ISSUE-0016 | Duplicati jobs, restores, and repairs through its API not yet run against the real image | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0017 | Updates from the app not yet run on the Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0018 | Disk space readings not yet compared on the Mac | Low | To verify; runway warning added (READY FOR MAC VERIFICATION) |
+| ISSUE-0018 | Disk space readings not yet compared on the Mac | Low | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0019 | A cloud drive's own quota cannot be read | Low | Accepted |
 | ISSUE-0020 | Vaultwarden web vault shows a black screen in LibreWolf | Low | Accepted |
 | ISSUE-0021 | Installing and updating the app on Windows and Linux not yet run everywhere | Medium | To verify |
 | ISSUE-0022 | A rollback brings back the image, not the data the newer version changed | Medium | Resolved |
 | ISSUE-0023 | Nextcloud's default port is the phone companion's | Low | Resolved |
-| ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
-| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; watchdog half VERIFIED (Dec 11, 2026); the outage test READY FOR MAC VERIFICATION |
 | ISSUE-0030 | Phones reached the homelab's Tailscale only through a relay, even at home | Medium | Fixed (the Mac's own Tailscale); READY FOR MAC VERIFICATION |
 | ISSUE-0031 | The iPad loses all internet while Tailscale is connected; tailnet traffic still works | Medium | Open (not the homelab's code); one lead: the house account's managed Screen Time web filter |
 | ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open, narrowed to port 53; the relay can't take port 53 on a Mac |
-| ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
-| ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | VERIFIED (Dec 11, 2026, v0.58.9) |
+| ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
@@ -230,6 +230,8 @@ Found on the owner's machine (Nov 29, 2026): AdGuard Home's log repeated `unexpe
 
 **Verify:** `./homelab doctor` says nothing about AdGuard's upstream. If it warns *asks one upstream DNS server* and no upstream was chosen by hand, `./homelab adguard setup` gives it Cloudflare and Quad9 over TLS, asked in parallel (keeping a copy of the settings first).
 
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor` printed *✓ AdGuard Home asks 2 upstream DNS servers*, with no upstream warning.
+
 ## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
 
 Found on the owner's machine (Nov 29, 2026): every device in the house was pointed at the Mac's address for DNS (AdGuard Home), and working; then every device's DNS stopped at once.
@@ -242,6 +244,18 @@ Found on the owner's machine (Nov 29, 2026): every device in the house was point
 - `homelab adguard check` prints it all, changing nothing.
 
 **Verify:** `./homelab adguard check` prints the Mac's addresses, AdGuard Home's port 53 and its DNS settings, changing nothing, and says what moved. Then `./homelab watchdog | grep 'home dns'` prints `✓ home dns`, and `cat data/adguard-dns.json` names the address your devices use.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab adguard check` printed the Mac's home-network and Tailscale addresses, *its DNS is published on 0.0.0.0:53/tcp, 0.0.0.0:53/udp*, its `bind_hosts` and upstreams, a fresh lookup answering on 127.0.0.1:53 and at the home-network address, and *✓ nothing moved: the devices' address is this machine's*; the watchdog printed *✓ home dns*; and `data/adguard-dns.json` names the home-network address the devices use.
+
+## ISSUE-0026: AdGuard Home's DNS could stop while its page answered, unnoticed
+
+On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) for about 35 minutes. Its web page kept answering, which is all the watchdog checked, so nothing alerted or restarted it, and every device that used it lost the internet.
+
+**Fixed (`MERGED`, not `VERIFIED`):** AdGuard Home's watchdog check is now its DNS: a fresh name under `example.com` that no cache holds (`internal/dnsprobe`). When AdGuard Home doesn't answer and public DNS (1.1.1.1, 9.9.9.9) does, the check fails and the watchdog restarts it on its second failing run; the agent asks every minute and runs the watchdog early, so the restart comes about 4 minutes in. With public DNS down too, it says *this machine's internet looks down* and doesn't restart. `AUTO_HEAL=false` turns the restart off.
+
+**Verify:** `./homelab watchdog | grep adguard-home` prints `✓ adguard-home`. Then, at a quiet time (the house's DNS is down for about 5 minutes): in AdGuard Home, Settings › DNS settings, set the only upstream to `https://192.0.2.1/dns-query` (an address that never answers), Apply, and wait. Within about 5 minutes `./homelab history` (or the alert) says AdGuard Home was restarted for *not answering DNS*. Put your upstreams back and Apply.
+
+**Progress (Dec 11, 2026, v0.58.9, the owner's pasted output):** the watchdog half matched: it printed *✓ adguard-home*. Still to do at home: the 5-minute outage test above (READY FOR MAC VERIFICATION).
 
 ## ISSUE-0025: A home-only app could stay on the internet, unnoticed
 
@@ -258,6 +272,8 @@ Found on the owner's machine (Nov 28, 2026): Vaultwarden and Paperless-ngx were 
 A name that can't be looked up (no network) gives no verdict, rather than a pass (`internal/domain/exposed.go`, `cmd/homelab/away.go`).
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** `./homelab doctor` shows no *answers from the internet* line, and `./homelab domain status` shows *home only: Vaultwarden, Paperless-ngx* with no warning under it. Paste both back.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor` has no *answers from the internet* line; `./homelab domain status` printed *public apps: none (TUNNEL_TOKEN is empty)* and *home only: Vaultwarden, ntfy, Navidrome, Feishin, Audiobookshelf, Calibre-Web, Komga, Immich*, with no warning under it.
 
 ## ISSUE-0001: Custom proxy image not yet built on the Mac
 
@@ -306,6 +322,8 @@ Proton Drive on macOS stores its folder under `~/Library/CloudStorage` (a File P
 
 Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a temporary folder. With `--cloud` (`homelab doctor --live --cloud`) it also writes a small Duplicati backup into the Proton Drive folder itself, in a `homelab-verify-…` folder of its own, fetches its placeholders back, restores it from its files alone, and removes that folder (READY FOR MAC VERIFICATION).
 
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab duplicati jobs` lists all eight jobs *ok* with no error; the Proton Drive folder (`~/Library/CloudStorage/ProtonDrive-…-folder/Homelab Backups`) holds a new `duplicati-*.dlist.zip.aes` in `databases`, `secrets`, `appdata` and `photos` for each night from Dec 9 to Dec 11; the Proton Drive app on the owner's phone shows this morning's `databases/duplicati-20261211T090000Z.dlist.zip.aes`, so it reached Proton's cloud; and `./homelab doctor --live --cloud` (17 passed, 0 failed) passed its Proton Drive round trip: a backup written into the Proton Drive folder, its placeholders fetched back, and restored from its files alone.
+
 ## ISSUE-0004: Domain automation not yet run against the live services
 
 Only with a domain; Home mode does not use it. `./homelab domain setup` is tested against fakes of the Nginx Proxy Manager, AdGuard Home, and Cloudflare APIs.
@@ -326,6 +344,8 @@ Only with a domain; Home mode does not use it. `./homelab domain setup` is teste
 3. The next morning, `ls -t recovery-staging/databases/*/ | head`: today's dumps should be there.
 
 Phase 4's live runner checks steps 1 and 2 and the job's `PATH`.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `plutil -lint` printed *…/com.homelab.agent.plist: OK*; `./homelab schedule status` printed *com.homelab.agent always installed*; the last lines of `scripts/logs/agent.log` have no *not found*; `ls -lt recovery-staging/databases/*/` shows a dump every night at 03:30 and 04:00 from Dec 8 to Dec 11; and the live check printed *PASS The scheduled agent (launchd): the plist parses, only you can change it, it runs, and its PATH finds …/.orbstack/bin/docker*.
 
 ## ISSUE-0006: No alert when OrbStack itself is down
 
@@ -438,6 +458,7 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** Phase 4's live runner rebuilds into a temporary folder from a fresh backup, with nothing of the household's touched. Paste its output back. **Proven against real Docker (Nov 28, Linux):** the live check's database and Duplicati rows pass against real PostgreSQL 17 and the real `linuxserver/duplicati` image, a dump loaded through the checked loader and a backup restored from its files alone. The nightly workflow's `live` job runs them every night; the Mac run confirms the same with OrbStack.
 
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor --live --cloud` (17 passed, 0 failed) printed PASS for *A database dumped and restored* (PostgreSQL 18), *A database put back after a schema change*, *Immich's database dumped and restored*, and *Duplicati: a blind restore*.
 
 ## ISSUE-0017: Updates from the app not yet run on the Mac
 
@@ -463,6 +484,8 @@ Settings › This Mac › Storage, `homelab doctor`, and the watchdog read free 
 **Progress (Nov 27, 2026, the reliability reset; `MERGED`, not `VERIFIED`):** a disk-full runway. The watchdog keeps each disk's free space once a day (`data/disk-history.json`, 60 days) and fits a line through the last three weeks. If that line reaches full within 14 days, an alert says it in words: which disk, how fast it fills, and roughly when it is full. `homelab doctor` and the live check say so from 30 days. A disk already under its threshold keeps its own alert, so it is not warned twice.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** after a week of the watchdog running, `./homelab doctor --live` lists each disk under *Disk space* with its free space (compare `df -h ~ /Volumes/Media`) and, once it has enough days, how many days it has at the rate it fills.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** the live check printed *Disk space: homelab folder… 74 GB free of 494 GB (14%); not filling* and *photos, media, downloads 78 GB free of 1.0 TB (7%); full in about 748 days at the rate it fills*; `df -h` shows 69Gi and 73Gi available, which are the same 74 GB and 78 GB.
 
 ## ISSUE-0019: A cloud drive's own quota cannot be read
 
@@ -507,14 +530,6 @@ Found by the nightly run against real Docker (October 2026). `homelab rollback` 
 `NEXTCLOUD_PORT` defaulted to 8099, the port the phone companion (`homelab serve`) always listens on, so Nextcloud could take it while the companion was not running.
 
 **Fixed (October 2026):** the install plan never hands a container the fixed port of an app that runs on the machine itself (the phone companion's 8099, Jellyfin's 8096), whether or not that app runs now; a `.env` that still says 8099 gets Nextcloud moved to a free port, and says why. A new `.env` starts Nextcloud on 8089. Jellyfin in a container still takes 8096, the port it stands in for.
-
-### ISSUE-0026: AdGuard Home's DNS could stop while its page answered, unnoticed
-
-On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) for about 35 minutes. Its web page kept answering, which is all the watchdog checked, so nothing alerted or restarted it, and every device that used it lost the internet.
-
-**Fixed (`MERGED`, not `VERIFIED`):** AdGuard Home's watchdog check is now its DNS: a fresh name under `example.com` that no cache holds (`internal/dnsprobe`). When AdGuard Home doesn't answer and public DNS (1.1.1.1, 9.9.9.9) does, the check fails and the watchdog restarts it on its second failing run; the agent asks every minute and runs the watchdog early, so the restart comes about 4 minutes in. With public DNS down too, it says *this machine's internet looks down* and doesn't restart. `AUTO_HEAL=false` turns the restart off.
-
-**Verify:** `./homelab watchdog | grep adguard-home` prints `✓ adguard-home`. Then, at a quiet time (the house's DNS is down for about 5 minutes): in AdGuard Home, Settings › DNS settings, set the only upstream to `https://192.0.2.1/dns-query` (an address that never answers), Apply, and wait. Within about 5 minutes `./homelab history` (or the alert) says AdGuard Home was restarted for *not answering DNS*. Put your upstreams back and Apply.
 
 ## ISSUE-0024: The homelab's own records in `data/` were not in the off-site backup
 
