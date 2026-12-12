@@ -52,14 +52,14 @@ func TestUpgradePreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := h.upgradeCmd(context.Background(), nil); err != nil || !strings.Contains(out.String(), "no release of origin/main yet") || !strings.Contains(out.String(), "1 newer change(s) on origin/main come with the next release") {
+	if err := h.careCmd().UpgradeCmd(context.Background(), nil); err != nil || !strings.Contains(out.String(), "no release of origin/main yet") || !strings.Contains(out.String(), "1 newer change(s) on origin/main come with the next release") {
 		t.Fatalf("before a release (%v):\n%s", err, out)
 	}
 	git(dev, "tag", "v0.17.1")
 	git(dev, "push", "-q", "origin", "--tags")
 	out.Reset()
 
-	if err := h.upgradeCmd(context.Background(), nil); !errors.Is(err, cli.ErrPreview) {
+	if err := h.careCmd().UpgradeCmd(context.Background(), nil); !errors.Is(err, cli.ErrPreview) {
 		t.Fatalf("without --apply and a terminal it is a preview: %v", err)
 	}
 	if !strings.Contains(out.String(), "1 change(s) on v0.17.1") || !strings.Contains(out.String(), "Docs: a new page") {
@@ -68,7 +68,7 @@ func TestUpgradePreview(t *testing.T) {
 
 	out.Reset()
 	h.UI.JSON = true
-	if err := h.upgradeCmd(context.Background(), nil); err != nil {
+	if err := h.careCmd().UpgradeCmd(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
 	var line struct {

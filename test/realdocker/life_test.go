@@ -70,6 +70,7 @@ var apps = []realApp{
 	{id: "frigate", page: "/api/version", seed: seedFrigate, check: checkFrigate},
 	{id: "nextcloud", page: "/status.php", seed: seedNextcloud, check: checkNextcloud},
 	{id: "kopia", page: "/", seed: seedKopia, check: checkKopia},
+	{id: "couchdb", page: "/", seed: seedCouchDB, check: checkCouchDB},
 }
 
 // chosen are the apps this run installs: all of them, or those named in

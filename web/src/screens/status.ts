@@ -19,13 +19,13 @@ import { parseMem } from '../status/memory';
 import { showSettingsPage } from './settings';
 import { catalog, renderApps } from './choose';
 import { navigate } from '../app';
-import { setHealthApps, setHealthChecks } from '../status/healthLine';
+import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
 import { cliFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
-import { $, go, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { $, go, osName, remote, showError, thisMachine } from '../core';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
@@ -64,6 +64,12 @@ function lastNight() {
 let seen = loadSeen();
 
 let lastAttention = -1;
+// The same count on the Dock icon (the Mac), as Mail shows unread mail; a phone has no Dock.
+onHealthCount((n) => {
+  if (n === lastAttention || document.documentElement.classList.contains('companion')) return;
+  lastAttention = n;
+  Promise.resolve(go().SetAttention(n)).catch(() => {});
+});
 function weekSquares(): { days: string[]; titles: string[]; checked: string } | null {
   if (!state.lastWatch) return null;
   const run = state.lastWatch.lastRun && !state.lastWatch.lastRun.startsWith('0001') ? `Checked ${ago(state.lastWatch.lastRun)}` : '';
@@ -91,10 +97,6 @@ export function renderTiles(st: api.Status) {
   mountTiles($('tiles'), {
     status: st,
     history: state.savingsHistory,
-    onPause: async (paused) => {
-      try { await go().SetUpdatesPaused(paused); } catch (err) { showError(err); }
-      await loadStatus();
-    },
     onChoose: () => pickStatusPart('find'),
     words: (a) => stateOf(a, state.batteryPaused, state.held)[1],
     start: (a) => appActions.act(a, 'start'),
@@ -110,7 +112,6 @@ export function renderTiles(st: api.Status) {
     openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
     mac: machineNow(),
     machine: remote() || state.phoneMachine?.memory ? state.phoneMachine : null,
-    pauseInCard: onPhone(),
     appsMemory: state.lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
@@ -118,16 +119,8 @@ export function renderTiles(st: api.Status) {
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
-  const n = trouble.length;
-  $('statusCount').textContent = n ? String(n) : '';
-  // Health in one line, at the top of the other screens: these, in their rows' words.
-  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })), () => { navigate('status'); pickStatusPart('overview'); });
-  // The same count on the Dock icon (the Mac), as Mail shows unread mail;
-  // a phone has no Dock.
-  if (n !== lastAttention && !document.documentElement.classList.contains('companion')) {
-    lastAttention = n;
-    Promise.resolve(go().SetAttention(n)).catch(() => {});
-  }
+  // Home's count in the sidebar: these, in their rows' words, on hover (status/healthCount.ts).
+  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })));
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
   // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).

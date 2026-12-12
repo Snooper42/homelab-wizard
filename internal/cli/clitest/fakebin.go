@@ -226,6 +226,18 @@ func FakeDockerMain(d string, args []string) int {
 			}
 		}
 	case "run":
+		// LiveSync's Setup URI generator (homelab notes setup-uri): says
+		// which of the variables passed by name it was given, as a URI.
+		if has("generate_setup_uri.ts") {
+			var got []string
+			for i, a := range args {
+				if a == "-e" && i+1 < len(args) && os.Getenv(args[i+1]) != "" {
+					got = append(got, args[i+1])
+				}
+			}
+			fmt.Println("obsidian://setuplivesync?settings=fake&given=" + strings.Join(got, ","))
+			return 0
+		}
 		// FAKE_LOAD_FAILS: putting a folder or volume back from its archive
 		// fails halfway (a short read), after it was emptied.
 		if os.Getenv("FAKE_LOAD_FAILS") != "" && has("tar xzf") {

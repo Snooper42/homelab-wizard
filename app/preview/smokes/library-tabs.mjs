@@ -1,10 +1,113 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
-// missing episodes), Books (the review), Audiobooks (Merge) and podcasts.
+// missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf) and podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { shrinkShot, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
+  // Comics without Comic Vine's key: the one row asks for it, and opens Settings at it; nothing else is offered.
+  { name: "Tidy Up: Comics asks for Comic Vine's key first, and opens Settings at it", screen: 'tidy', mock: { tidy: comicsNoKey }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    await page.click('#tidy li:has-text("Add a Comic Vine key") button:text-is("Add key…")', { timeout: 5000 });
+    await page.waitForSelector('#setting-COMICVINE_API_KEY', { state: 'visible', timeout: 5000 });
+  } },
+  // Checked: File N comics asks first, then runs comics file --apply; what needs a look says why; Comic Vine's link back.
+  { name: 'Tidy Up: Comics files what the check matched, after a yes, and says what needs a look', screen: 'tidy', mock: { tidy: comicsChecked }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    const looks = await page.textContent('#tidy li:has-text("4 comics need a look")', { timeout: 5000 });
+    if (!looks.includes('Watchman #1: series differs · Saga #99: no such issue · Batman #404: several series · and\u00a01\u00a0more')) throw new Error('the row says ' + looks);
+    if (!(await page.$('#tidy .tidycredit a:text-is("Comic Vine")'))) throw new Error("no link back to Comic Vine");
+    if (await page.$('#tidy li:has-text("Check your comics against Comic Vine")')) throw new Error('the first check is still offered');
+    await page.click('#tidy li:has-text("File 196 comics") button:text-is("File…")');
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("File 196 comics?")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
+    await page.click('#tidySheet button:text-is("File them")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['comics', 'file', ['--apply'], true])) throw new Error(JSON.stringify(runs));
+  } },
+  // Some left for the next hour: Carry on checks again; File is offered for what's matched so far.
+  { name: 'Tidy Up: Comics carries on checking what Comic Vine had no time for', screen: 'tidy', mock: { tidy: comicsLeft }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    await page.click('#tidy li:has-text("60 comics left to check") button:text-is("Carry on")', { timeout: 5000 });
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['comics', 'scan', [], false])) throw new Error(JSON.stringify(runs));
+  } },
+  // Filed: nothing more to file until the next check; Undo in Recently done asks, then runs comics undo --apply.
+  { name: 'Tidy Up: Comics filed offers no second filing, and Undo puts them back after a yes', screen: 'tidy', mock: { tidy: comicsFiled }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    await page.click('#tidy .tidydone li:has-text("Comics filed") button:text-is("Undo")', { timeout: 5000 });
+    if (await page.$('#tidy li:has-text("File 196 comics")')) throw new Error('File is offered again after filing');
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Put the comics back?")', { timeout: 5000 });
+    await page.click('#tidySheet button:text-is("Put them back")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['comics', 'undo', ['--apply'], true])) throw new Error(JSON.stringify(runs));
+  } },
+  // On the web page: the filing and its Undo are the Mac's (rule 6): File says so, and Recently done has no Undo.
+  { name: 'The web page: Comics files and undoes on the Mac only', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: comicsFiled }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
+    await tidyTab(page, 'Comics');
+    await page.waitForSelector('#tidy .tidydone li:has-text("Comics filed")', { timeout: 5000 });
+    if (await page.$('#tidy .tidydone li:has-text("Comics filed") button:text-is("Undo")')) throw new Error('Undo on the web page');
+  } },
+  // A homelab with no comics folder (no Komga, no Kavita) isn't asked about one on Overview.
+  { name: 'Tidy Up: no comics folder, never used, asks nothing on Overview', screen: 'tidy', mock: { tidy }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyshelf', { timeout: 5000 });
+    const asked = page.locator('#tidy li:has-text("Comics: folder not found")');
+    if (await asked.count()) throw new Error('Overview asks about a comics folder that was never there: ' + (await asked.first().innerText()));
+  } },
+  // L2: with Audiobookshelf set up, Audiobooks offers a match; it runs from any device that may make changes.
+  { name: 'Tidy Up: Audiobooks offers to match through Audiobookshelf', screen: 'tidy', mock: { tidy: absTidy(null) }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const row = '#tidy .tidyneeds li:has-text("Match titles, authors and covers")';
+    await page.waitForSelector(row, { timeout: 3000 });
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== 'Through Audiobookshelf. Undo puts them back.') throw new Error('ⓘ says ' + (await tip.textContent()));
+    await page.click(`${row} button:text-is("Match")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['audiobooks', 'match', [], false])) throw new Error(JSON.stringify(runs));
+  } },
+  // Without Audiobookshelf set up (no podcasts looked at), nothing to match through: no row.
+  { name: 'Tidy Up: Audiobooks offers no match without Audiobookshelf', screen: 'tidy', mock: { tidy: { ...absTidy(null), podcasts: undefined } }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidyneeds li:has-text("are one file each")', { timeout: 3000 });
+    if (await page.$('#tidy li:has-text("Match titles")')) throw new Error('a match is offered with no Audiobookshelf');
+  } },
+  // After a match: the books it wasn't sure of, each with why, in place of the offer; Match again is the quiet button.
+  { name: 'Tidy Up: Audiobooks lists the books it could not match, with why', screen: 'tidy', mock: { tidy: absMatched }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    const row = '#tidy .tidyneeds li:has-text("4 books need a look")';
+    const t = await page.textContent(row, { timeout: 3000 });
+    if (!t.includes('Leviathan Wakes: title differs · The Hobbit: author differs · Untitled 03: no match · and\u00a01\u00a0more')) throw new Error('the row says ' + t);
+    if (await page.$('#tidy li:has-text("Match titles, authors and covers")')) throw new Error('the first offer stayed after the match');
+    if (!(await page.$(`${row} button:text-is("Match again")`))) throw new Error('no Match again');
+  } },
+  // Undo on the match asks first, then puts the books back.
+  { name: 'Tidy Up: Undo on the audiobook match asks first, then puts the books back', screen: 'tidy', mock: { tidy: absMatched }, run: async (page) => {
+    await tidyTab(page, 'Audiobooks');
+    await page.click('#tidy .tidydone li:has-text("Audiobooks matched") button:text-is("Undo")', { timeout: 3000 });
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Undo the last match?")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
+    await page.click('#tidySheet button:text-is("Undo")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['audiobooks', 'undo', [], true])) throw new Error(JSON.stringify(runs));
+  } },
+  // On the web page the match line shows, without Undo (every Undo is the Mac's); Match again still runs.
+  { name: 'The web page: the audiobook match line has no Undo', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: absMatched }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidydone li:has-text("Audiobooks matched")', { timeout: 3000 });
+    if (await page.$('#tidy .tidydone li:has-text("Audiobooks matched") button')) throw new Error('Undo is on the web page');
+    if (!(await page.$('#tidy .tidyneeds li:has-text("4 books need a look") button:text-is("Match again")'))) throw new Error('Match again is not on the web page');
+  } },
   // A genre count that found nothing says what it counted and why (no Jellyfin key, no .nfo files), with Count again,
   // not the first ask as if nothing ran.
   { name: 'Tidy Up: a genre count with nothing to read says why', screen: 'tidy', mock: {
@@ -149,6 +252,22 @@ export const libraryTabsSmokes = [
     const t = await page.textContent(row, { timeout: 3000 });
     if (!t.includes('Frieren: 2 · The Office (US) season 2: 3, 4')) throw new Error('the row says ' + t);
     if (await page.$(`${row} button`)) throw new Error('a button on a row with nothing to do');
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== 'From gaps in the file names') throw new Error('ⓘ says ' + (await tip.textContent()));
+  } },
+  // Sonarr's list where it answered (L1): a missing finale and a special, said as specials, and the ⓘ names Sonarr.
+  { name: 'Tidy Up: TV says which episodes Sonarr counts missing, a finale and a special', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, missing: 2, missing_from: 'sonarr', missing_list: [{ show: 'The Office (US)', season: 0, episodes: [3] }, { show: 'The Office (US)', season: 2, episodes: [22] }] }) } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    const row = '#tidy .tidyneeds li:has-text("2 episodes are missing from 1 show")';
+    const t = await page.textContent(row, { timeout: 3000 });
+    if (!t.includes('The Office (US) specials: 3 · The Office (US) season 2: 22')) throw new Error('the row says ' + t);
+    if (t.includes('From Sonarr')) throw new Error('where the list came from is on the row, not behind the ⓘ');
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await tip.textContent()) !== 'From Sonarr: monitored, aired, no file') throw new Error('ⓘ says ' + (await tip.textContent()));
   } },
   // What Jellyfin shows with no poster: named, and one button asks it to look again.
   { name: 'Tidy Up: shows with no poster in Jellyfin can fetch them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, posterless: 2, posterless_list: ['Frieren', 'Severance'] }) } } : l)) } }, run: async (page) => {

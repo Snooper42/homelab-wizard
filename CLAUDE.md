@@ -59,7 +59,7 @@ Frozen until the owner lifts it here. Fix only a critical security or data-loss 
 
 - The iOS and iPadOS app (`apple-client/`): on hold. No work on it, and no pictures of it retaken.
 - Ollama log explanations (`internal/explain`).
-- New catalog apps (`compose/`, `stacks/`, `services/`).
+- New catalog apps (`compose/`, `stacks/`, `services/`), except CouchDB for Obsidian LiveSync.
 
 ## Decided
 

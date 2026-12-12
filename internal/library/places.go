@@ -57,7 +57,7 @@ type TidyDriveChoice struct {
 	Internal bool   `json:"internal"`
 	Free     uint64 `json:"free"`
 	Total    uint64 `json:"total"`
-	// Found is the libraries already there: music, movies, tv, books, audiobooks.
+	// Found is the libraries already there: music, movies, tv, books, audiobooks, comics.
 	Found []string `json:"found"`
 	// Backups: Duplicati backs up to it, so the libraries stay off it.
 	Backups bool `json:"backups,omitempty"`

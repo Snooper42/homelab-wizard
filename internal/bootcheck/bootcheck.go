@@ -8,7 +8,8 @@
 // decides it is whether the Mac reaches a logged-in session on its own:
 // FileVault stops every restart at its unlock screen; without FileVault,
 // automatic login takes it through; and after a power cut the Mac turns on
-// again only with "Start up automatically after a power failure".
+// again only with "Start up automatically after a power failure", unless
+// it is a laptop, whose battery carries it through.
 package bootcheck
 
 import (
@@ -21,15 +22,16 @@ import (
 type Runner func(ctx context.Context, name string, args ...string) ([]byte, error)
 
 // Readings are the three settings, as macOS reports them; "" for one that
-// could not be read.
+// could not be read. Laptop is whether the Mac has a battery.
 type Readings struct {
 	FileVault   string // "on" or "off"
 	AutoLogin   string // the account that logs in by itself, "-" for none
 	AutoRestart string // "on" or "off"
+	Laptop      bool
 }
 
 // Read asks macOS for the readings: fdesetup, the login window's settings,
-// and pmset. Each that fails stays "".
+// and pmset (its settings, and its battery). Each that fails stays "".
 func Read(ctx context.Context, run Runner) Readings {
 	var r Readings
 	if out, err := run(ctx, "fdesetup", "status"); err == nil {
@@ -50,6 +52,11 @@ func Read(ctx context.Context, run Runner) Readings {
 		if m := autoRestartRe.FindStringSubmatch(string(out)); m != nil {
 			r.AutoRestart = map[string]string{"0": "off", "1": "on"}[m[1]]
 		}
+	}
+	// A laptop lists its battery ("-InternalBattery-0 … 100%; charged");
+	// a Mac mini or a desktop lists only its power source.
+	if out, err := run(ctx, "pmset", "-g", "batt"); err == nil {
+		r.Laptop = strings.Contains(string(out), "InternalBattery")
 	}
 	return r
 }
@@ -86,10 +93,14 @@ func Assess(r Readings) Report {
 	default:
 		add(false, "Could not read whether this Mac logs in by itself after a restart (fdesetup status, and the login window's autoLoginUser)")
 	}
-	switch r.AutoRestart {
-	case "on":
+	switch {
+	case r.Laptop:
+		// A laptop has no "Start up automatically after a power failure"
+		// (pmset lists no autorestart): its battery keeps it running.
+		add(true, "After a power cut, it runs on its battery")
+	case r.AutoRestart == "on":
 		add(true, "After a power cut, it turns on again by itself")
-	case "off":
+	case r.AutoRestart == "off":
 		rep.Unattended = false
 		add(false, "After a power cut, it stays off until someone presses the power button: System Settings › Energy › Start up automatically after a power failure (or sudo pmset autorestart 1)")
 	default:

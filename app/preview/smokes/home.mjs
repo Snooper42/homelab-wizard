@@ -8,6 +8,7 @@ import { homeAppsSmokes } from './home-apps.mjs';
 import { homeAppPageSmokes } from './home-apppage.mjs';
 import { homeAddSmokes } from './home-add.mjs';
 import { homeDnsSmokes } from './home-dns.mjs';
+import { homeNotesSmokes } from './home-notes.mjs';
 import { homeBackupsSmokes } from './home-backups.mjs';
 import { homeAnalyticsSmokes } from './home-analytics.mjs';
 import { homeUpdatesSmokes } from './home-updates.mjs';
@@ -22,6 +23,7 @@ export const homeSmokes = [
   ...homeAppPageSmokes,
   ...homeAddSmokes,
   ...homeDnsSmokes,
+  ...homeNotesSmokes,
   ...homeBackupsSmokes,
   ...homeAnalyticsSmokes,
   ...homeUpdatesSmokes,

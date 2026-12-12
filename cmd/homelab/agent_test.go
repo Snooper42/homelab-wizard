@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -27,7 +29,7 @@ func TestBackupDue(t *testing.T) {
 		{at(17, 2, 0), at(15, 3, 30), true},   // missed last night's
 	}
 	for _, c := range cases {
-		if got := backupDue(c.now, c.last); got != c.want {
+		if got := jobscmd.BackupDue(c.now, c.last); got != c.want {
 			t.Errorf("backupDue(%v, %v) = %v", c.now, c.last, got)
 		}
 	}
@@ -51,7 +53,7 @@ func TestUpdateDue(t *testing.T) {
 		{"@daily", at(17, 4, 1), at(16, 4, 0), true}, // unreadable: 4:00
 	}
 	for _, c := range cases {
-		if got := updateDue(c.now, c.last, map[string]string{"WATCHTOWER_SCHEDULE": c.schedule}); got != c.want {
+		if got := jobscmd.UpdateDue(c.now, c.last, map[string]string{"WATCHTOWER_SCHEDULE": c.schedule}); got != c.want {
 			t.Errorf("updateDue(%q, %v, %v) = %v", c.schedule, c.now, c.last, got)
 		}
 	}
@@ -76,7 +78,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 		if i/96 >= 200 && i/96 < 207 { // a bad week in July
 			out = bad
 		}
-		fmt.Fprintf(f, "\n== %s\n%s", start.Add(time.Duration(i)*watchdogEvery).Format(time.RFC3339), out)
+		fmt.Fprintf(f, "\n== %s\n%s", start.Add(time.Duration(i)*jobscmd.WatchdogEvery).Format(time.RFC3339), out)
 		f.Close()
 	}
 	var total int64
@@ -94,9 +96,9 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 	if len(entries) != 2 {
 		t.Errorf("want watchdog.log and watchdog.1.log, have %d files", len(entries))
 	}
-	last := start.Add((runs - 1) * watchdogEvery).Format(time.RFC3339)
+	last := start.Add((runs - 1) * jobscmd.WatchdogEvery).Format(time.RFC3339)
 	path := filepath.Join(dir, "watchdog.log")
-	if tail := tailFile(path, 40, filepath.Join(dir, "watchdog.1.log")); !strings.Contains(tail, last) {
+	if tail := carecmd.TailFile(path, 40, filepath.Join(dir, "watchdog.1.log")); !strings.Contains(tail, last) {
 		t.Errorf("the newest run (%s) is not in the last lines", last)
 	}
 
@@ -104,7 +106,7 @@ func TestJobLogsTrimmedOverAYear(t *testing.T) {
 	// into the older half for the rest of its 40 lines.
 	_ = os.WriteFile(filepath.Join(dir, "backup.1.log"), []byte("older 1\nolder 2\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(dir, "backup.log"), []byte("newer 1\n"), 0o644)
-	if got := tailFile(filepath.Join(dir, "backup.log"), 2, filepath.Join(dir, "backup.1.log")); got != "older 2\nnewer 1\n" {
+	if got := carecmd.TailFile(filepath.Join(dir, "backup.log"), 2, filepath.Join(dir, "backup.1.log")); got != "older 2\nnewer 1\n" {
 		t.Errorf("tail across the split = %q", got)
 	}
 }
@@ -145,30 +147,14 @@ func TestWatchDue(t *testing.T) {
 		{"a tick 2 minutes late is no sleep", at(9, 6), at(9, 0), at(9, 4), false, false},
 		{"a short sleep, 10 minutes after the last run", at(9, 10), at(9, 0), at(9, 5), true, true},
 	} {
-		due, woke := watchDue(c.now, c.lastWatch, c.lastTk)
+		due, woke := jobscmd.WatchDue(c.now, c.lastWatch, c.lastTk)
 		if due != c.due || woke != c.woke {
 			t.Errorf("%s: due %v woke %v, want %v %v", c.name, due, woke, c.due, c.woke)
 		}
 	}
 	// Times that carry a monotonic reading are compared on the wall clock too.
 	now := time.Now()
-	if due, woke := watchDue(now, now.Add(-time.Minute), now.Add(-time.Minute)); due || woke {
+	if due, woke := jobscmd.WatchDue(now, now.Add(-time.Minute), now.Add(-time.Minute)); due || woke {
 		t.Errorf("a minute on: due %v woke %v", due, woke)
-	}
-}
-
-// An agent started from an older plist keeps its PATH's order and gains the
-// folders JobPath has since added (Docker Desktop's ~/.docker/bin, its
-// credential helper's): nothing it found first changes, and none is twice.
-func TestMergePath(t *testing.T) {
-	sep := string(os.PathListSeparator)
-	have := strings.Join([]string{"/Users/a/.orbstack/bin", "/opt/homebrew/bin", "/usr/bin"}, sep)
-	more := strings.Join([]string{"/Users/a/.orbstack/bin", "/opt/homebrew/bin", "/Users/a/.docker/bin", "/usr/bin", ""}, sep)
-	want := strings.Join([]string{"/Users/a/.orbstack/bin", "/opt/homebrew/bin", "/usr/bin", "/Users/a/.docker/bin"}, sep)
-	if got := mergePath(have, more); got != want {
-		t.Errorf("got %q\nwant %q", got, want)
-	}
-	if got := mergePath("", "/usr/bin"); got != "/usr/bin" {
-		t.Errorf("an empty PATH: %q", got)
 	}
 }

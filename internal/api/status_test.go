@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
 func TestStatusLeavesOutTheCompanionWhenOff(t *testing.T) {
@@ -117,5 +118,40 @@ func TestStatusLeavesOutAnAppNotSetUp(t *testing.T) {
 	}
 	if st.Missing != missing+1 {
 		t.Errorf("missing %d with the token, %d without: the tunnel should count only once it can run", st.Missing, missing)
+	}
+}
+
+// CouchDB is kept to the tailnet: with a domain set it is not given a
+// name there, and its address is its tailnet one; Syncthing beside it
+// keeps its name on the domain.
+func TestStatusAddressOfATailnetOnlyApp(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	c, err := catalog.Load(filepath.Join(filepath.Dir(file), "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var containers []docker.Container
+	for _, svc := range []string{"couchdb", "syncthing"} {
+		containers = append(containers, docker.Container{Name: "homelab_cloud-" + svc + "-1", Image: "x", State: "exited",
+			Labels: map[string]string{"com.docker.compose.project": "homelab_cloud", "com.docker.compose.service": svc}})
+	}
+	address := func(env map[string]string) map[string]string {
+		out := map[string]string{}
+		for _, a := range StatusOf(context.Background(), c, containers, env, false).Apps {
+			out[a.ID] = a.Address
+		}
+		return out
+	}
+	got := address(map[string]string{"HOMELAB_DOMAIN": "example.com", "TAILSCALE_HOST": "homelab.tail1.ts.net"})
+	if got["couchdb"] != "homelab.tail1.ts.net:5984" || got["syncthing"] != "sync.example.com" {
+		t.Errorf("with a domain: couchdb %q, syncthing %q", got["couchdb"], got["syncthing"])
+	}
+	got = address(map[string]string{"HOMELAB_DOMAIN": "example.com"})
+	if strings.Contains(got["couchdb"], "example.com") {
+		t.Errorf("couchdb has a domain address: %q", got["couchdb"])
+	}
+	got = address(map[string]string{"TAILSCALE_HOST": "homelab.tail1.ts.net"})
+	if got["couchdb"] != "homelab.tail1.ts.net:5984" || got["syncthing"] != "homelab.tail1.ts.net:8384" {
+		t.Errorf("Home mode: couchdb %q, syncthing %q", got["couchdb"], got["syncthing"])
 	}
 }

@@ -8,7 +8,7 @@ import { store } from '../store';
 import { type Running } from '../finances/homelab';
 import { catalog } from './choose';
 import { statusData } from './status';
-import { $, errorText, go, showError } from '../core';
+import { $, compact, errorText, go, narrowScreen, onPhone, showError } from '../core';
 import { navigate } from '../app';
 import { mirrored } from '../mirror';
 import { keepsTabs, tabChanged } from '../tabs';
@@ -127,6 +127,9 @@ const bank = phone || mirrored() ? undefined : {
   turnOff: async () => !(await go().FinancesTurnOffBank()).on,
 };
 
+// A browser turned or resized across a phone's width (an iPad in Split View) changes the layout: tabs, or the menu.
+narrowScreen.addEventListener('change', () => { if (onPhone()) draw(); });
+
 function draw() {
   // Her private Finances, locked: the card that unlocks them, nothing else.
   mountPrivate($('finPrivate'));
@@ -165,6 +168,7 @@ function draw() {
     // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
+    compact: compact(),
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
     investments: !v || v.readOnly ? undefined : { read: readInvestments, state: invest, add: addInvestment, find: (q: string) => go().FinancesFindSymbol(q), trades: tradeOps, follow: async (sym: app.AppSymbol) => { financesData.set(await go().FinancesFollow(sym)); } },
@@ -173,8 +177,8 @@ function draw() {
   if (v) findLogos();
   // A form left open keeps what is typed in; its Save then builds on this plan.
   if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
-  // Finances' own menu in the sidebar, while Finances shows (the phone keeps its tabs).
-  if (!phone) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
+  // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
+  if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
   // own page, Accounts the list.
   const toTab = (t: string) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); };

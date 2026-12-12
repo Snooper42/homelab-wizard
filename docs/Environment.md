@@ -138,6 +138,8 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_MUSIC_ENGINE` | empty | Where beets runs: `local` (this computer, fastest) or `container`; empty picks `local` when Python can make its own environment here |
 | `PLEX_URL`, `PLEX_TOKEN`, `PLEX_PATH_MAP` | empty | A Plex server to tell about each new or changed file, its token, and how its folders map to this computer's (`/Volumes/Media=/data`) |
 | `AUDIOBOOKSHELF_API_KEY` | empty | Audiobookshelf's API token (Settings › Users › your user), so Library tells it about new files |
+| `COMICVINE_API_KEY` | empty | A free Comic Vine API key (comicvine.gamespot.com/api, signed in), so Library matches comics and manga against Comic Vine. A secret |
+| `KOMGA_API_KEY`, `KAVITA_API_KEY` | empty | Optional: Komga's API key (your account › API Keys) and Kavita's (User Settings › Auth Keys), so each rescans as soon as Library files comics; without them each finds the changes on its own next scan. Secrets |
 | `TDARR_API_KEY` | generated | Library's key to Tdarr, which Tdarr takes as its own when it starts. A secret |
 | `TDARR_USER`, `TDARR_PASSWORD` | empty | An older Tdarr's sign-in: made by Library (user `homelab`) when Tdarr had none; one you made first goes here |
 
@@ -161,6 +163,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `VIKUNJA_SECRET` | Secret |
 | `POCKET_ID_ENCRYPTION_KEY` | Secret. Pocket ID encrypts its keys with it; losing it means registering the passkeys again |
 | `PSITRANSFER_ADMIN_PASSWORD`, `PSITRANSFER_UPLOAD_PASSWORD` | Secrets. The admin page's password, and the one needed to upload (keep it set so only the household can send files) |
+| `COUCHDB_USER`, `COUCHDB_PASSWORD` | Secret (the password). CouchDB's administrator, made on its first start; Obsidian's Self-hosted LiveSync signs in with it |
 | `HOMEBOX_ALLOW_REGISTRATION` | `true`. Turn it off once everyone has an account |
 | `HOMEBOX_API_KEY_PEPPER` | Secret. Homebox signs the API keys it gives out with it; changing it ends every one of them |
 | `ROMM_DB_PASSWORD`, `ROMM_AUTH_SECRET_KEY` | Secrets |

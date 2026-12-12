@@ -223,7 +223,7 @@ func TestRebuildReplacesEnvWhole(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(staging, "homelab.env"), []byte(versions[(i+1)%2]), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := h.takeSecrets(staging); err != nil {
+		if err := h.backupCmd().TakeSecrets(staging); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -16,8 +16,13 @@ import (
 	"syscall"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/notescmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -128,6 +133,12 @@ Tidy Up (homelab media help for more):
   homelab media inbox|scrub [--apply]  file finished downloads; sweep leftovers to the Trash
   homelab media arr [--apply]          the *arr apps stop renaming and importing: Tidy Up files
 
+Notes (Obsidian on the iPhone and iPad):
+  homelab notes add <Vault> --via syncthing|livesync [--apply]
+                                       a vault synced by Syncthing or by LiveSync (CouchDB)
+  homelab notes status [--json]        each vault: up to date, syncing, offline, conflicts
+  homelab notes setup-uri <Vault>      LiveSync's Setup URI, in a terminal on this computer only
+
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks
   homelab upgrade                      get the newest homelab files from GitHub (with what is new
@@ -213,16 +224,78 @@ func newHomelab(u *ui.UI, root string) (*homelab, error) {
 // mediaCmd is the media commands (internal/cli/mediacmd) on this homelab.
 func (h *homelab) mediaCmd() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
+// appsCmd is the app commands (internal/cli/appscmd) on this homelab,
+// with what they call in the other commands.
+func (h *homelab) appsCmd() *appscmd.Cmd {
+	return &appscmd.Cmd{
+		Homelab:     h.Homelab,
+		Backup:      h.backupCmd,
+		Domain:      h.domainCmd,
+		Jobs:        h.jobsCmd,
+		Media:       h.mediaCmd,
+		Serve:       h.serveCmd,
+		ExplainLogs: h.explainLogs,
+		WhatsNew:    h.whatsNew,
+	}
+}
+
+// careCmd is the care commands (internal/cli/carecmd) on this homelab,
+// with what they call in the other commands.
+func (h *homelab) careCmd() *carecmd.Cmd {
+	return &carecmd.Cmd{
+		Homelab:  h.Homelab,
+		Backup:   h.backupCmd,
+		Domain:   h.domainCmd,
+		Jobs:     h.jobsCmd,
+		Serve:    h.serveCmd,
+		Install:  h.appsCmd().Install,
+		Up:       h.appsCmd().Up,
+		Status:   h.appsCmd().Status,
+		StatusOf: h.appsCmd().StatusOf,
+		// homelab updates notes, from notes.go (with the Ollama explanations).
+		ReleaseNotes: h.releaseNotes,
+	}
+}
+
+// jobsCmd is the background jobs (internal/cli/jobscmd) on this homelab,
+// with what they call in the other commands.
+func (h *homelab) jobsCmd() *jobscmd.Cmd {
+	return &jobscmd.Cmd{
+		Homelab:      h.Homelab,
+		Backup:       h.backupCmd,
+		Domain:       h.domainCmd,
+		Serve:        h.serveCmd,
+		AlertFilling: h.careCmd().AlertFilling,
+		StartApps:    h.appsCmd().StartApps,
+	}
+}
+
+// backupCmd is the data commands (internal/cli/backupcmd) on this
+// homelab, with what they call in the others.
+func (h *homelab) backupCmd() *backupcmd.Cmd {
+	return &backupcmd.Cmd{
+		Homelab:          h.Homelab,
+		RecordGrowth:     h.careCmd().RecordGrowth,
+		WeeklyClean:      h.careCmd().WeeklyClean,
+		FinanceReminders: h.serveCmd().SendFinanceReminders,
+		SendWeekly:       h.jobsCmd().SendWeekly,
+		Schedule:         h.jobsCmd().Schedule,
+		InstallApply: func(ctx context.Context, ids []string, title string) error {
+			return h.appsCmd().RunInstall(ctx, ids, appscmd.InstallOptions{Apply: true}, title)
+		},
+	}
+}
+
 // domainCmd is the network commands (internal/cli/domaincmd) on this
 // homelab, with the database dump they take before recreating apps.
 func (h *homelab) domainCmd() *domaincmd.Cmd {
-	return &domaincmd.Cmd{Homelab: h.Homelab, DumpBefore: h.dumpBefore}
+	return &domaincmd.Cmd{Homelab: h.Homelab, DumpBefore: h.backupCmd().DumpBefore}
 }
 
 // serveCmd is the serve commands (internal/cli/servecmd) on this homelab,
 // with the weekly summary they read.
 func (h *homelab) serveCmd() *servecmd.Cmd {
-	return &servecmd.Cmd{Homelab: h.Homelab, Weekly: h.weeklyWith}
+	return &servecmd.Cmd{Homelab: h.Homelab, Weekly: h.jobsCmd().WeeklyWith}
 }
 
 func run(ctx context.Context, u *ui.UI, args []string) int {
@@ -253,7 +326,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 			return 0
 		case "runtime":
 			// Before there is a homelab folder: Docker comes first.
-			return exit(u, runtimeCmd(ctx, u, rest[1:]))
+			return exit(u, carecmd.RuntimeCmd(ctx, u, rest[1:]))
 		}
 	}
 	h, err := newHomelab(u, root)
@@ -265,75 +338,76 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 			fmt.Fprint(u.Out, usage)
 			return 2
 		}
-		return exit(u, h.menu(ctx))
+		return exit(u, h.careCmd().Menu(ctx))
 	}
 	cmd, cmdArgs := rest[0], rest[1:]
 	commands := map[string]func(context.Context, []string) error{
-		"menu":         func(ctx context.Context, _ []string) error { return h.menu(ctx) },
-		"up":           h.up,
-		"install":      h.install,
-		"plan":         h.plan,
-		"status":       h.status,
-		"apps":         h.apps,
-		"bundles":      h.bundles,
-		"detect":       h.detect,
-		"adopt":        h.adopt,
-		"custom":       h.custom,
-		"signups":      h.signups,
-		"cleanup":      h.cleanup,
-		"start":        h.lifecycle("start"),
-		"stop":         h.lifecycle("stop"),
-		"restart":      h.lifecycle("restart"),
-		"update":       h.lifecycle("update"),
-		"remove":       h.lifecycle("remove"),
-		"logs":         h.logs,
-		"compose":      h.compose,
-		"wire":         h.wire,
-		"updates":      h.updates,
+		"menu":         func(ctx context.Context, _ []string) error { return h.careCmd().Menu(ctx) },
+		"up":           h.appsCmd().Up,
+		"install":      h.appsCmd().Install,
+		"plan":         h.appsCmd().Plan,
+		"status":       h.appsCmd().Status,
+		"apps":         h.appsCmd().Apps,
+		"bundles":      h.appsCmd().Bundles,
+		"detect":       h.appsCmd().Detect,
+		"adopt":        h.appsCmd().Adopt,
+		"custom":       h.appsCmd().Custom,
+		"signups":      h.appsCmd().Signups,
+		"cleanup":      h.careCmd().Cleanup,
+		"start":        h.appsCmd().Lifecycle("start"),
+		"stop":         h.appsCmd().Lifecycle("stop"),
+		"restart":      h.appsCmd().Lifecycle("restart"),
+		"update":       h.appsCmd().Lifecycle("update"),
+		"remove":       h.appsCmd().Lifecycle("remove"),
+		"logs":         h.appsCmd().Logs,
+		"compose":      h.appsCmd().Compose,
+		"wire":         h.appsCmd().Wire,
+		"updates":      h.careCmd().Updates,
 		"domain":       h.domainCmd().Domain,
-		"backup":       h.backup,
-		"restore-test": h.restoreTest,
-		"backup-check": h.backupCheck,
-		"duplicati":    h.duplicatiCmd,
-		"kopia":        h.kopiaCmd,
+		"backup":       h.backupCmd().Backup,
+		"restore-test": h.backupCmd().RestoreTest,
+		"backup-check": h.backupCmd().BackupCheck,
+		"duplicati":    h.backupCmd().DuplicatiCmd,
+		"kopia":        h.backupCmd().KopiaCmd,
 		"homepage":     h.mediaCmd().HomepageCmd,
-		"digest":       h.digestCmd,
-		"watchdog":     h.watchdog,
-		"outside":      h.outsideCmd,
-		"notify":       h.notify,
+		"digest":       h.jobsCmd().DigestCmd,
+		"watchdog":     h.jobsCmd().Watchdog,
+		"outside":      h.jobsCmd().OutsideCmd,
+		"notify":       h.jobsCmd().Notify,
 		"away":         h.domainCmd().Away,
-		"pin":          h.pin(true),
-		"unpin":        h.pin(false),
-		"schedule":     h.schedule,
-		"doctor":       h.doctor,
-		"verify-live":  h.verifyLive,
-		"report":       h.report,
-		"setup":        h.setupChecklist,
-		"docs":         h.docs,
-		"validate":     h.validate,
-		"upgrade":      h.upgradeCmd,
-		"kit":          h.kitCmd,
-		"awake":        h.awake,
-		"agent":        h.agent,
-		"quit":         h.quit,
-		"resume":       h.resume,
+		"pin":          h.appsCmd().Pin(true),
+		"unpin":        h.appsCmd().Pin(false),
+		"schedule":     h.jobsCmd().Schedule,
+		"doctor":       h.careCmd().Doctor,
+		"verify-live":  h.backupCmd().VerifyLive,
+		"report":       h.careCmd().Report,
+		"setup":        h.careCmd().SetupChecklist,
+		"docs":         h.careCmd().Docs,
+		"validate":     h.careCmd().Validate,
+		"upgrade":      h.careCmd().UpgradeCmd,
+		"kit":          h.careCmd().KitCmd,
+		"awake":        h.jobsCmd().Awake,
+		"agent":        h.jobsCmd().Agent,
+		"quit":         h.jobsCmd().Quit,
+		"resume":       h.jobsCmd().Resume,
 		"serve":        h.serveCmd().Serve,
-		"rollback":     h.rollback,
-		"db":           h.dbCmd,
-		"sso":          h.ssoCmd,
-		"person":       h.personCmd,
-		"uninstall":    h.uninstall,
-		"recovery-kit": h.recoveryKit,
-		"export":       h.exportCmd,
-		"move":         h.moveCmd,
-		"rebuild":      h.rebuild,
+		"rollback":     h.backupCmd().Rollback,
+		"db":           h.backupCmd().DbCmd,
+		"sso":          h.appsCmd().SsoCmd,
+		"person":       h.appsCmd().PersonCmd,
+		"uninstall":    h.appsCmd().Uninstall,
+		"recovery-kit": h.backupCmd().RecoveryKit,
+		"export":       h.backupCmd().ExportCmd,
+		"move":         h.backupCmd().MoveCmd,
+		"rebuild":      h.backupCmd().Rebuild,
 		"phone":        h.serveCmd().PhoneCmd,
-		"fix":          h.fix,
-		"migrate":      h.migrate,
+		"fix":          h.careCmd().Fix,
+		"migrate":      h.appsCmd().Migrate,
 		"tailnet":      h.domainCmd().TailnetCmd,
 		"adguard":      h.domainCmd().AdguardCmd,
 		"media":        h.mediaCmd().Media,
-		"history":      h.history,
+		"notes":        (&notescmd.Cmd{Homelab: h.Homelab}).Notes,
+		"history":      h.appsCmd().History,
 	}
 	fn, ok := commands[cmd]
 	if !ok {
@@ -342,9 +416,9 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 	}
 	// A command that changes the homelab waits its turn behind any other
 	// changing it (turn.go); a plan answered yes in a terminal takes it then.
-	h.TurnAs, h.TurnCtx = h.turnWhat(cmd, cmdArgs), ctx
+	h.TurnAs, h.TurnCtx = h.appsCmd().TurnWhat(cmd, cmdArgs), ctx
 	defer h.ReleaseTurn()
-	if changes(cmd, cmdArgs) {
+	if appscmd.Changes(cmd, cmdArgs) {
 		if err := h.TakeTurn(ctx); err != nil {
 			return exit(u, err)
 		}

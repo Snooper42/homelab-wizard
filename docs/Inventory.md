@@ -45,6 +45,7 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | [Dozzle](<../services/system/Dozzle.md>) | this computer only | http://localhost:9998 | `./homelab install dozzle` |
 | [File Browser](<../services/cloud and files/File Browser.md>) | https://files.example.com | http://localhost:8086 | `./homelab install filebrowser` |
 | [Syncthing](<../services/cloud and files/Syncthing.md>) | https://sync.example.com | http://localhost:8384 | `./homelab install syncthing` |
+| [CouchDB](<../services/cloud and files/CouchDB.md>) | tailnet only | http://localhost:5984 | `./homelab install couchdb` |
 | [Baikal](<../services/cloud and files/Baikal.md>) | https://dav.example.com | http://localhost:5232 | `./homelab install baikal` |
 | [PairDrop](<../services/cloud and files/PairDrop.md>) | https://drop.example.com | http://localhost:3020 | `./homelab install pairdrop` |
 | [PsiTransfer](<../services/cloud and files/PsiTransfer.md>) | https://send.example.com | http://localhost:3030 | `./homelab install psitransfer` |

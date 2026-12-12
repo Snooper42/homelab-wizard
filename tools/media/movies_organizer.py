@@ -41,17 +41,26 @@ def parse_movie(name):
     return (title, None) if title else (None, None)
 
 
+def movie_reading(path, lib=None):
+    """What a film's name says it is: (title, year, the name it was read from), its own name or, when that says
+    too little (no year, or 'movie.mkv'), its folder's. (None, None, name) when neither says."""
+    path = Path(path)
+    title, year = parse_movie(path.stem)
+    said = path.name
+    if (not year or not title or GENERIC_STEMS.match(path.stem)) and path.parent != lib:
+        t2, y2 = parse_movie(path.parent.name)
+        if y2 or not title:
+            title, year, said = t2, y2, path.parent.name
+    return title, year, said
+
+
 class Movies(ve.VideoEngine):
     kind = "movies"
     section = "movies"
 
     def destination(self, path, lib):
         path = Path(path)
-        title, year = parse_movie(path.stem)
-        if (not year or not title or GENERIC_STEMS.match(path.stem)) and path.parent != lib:
-            t2, y2 = parse_movie(path.parent.name)
-            if y2 or not title:
-                title, year = t2, y2
+        title, year, _ = movie_reading(path, lib)
         if not title:
             return None
         name = mc.safe_name("%s (%d)" % (title, year) if year else title)

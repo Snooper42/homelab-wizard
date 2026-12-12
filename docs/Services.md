@@ -50,6 +50,7 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 |---|---|---|
 | [File Browser](<../services/cloud and files/File Browser.md>) | https://files.example.com | Optional |
 | [Syncthing](<../services/cloud and files/Syncthing.md>) | https://sync.example.com | Optional |
+| [CouchDB](<../services/cloud and files/CouchDB.md>) | tailnet only | Optional |
 | [Baikal](<../services/cloud and files/Baikal.md>) | https://dav.example.com | Optional |
 | [PairDrop](<../services/cloud and files/PairDrop.md>) | https://drop.example.com | Optional |
 | [PsiTransfer](<../services/cloud and files/PsiTransfer.md>) | https://send.example.com | Optional |

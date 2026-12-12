@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 )
 
 // tarOf is a gzipped tar of files (name → body).
@@ -52,7 +54,7 @@ func listing(t *testing.T, dir string) string {
 // replaces it exactly, hidden files and folders included.
 func TestLoadScriptReadsTheArchiveFirst(t *testing.T) {
 	load := func(dir string, archive []byte) error {
-		c := exec.Command("sh", "-c", loadScript, "sh", dir)
+		c := exec.Command("sh", "-c", backupcmd.LoadScript, "sh", dir)
 		c.Stdin = bytes.NewReader(archive)
 		if out, err := c.CombinedOutput(); err != nil {
 			return &exec.ExitError{ProcessState: c.ProcessState, Stderr: out}

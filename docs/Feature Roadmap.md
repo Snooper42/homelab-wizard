@@ -22,7 +22,7 @@ What started this page: small features asked for one by one, each now in the app
 | Feature | What it does | Pull request |
 |---|---|---|
 | Home only | An app's page › **Reach it away from home**, on each public app once the domain has the Cloudflare tunnel, on the computer and the iPhone: off takes it off the tunnel and public DNS (`homelab away off`), removing only what the homelab made; new public installs start home only | #559 and the iPhone's next |
-| Health in one line | At the top of every screen but Home: the one thing that needs you, with Open Home; nothing when all is well | #470 |
+| Home's count | Home's count in the sidebar (and the phone's tab bar) turns amber for a stopped app, red for one down, unwell or not answering, or a failing watchdog check, with the names on hover; nothing when all is well. It replaced the line across the top of every screen (#470) | #470, #1180 |
 | Snooze an alert | Snooze… beside a failing check on Status's Watchdog card: no alerts about it for an hour or a day, and one then if it still fails | #469 |
 | Tailnet devices | Settings › Devices lists every device on the tailnet, online or when last seen, one unseen for a month marked, and Remove… opens it in Tailscale's admin console | #465 |
 | Weekly integrity check | On Sundays each Duplicati job's backup is checked with Duplicati's own Verify; a damaged file is a failing check (and an alert) and a red line on Backups, the last check on each job's hover | #463 |
@@ -256,5 +256,5 @@ Details that make it feel finished.
 What the homelab did for you, in numbers you can trust.
 
 - **A monthly report** (M, *Idea*): uptime, backups and restore tests, updates, memory, and what the apps replaced in money, as a page and a PDF.
-- **Health in one line** (S, *Built*, #470): the one thing that needs you, nothing when all is well (an app in its row's words, several in one line, or a failing check that is no app's), at the top of every screen but Status, with Open Status.
+- **Home's count** (S, *Built*, #470, #1180): what needs you shows as Home's count in the sidebar and the phone's tab bar, amber when the apps are only stopped and red otherwise (an app down, unwell or not answering, or a failing check that is no app's), each named on hover in its row's words; nothing when all is well. The line across the top of every screen (#470) went, as it broke *Quiet by default*.
 - **Savings over time** (S, *Built*, #437): what the apps have saved since the homelab started, month by month, from [Savings](<Savings.md>): hover *Instead of subscriptions* on Status.

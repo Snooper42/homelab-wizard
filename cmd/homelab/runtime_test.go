@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 )
@@ -20,9 +21,9 @@ func TestStartupAsksTheRuntimeToStart(t *testing.T) {
 		t.Fatal(err)
 	}
 	asked := 0
-	saved := askRuntime
-	askRuntime = func(host.Profile) (bool, error) { asked++; return true, os.Remove(down) }
-	t.Cleanup(func() { askRuntime = saved })
+	saved := appscmd.AskRuntime
+	appscmd.AskRuntime = func(host.Profile) (bool, error) { asked++; return true, os.Remove(down) }
+	t.Cleanup(func() { appscmd.AskRuntime = saved })
 	out, code := homelabCmd(t, root, "", "up", "--apply", "--wait-media", "1s")
 	if code != 0 || asked != 1 {
 		t.Fatalf("asked %d time(s), exit %d:\n%s", asked, code, out)

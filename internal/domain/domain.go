@@ -42,7 +42,7 @@ type Route struct {
 func Routes(apps []*catalog.App, domainName string, lookup compose.Lookup) []Route {
 	var out []Route
 	for _, a := range apps {
-		if a.Internal() || a.Local() || !a.HasWeb() {
+		if !a.OnDomain() {
 			continue
 		}
 		port := a.WebContainerPort(lookup)

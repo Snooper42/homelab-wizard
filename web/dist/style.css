@@ -66,10 +66,10 @@ nav button.active, nav .finmenuitem.on { background:var(--nav-active); color:var
 nav button.active::before, nav .finmenuitem.on::before { content:""; position:absolute; left:-12px; top:8px; bottom:8px; width:3px; border-radius:0 3px 3px 0; background:var(--sky); }
 nav .count { margin-left:auto; font-size:11px; font-weight:700; min-width:20px; padding:1px 7px; border-radius:999px; background:var(--amber); color:var(--amber-ink); text-align:center; }
 nav .count:empty { display:none; }
-/* No badges in the computer's sidebar (the owner, Nov 28: "I don't like excessive badge indicators"): each screen says
- * what needs you at its top, and the watchdog alerts. A count of apps (Network 4) is a .total, plain text, and stays.
- * The phone's page keeps its tab bar's (lane W). */
-html:not(.companion) nav .count { display:none !important; }
+/* No badges in the computer's sidebar (the owner, Nov 28: "I don't like excessive badge indicators") but Home's, which
+ * is where a problem shows off Home (the owner, Dec 10: it replaced the line across every screen's top). A count of
+ * apps (Network 4) is a .total, plain text, and stays. The phone's page keeps its tab bar's (lane W). */
+html:not(.companion) nav .count:not(#statusCount) { display:none !important; }
 .foot { margin-top:auto; font-size:12px; color:var(--nav-muted); padding:10px 8px 0; border-top:1px solid var(--nav-line); }
 html:not(.companion) nav > button[data-screen="settings"] { margin-top:auto; }
 html:not(.companion) nav:has(> button[data-screen="settings"]) .foot { margin-top:6px; }
@@ -267,10 +267,6 @@ dl { margin:0; }
 .usage .spark { width:72px; height:20px; margin:0 6px 0 14px; color:var(--link); align-self:center; }
 .tile .sub .trend { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .notice { padding:14px 18px; border-left:4px solid var(--warn); display:flex; flex-direction:column; gap:4px; color:var(--text); }
-.oneline { margin:0 0 12px; font-size:13px; color:var(--muted); }
-.oneline.trouble { padding:8px 12px; border-radius:var(--radius); background:var(--bad-soft); color:var(--text); }
-.oneline.trouble.mild { background:var(--warn-soft); }
-.oneline .linkbtn { margin-left:6px; }
 .awaynote { margin:0 0 14px; padding:10px 14px; border-radius:var(--radius); border-left:4px solid var(--warn); background:var(--warn-soft); color:var(--text); font-size:14px; }
 .disks > div + div { margin-top:4px; }
 .disks .small { font-size:12px; margin:2px 0 0 16px; white-space:normal; }
@@ -449,6 +445,18 @@ html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 #appDNS .dnsip { font-family:var(--mono); font-size:28px; font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 #appDNS .dnsaddr p { flex-basis:100%; margin:0; font-size:13px; }
 #appDNS .dnsinline { font-family:var(--mono); white-space:nowrap; -webkit-user-select:text; user-select:text; }
+/* Syncthing's and CouchDB's Notes card: each vault's word in its tone, details on hover; the device ID and QR a click away. */
+#appNotes .notesword { font-size:12px; font-weight:600; white-space:nowrap; }
+#appNotes .notesword.ok { color:var(--ok); }
+#appNotes .notesword.warn { color:var(--warn); }
+#appNotes .notestip { display:flex; flex-direction:column; gap:2px; }
+#appNotes .notesqr { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:4px 0 12px; }
+#appNotes .notesqr img { border-radius:6px; }
+#appNotes .notesdevice { font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+#appNotes .notesname { margin:0; }
+#appNotes .notesname input { margin-top:0; }
+#appNotes .notesaddbtns { display:inline-flex; gap:6px; }
+#appNotes .notestaken { display:block; margin-top:4px; font-size:12px; color:var(--warn); }
 #appDNS .dnshow { margin-top:10px; font-size:13px; }
 #appDNS .dnshow summary { cursor:pointer; color:var(--link, var(--text)); }
 #appDNS .dnshow ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
@@ -549,6 +557,10 @@ html.companion:not(.can-change) .memstop { display:none; }
 html.companion:not(.can-change) .snoozepick { display:none; }
 
 html.companion #choose, html.companion:not(.finances) #finances, html.companion:not(.finances) nav button[data-screen="finances"], html.companion nav button[data-screen="choose"], html.companion nav button[data-screen="setup"], html.companion.kiosk nav button[data-screen="settings"], html.companion.kiosk #settings, html.companion nav button[data-screen="tidy"], html.companion #tidy { display:none; }
+/* Library on the web page (the owner, Dec 10: "Show it, Mac-only jobs marked"): for a device that may make changes, not a
+ * wall screen. What only someone at the Mac runs says Only on the Mac in its place (mirror.ts hostOnlyJob). */
+html.companion.can-change:not(.kiosk) nav button[data-screen="tidy"] { display:flex; }
+html.companion.can-change:not(.kiosk) #tidy.active { display:block; }
 html.companion #settings :is(.reportrow, #reportLog, #reportActions, #appearanceCard) { display:none !important; }
 /* This Mac's Updates (the app updating itself) and its Help box (the diagnostics report) are the computer window's own. */
 html.companion #thisMacCard .setgroup:is(:has(#updatesSettings), :has(.reportrow)) { display:none; }
@@ -1093,8 +1105,13 @@ html:is(.os-mac, .os-windows, .os-linux) .checklist > li.fold, html:is(.os-mac, 
 /* The ⓘ's card: the help in plain type, not the ⓘ's own small italic. A Setup step still to do: a word on the row. */
 .helptip .hovercard { font:400 12px/1.4 var(--font, inherit); font-style:normal; }
 .setting .rowword { margin-left:8px; font-size:12px; font-weight:500; color:var(--warn); }
-/* Library's rows: the "i" drawn here, so a row's name is its title's words alone. */
-.helptip.tidyhint::before { content:"i"; }
+/* Library's rows: the "i" drawn here, so a row's name is its title's words alone. It is plain inline text after a word
+ * joiner (U+2060), not a box, so a narrow row's title wraps with the ⓘ on its last word's line ("… / library ⓘ", never
+ * "… library / ⓘ"); its circle is the inline box's border. Neither the joiner nor the "i" is in the title's text. */
+.helptip.tidyhint { display:inline; width:auto; height:auto; margin:0; border:0; border-radius:0; vertical-align:baseline; }
+.helptip.tidyhint::before { content:"\2060"; }
+.helptip.tidyhint::after { content:"i"; display:inline; margin-left:6px; padding:0 5.5px 0 4.5px; border-radius:999px; border:1px solid var(--line); line-height:1; }
+.helptip.tidyhint:is(:hover, :focus-visible)::after { color:var(--text); border-color:var(--muted); }
 html #settingsForm .setting.toggle { grid-template-columns:minmax(0,1fr) auto; column-gap:18px; }
 html #settingsForm .setting.toggle .key { grid-column:1; grid-row:1; padding-top:0; }
 html #settingsForm .setting.toggle > input.switch { grid-column:2; grid-row:1 / span 2; align-self:center; }
@@ -1231,7 +1248,7 @@ html.islands.os-mac main { padding-top:26px; }
 html.motion-less *, html.motion-less *::before, html.motion-less *::after { animation:none !important; transition-property:opacity, color, background-color, border-color !important; scroll-behavior:auto !important; }
 html.motion-none *, html.motion-none *::before, html.motion-none *::after { transition:none !important; }
 html.no-blur *, html.no-blur *::before, html.no-blur *::after { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-:is(#awayNote, #oneLine, #updateLine):not([hidden]) ~ .screen > .savebar:first-child { margin-top:0; top:calc(var(--below-bar) - 12px); padding-top:12px; }
+:is(#awayNote, #updateLine):not([hidden]) ~ .screen > .savebar:first-child { margin-top:0; top:calc(var(--below-bar) - 12px); padding-top:12px; }
 html.no-blur .savebar, html.no-blur.companion nav { background:var(--bg); }
 html.no-blur .error { background:var(--panel); }
 html.os-mac.no-blur body, html.os-mac.no-blur nav { background:var(--sunken); }
@@ -1624,7 +1641,7 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
   .fx-board.fx-dash > .fx-latest { grid-row:auto; }
 }
 @container (max-width: 600px) { .fx-board.fx-dash { grid-template-columns:minmax(0, 1fr); } .fx-board.fx-dash > .fx-widget { grid-column:auto; } }
-.fx-txcat { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.fx-txcat { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:normal; }
 .fx-whenstack { display:flex; flex-direction:column; align-items:flex-end; gap:2px; white-space:nowrap; }
 .fx-pagecards { margin-bottom:var(--fin-gap); }
 @container (max-width: 760px) { .fx-widget.span2 { grid-column:auto; } }
@@ -1659,6 +1676,10 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
 .fx-stat.lg .fx-figure { font-size:var(--fin-figure-lg); } .fx-stat.md .fx-figure { font-size:var(--fin-figure); } .fx-stat.sm .fx-figure { font-size:var(--fin-figure-sm); }
 .fx-caption { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:3px; }
 .fx-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(92px, 1fr)); gap:8px; }
+:has(> .fx-tiles) { container:fxtiles / inline-size; }
+/* Room for two a row (a third of the Dashboard): each row starts at the left edge, with no line before it. */
+@container fxtiles (max-width: 291px) { .fx-tiles { grid-template-columns:repeat(2, minmax(0,1fr)); row-gap:12px; } .fx-tiles > .fx-tile:nth-child(odd) { border-left:0; padding-left:0; } }
+@container fxtiles (max-width: 191px) { .fx-tiles > .fx-tile { border-left:0; padding-left:0; } }
 .fx-tile { border:1px solid var(--line); border-radius:var(--fin-radius-sm); padding:10px 12px; min-width:0; }
 .fx-tile .fx-caption { margin:0 0 4px; }
 .fx-tilevalue { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
@@ -1750,8 +1771,9 @@ button.fx-monthbar:focus-visible { outline:2px solid var(--fin-accent); outline-
 }
 
 .fx-navbalances { display:block; }
-html.companion .fx-navbalances { display:none !important; }
-nav:not(:has(> button[data-screen="finances"].active)) :is(#finMenu, #finNav), html.companion #finMenu { display:none !important; }
+@media (max-width: 700px) { html.companion .fx-navbalances { display:none !important; } }
+nav:not(:has(> button[data-screen="finances"].active)) :is(#finMenu, #finNav) { display:none !important; }
+@media (max-width: 700px) { html.companion #finMenu { display:none !important; } }
 .finmenu, .finsubmenu { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
 .finmenu { margin-bottom:14px; }
 .finsubmenu { margin:2px 0 4px 28px; }
@@ -2021,6 +2043,9 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-topperiod { flex:1 1 320px; display:flex; justify-content:center; min-width:0; }
 .fx-topperiod:empty { display:none; }
 .fx-topicons { display:flex; align-items:center; gap:8px; margin-left:auto; }
+/* Finances narrower than the three side by side (a browser on an iPad held upright): Add and the icons on one row, the
+   period under them, centred. */
+@container (max-width: 800px) { #finRoot .fx-topbar .fx-topperiod { order:3; flex-basis:100%; } }
 #finRoot .fx-topperiod .fx-periodbar { display:flex; align-items:center; justify-content:center; gap:8px 12px; flex-wrap:wrap; min-width:0; }
 #finRoot .fx-topperiod .fx-periodbar .fx-periodstep { display:flex; align-items:center; gap:8px; }
 #finRoot .fx-topperiod .fx-periodbar .fx-periodname { text-align:center; padding:0 6px; }
@@ -2040,7 +2065,6 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-stale { margin:-4px 0 var(--fin-gap); }
 /* Library and Finances keep to their own: the apps' health is Home's, and the watchdog alerts (the owner, Nov 29: a
  * stopped kitchen app across the top of Library). */
-html:not(.companion) body:is(:has(#finances.active), :has(#tidy.active)) #oneLine { display:none !important; }
 .fx-pastsums { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:var(--fin-gap); }
 .fx-acctrow { list-style:none; margin:0 0 16px; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(128px, 1fr)); gap:8px; }
 .fx-accttile { display:flex; flex-direction:column; gap:4px; min-width:0; padding:10px 12px; border-radius:var(--fin-radius-sm); box-shadow:inset 0 0 0 1px var(--line); }
@@ -2504,8 +2528,10 @@ tr.menued > td { background:var(--accent-soft); }
 .tidytodo > li:has(button.primary) .tidygain { font-size:18px; }
 .tidyshelf { margin:var(--fin-gap) 0; }
 #tidyRoot .tidyshelf > h2 { margin:0 0 12px; font-size:18px; font-weight:700; letter-spacing:-.01em; }
-.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:12px; }
-@media (max-width: 900px) { .tidyshelf > ul { grid-template-columns:repeat(auto-fill, minmax(min(100%, 140px), 1fr)); } }
+/* Six libraries: one row where they fit, else two rows of three, else three of two: never one left alone on a row. */
+.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px; }
+@media (max-width: 1240px) { .tidyshelf > ul { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .tidyshelf > ul > li .muted, .tidyshelf > ul > li small { overflow-wrap:normal; word-break:keep-all; }
 .tidyshelf > ul > li { display:flex; min-width:0; }
 .tidytile { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding:16px; border:0; border-radius:var(--fin-radius); background:color-mix(in srgb, var(--fx-hue) 12%, var(--panel)); color:var(--text); font:inherit; text-align:left; box-shadow:none; }
@@ -2868,7 +2894,8 @@ html.companion .groupmarks { margin-right:8px; }
 .bkcount { margin-left:8px; padding:0 7px; border-radius:999px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600; }
 .bkneeds .bkneedlist .btn, .bkneeds .bkneedlist button.small { width:auto; margin:0; }
 
-@container (min-width: 761px) {
+/* Two columns only where a name has room; a long one wraps, never cut (they were cut to four letters: Mon… and Mon…). */
+@container (min-width: 1240px) {
   #copiesCard table.copies, #copiesCard table.copies > tbody { display:block; }
   #copiesCard #backupRows { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:32px; }
   #copiesCard #backupRows > tr { display:grid; min-width:0; }
@@ -2877,9 +2904,8 @@ html.companion .groupmarks { margin-right:8px; }
   #copiesCard #backupRows > tr.copy:has(> td.nights) { grid-template-columns:minmax(0, 1fr) 7.5em 5em 4.5em max-content; } /* the week's dots whole (Home audit B1) */
   #copiesCard #backupRows > tr.copy > td:is(.when, .size, .kept) { text-align:right; }
   #copiesCard #backupRows > tr.copy > td { border:0; display:block; }
-  #copiesCard #backupRows > tr.copy > td.name { padding-left:14px; overflow:hidden; text-overflow:ellipsis; }
+  #copiesCard #backupRows > tr.copy > td.name { padding-left:14px; overflow-wrap:anywhere; }
   #copiesCard #backupRows > tr.copy:is(.stale, .shrank) > td.name { white-space:normal; }
-  #copiesCard #backupRows > tr.copy:not(.stale):not(.shrank) > td.name { white-space:nowrap; }
 }
 
 .statuscard .label { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
@@ -2915,8 +2941,10 @@ html.companion .bkboard > :is(#restoreTile, #offsiteTile) .value { font-size:19p
 .tidycount { display:inline-block; min-width:20px; padding:0 7px; border-radius:999px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600; text-align:center; }
 .tidyneedslead { margin:0 0 6px; font-size:13px; }
 
-nav:not(:has(> button[data-screen="tidy"].active)) #tidyMenu, html.companion #tidyMenu { display:none !important; }
+nav:not(:has(> button[data-screen="tidy"].active)) #tidyMenu { display:none !important; }
+@media (max-width: 700px) { html.companion #tidyMenu { display:none !important; } }
 html:not(.companion) #tidy .tidytabs { display:none; }
+@media (min-width: 701px) { html.companion #tidy .tidytabs { display:none; } }
 nav .tidymenuitem { position:relative; }
 .tidynavdrives { margin:4px 0 10px; padding:10px 0 0; border-top:1px solid var(--nav-line); }
 .tidynavdrives > .fx-caption { color:var(--nav-muted); padding:0 10px 6px; margin:0; }
@@ -2996,27 +3024,30 @@ html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding
   html:not(.companion) nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
   html:not(.companion) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
   html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="choose"], [data-screen="backups"], [data-screen="setup"]) { display:none; }
   /* The web page on an iPad or a browser: the computer's box of sections, a name under each icon, as many columns as
    * sections the device may open (Home, and Finances where it may), so none is left empty (the owner, Dec 3). */
   html.companion nav { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:0; }
-  html.companion.finances nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion:is(.finances, .can-change:not(.kiosk)) nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion.finances.can-change:not(.kiosk) nav { grid-template-columns:repeat(3, minmax(0, 1fr)); }
   html.companion nav::before { content:""; grid-row:2; grid-column:1 / -1; margin-bottom:12px; border-radius:12px; background:color-mix(in srgb, var(--nav-text) 9%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nav-text) 10%, transparent); }
   html.os-mac.companion nav::before { background:var(--shade-05); box-shadow:inset 0 0 0 1px var(--shade-06); }
   html.companion nav[aria-label="Screens"] > button[data-screen="status"] { grid-column:1; }
   html.companion nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:2; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]) .count { position:absolute; top:1px; right:6px; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
-  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:none; }
+  html.companion nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
+  html.companion.can-change:not(.kiosk) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
   html nav > .navbody { align-self:start; }
 }
 @media (forced-colors: active) {
   @container window (min-width: 701px) {
     html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
-    html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+    html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
   }
 }
 html.companion nav .navbody { display:contents; }
@@ -3085,6 +3116,13 @@ html.os-mac nav #settingsNav .pagebtn.active .icon { color:var(--fin-accent); }
 .fx-tile:first-child { border-left:0; padding-left:0; }
 .fx-clearrow > .fx-clearfig > .fx-clearbtn { box-shadow:none; border-radius:0; padding:2px 0 2px 14px; border-left:1px solid var(--line); }
 .fx-clearrow > .fx-clearfig:first-child > .fx-clearbtn { border-left:0; padding-left:0; }
+/* A row of figures that wraps (minmax 170px in the lead card, 220px elsewhere, 12px apart): each row starts at the left
+   edge, with no line before it. */
+:has(> .fx-clearrow) { container:fxclear / inline-size; }
+@container fxclear (max-width: 683px) { :not(.fx-lead) .fx-clearrow > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 451px) { :not(.fx-lead) .fx-clearrow > .fx-clearfig > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 533px) { .fx-lead .fx-clearrow > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 351px) { .fx-lead .fx-clearrow > .fx-clearfig > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
 .fx-clearrow > .fx-clearfig > .fx-clearbtn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
 .tiles > .tile:not(.headline) .warn, #backupTiles > .bkcard:not(.bkneeds) .warn { color:color-mix(in srgb, var(--warn) 70%, var(--text)); }
 .fx-clearrow > .fx-clearfig > .fx-cleartile { box-shadow:none; border:0; border-radius:0; background:none; padding:2px 0 2px 14px; border-left:1px solid var(--line); }
@@ -3582,7 +3620,6 @@ html #settings .settingsmain > .card.alerts > .row:first-child .muted { font-siz
 html #settings .cardbody { padding:4px 14px 10px; }
 html #settings .cardbody > .alertlist > li { padding-top:9px; padding-bottom:9px; }
 /* The line atop the page (an app stopped) lines up with the column of boxes under it. */
-body:has(#settings.active) #oneLine { max-width:700px; margin-left:auto; margin-right:auto; }
 /* Show all settings: under the boxes, at their right. */
 #settings #settingsAll:not([hidden]) { display:block; width:fit-content; margin:-12px 12px 22px auto; }
 /* The list: a fold's name on one line; a page among the folds (Other apps) lined up with their names. */
@@ -3656,3 +3693,9 @@ html:not(.companion) .foot .machine .dot.off { background:var(--muted); }
 .stackfoot .grow { flex:1; }
 .stackfoot .linkbtn.bad { color:var(--bad); }
 .titlerow #stackEdit { margin-left:12px; align-self:center; }
+/* Home's count says how bad: red for an app down, unwell or not answering, or a failing check; amber when the apps
+ * are only stopped (status/healthCount.ts). The id outranks each system's look for .count above. */
+nav #statusCount.bad { background:var(--bad-soft); color:var(--bad); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bad) 22%, transparent); }
+nav #statusCount.mild { background:var(--warn-soft); color:var(--warn); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }
+/* Library › Comics: Comic Vine's link back, under the tab's cards. */
+.tidycredit { grid-column:1 / -1; margin:0; font-size:12px; }

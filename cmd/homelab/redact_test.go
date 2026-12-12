@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -46,7 +47,7 @@ func TestPersonal(t *testing.T) {
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv("USER", "andrea")
 	in := "use Proton Drive: " + home + "/Library/CloudStorage/ProtonDrive-andrea@proton.me-folder\nandrea@Andreas-Mac ~ % ls\nNPM_API_EMAIL=homelab@example.com\nsandreas stays"
-	out := personal(in)
+	out := carecmd.Personal(in)
 	for _, gone := range []string{home, "andrea@proton.me", "homelab@example.com", "andrea@Andreas"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("%q is still in:\n%s", gone, out)

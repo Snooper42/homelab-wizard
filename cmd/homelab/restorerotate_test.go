@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -40,7 +41,7 @@ func TestRestoreSource(t *testing.T) {
 		"Homelab Files":          {filepath.Join(root, "data", "sync"), "/source/sync/", nil},
 	}
 	for _, j := range duplicati.HomelabJobs {
-		dir, prefix, skip, ok := h.restoreSource(j, env)
+		dir, prefix, skip, ok := h.backupCmd().RestoreSource(j, env)
 		w, compared := want[j.Name]
 		if ok != compared {
 			t.Errorf("%s: offered %v, want %v", j.Name, ok, compared)
@@ -72,7 +73,7 @@ func TestPickRestoreJobRotates(t *testing.T) {
 	}
 	pick := func() string {
 		t.Helper()
-		j, err := h.pickRestoreJob(jobs, env)
+		j, err := h.backupCmd().PickRestoreJob(jobs, env)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -82,9 +83,9 @@ func TestPickRestoreJobRotates(t *testing.T) {
 		t.Errorf("nothing tested yet: %s, want Homelab Photos (first in the night)", got)
 	}
 	record := func(job, engine string, when time.Time, passed bool) {
-		l := backup.LoadRestoreLog(h.restoreLogPath())
+		l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath())
 		l.Record(backup.RestoreRun{When: when, Job: job, Engine: engine, Passed: passed, Summary: "x"})
-		if err := l.Save(h.restoreLogPath()); err != nil {
+		if err := l.Save(h.backupCmd().RestoreLogPath()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -104,7 +105,7 @@ func TestPickRestoreJobRotates(t *testing.T) {
 	if got := pick(); got != "Homelab Photos" {
 		t.Errorf("both tested, Photos longer ago: %s", got)
 	}
-	if _, err := h.pickRestoreJob([]duplicati.Job{{Name: "Homelab AppData"}, {Name: "Homelab Secrets", LastFinished: now}}, env); err == nil || !strings.Contains(err.Error(), "no backup job has finished") {
+	if _, err := h.backupCmd().PickRestoreJob([]duplicati.Job{{Name: "Homelab AppData"}, {Name: "Homelab Secrets", LastFinished: now}}, env); err == nil || !strings.Contains(err.Error(), "no backup job has finished") {
 		t.Errorf("no comparable job has run: %v", err)
 	}
 }
@@ -113,9 +114,9 @@ func TestPickRestoreJobRotates(t *testing.T) {
 // drive's placeholders only, so a photo library kept online only is not
 // pulled down for a monthly test.
 func TestOnlineOnly(t *testing.T) {
-	was := datalessFile
-	t.Cleanup(func() { datalessFile = was })
-	datalessFile = func(fi fs.FileInfo) bool { return strings.HasSuffix(fi.Name(), ".dblock.zip.aes") }
+	was := backupcmd.DatalessFile
+	t.Cleanup(func() { backupcmd.DatalessFile = was })
+	backupcmd.DatalessFile = func(fi fs.FileInfo) bool { return strings.HasSuffix(fi.Name(), ".dblock.zip.aes") }
 	dir := t.TempDir()
 	for name, size := range map[string]int64{"a.dblock.zip.aes": 3 << 20, "b.dblock.zip.aes": 1 << 10, "c.dlist.zip.aes": 5 << 20} {
 		f, err := os.Create(filepath.Join(dir, name))
@@ -127,10 +128,10 @@ func TestOnlineOnly(t *testing.T) {
 		}
 		f.Close()
 	}
-	if got := onlineOnly(dir); got != 3<<20+1<<10 {
+	if got := backupcmd.OnlineOnly(dir); got != 3<<20+1<<10 {
 		t.Errorf("onlineOnly = %d", got)
 	}
-	if got := onlineOnly(filepath.Join(dir, "missing")); got != 0 {
+	if got := backupcmd.OnlineOnly(filepath.Join(dir, "missing")); got != 0 {
 		t.Errorf("a folder not here: %d", got)
 	}
 }
