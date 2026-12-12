@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const entry = `export { csvTable, guessColumns, fromCsv, fromOfx, readDay } from './web/src/finances/importData'; export { parseAmount } from './web/src/finances/money';`;
+const entry = `export { alreadyIn, csvTable, guessColumns, fromCsv, fromOfx, readDay } from './web/src/finances/importData'; export { parseAmount } from './web/src/finances/money';`;
 const out = await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
@@ -47,6 +47,18 @@ same('20261029', m.readDay('20261029'), '2026-10-29');
 same('Oct 29, 2026', m.readDay('Oct 29, 2026'), '2026-10-29');
 // An amount, or a day without its year, is no day (the browser read -12.30 as Dec 30, 2001).
 for (const s of ['-12.30', '12', 'Oct 2', '100.00']) same(s, m.readDay(s), '');
+
+// 5. What is in already: each transaction there is one row. A second coffee the same day, same shop and amount, comes in.
+const coffee = { date: '2026-10-29', amount: -4.1, payee: 'Starbucks' };
+const had = [{ id: 'a', date: '2026-10-29', account: 'chk', amount: -4.1, payee: 'Starbucks' }];
+same('one in, two in the file', [...m.alreadyIn([coffee, coffee], 'chk', had)], [0]);
+same('two in, two in the file', [...m.alreadyIn([coffee, coffee], 'chk', [...had, { ...had[0], id: 'b' }])], [0, 1]);
+same('none in', [...m.alreadyIn([coffee], 'chk', [])], []);
+same('another account', [...m.alreadyIn([coffee], 'card', had)], []);
+// By the bank's own ID first: the row with that ID is the one in, the other comes in.
+same('by its ID', [...m.alreadyIn([{ ...coffee, id: 'F1' }, { ...coffee, id: 'F2' }], 'chk', [{ ...had[0], bank: 'F2' }])], [1]);
+// The bank's wording kept in a note, the payee renamed since.
+same('by its note', [...m.alreadyIn([{ ...coffee, payee: 'Coffee', raw: 'SBUX 123' }], 'chk', [{ ...had[0], payee: 'Morning coffee', note: 'SBUX 123' }])], [0]);
 
 if (failed) process.exit(1);
 console.log('bankfiles: ok');

@@ -142,6 +142,23 @@ export const financesReviewSmokes = [
     const got = fresh.map((t) => `${t.date} ${t.amount}`).sort().join(', ');
     if (got !== '2026-10-27 -43.78, 2026-10-28 -12.3, 2026-10-29 100') throw new Error(`brought in ${got}`);
   } },
+  // A file brought in again later the same day: the coffee in already is skipped, and the second one bought since, at the
+  // same shop and amount, comes in beside it.
+  { name: 'Finances: the same file later in the day brings in a second coffee like the first', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 's1', date: '2026-10-29', account: 'chk', amount: -4.1, payee: 'Starbucks', category: 'Eating out', note: 'STARBUCKS STORE 123' },
+  ] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = 'Date,Description,Amount\n10/29/2026,STARBUCKS STORE 123,-4.10\n10/29/2026,STARBUCKS STORE 123,-4.10\n10/29/2026,CORNER BAKERY CAFE,-12.30\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'chase.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.waitForSelector('#finSheet .formsub:has-text("1 already in, skipped")', { timeout: 5000 });
+    if (await page.locator('#finSheet .formsub:has-text("2 already in")').count()) throw new Error('both coffees taken for the one in');
+    await page.click('#finSheet button:text-is("Bring in 2")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const coffees = txs.filter((t) => t.payee === 'Starbucks' && t.date === '2026-10-29' && t.amount === -4.1);
+    if (coffees.length !== 2 || !txs.some((t) => t.amount === -12.3)) throw new Error(`kept ${JSON.stringify(txs)}`);
+  } },
   // A bill paid by what the payee is, its name saying nothing of it: FPL pays Electric though $157.06 is a tenth and more over
   // the planned $140 (a utility changes each time), and a car's make pays the car payment (Mazda, the plan's car payment
   // set up as a Toyota, about its amount); a grocer pays no spending envelope however close its amount.

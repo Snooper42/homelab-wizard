@@ -7168,13 +7168,27 @@
     const all = rules || [];
     return all.find((r3) => !r3.prefix && ruleMatches(r3, name)) ?? all.filter((r3) => r3.prefix && ruleMatches(r3, name)).sort((a4, b) => b.match.trim().length - a4.match.trim().length)[0];
   }
-  function noted(t3, account, ledger) {
+  var notedAs = (t3, account, q2) => {
     const said2 = t3.raw || t3.payee;
-    return !!said2 && ledger.some((q2) => q2.account === account && !q2.to && q2.date === t3.date && Math.abs(q2.amount - t3.amount) < 5e-3 && (q2.note || "").includes(said2));
-  }
+    return !!said2 && q2.account === account && !q2.to && q2.date === t3.date && Math.abs(q2.amount - t3.amount) < 5e-3 && (q2.note || "").includes(said2);
+  };
   var isOfx = (text3) => /<OFX>|OFXHEADER/i.test(text3.slice(0, 2e3));
-  function already(t3, account, ledger) {
-    return ledger.some((q2) => q2.account === account && t3.id && q2.bank === t3.id || q2.to === account && t3.id && q2.toBank === t3.id || (q2.account === account || q2.to === account) && (q2.date === t3.date || q2.to === account && Math.abs(dayNo(q2.date) - dayNo(t3.date)) <= pairDays) && Math.abs((q2.to === account ? -q2.amount : q2.amount) - t3.amount) < 5e-3 && (!q2.payee || !t3.payee || alike(q2.payee, t3.payee) || q2.to === account && !!q2.toBank));
+  var byBank = (t3, account, q2) => !!t3.id && (q2.account === account && q2.bank === t3.id || q2.to === account && q2.toBank === t3.id);
+  var sameAs = (t3, account, q2) => (q2.account === account || q2.to === account) && (q2.date === t3.date || q2.to === account && Math.abs(dayNo(q2.date) - dayNo(t3.date)) <= pairDays) && Math.abs((q2.to === account ? -q2.amount : q2.amount) - t3.amount) < 5e-3 && (!q2.payee || !t3.payee || alike(q2.payee, t3.payee) || q2.to === account && !!q2.toBank);
+  function alreadyIn(rows, account, ledger) {
+    const used = /* @__PURE__ */ new Set(), out = /* @__PURE__ */ new Set();
+    const take = (i3, ok) => {
+      if (out.has(i3)) return;
+      const q2 = ledger.find((x2) => !used.has(x2) && ok(x2));
+      if (q2) {
+        used.add(q2);
+        out.add(i3);
+      }
+    };
+    rows.forEach((t3, i3) => take(i3, (q2) => byBank(t3, account, q2)));
+    rows.forEach((t3, i3) => take(i3, (q2) => sameAs(t3, account, q2) || !!t3.raw && sameAs({ ...t3, payee: t3.raw }, account, q2)));
+    rows.forEach((t3, i3) => take(i3, (q2) => notedAs(t3, account, q2)));
+    return out;
   }
   var pairDays = 3;
   function pairs(txs) {
@@ -13423,8 +13437,8 @@
       const byFour = cards.filter((a4) => (a4.detail || "").includes(card[2]) || a4.name.includes(card[2]));
       if (byFour.length === 1) return byFour[0].id;
       const bank2 = brandOf(void 0, card[1]);
-      const byBank = cards.filter((a4) => bank2 && brandOf(a4.institution, a4.name) === bank2);
-      return byBank.length === 1 ? byBank[0].id : void 0;
+      const byBank2 = cards.filter((a4) => bank2 && brandOf(a4.institution, a4.name) === bank2);
+      return byBank2.length === 1 ? byBank2[0].id : void 0;
     }
     if (raw && /\b(?:pmt|pymt|payment|autopay|epay|e payment)\b/i.test(raw.replace(/[-_]/g, " "))) {
       const brand = brandOf(void 0, payee);
@@ -13565,7 +13579,8 @@
     const fixes2 = wayOnlyFixes(found2, account, have);
     const renames = renameFixes(found2, account, have, fixes2);
     const fixed = new Set(fixes2.values()), others2 = have.filter((q2) => !fixed.has(q2.id));
-    const fresh = found2.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !already(t3, account, others2) && !(t3.raw && already({ ...t3, payee: t3.raw }, account, others2)) && !noted(t3, account, others2));
+    const inAlready = alreadyIn(found2, account, others2);
+    const fresh = found2.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !inAlready.has(i3));
     const lastCat = (payee) => [...have].reverse().find((q2) => q2.payee && q2.category && q2.payee.toLowerCase() === payee.toLowerCase())?.category;
     const lastLogo = (payee) => [...have].reverse().find((q2) => q2.payee && q2.institution && q2.payee.toLowerCase() === payee.toLowerCase())?.institution;
     const payments = (plan.payments || []).filter((x2) => !x2.card);

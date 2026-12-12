@@ -203,19 +203,41 @@ export function ruleFor(rules: finance.Rule[] | undefined, name: string | undefi
 
 /** One already in by the bank's wording kept in its note, on the account, day, and amount: whatever it was renamed since. */
 export function noted(t: Imported & { raw?: string }, account: string, ledger: finance.Transaction[]): boolean {
-  const said = t.raw || t.payee;
-  return !!said && ledger.some((q) => q.account === account && !q.to && q.date === t.date && Math.abs(q.amount - t.amount) < 0.005 && (q.note || '').includes(said));
+  return ledger.some((q) => notedAs(t, account, q));
 }
+
+const notedAs = (t: Imported & { raw?: string }, account: string, q: finance.Transaction): boolean => {
+  const said = t.raw || t.payee;
+  return !!said && q.account === account && !q.to && q.date === t.date && Math.abs(q.amount - t.amount) < 0.005 && (q.note || '').includes(said);
+};
 
 /** Whether a file's text is an OFX or QFX statement rather than a CSV. */
 export const isOfx = (text: string): boolean => /<OFX>|OFXHEADER/i.test(text.slice(0, 2000));
 
 export function already(t: Imported, account: string, ledger: finance.Transaction[]): boolean {
-  return ledger.some((q) => (q.account === account && t.id && q.bank === t.id)
-    || (q.to === account && t.id && q.toBank === t.id)
-    || ((q.account === account || q.to === account) && (q.date === t.date || (q.to === account && Math.abs(dayNo(q.date) - dayNo(t.date)) <= pairDays))
-      && Math.abs((q.to === account ? -q.amount : q.amount) - t.amount) < 0.005
-      && (!q.payee || !t.payee || alike(q.payee, t.payee) || (q.to === account && !!q.toBank))));
+  return ledger.some((q) => byBank(t, account, q) || sameAs(t, account, q));
+}
+
+const byBank = (t: Imported, account: string, q: finance.Transaction): boolean => !!t.id && ((q.account === account && q.bank === t.id) || (q.to === account && q.toBank === t.id));
+const sameAs = (t: Imported, account: string, q: finance.Transaction): boolean => (q.account === account || q.to === account)
+  && (q.date === t.date || (q.to === account && Math.abs(dayNo(q.date) - dayNo(t.date)) <= pairDays))
+  && Math.abs((q.to === account ? -q.amount : q.amount) - t.amount) < 0.005
+  && (!q.payee || !t.payee || alike(q.payee, t.payee) || (q.to === account && !!q.toBank));
+
+/** Which of a file's rows are in the ledger already: each transaction there is one row, so a second coffee the same day, at
+ *  the same shop and amount, comes in beside the first instead of being taken for it. By the bank's ID first, then by
+ *  day, amount and payee (or the bank's wording), then by that wording kept in a note. */
+export function alreadyIn(rows: (Imported & { raw?: string })[], account: string, ledger: finance.Transaction[]): Set<number> {
+  const used = new Set<finance.Transaction>(), out = new Set<number>();
+  const take = (i: number, ok: (q: finance.Transaction) => boolean) => {
+    if (out.has(i)) return;
+    const q = ledger.find((x) => !used.has(x) && ok(x));
+    if (q) { used.add(q); out.add(i); }
+  };
+  rows.forEach((t, i) => take(i, (q) => byBank(t, account, q)));
+  rows.forEach((t, i) => take(i, (q) => sameAs(t, account, q) || (!!t.raw && sameAs({ ...t, payee: t.raw }, account, q))));
+  rows.forEach((t, i) => take(i, (q) => notedAs(t, account, q)));
+  return out;
 }
 
 /** How far apart the two halves of a transfer may be: money leaves one account and lands in another a few days on. */
