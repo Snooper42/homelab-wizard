@@ -353,6 +353,53 @@ export const financesBillsSmokes = [
     if (!(await low.getAttribute('class')).includes('fx-warn') || (await low.getAttribute('title')) !== 'On Nov 5' && (await low.getAttribute('title')) !== 'On 5 Nov') throw new Error(`November's low: ${await low.getAttribute('class')} ${await low.getAttribute('title')}`);
     if ((await page.getAttribute('.fx-yeartable tbody tr:nth-child(4) .fx-yearlow', 'class')).includes('fx-warn')) throw new Error("January's low, over the cushion, is yellow");
   } },
+  // Try a change: a new bill read forward against the year as planned, nothing kept until Keep it; Keep it saves the bill.
+  { name: 'Finances: Try a change shows a new bill against the year ahead, and Keep it saves it', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Try a change")', { timeout: 5000 });
+    await page.click('#finSheet .finway [role=radio]:text-is("A new bill")');
+    await page.waitForSelector('#finSheet .fx-whatifwait:text-is("Type how much.")', { timeout: 5000 });
+    if (await page.isEnabled('#finSheet button:text-is("Keep it")')) throw new Error('Keep it with nothing to keep');
+    if (await page.$('#finSheet .fx-whatiftable')) throw new Error('a year ahead with no change in it');
+    await page.fill('#finSheet label:has-text("Name") input', 'Gym');
+    await page.fill('#finSheet label:has-text("Amount") input', '100');
+    await page.waitForSelector('#finSheet .fx-whatiftable tbody tr', { timeout: 5000 });
+    const end = (await page.textContent('#finSheet .fx-whatifsays > div:first-child')).replace(/\s+/g, ' ');
+    if (!/Checking at the end of September 2027/.test(end) || !end.includes('$13,535.82') || !end.includes('−$1,200.00')) throw new Error(`the year's end: ${end}`);
+    const tried = await page.evaluate(() => window.__MOCK.tried?.at(-1)?.payments?.at(-1));
+    if (tried?.name !== 'Gym' || tried.amount !== 100 || tried.schedule.every !== 'month') throw new Error(`tried ${JSON.stringify(tried)}`);
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('trying a change saved the plan');
+    await page.click('#finSheet button:text-is("Keep it")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const kept = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.payments?.at(-1));
+    if (kept?.name !== 'Gym' || kept.amount !== 100) throw new Error(`kept ${JSON.stringify(kept)}`);
+  } },
+  // A raise is a pay change on its day; a bill stopped ends on its last one: each is what is read forward, the rest as planned.
+  { name: 'Finances: Try a change reads a raise and a bill stopped forward', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Try a change")', { timeout: 5000 });
+    await page.selectOption('#finSheet label:has-text("Who") select', 'jordan');
+    await page.fill('#finSheet label:has-text("Take-home per check from then") input', '2600');
+    await page.fill('#finSheet label:text-is("From") input', '2027-01-01');
+    await page.waitForFunction(() => window.__MOCK.tried?.some((p) => p.people.find((e) => e.id === 'jordan')?.changes?.some((c) => c.from === '2027-01-01' && c.net === 2600)), null, { timeout: 5000 });
+    const alex = await page.evaluate(() => window.__MOCK.tried.at(-1).people.find((e) => e.id === 'alex'));
+    if (alex.changes) throw new Error(`Alex's pay changed too: ${JSON.stringify(alex.changes)}`);
+    await page.click('#finSheet .finway [role=radio]:text-is("Stop a bill")');
+    await page.selectOption('#finSheet label:has-text("Bill") select', 'netflix');
+    await page.fill('#finSheet label:text-is("Last one") input', '2026-11-30');
+    await page.waitForFunction(() => window.__MOCK.tried?.at(-1)?.payments.find((x) => x.id === 'netflix')?.schedule.until === '2026-11-30', null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.tried.at(-1).people.find((e) => e.id === 'jordan').changes)) throw new Error('the raise tried before is still in the bill stopped');
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('Cancel saved the change');
+  } },
+  { name: 'The phone: no Try a change, which only the computer can read forward', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-yearahead', { timeout: 5000 });
+    if (await page.$('.fx-yearahead button:text-is("Try a change")')) throw new Error('a phone offers Try a change');
+  } },
   { name: 'Finances: no year ahead without months read', screen: 'finances', mock: { finances: { ...finances, months: [] } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
     await page.waitForSelector('.fx-person', { timeout: 5000 });

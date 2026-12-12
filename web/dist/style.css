@@ -2643,6 +2643,16 @@ html nav .bgjob button.bgdismiss:hover { background:var(--shade-06); }
 .fx-yeartable thead th:nth-child(n+2) { width:auto; } .fx-yeartable thead th:first-child { width:30%; }
 .fx-yeartable tbody tr + tr { border-top:1px solid var(--line); }
 .fx-yeartable tbody th { color:var(--text); font-size:13px; }
+.fx-whatifsays { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; margin:14px 0 4px; }
+.fx-whatifsays > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.fx-whatiffig { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:18px; font-weight:600; }
+.fx-whatiffig .fx-sub { font-size:12px; font-weight:400; }
+.fx-whatiftable { grid-column:1 / -1; }
+.fx-whatiftable thead th:first-child { width:34%; }
+.fx-whatiftable tbody tr + tr { border-top:1px solid var(--line); }
+.fx-whatiftable tbody th { color:var(--text); font-size:13px; }
+.fx-whatiftable td.fx-whatifdiff { font-weight:600; }
+.fx-whatifwait { margin:14px 0 4px; }
 .fx-yeartable tbody th .fx-sub { display:block; font-weight:400; color:var(--muted); font-size:12px; }
 .fx-holdings tbody tr:first-child:has(button):hover { background:var(--shade-025); cursor:pointer; }
 .fx-hold.open > tr:first-child { background:var(--shade-025); }

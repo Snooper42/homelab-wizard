@@ -33,7 +33,8 @@ var OnTheMirror = []string{
 // what runs in its background, taking the homelab off it or moving it
 // (rule 6: never remotely), the homelab files' upgrade, a setup step's own
 // commands (some ask for the host's password), Finances' print (a page the
-// host's browser prints; Finances is frozen until its section), and Library's own on the host's
+// host's browser prints; Finances is frozen until its section), Finances' what-if (Pay's
+// Try a change: read on the host, not served to a phone yet), and Library's own on the host's
 // window: its folder pickers, Show in Finder, and what was dropped on it or chosen there, which
 // waits in that window to be organized.
 var OnlyOnHost = []string{
@@ -41,7 +42,7 @@ var OnlyOnHost = []string{
 	"StartRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
-	"PrintFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
+	"PrintFinances", "TryFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
 	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
 	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
 	// device joins the vaults at the host (rule 6's spirit).

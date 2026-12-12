@@ -53,6 +53,17 @@ func (a *App) SaveFinances(p finance.Plan) (finance.View, error) {
 	return finance.ProjectWith(saved, a.ledger(), time.Now(), finance.Ahead), nil
 }
 
+// TryFinances reads a plan forward without keeping it: Try a change sets
+// the year ahead with a change against the year as planned. The plan is
+// checked as a save checks it, and nothing is written.
+func (a *App) TryFinances(p finance.Plan) (finance.View, error) {
+	tried, err := finance.Clean(p)
+	if err != nil {
+		return finance.View{}, err
+	}
+	return finance.ProjectWith(tried, a.ledger(), time.Now(), finance.Ahead), nil
+}
+
 // FinancesLedger is what actually happened to the household's money, a
 // transaction at a time (data/finance-ledger.json, beside the plan).
 func (a *App) FinancesLedger() (finance.Ledger, error) {

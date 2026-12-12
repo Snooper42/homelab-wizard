@@ -277,6 +277,14 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         return later(null).then(() => { throw new Error('Finances were changed on another device after this was read. The latest is shown now: check your change and save it again'); });
       }
       (M.financesSaved ??= []).push(plan); M.finances = { ...(M.finances || { today: '2026-10-30', checking: '', periods: [], days: [] }), plan }; return later(M.finances); },
+    // Try a change: the plan tried is kept in tried; the year ahead comes back $100 lower a month for each payment it
+    // adds, and the plan's own for any other change (finance.ProjectWith's own sums are internal/finance's tests').
+    TryFinances: (plan) => {
+      (M.tried ??= []).push(plan);
+      const base = M.finances || {};
+      const more = (plan.payments || []).length - (base.plan?.payments || []).length;
+      return later({ ...base, plan, months: (base.months || []).map((m, i) => ({ ...m, end: m.end - 100 * more * (i + 1), low: m.low - 100 * more * (i + 1) })) });
+    },
     // The ledger: a week of what actually happened to the example household (ledger.json, from internal/finance's
     // TestPreview, with finance.json read forward from it); ledger: null for none yet; ledgerConflict: the first save is
     // refused as another device's would be.

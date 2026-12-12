@@ -13,6 +13,7 @@ import { PaymentForm } from './forms/Payment';
 import { PersonForm } from './forms/Person';
 import { RulesForm } from './forms/Rules';
 import { TransactionForm } from './forms/Transaction';
+import { WhatIfForm } from './forms/WhatIf';
 import { type BankOps, type EditProps, type What, startOn } from './forms/shared';
 
 export { startOn };
@@ -33,6 +34,7 @@ function FinanceSheet({ edit }: { edit: EditProps | null }) {
       {edit?.what === 'rules' && <RulesForm key={'r' + edit.n} {...edit} />}
       {edit?.what === 'goal' && <GoalForm key={'o' + edit.n} {...edit} />}
       {edit?.what === 'card' && <CardForm key={'k' + edit.n} {...edit} />}
+      {edit?.what === 'whatif' && <WhatIfForm key={'w' + edit.n} {...edit} />}
       {!edit && <h2 id="finSheetTitle">Finances</h2>}
     </Sheet>
   );

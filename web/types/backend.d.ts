@@ -1794,6 +1794,7 @@ interface Backend {
     TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
     TidyUp(): Promise<library.TidyUp>;
     TrayAtLogin(): Promise<boolean>;
+    TryFinances(arg1: finance.Plan): Promise<finance.View>;
     Uninstall(arg1: app.UninstallOptions): Promise<void>;
     UninstallPlan(arg1: app.UninstallOptions): Promise<string>;
     Unkept(): Promise<Record<string, number>>;
