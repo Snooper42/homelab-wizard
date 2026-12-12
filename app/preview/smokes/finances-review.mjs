@@ -67,16 +67,20 @@ export const financesReviewSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     if (txs.some((t) => t.review)) throw new Error(`saved through its form, still waits ${JSON.stringify(txs.filter((t) => t.review))}`);
-    // One typed in by hand never waits.
+    // One typed in by hand never waits. Typed straight away, on a machine whose next frame comes late, every key goes into
+    // the sheet: none to the Starbucks row the last sheet closed back to (a space there opened it over this one).
+    await page.evaluate(() => { const raf = window.requestAnimationFrame; window.__raf = raf; window.requestAnimationFrame = (f) => setTimeout(() => raf(f), 300); });
     await page.keyboard.press('n');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a transaction")', { timeout: 5000 });
+    if (!(await page.evaluate(() => document.activeElement?.closest('#finSheet label.field')?.textContent.startsWith('Paid to')))) throw new Error('the sheet shows without Paid to taking the keys');
     await page.keyboard.type('Corner Bakery');
     await page.keyboard.press('Tab');
     await page.keyboard.type('7.25');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.evaluate(() => { window.requestAnimationFrame = window.__raf; });
     txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
-    if (txs.some((t) => t.review) || !txs.some((t) => t.amount === -7.25)) throw new Error(`typed ${JSON.stringify(txs.at(-1))}`);
+    if (txs.some((t) => t.review) || !txs.some((t) => t.amount === -7.25 && t.payee === 'Corner Bakery')) throw new Error(`typed ${JSON.stringify(txs.at(-1))}`);
   } },
   // Chase's checking CSV: Details (CREDIT or DEBIT) comes before Description, the payee, and each row ends in an empty cell.
   // A Chase file's bills by their company's name (FPL, Mazda, Apple Cash), a card paid off moving to that card, and a bill
