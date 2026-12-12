@@ -96,6 +96,7 @@
         "RunSetup",
         "RunSetupChoice",
         "PrintFinances",
+        "TryFinances",
         "FinancesBank",
         "FinancesConnectBank",
         "FinancesReadBank",
