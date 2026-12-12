@@ -330,3 +330,47 @@ func TestTorrentDelay(t *testing.T) {
 		t.Errorf("TORRENT_DELAY_MINUTES=0 leaves the delay to you: %+v", got)
 	}
 }
+
+// Sonarr reads SABnzbd's saved key back as ********: a second run asks
+// Sonarr's own connection test instead of rewriting it every time, and a
+// key that stopped working (SABnzbd set up again, with a new key) is put
+// right.
+func TestSabnzbdClientWithHiddenKey(t *testing.T) {
+	sab, sabURL := newFakeSab(t, "sabkey")
+	live := "sabkey" // the key SABnzbd answers to now
+	sonarrURL, sonarr, tests := fakeArrTesting(t, "skey", map[string][]resource{
+		"downloadclient": {template("Sabnzbd", "host", "port", "useSsl", "urlBase", "apiKey", "username", "password", "tvCategory")},
+	}, map[string]int{}, func(kind string, r resource) bool { return fieldOf(r, "apiKey") == live })
+	w := &Wirer{
+		Apps: map[string]App{
+			"sabnzbd": {ID: "sabnzbd", Name: "SABnzbd", URL: sabURL, Internal: "http://gluetun:8080", ConfigDir: sab.dir},
+			"sonarr":  {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+		},
+		Env:  map[string]string{},
+		Wait: time.Second,
+	}
+	const text = "SABnzbd is the download client for Sonarr"
+	if l := sabLinks(w.Apply(context.Background(), nil))[text]; l.State != "done" || l.Detail != "" {
+		t.Fatalf("first run: %+v", l)
+	}
+	if l := sabLinks(w.Apply(context.Background(), nil))[text]; l.State != "already" {
+		t.Errorf("second run with the key working, want already: %+v", l)
+	}
+	if *tests != 1 {
+		t.Errorf("Sonarr's test asked %d time(s), want once", *tests)
+	}
+
+	// SABnzbd set up again: a new key, which Sonarr doesn't have.
+	sab2, sab2URL := newFakeSab(t, "newkey")
+	live = "newkey"
+	w.Apps["sabnzbd"] = App{ID: "sabnzbd", Name: "SABnzbd", URL: sab2URL, Internal: "http://gluetun:8080", ConfigDir: sab2.dir}
+	if l := sabLinks(w.Apply(context.Background(), nil))[text]; l.State != "done" || l.Detail != "corrected apiKey" {
+		t.Errorf("a key that stopped working: %+v", l)
+	}
+	if dc := sonarr["downloadclient"]; len(dc) != 1 || fieldOf(dc[0], "apiKey") != "newkey" {
+		t.Errorf("Sonarr keeps %v, want the new key", fieldOf(dc[0], "apiKey"))
+	}
+	if l := sabLinks(w.Apply(context.Background(), nil))[text]; l.State != "already" {
+		t.Errorf("after the fix: %+v", l)
+	}
+}
