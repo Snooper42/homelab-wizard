@@ -3177,12 +3177,18 @@
         shown10 = !panel.hidden;
         document.documentElement.classList.toggle("sheet-open", openSheets().length > 0);
         if (!panel.hidden) {
-          if (!panel.contains(document.activeElement)) before2 = document.activeElement;
+          const first2 = () => panel.querySelector(field) || panel.querySelector("button:not([disabled])") || panel;
+          if (!panel.contains(document.activeElement)) {
+            before2 = document.activeElement;
+            panel.scrollTop = 0;
+            first2().focus();
+            if (!panel.contains(document.activeElement)) panel.focus();
+          }
           requestAnimationFrame(() => {
             const now2 = document.activeElement;
             if (panel.hidden || now2 && now2 !== panel && panel.contains(now2)) return;
             panel.scrollTop = 0;
-            (panel.querySelector(field) || panel.querySelector("button:not([disabled])") || panel).focus();
+            first2().focus();
           });
         } else {
           if (before2 && document.contains(before2)) before2.focus();

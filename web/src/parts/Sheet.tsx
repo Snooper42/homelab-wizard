@@ -60,12 +60,22 @@ export function Sheet({ id, titleId, onClose, children }: { id: string; titleId:
       shown = !panel.hidden;
       document.documentElement.classList.toggle('sheet-open', openSheets().length > 0);
       if (!panel.hidden) {
-        if (!panel.contains(document.activeElement)) before = document.activeElement;
+        const first = () => panel.querySelector<HTMLElement>(field) || panel.querySelector<HTMLElement>('button:not([disabled])') || panel;
+        if (!panel.contains(document.activeElement)) {
+          before = document.activeElement;
+          // Into the sheet at once, not a frame later: a key pressed in that frame (N, then typing straight away, on a
+          // busy machine) went to what was focused behind it, and a space there pressed the row a sheet had closed
+          // back to, opening that transaction over the new one (main's smoke, Dec 12).
+          panel.scrollTop = 0;
+          first().focus();
+          if (!panel.contains(document.activeElement)) panel.focus();
+        }
+        // Again a frame later, for a sheet whose controls are drawn after it shows.
         requestAnimationFrame(() => {
           const now = document.activeElement;
           if (panel.hidden || (now && now !== panel && panel.contains(now))) return;
           panel.scrollTop = 0;
-          (panel.querySelector<HTMLElement>(field) || panel.querySelector<HTMLElement>('button:not([disabled])') || panel).focus();
+          first().focus();
         });
       } else {
         if (before && document.contains(before)) (before as HTMLElement).focus();
