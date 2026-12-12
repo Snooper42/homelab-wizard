@@ -130,6 +130,18 @@ export const financesReviewSmokes = [
     if (got !== '2026-10-27 -43.78, 2026-10-28 -12.3, 2026-10-29 100') throw new Error(`brought in ${got}`);
     if (fresh.some((t) => /balance|total/i.test(`${t.payee} ${t.note}`))) throw new Error(`the summary came in ${JSON.stringify(fresh)}`);
   } },
+  // Wells Fargo's checking file has no header: every row comes in, its first too, with no column picked by hand.
+  { name: 'Finances: a Wells Fargo file with no header brings in every row, its first too', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = '"10/27/2026","-43.78","*","","CORNER BAKERY CAFE"\n"10/28/2026","-12.30","*","","TRADER JOES #552"\n"10/29/2026","100.00","*","","ZELLE FROM SAM"\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'Checking1.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.click('#finSheet button:text-is("Bring in 3")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const fresh = (await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions)).filter((t) => t.review);
+    const got = fresh.map((t) => `${t.date} ${t.amount}`).sort().join(', ');
+    if (got !== '2026-10-27 -43.78, 2026-10-28 -12.3, 2026-10-29 100') throw new Error(`brought in ${got}`);
+  } },
   // A bill paid by what the payee is, its name saying nothing of it: FPL pays Electric though $157.06 is a tenth and more over
   // the planned $140 (a utility changes each time), and a car's make pays the car payment (Mazda, the plan's car payment
   // set up as a Toyota, about its amount); a grocer pays no spending envelope however close its amount.

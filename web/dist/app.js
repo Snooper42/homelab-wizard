@@ -7025,8 +7025,22 @@
       const c4 = guessColumns(r3);
       return c4.date >= 0 && (c4.amount >= 0 || c4.debit >= 0 || c4.credit >= 0);
     });
-    return at2 > 0 ? rows.slice(at2) : rows;
+    if (at2 > 0) return rows.slice(at2);
+    if (at2 < 0 && rows.length && isRow(rows[0])) {
+      const width = Math.max(...rows.map((r3) => r3.length));
+      const body = rows.slice(0, 30);
+      const all = (i3, ok) => {
+        const cells = cellsOf(body, i3);
+        return cells.length > 0 && cells.length === body.length && cells.every(ok);
+      };
+      const date = [...Array(width).keys()].find((i3) => all(i3, (c4) => !!readDay(c4)));
+      const amount = [...Array(width).keys()].find((i3) => i3 !== date && all(i3, isAmount));
+      if (date !== void 0 && amount !== void 0) return [[...Array(width).keys()].map((i3) => i3 === date ? "Date" : i3 === amount ? "Amount" : ""), ...rows];
+    }
+    return rows;
   }
+  var isAmount = (c4) => /^[-+(]?[$€£]?\d[\d,.]*[.,]\d{2}\)?-?$/.test(c4.trim());
+  var isRow = (r3) => r3.some((c4) => !!readDay(c4)) && r3.some((c4) => isAmount(c4));
   function guessColumns(header, body = []) {
     const lower = header.map((h3) => h3.toLowerCase());
     const find2 = (...words5) => {
@@ -7058,7 +7072,7 @@
   var namesIn = (body, i3) => i3 >= 0 && cellsOf(body, i3).some((c4) => !wayOnly(c4) && !/^[-+()$€£\d.,\s/:]+$/.test(c4));
   function readDay(s3, dayFirst = false) {
     s3 = s3.trim();
-    let m3 = s3.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    let m3 = s3.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/) || s3.match(/^(20\d{2})(\d{2})(\d{2})$/);
     if (m3) return ymd(+m3[1], +m3[2], +m3[3]);
     m3 = s3.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2,4})/);
     if (m3) {
@@ -7066,6 +7080,7 @@
       const [mo, d3] = m3[2] === "." || dayFirst ? [+m3[3], +m3[1]] : [+m3[1], +m3[3]];
       return ymd(year, mo, d3);
     }
+    if (!/[a-z]{3}/i.test(s3) || !/\b\d{4}\b/.test(s3)) return "";
     const t3 = Date.parse(s3);
     return isNaN(t3) ? "" : isoDay(new Date(t3));
   }

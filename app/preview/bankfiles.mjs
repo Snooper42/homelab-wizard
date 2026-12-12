@@ -27,6 +27,13 @@ same('Bank of America', read(bofa), [{ date: '2026-10-02', amount: -12.3, payee:
 // A file with its header first stays as it was.
 same('header first', m.csvTable('Date,Description,Amount\n10/02/2026,X,-1.00\n').length, 2);
 
+// Wells Fargo's has no header: its first row is a transaction, and comes in with the rest.
+const wf = '"10/02/2026","-12.30","*","","CORNER BAKERY CAFE"\n"10/03/2026","100.00","*","","ZELLE FROM SAM"\n"10/04/2026","-5.00","*","","STARBUCKS"\n';
+same('Wells Fargo', read(wf).map((t) => `${t.date} ${t.amount} ${t.payee}`), ['2026-10-02 -12.3 CORNER BAKERY CAFE', '2026-10-03 100 ZELLE FROM SAM', '2026-10-04 -5 STARBUCKS']);
+same('no header, and a balance', m.csvTable('2026-10-02,STARBUCKS,-4.10,1000.00\n2026-10-03,PAY,10.00,1010.00\n')[0], ['Date', '', 'Amount', '']);
+// A header whose words name nothing (Wells Fargo's own wording aside) is still a header, not made a row.
+same('a header of other words', m.csvTable('When,What,How much\n10/02/2026,X,-1.00\n').length, 2);
+
 // 3. An OFX whose cents follow a comma keeps them.
 same('OFX -12,30', m.fromOfx('<OFX><STMTTRN><DTPOSTED>20261002<TRNAMT>-12,30<NAME>X</STMTTRN>').map((t) => t.amount), [-12.3]);
 same('OFX -12.30', m.fromOfx('<OFX><STMTTRN><DTPOSTED>20261002<TRNAMT>-12.30<NAME>X</STMTTRN>').map((t) => t.amount), [-12.3]);
@@ -36,6 +43,10 @@ same('02/31', m.readDay('02/31/2026'), '');
 same('2026-02-30', m.readDay('2026-02-30'), '');
 same('02/29 in a leap year', m.readDay('02/29/2028'), '2028-02-29');
 same('12/31', m.readDay('12/31/2026'), '2026-12-31');
+same('20261029', m.readDay('20261029'), '2026-10-29');
+same('Oct 29, 2026', m.readDay('Oct 29, 2026'), '2026-10-29');
+// An amount, or a day without its year, is no day (the browser read -12.30 as Dec 30, 2001).
+for (const s of ['-12.30', '12', 'Oct 2', '100.00']) same(s, m.readDay(s), '');
 
 if (failed) process.exit(1);
 console.log('bankfiles: ok');

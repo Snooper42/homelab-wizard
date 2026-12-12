@@ -34,8 +34,25 @@ export function csvRows(text: string): string[][] {
 export function csvTable(text: string): string[][] {
   const rows = csvRows(text);
   const at = rows.slice(0, 30).findIndex((r) => { const c = guessColumns(r); return c.date >= 0 && (c.amount >= 0 || c.debit >= 0 || c.credit >= 0); });
-  return at > 0 ? rows.slice(at) : rows;
+  if (at > 0) return rows.slice(at);
+  // No header at all (Wells Fargo's: "10/02/2026","-12.30","*","","CORNER BAKERY"): its first row is a transaction, so a
+  // header goes above it, by what each column holds, the day's and the first amount's named.
+  if (at < 0 && rows.length && isRow(rows[0])) {
+    const width = Math.max(...rows.map((r) => r.length));
+    const body = rows.slice(0, 30);
+    const all = (i: number, ok: (c: string) => boolean) => { const cells = cellsOf(body, i); return cells.length > 0 && cells.length === body.length && cells.every(ok); };
+    const date = [...Array(width).keys()].find((i) => all(i, (c) => !!readDay(c)));
+    const amount = [...Array(width).keys()].find((i) => i !== date && all(i, isAmount));
+    if (date !== undefined && amount !== undefined) return [[...Array(width).keys()].map((i) => (i === date ? 'Date' : i === amount ? 'Amount' : '')), ...rows];
+  }
+  return rows;
 }
+
+/** A cell that is an amount of money: digits, with cents. */
+const isAmount = (c: string) => /^[-+(]?[$€£]?\d[\d,.]*[.,]\d{2}\)?-?$/.test(c.trim());
+
+/** A row that is a transaction rather than a header: a day in it, and an amount. */
+const isRow = (r: string[]) => r.some((c) => !!readDay(c)) && r.some((c) => isAmount(c));
 
 /** Which column holds what: indexes into a row, -1 for none. Debit and credit are a bank's two money columns. */
 export interface Columns { date: number; amount: number; debit: number; credit: number; payee: number; memo: number; town?: number; kind?: number }
@@ -73,7 +90,7 @@ const namesIn = (body: string[][], i: number) => i >= 0 && cellsOf(body, i).some
 
 export function readDay(s: string, dayFirst = false): string {
   s = s.trim();
-  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/) || s.match(/^(20\d{2})(\d{2})(\d{2})$/);
   if (m) return ymd(+m[1], +m[2], +m[3]);
   m = s.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2,4})/);
   if (m) {
@@ -81,6 +98,8 @@ export function readDay(s: string, dayFirst = false): string {
     const [mo, d] = m[2] === '.' || dayFirst ? [+m[3], +m[1]] : [+m[1], +m[3]];
     return ymd(year, mo, d);
   }
+  // Written out (Oct 29, 2026), with its year: the browser's own reading took -12.30 for Dec 30, 2001.
+  if (!/[a-z]{3}/i.test(s) || !/\b\d{4}\b/.test(s)) return '';
   const t = Date.parse(s);
   return isNaN(t) ? '' : isoDay(new Date(t));
 }
