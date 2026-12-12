@@ -123,6 +123,13 @@ export const isoDay = (d: Date): string => `${d.getFullYear()}-${String(d.getMon
 /** Today as YYYY-MM-DD, here. */
 export const todayISO = (): string => isoDay(new Date());
 
+/** Someone as paid on a day: the last pay change on or before it over the pay typed in, a gross left out kept from before (Go's Earner.On). */
+export function payOn(e: finance.Earner, day: string): finance.Earner {
+  let o = e;
+  for (const c of e.changes || []) if (c.from <= day) o = { ...o, net: c.net, gross: c.gross || o.gross };
+  return o;
+}
+
 /** "3 payments", "1 payment". */
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 

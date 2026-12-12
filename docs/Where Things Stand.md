@@ -48,7 +48,7 @@ Known and accepted: nothing starts after a restart until someone logs in (ISSUE-
 
 ## What's happening now
 
-From Nov 27, 2026, the work moves to **making the core flows reliable on the real Mac** before anything new: backups and a restore from nothing, the jobs starting at boot, updates and rolling back, and the apps' wiring against live Docker. New features, redesigns and new catalog apps wait until those are checked on the Mac. Finances, the iPhone and iPad app, the Ollama log explanations and the catalog get only security and data-loss fixes meanwhile. The rules are in `CLAUDE.md`.
+From Nov 27, 2026, the work moves to **making the core flows reliable on the real Mac** before anything new: backups and a restore from nothing, the jobs starting at boot, updates and rolling back, and the apps' wiring against live Docker. New features, redesigns and new catalog apps wait until those are checked on the Mac. The iPhone and iPad app, the Ollama log explanations and new catalog apps get only security and data-loss fixes meanwhile. From Dec 12, 2026, Finances is open again for new work, at the owner's request. The rules are in `CLAUDE.md`.
 
 ## How to bring this page up to date
 

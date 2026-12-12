@@ -13,7 +13,7 @@ import { WallosWidget } from './widgets/Wallos';
 import { replacedBy, type Running } from './homelab';
 import { SubscriptionsSummary } from './widgets/Subscriptions';
 import { todayOf } from './model';
-import { allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, perMonth, plural, saving, scheduleText, todayISO, whole } from './money';
+import { allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, payOn, perMonth, plural, saving, scheduleText, todayISO, whole } from './money';
 
 export interface ListProps {
   v: finance.View;
@@ -243,7 +243,10 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar }: ListProps & { 
   return (
     <div class="fin">
       <div class="fx-board">
-        {people.map((e) => {
+        {people.map((typed) => {
+          // As paid today; the changes still ahead are listed under it.
+          const e = payOn(typed, v.today);
+          const ahead = (typed.changes || []).filter((c) => c.from > v.today);
           const ded = e.deductions || [];
           const taken = ded.reduce((t, d) => t + d.amount, 0);
           return (
@@ -256,6 +259,12 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar }: ListProps & { 
                 const parts: Part[] = [{ label: 'Take-home', value: e.net, color: 'in' }, ...ded.map((d) => ({ label: d.name, value: d.amount, color: (d.account ? 'save' : 'track') as Hue })), ...(e.gross - e.net - taken > 0.5 ? [{ label: 'Taxes and the rest', value: e.gross - e.net - taken, color: 'muted' as Hue }] : [])];
                 return <><SplitBar size="sm" label={`${e.name}'s pay`} parts={parts} /><Legend layout="inline" items={parts.map((p) => ({ label: p.label, color: p.color }))} /></>;
               })()}
+              {!!ahead.length && <Rows kind="fx-rows fx-paychanges">
+                {ahead.map((c, i) => {
+                  const was = i ? ahead[i - 1].net : e.net;
+                  return <Row key={c.from} title={`From ${dayShort(c.from)}${c.from.slice(0, 4) !== v.today.slice(0, 4) ? `, ${c.from.slice(0, 4)}` : ''}`} sub={c.net > was ? `${money(c.net - was)} more` : c.net < was ? `${money(was - c.net)} less` : ''} when={<Amount value={c.net} form="full" />} whenPlain />;
+                })}
+              </Rows>}
               {(!!e.gross || !!ded.length) && <Rows kind="fx-rows">
                 {!!e.gross && <Row title="Gross" when={<Amount value={e.gross} form="full" />} whenPlain />}
                 {ded.map((d, i) => <Row key={i} title={d.name} sub={d.account ? 'into ' + (L.account[d.account]?.name || d.account) : ''} when={<Amount value={-d.amount} form="full" />} whenPlain />)}

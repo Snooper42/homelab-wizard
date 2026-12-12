@@ -6937,6 +6937,11 @@
   var daysBetween = (a4, b) => Math.round((parseDay(b).getTime() - parseDay(a4).getTime()) / 864e5);
   var isoDay = (d3) => `${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}-${String(d3.getDate()).padStart(2, "0")}`;
   var todayISO = () => isoDay(/* @__PURE__ */ new Date());
+  function payOn(e3, day3) {
+    let o4 = e3;
+    for (const c4 of e3.changes || []) if (c4.from <= day3) o4 = { ...o4, net: c4.net, gross: c4.gross || o4.gross };
+    return o4;
+  }
   var plural2 = (n3, word) => `${n3} ${word}${n3 === 1 ? "" : "s"}`;
   var ordinal = (n3) => n3 + (n3 % 10 === 1 && n3 !== 11 ? "st" : n3 % 10 === 2 && n3 !== 12 ? "nd" : n3 % 10 === 3 && n3 !== 13 ? "rd" : "th");
   function scheduleText(s3, L2) {
@@ -12148,7 +12153,7 @@
 
   // web/src/finances/model.ts
   function month(v3, L2) {
-    const people = v3.plan.people || [];
+    const people = (v3.plan.people || []).map((e3) => payOn(e3, v3.today));
     const payments = allPayments(v3.plan, v3.cardSpend);
     const income = people.reduce((t3, e3) => t3 + e3.net * perMonth(e3.schedule), 0);
     const kept5 = (id2) => saving(L2.account[id2 || ""]?.kind);
@@ -14042,13 +14047,16 @@
     const [day22, setDay2] = d2(String(e3?.schedule.day2 || 15));
     const [account, setAccount] = d2(e3?.account || checking || "");
     const [deds, setDeds] = d2((e3?.deductions || []).map((d3) => ({ name: d3.name, amount: money22(d3.amount), account: d3.account || "" })));
+    const [changes, setChanges] = d2((e3?.changes || []).map((c4) => ({ from: c4.from, net: money22(c4.net), gross: money22(c4.gross) })));
     const { busy: busy2, keep: keep2, touched: touched2, watch: watch2 } = useSaving(props);
     const accounts = (plan.accounts || []).filter((a4) => !owed(a4.kind) && !held(a4.kind));
     const [problem, setProblem] = d2("");
     const setDed = (i3, k3, v3) => setDeds(deds.map((d3, j3) => j3 === i3 ? { ...d3, [k3]: v3 } : d3));
+    const setChange = (i3, k3, v3) => setChanges(changes.map((c4, j3) => j3 === i3 ? { ...c4, [k3]: v3 } : c4));
+    const kept5 = changes.filter((c4) => c4.from || c4.net.trim());
     const submit = (ev) => {
       ev.preventDefault();
-      const wrong = !name.trim() ? "Give their name." : num(net) <= 0 ? "Type the take-home pay on each check." : every === "twice a month" && !(num(day22) >= 1 && num(day22) <= 31) ? "The second day is 1 to 31." : every === "twice a month" && num(day22) === parseDay(start).getDate() ? "The second day is the first one again: pick another." : "";
+      const wrong = !name.trim() ? "Give their name." : num(net) <= 0 ? "Type the take-home pay on each check." : every === "twice a month" && !(num(day22) >= 1 && num(day22) <= 31) ? "The second day is 1 to 31." : every === "twice a month" && num(day22) === parseDay(start).getDate() ? "The second day is the first one again: pick another." : kept5.some((c4) => !c4.from) ? "Give each pay change its day." : kept5.some((c4) => num(c4.net) <= 0) ? "Type the take-home from each pay change." : new Set(kept5.map((c4) => c4.from)).size < kept5.length ? "Two pay changes on one day: keep one." : "";
       setProblem(wrong);
       if (wrong) return;
       const p3 = {
@@ -14058,7 +14066,8 @@
         gross: num(gross) || void 0,
         account: account === checking ? void 0 : account || void 0,
         schedule: { every, start, day2: every === "twice a month" ? num(day22) : void 0 },
-        deductions: deds.filter((d3) => d3.name.trim()).map((d3) => ({ name: d3.name.trim(), amount: num(d3.amount), account: d3.account || void 0 }))
+        deductions: deds.filter((d3) => d3.name.trim()).map((d3) => ({ name: d3.name.trim(), amount: num(d3.amount), account: d3.account || void 0 })),
+        changes: kept5.length ? kept5.map((c4) => ({ from: c4.from, net: num(c4.net), gross: num(c4.gross) || void 0 })).sort((a4, b) => a4.from.localeCompare(b.from)) : void 0
       };
       const list = (plan.people || []).slice();
       const at2 = list.findIndex((q2) => q2.id === e3?.id);
@@ -14097,6 +14106,26 @@
         /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Remove ${d3.name || "deduction"}`, onClick: () => setDeds(deds.filter((_3, j3) => j3 !== i3)), children: "Remove" })
       ] }, i3)),
       /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: () => setDeds([...deds, { name: "", amount: "", account: "" }]), children: "Add a deduction" }) }),
+      /* @__PURE__ */ a3("h3", { class: "formsub", children: "Pay changes" }),
+      !!changes.length && /* @__PURE__ */ a3("div", { class: "dedrow chghead", "aria-hidden": "true", children: [
+        /* @__PURE__ */ a3("span", { children: "From" }),
+        /* @__PURE__ */ a3("span", { children: "Take-home" }),
+        /* @__PURE__ */ a3("span", { children: "Gross (optional)" }),
+        /* @__PURE__ */ a3("span", {})
+      ] }),
+      changes.map((c4, i3) => /* @__PURE__ */ a3("div", { class: "dedrow chgrow", children: [
+        /* @__PURE__ */ a3("input", { type: "date", "aria-label": "Pay from", value: c4.from, onInput: (ev) => setChange(i3, "from", ev.target.value) }),
+        /* @__PURE__ */ a3("span", { class: "moneyfield", children: [
+          /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: currencySign() }),
+          /* @__PURE__ */ a3("input", { "aria-label": "Take-home from then", placeholder: "Take-home", inputmode: "decimal", value: c4.net, onInput: (ev) => setChange(i3, "net", ev.target.value) })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "moneyfield", children: [
+          /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: currencySign() }),
+          /* @__PURE__ */ a3("input", { "aria-label": "Gross from then", placeholder: "Gross", inputmode: "decimal", value: c4.gross, onInput: (ev) => setChange(i3, "gross", ev.target.value) })
+        ] }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Remove the pay change${c4.from ? " from " + c4.from : ""}`, onClick: () => setChanges(changes.filter((_3, j3) => j3 !== i3)), children: "Remove" })
+      ] }, i3)),
+      /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small addded addchange", onClick: () => setChanges([...changes, { from: "", net: "", gross: "" }]), children: "Add a raise or pay change" }) }),
       /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: !!e3, remove, close: props.close, problem, touched: touched2 })
     ] });
   }
@@ -16034,7 +16063,7 @@
     return build([...src.values()], tax, [...spend.values()], [...into2.values()], top);
   }
   function typicalFlow(v3, L2, top) {
-    const people = v3.plan.people || [];
+    const people = (v3.plan.people || []).map((e3) => payOn(e3, v3.today));
     const kept5 = (id2) => saving(L2.account[id2 || ""]?.kind);
     const src = [], spend = /* @__PURE__ */ new Map(), into2 = /* @__PURE__ */ new Map();
     let taxes = 0;
@@ -16282,7 +16311,7 @@
     for (const d3 of v3.paydays || []) {
       if (d3.date < p3.start || d3.date > p3.last) continue;
       for (const id2 of d3.people) {
-        const e3 = L2.person[id2];
+        const e3 = L2.person[id2] && payOn(L2.person[id2], d3.date);
         if (!e3) continue;
         add(e3.account, e3.net);
         for (const x2 of e3.deductions || []) add(x2.account, x2.amount);
@@ -20368,7 +20397,9 @@ ${pays}
       return to && to !== v3.checking ? L2.account[to]?.name || to : "";
     };
     return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-      people.map((e3) => {
+      people.map((typed2) => {
+        const e3 = payOn(typed2, v3.today);
+        const ahead = (typed2.changes || []).filter((c4) => c4.from > v3.today);
         const ded = e3.deductions || [];
         const taken = ded.reduce((t3, d3) => t3 + d3.amount, 0);
         return /* @__PURE__ */ a3(
@@ -20404,6 +20435,10 @@ ${pays}
                   /* @__PURE__ */ a3(Legend, { layout: "inline", items: parts3.map((p3) => ({ label: p3.label, color: p3.color })) })
                 ] });
               })(),
+              !!ahead.length && /* @__PURE__ */ a3(Rows, { kind: "fx-rows fx-paychanges", children: ahead.map((c4, i3) => {
+                const was = i3 ? ahead[i3 - 1].net : e3.net;
+                return /* @__PURE__ */ a3(Row, { title: `From ${dayShort(c4.from)}${c4.from.slice(0, 4) !== v3.today.slice(0, 4) ? `, ${c4.from.slice(0, 4)}` : ""}`, sub: c4.net > was ? `${money2(c4.net - was)} more` : c4.net < was ? `${money2(was - c4.net)} less` : "", when: /* @__PURE__ */ a3(Amount, { value: c4.net, form: "full" }), whenPlain: true }, c4.from);
+              }) }),
               (!!e3.gross || !!ded.length) && /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: [
                 !!e3.gross && /* @__PURE__ */ a3(Row, { title: "Gross", when: /* @__PURE__ */ a3(Amount, { value: e3.gross, form: "full" }), whenPlain: true }),
                 ded.map((d3, i3) => /* @__PURE__ */ a3(Row, { title: d3.name, sub: d3.account ? "into " + (L2.account[d3.account]?.name || d3.account) : "", when: /* @__PURE__ */ a3(Amount, { value: -d3.amount, form: "full" }), whenPlain: true }, i3))

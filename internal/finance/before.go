@@ -38,7 +38,8 @@ func paydaysBefore(p Plan, checking string, today time.Time) []Payday {
 				continue
 			}
 			pd.People = append(pd.People, e.ID)
-			pd.Amount, pd.Total = cents(pd.Amount+e.Net), cents(pd.Total+e.Net)
+			net := e.On(d).Net
+			pd.Amount, pd.Total = cents(pd.Amount+net), cents(pd.Total+net)
 			if why != "" {
 				pd.Moved = append(pd.Moved, Moved{Person: e.ID, From: dateOf(due), Why: why})
 			}

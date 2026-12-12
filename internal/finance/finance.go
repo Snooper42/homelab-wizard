@@ -155,6 +155,38 @@ type Earner struct {
 	Deductions []Deduction `json:"deductions,omitempty"`
 	// Account is where the check lands (the first checking account when empty).
 	Account string `json:"account,omitempty"`
+	// Changes are the pay from a day on (a raise, a new job), oldest first:
+	// each holds from its day until the next. Net, Gross and the
+	// deductions above are the pay before the first.
+	Changes []PayChange `json:"changes,omitempty"`
+}
+
+// PayChange is the pay on each check from a day on. A gross left out is
+// kept from before it; the deductions are kept as they were.
+type PayChange struct {
+	From  string  `json:"from"`
+	Net   float64 `json:"net"`
+	Gross float64 `json:"gross,omitempty"`
+}
+
+// On is the earner as paid on a day: the last change on or before it,
+// over the pay before any.
+func (e *Earner) On(day time.Time) *Earner {
+	k := dateOf(day)
+	if len(e.Changes) == 0 || e.Changes[0].From > k {
+		return e
+	}
+	o := *e
+	for _, c := range e.Changes {
+		if c.From > k {
+			break
+		}
+		o.Net = c.Net
+		if c.Gross > 0 {
+			o.Gross = c.Gross
+		}
+	}
+	return &o
 }
 
 // Deduction is a line on the pay stub. One with an account (a 401(k))
