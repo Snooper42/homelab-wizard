@@ -2640,6 +2640,10 @@ html nav .bgjob button.bgdismiss:hover { background:var(--shade-06); }
 .fx-holdings tbody + tbody { border-top:1px solid var(--line); }
 .fx-holdings tbody tr > * { padding:9px 14px; font-weight:400; text-align:left; vertical-align:middle; }
 .fx-holdings tbody tr > .n { text-align:right; }
+.fx-yeartable thead th:nth-child(n+2) { width:auto; } .fx-yeartable thead th:first-child { width:30%; }
+.fx-yeartable tbody tr + tr { border-top:1px solid var(--line); }
+.fx-yeartable tbody th { color:var(--text); font-size:13px; }
+.fx-yeartable tbody th .fx-sub { display:block; font-weight:400; color:var(--muted); font-size:12px; }
 .fx-holdings tbody tr:first-child:has(button):hover { background:var(--shade-025); cursor:pointer; }
 .fx-hold.open > tr:first-child { background:var(--shade-025); }
 .fx-holdbtn { display:flex; align-items:center; gap:10px; min-width:0; padding:0; margin:0; border:0; background:none; color:inherit; font:inherit; text-align:left; border-radius:6px; }

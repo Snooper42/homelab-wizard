@@ -341,6 +341,23 @@ export const financesBillsSmokes = [
     await page.waitForSelector('.fx-person:has-text("Jordan") .fx-caption:text-is("Take-home, each paycheck · about $30,000 a year")', { timeout: 5000 });
     if (await page.$('.fx-person:has-text("Jordan") .fx-paychanges')) throw new Error('a change before today is listed as ahead');
   } },
+  // The year ahead: checking month by month, the low under the cushion in yellow with its day on hover; none with no months read.
+  { name: 'Finances: Pay shows the year ahead, month by month', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    const rows = await page.$$eval('.fx-yeartable tbody tr', (rs) => rs.map((r) => [...r.children].map((c) => c.textContent.trim())));
+    if (rows.length !== 12) throw new Error(`${rows.length} months`);
+    const nov = rows[1];
+    if (!nov[0].startsWith('November') || !nov[0].includes('3 paychecks') || nov[1] !== '$6,700.00' || nov[3] !== '$2,710.12' || nov[4] !== '$407.91') throw new Error(`November: ${JSON.stringify(nov)}`);
+    if (!rows[0][0].includes('From today') || rows.slice(1).some((r) => r[0].includes('From today'))) throw new Error(`from today on the wrong month: ${JSON.stringify(rows.map((r) => r[0]))}`);
+    const low = page.locator('.fx-yeartable tbody tr:nth-child(2) .fx-yearlow');
+    if (!(await low.getAttribute('class')).includes('fx-warn') || (await low.getAttribute('title')) !== 'On Nov 5' && (await low.getAttribute('title')) !== 'On 5 Nov') throw new Error(`November's low: ${await low.getAttribute('class')} ${await low.getAttribute('title')}`);
+    if ((await page.getAttribute('.fx-yeartable tbody tr:nth-child(4) .fx-yearlow', 'class')).includes('fx-warn')) throw new Error("January's low, over the cushion, is yellow");
+  } },
+  { name: 'Finances: no year ahead without months read', screen: 'finances', mock: { finances: { ...finances, months: [] } }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-person', { timeout: 5000 });
+    if (await page.$('.fx-yearahead')) throw new Error('the year ahead shows with nothing in it');
+  } },
   // Recurring's payments soonest first, or by what each costs a month, largest first (the mortgage, then the card paid in
   // full, then groceries every Saturday: $866.67 a month).
   { name: 'Finances: Recurring\'s payments largest first on asking', screen: 'finances', run: async (page) => {

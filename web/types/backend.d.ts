@@ -796,6 +796,16 @@ declare namespace finance {
     transactions: finance.Transaction[];
     rev?: string;
   }
+  interface MonthAhead {
+    month: string;
+    in: number;
+    out: number;
+    saved: number;
+    end: number;
+    low: number;
+    lowDate: string;
+    paychecks: number;
+  }
   interface Moved {
     person: string;
     from: string;
@@ -981,6 +991,7 @@ declare namespace finance {
     before?: finance.Payday[];
     days: finance.Day[];
     later?: finance.Day[];
+    months?: finance.MonthAhead[];
     worth: finance.Point[];
     worthEstimated?: finance.Point[];
     worthBack?: finance.WorthBack[];

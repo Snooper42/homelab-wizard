@@ -34,6 +34,10 @@ type View struct {
 	// paycheck or payment falls on, with those events but no balance
 	// (Balance is 0): the calendar shows a yearly renewal in its month.
 	Later []Day `json:"later,omitempty"`
+	// Months are checking month by month for a year from today, the first
+	// from today on: the months the plan reads in full, not the part month
+	// a year out.
+	Months []MonthAhead `json:"months,omitempty"`
 	// Worth is net worth each day from the first balance kept (Account.History)
 	// through today, as typed in: what is there less what is owed, an
 	// account before its first kept balance at that one (or at its balance,
@@ -226,6 +230,20 @@ type Row struct {
 func Saving(kind string) bool { return kind == Savings || kind == Investment || kind == Retirement }
 
 // Day is checking at the end of one day, and what came in or went out.
+// MonthAhead is a month of checking ahead: what comes into it (paychecks,
+// money in), what goes out (Saved of that into savings, retirement or an
+// investment), checking at the month's end, and its lowest day.
+type MonthAhead struct {
+	Month     string  `json:"month"` // YYYY-MM
+	In        float64 `json:"in"`
+	Out       float64 `json:"out"`
+	Saved     float64 `json:"saved"`
+	End       float64 `json:"end"`
+	Low       float64 `json:"low"`
+	LowDate   string  `json:"lowDate"`
+	Paychecks int     `json:"paychecks"`
+}
+
 type Day struct {
 	Date    string  `json:"date"`
 	Balance float64 `json:"balance"`

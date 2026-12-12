@@ -19920,6 +19920,36 @@ ${pays}
     );
   }
 
+  // web/src/finances/widgets/YearAhead.tsx
+  var monthName3 = (m3, today) => new Date(+m3.slice(0, 4), +m3.slice(5, 7) - 1, 1).toLocaleDateString(void 0, m3.slice(0, 4) === today.slice(0, 4) ? { month: "long" } : { month: "long", year: "numeric" });
+  function YearAheadWidget({ v: v3 }) {
+    const months = v3.months || [];
+    if (months.length < 2) return null;
+    const cushion = v3.plan.cushion || 0;
+    return /* @__PURE__ */ a3(Widget, { title: "The year ahead", span: "all", kind: "fx-yearahead", children: /* @__PURE__ */ a3("table", { class: "fx-holdings fx-yeartable", "aria-label": "Checking month by month for the year ahead", children: [
+      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+        /* @__PURE__ */ a3("th", { scope: "col", children: "Month" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Comes in" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Goes out" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Ends at" }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "n", children: "Lowest" })
+      ] }) }),
+      /* @__PURE__ */ a3("tbody", { children: months.map((m3, i3) => {
+        const tone = m3.low < 0 ? "out" : m3.low < cushion ? "warn" : "";
+        return /* @__PURE__ */ a3("tr", { children: [
+          /* @__PURE__ */ a3("th", { scope: "row", children: [
+            monthName3(m3.month, v3.today),
+            /* @__PURE__ */ a3("span", { class: "fx-sub", children: [i3 === 0 && m3.month === v3.today.slice(0, 7) ? "From today" : "", m3.paychecks ? plural2(m3.paychecks, "paycheck") : ""].filter(Boolean).join(" · ") })
+          ] }),
+          /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.in, form: "full", tone: m3.in ? "in" : "" }) }),
+          /* @__PURE__ */ a3("td", { class: "n", title: m3.saved >= 5e-3 ? `${money2(m3.saved)} of it saved` : void 0, children: /* @__PURE__ */ a3(Amount, { value: m3.out, form: "full" }) }),
+          /* @__PURE__ */ a3("td", { class: "n", children: /* @__PURE__ */ a3(Amount, { value: m3.end, form: "full", tone: m3.end < 0 ? "out" : "" }) }),
+          /* @__PURE__ */ a3("td", { class: "n fx-yearlow" + (tone ? " fx-" + tone : ""), title: `On ${dayShort(m3.lowDate)}`, children: /* @__PURE__ */ a3(Amount, { value: m3.low, form: "full", tone }) })
+        ] }, m3.month);
+      }) })
+    ] }) });
+  }
+
   // web/src/finances/widgets/Homelab.tsx
   var and = (names5) => names5.length < 3 ? names5.join(" and ") : `${names5.slice(0, -1).join(", ")}, and ${names5.at(-1)}`;
   function HomelabWidget({ v: v3, replaced, keep: keep2 }) {
@@ -20482,6 +20512,7 @@ ${pays}
           p3.date
         )) })
       ] }, m3)) }),
+      /* @__PURE__ */ a3(YearAheadWidget, { v: v3 }),
       /* @__PURE__ */ a3(SetAsideWidget, { v: v3, keep: keep2 }),
       saveSettings && /* @__PURE__ */ a3(Settings2, { v: v3, save: saveSettings, calendar })
     ] }) });

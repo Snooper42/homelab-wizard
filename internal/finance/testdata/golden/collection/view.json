@@ -1903,6 +1903,128 @@
    ]
   }
  ],
+ "months": [
+  {
+   "month": "2026-11",
+   "in": 2100,
+   "out": 350,
+   "saved": 0,
+   "end": 2730,
+   "low": 630,
+   "lowDate": "2026-11-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2026-12",
+   "in": 2500,
+   "out": 470,
+   "saved": 0,
+   "end": 4760,
+   "low": 2660,
+   "lowDate": "2026-12-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-01",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 6910,
+   "low": 4810,
+   "lowDate": "2027-01-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-02",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 9060,
+   "low": 7000,
+   "lowDate": "2027-02-20",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-03",
+   "in": 2500,
+   "out": 470,
+   "saved": 0,
+   "end": 11090,
+   "low": 8990,
+   "lowDate": "2027-03-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-04",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 13240,
+   "low": 11140,
+   "lowDate": "2027-04-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-05",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 15390,
+   "low": 13330,
+   "lowDate": "2027-05-20",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-06",
+   "in": 2500,
+   "out": 470,
+   "saved": 0,
+   "end": 17420,
+   "low": 15320,
+   "lowDate": "2027-06-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-07",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 19570,
+   "low": 17470,
+   "lowDate": "2027-07-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-08",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 21720,
+   "low": 19620,
+   "lowDate": "2027-08-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-09",
+   "in": 2500,
+   "out": 470,
+   "saved": 0,
+   "end": 23750,
+   "low": 21650,
+   "lowDate": "2027-09-28",
+   "paychecks": 1
+  },
+  {
+   "month": "2027-10",
+   "in": 2500,
+   "out": 350,
+   "saved": 0,
+   "end": 25900,
+   "low": 23800,
+   "lowDate": "2027-10-28",
+   "paychecks": 1
+  }
+ ],
  "worth": [
   {
    "date": "2026-11-01",
