@@ -1,7 +1,7 @@
 import type { Hue } from './ui/Legend';
 import { categoryHue, kindHueOf } from './hues';
 import { inHome, kindName } from './model';
-import { allPayments, type Lookup, perMonth, saving } from './money';
+import { allPayments, type Lookup, payOn, perMonth, saving } from './money';
 
 /** What is behind a piece of the flow: a transaction, a planned payment, or a paycheck. */
 export interface FlowItem { label: string; amount: number; date?: string; tx?: string; payment?: string; person?: string; note?: string }
@@ -121,7 +121,7 @@ export function monthFlow(v: finance.View, L: Lookup, ledger: finance.Ledger, mo
 }
 
 export function typicalFlow(v: finance.View, L: Lookup, top: number): Flow {
-  const people = v.plan.people || [];
+  const people = (v.plan.people || []).map((e) => payOn(e, v.today));
   const kept = (id?: string) => saving(L.account[id || '']?.kind);
   const src: FlowNode[] = [], spend = new Map<string, FlowNode>(), into = new Map<string, FlowNode>();
   let taxes = 0;

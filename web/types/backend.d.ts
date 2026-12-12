@@ -728,6 +728,7 @@ declare namespace finance {
     gross?: number;
     deductions?: finance.Deduction[];
     account?: string;
+    changes?: finance.PayChange[];
   }
   interface Event {
     payment?: string;
@@ -819,6 +820,11 @@ declare namespace finance {
     typed?: boolean;
     waiting?: boolean;
     inBalance?: boolean;
+  }
+  interface PayChange {
+    from: string;
+    net: number;
+    gross?: number;
   }
   interface Payday {
     date: string;

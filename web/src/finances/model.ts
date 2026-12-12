@@ -1,4 +1,4 @@
-import { allPayments, isoDay, type Lookup, owed, parseDay, perMonth, saving } from './money';
+import { allPayments, isoDay, type Lookup, owed, parseDay, payOn, perMonth, saving } from './money';
 
 /** A month of pay, and what it pays: spent, kept (savings, an investment, retirement), and left. */
 export interface Month {
@@ -15,7 +15,7 @@ export interface Month {
 }
 
 export function month(v: finance.View, L: Lookup): Month {
-  const people = v.plan.people || [];
+  const people = (v.plan.people || []).map((e) => payOn(e, v.today));
   // A card paid off with each paycheck is a payment here, its spending counted once: there, not as each bill on it.
   const payments = allPayments(v.plan, v.cardSpend);
   const income = people.reduce((t, e) => t + e.net * perMonth(e.schedule), 0);

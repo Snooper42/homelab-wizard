@@ -95,7 +95,7 @@ func events(p Plan, checking string, start, today, end time.Time, bal map[string
 			if d.Before(start) {
 				continue
 			}
-			ev := event{was: d, key: "pay:" + e.ID + ":" + dateOf(d), person: e, why: why, due: due}
+			ev := event{was: d, key: "pay:" + e.ID + ":" + dateOf(d), person: e.On(d), why: why, due: due}
 			add(ev)
 			if p.NotYet == dateOf(d) && !d.After(today) {
 				out[len(out)-1].waiting, out[len(out)-1].day = true, today

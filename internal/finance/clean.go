@@ -253,7 +253,32 @@ func (c *cleaner) cleanPeople() error {
 				return err
 			}
 		}
+		if err := cleanChanges(e); err != nil {
+			return err
+		}
 		e.ID = c.id(e.ID, e.Name, "person")
+	}
+	return nil
+}
+
+// cleanChanges checks each pay change has a day and a take-home, and puts
+// them oldest first: two on one day would leave which one holds unclear.
+func cleanChanges(e *Earner) error {
+	for i := range e.Changes {
+		x := &e.Changes[i]
+		if _, err := day(x.From, time.UTC); err != nil || len(x.From) != 10 {
+			return fmt.Errorf("%s: a pay change on no date %q (YYYY-MM-DD)", e.Name, x.From)
+		}
+		if !(x.Net > 0) || math.IsInf(x.Net, 0) || !(x.Gross >= 0) || math.IsInf(x.Gross, 0) {
+			return fmt.Errorf("%s: the pay from %s has no take-home", e.Name, x.From)
+		}
+		x.Net, x.Gross = cents(x.Net), cents(x.Gross)
+	}
+	sort.SliceStable(e.Changes, func(i, j int) bool { return e.Changes[i].From < e.Changes[j].From })
+	for i := 1; i < len(e.Changes); i++ {
+		if e.Changes[i].From == e.Changes[i-1].From {
+			return fmt.Errorf("%s: two pay changes on %s", e.Name, e.Changes[i].From)
+		}
 	}
 	return nil
 }

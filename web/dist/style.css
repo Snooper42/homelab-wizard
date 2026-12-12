@@ -1541,6 +1541,9 @@ html.os-mac .finform label.field select:focus, html.os-mac .dedrow > input:focus
 .finform .formsub { font-size:14px; margin:14px 0 6px; }
 .dedrow { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.4fr) auto; gap:8px; align-items:center; margin-bottom:6px; }
 .dedrow > input, .dedrow > select { padding:7px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+.dedrow.chghead { margin-bottom:2px; font-size:12px; color:var(--muted); text-align:left; }
+.dedrow.chgrow, .dedrow.chghead { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.4fr) 5.5em; }
+.dedrow.chgrow > button { justify-self:end; }
 .dedrow .moneyfield { display:flex; align-items:center; gap:4px; padding:0 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); }
 .finactions { display:flex; align-items:center; gap:8px; margin-top:16px; }
 .panel.sheet .finactions { position:sticky; bottom:-16px; z-index:1; margin:16px -18px -16px; padding:12px 18px 16px; background:var(--panel); border-top:1px solid var(--line); }

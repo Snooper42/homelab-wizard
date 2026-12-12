@@ -6,7 +6,7 @@ import { Amount, Delta, Stat } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { AcctMark, Mark, PayMark, Who } from '../Mark';
 import { kindName, todayOf } from '../model';
-import { compact, dayLong, dayShort, type Lookup, money, signed } from '../money';
+import { compact, dayLong, dayShort, type Lookup, money, payOn, signed } from '../money';
 
 /** How many payments show before Show all. */
 const shown = 5;
@@ -31,7 +31,7 @@ function into(v: finance.View, L: Lookup, p: finance.Period): Record<string, num
   for (const d of v.paydays || []) {
     if (d.date < p.start || d.date > p.last) continue;
     for (const id of d.people) {
-      const e = L.person[id];
+      const e = L.person[id] && payOn(L.person[id], d.date);
       if (!e) continue;
       add(e.account, e.net);
       for (const x of e.deductions || []) add(x.account, x.amount);

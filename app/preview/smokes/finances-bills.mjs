@@ -311,6 +311,36 @@ export const financesBillsSmokes = [
     await page.click('.fx-person:has-text("Jordan") .fx-payhint button:text-is("Add them")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Jordan")', { timeout: 5000 });
   } },
+  // A raise from a day on: typed in Jordan's form, saved oldest first; Pay then lists it under the take-home, with how much more.
+  { name: 'Finances: a raise typed into a paycheck is saved and listed ahead on Pay', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    if (await page.$('.fx-paychanges')) throw new Error('pay changes are listed with none typed in');
+    await page.click('.fx-person:has-text("Jordan") button[aria-label="Edit Jordan\'s pay"]');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Jordan")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Add a raise or pay change")');
+    await page.fill('#finSheet .chgrow input[aria-label="Take-home from then"]', '2650');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("Give each pay change its day.")', { timeout: 5000 });
+    await page.fill('#finSheet .chgrow input[aria-label="Pay from"]', '2027-01-01');
+    await page.click('#finSheet button:text-is("Add a raise or pay change")');
+    await page.fill('#finSheet .chgrow >> nth=1 >> input[aria-label="Pay from"]', '2026-12-01');
+    await page.fill('#finSheet .chgrow >> nth=1 >> input[aria-label="Take-home from then"]', '2500');
+    await page.fill('#finSheet .chgrow >> nth=1 >> input[aria-label="Gross from then"]', '3300');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1));
+    const j = saved?.people.find((q) => q.id === 'jordan');
+    if (JSON.stringify(j?.changes) !== JSON.stringify([{ from: '2026-12-01', net: 2500, gross: 3300 }, { from: '2027-01-01', net: 2650 }]) || j.net !== 2400) throw new Error(`saved ${JSON.stringify(j)}`);
+    const rows = await page.$$eval('.fx-person:has-text("Jordan") .fx-paychanges li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    if (rows.length !== 2 || !/From 1 Dec|From Dec 1/.test(rows[0]) || !rows[0].includes('$100.00 more') || !rows[0].includes('$2,500.00') || !/From (1 Jan|Jan 1), 2027/.test(rows[1]) || !rows[1].includes('$150.00 more')) throw new Error(`listed ${JSON.stringify(rows)}`);
+    if (await page.$('.fx-person:has-text("Alex") .fx-paychanges')) throw new Error('Alex, with no change, lists one');
+  } },
+  // A raise already in: the take-home shown, and the year's, are the pay now; the change before today is no longer listed.
+  { name: 'Finances: a raise already in is the take-home Pay shows', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.map((e) => (e.id === 'jordan' ? { ...e, changes: [{ from: '2026-10-01', net: 2500 }] } : e)) } } }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-person:has-text("Jordan") .fx-caption:text-is("Take-home, each paycheck · about $30,000 a year")', { timeout: 5000 });
+    if (await page.$('.fx-person:has-text("Jordan") .fx-paychanges')) throw new Error('a change before today is listed as ahead');
+  } },
   // Recurring's payments soonest first, or by what each costs a month, largest first (the mortgage, then the card paid in
   // full, then groceries every Saturday: $866.67 a month).
   { name: 'Finances: Recurring\'s payments largest first on asking', screen: 'finances', run: async (page) => {
