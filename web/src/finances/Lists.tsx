@@ -8,6 +8,7 @@ import { type Hue, Legend, type Part, SplitBar } from './ui/Legend';
 import { IconButton, Widget } from './ui/Widget';
 import { brandOf, kindForBrand, Mark, PayMark, Who } from './Mark';
 import { SetAsideWidget } from './widgets/SetAside';
+import { YearAheadWidget } from './widgets/YearAhead';
 import { HomelabWidget } from './widgets/Homelab';
 import { WallosWidget } from './widgets/Wallos';
 import { replacedBy, type Running } from './homelab';
@@ -289,6 +290,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar }: ListProps & { 
             </section>
           ))}
         </Widget>}
+        <YearAheadWidget v={v} />
         <SetAsideWidget v={v} keep={keep} />
         {saveSettings && <Settings v={v} save={saveSettings} calendar={calendar} />}
       </div>

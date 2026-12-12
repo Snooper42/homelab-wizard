@@ -378,6 +378,7 @@ func (pr *projection) run() {
 			break
 		}
 	}
+	pr.months()
 }
 
 // day reads one day; false once nothing more is needed.
@@ -534,6 +535,9 @@ func (pr *projection) payments(d time.Time, todays []*event, ahead bool, ev []Ev
 			charges = append(charges, *event)
 		} else if event != nil {
 			ev = append(ev, *event)
+			if m := pr.month(d); m != nil && r.Saved && !r.Into {
+				m.Saved += r.Amount
+			}
 		}
 		per := pr.per
 		if per == nil {
@@ -575,8 +579,50 @@ func (pr *projection) interest(d time.Time, k string, ahead bool) {
 
 // chart: a day ahead goes on the chart while it has room, on the calendar
 // (Later) after, up to a year on; and its holiday, if any.
+// month is the month ahead a day falls in, made when it is the first read;
+// nil before today, a year out or with no checking account.
+func (pr *projection) month(d time.Time) *MonthAhead {
+	if d.Before(pr.today) || !d.Before(pr.yearOn) || pr.v.Checking == "" {
+		return nil
+	}
+	k := dateOf(d)[:7]
+	if n := len(pr.v.Months); n > 0 && pr.v.Months[n-1].Month == k {
+		return &pr.v.Months[n-1]
+	}
+	pr.v.Months = append(pr.v.Months, MonthAhead{Month: k, LowDate: dateOf(d), Low: math.Inf(1)})
+	return &pr.v.Months[len(pr.v.Months)-1]
+}
+
+// months: each month's money in and out of checking, and its end and low,
+// rounded once the year is read; the part month a year out goes.
+func (pr *projection) months() {
+	ms := pr.v.Months
+	if n := len(ms); n > 0 && ms[n-1].Month == dateOf(pr.yearOn)[:7] {
+		ms = ms[:n-1]
+	}
+	for i := range ms {
+		m := &ms[i]
+		m.In, m.Out, m.Saved, m.End, m.Low = cents(m.In), cents(m.Out), cents(m.Saved), cents(m.End), cents(m.Low)
+	}
+	pr.v.Months = ms
+}
+
 func (pr *projection) chart(d time.Time, k string, ahead bool, ev, charges []Event) {
 	v := &pr.v
+	if m := pr.month(d); m != nil {
+		for _, e := range ev {
+			if e.Amount > 0 {
+				m.In += e.Amount
+			} else {
+				m.Out -= e.Amount
+			}
+			m.Paychecks += len(e.People)
+		}
+		m.End = pr.bal[v.Checking]
+		if m.End < m.Low {
+			m.Low, m.LowDate = m.End, k
+		}
+	}
 	if ahead && len(v.Days) >= chartDays && d.Before(pr.yearOn) && len(ev)+len(charges) > 0 {
 		v.Later = append(v.Later, Day{Date: k, Events: ev, Charges: charges})
 	}
