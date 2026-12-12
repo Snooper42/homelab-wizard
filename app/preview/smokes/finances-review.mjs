@@ -20,8 +20,8 @@ export const financesReviewSmokes = [
     // Netflix's $15.49 nine days from its day, by a name saying nothing of it: too small to link by the cents alone that far off.
     if (await page.$('#finSheet .importlist li:has-text("Acme") :text("Looks like")')) throw new Error('a small amount linked far from its day');
   } },
-  // What a bank's file brings in waits under To review (F11): OK takes its category, another picked fixes it (the row stays,
-  // done, for Always), and Always for this payee makes a Rule; one typed in by hand never waits.
+  // What a bank's file brings in waits under To review (F11): ✓ takes its category, another picked from its tag fixes it (the
+  // row stays, done), and Always ticked in the tag's menu makes a Rule; one typed in by hand never waits.
   { name: 'Finances: what a bank\'s file brings in waits to be reviewed, one click takes or fixes it, Always makes a rule', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     if (await page.locator('.fx-review').count()) throw new Error('To review shows before anything was brought in');
@@ -34,29 +34,36 @@ export const financesReviewSmokes = [
     const fresh = txs.filter((t) => !t.id);
     if (fresh.length !== 3 || !fresh.every((t) => t.review) || txs.some((t) => t.id && t.review)) throw new Error(`brought in ${JSON.stringify(txs)}`);
     await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
-    // OK: its guess taken, and it no longer waits.
+    // The old controls are gone: no list box, no OK, no Always button beside the row.
+    if (await page.locator('.fx-review select, .fx-review button:text-is("OK"), .fx-review button:text-is("Always for this payee")').count()) throw new Error('To review still has its list box, OK or Always button');
+    // ✓: its guess taken, and it no longer waits.
     const sb = '.fx-review li:has-text("Starbucks"):has-text("Today")';
-    if (await page.locator(sb + ' select').inputValue() !== 'Eating out') throw new Error('Starbucks does not come in as Eating out');
-    await page.click(sb + ' button:text-is("OK")');
+    if ((await page.locator(sb + ' .fx-cattagbtn').textContent()).replace('▾', '') !== 'Eating out') throw new Error('Starbucks does not come in as Eating out');
+    await page.click(sb + ' .fx-reviewok');
     await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 2, null, { timeout: 5000 });
     txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     const ok = txs.find((t) => t.payee === 'Starbucks' && t.date === '2026-10-30');
     if (!ok || ok.review || ok.category !== 'Eating out') throw new Error(`OK saved ${JSON.stringify(ok || txs.slice(-4))}`);
     await page.waitForSelector(sb, { state: 'detached', timeout: 5000 });
     await page.waitForSelector('.fx-review h2:text-is("2 to review")', { timeout: 5000 });
-    // Another category picked: fixed and taken at once; the row stays, done, with Always.
+    // Another category picked from its tag: fixed and taken at once; the row stays, done.
     const cb = '.fx-review li:has-text("Corner Bakery")';
-    if (await page.locator(cb + ' button:text-is("Always for this payee")').count()) throw new Error('Always is offered with no category');
-    await page.selectOption(cb + ' select', 'Eating out');
+    await page.waitForSelector(cb + ' .fx-cattagbtn.fx-catnone:text("Pick a category")', { timeout: 5000 });
+    await page.click(cb + ' .fx-cattagbtn');
+    await page.waitForSelector('.fx-catmenu .fx-catsearch:focus', { timeout: 5000 });
+    await page.click('.fx-catmenu .fx-catopt:text-is("Eating out")');
+    await page.waitForSelector('.fx-catmenu', { state: 'detached', timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 3, null, { timeout: 5000 });
     txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     const fixed = txs.find((t) => t.amount === -12.3);
     if (!fixed || fixed.payee !== 'Corner Bakery Cafe' || fixed.review || fixed.category !== 'Eating out') throw new Error(`a fix saved ${JSON.stringify(fixed)}`);
     await page.waitForSelector(cb + ' .fx-reviewed', { timeout: 5000 });
-    if (await page.locator(cb + ' button:text-is("OK")').count()) throw new Error('a fixed row still offers OK');
+    if (await page.locator(cb + ' .fx-reviewok').count()) throw new Error('a fixed row still offers ✓');
     await page.waitForSelector('.fx-review h2:text-is("1 to review")', { timeout: 5000 });
-    // Always for this payee: a Rule kept in the plan.
-    await page.click(cb + ' button:text-is("Always for this payee")');
+    // Always for the payee, ticked in its tag's menu: a Rule kept in the plan.
+    await page.click(cb + ' .fx-cattagbtn');
+    await page.check('.fx-catmenu .fx-catalways input');
+    await page.click('.fx-catmenu .fx-catopt:text-is("Eating out")');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     const rules = await page.evaluate(() => window.__MOCK.financesSaved[0].rules);
     if (JSON.stringify(rules) !== JSON.stringify([{ match: 'Corner Bakery Cafe', category: 'Eating out' }])) throw new Error(`rules ${JSON.stringify(rules)}`);

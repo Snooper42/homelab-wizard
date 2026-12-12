@@ -5,6 +5,7 @@ import { Widget } from '../ui/Widget';
 import { TxMark, txTitle } from '../Transactions';
 import { dayShort, type Lookup, plural } from '../money';
 import { showUndo } from '../../status/UndoNote';
+import { CategoryPick } from '../CategoryPick';
 
 /** What waits to be looked over, newest first: brought in from a bank's file and not yet taken or fixed. */
 export function toReview(ledger: finance.Ledger | null | undefined, also?: Set<string>): finance.Transaction[] {
@@ -27,18 +28,18 @@ export interface ReviewProps {
   L: Lookup;
   ledger: finance.Ledger;
   save: (l: finance.Ledger) => Promise<boolean>;
-  /** Keeps the plan, for Always for this payee (a Rule); none, it isn't offered. */
+  /** Keeps the plan, for Always for a payee (a Rule, ticked in the category's menu); none, it isn't offered. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   /** The Dashboard's: a few, and the way to all of them on Transactions. */
   few?: number;
   all?: () => void;
 }
 
-/** Transactions brought in that wait to be looked over: each one's category taken (OK) or fixed (picked) in one click. */
+/** Transactions brought in that wait to be looked over: each one's category taken (✓) or fixed (its tag, a category picked) in one click. */
 export function ReviewWidget({ v, L, ledger, save, keep, few, all }: ReviewProps) {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
-  // Fixed here (another category picked): kept in view, done, so Always for this payee can follow.
+  // Fixed here (another category picked): kept in view, done, its tag still open to Always.
   const [fixed, setFixed] = useState<Set<string>>(new Set());
   // The ledger as now, for an Undo pressed after it changed.
   const latest = useRef(ledger);
@@ -83,7 +84,7 @@ export function ReviewWidget({ v, L, ledger, save, keep, few, all }: ReviewProps
   };
   return (
     <Widget title={list.length ? `${list.length.toLocaleString('en-US')} to review` : 'All reviewed'} span="all" kind="fx-review" open={all} openLabel="Review them on Transactions"
-      actions={!few && list.length > 1 && <button type="button" class="small" disabled={busy} onClick={() => change(`${plural(list.length, 'transaction')} reviewed`, new Set(list.map((t) => t.id)), (x) => ({ ...x, review: undefined }))}>All look right</button>}>
+      actions={list.length > 1 && <button type="button" class="small" disabled={busy} onClick={() => change(`${plural(list.length, 'transaction')} reviewed`, new Set(list.map((t) => t.id)), (x) => ({ ...x, review: undefined }))}>All look right</button>}>
       <Rows kind="fx-rows">
         {shown.map((t) => {
           const a = L.account[t.account];
@@ -92,15 +93,12 @@ export function ReviewWidget({ v, L, ledger, save, keep, few, all }: ReviewProps
           return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)} sub={when}
             when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
             end={<span class={'fx-reviewbtns' + (plain ? ' plain' : '')}>
-              {!plain && <select aria-label={`Category for ${txTitle(t, L)} on ${dayShort(t.date)}`} value={t.category || ''} disabled={busy}
-                  onChange={(e) => done(t, (e.target as HTMLSelectElement).value)}>
-                  <option value="">No category</option>
-                  {optionsFor(t).map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>}
-              {waits ? <button type="button" class="small" disabled={busy} aria-label={`${txTitle(t, L)} on ${dayShort(t.date)} looks right`} onClick={() => done(t)}>OK</button>
+              {!plain && <CategoryPick category={t.category} options={optionsFor(t)} categories={v.categories} label={`Category for ${txTitle(t, L)} on ${dayShort(t.date)}`}
+                always={keep && t.payee ? t.payee : undefined} disabled={busy}
+                pick={(c, rule) => (rule ? always(t, c) : done(t, c))} />}
+              {waits ? <button type="button" class="fx-reviewok" disabled={busy} aria-label={`${txTitle(t, L)} on ${dayShort(t.date)} looks right`} title="Looks right" onClick={() => done(t)}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></button>
                 : <span class="fx-reviewed" role="img" aria-label="Reviewed"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}
-              {keep && !plain && t.payee && t.category && <button type="button" class="small" disabled={busy} title={`Always ${t.category} for ${t.payee}`}
-                aria-label={`Always ${t.category} for ${t.payee}`} onClick={() => always(t, t.category!)}>Always for this payee</button>}
             </span>} />;
         })}
       </Rows>
