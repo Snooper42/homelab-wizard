@@ -24,7 +24,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0012 | Linux host profile not yet run on the Steam Machine | Medium | To verify |
 | ISSUE-0013 | Windows host profile not yet run on the Windows PC | Medium | To verify |
 | ISSUE-0014 | Release builds not yet opened on a Mac, a Windows PC, or SteamOS | Medium | Partly verified, to verify |
-| ISSUE-0015 | App wiring and the menu bar item not yet run against real apps | Medium | Partly verified on Linux; READY FOR MAC VERIFICATION |
+| ISSUE-0015 | App wiring and the menu bar item not yet run against real apps | Medium | Wiring VERIFIED (Dec 11–12, 2026, v0.59.3), but for the Usenet server; the menu bar half READY FOR MAC VERIFICATION |
 | ISSUE-0016 | Duplicati jobs, restores, and repairs through its API not yet run against the real image | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0017 | Updates from the app not yet run on the Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0018 | Disk space readings not yet compared on the Mac | Low | VERIFIED (Dec 11, 2026, v0.58.9) |
@@ -367,6 +367,8 @@ FileVault prevents automatic login. OrbStack and the jobs run in the login sessi
 
 **What changed:** `homelab doctor` on a Mac now has *After a restart*, in plain English: whether FileVault stops a restart, whether it logs in by itself, whether it turns on again after a power cut, and how the owner hears it is waiting (`internal/bootcheck`).
 
+**On the Mac (Dec 11, 2026, v0.58.10):** `./homelab doctor` printed *✓ After a power cut, it runs on its battery* (#1196: a laptop rides out a power cut on its battery, so *Start up automatically after a power failure* is not needed). `./homelab tailnet setup` with a domain set printed that the apps keep their addresses, and all five app URL settings stayed blank (#1195). The rest of *After a restart* is still to compare with System Settings.
+
 **Verify on the Mac (READY FOR MAC VERIFICATION):** run `./homelab doctor` and paste its *After a restart* section. Its lines should match System Settings › Privacy & Security › FileVault, Users & Groups › Automatically log in, and Energy › Start up automatically after a power failure.
 
 ## ISSUE-0008: With a domain, each device's DNS is set by hand
@@ -444,6 +446,8 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 **Progress (Nov 27, 2026, the reliability reset; `MERGED`, not `VERIFIED`):** the live path was traced. `wire` reaches each app at the address its port is published on: `localhost`, or `BIND_IP` when that names one address. It reads each app's own API key from its settings folder. A key file the app's container wrote as another account (root, mode 0600, as under Docker Engine) used to say *open it once, then try again*, which never helps. It now says the file belongs to another account and gives the `chown` that fixes it (`internal/wiring/keptkey.go`).
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** with Prowlarr and Sonarr running, `./homelab wire` shows the plan and `./homelab wire --apply` makes the links. Prowlarr › Settings › Apps should list Sonarr, and a second `./homelab wire --apply` should say each link is already made. Phase 4's live runner does the read-only half: each app's key is readable, and its API answers at its address. Paste its output back.
+
+**On the Mac (Dec 11–12, 2026, `VERIFIED` for the wiring):** on Dec 11 (v0.58.10) every link of `./homelab wire --apply` read ✓ (already), but SABnzbd's Usenet server, which has no `USENET_*` settings yet: the owner decides about Usenet later, and until then Sonarr and Radarr wait 60 minutes for Usenet before taking a torrent. On Dec 12 (v0.59.3, with #1198), SABnzbd as the download client for Sonarr, Radarr and Lidarr, and Sonarr's 60-minute wait, all read ✓ (already), with no key rewritten: a saved key the apps show as `********` is now checked with the app's own test, not set again each run. Still to verify: the menu bar item (it appears once, its links open, Back up now writes a new dump).
 
 
 ## ISSUE-0016: Duplicati jobs, restores, and repairs through its API not yet run against the real image
