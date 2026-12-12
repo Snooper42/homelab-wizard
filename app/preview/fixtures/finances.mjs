@@ -91,7 +91,28 @@ const movedIn = (() => {
   f.paydays.splice(1, 0, { date: '2026-11-12', people: ['sam'], amount: 0, total: 640 });
   return f;
 })();
+// Three months of the household's spending and then October with what stands out (Worth a look): Netflix up from
+// $15.99, a phone line well over its usual, and food past its usual month a little at a time.
+const insightLedger = (() => {
+  const t = [];
+  let n = 0;
+  const tx = (date, amount, payee, category, more = {}) => t.push({ id: 'in' + n++, date, account: 'chk', amount, payee, category, ...more });
+  for (const mo of ['07', '08', '09']) {
+    tx(`2026-${mo}-05`, -140 - +mo, 'Corner Bakery', 'Eating out');
+    tx(`2026-${mo}-20`, -160 + +mo, 'Chipotle', 'Eating out');
+    tx(`2026-${mo}-10`, -150, "Trader Joe's", 'Groceries');
+    tx(`2026-${mo}-08`, -15.99, 'Netflix', 'Subscriptions');
+    tx(`2026-${mo}-15`, -90 - +mo, 'T-Mobile', 'Utilities');
+    tx(`2026-${mo}-22`, -95, 'Verizon', 'Utilities', { payment: 'phones' });
+  }
+  tx('2026-10-08', -17.99, 'Netflix', 'Subscriptions');
+  tx('2026-10-15', -165, 'T-Mobile', 'Utilities');
+  tx('2026-10-03', -140, 'Corner Bakery', 'Eating out');
+  tx('2026-10-12', -125, 'Corner Bakery', 'Eating out');
+  tx('2026-10-21', -150, 'Chipotle', 'Eating out');
+  return { ...ledger, transactions: [...ledger.transactions, ...t] };
+})();
 // What the household shares with a member (member.go's memberShared), made up.
 const householdShared = { currency: 'USD', shares: ['bills', 'subscriptions', 'budgets'], bills: [{ name: 'Made-up Power', kind: 'utility', amount: 120, date: '2026-11-20', every: 'month' }], subscriptions: [{ name: 'Made-up Stream', amount: 15.99, every: 'month' }], budgets: [{ category: 'Groceries', amount: 600, spent: 200, left: 400 }] };
 
-export { collected, finances, householdShared, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+export { collected, finances, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };

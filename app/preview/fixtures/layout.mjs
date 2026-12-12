@@ -1,7 +1,7 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
 import { dnsReached, dnsUnreached, fillingDisks, host, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
-import { finances, reviewLedger } from './finances.mjs';
+import { finances, insightLedger, reviewLedger } from './finances.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { newStack, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
@@ -227,6 +227,7 @@ const layoutScreens = [
   // Bank sync (SimpleFIN, opt-in): connecting, and an account read from the bank.
   ['Finances › From the bank, connecting', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-transactions #fromBank', { timeout: 5000 }); await page.waitForSelector('#bankCode', { timeout: 5000 }); }],
   ['Finances › From the bank', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-transactions #fromBank', { timeout: 5000 }); await page.waitForSelector('#finSheet .importlist li', { timeout: 5000 }); }, { mock: { bankOn: true } }],
+  ['Finances › Dashboard, worth a look', 'finances', async (page) => { await page.waitForSelector('.fx-insights li', { timeout: 5000 }); }, { mock: { ledger: insightLedger } }],
   ['Finances › Dashboard, to review', 'finances', async (page) => { await page.waitForSelector('.fx-dash .fx-review li', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.selectOption('.fx-review li:has-text("Corner Bakery") select', 'Eating out'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),

@@ -1,0 +1,85 @@
+import { byCategory, type Range } from './reportData';
+import { isoDay, parseDay } from './money';
+import { cleanPayee } from './payees';
+
+/** One thing worth a look: a category past its usual month, a charge well over a payee's usual, or a regular charge whose price went up. */
+export interface Insight {
+  kind: 'category' | 'charge' | 'rise';
+  /** What it is about: the category, or the payee as it reads. */
+  name: string;
+  /** This month's so far, or the charge. */
+  amount: number;
+  /** A usual month, the payee's usual charge, or the price before. */
+  usual: number;
+  /** The charge's day and category (a charge or a rise). */
+  date?: string;
+  category?: string;
+}
+
+/** How many full months before this one a category's usual month is read from. */
+const months = 3;
+/** How many earlier charges a payee needs before one stands out, and how far back they are read. */
+const earlier = 3, back = 365;
+/** How recent a charge is to be listed. */
+const recent = 30;
+/** At most this many are listed, price rises first. */
+const most = 5;
+
+const day = (d: Date) => isoDay(d);
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+/** What stands out in the transactions as of today: none until the ledger holds enough to know what is usual. */
+export function insights(txs: finance.Transaction[], cats: finance.Category[], today: string): Insight[] {
+  const out: Insight[] = [];
+  const t0 = parseDay(today);
+  const monthStart = day(new Date(t0.getFullYear(), t0.getMonth(), 1));
+  const first = txs.reduce((m, t) => (t.date < m ? t.date : m), today);
+
+  // A payee's latest charge in the last month set against its earlier ones: a regular price that went up, or one well over its usual.
+  // A charge of a planned payment is the plan's (Bills' averages and New prices say those).
+  const from = day(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - recent));
+  const spends = txs.filter((t) => t.amount < 0 && !t.to && !t.payment && !t.splits?.length && t.date <= today).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const names = new Map<string, string>();
+  const nameOf = (raw?: string) => { const k = raw || ''; let n = names.get(k); if (n === undefined) names.set(k, (n = cleanPayee(k))); return n; };
+  const seen = new Set<string>();
+  // The categories of the charges listed this month, with how much over they were: a category over by no more is explained.
+  const over = new Map<string, number>();
+  const flag = (t: finance.Transaction, by: number) => { if (t.date >= monthStart && t.category) over.set(t.category.toLowerCase(), (over.get(t.category.toLowerCase()) || 0) + by); };
+  for (const t of spends) {
+    if (t.date < from) break;
+    const name = nameOf(t.payee);
+    const key = name.toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const since = day(new Date(parseDay(t.date).getTime() - back * 864e5));
+    const was = spends.filter((u) => u !== t && u.date <= t.date && u.date >= since && nameOf(u.payee).toLowerCase() === key).map((u) => -u.amount);
+    if (was.length < earlier) continue;
+    const now = -t.amount, last = was.slice(0, earlier);
+    // The same price the last three times: a regular charge.
+    if (last.every((a) => Math.abs(a - last[0]) < 0.005)) {
+      if (now > last[0] + 0.5 && now < last[0] * 1.5) { out.push({ kind: 'rise', name, amount: round(now), usual: last[0], date: t.date, category: t.category }); flag(t, now - last[0]); }
+      continue;
+    }
+    const usual = median(was);
+    if (now >= usual * 1.5 && now - usual >= 25) { out.push({ kind: 'charge', name, amount: round(now), usual: round(usual), date: t.date, category: t.category }); flag(t, now - usual); }
+  }
+  // A category whose flagged charge is why it is over says the same thing twice: the charge is listed, not the category.
+  // A category already past its usual month: this month so far over the mean of the three full months before.
+  const monthRange = (n: number): Range => ({ key: String(n), label: '', from: day(new Date(t0.getFullYear(), t0.getMonth() + n, 1)), to: n === 0 ? today : day(new Date(t0.getFullYear(), t0.getMonth() + n + 1, 0)) });
+  // A ledger begun in that month's first week holds it.
+  if (first <= monthRange(-months).from.slice(0, 8) + '07') {
+    const now = byCategory(txs, cats, monthRange(0));
+    const before = Array.from({ length: months }, (_, i) => byCategory(txs, cats, monthRange(-1 - i)));
+    for (const g of now) {
+      if (g.name === 'No category') continue;
+      const usual = before.reduce((t, b) => t + (b.find((x) => x.name === g.name)?.amount || 0), 0) / months;
+      const past = (n: number) => n > usual + Math.max(25, usual * 0.1);
+      if (usual >= 20 && past(g.amount) && past(g.amount - (over.get(g.name.toLowerCase()) || 0))) out.push({ kind: 'category', name: g.name, amount: round(g.amount), usual: round(usual) });
+    }
+  }
+
+  const order = { rise: 0, charge: 1, category: 2 };
+  return out.sort((a, b) => order[a.kind] - order[b.kind] || b.amount - b.usual - (a.amount - a.usual)).slice(0, most);
+}
+
+const round = (n: number) => Math.round(n * 100) / 100;
