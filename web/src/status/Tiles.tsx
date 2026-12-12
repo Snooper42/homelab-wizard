@@ -1,5 +1,4 @@
 import { Fragment, render, type ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
 import { thisMachine } from '../core';
 import { mirrored } from '../mirror';
 import { diskBytes, purgeableWords } from '../format';
@@ -111,8 +110,6 @@ export interface TilesProps {
   logs?: (a: api.AppStatus) => void;
   open?: (a: api.AppStatus) => void;
   history: savings.Point[];
-  /** Pauses (true) or resumes the nightly updates. */
-  onPause: (paused: boolean) => Promise<void>;
   /** Opens Find an app (every app and the starter sets), from a homelab with no apps yet. */
   onChoose: () => void;
   backups?: { copied: number; of: number; skipped: string[]; at: string } | null;
@@ -132,9 +129,6 @@ export interface TilesProps {
   /** The DNS banner's buttons, on this computer: Answer the house (the relay, when the house can't reach AdGuard Home),
    * and AdGuard Home's page. None on a phone. */
   dnsActions?: { answer: () => void; open: () => void };
-  /** Pause updates in the machine card: on a phone, which has no More… beside Update apps. On the computer it is
-   * in More… only (the owner, Nov 29: on 0.49.2 it sat in This machine, stretched past the card's edge). */
-  pauseInCard?: boolean;
   /** This machine's facts as Setup read them (none on a phone): the This Mac card. */
   mac?: HealthProps | null;
   /** On a phone: the computer's free space and power as it sends them (the machine card), for This machine. */
@@ -145,27 +139,13 @@ export interface TilesProps {
 
 export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; booted?: string }
 
-/** Pause or Resume: disabled while the change is made (the Updates card, where there is no This Mac card). */
-function PauseButton({ paused, onPause }: { paused: boolean; onPause: (paused: boolean) => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  const click = async () => {
-    setBusy(true);
-    try {
-      await onPause(!paused);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return <button class="small change" disabled={busy} onClick={click}>{paused ? 'Resume updates' : 'Pause updates'}</button>;
-}
-
 /** Memory in GB as the machine's own spec says it (powers of 1024: 32 GB, not 34.4): whole from 10 up, else to a tenth. */
 function gb(n: number): string {
   const g = n / 2 ** 30;
   return g >= 10 ? String(Math.round(g)) : g.toFixed(1).replace(/\.0$/, '');
 }
 
-export function Tiles({ status: st, history, onPause, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions, pauseInCard }: TilesProps) {
+export function Tiles({ status: st, history, onChoose, words, start, logs, open, backups, openBackups, mac, machine, week, nights, startAll, seeAll, fix, appsMemory, dns, dnsActions }: TilesProps) {
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
   if (!st.apps.length) {
     return (
@@ -259,25 +239,25 @@ export function Tiles({ status: st, history, onPause, onChoose, words, start, lo
         <div class="antfoot">{shown.length ? <Strip squares={shown.map((n, i) => (i < firstCopy && !nightTone(n) ? { key: n.date, tone: 'pre', words: 'Before backups were set up' } : { key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
           label={`The last ${shown.length} ${shown.length === 1 ? 'night' : 'nights'}`} from={`${days} nights ago`} to="Last night" /> : <span class="antempty" />}</div>
       </Card>
-      {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} onPause={onPause} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} onPause={onPause} pause={!!pauseInCard} /> : (
+      {mac ? <MacCard mac={mac} facts={machine} appsMemory={appsMemory} updates={u} /> : machine?.total ? <MachineCard m={machine} appsMemory={appsMemory} updates={u} /> : (
         <Card kind="tile ovcard" id="statusMachine">
           <div class="anthead"><h2>Updates</h2></div>
           <div class="antfig">{u?.paused ? 'Paused' : 'On'}</div>
           <div class="antline muted" />
-          <div class="antfoot">{pauseInCard ? <PauseButton paused={!!u?.paused} onPause={onPause} /> : <span class="antempty" />}</div>
+          <div class="antfoot"><span class="antempty" /></div>
         </Card>
       )}
     </>
   );
 }
 
-function MachineCard({ m, appsMemory, updates: u, onPause, pause }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; pause: boolean }) {
+function MachineCard({ m, appsMemory, updates: u }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates'] }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
   // A mirror names the Mac as the Mac's own window does (This Mac); the phone's page, the computer.
-  return <Machine pause={pause} id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} onPause={onPause} memory={m.memory} appsMemory={appsMemory} />;
+  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} memory={m.memory} appsMemory={appsMemory} />;
 }
 
-function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates']; onPause: (paused: boolean) => Promise<void> }) {
+function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates'] }) {
   const all = facts(mac);
   const stopped = mac.h.agent === 'stopped' || mac.h.agent === 'quit';
   const wrong = all.filter((f) => f.tone !== 'ok' && f.key !== 'disk' && !(stopped && f.key === 'agent')); // a stopped agent is the banner's
@@ -288,16 +268,14 @@ function MacCard({ mac, facts: m, appsMemory, updates: u, onPause }: { mac: Heal
   const filling = (mac.i.disks || []).filter((x) => x.filling && !x.low);
   const hover = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
   return (
-    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u} onPause={onPause}
+    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u}
       line={<>{[...filling.map((x) => <span key={x.label} class="warn diskfull" title={hover(x)}>{x === d ? 'Getting full' : `${x.name || 'Drive'} getting full`}</span>),
         ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
       memory={m?.memory} appsMemory={appsMemory} />
   );
 }
 
-function Machine({ id, name, free, total, purgeable, low, filling, line, u, onPause, extra, memory, appsMemory, pause }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; onPause: (paused: boolean) => Promise<void>; extra?: ComponentChildren; memory?: number; appsMemory?: number;
-  /** Pause updates in the card: the phone's This machine, which has no More… beside Update apps. */
-  pause?: boolean }) {
+function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, appsMemory }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; extra?: ComponentChildren; memory?: number; appsMemory?: number }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
   const share = memory && appsMemory ? Math.min(1, appsMemory / memory) : 0;
   const pct = Math.round(share * 100);
@@ -309,11 +287,10 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, onPa
       <div class="antfoot ovmachine">
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
             (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
-            apps now, in More…, with the other update controls. */}
+            apps, in More…, on every screen that can change things (a phone's page included). */}
         {total ? <span class="ovbar diskline"><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
         {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">{appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
         {!total && !memory && <span class="antempty" />}
-        {pause && <PauseButton paused={!!u?.paused} onPause={onPause} />}
       </div>
     </Card>
   );

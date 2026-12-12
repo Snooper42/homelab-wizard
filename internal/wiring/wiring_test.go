@@ -22,7 +22,17 @@ func fakeArr(t *testing.T, key string, schemas map[string][]resource) (url strin
 // fakeArrRefusing refuses the first refuse[kind] saves of a kind with 400,
 // as an *arr app does when its connection test fails.
 func fakeArrRefusing(t *testing.T, key string, schemas map[string][]resource, refuse map[string]int) (url string, saved map[string][]resource) {
+	url, saved, _ = fakeArrTesting(t, key, schemas, refuse, nil)
+	return url, saved
+}
+
+// fakeArrTesting is fakeArr as the apps answer: a saved apiKey or password
+// reads back as ********, and POST <kind>/test checks a resource with its
+// hidden fields filled from the saved one (ok decides; nil passes it). The
+// count is how many tests were asked.
+func fakeArrTesting(t *testing.T, key string, schemas map[string][]resource, refuse map[string]int, ok func(kind string, r resource) bool) (url string, saved map[string][]resource, tests *int) {
 	t.Helper()
+	tests = new(int)
 	saved = map[string][]resource{}
 	// Media Management, as the apps keep it: one object, id 1 (freespace_test.go).
 	mm := resource{"id": float64(1), "minimumFreeSpaceWhenImporting": float64(100)}
@@ -48,6 +58,25 @@ func fakeArrRefusing(t *testing.T, key string, schemas map[string][]resource, re
 			json.NewEncoder(w).Encode(fakeProfileSchema())
 		case len(parts) > 4 && parts[4] == "schema":
 			json.NewEncoder(w).Encode(schemas[kind])
+		case r.Method == http.MethodPost && len(parts) > 4 && parts[4] == "test":
+			*tests++
+			var body resource
+			json.NewDecoder(r.Body).Decode(&body)
+			for _, cur := range saved[kind] {
+				if fmt.Sprint(cur["id"]) != fmt.Sprint(body["id"]) {
+					continue
+				}
+				for _, name := range []string{"apiKey", "password"} {
+					if v, _ := fieldOf(body, name).(string); v != "" && strings.Trim(v, "*") == "" {
+						setFieldOf(body, name, fieldOf(cur, name))
+					}
+				}
+			}
+			if ok != nil && !ok(kind, body) {
+				http.Error(w, `[{"errorMessage":"Unable to connect"}]`, http.StatusBadRequest)
+				return
+			}
+			w.Write([]byte(`{}`))
 		case r.Method == http.MethodPost && refuse[kind] > 0:
 			refuse[kind]--
 			http.Error(w, `[{"errorMessage":"Unable to connect"}]`, http.StatusBadRequest)
@@ -67,12 +96,34 @@ func fakeArrRefusing(t *testing.T, key string, schemas map[string][]resource, re
 			}
 			w.Write([]byte(`{}`))
 		default:
-			json.NewEncoder(w).Encode(append([]resource{}, saved[kind]...))
+			// As the apps do: a saved key or password reads back hidden.
+			out := []resource{}
+			for _, r := range saved[kind] {
+				out = append(out, hideSecrets(r))
+			}
+			json.NewEncoder(w).Encode(out)
 		}
 	}))
 	t.Cleanup(srv.Close)
-	return srv.URL, saved
+	return srv.URL, saved, tests
 }
+
+// hideSecrets copies r with its apiKey and password fields as ********.
+func hideSecrets(r resource) resource {
+	var c resource
+	b, _ := json.Marshal(r)
+	json.Unmarshal(b, &c)
+	for _, name := range []string{"apiKey", "password"} {
+		if v, _ := fieldOf(c, name).(string); v != "" {
+			setFieldOf(c, name, "********")
+		}
+	}
+	return c
+}
+
+func fieldOf(r resource, name string) any { return fieldValue(r, name) }
+
+func setFieldOf(r resource, name string, v any) { setField(r, name, v) }
 
 // fakeProfileSchema is Sonarr's GET qualityprofile/schema, shortened: every
 // quality listed and none allowed, the WEB ones grouped by resolution

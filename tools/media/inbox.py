@@ -17,6 +17,10 @@ The inbox: watches Downloads, and files every finished download into the right l
                                      library now (music, movies, tv, books, audiobooks, or auto), with
                                      Undo in What I did today, as a download is
 
+Before a film or an episode is filed, Radarr or Sonarr is asked what it is (inbox_check.py): one either reads
+otherwise, or doesn't know, waits under Needs a look with both readings. Where the app isn't running, it's filed from
+its name.
+
 A download is ready once nothing in it has changed for 5 minutes and no partial file (.part,
 .crdownload, .!qB...) is left; macOS's ._ files are ignored. In qBittorrent's downloads folder it
 also waits until qBittorrent has finished the torrent and stopped sharing it (or it's gone), so the
@@ -46,6 +50,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import inbox_check
 import inbox_file
 import media_common as mc
 from inbox_classify import ARCHIVE_WHY, archive_in, classify, held_by_torrent, is_book, leftovers_only, settled, torrent_holds, unzip
@@ -97,7 +102,7 @@ def sweep(apply):
         ui.say("On battery: new downloads wait until this computer is plugged in.")
         ui.result(action="inbox", ok=True, paused="battery", filed={}, waiting=[])
         return
-    filed, waiting, failed, trashed, waiting_on_you = {}, [], [], [], []
+    filed, waiting, failed, trashed, waiting_on_you, doubted = {}, [], [], [], [], []
     # A download that failed once waits until it changes, rather than failing every minute.
     tried = mc.load_state("inbox", {"failed": {}})
     holds = torrent_holds()
@@ -154,6 +159,15 @@ def sweep(apply):
                 if not apply:
                     ui.kv(item.name, "→ %s" % kind)
                     continue
+                # A film or episode Radarr or Sonarr reads otherwise, or doesn't know, isn't filed under a guess.
+                why = inbox_check.doubt(kind, paths)
+                if why:
+                    all_ok = False
+                    tried["failed"][str(item)] = item.stat().st_mtime
+                    note_why(tried, item, kind, why + ".")
+                    doubted.append(str(item))
+                    ui.warn("%s: %s" % (item.name, why))
+                    continue
                 ok, res = inbox_file.engine(kind, paths, apply)
                 all_ok = all_ok and ok
                 filed.setdefault(kind, []).extend(res.get("filed") or [])
@@ -192,7 +206,7 @@ def sweep(apply):
     if apply:
         ui.ok("Filed %s from the inbox%s" % (mc.fmt_n(n), "; %d waiting" % len(waiting) if waiting else ""))
     ui.result(action="inbox", ok=not failed, applied=apply, filed=filed, waiting=waiting, failed=failed,
-              trashed=trashed, packed=waiting_on_you)
+              trashed=trashed, packed=waiting_on_you, doubted=doubted)
     if failed:
         sys.exit(1)
 

@@ -1,6 +1,7 @@
 package library
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
@@ -36,6 +37,21 @@ func TestTidyStage(t *testing.T) {
 	}
 	if stage("books", map[string]media.Run{"review": ok(1), "apply": ok(2)}) != "applied" || stage("books", map[string]media.Run{"review": ok(3), "apply": ok(2)}) != "reviewed" {
 		t.Error("books")
+	}
+	// Comics: filed until an Undo after it (Recently done's Undo shows meanwhile); a failed filing files nothing.
+	for _, c := range []struct {
+		last map[string]media.Run
+		want string
+	}{
+		{map[string]media.Run{"scan": ok(1)}, "scanned"},
+		{map[string]media.Run{"scan": ok(1), "file": ok(2)}, "filed"},
+		{map[string]media.Run{"scan": ok(1), "file": ok(2), "undo": ok(3)}, "scanned"},
+		{map[string]media.Run{"scan": ok(1), "file": {OK: false, At: at(2)}}, "scanned"},
+		{map[string]media.Run{"file": ok(2), "undo": ok(3), "scan": ok(4)}, "scanned"},
+	} {
+		if got := stage("comics", c.last); got != c.want {
+			t.Errorf("comics %v: %s, want %s", c.last, got, c.want)
+		}
 	}
 }
 
@@ -114,5 +130,35 @@ func TestEngineShrinking(t *testing.T) {
 	}
 	if got := engineShrinking(home, "music", now); got != nil {
 		t.Errorf("music: %+v", got)
+	}
+}
+
+// Library's Comics tab knows whether Settings has a Comic Vine key, to ask for one, and never carries the key.
+func TestReadSaysWhetherComicsHasAKey(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, c := range []struct {
+		env  string
+		want bool
+	}{{"COMICVINE_API_KEY=cv-real-key-31\n", true}, {"COMICVINE_API_KEY=__REPLACE_ME__\n", false}, {"", false}} {
+		root := t.TempDir()
+		if err := os.WriteFile(filepath.Join(root, ".env"), []byte(c.env), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Read(t.Context(), root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var comics *TidyLibrary
+		for i := range got.Libraries {
+			if got.Libraries[i].Kind == "comics" {
+				comics = &got.Libraries[i]
+			}
+		}
+		if comics == nil || comics.ComicVineKey != c.want {
+			t.Errorf("%q: comics %+v, want key %v", c.env, comics, c.want)
+		}
+		if raw, _ := json.Marshal(got); strings.Contains(string(raw), "cv-real-key-31") {
+			t.Error("the Comic Vine key is in Library's data")
+		}
 	}
 }

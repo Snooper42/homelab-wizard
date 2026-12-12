@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -252,5 +253,61 @@ func TestDescribePodcasts(t *testing.T) {
 	}
 	if a, err := Lookup("podcasts", "tend"); err != nil || a.Lock || a.Script != "podcasts.py" {
 		t.Errorf("tend: %+v %v", a, err)
+	}
+}
+
+// Audiobooks matched through Audiobookshelf: a line only when a book changed, Undo's when one was put back; the
+// match writes no files, so it takes no lock, and Undo asks first.
+func TestDescribeAudiobookMatch(t *testing.T) {
+	if text, sub := Describe("audiobooks", Run{Action: "match", OK: true, Result: map[string]any{"matched": 3.0, "waiting": 2.0}}); text != "Audiobooks matched" || sub != "3 books through Audiobookshelf" {
+		t.Errorf("matched: %q, %q", text, sub)
+	}
+	if text, sub := Describe("audiobooks", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Audiobook match undone" || sub != "1 book put back" {
+		t.Errorf("undone: %q, %q", text, sub)
+	}
+	for _, r := range []Run{{Action: "match", OK: true, Result: map[string]any{"matched": 0.0, "skipped": true}}, {Action: "undo", OK: true, Result: map[string]any{"restored": 0.0}}} {
+		if text, _ := Describe("audiobooks", r); text != "" {
+			t.Errorf("%+v: %q", r, text)
+		}
+	}
+	if a, err := Lookup("audiobooks", "match"); err != nil || a.Lock || a.Confirm || a.Script != "audiobook_organizer.py" {
+		t.Errorf("match: %+v %v", a, err)
+	}
+	if a, err := Lookup("audiobooks", "undo"); err != nil || !a.Confirm || a.Script != "audiobook_organizer.py" {
+		t.Errorf("undo: %+v %v", a, err)
+	}
+}
+
+// Comics checked against Comic Vine: a line once a scan matched or set aside something, none for a scan with
+// no key or no comics; the scan writes no comic, so it takes no lock and asks nothing.
+func TestDescribeComicsScan(t *testing.T) {
+	if text, sub := Describe("comics", Run{Action: "scan", OK: true, Result: map[string]any{"matched": 12.0, "waiting": 3.0}}); text != "Comics checked against Comic Vine" || sub != "12 comics matched · 3 need a look" {
+		t.Errorf("scan: %q, %q", text, sub)
+	}
+	if _, sub := Describe("comics", Run{Action: "scan", OK: true, Result: map[string]any{"matched": 1.0, "waiting": 0.0}}); sub != "1 comic matched" {
+		t.Errorf("nothing waiting: %q", sub)
+	}
+	if text, _ := Describe("comics", Run{Action: "scan", OK: true, Result: map[string]any{"matched": 0.0, "skipped": true}}); text != "" {
+		t.Errorf("no key: %q", text)
+	}
+	if a, err := Lookup("comics", "scan"); err != nil || a.Lock || a.Confirm || a.Power || a.Script != "comics_organizer.py" {
+		t.Errorf("scan: %+v %v", a, err)
+	}
+	// With Library's Comics tab, comics is a library: last, after the five before it.
+	if Kinds[len(Kinds)-1] != "comics" || slices.Index(Kinds, "comics") != len(Kinds)-1 {
+		t.Errorf("comics is Library's last library: %v", Kinds)
+	}
+}
+
+// Comics filed and put back: a line saying how many, none when nothing moved (a preview, or nothing to file).
+func TestDescribeComicsFileAndUndo(t *testing.T) {
+	if text, sub := Describe("comics", Run{Action: "file", OK: true, Result: map[string]any{"filed": 40.0}}); text != "Comics filed" || sub != "40 comics · Undo puts them back" {
+		t.Errorf("file: %q, %q", text, sub)
+	}
+	if text, _ := Describe("comics", Run{Action: "file", OK: true, Result: map[string]any{"filed": 0.0, "would_file": 40.0}}); text != "" {
+		t.Errorf("a preview files nothing: %q", text)
+	}
+	if text, sub := Describe("comics", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Comics put back" || sub != "1 comic where they were" {
+		t.Errorf("undo: %q, %q", text, sub)
 	}
 }

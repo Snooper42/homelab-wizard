@@ -5,13 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
 func TestFixRestartsThenRecreatesAnUnwellApp(t *testing.T) {
-	fixWait = 0
-	t.Cleanup(func() { fixWait = 90 * time.Second })
+	carecmd.FixWait = 0
+	t.Cleanup(func() { carecmd.FixWait = 90 * time.Second })
 	var ctrs []docker.FakeContainer
 	for _, id := range []string{"nginx-proxy-manager", "adguard-home", "crowdsec", "vaultwarden", "uptime-kuma", "ntfy", "duplicati", "navidrome", "feishin", "audiobookshelf", "calibre-web", "komga"} {
 		a, _ := clitest.CatalogOf(t).Get(id)

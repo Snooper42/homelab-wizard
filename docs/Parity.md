@@ -90,6 +90,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Explain these logs (the local AI) | yes | gap: the page has no button for it yet | yes: the log's **⋯ › Explain This Log**, the last 200 lines redacted on the computer and read by its own Ollama; not on a wall screen or a member's phone | yes, as the iPhone | `ExplainLogs` |
 | Memory and disk it uses; who in the household uses it | yes | gap: `People` isn't a phone call | yes: Memory and Disk on its page (the `usage` and `storage` cards; a phone's storage card carries each app's folder, never whose photos take what: `phoneStorage`), and Who Uses It, by name only (never an email or a sign-in; the owner's phones over https, never a member's or a wall screen) | yes, as the iPhone | `StatusBoard`, `AppPeople` |
 | Dozzle's live logs | yes | on purpose: kept to the computer (docs/Security.md, L1) | on purpose | on purpose | |
+| **Notes** on Syncthing's and CouchDB's pages: each Obsidian vault's word (*Up to date*, *iPad offline*, *2 conflicts*), this computer's Syncthing ID as a QR code, **Add…** a vault (Syncthing's page a folder, CouchDB's a LiveSync database), **Accept** for a device that asked | yes | on purpose: vaults are made and devices join at the computer (`companion.OnlyOnHost`; the mirror says *Only on the Mac*) | on purpose (frozen; `homelab notes status --json` holds what it would need) | on purpose, as the iPhone | |
 | Its settings: nightly updates (and Only on Sundays), alerts, pin | yes | yes (allowed changes) | yes, Face ID | yes | `SetAppSetting` |
 | **Reach it away from home** (a public app) | yes | yes (allowed changes) | yes, Face ID | yes | `SetAppSetting` |
 | **Recently done**, and **Everything that was done** (90 days) | yes | yes | yes, on More About | yes, on More About: an app's page beside Status's list has a navigation stack of its own | `History` |
@@ -169,9 +170,10 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| The Inbox: watched folders, Tidy up now, What I did today, Undo | yes | on purpose for now: it moves files on the computer's drives | on purpose for now | on purpose for now | |
-| Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | on purpose for now (`unison-handoff.md` item 9 brings the questions to the phone) | on purpose for now | on purpose for now | |
-| Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | on purpose: they move files on the computer | on purpose | on purpose | |
+| The Inbox: watched folders, Tidy up now, What I did today, Undo | yes | yes, on a device that may make changes, not a wall screen (the owner, Dec 10); Choose files…, Show in Finder, throwing a download away and every Undo say *Only on the Mac* (`companion.OnlyOnHost`, `companion.OnlyOnHostJobs`), and the Mac refuses them | on purpose for now | on purpose for now | `TidyUp`, `TidyRun`, `TidyStop` (`serve_library.go`) |
+| Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | yes, as the Inbox | on purpose for now | on purpose for now | |
+| Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | yes, as the Inbox: freeing the space, removing duplicates and deleting the backup are *Only on the Mac* | on purpose | on purpose | `TidyReview`, `TidyDrives` |
+| Comics: Add a Comic Vine key, Check against Comic Vine, File, Undo | yes | yes, as the Inbox: Check runs from there; File and its Undo are *Only on the Mac* (`companion.OnlyOnHostJobs`) | on purpose | on purpose | `TidyUp`, `TidyRun` |
 | `homelab media` from a terminal | yes, on every system ([Host](<Host.md>)) | — | — | — | |
 
 ## Setup
@@ -252,4 +254,4 @@ The cells marked *gap*, gathered, each with what closing it takes (S a few hours
 8. ~~**The Mac app's Dock badge and menu bar item.**~~ **Dropped:** the Mac version of the Homelab app was removed (Nov 12, 2026); on a Mac, Homelab Wizard is the way in, with its own menu bar item.
 9. ~~**A command palette on the iPad.**~~ **Closed, Nov 15:** ⌘K, as the computer's. (With it, the iPad's wide layout: pages open on the right beside a screen's list, and Backups across the whole width in two columns.)
 
-Tidy Up and Choose apps stay on the computer for now, on purpose; Tidy Up's questions on the phone are `unison-handoff.md` item 9.
+Choose apps stays on the computer for now, on purpose. Tidy Up is on the web page where a device may make changes (the owner, Dec 10), with what removes media and every Undo left to someone at the Mac.

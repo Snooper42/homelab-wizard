@@ -12,9 +12,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 |---|---|---|---|
 | ISSUE-0001 | Custom proxy image not yet built on the Mac | High | Verified on Linux, to verify on the Mac |
 | ISSUE-0002 | Client addresses for LAN requests through OrbStack | Low | To verify |
-| ISSUE-0003 | Duplicati writing into the Proton Drive folder | High | READY FOR MAC VERIFICATION |
+| ISSUE-0003 | Duplicati writing into the Proton Drive folder | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0004 | Domain automation not yet run against the live services | Medium | Partly verified, to verify |
-| ISSUE-0005 | Scheduled jobs not yet run under launchd | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0005 | Scheduled jobs not yet run under launchd | Medium | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0006 | No alert when OrbStack itself is down | Medium | Fixed, to verify |
 | ISSUE-0007 | Nothing starts after a restart until someone logs in | Medium | Accepted; doctor now says it (READY FOR MAC VERIFICATION) |
 | ISSUE-0008 | With a domain, each device's DNS is set by hand | Low | Accepted |
@@ -25,23 +25,150 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0013 | Windows host profile not yet run on the Windows PC | Medium | To verify |
 | ISSUE-0014 | Release builds not yet opened on a Mac, a Windows PC, or SteamOS | Medium | Partly verified, to verify |
 | ISSUE-0015 | App wiring and the menu bar item not yet run against real apps | Medium | Partly verified on Linux; READY FOR MAC VERIFICATION |
-| ISSUE-0016 | Duplicati jobs, restores, and repairs through its API not yet run against the real image | High | Partly verified on Linux; READY FOR MAC VERIFICATION |
+| ISSUE-0016 | Duplicati jobs, restores, and repairs through its API not yet run against the real image | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0017 | Updates from the app not yet run on the Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0018 | Disk space readings not yet compared on the Mac | Low | To verify; runway warning added (READY FOR MAC VERIFICATION) |
+| ISSUE-0018 | Disk space readings not yet compared on the Mac | Low | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0019 | A cloud drive's own quota cannot be read | Low | Accepted |
 | ISSUE-0020 | Vaultwarden web vault shows a black screen in LibreWolf | Low | Accepted |
 | ISSUE-0021 | Installing and updating the app on Windows and Linux not yet run everywhere | Medium | To verify |
 | ISSUE-0022 | A rollback brings back the image, not the data the newer version changed | Medium | Resolved |
 | ISSUE-0023 | Nextcloud's default port is the phone companion's | Low | Resolved |
-| ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
-| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; watchdog half VERIFIED (Dec 11, 2026); the outage test READY FOR MAC VERIFICATION |
 | ISSUE-0030 | Phones reached the homelab's Tailscale only through a relay, even at home | Medium | Fixed (the Mac's own Tailscale); READY FOR MAC VERIFICATION |
 | ISSUE-0031 | The iPad loses all internet while Tailscale is connected; tailnet traffic still works | Medium | Open (not the homelab's code); one lead: the house account's managed Screen Time web filter |
 | ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open, narrowed to port 53; the relay can't take port 53 on a Mac |
-| ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | Fixed; READY FOR MAC VERIFICATION |
-| ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | Fixed; READY FOR MAC VERIFICATION |
+| ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | VERIFIED (Dec 11, 2026, v0.58.9) |
+| ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0038 | `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0040: Filing comics not yet run with the real ComicTagger, Komga and Kavita
+
+Merged Dec 2026: `homelab media comics file --apply` builds each matched comic's copy in `MEDIA_ROOT/comics/.homelab-comics/new` (ComicTagger offline: `--no-gui --config .homelab-comics/comictagger -e --abort-on-conflict --delete-original` for a `.cbr`, then `-s --tags-write cr -m @metadata.json`), stops Komga and Kavita, moves each original to `.homelab-comics/originals` and each copy to its place, starts them again, and asks each to rescan where its key is in Settings › Library (Komga: `GET /api/v1/libraries`, `POST /api/v1/libraries/{id}/scan`, `X-API-Key`; Kavita: `POST /api/Library/scan-all`, `x-api-key`). `homelab media comics undo --apply` puts every original back and the copies in the Trash. Read from ComicTagger's, Komga 1.6.4's and Kavita 0.9.1.4's code (Dec 11, 2026). Proven in CI with a stand-in ComicTagger and stand-in readers (`tools/media/tests/test_comics.py` `File`, `TestDescribeComicsFileAndUndo`, `TestSettingsKnowTheComicReaders`, `TestPreflight`). Not yet seen: the real ComicTagger's `-m` with `web_links` and `manga`, its `.cbr` export (it needs `unrar`), Komga and Kavita accepting their keys on these calls, and whether Kavita's admin-only scan takes an auth key.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION),** after ISSUE-0039's scan, with a copy of a few comics if you'd rather try it small first:
+1. `pipx install 'comictagger[CBR]'` (or the ComicTagger app). `./homelab media preflight`. Expected: *ComicTagger · Installed*.
+2. Optional: Komga's API key (your account › API Keys) and Kavita's auth key (User Settings › Auth Keys) in Settings › Library.
+3. `./homelab media comics file`. Expected: a list of *old name → new place*, nothing changed.
+4. `./homelab media comics file --apply`, answer `y`. Expected: Komga and Kavita stopped and started again, *N comics filed. Undo puts them back.*, and for each reader either nothing more (asked to rescan) or *finds the changes on its own next scan*.
+5. Open one filed comic in Komga or Kavita. Expected: its series, number, title and publisher as Comic Vine has them; a manga volume reads right to left.
+6. `./homelab media comics undo --apply`, answer `y`. Expected: *N comics are back where they were.*, the folder as it was before step 4, and the copies in the Trash.
+7. In Homelab Wizard, Library › **Comics**: **Check again**, then **File N comics…** › **File them**. Expected: the same as step 4, and *Comics filed* in Recently done with **Undo**, which puts them back as step 6 did.
+
+Paste the output of steps 1, 3 (the first few lines), 4 and 6, and say what steps 5 and 7 showed.
+
+---
+
+## ISSUE-0039: Comics' match against Comic Vine not yet run against the real Comic Vine
+
+Merged Dec 2026: `homelab media comics scan` matches each `.cbz` and `.cbr` in `MEDIA_ROOT/comics` against Comic Vine (`GET /api/search/?resources=volume`, then `/api/issues/?filter=volume:<id>`, the key as `api_key` from `COMICVINE_API_KEY` in the engine's environment, a User-Agent of its own, a second between calls, at most 180 a run), plans where each would be filed and lists what needs a look and why; it changes no comic. Endpoints read from Comic Vine's API page and ComicTagger 1.5.5's code (Dec 11, 2026). Proven in CI against a stand-in Comic Vine (`tools/media/tests/test_comics.py`, `TestDescribeComicsScan`, `TestSettings`). Not yet seen: the real Comic Vine's answers for a real collection, and whether its velocity limit tolerates a call a second.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. Get a free key at https://comicvine.gamespot.com/api/ (signed in) and add it in Settings › Library › *Comic Vine API key*.
+2. `./homelab media comics scan`. Expected: a few lines and no error; it ends within a few minutes, or says how many are left for the next run.
+3. `./homelab media comics status`. Expected: *Matched*, *To file* and *Needs a look* counts that add up to about the number of comics and manga.
+4. Nothing in `MEDIA_ROOT/comics` changed (Komga and Kavita show the same).
+
+Paste the output of steps 2 and 3, and a few lines of `~/.homelab-media/comics.json` `needs` (titles only; no key is in it).
+
+---
+
+## ISSUE-0038: `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad
+
+Merged Dec 2026: `homelab notes add <Vault> --via syncthing|livesync` makes a vault's Syncthing folder (`obsidian-<slug>`, staggered versions for a year, workspace and trash ignored) or CouchDB database, and sets Syncthing's page login from `.env` when it has none; `homelab notes status [--json]` reads each vault's devices, completion, conflicts and pending devices from the apps themselves; `homelab notes setup-uri <Vault>` runs LiveSync 1.0.54's own generator (`config/couchdb/setup-uri`) in `denoland/deno:2.9.8`, only with a Terminal on stdout. Proven in CI against stand-ins for Syncthing's and CouchDB's APIs and a fake `docker` (`internal/notes`, `cmd/homelab/obsidian_test.go`: no secret on docker's command line or in the output). Not yet seen: the real Syncthing and CouchDB answers, the generator's real run (it fetches LiveSync's library from npm), and an iPad opening the URI.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab install syncthing --apply` and `./homelab install couchdb --apply` (if not yet), then `./homelab notes add "Test Vault" --via syncthing --apply`. Expected: `Test Vault syncs through Syncthing`, `Syncthing's page asks for a login` (the first time), and this Mac's device ID. Opening `http://localhost:8384` asks for `admin` and `SYNCTHING_GUI_PASSWORD` from `.env`.
+2. `./homelab notes add "Test Notes" --via livesync --apply`. Expected: `Test Notes has its database (obsidian-test-notes)`.
+3. `./homelab notes setup-uri "Test Notes"`. Expected: `Generated couchdb Setup URI.`, `Ephemeral: usable until …`, a passphrase line, and a line starting `obsidian://setuplivesync?settings=`. Don't paste the URI or the passphrase back: say only that they printed.
+4. On the iPad, in Obsidian with Self-hosted LiveSync: *Use the copied setup URI*, paste the URI, then the passphrase. Edit a note; it appears in Fauxton's `obsidian-test-notes` (`http://localhost:5984/_utils/`) within about 10 seconds.
+5. Add the Mac's device ID to Möbius Sync on the iPad, then in Homelab Wizard open Syncthing's page: under **Notes** the iPad *wants to join*; click **Accept** (it shares every vault with it). Then `./homelab notes status --json`. Expected: `"device_id"` is the Mac's ID; `Test Vault` lists the iPad under `"devices"` with `"connected": true` and `"state": "up_to_date"`; `Test Notes` has `"address": "https://<TAILSCALE_HOST>:5984"`.
+6. Syncthing's page › **Notes**: `Test Vault` reads *Up to date* in green; turn the iPad's Wi-Fi off and wait a minute: it reads *iPad offline* in yellow, with when it was last seen on hover. **Show** gives this Mac's ID as a QR code that Möbius Sync can scan. CouchDB's page › **Notes** lists `Test Notes`, with the tailnet address at the top of the page.
+7. CouchDB's page › **Notes** › **New vault** › **Add…**, type `App Vault`, **Add**. Expected: *App Vault* joins the list, and a line *App Vault on the iPad* gives `homelab notes setup-uri 'App Vault'` with **Copy**; `./homelab notes status` lists it. On Syncthing's page, **Add…** `App Folder` the same way: it joins the list, with no Terminal line.
+
+Paste the output of steps 1, 2 and 5, and say whether steps 3, 4, 6 and 7 happened.
+
+---
+
+## ISSUE-0037: CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet
+
+Merged Dec 2026: CouchDB 3 is a catalog app (`./homelab install couchdb`) with Self-hosted LiveSync's settings (`config/couchdb/livesync.ini`, checked against LiveSync 1.0.54's `utils/couchdb/provision.ts`), its administrator from `.env`, and an HTTPS address on the tailnet only (`https://<TAILSCALE_HOST>:5984`; no proxy host, never public). Proven in CI: the tailnet route and no domain route (`TestCouchDBIsServedOnTheTailnet`, `TestTailnetOnlyAppsHaveNoDomainRoute`), and against a real Docker Engine a vault's database made, a note put in and read back after the wipe and move in, and after a rebuild from Duplicati's copy of its live files (`test/realdocker` `couchdb`). Not yet seen: Docker Desktop or OrbStack on the Mac, Tailscale Serve's certificate, and Obsidian on iOS.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab install couchdb --apply`, then `./homelab tailnet setup`. Expected: its table lists `https://<TAILSCALE_HOST>:5984  CouchDB`.
+2. From another device on the tailnet (a laptop, or a terminal app on the iPad): `curl -s -o /dev/null -w "%{http_code}\n" https://<TAILSCALE_HOST>:5984/`. Expected: `401`.
+3. On the Mac, in the homelab folder (the password goes to curl on its input, not its command line): `printf 'user = "admin:%s"\n' "$(grep '^COUCHDB_PASSWORD=' .env | cut -d= -f2-)" | curl -s -K - https://<TAILSCALE_HOST>:5984/`. Expected: `{"couchdb":"Welcome","version":"3.…`.
+4. On the iPad, in Obsidian with Self-hosted LiveSync, connect a test vault to that address with the user and password from `.env`. Edit a note; it appears in the Mac's copy of the vault within about 10 seconds.
+
+Paste the output of steps 1 to 3, and say whether step 4 happened.
+
+---
+
+## ISSUE-0036: The inbox's check of a download with Radarr and Sonarr not yet run against the real apps
+
+Merged Dec 2026: before the inbox files a film or an episode, it asks Radarr or Sonarr what the file is (`GET /api/v3/parse`, then `/api/v3/movie/lookup` or `/api/v3/series/lookup` for one not in the app's list), with each key from the app's `config.xml` passed in the engine's environment (`RADARR_API_KEY`, `SONARR_API_KEY`). One the app reads otherwise, or doesn't know, waits under Needs a look with both readings; where the app rests or isn't there, the download is filed from its name. Endpoints and fields read from Radarr 7.1.1's and Sonarr 5.0's (develop) code. Proven in CI against a stub Radarr and Sonarr (`tools/media/tests/test_inbox.py` `InboxAsksTheArrApps`, `TestArrKeysByKind`, `TestSettings`). Not yet seen: the real apps' answers for real downloads.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab start radarr` and `./homelab start sonarr`. Pick a film in Radarr and a show in Sonarr.
+2. In Terminal, make three stand-in downloads (a word of text each; nothing is filed into a library), old enough that the inbox takes them at once:
+   `cd ~/Downloads && echo x > "<Film>.<a wrong year>.mkv" && echo x > Holiday.Clips.2019.mkv && echo x > "<Show>.S01E99.mkv" && touch -t 202601010000 *.mkv`
+3. `./homelab media inbox --apply`. Expected, one line each: `Radarr says <Film> (<its year>), not <Film> (<the wrong year>)` (or `Radarr finds no film …` if no film of that title has that year), `Radarr finds no film Holiday Clips (2019)`, and `Sonarr finds no <Show> S01E99`. In Library, **Needs a look** lists the three with the same words.
+4. **Leave it** on each (or delete the three files).
+5. The next film or episode Radarr or Sonarr downloads shows in **What I did today** as filed, as before.
+
+Paste the output of step 3, and say whether step 5 happened.
+
+---
+
+## ISSUE-0035: Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf
+
+Merged Dec 2026: `homelab media audiobooks match` keeps each unmatched book's metadata, asks Audiobookshelf's finder (Audible), applies a match only where title and author agree (`POST /api/items/{id}/match` with that ASIN, covers added only where none), lists the rest with why, and rescans; `homelab media audiobooks undo` puts the last match's books back (`PATCH /api/items/{id}/media`). Endpoints read from Audiobookshelf 2.38.0's code. Proven in CI against a stand-in Audiobookshelf (`tools/media/tests/test_audiobook_match.py`, `TestDescribeAudiobookMatch`, `TestEveryLibraryUndoIsHostOnly`). Not yet seen: a real Audiobookshelf's finder and Quick Match, and Undo leaving a book exactly as it was.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. In Audiobookshelf, note one unmatched book's title, author, narrator and series (no ASIN under its details).
+2. With Audiobookshelf running: `./homelab media audiobooks match`. Expected: `Matched <title>` lines, then the result line with `matched` and `waiting`. In Library › Audiobooks, *N books need a look* lists the rest, each with why.
+3. In Audiobookshelf, the book from step 1 shows the matched details and an ASIN.
+4. `./homelab media audiobooks undo` and answer `y`. Expected: `Put back N books`. The book from step 1 shows exactly what you noted, and no ASIN.
+5. `./homelab stop audiobookshelf`, then `./homelab media audiobooks match`. Expected: `Audiobookshelf isn't answering at http://localhost:13378 … Nothing was changed.` Then `./homelab start audiobookshelf`.
+
+Paste the output of steps 2, 4 and 5, and say whether steps 3 and 4 matched what you noted.
+
+---
+
+## ISSUE-0034: TV's missing episodes from Sonarr not yet compared with a real Sonarr
+
+Merged Dec 2026: TV's scan asks a running Sonarr which episodes are missing (`/api/v3/wanted/missing`: monitored, no file, aired), with its key from Sonarr's `config.xml` passed in the engine's environment (`SONARR_API_KEY`), and reads the file names when Sonarr rests or isn't there. Proven in CI against a stub Sonarr (`tools/media/tests/test_video.py` `MissingFromSonarr`, `TestArrKeysByKind` (was `TestSonarrKeyForTV`), `TestSettings`). Not yet seen: a real Sonarr's answer, and its count matching Sonarr's own screen.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. With Sonarr running: `./homelab media tv scan`. Expected: a line `Episodes missing  N, in M shows (from Sonarr)`, where N is the number of episodes Sonarr's **Wanted › Missing** lists (monitored only) that have already aired.
+2. `./homelab stop sonarr`, then `./homelab media tv scan` again. Expected: `(from the file names)` on that line, or no line when no season has a gap. Then `./homelab start sonarr`.
+3. In Library › TV, hover the ⓘ beside *… episodes are missing …*: *From Sonarr: monitored, aired, no file* after step 1.
+
+Paste the two lines from steps 1 and 2, and the count from Sonarr's Wanted › Missing.
+
+---
+
+## ISSUE-0033: Syncthing over the tailnet not yet run with a real phone away from home
+
+Merged Dec 2026: with Syncthing running, `homelab tailnet setup` passes TCP 22000 on the tailnet through to its container (`TCPForward` in `serve.json`, `internal/tailnet` `Forwards`), so a device on Tailscale syncs with the Mac at `tcp://homelab.<tailnet>.ts.net:22000` from anywhere. Proven in CI: the config decodes as Tailscale's own `ipn.ServeConfig` (v1.106.4) with no port both HTTPS and forwarded (`TestSyncthingSyncPortOnTheTailnet`, `TestForwardNeverSharesAWebPort`, `TestTailnetSetupPassesSyncthingsSyncPort`). Not yet seen: Tailscale Serve reaching the container by its service name, and a real device syncing over it.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. With Syncthing running, `./homelab tailnet setup`: *On your tailnet* lists `tcp://homelab.<tailnet>.ts.net:22000  Syncthing devices`.
+2. On the phone, in this Mac's device entry, Advanced › Addresses: `tcp://192.168.1.10:22000, tcp://homelab.<tailnet>.ts.net:22000, dynamic`.
+3. Wi-Fi off, mobile data and Tailscale on: in the phone's Syncthing app, this Mac's entry says *Connected* at `homelab.<tailnet>.ts.net:22000` or a `100.x` address, not *relay*. A file added on the phone appears in the Mac's folder.
+
+Paste step 1's table and a screenshot of step 3 back.
 
 ---
 
@@ -103,6 +230,8 @@ Found on the owner's machine (Nov 29, 2026): AdGuard Home's log repeated `unexpe
 
 **Verify:** `./homelab doctor` says nothing about AdGuard's upstream. If it warns *asks one upstream DNS server* and no upstream was chosen by hand, `./homelab adguard setup` gives it Cloudflare and Quad9 over TLS, asked in parallel (keeping a copy of the settings first).
 
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor` printed *✓ AdGuard Home asks 2 upstream DNS servers*, with no upstream warning.
+
 ## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
 
 Found on the owner's machine (Nov 29, 2026): every device in the house was pointed at the Mac's address for DNS (AdGuard Home), and working; then every device's DNS stopped at once.
@@ -115,6 +244,18 @@ Found on the owner's machine (Nov 29, 2026): every device in the house was point
 - `homelab adguard check` prints it all, changing nothing.
 
 **Verify:** `./homelab adguard check` prints the Mac's addresses, AdGuard Home's port 53 and its DNS settings, changing nothing, and says what moved. Then `./homelab watchdog | grep 'home dns'` prints `✓ home dns`, and `cat data/adguard-dns.json` names the address your devices use.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab adguard check` printed the Mac's home-network and Tailscale addresses, *its DNS is published on 0.0.0.0:53/tcp, 0.0.0.0:53/udp*, its `bind_hosts` and upstreams, a fresh lookup answering on 127.0.0.1:53 and at the home-network address, and *✓ nothing moved: the devices' address is this machine's*; the watchdog printed *✓ home dns*; and `data/adguard-dns.json` names the home-network address the devices use.
+
+## ISSUE-0026: AdGuard Home's DNS could stop while its page answered, unnoticed
+
+On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) for about 35 minutes. Its web page kept answering, which is all the watchdog checked, so nothing alerted or restarted it, and every device that used it lost the internet.
+
+**Fixed (`MERGED`, not `VERIFIED`):** AdGuard Home's watchdog check is now its DNS: a fresh name under `example.com` that no cache holds (`internal/dnsprobe`). When AdGuard Home doesn't answer and public DNS (1.1.1.1, 9.9.9.9) does, the check fails and the watchdog restarts it on its second failing run; the agent asks every minute and runs the watchdog early, so the restart comes about 4 minutes in. With public DNS down too, it says *this machine's internet looks down* and doesn't restart. `AUTO_HEAL=false` turns the restart off.
+
+**Verify:** `./homelab watchdog | grep adguard-home` prints `✓ adguard-home`. Then, at a quiet time (the house's DNS is down for about 5 minutes): in AdGuard Home, Settings › DNS settings, set the only upstream to `https://192.0.2.1/dns-query` (an address that never answers), Apply, and wait. Within about 5 minutes `./homelab history` (or the alert) says AdGuard Home was restarted for *not answering DNS*. Put your upstreams back and Apply.
+
+**Progress (Dec 11, 2026, v0.58.9, the owner's pasted output):** the watchdog half matched: it printed *✓ adguard-home*. Still to do at home: the 5-minute outage test above (READY FOR MAC VERIFICATION).
 
 ## ISSUE-0025: A home-only app could stay on the internet, unnoticed
 
@@ -131,6 +272,8 @@ Found on the owner's machine (Nov 28, 2026): Vaultwarden and Paperless-ngx were 
 A name that can't be looked up (no network) gives no verdict, rather than a pass (`internal/domain/exposed.go`, `cmd/homelab/away.go`).
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** `./homelab doctor` shows no *answers from the internet* line, and `./homelab domain status` shows *home only: Vaultwarden, Paperless-ngx* with no warning under it. Paste both back.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor` has no *answers from the internet* line; `./homelab domain status` printed *public apps: none (TUNNEL_TOKEN is empty)* and *home only: Vaultwarden, ntfy, Navidrome, Feishin, Audiobookshelf, Calibre-Web, Komga, Immich*, with no warning under it.
 
 ## ISSUE-0001: Custom proxy image not yet built on the Mac
 
@@ -179,6 +322,8 @@ Proton Drive on macOS stores its folder under `~/Library/CloudStorage` (a File P
 
 Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a temporary folder. With `--cloud` (`homelab doctor --live --cloud`) it also writes a small Duplicati backup into the Proton Drive folder itself, in a `homelab-verify-…` folder of its own, fetches its placeholders back, restores it from its files alone, and removes that folder (READY FOR MAC VERIFICATION).
 
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab duplicati jobs` lists all eight jobs *ok* with no error; the Proton Drive folder (`~/Library/CloudStorage/ProtonDrive-…-folder/Homelab Backups`) holds a new `duplicati-*.dlist.zip.aes` in `databases`, `secrets`, `appdata` and `photos` for each night from Dec 9 to Dec 11; the Proton Drive app on the owner's phone shows this morning's `databases/duplicati-20261211T090000Z.dlist.zip.aes`, so it reached Proton's cloud; and `./homelab doctor --live --cloud` (17 passed, 0 failed) passed its Proton Drive round trip: a backup written into the Proton Drive folder, its placeholders fetched back, and restored from its files alone.
+
 ## ISSUE-0004: Domain automation not yet run against the live services
 
 Only with a domain; Home mode does not use it. `./homelab domain setup` is tested against fakes of the Nginx Proxy Manager, AdGuard Home, and Cloudflare APIs.
@@ -199,6 +344,8 @@ Only with a domain; Home mode does not use it. `./homelab domain setup` is teste
 3. The next morning, `ls -t recovery-staging/databases/*/ | head`: today's dumps should be there.
 
 Phase 4's live runner checks steps 1 and 2 and the job's `PATH`.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `plutil -lint` printed *…/com.homelab.agent.plist: OK*; `./homelab schedule status` printed *com.homelab.agent always installed*; the last lines of `scripts/logs/agent.log` have no *not found*; `ls -lt recovery-staging/databases/*/` shows a dump every night at 03:30 and 04:00 from Dec 8 to Dec 11; and the live check printed *PASS The scheduled agent (launchd): the plist parses, only you can change it, it runs, and its PATH finds …/.orbstack/bin/docker*.
 
 ## ISSUE-0006: No alert when OrbStack itself is down
 
@@ -311,6 +458,7 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** Phase 4's live runner rebuilds into a temporary folder from a fresh backup, with nothing of the household's touched. Paste its output back. **Proven against real Docker (Nov 28, Linux):** the live check's database and Duplicati rows pass against real PostgreSQL 17 and the real `linuxserver/duplicati` image, a dump loaded through the checked loader and a backup restored from its files alone. The nightly workflow's `live` job runs them every night; the Mac run confirms the same with OrbStack.
 
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor --live --cloud` (17 passed, 0 failed) printed PASS for *A database dumped and restored* (PostgreSQL 18), *A database put back after a schema change*, *Immich's database dumped and restored*, and *Duplicati: a blind restore*.
 
 ## ISSUE-0017: Updates from the app not yet run on the Mac
 
@@ -336,6 +484,8 @@ Settings › This Mac › Storage, `homelab doctor`, and the watchdog read free 
 **Progress (Nov 27, 2026, the reliability reset; `MERGED`, not `VERIFIED`):** a disk-full runway. The watchdog keeps each disk's free space once a day (`data/disk-history.json`, 60 days) and fits a line through the last three weeks. If that line reaches full within 14 days, an alert says it in words: which disk, how fast it fills, and roughly when it is full. `homelab doctor` and the live check say so from 30 days. A disk already under its threshold keeps its own alert, so it is not warned twice.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** after a week of the watchdog running, `./homelab doctor --live` lists each disk under *Disk space* with its free space (compare `df -h ~ /Volumes/Media`) and, once it has enough days, how many days it has at the rate it fills.
+
+**Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** the live check printed *Disk space: homelab folder… 74 GB free of 494 GB (14%); not filling* and *photos, media, downloads 78 GB free of 1.0 TB (7%); full in about 748 days at the rate it fills*; `df -h` shows 69Gi and 73Gi available, which are the same 74 GB and 78 GB.
 
 ## ISSUE-0019: A cloud drive's own quota cannot be read
 
@@ -380,14 +530,6 @@ Found by the nightly run against real Docker (October 2026). `homelab rollback` 
 `NEXTCLOUD_PORT` defaulted to 8099, the port the phone companion (`homelab serve`) always listens on, so Nextcloud could take it while the companion was not running.
 
 **Fixed (October 2026):** the install plan never hands a container the fixed port of an app that runs on the machine itself (the phone companion's 8099, Jellyfin's 8096), whether or not that app runs now; a `.env` that still says 8099 gets Nextcloud moved to a free port, and says why. A new `.env` starts Nextcloud on 8089. Jellyfin in a container still takes 8096, the port it stands in for.
-
-### ISSUE-0026: AdGuard Home's DNS could stop while its page answered, unnoticed
-
-On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) for about 35 minutes. Its web page kept answering, which is all the watchdog checked, so nothing alerted or restarted it, and every device that used it lost the internet.
-
-**Fixed (`MERGED`, not `VERIFIED`):** AdGuard Home's watchdog check is now its DNS: a fresh name under `example.com` that no cache holds (`internal/dnsprobe`). When AdGuard Home doesn't answer and public DNS (1.1.1.1, 9.9.9.9) does, the check fails and the watchdog restarts it on its second failing run; the agent asks every minute and runs the watchdog early, so the restart comes about 4 minutes in. With public DNS down too, it says *this machine's internet looks down* and doesn't restart. `AUTO_HEAL=false` turns the restart off.
-
-**Verify:** `./homelab watchdog | grep adguard-home` prints `✓ adguard-home`. Then, at a quiet time (the house's DNS is down for about 5 minutes): in AdGuard Home, Settings › DNS settings, set the only upstream to `https://192.0.2.1/dns-query` (an address that never answers), Apply, and wait. Within about 5 minutes `./homelab history` (or the alert) says AdGuard Home was restarted for *not answering DNS*. Put your upstreams back and Apply.
 
 ## ISSUE-0024: The homelab's own records in `data/` were not in the off-site backup
 

@@ -1,7 +1,7 @@
 // Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { phoneMethods } from '../fixtures/base.mjs';
-import { findApp, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
+import { findApp, homeCount, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homePhoneSmokes = [
   // A wall screen (kiosk) shows Home's categories, each with its name.
@@ -13,9 +13,16 @@ export const homePhoneSmokes = [
     // Each card keeps its name: Backups' is a button elsewhere (it opens Backups), and the wall shows no buttons.
     if (!(await page.locator('#tiles h2:text-is("Backups")').isVisible())) throw new Error("the wall screen's Backups card has no name");
   } },
-  { name: 'Home on a phone: Pause updates stays in This machine, which has no More…', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.waitForSelector('#statusMachine button:has-text("updates")', { timeout: 5000 });
-  } },
+  // The web page shows More… at every width, so Pause updates is there only, as on the computer, never also in This
+  // machine (the card's second copy went in the browser lift, Dec 10).
+  ...[390, 1180].map((width) => ({ name: `Home on the web page: Pause updates is in More…, not in This machine (${width} wide)`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForSelector('#statusMachine .antfig:has-text("GB")', { timeout: 5000 });
+    const inCard = await page.locator('#statusMachine button, #statusMac button').filter({ hasText: /Pause updates|Resume updates/ }).count();
+    if (inCard !== 0) throw new Error(`${inCard} Pause updates in This machine`);
+    await page.click('#statusMore');
+    await page.waitForSelector('#statusMenu button#pauseUpdates:visible:text-is("Pause updates")', { timeout: 3000 });
+  } })),
   { name: 'On a phone, Status’ menu names All apps while it shows, and Overview again after', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.evaluate(() => window.__emit('navigate', 'choose'));
     await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
@@ -183,5 +190,21 @@ export const homePhoneSmokes = [
     if (!tiles) throw new Error('the card is not above the tiles');
     const buttons = await page.evaluate(() => [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim() || b.title));
     if (buttons.length) throw new Error('buttons show: ' + buttons.join(', '));
+  } })),
+  // The owner, Dec 10: on the web page too, no line across the top; Home's count, in the tab bar on a phone and in the
+  // sidebar on an iPad or a laptop, says a stopped app in amber and names it; an unwell one turns it red.
+  ...[[390, 844], [1180, 820]].map(([w, h]) => ({ name: `The web page at ${w}: Home's count names a stopped app, and no line across the top`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 8000 });
+    await page.waitForTimeout(300);
+    let c = await homeCount(page);
+    if (c.line || c.openHome) throw new Error('the line across the top is on the web page');
+    if (!c.shown || c.tone !== 'warn' || c.title !== 'Mealie: Stopped' || c.label !== '1 needs a look: Mealie' || c.name !== null) throw new Error(JSON.stringify(c));
+    const inside = await page.evaluate(() => { const el = document.getElementById('statusCount'), r = el.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && r.right <= innerWidth; });
+    if (!inside) throw new Error('the count runs past Home');
+    await page.evaluate(() => window.__emit('status:changed', { status: { ...window.__MOCK.status, apps: window.__MOCK.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, health: 'unhealthy' } : a)) } }));
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '2', null, { timeout: 5000 });
+    c = await homeCount(page);
+    if (c.tone !== 'bad') throw new Error('an unwell app left the count ' + c.tone);
   } })),
 ];

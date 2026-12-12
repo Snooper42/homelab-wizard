@@ -5,16 +5,23 @@
     "conflicts",
     "dependsOn",
     "description",
+    "goesWith",
     "id",
     "inputs",
+    "keyFile",
+    "keys",
     "kind",
     "login",
     "macApp",
     "name",
+    "next",
     "phone",
     "public",
+    "recovery",
     "replaces",
+    "sameJob",
     "stack",
+    "tier",
     "warning"
   ],
   "AppStatus": [
@@ -25,10 +32,17 @@
     "id",
     "name",
     "notAnswering",
+    "pinned",
+    "quiet",
+    "reach",
     "restarts",
     "settingsChanged",
     "since",
+    "startedBy",
     "state",
+    "stoppedAt",
+    "stoppedWhy",
+    "updateDays",
     "updatedAt",
     "url",
     "waitingFor"
@@ -75,6 +89,7 @@
     "description",
     "id",
     "name",
+    "own",
     "starter",
     "token"
   ],
@@ -85,6 +100,7 @@
   "Started": [
     "id",
     "name",
+    "next",
     "url"
   ],
   "Status": [
@@ -92,7 +108,9 @@
     "batteryPaused",
     "checking",
     "missing",
+    "pinned",
     "savings",
+    "stopped",
     "unmatched",
     "updates"
   ],
@@ -111,6 +129,32 @@
     "project",
     "step",
     "steps"
+  ],
+  "notes.Device": [
+    "connected",
+    "id",
+    "last_seen",
+    "name"
+  ],
+  "notes.PendingDevice": [
+    "address",
+    "id",
+    "name",
+    "time"
+  ],
+  "notes.Status": [
+    "device_id",
+    "pending_devices",
+    "vaults"
+  ],
+  "notes.Vault": [
+    "address",
+    "conflicts",
+    "devices",
+    "name",
+    "state",
+    "two_syncs",
+    "via"
   ],
   "setup.Step": [
     "choices",

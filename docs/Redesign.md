@@ -28,7 +28,7 @@ The other screens had the same habits: Status trying to be everything, Backups a
 - **As close to MoneyMatter as possible,** inside our own Finances, which keeps the paycheck plan MoneyMatter doesn't have.
 - **A partner's Finances are "just separate",** not locked from the owner (`Private Finances.md` stays for whoever wants it, not the default).
 - **A partner without the iPhone app** (no paid Apple Developer account yet) uses the phone's page, built to the same design as the app.
-- **Tidy Up stays on the computer.** No Tidy Up on the phone.
+- ~~**Tidy Up stays on the computer.** No Tidy Up on the phone.~~ **Changed, Dec 10:** Library is on the web page for a device that may make changes; what removes media and every Undo stay on the Mac ([Tidy Up](<Tidy Up.md>)).
 - **A logo for every payee, from a logo service, opt-in** (the owner's pick, Nov 23): as MoneyMatter does, below.
 
 ## The pattern

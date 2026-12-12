@@ -6,6 +6,8 @@ Audiobook organizer: turns a book that came as dozens of MP3s into one .m4b with
   python3 audiobook_organizer.py scan             find books split into many files; changes nothing
   python3 audiobook_organizer.py run              merge each into one .m4b (resumes where it stopped)
   python3 audiobook_organizer.py file <paths>     file new audiobooks as Author/Title/Title.m4b
+  python3 audiobook_organizer.py match            match each book through Audiobookshelf (audiobook_match.py)
+  python3 audiobook_organizer.py undo             put back the books the last match changed
 
 Each book becomes one file: a chapter per original file (named from its title tag, or Chapter 1,
 2...), one cover (the folder's cover.jpg, else the first file's) instead of a copy in every file,
@@ -341,7 +343,7 @@ def human(n):
 
 
 def main():
-    ap = mc.base_parser("audiobook_organizer.py", __doc__, ["status", "scan", "run", "file"])
+    ap = mc.base_parser("audiobook_organizer.py", __doc__, ["status", "scan", "run", "file", "match", "undo"])
     args = ap.parse_args()
     eng = Audiobooks()
     if args.action == "status":
@@ -354,6 +356,9 @@ def main():
         return eng.scan()
     if args.action == "run":
         return eng.run()
+    if args.action in ("match", "undo"):
+        import audiobook_match
+        return getattr(audiobook_match, args.action)()
     if not args.paths:
         mc.die("Which files?", "audiobook_organizer.py file <file or folder>...")
     eng.file(args.paths, apply=args.apply or args.yes)

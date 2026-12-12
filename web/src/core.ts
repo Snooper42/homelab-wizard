@@ -6,6 +6,11 @@ import { mirrorApp, mirrored } from './mirror';
 export const go = () => (mirrored() ? mirrorApp(window.go.main.App) : window.go.main.App);
 /** Whether this page is the phone companion (homelab serve marks it). */
 export const onPhone = () => document.documentElement.classList.contains('companion');
+/** A screen as narrow as a phone's: style.css's 700px, where the web page's sidebar becomes the bar at the bottom. */
+export const narrowScreen = matchMedia('(max-width: 700px)');
+/** Whether the web page draws the phone's compact layout (tabs, its own dashboard): on a narrow screen only. On an iPad
+ *  or a laptop's browser it draws the desktop app's. What the page may do stays onPhone's. */
+export const compact = () => onPhone() && narrowScreen.matches;
 /** Whether the homelab's computer is another one: the phone companion's page, or a mirror of it on another computer
  *  (mirror.ts). What only the host's own window has (its disks read here, its health, its background jobs) isn't asked. */
 export const remote = () => onPhone() || mirrored();

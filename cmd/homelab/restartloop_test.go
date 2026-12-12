@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
@@ -17,18 +18,18 @@ func TestRestartsWithin(t *testing.T) {
 	ago := func(m int) time.Time { return now.Add(-time.Duration(m) * time.Minute) }
 	for _, c := range []struct {
 		name  string
-		seen  []restartSeen
+		seen  []jobscmd.RestartSeen
 		count int
 		want  int
 		kept  int
 	}{
 		{"first look", nil, 7, 0, 1},
-		{"three in the hour", []restartSeen{{ago(30), 2}, {ago(15), 4}}, 5, 3, 3},
-		{"older than the hour", []restartSeen{{ago(75), 0}, {ago(45), 4}}, 5, 1, 2},
-		{"a new container", []restartSeen{{ago(30), 9}}, 1, 0, 1},
-		{"none since", []restartSeen{{ago(15), 4}}, 4, 0, 2},
+		{"three in the hour", []jobscmd.RestartSeen{{At: ago(30), Count: 2}, {At: ago(15), Count: 4}}, 5, 3, 3},
+		{"older than the hour", []jobscmd.RestartSeen{{At: ago(75), Count: 0}, {At: ago(45), Count: 4}}, 5, 1, 2},
+		{"a new container", []jobscmd.RestartSeen{{At: ago(30), Count: 9}}, 1, 0, 1},
+		{"none since", []jobscmd.RestartSeen{{At: ago(15), Count: 4}}, 4, 0, 2},
 	} {
-		n, kept := restartsWithin(c.seen, c.count, now)
+		n, kept := jobscmd.RestartsWithin(c.seen, c.count, now)
 		if n != c.want || len(kept) != c.kept {
 			t.Errorf("%s: %d restarts, %d kept; want %d, %d", c.name, n, len(kept), c.want, c.kept)
 		}
@@ -38,7 +39,7 @@ func TestRestartsWithin(t *testing.T) {
 func TestSettled(t *testing.T) {
 	now := time.Now()
 	up := docker.Container{Running: true, State: "running", StartedAt: now.Add(-time.Hour)}
-	if !settled(up, now) {
+	if !jobscmd.Settled(up, now) {
 		t.Error("an app up an hour is not settled")
 	}
 	for name, c := range map[string]docker.Container{
@@ -46,7 +47,7 @@ func TestSettled(t *testing.T) {
 		"just started":     {Running: true, State: "running", StartedAt: now.Add(-10 * time.Second)},
 		"unhealthy":        {Running: true, State: "running", Health: "unhealthy", StartedAt: now.Add(-time.Hour)},
 	} {
-		if settled(c, now) {
+		if jobscmd.Settled(c, now) {
 			t.Errorf("%s reads as settled", name)
 		}
 	}
@@ -89,7 +90,7 @@ func TestWatchdogStopsARestartLoop(t *testing.T) {
 		t.Errorf("not kept as stopped by the watchdog: %+v", s)
 	}
 	// The counts are written whole, this account's alone.
-	if info, err := os.Stat(restartsPath(root)); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(jobscmd.RestartsPath(root)); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("restarts.json: %v %v", info, err)
 	}
 	// Kept stopped: the next run leaves it, whatever Docker says meanwhile.

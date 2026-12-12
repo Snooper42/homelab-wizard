@@ -15,7 +15,7 @@ import (
 )
 
 // Kinds are the libraries Tidy Up looks after, in the order it shows them.
-var Kinds = []string{"music", "books", "movies", "tv", "audiobooks"}
+var Kinds = []string{"music", "books", "movies", "tv", "audiobooks", "comics"}
 
 // Action is one thing an engine does.
 type Action struct {
@@ -86,6 +86,19 @@ var actions = map[string]map[string]Action{
 		"scan":   {Script: "audiobook_organizer.py"},
 		"run":    {Script: "audiobook_organizer.py", Lock: true, Power: true},
 		"file":   {Script: "audiobook_organizer.py", Lock: true},
+		// Through Audiobookshelf's own matching: it writes metadata, never
+		// files, so no lock. Undo puts back what the last match changed.
+		"match": {Script: "audiobook_organizer.py"},
+		"undo":  {Script: "audiobook_organizer.py", Confirm: true},
+	},
+	// Comics and manga, matched against Comic Vine (L4). The scan writes only
+	// its own record, never a comic, so no lock; filing and its Undo move
+	// comics, and ask first.
+	"comics": {
+		"status": {Script: "comics_organizer.py"},
+		"scan":   {Script: "comics_organizer.py"},
+		"file":   {Script: "comics_organizer.py", Lock: true, Confirm: true},
+		"undo":   {Script: "comics_organizer.py", Lock: true, Confirm: true},
 	},
 	// Not a library: the Downloads watcher and the nightly scrubber.
 	"inbox": {"scan": {Script: "inbox.py", Lock: true},

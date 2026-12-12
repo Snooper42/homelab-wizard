@@ -26,14 +26,15 @@ Keeps folders in sync between your devices directly over the home network, with 
 ## Setup
 
 1. `./homelab install syncthing`. Shared folders live under `SYNC_ROOT` (`data/sync` by default).
-2. Open the web UI, set a GUI user and password under Actions › Settings › GUI.
+2. Open the web UI, set a GUI user and password under Actions › Settings › GUI. `./homelab notes add` sets them from `.env` (`SYNCTHING_GUI_USER`, `SYNCTHING_GUI_PASSWORD`) when there are none.
 3. Install Syncthing (or Möbius Sync on iPhone) on each device, add this Mac by its device ID, and share folders.
-4. On each device, edit this Mac's entry: Advanced › Addresses `tcp://192.168.1.10:22000, dynamic`. In a container Syncthing cannot announce the Mac's own address, so without this devices go through slow relays.
+4. On each device, edit this Mac's entry: Advanced › Addresses `tcp://192.168.1.10:22000, tcp://homelab.<tailnet>.ts.net:22000, dynamic`. In a container Syncthing cannot announce the Mac's own address, so without this devices go through slow relays. The tailnet address works away from home too, once `./homelab tailnet setup` has run with Syncthing running; `./homelab tailnet setup` lists it.
 
 ## How it works
 
 - A Go program. Each device has an ID derived from its TLS certificate; devices only talk to IDs you have accepted, and all traffic is encrypted.
 - Devices sync on port 22000 (TCP, and QUIC over UDP) and find each other on the LAN with broadcasts on 21027/UDP. When no direct path works they fall back to global discovery and public relays run by the Syncthing project.
+- On the tailnet, Tailscale Serve passes TCP 22000 through to the container (`homelab:22000` on the tailnet, in `data/appdata/tailscale/serve.json`). QUIC and LAN discovery don't cross it; devices use TCP there by themselves.
 - Each folder has a folder ID; devices sharing that ID keep it in step block by block, both ways unless the folder is send-only or receive-only.
 - The container's host name is `homelab`, the name other devices see by default.
 - The web UI and its REST API listen on 8384.
@@ -61,7 +62,7 @@ Keeps folders in sync between your devices directly over the home network, with 
 
 - Complements [File Browser](<../cloud and files/File Browser.md>) (the media drive), [Immich](<../cloud and files/Immich.md>) (photos), and [PairDrop](<../cloud and files/PairDrop.md>) (one-off transfers).
 - `SYNC_ROOT` is mounted read-only in [Duplicati](<../system/Duplicati.md>) as `/source/sync`, and the Homelab Files job copies it every night.
-- Only the web UI goes through [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) (`sync.example.com`); sync traffic uses ports 22000 and 21027 on the Mac directly (`LAN_BIND_IP`).
+- Only the web UI goes through [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) (`sync.example.com`); sync traffic uses ports 22000 and 21027 on the Mac directly (`LAN_BIND_IP`), and TCP 22000 on the tailnet through [Tailscale](<../network/Tailscale.md>).
 - `.env`: `SYNCTHING_PORT`, `SYNC_ROOT`, `LAN_BIND_IP`, and `PUID`/`PGID` (who owns the synced files).
 
 ## Tinkering ideas
@@ -72,6 +73,8 @@ Keeps folders in sync between your devices directly over the home network, with 
 - Keep it on the LAN: Actions › Settings › Connections, untick Global Discovery and Enable Relaying (devices then need this Mac's address, step 4 of Setup).
 - Share a folder with an untrusted device (a friend's computer) encrypted, for an off-site copy it cannot read.
 - Sync a notes folder, such as an Obsidian vault, between the Mac and a phone.
+
+For an Obsidian vault, `./homelab notes add "My Vault" --via syncthing --apply` makes the folder (`SYNC_ROOT/Obsidian/My Vault`, ID `obsidian-my-vault`) with a year of old versions and each device's open tabs and trash left out, and prints this Mac's device ID for Möbius Sync on the iPad. `./homelab notes status` says *Up to date*, *Syncing*, *iPad offline* or *2 conflicts* for each vault, and which devices wait to be accepted. A vault synced by both Syncthing and LiveSync is flagged *Two syncs*: keep one. Syncthing's page in the app shows the same as a **Notes** card, with this computer's ID as a QR code behind **Show**, **New vault** › **Add…** (the same as `notes add --via syncthing`), and **Accept** for a device that asks to join (`./homelab notes accept <device ID> --apply`), which shares every vault with it; Accept is on this computer only.
 
 ## Useful commands
 
@@ -111,3 +114,4 @@ The configuration in `data/appdata/syncthing` is covered by the AppData job, and
 
 - **Devices do not connect:** ports 22000 (TCP and UDP) and 21027 (UDP) must be free on the Mac; a VPN on the Mac can block the LAN.
 - **Slow syncing ("relay" in the device list):** the device does not have this Mac's address; see step 4.
+- **Away from home, "relay" or no connection:** the device needs Tailscale on, and the tailnet address in step 4. `./homelab tailnet setup` lists `tcp://homelab.<tailnet>.ts.net:22000` once Syncthing runs.

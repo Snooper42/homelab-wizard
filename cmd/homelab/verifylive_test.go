@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -20,9 +21,9 @@ import (
 // asOtherThanMac makes verify-live take the same path on every runner: a CI
 // Mac's own LaunchAgents (none installed) are not the test's to judge.
 func asOtherThanMac(t *testing.T) {
-	was := liveOS
-	liveOS = "linux"
-	t.Cleanup(func() { liveOS = was })
+	was := backupcmd.LiveOS
+	backupcmd.LiveOS = "linux"
+	t.Cleanup(func() { backupcmd.LiveOS = was })
 }
 
 func TestVerifyLiveChecksAndCleansUp(t *testing.T) {
@@ -102,9 +103,9 @@ func TestVerifyLiveSaysWhatFailed(t *testing.T) {
 // On a Mac, the agent's plist not installed is a FAIL saying how to install
 // it, before macOS's own tools are asked anything.
 func TestVerifyLiveLaunchdNotInstalled(t *testing.T) {
-	was := liveOS
-	liveOS = "darwin"
-	t.Cleanup(func() { liveOS = was })
+	was := backupcmd.LiveOS
+	backupcmd.LiveOS = "darwin"
+	t.Cleanup(func() { backupcmd.LiveOS = was })
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	root, _ := clitest.RepoCopy(t)
@@ -112,10 +113,10 @@ func TestVerifyLiveLaunchdNotInstalled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &liveRun{h: h, ws: t.TempDir()}
-	r.launchd(context.Background())
-	if len(r.results) != 1 || r.results[0].State != "FAIL" || !strings.Contains(r.results[0].Detail, "schedule install --apply") {
-		t.Fatalf("%+v", r.results)
+	r := &backupcmd.LiveRun{H: h.backupCmd(), WS: t.TempDir()}
+	r.Launchd(context.Background())
+	if len(r.Results) != 1 || r.Results[0].State != "FAIL" || !strings.Contains(r.Results[0].Detail, "schedule install --apply") {
+		t.Fatalf("%+v", r.Results)
 	}
 }
 

@@ -114,8 +114,9 @@ export const homeAnalyticsSmokes = [
     if (split.length) throw new Error('Each app rows broken onto a second line: ' + split.slice(0, 4).join(', '));
   } })),
   // The web page's sidebar on an iPad or a browser: the computer's box of sections, a name under each icon, and no
-  // empty column (it had two columns for Home alone); with Finances allowed, two.
-  ...[[['companion', 'can-change'], 1], [['companion', 'can-change', 'finances'], 2]].map(([phone, n]) => ({ name: `The web page's sidebar: ${n === 1 ? 'Home' : 'Home and Finances'} named, no empty column`, screen: 'status', phone, run: async (page) => {
+  // empty column (it had two columns for Home alone); Library where the device may make changes (the owner, Dec 10), and
+  // Finances where it's allowed. A device that only looks has Home alone: Library isn't there.
+  ...[[['companion'], ['Home']], [['companion', 'can-change'], ['Home', 'Library']], [['companion', 'can-change', 'finances'], ['Home', 'Library', 'Finances']]].map(([phone, want]) => ({ name: `The web page's sidebar: ${want.join(', ')} named, no empty column`, screen: 'status', phone, run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForSelector('#statusApps', { timeout: 8000 });
     const strip = await page.evaluate(() => {
@@ -123,7 +124,7 @@ export const homeAnalyticsSmokes = [
       const shown = [...nav.querySelectorAll(':scope > button:is([data-screen="status"], [data-screen="finances"], [data-screen="tidy"], [data-screen="choose"], [data-screen="backups"], [data-screen="setup"])')].filter((b) => b.checkVisibility());
       return { cols: getComputedStyle(nav).gridTemplateColumns.split(' ').length, shown: shown.length, names: shown.map((b) => { const s = b.querySelector('span:not(.count)'); return s && s.getBoundingClientRect().width > 8 ? s.textContent.trim() : ''; }) };
     });
-    if (strip.shown !== n || strip.cols !== n) throw new Error(`the strip: ${JSON.stringify(strip)}`);
+    if (strip.shown !== want.length || strip.cols !== want.length || strip.names.join() !== want.join()) throw new Error(`the strip: ${JSON.stringify(strip)}`);
     if (strip.names.some((x) => !x)) throw new Error('a section with no name under its icon: ' + JSON.stringify(strip));
   } })),
   // The bar: on an iPhone, iOS's ‹ and where Back goes, with no › beside it and nothing dimmed at Home; on an iPad,
@@ -149,13 +150,14 @@ export const homeAnalyticsSmokes = [
     if (await page.$('#savingsCard, #subscriptionsMore')) throw new Error('the old savings tile is still there');
   } },
   // The phone's Status beside Backups: This machine from the computer's machine card (core.Machine), as the iPhone app's,
-  // in place of the Nightly updates tile; the updates and Pause under it. On battery is amber; little room is red.
+  // in place of the Nightly updates tile; its storage bar under it (Pause updates is in More…). On battery is amber;
+  // little room is red.
   { name: "The phone's Status: This machine beside Backups, its free space and power", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig:has-text("412 GB")', { timeout: 5000 });
     if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This machine') throw new Error('not named This machine');
     // A machine that's fine says nothing on its line.
     if (/Plugged in/.test(await page.textContent('#statusMachine'))) throw new Error('the card says Plugged in');
-    await page.waitForSelector('#statusMachine .antfoot button');
+    await page.waitForSelector('#statusMachine .antfoot .diskline');
     if (await page.locator('#tiles .tile:has(.label:text-is("Nightly updates"))').count()) throw new Error('the Nightly updates tile is still there');
   } },
   { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3e9, total: 994e9, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {

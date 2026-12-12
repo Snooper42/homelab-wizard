@@ -40,9 +40,9 @@ func TestNightlyUpdateAlerts(t *testing.T) {
 	}
 	shown = nil
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
-	h.nightlyAlert(context.Background(), nil, nil)
-	h.nightlyAlert(context.Background(), []string{"ntfy", "vikunja"}, nil)
-	h.nightlyAlert(context.Background(), []string{"ntfy"}, []string{"immich-server"})
+	h.appsCmd().NightlyAlert(context.Background(), nil, nil)
+	h.appsCmd().NightlyAlert(context.Background(), []string{"ntfy", "vikunja"}, nil)
+	h.appsCmd().NightlyAlert(context.Background(), []string{"ntfy"}, []string{"immich-server"})
 	if len(shown) != 2 || !strings.Contains(shown[0], "apps updated tonight: Updated: ntfy, Vikunja.") ||
 		!strings.Contains(shown[1], "did not finish") || !strings.Contains(shown[1], "Not updated: Immich.") {
 		t.Errorf("alerts (a night with nothing new sends none): %q", shown)

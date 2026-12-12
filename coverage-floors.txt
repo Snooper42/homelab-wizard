@@ -20,7 +20,10 @@ internal/cardprice 75
 internal/catalog 71
 internal/claim 91
 internal/cli 25
+internal/cli/backupcmd 0
+internal/cli/carecmd 11
 internal/cli/domaincmd 1
+internal/cli/jobscmd 8
 internal/cli/mediacmd 38
 internal/cli/servecmd 11
 internal/companion 83
@@ -56,6 +59,7 @@ internal/kit 84
 internal/kopia 90
 internal/media 76
 internal/move 74
+internal/notes 83
 internal/notify 97  # target 75
 internal/npm 75
 internal/outside 94

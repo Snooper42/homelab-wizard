@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 )
 
@@ -16,10 +17,10 @@ import (
 func TestRebuildDownloadsTheCloudDrivesPlaceholdersFirst(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
-	was := datalessFile
-	t.Cleanup(func() { datalessFile = was })
+	was := backupcmd.DatalessFile
+	t.Cleanup(func() { backupcmd.DatalessFile = was })
 	var seen []string
-	datalessFile = func(fi fs.FileInfo) bool {
+	backupcmd.DatalessFile = func(fi fs.FileInfo) bool {
 		if strings.HasSuffix(fi.Name(), ".dlist.zip.aes") {
 			seen = append(seen, fi.Name())
 			return true

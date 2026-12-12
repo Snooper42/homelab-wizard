@@ -62,10 +62,42 @@ func Routes(apps []*catalog.App, lookup compose.Lookup) []Route {
 	return out
 }
 
+// Forward is a plain TCP port passed through to an app on the tailnet, for
+// a protocol that isn't a web page (Syncthing's sync port).
+type Forward struct {
+	App    *catalog.App
+	Port   int    // the port on the tailnet
+	Target string // <service>:<container port>
+}
+
+// tcpPorts are the apps whose own protocol devices reach on the tailnet, by
+// port. Syncthing's devices sync over TCP 22000; QUIC and local discovery
+// don't cross Tailscale Serve, and devices fall back to TCP by themselves.
+var tcpPorts = map[string][]int{"syncthing": {22000}}
+
+// Forwards are the TCP ports of the running apps that speak a protocol of
+// their own, each passed to the app's container on the same port.
+func Forwards(apps []*catalog.App, lookup compose.Lookup) []Forward {
+	var out []Forward
+	for _, a := range apps {
+		if a.Native() != nil || a.Local() {
+			continue
+		}
+		for _, p := range tcpPorts[a.ID] {
+			out = append(out, Forward{App: a, Port: p, Target: fmt.Sprintf("%s:%d", a.ProxyTargetFor(lookup), p)})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Port < out[j].Port })
+	return out
+}
+
 // ServeConfig is Tailscale Serve's configuration for the routes: HTTPS on
-// each port, proxied to the app. ${TS_CERT_DOMAIN} is filled in by the
-// container with the machine's tailnet name.
-func ServeConfig(routes []Route) []byte {
+// each port, proxied to the app, and each forward's port passed through as
+// plain TCP. ${TS_CERT_DOMAIN} is filled in by the container with the
+// machine's tailnet name. Tailscale takes HTTPS or TCPForward on a port,
+// never both (ipn.TCPPortHandler), so a forward on a port a web page
+// already has is left out: the page keeps its address.
+func ServeConfig(routes []Route, forwards ...Forward) []byte {
 	type handler struct {
 		Proxy string `json:"Proxy"`
 	}
@@ -73,7 +105,8 @@ func ServeConfig(routes []Route) []byte {
 		Handlers map[string]handler `json:"Handlers"`
 	}
 	type tcp struct {
-		HTTPS bool `json:"HTTPS"`
+		HTTPS      bool   `json:"HTTPS,omitempty"`
+		TCPForward string `json:"TCPForward,omitempty"`
 	}
 	cfg := struct {
 		TCP map[string]tcp `json:"TCP"`
@@ -83,6 +116,13 @@ func ServeConfig(routes []Route) []byte {
 		p := strconv.Itoa(r.Port)
 		cfg.TCP[p] = tcp{HTTPS: true}
 		cfg.Web["${TS_CERT_DOMAIN}:"+p] = web{Handlers: map[string]handler{"/": {Proxy: r.Target}}}
+	}
+	for _, f := range forwards {
+		p := strconv.Itoa(f.Port)
+		if _, taken := cfg.TCP[p]; taken || f.Port <= 0 {
+			continue
+		}
+		cfg.TCP[p] = tcp{TCPForward: f.Target}
 	}
 	data, _ := json.MarshalIndent(cfg, "", "  ")
 	return append(data, '\n')

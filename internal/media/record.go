@@ -262,6 +262,35 @@ func Describe(kind string, run Run) (text, sub string) {
 		return "Put back from the Trash", plural(num(res["restored"]), "thing") + " where they were"
 	case "audiobooks run":
 		return "Audiobooks merged", plural(num(res["merged"]), "book") + " into one .m4b each"
+	case "audiobooks match":
+		if num(res["matched"]) == 0 {
+			return "", ""
+		}
+		return "Audiobooks matched", plural(num(res["matched"]), "book") + " through Audiobookshelf"
+	case "comics scan":
+		if num(res["matched"])+num(res["waiting"]) == 0 {
+			return "", ""
+		}
+		sub := plural(num(res["matched"]), "comic") + " matched"
+		if w := num(res["waiting"]); w > 0 {
+			sub += " · " + commas(w) + " need a look"
+		}
+		return "Comics checked against Comic Vine", sub
+	case "comics file":
+		if num(res["filed"]) == 0 {
+			return "", ""
+		}
+		return "Comics filed", plural(num(res["filed"]), "comic") + " · Undo puts them back"
+	case "comics undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Comics put back", plural(num(res["restored"]), "comic") + " where they were"
+	case "audiobooks undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Audiobook match undone", plural(num(res["restored"]), "book") + " put back"
 	case "podcasts tend":
 		var eps int64
 		var names []string
@@ -306,7 +335,7 @@ func Describe(kind string, run Run) (text, sub string) {
 
 func title(kind string) string {
 	return map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks",
-		"inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
+		"comics": "Comics", "inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
 }
 
 func num(v any) int64 {

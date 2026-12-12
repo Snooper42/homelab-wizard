@@ -8,8 +8,7 @@ import { navigate } from '../app';
 import { keepsTabs, tabChanged } from '../tabs';
 import { showSettings } from './settings';
 import { cliFlow } from './status';
-import { $, errorText, go, showError } from '../core';
-import { mirrored } from '../mirror';
+import { $, errorText, go, remote, showError } from '../core';
 
 export const tidyData = store(() => go().TidyUp());
 let tab: TidyTab = 'overview';
@@ -36,8 +35,8 @@ let stoppingElsewhere = '';
 let staged: app.TidyStaged[] = [];
 let stagedHeard = false;
 function hearStaged() {
-  // On the mirror nothing waits: what's dropped or chosen is the host window's own (app/tidydrop.go).
-  if (stagedHeard || mirrored()) return;
+  // On the mirror and the web page nothing waits: what's dropped or chosen is the host window's own (app/tidydrop.go).
+  if (stagedHeard || remote()) return;
   stagedHeard = true;
   window.runtime?.EventsOn?.('tidy:staged', (s: app.TidyStaged[]) => { staged = s || []; draw(); });
   Promise.resolve((go() as any).TidyStaged?.()).then((s: app.TidyStaged[] | undefined) => { staged = s || []; draw(); }, () => {});
@@ -48,7 +47,7 @@ function pickTab(t: TidyTab) { tab = t; try { localStorage.setItem('homelab.tidy
 function draw() {
   hearStaged();
   const d = tidyData.value || null;
-  const onHost = mirrored();
+  const onHost = remote();
   mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t) });
   mountTidy($('tidyRoot'), {
     d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged,
