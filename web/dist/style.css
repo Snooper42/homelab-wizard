@@ -2246,7 +2246,7 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-budgetbar > i { position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; border-radius:1px; background:var(--text); opacity:.55; }
 .fx-budgetleft { font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right; min-width:8.5em; }
 .fx-budgetday { display:block; font-size:12px; font-weight:400; color:var(--muted); }
-.fx-budgets .fx-keep { white-space:nowrap; }
+.fx-budgets .fx-keep, .fx-insights .fx-keep { white-space:nowrap; }
 @container (max-width: 560px) { .fx-budgetleft { min-width:7.5em; } }
 .budgetlist li { grid-template-columns:minmax(0, 1fr) 8em 9em auto auto; }
 .budgetlist .moneyfield { display:flex; align-items:center; gap:4px; padding:0 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); }

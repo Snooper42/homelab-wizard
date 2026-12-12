@@ -1,6 +1,6 @@
 // Finances' smokes: the Dashboard, its period, menus and the first things to add.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finances, ledgerMonths } from '../fixtures/finances.mjs';
+import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
@@ -375,6 +375,23 @@ export const financesDashboardSmokes = [
   } },
   // This month's money out against last month's to the same day (Sep 30: Chipotle and Costco, the return being money in);
   // with no last month in the ledger, nothing is said.
+  // Worth a look: a price that went up first, then a charge well over its usual, then a category past its usual month;
+  // each opens its transactions. With a ledger too new to say what is usual, none.
+  { name: 'Finances: Worth a look lists a price rise, a charge over its usual, and a category past its month', screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
+    await page.waitForSelector('.fx-insights li', { timeout: 5000 });
+    const rows = await page.$$eval('.fx-insights li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    const want = [/Netflix.*Up from \$15\.99.*\$17\.99/, /T-Mobile.*Usually \$98\.00.*\$165\.00/, /Food.*This month so far · usually \$450\.00.*\$564\.85/];
+    if (rows.length !== 3 || want.some((w, i) => !w.test(rows[i]))) throw new Error(`listed ${JSON.stringify(rows)}`);
+    if (rows.some((r) => r.startsWith('Subscriptions') || r.startsWith('Utilities'))) throw new Error('a category its charge alone put over is listed too');
+    await page.click('.fx-insights li:has-text("Netflix") .rowopen');
+    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+    if ((await page.inputValue('.fx-transactions .fx-txsearch')) !== 'Netflix') throw new Error(`searched for ${await page.inputValue('.fx-transactions .fx-txsearch')}`);
+  } },
+  { name: 'Finances: no Worth a look while the ledger is too new to know what is usual', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.$('.fx-insights')) throw new Error('Worth a look shows with a week of transactions');
+  } },
   { name: 'Finances: this month\'s money out against last month to the same day', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await finCardPage(page, '.fx-txsum');
     const said = (await page.textContent('.fx-txsum .fx-txvs', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
