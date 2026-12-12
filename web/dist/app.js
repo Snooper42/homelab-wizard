@@ -6908,6 +6908,7 @@
   }
   function parseAmount(typed2) {
     let t3 = String(typed2 ?? "").replace(/[\s\u00a0\u202f']/g, "").replace(/[^0-9.,\-−]/g, "").replace("−", "-");
+    if (/\d-$/.test(t3) && !t3.startsWith("-")) t3 = "-" + t3.slice(0, -1);
     const mark = t3.search(/[.,]\d{1,2}$/);
     if (mark >= 0) t3 = t3.slice(0, mark).replace(/[.,]/g, "") + "." + t3.slice(mark + 1);
     else t3 = t3.replace(/[.,]/g, "");
@@ -7018,6 +7019,28 @@
     if (row.some((x2) => x2.trim())) rows.push(row);
     return rows.map((r3) => r3.map((x2) => x2.trim()));
   }
+  function csvTable(text3) {
+    const rows = csvRows(text3);
+    const at2 = rows.slice(0, 30).findIndex((r3) => {
+      const c4 = guessColumns(r3);
+      return c4.date >= 0 && (c4.amount >= 0 || c4.debit >= 0 || c4.credit >= 0);
+    });
+    if (at2 > 0) return rows.slice(at2);
+    if (at2 < 0 && rows.length && isRow(rows[0])) {
+      const width = Math.max(...rows.map((r3) => r3.length));
+      const body = rows.slice(0, 30);
+      const all = (i3, ok) => {
+        const cells = cellsOf(body, i3);
+        return cells.length > 0 && cells.length === body.length && cells.every(ok);
+      };
+      const date = [...Array(width).keys()].find((i3) => all(i3, (c4) => !!readDay(c4)));
+      const amount = [...Array(width).keys()].find((i3) => i3 !== date && all(i3, isAmount));
+      if (date !== void 0 && amount !== void 0) return [[...Array(width).keys()].map((i3) => i3 === date ? "Date" : i3 === amount ? "Amount" : ""), ...rows];
+    }
+    return rows;
+  }
+  var isAmount = (c4) => /^[-+(]?[$€£]?\d[\d,.]*[.,]\d{2}\)?-?$/.test(c4.trim());
+  var isRow = (r3) => r3.some((c4) => !!readDay(c4)) && r3.some((c4) => isAmount(c4));
   function guessColumns(header, body = []) {
     const lower = header.map((h3) => h3.toLowerCase());
     const find2 = (...words5) => {
@@ -7049,7 +7072,7 @@
   var namesIn = (body, i3) => i3 >= 0 && cellsOf(body, i3).some((c4) => !wayOnly(c4) && !/^[-+()$€£\d.,\s/:]+$/.test(c4));
   function readDay(s3, dayFirst = false) {
     s3 = s3.trim();
-    let m3 = s3.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    let m3 = s3.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/) || s3.match(/^(20\d{2})(\d{2})(\d{2})$/);
     if (m3) return ymd(+m3[1], +m3[2], +m3[3]);
     m3 = s3.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2,4})/);
     if (m3) {
@@ -7057,10 +7080,11 @@
       const [mo, d3] = m3[2] === "." || dayFirst ? [+m3[3], +m3[1]] : [+m3[1], +m3[3]];
       return ymd(year, mo, d3);
     }
+    if (!/[a-z]{3}/i.test(s3) || !/\b\d{4}\b/.test(s3)) return "";
     const t3 = Date.parse(s3);
     return isNaN(t3) ? "" : isoDay(new Date(t3));
   }
-  var ymd = (y3, m3, d3) => m3 >= 1 && m3 <= 12 && d3 >= 1 && d3 <= 31 ? `${y3}-${String(m3).padStart(2, "0")}-${String(d3).padStart(2, "0")}` : "";
+  var ymd = (y3, m3, d3) => m3 >= 1 && m3 <= 12 && d3 >= 1 && d3 <= new Date(Date.UTC(y3, m3, 0)).getUTCDate() ? `${y3}-${String(m3).padStart(2, "0")}-${String(d3).padStart(2, "0")}` : "";
   function daysFirst(cells) {
     return cells.some((c4) => /^\d{1,2}\./.test(c4) || /^(\d{1,2})\//.exec(c4) && +/^(\d{1,2})\//.exec(c4)[1] > 12);
   }
@@ -7089,7 +7113,7 @@
     for (const block of text3.split(/<STMTTRN>/i).slice(1)) {
       const tag = (name) => block.match(new RegExp(`<${name}>([^<\\r\\n]*)`, "i"))?.[1].trim() || "";
       const d3 = tag("DTPOSTED");
-      const amount = parseFloat(tag("TRNAMT"));
+      const amount = parseAmount(tag("TRNAMT"));
       if (!/^\d{8}/.test(d3) || isNaN(amount)) continue;
       out.push({ date: `${d3.slice(0, 4)}-${d3.slice(4, 6)}-${d3.slice(6, 8)}`, amount: Math.round(amount * 100) / 100, payee: (tag("NAME") || tag("MEMO")).replace(/\s+/g, " "), memo: tag("NAME") && tag("MEMO") ? tag("MEMO") : void 0, id: tag("FITID") || void 0 });
     }
@@ -7144,13 +7168,27 @@
     const all = rules || [];
     return all.find((r3) => !r3.prefix && ruleMatches(r3, name)) ?? all.filter((r3) => r3.prefix && ruleMatches(r3, name)).sort((a4, b) => b.match.trim().length - a4.match.trim().length)[0];
   }
-  function noted(t3, account, ledger) {
+  var notedAs = (t3, account, q2) => {
     const said2 = t3.raw || t3.payee;
-    return !!said2 && ledger.some((q2) => q2.account === account && !q2.to && q2.date === t3.date && Math.abs(q2.amount - t3.amount) < 5e-3 && (q2.note || "").includes(said2));
-  }
+    return !!said2 && q2.account === account && !q2.to && q2.date === t3.date && Math.abs(q2.amount - t3.amount) < 5e-3 && (q2.note || "").includes(said2);
+  };
   var isOfx = (text3) => /<OFX>|OFXHEADER/i.test(text3.slice(0, 2e3));
-  function already(t3, account, ledger) {
-    return ledger.some((q2) => q2.account === account && t3.id && q2.bank === t3.id || q2.to === account && t3.id && q2.toBank === t3.id || (q2.account === account || q2.to === account) && (q2.date === t3.date || q2.to === account && Math.abs(dayNo(q2.date) - dayNo(t3.date)) <= pairDays) && Math.abs((q2.to === account ? -q2.amount : q2.amount) - t3.amount) < 5e-3 && (!q2.payee || !t3.payee || alike(q2.payee, t3.payee) || q2.to === account && !!q2.toBank));
+  var byBank = (t3, account, q2) => !!t3.id && (q2.account === account && q2.bank === t3.id || q2.to === account && q2.toBank === t3.id);
+  var sameAs = (t3, account, q2) => (q2.account === account || q2.to === account) && (q2.date === t3.date || q2.to === account && Math.abs(dayNo(q2.date) - dayNo(t3.date)) <= pairDays) && Math.abs((q2.to === account ? -q2.amount : q2.amount) - t3.amount) < 5e-3 && (!q2.payee || !t3.payee || alike(q2.payee, t3.payee) || q2.to === account && !!q2.toBank);
+  function alreadyIn(rows, account, ledger) {
+    const used = /* @__PURE__ */ new Set(), out = /* @__PURE__ */ new Set();
+    const take = (i3, ok) => {
+      if (out.has(i3)) return;
+      const q2 = ledger.find((x2) => !used.has(x2) && ok(x2));
+      if (q2) {
+        used.add(q2);
+        out.add(i3);
+      }
+    };
+    rows.forEach((t3, i3) => take(i3, (q2) => byBank(t3, account, q2)));
+    rows.forEach((t3, i3) => take(i3, (q2) => sameAs(t3, account, q2) || !!t3.raw && sameAs({ ...t3, payee: t3.raw }, account, q2)));
+    rows.forEach((t3, i3) => take(i3, (q2) => notedAs(t3, account, q2)));
+    return out;
   }
   var pairDays = 3;
   function pairs(txs) {
@@ -13399,8 +13437,8 @@
       const byFour = cards.filter((a4) => (a4.detail || "").includes(card[2]) || a4.name.includes(card[2]));
       if (byFour.length === 1) return byFour[0].id;
       const bank2 = brandOf(void 0, card[1]);
-      const byBank = cards.filter((a4) => bank2 && brandOf(a4.institution, a4.name) === bank2);
-      return byBank.length === 1 ? byBank[0].id : void 0;
+      const byBank2 = cards.filter((a4) => bank2 && brandOf(a4.institution, a4.name) === bank2);
+      return byBank2.length === 1 ? byBank2[0].id : void 0;
     }
     if (raw && /\b(?:pmt|pymt|payment|autopay|epay|e payment)\b/i.test(raw.replace(/[-_]/g, " "))) {
       const brand = brandOf(void 0, payee);
@@ -13505,7 +13543,7 @@
     }, []);
     const bankAcc = bankRead?.accounts.find((b) => b.id === src);
     const ofx = !!text3 && isOfx(text3);
-    const rows = text3 && !ofx ? csvRows(text3) : [];
+    const rows = text3 && !ofx ? csvTable(text3) : [];
     const header = rows[0] || [];
     const read = async (f4) => {
       if (!f4) return;
@@ -13515,7 +13553,7 @@
       setProblem("");
       setPicked({});
       setFlip(null);
-      const all = isOfx(t3) ? [] : csvRows(t3);
+      const all = isOfx(t3) ? [] : csvTable(t3);
       setCols(isOfx(t3) ? null : guessColumns(all[0] || [], all.slice(1)));
     };
     const asRead = fromBank ? (bankAcc?.transactions || []).map((t3) => ({ date: t3.date, amount: t3.amount, payee: t3.payee, memo: t3.memo, id: t3.id })) : !text3 ? [] : ofx ? fromOfx(text3) : cols && cols.date >= 0 && (cols.amount >= 0 || cols.debit >= 0 || cols.credit >= 0) ? fromCsv(rows, cols) : [];
@@ -13541,7 +13579,8 @@
     const fixes2 = wayOnlyFixes(found2, account, have);
     const renames = renameFixes(found2, account, have, fixes2);
     const fixed = new Set(fixes2.values()), others2 = have.filter((q2) => !fixed.has(q2.id));
-    const fresh = found2.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !already(t3, account, others2) && !(t3.raw && already({ ...t3, payee: t3.raw }, account, others2)) && !noted(t3, account, others2));
+    const inAlready = alreadyIn(found2, account, others2);
+    const fresh = found2.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !inAlready.has(i3));
     const lastCat = (payee) => [...have].reverse().find((q2) => q2.payee && q2.category && q2.payee.toLowerCase() === payee.toLowerCase())?.category;
     const lastLogo = (payee) => [...have].reverse().find((q2) => q2.payee && q2.institution && q2.payee.toLowerCase() === payee.toLowerCase())?.institution;
     const payments = (plan.payments || []).filter((x2) => !x2.card);

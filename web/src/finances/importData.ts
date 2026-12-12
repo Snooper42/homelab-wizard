@@ -28,6 +28,32 @@ export function csvRows(text: string): string[][] {
   return rows.map((r) => r.map((x) => x.trim()));
 }
 
+/** A CSV's rows from its header on: a bank's summary above it (Bank of America's checking file opens with its balances,
+ *  then a blank line, then Date,Description,Amount) is left out. The header is the first row naming a day and an amount;
+ *  with none, the first row. */
+export function csvTable(text: string): string[][] {
+  const rows = csvRows(text);
+  const at = rows.slice(0, 30).findIndex((r) => { const c = guessColumns(r); return c.date >= 0 && (c.amount >= 0 || c.debit >= 0 || c.credit >= 0); });
+  if (at > 0) return rows.slice(at);
+  // No header at all (Wells Fargo's: "10/02/2026","-12.30","*","","CORNER BAKERY"): its first row is a transaction, so a
+  // header goes above it, by what each column holds, the day's and the first amount's named.
+  if (at < 0 && rows.length && isRow(rows[0])) {
+    const width = Math.max(...rows.map((r) => r.length));
+    const body = rows.slice(0, 30);
+    const all = (i: number, ok: (c: string) => boolean) => { const cells = cellsOf(body, i); return cells.length > 0 && cells.length === body.length && cells.every(ok); };
+    const date = [...Array(width).keys()].find((i) => all(i, (c) => !!readDay(c)));
+    const amount = [...Array(width).keys()].find((i) => i !== date && all(i, isAmount));
+    if (date !== undefined && amount !== undefined) return [[...Array(width).keys()].map((i) => (i === date ? 'Date' : i === amount ? 'Amount' : '')), ...rows];
+  }
+  return rows;
+}
+
+/** A cell that is an amount of money: digits, with cents. */
+const isAmount = (c: string) => /^[-+(]?[$€£]?\d[\d,.]*[.,]\d{2}\)?-?$/.test(c.trim());
+
+/** A row that is a transaction rather than a header: a day in it, and an amount. */
+const isRow = (r: string[]) => r.some((c) => !!readDay(c)) && r.some((c) => isAmount(c));
+
 /** Which column holds what: indexes into a row, -1 for none. Debit and credit are a bank's two money columns. */
 export interface Columns { date: number; amount: number; debit: number; credit: number; payee: number; memo: number; town?: number; kind?: number }
 
@@ -64,7 +90,7 @@ const namesIn = (body: string[][], i: number) => i >= 0 && cellsOf(body, i).some
 
 export function readDay(s: string, dayFirst = false): string {
   s = s.trim();
-  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/) || s.match(/^(20\d{2})(\d{2})(\d{2})$/);
   if (m) return ymd(+m[1], +m[2], +m[3]);
   m = s.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2,4})/);
   if (m) {
@@ -72,11 +98,14 @@ export function readDay(s: string, dayFirst = false): string {
     const [mo, d] = m[2] === '.' || dayFirst ? [+m[3], +m[1]] : [+m[1], +m[3]];
     return ymd(year, mo, d);
   }
+  // Written out (Oct 29, 2026), with its year: the browser's own reading took -12.30 for Dec 30, 2001.
+  if (!/[a-z]{3}/i.test(s) || !/\b\d{4}\b/.test(s)) return '';
   const t = Date.parse(s);
   return isNaN(t) ? '' : isoDay(new Date(t));
 }
 
-const ymd = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '');
+// A day that is on the calendar: 02/31 is none.
+const ymd = (y: number, m: number, d: number) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate() ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '');
 
 /** Whether a file's days read as day first (a 13th or later in the first place, or dots): 30/10/2026 is. */
 export function daysFirst(cells: string[]): boolean {
@@ -108,7 +137,8 @@ export function fromOfx(text: string): Imported[] {
   for (const block of text.split(/<STMTTRN>/i).slice(1)) {
     const tag = (name: string) => block.match(new RegExp(`<${name}>([^<\\r\\n]*)`, 'i'))?.[1].trim() || '';
     const d = tag('DTPOSTED');
-    const amount = parseFloat(tag('TRNAMT'));
+    // Read as a CSV's are: some banks write the cents after a comma (-12,30).
+    const amount = parseAmount(tag('TRNAMT'));
     if (!/^\d{8}/.test(d) || isNaN(amount)) continue;
     out.push({ date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, amount: Math.round(amount * 100) / 100, payee: (tag('NAME') || tag('MEMO')).replace(/\s+/g, ' '), memo: tag('NAME') && tag('MEMO') ? tag('MEMO') : undefined, id: tag('FITID') || undefined });
   }
@@ -173,19 +203,41 @@ export function ruleFor(rules: finance.Rule[] | undefined, name: string | undefi
 
 /** One already in by the bank's wording kept in its note, on the account, day, and amount: whatever it was renamed since. */
 export function noted(t: Imported & { raw?: string }, account: string, ledger: finance.Transaction[]): boolean {
-  const said = t.raw || t.payee;
-  return !!said && ledger.some((q) => q.account === account && !q.to && q.date === t.date && Math.abs(q.amount - t.amount) < 0.005 && (q.note || '').includes(said));
+  return ledger.some((q) => notedAs(t, account, q));
 }
+
+const notedAs = (t: Imported & { raw?: string }, account: string, q: finance.Transaction): boolean => {
+  const said = t.raw || t.payee;
+  return !!said && q.account === account && !q.to && q.date === t.date && Math.abs(q.amount - t.amount) < 0.005 && (q.note || '').includes(said);
+};
 
 /** Whether a file's text is an OFX or QFX statement rather than a CSV. */
 export const isOfx = (text: string): boolean => /<OFX>|OFXHEADER/i.test(text.slice(0, 2000));
 
 export function already(t: Imported, account: string, ledger: finance.Transaction[]): boolean {
-  return ledger.some((q) => (q.account === account && t.id && q.bank === t.id)
-    || (q.to === account && t.id && q.toBank === t.id)
-    || ((q.account === account || q.to === account) && (q.date === t.date || (q.to === account && Math.abs(dayNo(q.date) - dayNo(t.date)) <= pairDays))
-      && Math.abs((q.to === account ? -q.amount : q.amount) - t.amount) < 0.005
-      && (!q.payee || !t.payee || alike(q.payee, t.payee) || (q.to === account && !!q.toBank))));
+  return ledger.some((q) => byBank(t, account, q) || sameAs(t, account, q));
+}
+
+const byBank = (t: Imported, account: string, q: finance.Transaction): boolean => !!t.id && ((q.account === account && q.bank === t.id) || (q.to === account && q.toBank === t.id));
+const sameAs = (t: Imported, account: string, q: finance.Transaction): boolean => (q.account === account || q.to === account)
+  && (q.date === t.date || (q.to === account && Math.abs(dayNo(q.date) - dayNo(t.date)) <= pairDays))
+  && Math.abs((q.to === account ? -q.amount : q.amount) - t.amount) < 0.005
+  && (!q.payee || !t.payee || alike(q.payee, t.payee) || (q.to === account && !!q.toBank));
+
+/** Which of a file's rows are in the ledger already: each transaction there is one row, so a second coffee the same day, at
+ *  the same shop and amount, comes in beside the first instead of being taken for it. By the bank's ID first, then by
+ *  day, amount and payee (or the bank's wording), then by that wording kept in a note. */
+export function alreadyIn(rows: (Imported & { raw?: string })[], account: string, ledger: finance.Transaction[]): Set<number> {
+  const used = new Set<finance.Transaction>(), out = new Set<number>();
+  const take = (i: number, ok: (q: finance.Transaction) => boolean) => {
+    if (out.has(i)) return;
+    const q = ledger.find((x) => !used.has(x) && ok(x));
+    if (q) { used.add(q); out.add(i); }
+  };
+  rows.forEach((t, i) => take(i, (q) => byBank(t, account, q)));
+  rows.forEach((t, i) => take(i, (q) => sameAs(t, account, q) || (!!t.raw && sameAs({ ...t, payee: t.raw }, account, q))));
+  rows.forEach((t, i) => take(i, (q) => notedAs(t, account, q)));
+  return out;
 }
 
 /** How far apart the two halves of a transfer may be: money leaves one account and lands in another a few days on. */

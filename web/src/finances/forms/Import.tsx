@@ -3,7 +3,7 @@ import { brandOf, Mark, payeeBrand } from '../Mark';
 import { dayLong as dayLongOf, money, owed, signed as signedOf } from '../money';
 import { cleanPayee, withoutTown } from '../payees';
 import { guessFor, paysBill } from '../guessCategory';
-import { alike, already, chargesPlus, type Columns, csvRows, fromCsv, fromOfx, guessColumns, isOfx, paidDays, noted, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
+import { alike, alreadyIn, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
 import { AccountSelect, type EditProps, Field, held, input, named, text, tick } from './shared';
 
 /** What an error says, for the form. */
@@ -66,13 +66,13 @@ export function ImportForm(props: EditProps) {
   }, []);
   const bankAcc = bankRead?.accounts.find((b) => b.id === src);
   const ofx = !!text && isOfx(text);
-  const rows = text && !ofx ? csvRows(text) : [];
+  const rows = text && !ofx ? csvTable(text) : [];
   const header = rows[0] || [];
   const read = async (f?: File) => {
     if (!f) return;
     const t = await f.text();
     setName(f.name); setText(t); setProblem(''); setPicked({}); setFlip(null);
-    const all = isOfx(t) ? [] : csvRows(t);
+    const all = isOfx(t) ? [] : csvTable(t);
     setCols(isOfx(t) ? null : guessColumns(all[0] || [], all.slice(1)));
   };
   // Each payee as a person would write it ("NETFLIX.COM" is Netflix); the bank's own wording goes in the note.
@@ -105,7 +105,8 @@ export function ImportForm(props: EditProps) {
   const renames = renameFixes(found, account, have, fixes);
   const fixed = new Set(fixes.values()), others = have.filter((q) => !fixed.has(q.id));
   // Already in: by its bank ID, day, amount, and a payee alike; or by the bank's wording in its note, however it was renamed since.
-  const fresh = found.filter((t, i) => !fixes.has(i) && !renames.has(i) && !already(t, account, others) && !(t.raw && already({ ...t, payee: t.raw }, account, others)) && !noted(t, account, others));
+  const inAlready = alreadyIn(found, account, others);
+  const fresh = found.filter((t, i) => !fixes.has(i) && !renames.has(i) && !inAlready.has(i));
   const lastCat = (payee: string) => [...have].reverse().find((q) => q.payee && q.category && q.payee.toLowerCase() === payee.toLowerCase())?.category;
   // A logo picked for a payee before goes on with it.
   const lastLogo = (payee: string) => [...have].reverse().find((q) => q.payee && q.institution && q.payee.toLowerCase() === payee.toLowerCase())?.institution;

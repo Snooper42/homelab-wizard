@@ -114,6 +114,51 @@ export const financesReviewSmokes = [
     await row.waitFor({ timeout: 5000 });
     if (/PPD ID|3590247775/.test(await row.innerText())) throw new Error('the bank wording is shown in the list');
   } },
+  // Bank of America's checking file opens with its balances, then the header: its rows come in, at their real amounts
+  // (one written 12.30- is money out), and nothing of the summary or the beginning balance does.
+  { name: 'Finances: a Bank of America file brings in its rows under its summary, and 12.30- is money out', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = 'Description,,Summary Amt.\nBeginning balance as of 10/01/2026,,"1,234.56"\nTotal credits,,"100.00"\nTotal debits,,"-56.08"\nEnding balance as of 10/31/2026,,"1,278.48"\n\n'
+      + 'Date,Description,Amount,Running Bal.\n10/01/2026,Beginning balance as of 10/01/2026,,"1,234.56"\n'
+      + '10/27/2026,"CORNER BAKERY CAFE","-43.78","1,190.78"\n10/28/2026,"TRADER JOES #552",12.30-,"1,178.48"\n10/29/2026,"ZELLE FROM SAM","100.00","1,278.48"\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'stmt.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.click('#finSheet button:text-is("Bring in 3")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const fresh = (await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions)).filter((t) => t.review);
+    const got = fresh.map((t) => `${t.date} ${t.amount}`).sort().join(', ');
+    if (got !== '2026-10-27 -43.78, 2026-10-28 -12.3, 2026-10-29 100') throw new Error(`brought in ${got}`);
+    if (fresh.some((t) => /balance|total/i.test(`${t.payee} ${t.note}`))) throw new Error(`the summary came in ${JSON.stringify(fresh)}`);
+  } },
+  // Wells Fargo's checking file has no header: every row comes in, its first too, with no column picked by hand.
+  { name: 'Finances: a Wells Fargo file with no header brings in every row, its first too', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = '"10/27/2026","-43.78","*","","CORNER BAKERY CAFE"\n"10/28/2026","-12.30","*","","TRADER JOES #552"\n"10/29/2026","100.00","*","","ZELLE FROM SAM"\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'Checking1.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.click('#finSheet button:text-is("Bring in 3")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const fresh = (await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions)).filter((t) => t.review);
+    const got = fresh.map((t) => `${t.date} ${t.amount}`).sort().join(', ');
+    if (got !== '2026-10-27 -43.78, 2026-10-28 -12.3, 2026-10-29 100') throw new Error(`brought in ${got}`);
+  } },
+  // A file brought in again later the same day: the coffee in already is skipped, and the second one bought since, at the
+  // same shop and amount, comes in beside it.
+  { name: 'Finances: the same file later in the day brings in a second coffee like the first', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 's1', date: '2026-10-29', account: 'chk', amount: -4.1, payee: 'Starbucks', category: 'Eating out', note: 'STARBUCKS STORE 123' },
+  ] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = 'Date,Description,Amount\n10/29/2026,STARBUCKS STORE 123,-4.10\n10/29/2026,STARBUCKS STORE 123,-4.10\n10/29/2026,CORNER BAKERY CAFE,-12.30\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'chase.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.waitForSelector('#finSheet .formsub:has-text("1 already in, skipped")', { timeout: 5000 });
+    if (await page.locator('#finSheet .formsub:has-text("2 already in")').count()) throw new Error('both coffees taken for the one in');
+    await page.click('#finSheet button:text-is("Bring in 2")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const coffees = txs.filter((t) => t.payee === 'Starbucks' && t.date === '2026-10-29' && t.amount === -4.1);
+    if (coffees.length !== 2 || !txs.some((t) => t.amount === -12.3)) throw new Error(`kept ${JSON.stringify(txs)}`);
+  } },
   // A bill paid by what the payee is, its name saying nothing of it: FPL pays Electric though $157.06 is a tenth and more over
   // the planned $140 (a utility changes each time), and a car's make pays the car payment (Mazda, the plan's car payment
   // set up as a Toyota, about its amount); a grocer pays no spending envelope however close its amount.

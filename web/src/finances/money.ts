@@ -72,6 +72,8 @@ export function compact(n: number): string {
 
 export function parseAmount(typed: string): number {
   let t = String(typed ?? '').replace(/[\s\u00a0\u202f']/g, '').replace(/[^0-9.,\-−]/g, '').replace('−', '-');
+  // A minus after the figure, as some banks' files write money out (12.30-): it is -12.30, not 1230.
+  if (/\d-$/.test(t) && !t.startsWith('-')) t = '-' + t.slice(0, -1);
   const mark = t.search(/[.,]\d{1,2}$/);
   if (mark >= 0) t = t.slice(0, mark).replace(/[.,]/g, '') + '.' + t.slice(mark + 1);
   else t = t.replace(/[.,]/g, '');
