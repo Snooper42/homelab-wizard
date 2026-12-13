@@ -91,7 +91,9 @@ if [ -n "$FROM" ]; then
   say "Copying the notes from $FROM (online-only files are downloaded first; this can take a while)..."
   mkdir -p "$VAULT_DIR"
   # -n: never overwrite a note already in the vault. The source is only read.
-  cp -Rn "$FROM/." "$VAULT_DIR/" 2> >(grep -v "non-portable" >&2)
+  # cp -n exits non-zero when it skips a file that is already there; the
+  # check below is what says whether every file arrived.
+  cp -Rn "$FROM/." "$VAULT_DIR/" 2> >(grep -v "non-portable" >&2) || true
   missing=0
   while IFS= read -r -d '' f; do
     [ -e "$VAULT_DIR/${f#./}" ] || { missing=$((missing + 1)); printf '  not copied: %s\n' "${f#./}" >&2; }
