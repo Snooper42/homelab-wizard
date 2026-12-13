@@ -91,5 +91,5 @@ if (-not $uri.StartsWith("obsidian://setuplivesync")) {
 }
 Start-Sleep -Seconds 4
 Open-Uri $uri
-Say "Done here. In Obsidian: type the passphrase, then choose to set this up as another device (the vault already has notes)."
+Say "Done here. In Obsidian: type the passphrase, then choose the option for ANOTHER device: it downloads the notes from the server."
 Say 'If nothing appeared: copy the URI, then in Obsidian run "Self-hosted LiveSync: Use the copied setup URI" from the command palette.'
