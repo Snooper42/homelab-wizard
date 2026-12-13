@@ -51,7 +51,7 @@ if [ "$OS" = Darwin ]; then
   CONFIG_DIR="$HOME/Library/Application Support/obsidian"
   if [ ! -d /Applications/Obsidian.app ] && [ ! -d "$HOME/Applications/Obsidian.app" ]; then
     command -v brew >/dev/null || die "Install Homebrew (https://brew.sh) or Obsidian (https://obsidian.md), then run this again."
-    say "Installing Obsidian…"
+    say "Installing Obsidian..."
     brew install --cask obsidian
   fi
   open_uri() { open "$1"; }
@@ -62,7 +62,7 @@ else
   else
     command -v flatpak >/dev/null || die "Install Flatpak or Obsidian (https://obsidian.md), then run this again."
     if ! flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then
-      say "Installing Obsidian from Flathub (for this user, no password needed)…"
+      say "Installing Obsidian from Flathub (for this user, no password needed)..."
       flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       flatpak install --user -y --noninteractive flathub "$FLATPAK_ID"
     fi
@@ -81,14 +81,14 @@ if [ "$FROM" = proton ]; then
   shopt -s nullglob nocaseglob
   found=("$HOME"/Library/CloudStorage/ProtonDrive-*/notes)
   shopt -u nullglob nocaseglob
-  [ ${#found[@]} -eq 1 ] || die "Found ${#found[@]} notes folders in Proton Drive (~/Library/CloudStorage/ProtonDrive-…/notes); name the one to use: --from <folder>."
+  [ ${#found[@]} -eq 1 ] || die "Found ${#found[@]} notes folders in Proton Drive (~/Library/CloudStorage/ProtonDrive-.../notes); name the one to use: --from <folder>."
   FROM="${found[0]}"
 fi
 if [ -n "$FROM" ]; then
   [ -d "$FROM" ] || die "No folder at $FROM."
   case "$VAULT_DIR/" in "$FROM"/*) die "The vault can't be inside $FROM.";; esac
   case "$VAULT_DIR" in */Library/CloudStorage/*|*/Library/Mobile\ Documents/*) die "Keep the vault out of a cloud drive's folder.";; esac
-  say "Copying the notes from $FROM (online-only files are downloaded first; this can take a while)…"
+  say "Copying the notes from $FROM (online-only files are downloaded first; this can take a while)..."
   mkdir -p "$VAULT_DIR"
   # -n: never overwrite a note already in the vault. The source is only read.
   cp -Rn "$FROM/." "$VAULT_DIR/" 2> >(grep -v "non-portable" >&2)
@@ -101,7 +101,7 @@ if [ -n "$FROM" ]; then
 fi
 PLUGIN_DIR="$VAULT_DIR/.obsidian/plugins/$PLUGIN_ID"
 mkdir -p "$PLUGIN_DIR"
-say "Installing Self-hosted LiveSync into $VAULT_DIR…"
+say "Installing Self-hosted LiveSync into $VAULT_DIR..."
 for f in main.js manifest.json styles.css; do
   curl -fsSL --retry 3 -o "$PLUGIN_DIR/$f" "$PLUGIN_URL/$f" || die "Could not download LiveSync's $f from GitHub."
 done
