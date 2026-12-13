@@ -11,13 +11,31 @@
 #   scripts/obsidian-device.sh "My Vault"            another vault name
 #   scripts/obsidian-device.sh "Notes" ~/uri.txt     read the Setup URI from a file
 #   bash <(curl -fsSL <raw URL of this file>)        without the repository
+#   scripts/obsidian-device.sh --from proton         first device: copy the notes
+#                                                    folder in Proton Drive into
+#                                                    the vault, then upload them
+#   scripts/obsidian-device.sh --from ~/somewhere    the same, from any folder
+#
+# --from copies and never moves: the source folder is left as it was, and a
+# note already in the vault is not overwritten. The vault is not kept inside a
+# cloud drive's folder: two sync engines on one folder fight, and a file the
+# drive makes online-only looks deleted to LiveSync, which deletes it everywhere.
 #
 # The Setup URI is encrypted with its passphrase; type the passphrase by hand,
 # never store it next to the URI. Nothing here prints either.
 set -euo pipefail
 
-VAULT_NAME="${1:-Notes}"
-URI_FILE="${2:-}"
+FROM=""
+ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --from) FROM="${2:?--from needs a folder, or proton}"; shift 2 ;;
+    --from=*) FROM="${1#--from=}"; shift ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+VAULT_NAME="${ARGS[0]:-Notes}"
+URI_FILE="${ARGS[1]:-}"
 VAULT_DIR="${OBSIDIAN_VAULT_DIR:-$HOME/Documents/$VAULT_NAME}"
 PLUGIN_ID="obsidian-livesync"
 PLUGIN_URL="https://github.com/vrtmrz/obsidian-livesync/releases/latest/download"
@@ -58,7 +76,29 @@ else
   is_running() { pgrep -x obsidian >/dev/null || flatpak ps 2>/dev/null | grep -q "$FLATPAK_ID"; }
 fi
 
-# 2. The vault and the plugin ----------------------------------------------
+# 2. The vault, its notes, and the plugin ----------------------------------
+if [ "$FROM" = proton ]; then
+  shopt -s nullglob nocaseglob
+  found=("$HOME"/Library/CloudStorage/ProtonDrive-*/notes)
+  shopt -u nullglob nocaseglob
+  [ ${#found[@]} -eq 1 ] || die "Found ${#found[@]} notes folders in Proton Drive (~/Library/CloudStorage/ProtonDrive-…/notes); name the one to use: --from <folder>."
+  FROM="${found[0]}"
+fi
+if [ -n "$FROM" ]; then
+  [ -d "$FROM" ] || die "No folder at $FROM."
+  case "$VAULT_DIR/" in "$FROM"/*) die "The vault can't be inside $FROM.";; esac
+  case "$VAULT_DIR" in */Library/CloudStorage/*|*/Library/Mobile\ Documents/*) die "Keep the vault out of a cloud drive's folder.";; esac
+  say "Copying the notes from $FROM (online-only files are downloaded first; this can take a while)…"
+  mkdir -p "$VAULT_DIR"
+  # -n: never overwrite a note already in the vault. The source is only read.
+  cp -Rn "$FROM/." "$VAULT_DIR/" 2> >(grep -v "non-portable" >&2)
+  missing=0
+  while IFS= read -r -d '' f; do
+    [ -e "$VAULT_DIR/${f#./}" ] || { missing=$((missing + 1)); printf '  not copied: %s\n' "${f#./}" >&2; }
+  done < <(cd "$FROM" && find . -type f -print0)
+  [ "$missing" -eq 0 ] || die "$missing files did not copy (listed above). Make the folder available offline in Proton Drive, then run this again."
+  say "Copied $(cd "$FROM" && find . -type f -name '*.md' | wc -l | tr -d ' ') notes. The Proton Drive folder is untouched."
+fi
 PLUGIN_DIR="$VAULT_DIR/.obsidian/plugins/$PLUGIN_ID"
 mkdir -p "$PLUGIN_DIR"
 say "Installing Self-hosted LiveSync into $VAULT_DIR…"
@@ -139,5 +179,9 @@ fi
 
 sleep 4
 open_uri "$URI"
-say "Done here. In Obsidian: type the passphrase, then choose to set this up as another device (the vault already has notes)."
+if [ -n "$FROM" ]; then
+  say "Done here. In Obsidian: type the passphrase, then choose the option for the FIRST device: it uploads this vault's notes to the server."
+else
+  say "Done here. In Obsidian: type the passphrase, then choose the option for ANOTHER device: it downloads the notes from the server."
+fi
 say "If nothing appeared: copy the URI, then in Obsidian run \"Self-hosted LiveSync: Use the copied setup URI\" from the command palette."
