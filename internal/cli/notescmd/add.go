@@ -99,7 +99,7 @@ func (h *Cmd) addSyncthing(ctx context.Context, st *notes.Syncthing, env map[str
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	added, err := st.AddFolder(ctx, name)
+	added, err := st.AddFolder(ctx, name, notes.FolderPath(name))
 	if err != nil {
 		return err
 	}

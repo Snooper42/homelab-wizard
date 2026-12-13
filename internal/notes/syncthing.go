@@ -49,6 +49,10 @@ func FolderID(name string) string { return Prefix + Slug(name) }
 // (SYNC_ROOT is /data there).
 func FolderPath(name string) string { return "/data/Obsidian/" + name }
 
+// VaultPath is where the container sees the one vault kept outside
+// SYNC_ROOT (NOTES_FOLDER in .env), such as a vault in Proton Drive.
+const VaultPath = "/vault"
+
 // HostPath is where a vault lives on this Mac.
 func HostPath(syncRoot, name string) string { return filepath.Join(syncRoot, "Obsidian", name) }
 
@@ -140,11 +144,12 @@ func (s *Syncthing) Has(ctx context.Context, name string) bool {
 	return false
 }
 
-// AddFolder makes the vault's folder, shared with this Mac only (a device
-// is added when it is accepted), with a year of old versions kept, and
-// what each device keeps to itself ignored. It reports false when the
-// folder was there already; its ignores are set either way.
-func (s *Syncthing) AddFolder(ctx context.Context, name string) (added bool, err error) {
+// AddFolder makes the vault's folder at path in the container (FolderPath,
+// or VaultPath for the vault outside SYNC_ROOT), shared with this Mac only
+// (a device is added when it is accepted), with a year of old versions
+// kept, and what each device keeps to itself ignored. It reports false
+// when the folder was there already; its ignores are set either way.
+func (s *Syncthing) AddFolder(ctx context.Context, name, path string) (added bool, err error) {
 	id := FolderID(name)
 	folders, err := s.folders(ctx)
 	if err != nil {
@@ -164,7 +169,7 @@ func (s *Syncthing) AddFolder(ctx context.Context, name string) (added bool, err
 		folder := map[string]any{
 			"id":               id,
 			"label":            name,
-			"path":             FolderPath(name),
+			"path":             path,
 			"type":             "sendreceive",
 			"fsWatcherEnabled": true,
 			"devices":          []map[string]string{{"deviceID": me}},
@@ -295,8 +300,8 @@ func (s *Syncthing) syncing(ctx context.Context, folder string, devices []Device
 
 // Vaults are Syncthing's vaults with their devices and state; conflicts
 // and the LiveSync plugin are looked for in each vault's folder on this
-// Mac, under syncRoot.
-func (s *Syncthing) Vaults(ctx context.Context, syncRoot string) (me string, vaults []Vault, pending []PendingDevice, err error) {
+// Mac: under syncRoot, or outside (NOTES_FOLDER) for the one at VaultPath.
+func (s *Syncthing) Vaults(ctx context.Context, syncRoot, outside string) (me string, vaults []Vault, pending []PendingDevice, err error) {
 	if me, err = s.MyID(ctx); err != nil {
 		return "", nil, nil, err
 	}
@@ -324,6 +329,9 @@ func (s *Syncthing) Vaults(ctx context.Context, syncRoot string) (me string, vau
 		}
 		sort.Slice(v.Devices, func(i, j int) bool { return v.Devices[i].Name < v.Devices[j].Name })
 		dir := HostPath(syncRoot, name)
+		if f.Path == VaultPath && outside != "" {
+			dir = outside
+		}
 		v.Conflicts = ConflictFiles(dir)
 		v.TwoSyncs = HasLiveSync(dir)
 		busy, err := s.syncing(ctx, f.ID, v.Devices)

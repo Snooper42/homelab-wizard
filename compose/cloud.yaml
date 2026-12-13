@@ -70,6 +70,9 @@ services:
     volumes:
       - ${APPDATA_ROOT:-./data/appdata}/syncthing:/config
       - ${SYNC_ROOT:-./data/sync}:/data
+      # One vault kept elsewhere, such as in Proton Drive (homelab notes add
+      # --folder); unset, the vaults' own folder stands in, unused there.
+      - ${NOTES_FOLDER:-${SYNC_ROOT:-./data/sync}/Obsidian}:/vault
     x-homelab:
       memory: 150
       name: Syncthing

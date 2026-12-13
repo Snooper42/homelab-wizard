@@ -82,7 +82,7 @@ func TestAddFolderMakesTheVaultsFolderOnce(t *testing.T) {
 	fake := &notestest.Syncthing{APIKey: "k", MyID: "MAC-1", IgnoresRefused: 2}
 	st := &notes.Syncthing{URL: fake.Serve(t).URL, APIKey: "k", Retry: time.Millisecond}
 	ctx := context.Background()
-	added, err := st.AddFolder(ctx, "My Vault")
+	added, err := st.AddFolder(ctx, "My Vault", notes.FolderPath("My Vault"))
 	if err != nil || !added {
 		t.Fatalf("AddFolder = %v, %v", added, err)
 	}
@@ -104,13 +104,13 @@ func TestAddFolderMakesTheVaultsFolderOnce(t *testing.T) {
 	if !reflect.DeepEqual(fake.Ignores["obsidian-my-vault"], notes.Ignored) {
 		t.Errorf("ignores: %v", fake.Ignores)
 	}
-	added, err = st.AddFolder(ctx, "My Vault")
+	added, err = st.AddFolder(ctx, "My Vault", notes.FolderPath("My Vault"))
 	if err != nil || added || len(fake.Folders) != 1 {
 		t.Errorf("a second add made another folder (%v, %v, %d)", added, err, len(fake.Folders))
 	}
 	// A wrong key is an error, not a silent nothing.
 	bad := &notes.Syncthing{URL: st.URL, APIKey: "wrong"}
-	if _, err := bad.AddFolder(ctx, "Other"); err == nil || !strings.Contains(err.Error(), "403") {
+	if _, err := bad.AddFolder(ctx, "Other", notes.FolderPath("Other")); err == nil || !strings.Contains(err.Error(), "403") {
 		t.Errorf("wrong key: %v", err)
 	}
 }
@@ -118,7 +118,7 @@ func TestAddFolderMakesTheVaultsFolderOnce(t *testing.T) {
 func TestAddFolderGivesUpWhenIgnoresStayRefused(t *testing.T) {
 	fake := &notestest.Syncthing{APIKey: "k", MyID: "MAC-1", IgnoresRefused: 99}
 	st := &notes.Syncthing{URL: fake.Serve(t).URL, APIKey: "k", Retry: time.Millisecond}
-	if _, err := st.AddFolder(context.Background(), "V"); err == nil {
+	if _, err := st.AddFolder(context.Background(), "V", notes.FolderPath("V")); err == nil {
 		t.Error("ignores never taken should be an error")
 	}
 }
@@ -162,6 +162,15 @@ func TestSyncthingVaultsStates(t *testing.T) {
 		folder("obsidian-clash", "Clash", "IPAD"),
 		folder("photos", "Photos", "IPAD"), // not a vault
 	}
+	// The vault kept outside SYNC_ROOT (NOTES_FOLDER), seen at /vault.
+	notesVault := folder("obsidian-notes", "Notes", "IPAD")
+	notesVault["path"] = notes.VaultPath
+	fake.Folders = append(fake.Folders, notesVault)
+	outside := filepath.Join(t.TempDir(), "Proton Drive", "Notes")
+	_ = os.MkdirAll(outside, 0o755)
+	_ = os.WriteFile(filepath.Join(outside, "n.sync-conflict-20261210-101010-IPAD.md"), []byte("x"), 0o644)
+	// A folder of that name under SYNC_ROOT is not the one shared.
+	_ = os.MkdirAll(notes.HostPath(root, "Notes"), 0o755)
 	clash := notes.HostPath(root, "Clash")
 	_ = os.MkdirAll(filepath.Join(clash, "sub"), 0o755)
 	_ = os.MkdirAll(filepath.Join(clash, ".stversions"), 0o755)
@@ -170,7 +179,7 @@ func TestSyncthingVaultsStates(t *testing.T) {
 		_ = os.WriteFile(filepath.Join(clash, f), []byte("x"), 0o644)
 	}
 	st := &notes.Syncthing{URL: fake.Serve(t).URL, APIKey: "k"}
-	me, vaults, pending, err := st.Vaults(context.Background(), root)
+	me, vaults, pending, err := st.Vaults(context.Background(), root, outside)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,14 +190,17 @@ func TestSyncthingVaultsStates(t *testing.T) {
 	for _, v := range vaults {
 		got[v.Name] = v
 	}
-	if len(got) != 4 {
+	if len(got) != 5 {
 		t.Fatalf("vaults: %+v", vaults)
 	}
-	want := map[string]string{"Calm": notes.UpToDate, "Busy": notes.Syncing, "Away": notes.DeviceOffline, "Clash": notes.Conflicts}
+	want := map[string]string{"Notes": notes.Conflicts, "Calm": notes.UpToDate, "Busy": notes.Syncing, "Away": notes.DeviceOffline, "Clash": notes.Conflicts}
 	for name, state := range want {
 		if got[name].State != state || got[name].Via != notes.ViaSyncthing {
 			t.Errorf("%s: %s via %s, want %s", name, got[name].State, got[name].Via, state)
 		}
+	}
+	if n := got["Notes"]; n.Conflicts != 1 || n.TwoSyncs {
+		t.Errorf("Notes, outside SYNC_ROOT: %d conflicts, two syncs %v", n.Conflicts, n.TwoSyncs)
 	}
 	if c := got["Clash"]; c.Conflicts != 2 || !c.TwoSyncs {
 		t.Errorf("Clash: %d conflicts (old versions left out), two syncs %v", c.Conflicts, c.TwoSyncs)

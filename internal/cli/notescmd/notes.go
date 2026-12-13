@@ -128,6 +128,23 @@ func (h *Cmd) syncRoot(env map[string]string) string {
 	return root
 }
 
+// outsideFolder is NOTES_FOLDER on this Mac: the one vault Syncthing
+// shares from outside SYNC_ROOT (at notes.VaultPath), or "" for none.
+func (h *Cmd) outsideFolder(env map[string]string) string {
+	dir := strings.TrimSpace(env["NOTES_FOLDER"])
+	if dir == "" {
+		return ""
+	}
+	if strings.HasPrefix(dir, "~/") {
+		home, _ := os.UserHomeDir()
+		dir = filepath.Join(home, dir[2:])
+	}
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(h.Root, dir)
+	}
+	return dir
+}
+
 // couchAddress is where LiveSync reaches CouchDB on the tailnet; empty
 // until the tailnet is set up.
 func (h *Cmd) couchAddress(env map[string]string) string {

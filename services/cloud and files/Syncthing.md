@@ -15,7 +15,7 @@ Keeps folders in sync between your devices, with no cloud in between.
 | Starts with `./homelab up` | No: optional, `./homelab install syncthing` |
 | Address | https://sync.example.com (LAN, through Nginx Proxy Manager) |
 | On this machine | http://localhost:8384 (`SYNCTHING_PORT`) |
-| Data | `data/appdata/syncthing` → `/config`<br>`data/sync` → `/data` |
+| Data | `data/appdata/syncthing` → `/config`<br>`data/sync` → `/data`<br>`data/sync/Obsidian` → `/vault` |
 | Updates | Nightly at 4 AM, with a copy of its data first |
 <!-- END homelab:generated -->
 

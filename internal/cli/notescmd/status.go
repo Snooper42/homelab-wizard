@@ -61,7 +61,7 @@ func (h *Cmd) gather(ctx context.Context) (notes.Status, []string, error) {
 	var problems []string
 	root := h.syncRoot(env)
 	if s, err := h.syncthing(apps); err == nil {
-		me, vaults, pending, err := s.Vaults(ctx, root)
+		me, vaults, pending, err := s.Vaults(ctx, root, h.outsideFolder(env))
 		if err != nil {
 			problems = append(problems, err.Error())
 			st.Vaults = append(st.Vaults, stopped(folderVaults(root), notes.ViaSyncthing)...)
