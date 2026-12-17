@@ -32,6 +32,7 @@ internal/core 83
 internal/crash 76
 internal/crowdsec 85
 internal/custom 81
+internal/decypharrconf 85
 internal/detect 85
 internal/digest 93
 internal/diskhealth 89

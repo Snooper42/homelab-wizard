@@ -1586,6 +1586,7 @@
     "couchdb",
     "crowdsec",
     "dawarich",
+    "decypharr",
     "docker-socket-proxy",
     "docmost",
     "dozzle",
@@ -3437,6 +3438,14 @@
         "A window shows the new file. Copy only the long text after PrivateKey = (it ends with =) and paste it here. Leave the rest."
       ],
       link: { url: "https://account.protonvpn.com/downloads", label: "Open Proton’s WireGuard page" }
+    },
+    TORBOX_API_KEY: {
+      lead: "Needed for Decypharr, on a paid TorBox plan.",
+      steps: [
+        "Sign in at torbox.app and open Settings.",
+        "Under API Key, press Copy and paste the key here."
+      ],
+      link: { url: "https://torbox.app/settings", label: "Open TorBox settings" }
     }
   };
 
@@ -5405,6 +5414,7 @@
     "MEDIA_QUALITY",
     "STALL_RESCUE_HOURS",
     "QBITTORRENT_PASSWORD",
+    "TORBOX_API_KEY",
     "USENET_HOST",
     "USENET_PORT",
     "USENET_USER",
@@ -5463,6 +5473,8 @@
     SEARCH_THROUGH_VPN: "Search through the VPN",
     MEDIA_QUALITY: "Film quality",
     STALL_RESCUE_HOURS: "Replace a stuck download after",
+    TORBOX_API_KEY: "TorBox API key",
+    DECYPHARR_API_TOKEN: "Decypharr sign-in token",
     USENET_HOST: "Usenet server",
     USENET_PORT: "Usenet server port",
     USENET_USER: "Usenet user name",

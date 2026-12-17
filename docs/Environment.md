@@ -195,6 +195,8 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `KARAKEEP_NEXTAUTH_SECRET`, `KARAKEEP_MEILI_MASTER_KEY` | Secrets |
 | `PROTONVPN_WIREGUARD_PRIVATE_KEY` | Secret. Gluetun and qBittorrent stay off until it is set |
 | `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands` |
+| `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
+| `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
 
 ## Adding a variable
 
