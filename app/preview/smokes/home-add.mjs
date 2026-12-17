@@ -361,6 +361,29 @@ export const homeAddSmokes = [
     await page.fill('#inputs input', 'tb-test');
     await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
   } },
+  // slskd asks for a Soulseek login: no sign-up page to send anyone to, no code name on the screen, and its own
+  // page login never asked (the install makes it).
+  { name: 'slskd asks for a Soulseek login, with no sign-up to find', screen: 'status', run: async (page) => {
+    await pick(page, 'slskd');
+    await page.waitForSelector('#inputs .fieldName:has-text("Soulseek user name")', { timeout: 5000 });
+    const names = await page.locator('#inputs .fieldName').allTextContents();
+    if (!names.includes('Soulseek password')) throw new Error(`the fields: ${names.join(' | ')}`);
+    if (names.some((n) => /slskd/.test(n))) throw new Error(`asks for slskd's own login: ${names.join(' | ')}`);
+    const walk = page.locator('#inputs .walk', { hasText: 'Soulseek' });
+    if (!/No sign-up/.test(await walk.locator('.walkLead').textContent())) throw new Error('the walkthrough sends them to sign up');
+    if (await walk.locator('button').count()) throw new Error('a page to open, where there is none');
+    if (/SOULSEEK_|SLSKD_/.test(await page.textContent('#inputs'))) throw new Error('the sheet names a setting by its code');
+    if (/qBittorrent/.test(await page.textContent('#inputs'))) throw new Error('the VPN key is said to be for qBittorrent alone');
+    const field = (name) => page.locator('#inputs label.field', { has: page.locator(`.fieldName:text-is("${name}")`) }).locator('input');
+    if (await field('Soulseek user name').getAttribute('type') !== 'text' || await field('Soulseek password').getAttribute('type') !== 'password') {
+      throw new Error('the user name or password typed in the wrong kind of field');
+    }
+    await field('Soulseek user name').fill('listener');
+    await field('Soulseek password').fill('pw');
+    // With its login typed, it waits only on the VPN it runs inside.
+    await page.waitForSelector('#plan li:has-text("slskd: needs Gluetun")', { timeout: 5000 });
+    if (/Soulseek/.test(await page.textContent('#plan'))) throw new Error('still waiting on the Soulseek login');
+  } },
   // Arr item 7: one plain question instead of quality profiles. Picking Sonarr asks "What do you mostly watch on?", with
   // Save space chosen at first (the owner's answer, Nov 21) and its size said; another answer is a click, and no code shows.
   { name: 'Choosing Sonarr asks what you mostly watch on, Save space first', screen: 'status', run: async (page) => {

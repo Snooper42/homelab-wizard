@@ -197,6 +197,8 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands` |
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
+| `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |
+| `SLSKD_USER`, `SLSKD_PASSWORD` | `admin`, made at install. slskd's page sign-in |
 
 ## Adding a variable
 

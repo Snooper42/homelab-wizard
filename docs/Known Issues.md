@@ -54,6 +54,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
+| ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
+
+---
+
+## ISSUE-0045: slskd from the Store not yet started on a real Mac with a real Soulseek login
+
+slskd (`slskd/slskd`) is a catalog app (`./homelab install slskd`) that needs `SOULSEEK_USER` and `SOULSEEK_PASSWORD`, and runs inside Gluetun's network like qBittorrent. Install makes its page sign-in (`SLSKD_USER`, `SLSKD_PASSWORD`). It downloads to `${DOWNLOADS_ROOT}/soulseek`, keeps partial files in `data/appdata/slskd/incomplete`, and shares only `data/appdata/slskd-shared`. Tidy Up's rest keeps Gluetun up while slskd runs (`TestArrRestKeepsSlskdsTunnel`); the battery saver pauses it with Gluetun. Proven in CI against a fake `docker` and the Store's smoke check. Not yet seen: the real image starting as you, signing in to Soulseek, and a download reaching the music library.
+
+**Verify on the Mac (MERGED; the commands come once a release has it):** start it, check its traffic leaves through ProtonVPN, download one song, and check the music folder is untouched apart from that song.
 
 ---
 

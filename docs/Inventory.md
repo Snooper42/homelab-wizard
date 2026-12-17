@@ -71,6 +71,7 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | [LazyLibrarian](<../services/media automation/LazyLibrarian.md>) | https://lazylibrarian.example.com | http://localhost:5299 | `./homelab install lazylibrarian` |
 | [qBittorrent](<../services/media automation/qBittorrent.md>) | https://qbittorrent.example.com | http://localhost:8082 | `./homelab install qbittorrent` |
 | [SABnzbd](<../services/media automation/SABnzbd.md>) | https://sabnzbd.example.com | http://localhost:8091 | `./homelab install sabnzbd` |
+| [slskd](<../services/media automation/slskd.md>) | https://slskd.example.com | http://localhost:5030 | `./homelab install slskd` |
 | [Decypharr](<../services/media automation/Decypharr.md>) | https://decypharr.example.com | http://localhost:8283 | `./homelab install decypharr` |
 | [Gluetun](<../services/media automation/Gluetun.md>) |  |  | `./homelab install gluetun` |
 | [Mealie](<../services/household/Mealie.md>) | https://mealie.example.com | http://localhost:9000 | `./homelab install mealie` |

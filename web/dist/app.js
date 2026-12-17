@@ -1636,6 +1636,7 @@
     "romm",
     "sabnzbd",
     "seerr",
+    "slskd",
     "sonarr",
     "speedtest-tracker",
     "stirling-pdf",
@@ -3432,7 +3433,7 @@
     // Proton's manual port-forwarding page: a P2P server, NAT-PMP on. Gluetun
     // picks the server itself, so any P2P one does: only the key is kept.
     PROTONVPN_WIREGUARD_PRIVATE_KEY: {
-      lead: "Needed for qBittorrent, and only on a paid Proton VPN plan: the free plan doesn’t allow downloads like these.",
+      lead: "Needed for downloads through the VPN, and only on a paid Proton VPN plan: the free plan doesn’t allow downloads like these.",
       steps: [
         "Sign in at account.protonvpn.com and click Downloads in the menu on the left. Scroll down past the apps to WireGuard configuration.",
         "Fill in its parts 1 to 3: any name (homelab, say), Router as the platform, and under VPN options turn on NAT-PMP (Port Forwarding). Leave the other options as they are.",
@@ -3448,6 +3449,15 @@
         "Under API Key, press Copy and paste the key here."
       ],
       link: { url: "https://torbox.app/settings", label: "Open TorBox settings" }
+    },
+    // Soulseek has no sign-up page: the server makes the account the first
+    // time a name it doesn't know signs in.
+    SOULSEEK_USER: {
+      lead: "Needed for slskd. No sign-up: any free name works.",
+      steps: [
+        "Pick a user name and a password for Soulseek.",
+        "slskd makes the account the first time it signs in."
+      ]
     }
   };
 
@@ -5417,6 +5427,8 @@
     "STALL_RESCUE_HOURS",
     "QBITTORRENT_PASSWORD",
     "TORBOX_API_KEY",
+    "SOULSEEK_USER",
+    "SOULSEEK_PASSWORD",
     "USENET_HOST",
     "USENET_PORT",
     "USENET_USER",
@@ -5477,6 +5489,10 @@
     STALL_RESCUE_HOURS: "Replace a stuck download after",
     TORBOX_API_KEY: "TorBox API key",
     DECYPHARR_API_TOKEN: "Decypharr sign-in token",
+    SOULSEEK_USER: "Soulseek user name",
+    SOULSEEK_PASSWORD: "Soulseek password",
+    SLSKD_USER: "slskd user name",
+    SLSKD_PASSWORD: "slskd password",
     USENET_HOST: "Usenet server",
     USENET_PORT: "Usenet server port",
     USENET_USER: "Usenet user name",

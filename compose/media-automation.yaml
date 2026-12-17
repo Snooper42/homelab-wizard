@@ -357,6 +357,57 @@ services:
       web: 8080
       proxy_host: gluetun
 
+  slskd:
+    <<: *service
+    image: slskd/slskd:latest
+    # Background work, like qBittorrent: it yields the CPU.
+    cpu_shares: 256
+    profiles: [optional]
+    # Inside the VPN like qBittorrent: Soulseek peers see ProtonVPN's
+    # address, and nothing leaves if the VPN is down. Its page is published
+    # through Gluetun's ports; the apps reach it at gluetun:5030. Gluetun's
+    # forwarded port goes to qBittorrent alone, so slskd takes no incoming
+    # peers: it still downloads, from peers that can be reached.
+    network_mode: service:gluetun
+    # Runs as you from the start, never as root (slskd's own advice).
+    user: "${PUID:-501}:${PGID:-20}"
+    environment:
+      TZ: ${TZ:-UTC}
+      # The Soulseek login and the page's sign-in come from .env at every
+      # start; slskd writes neither to a file.
+      SLSKD_SLSK_USERNAME: ${SOULSEEK_USER:-}
+      SLSKD_SLSK_PASSWORD: ${SOULSEEK_PASSWORD:-}
+      SLSKD_USERNAME: ${SLSKD_USER:-admin}
+      SLSKD_PASSWORD: ${SLSKD_PASSWORD:-}
+      SLSKD_HTTP_PORT: "5030"
+      SLSKD_REMOTE_CONFIGURATION: "false"
+      # Finished files only: partial ones stay in /app/incomplete, so
+      # Library files a song once it's whole. Never the music library.
+      SLSKD_DOWNLOADS_DIR: /downloads
+      # It shares only its own small folder, never the music library.
+      SLSKD_SHARED_DIR: /shared
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/slskd:/app
+      - ${APPDATA_ROOT:-./data/appdata}/slskd-shared:/shared
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}/soulseek
+        target: /downloads
+        bind:
+          create_host_path: false
+    depends_on:
+      gluetun: { condition: service_healthy }
+    x-homelab:
+      memory: 250
+      name: slskd
+      login: [SLSKD_USER, SLSKD_PASSWORD]
+      category: media-automation
+      description: Music from Soulseek; it has no network except the ProtonVPN tunnel
+      subdomain: slskd
+      web: 5030
+      proxy_host: gluetun
+      requires: [SOULSEEK_USER, SOULSEEK_PASSWORD]
+      releases: slskd/slskd
+
   decypharr:
     <<: *service
     image: cy01/blackhole:latest
@@ -441,12 +492,14 @@ services:
       - ${BIND_IP:-127.0.0.1}:${QBITTORRENT_PORT:-8082}:8082
       # SABnzbd's too (it listens on 8080 inside).
       - ${BIND_IP:-127.0.0.1}:${SABNZBD_PORT:-8091}:8080
+      # And slskd's.
+      - ${BIND_IP:-127.0.0.1}:${SLSKD_PORT:-5030}:5030
     volumes:
       - ${APPDATA_ROOT:-./data/appdata}/gluetun:/gluetun
     x-homelab:
       releases: qdm12/gluetun
       name: Gluetun
       category: media-automation
-      description: ProtonVPN tunnel that qBittorrent's and SABnzbd's traffic is forced through
+      description: ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through
       web: false
       requires: [PROTONVPN_WIREGUARD_PRIVATE_KEY]
