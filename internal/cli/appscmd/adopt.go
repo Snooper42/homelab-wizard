@@ -12,8 +12,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
+	"github.com/Snooper42/homelab-wizard/internal/sysmem"
 )
 
 // copyImage runs the copies; small, and pulled once.
@@ -98,6 +101,17 @@ func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 		steps = append(steps, step)
 	}
 
+	// The start is checked before anything is stopped: an adopt once stopped
+	// a running Decypharr, copied it, then held its start for a key missing
+	// from .env, leaving it down (Dec 17).
+	if len(steps) > 0 && len(problems) == 0 {
+		held, err := h.startHeld(ctx, containers, sel, steps, home)
+		if err != nil {
+			return err
+		}
+		problems = append(problems, held...)
+	}
+
 	u := h.UI
 	u.Title("Adopt")
 	for _, s := range steps {
@@ -176,6 +190,44 @@ func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 	}
 	u.Printf("\n  %s\n", u.Dim(fmt.Sprintf("To go back: homelab remove %s --apply, then docker start %s", strings.Join(ids, " "), strings.Join(names, " "))))
 	return nil
+}
+
+// startHeld is why the install that follows the copies would not start an
+// adopted app (a key missing from .env, the media drive not mounted), as
+// install's own plan says, with the settings the adoption carries over
+// taken as set. The old containers' own ports aren't counted: they are
+// freed when those containers stop.
+func (h *Cmd) startHeld(ctx context.Context, containers []docker.Container, sel *selector.Selection, steps []adopt.Step, home string) ([]string, error) {
+	carried := map[string]string{}
+	adopting := map[string]bool{}
+	for _, s := range steps {
+		adopting[s.App.ID] = true
+		for k, v := range s.Settings {
+			carried[k] = v
+		}
+	}
+	plan, err := install.Build(install.Inputs{
+		Catalog:    h.Catalog,
+		EnvFile:    h.EnvFile,
+		EnvExample: filepath.Join(h.Root, ".env.example"),
+		Containers: containers,
+		Prober:     cli.NewProber(),
+		Identity:   domain.HostIdentity(),
+		Home:       home,
+		Options:    install.Options{IncludeExisting: true},
+		Set:        carried,
+		MemoryMB:   sysmem.TotalMB(),
+	}, sel)
+	if err != nil {
+		return nil, err
+	}
+	var held []string
+	for _, sk := range plan.Skips {
+		if adopting[sk.App.ID] {
+			held = append(held, sk.App.ID+" wouldn't start: "+sk.Reason+", so the old container keeps running")
+		}
+	}
+	return held, nil
 }
 
 // occupied explains why a copy's destination cannot take the data, or "".
