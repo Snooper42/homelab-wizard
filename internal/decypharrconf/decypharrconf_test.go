@@ -22,6 +22,7 @@ func TestFirstMakesLinkFilesOnly(t *testing.T) {
 	want := map[string]any{
 		"app_url":                 "https://decypharr.example.com",
 		"default_download_action": "none",
+		"folder_naming":           "filename_no_ext",
 		"download_folder":         "/downloads",
 		"port":                    "8282",
 		"use_auth":                true,

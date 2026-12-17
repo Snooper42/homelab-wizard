@@ -7,6 +7,11 @@ package wiring
 // their first download client, ahead of qBittorrent, and keeps the
 // address in its link files that of the household.
 //
+// The apps file the links themselves: they import .strm files (Sonarr and
+// Radarr skip the sample check for them), once a remote path mapping says
+// where Decypharr's are, and they leave Decypharr's entry in place, which
+// the filed link plays through.
+//
 // Its API (v2.7, pkg/server): GET /api/config and POST /api/config, which
 // lays what is sent over its settings; arrs and app_url apply without a
 // restart. A new app_url rewrites every link file, so it is sent only when
@@ -162,14 +167,20 @@ func (w *Wirer) decypharrManual(err error) (string, string, error) {
 var arrFields = map[string]any{"name": "", "host": "", "token": "", "skip_repair": false, "download_uncached": nil, "selected_debrid": "", "source": ""}
 
 // decypharrKnows registers the app in Decypharr by its category, at its
-// address and with its key, fetching what TorBox doesn't have ready.
+// address and with its key, fetching what TorBox doesn't have ready, and
+// names link folders where the app looks for them (FolderNaming).
 // Decypharr's other entries are sent back as they are.
 func (w *Wirer) decypharrKnows(ctx context.Context, id, key string) (bool, error) {
 	var cfg struct {
-		Arrs []map[string]any `json:"arrs"`
+		Arrs   []map[string]any `json:"arrs"`
+		Naming string           `json:"folder_naming"`
 	}
 	if err := w.decypharrConfig(ctx, &cfg); err != nil {
 		return false, err
+	}
+	update := map[string]any{}
+	if cfg.Naming != decypharrconf.FolderNaming {
+		update["folder_naming"] = decypharrconf.FolderNaming
 	}
 	name := decypharrCategory[id].value
 	want := map[string]any{"name": name, "host": w.Apps[id].Internal, "token": key, "download_uncached": true, "source": "manual"}
@@ -200,10 +211,13 @@ func (w *Wirer) decypharrKnows(ctx context.Context, id, key string) (bool, error
 		}
 		cfg.Arrs, changed = append(cfg.Arrs, entry), true
 	}
-	if !changed {
+	if changed {
+		update["arrs"] = cfg.Arrs
+	}
+	if len(update) == 0 {
 		return false, nil
 	}
-	return true, w.decypharrCall(ctx, http.MethodPost, "/api/config", map[string]any{"arrs": cfg.Arrs}, nil)
+	return true, w.decypharrCall(ctx, http.MethodPost, "/api/config", update, nil)
 }
 
 // decypharrClient makes Decypharr the app's download client, signing in
@@ -224,9 +238,18 @@ func (w *Wirer) decypharrClient(ctx context.Context, id string) (string, string,
 		r, err := w.fromSchema(ctx, id, key, "downloadclient", "QBittorrent", want)
 		if err == nil {
 			r["name"], r["enable"], r["priority"] = "Decypharr", true, float64(1)
+			r["removeCompletedDownloads"] = false
 		}
 		return r, err
 	})
+	if err != nil {
+		return "", "", err
+	}
+	kept, err := w.decypharrKeepsGrabs(ctx, id, key)
+	if err != nil {
+		return "", "", err
+	}
+	mapped, err := w.linkFolderMapping(ctx, id, key)
 	if err != nil {
 		return "", "", err
 	}
@@ -234,7 +257,7 @@ func (w *Wirer) decypharrClient(ctx context.Context, id string) (string, string,
 	if err != nil {
 		return "", "", err
 	}
-	if state == "already" && (registered || second) {
+	if state == "already" && (registered || kept || mapped || second) {
 		state = "done"
 	}
 	var said []string
@@ -245,6 +268,42 @@ func (w *Wirer) decypharrClient(ctx context.Context, id string) (string, string,
 		said = append(said, "qBittorrent second")
 	}
 	return state, strings.Join(said, "; "), nil
+}
+
+// decypharrKeepsGrabs turns off the app's removing of a finished grab from
+// Decypharr: the link filed in the library plays through Decypharr's entry
+// for it, so removing the entry would stop it playing.
+func (w *Wirer) decypharrKeepsGrabs(ctx context.Context, id, key string) (bool, error) {
+	dx, err := w.existingWhere(ctx, id, key, "downloadclient", isDecypharr)
+	if err != nil || dx == nil || dx["removeCompletedDownloads"] == false {
+		return false, err
+	}
+	dx["removeCompletedDownloads"] = false
+	return true, w.call(ctx, id, key, http.MethodPut, fmt.Sprintf("downloadclient/%v", dx["id"]), dx, nil)
+}
+
+// linkFolderMapping tells the app where Decypharr's links really are: a
+// finished grab it names /downloads/<category>/<name> is in
+// /downloads/strm/<name> (decypharrconf.FolderNaming), so the app's own
+// import files the link.
+func (w *Wirer) linkFolderMapping(ctx context.Context, id, key string) (bool, error) {
+	remote := "/downloads/" + decypharrCategory[id].value + "/"
+	local := strings.TrimSuffix(decypharrconf.StrmDir, "/") + "/"
+	var list []resource
+	if err := w.call(ctx, id, key, http.MethodGet, "remotepathmapping", nil, &list); err != nil {
+		return false, err
+	}
+	for _, m := range list {
+		if !strings.EqualFold(fmt.Sprint(m["host"]), "decypharr") || strings.TrimSuffix(fmt.Sprint(m["remotePath"]), "/") != strings.TrimSuffix(remote, "/") {
+			continue
+		}
+		if strings.TrimSuffix(fmt.Sprint(m["localPath"]), "/") == strings.TrimSuffix(local, "/") {
+			return false, nil
+		}
+		m["localPath"] = local
+		return true, w.call(ctx, id, key, http.MethodPut, fmt.Sprintf("remotepathmapping/%v", m["id"]), m, nil)
+	}
+	return true, w.call(ctx, id, key, http.MethodPost, "remotepathmapping", map[string]any{"host": "decypharr", "remotePath": remote, "localPath": local}, nil)
 }
 
 // qbitSecond ranks the app's qBittorrent client after Decypharr's (a

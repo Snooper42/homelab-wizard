@@ -120,7 +120,19 @@ func TestDecypharrIsTheFirstDownloadClient(t *testing.T) {
 	if posts["app_url"] != 0 {
 		t.Fatalf("app_url sent though it was right: %v", posts)
 	}
+	if cfg["folder_naming"] != "filename_no_ext" {
+		t.Fatalf("folder naming %v: the links' folders aren't where Sonarr looks", cfg["folder_naming"])
+	}
 	mu.Unlock()
+
+	// Each files the links itself: Decypharr's /downloads/<category>/ is
+	// its /downloads/strm/.
+	for app, m := range map[string]map[string][]resource{"sonarr": sonarr, "radarr": radarr} {
+		rp := m["remotepathmapping"]
+		if len(rp) != 1 || rp[0]["host"] != "decypharr" || rp[0]["remotePath"] != "/downloads/"+app+"/" || rp[0]["localPath"] != "/downloads/strm/" {
+			t.Fatalf("%s's path mapping: %+v", app, rp)
+		}
+	}
 
 	var dx, qbit resource
 	for _, r := range sonarr["downloadclient"] {
@@ -132,7 +144,8 @@ func TestDecypharrIsTheFirstDownloadClient(t *testing.T) {
 		}
 	}
 	if dx == nil || field(dx, "host") != "decypharr" || field(dx, "port") != float64(8282) || field(dx, "username") != "http://sonarr:8989" ||
-		field(dx, "password") != "skey" || field(dx, "tvCategory") != "sonarr" || dx["priority"] != float64(1) || dx["enable"] != true {
+		field(dx, "password") != "skey" || field(dx, "tvCategory") != "sonarr" || dx["priority"] != float64(1) || dx["enable"] != true ||
+		dx["removeCompletedDownloads"] != false {
 		t.Fatalf("Decypharr in Sonarr: %+v", dx)
 	}
 	if qbit == nil || qbit["priority"] != float64(2) || field(qbit, "host") != "gluetun" {
@@ -157,8 +170,52 @@ func TestDecypharrIsTheFirstDownloadClient(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if posts["arrs"] != before || posts["app_url"] != 0 {
+	if posts["arrs"] != before || posts["app_url"] != 0 || posts["folder_naming"] != 1 {
 		t.Fatalf("second run sent Decypharr settings: %v", posts)
+	}
+	if len(sonarr["remotepathmapping"]) != 1 || len(radarr["remotepathmapping"]) != 1 || len(sonarr["downloadclient"]) != 2 {
+		t.Fatalf("second run added again: %d, %d mappings, %d clients", len(sonarr["remotepathmapping"]), len(radarr["remotepathmapping"]), len(sonarr["downloadclient"]))
+	}
+}
+
+// A Decypharr added by hand, removing finished grabs and with its links'
+// folder mapped elsewhere, is corrected: removing the entry would stop the
+// filed link playing.
+func TestDecypharrAddedByHandKeepsItsGrabs(t *testing.T) {
+	sonarrURL, sonarr := fakeArr(t, "skey", nil)
+	dx := template("QBittorrent", "host", "port", "username", "password", "tvCategory")
+	dx["id"], dx["name"], dx["priority"], dx["removeCompletedDownloads"] = float64(1), "Decypharr", float64(1), true
+	for f, v := range map[string]any{"host": "decypharr", "port": float64(8282), "username": "http://sonarr:8989", "password": "skey", "tvCategory": "sonarr"} {
+		setFieldOf(dx, f, v)
+	}
+	sonarr["downloadclient"] = []resource{dx}
+	sonarr["remotepathmapping"] = []resource{{"id": float64(1), "host": "decypharr", "remotePath": "/downloads/sonarr/", "localPath": "/tv/"}}
+	cfg := map[string]any{"folder_naming": "filename_no_ext", "arrs": []any{map[string]any{
+		"name": "sonarr", "host": "http://sonarr:8989", "token": "skey", "download_uncached": true, "source": "manual",
+		"skip_repair": false, "selected_debrid": "",
+	}}}
+	dxURL, posts, mu := fakeDecypharr(t, "dtoken", cfg)
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL},
+		},
+		Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+		Wait: time.Second,
+	}
+	if l := linkStates(w.Apply(context.Background(), nil))["Decypharr is the first download client for Sonarr"]; l.State != "done" {
+		t.Fatalf("%+v", l)
+	}
+	if got := sonarr["downloadclient"]; len(got) != 1 || got[0]["removeCompletedDownloads"] != false {
+		t.Fatalf("Decypharr's client: %+v", got)
+	}
+	if rp := sonarr["remotepathmapping"]; len(rp) != 1 || rp[0]["localPath"] != "/downloads/strm/" {
+		t.Fatalf("mapping: %+v", rp)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(posts) != 0 {
+		t.Fatalf("Decypharr's settings were right, yet sent: %v", posts)
 	}
 }
 

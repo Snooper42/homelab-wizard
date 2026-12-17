@@ -34,6 +34,7 @@ It needs a paid TorBox plan.
 4. Connect apps (`./homelab wire`) does the rest:
    - Sonarr and Radarr get Decypharr as their first download client, ahead of qBittorrent, which only takes a torrent Decypharr can't.
    - Decypharr learns each app's address and key, which it signs them in with.
+   - Each app files the links itself, and never removes a finished grab from Decypharr.
    - Bazarr leaves link files unopened.
    - The address in the link files follows the household's, a domain or tailnet set up later included.
 
@@ -41,7 +42,8 @@ It needs a paid TorBox plan.
 
 - Decypharr is a Go service that speaks the qBittorrent API. Sonarr and Radarr hand it a magnet; it adds the magnet to TorBox and waits until TorBox has the files.
 - For each video it writes `<release>/<name>.strm` under `/downloads/strm`. The file holds one address on Decypharr itself, which asks TorBox for a fresh download link each time it is played, so the link in the file never expires on its own.
-- Sonarr and Radarr import the `.strm` as the episode or film. The library holds kilobytes, not gigabytes.
+- Sonarr and Radarr import the `.strm` as the episode or film, by themselves: Decypharr names each link folder after the release, and Connect apps tells each app that Decypharr's `/downloads/sonarr/` (or `/radarr/`) is `/downloads/strm/`. The library holds kilobytes, not gigabytes.
+- A filed link plays through Decypharr's entry for that release, so Sonarr and Radarr are set never to remove a finished grab from Decypharr.
 - The address in each link file is Decypharr's household address (`https://decypharr.<domain>`, or the tailnet address in Home mode), so it plays on every device that can reach the homelab.
 - The TorBox key and the sign-in token come from `.env` at every start. The settings file the install writes holds neither; Decypharr then keeps its own copy of the TorBox key in `config.json`, readable only by you.
 
