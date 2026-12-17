@@ -262,7 +262,7 @@ func (c Checker) do(req *http.Request, who string, out any) error {
 	if client == nil {
 		client = &http.Client{Timeout: time.Minute}
 	}
-	resp, err := client.Do(req)
+	resp, err := client.Do(req) // #nosec G704 -- the address is the homelab's own Decypharr (its compose port) or TorBox's API (TorBoxAPI), never one a request brought
 	if err != nil {
 		return fmt.Errorf("%s isn't answering", who)
 	}
