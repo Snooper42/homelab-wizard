@@ -54,7 +54,7 @@ Each Sunday at 05:00 the homelab asks TorBox which releases it still has (`./hom
 
 Decypharr's own repair isn't used: v2.7 reads TorBox's list once per start, so it would count every release added since as gone.
 
-Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when they were last checked. `./homelab links` says the same in Terminal (`--json` for scripts); `./homelab links check` previews a check, and `--apply` runs one.
+Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when they were last checked. `./homelab links` says the same in Terminal (`--json` for scripts); `./homelab links check` previews a check, and `--apply` runs one; `--max 30` fetches up to 30 again in that run, the guard still holding.
 
 ## Where things live
 

@@ -112,8 +112,12 @@ var TorBoxAPI = links.TorBoxAPI
 func (h *Cmd) check(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links check")
 	apply := cli.ApplyFlag(fs)
+	most := fs.Int("max", links.Max, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
+	}
+	if *most < 1 {
+		return fmt.Errorf("--max is how many to fetch again in this run, 1 or more, not %d", *most)
 	}
 	a, ok, err := h.decypharr(ctx)
 	if err != nil {
@@ -124,7 +128,8 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 		return nil
 	}
 	env := h.EnvMap()
-	c := links.Checker{Decypharr: a.URL, Token: env["DECYPHARR_API_TOKEN"], TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"]}
+	// --max raises how many one run fetches again; the guard holds whatever it is.
+	c := links.Checker{Decypharr: a.URL, Token: env["DECYPHARR_API_TOKEN"], TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most}
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {

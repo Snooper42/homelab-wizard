@@ -278,3 +278,33 @@ func TestWeeklyAtSundayFive(t *testing.T) {
 		t.Fatal("due twice on one Sunday")
 	}
 }
+
+// A higher Max (homelab links check --max) fetches more again in one run,
+// and the guard still holds whatever Max is.
+func TestCheckMaxRaisesTheRunNotTheGuard(t *testing.T) {
+	dx := &fakeDecypharr{entries: releases(200)}
+	gone := map[int]bool{}
+	for i := 0; i < 12; i++ {
+		gone[i*3] = true
+	}
+	tb, _ := fakeTorBox(t, "tbkey", 200, gone, nil)
+	r, err := Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", Max: 30}.Check(context.Background(), true)
+	if err != nil || r.Refetched != 12 || len(dx.reacquire) != 12 || r.Held != "" {
+		t.Fatalf("--max 30, 12 gone of 200: %+v, %v, %d asked", r, err, len(dx.reacquire))
+	}
+
+	dx = &fakeDecypharr{entries: releases(120)}
+	gone = map[int]bool{}
+	for i := 0; i < 13; i++ {
+		gone[i] = true
+	}
+	tb, _ = fakeTorBox(t, "tbkey", 120, gone, nil)
+	r, err = Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", Max: 1000}.Check(context.Background(), true)
+	if err != nil || r.Held == "" || r.Refetched != 0 || len(dx.reacquire) != 0 {
+		t.Fatalf("--max 1000, 13 gone of 120 (guard 12): %+v, %v, %d asked", r, err, len(dx.reacquire))
+	}
+	tb, _ = fakeTorBox(t, "tbkey", 0, nil, nil)
+	if r, _ := (Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", Max: 1000}).Check(context.Background(), true); r.Held != "TorBox listed nothing" || len(dx.reacquire) != 0 {
+		t.Fatalf("--max 1000, an empty list: %+v, %d asked", r, len(dx.reacquire))
+	}
+}

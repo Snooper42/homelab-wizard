@@ -70,11 +70,16 @@ func TestLinks(t *testing.T) {
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"},
 	})
+	for _, bad := range []string{"0", "-3"} {
+		if out, code := homelabCmd(t, root, "", "links", "check", "--apply", "--max", bad); code == 0 || refetched.Load() != 0 {
+			t.Fatalf("--max %s was taken (exit %d, %d fetched again):\n%s", bad, code, refetched.Load(), out)
+		}
+	}
 	out, code := homelabCmd(t, root, "", "links", "check")
 	if code != 0 || refetched.Load() != 0 || links.LoadReport(links.CheckPath(root)) != nil || !strings.Contains(out, "Preview only") {
 		t.Fatalf("a preview changed something (exit %d, %d fetched again):\n%s", code, refetched.Load(), out)
 	}
-	if out, code = homelabCmd(t, root, "", "links", "check", "--apply"); code != 0 || refetched.Load() != 1 {
+	if out, code = homelabCmd(t, root, "", "links", "check", "--apply", "--max", "30"); code != 0 || refetched.Load() != 1 {
 		t.Fatalf("--apply (exit %d, %d fetched again):\n%s", code, refetched.Load(), out)
 	}
 	if r := links.LoadReport(links.CheckPath(root)); r == nil || r.Links != 2 || r.Playing != 1 || r.Broken != 1 || r.Refetched != 1 {

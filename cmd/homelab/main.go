@@ -142,7 +142,8 @@ Notes (Obsidian on the iPhone and iPad):
 
 Links (Decypharr, films and shows from TorBox):
   homelab links [--json]               how its links stand: playing, broken, on their way
-  homelab links check [--apply]        ask TorBox which it still has; fetch a few dropped ones again
+  homelab links check [--apply] [--max N]
+                                       ask TorBox which it still has; fetch up to N (5) dropped ones again
 
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks
