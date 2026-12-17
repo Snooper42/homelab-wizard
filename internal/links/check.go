@@ -6,14 +6,17 @@ package links
 // release added since it started, and every one of them if TorBox ever
 // answered with an empty list (pkg/debrid/providers/torbox CheckFile).
 //
-// Here TorBox's list is read fresh each run (bypass_cache), and a release
-// counts as gone only when TorBox lists the account's releases yet not that
-// one, or lists it as no longer there. The guard: nothing is fetched again
-// when TorBox lists nothing, or when more look gone than an outage would
-// explain (Guard); and never more than Max in one run. Fetching again is
-// Decypharr's own (POST /api/arr/reacquire): the app deletes the link,
-// blocklists the release and searches for another. Connect apps keeps the
-// apps from unmonitoring what they delete.
+// The links checked are the library's own: each .strm file in Sonarr's and
+// Radarr's folders (Library), with the release it plays (the infohash in its
+// /stream/ address). Decypharr's own list keeps only what it hasn't let go
+// (on the owner's Mac, 1 release against 1,481 links), so it can't be the
+// list. TorBox's list is read fresh each run (bypass_cache), and a link
+// counts as broken only when TorBox lists the account's releases yet not
+// its release, or lists it as no longer there. The guard: nothing is
+// fetched again when TorBox lists nothing, or when more look gone than an
+// outage would explain (Guard); and never more than Max releases in one
+// run. Fetching again is the apps' (Refetch): the link deleted, the episode
+// or film searched again; Connect apps keeps them from unmonitoring it.
 
 import (
 	"context"
@@ -24,6 +27,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -40,7 +44,7 @@ const Max = 5
 // Report is the last check, kept in CheckPath and shown on Decypharr's page.
 type Report struct {
 	CheckedAt time.Time `json:"checkedAt"`
-	Links     int       `json:"links"`     // releases Decypharr keeps
+	Links     int       `json:"links"`     // the library's link files
 	Playing   int       `json:"playing"`   // TorBox still has them
 	Broken    int       `json:"broken"`    // TorBox no longer has them
 	Refetched int       `json:"refetched"` // asked to be fetched again this run
@@ -74,26 +78,25 @@ func SaveReport(path string, r Report) error {
 	return lockedfile.Write(path, data, 0o600)
 }
 
-// Checker asks Decypharr and TorBox. Neither key leaves the requests.
-type Checker struct {
-	HTTP      *http.Client
-	Decypharr string // its address from this machine
-	Token     string // DECYPHARR_API_TOKEN
-	TorBox    string // TorBoxAPI, or a test's
-	TorBoxKey string // TORBOX_API_KEY
-	Max       int    // 0 is Max
-	Now       func() time.Time
+// LinkFile is one link in the library: its path as Sonarr or Radarr knows
+// it (/tv/…, /movies/…) and the release it plays.
+type LinkFile struct {
+	Path string
+	Hash string // lower case
 }
 
-type entry struct {
-	InfoHash   string `json:"info_hash"`
-	Name       string `json:"name"`
-	Protocol   string `json:"protocol"`
-	IsComplete bool   `json:"is_complete"`
-	Files      map[string]struct {
-		ID      string `json:"id"`
-		Deleted bool   `json:"deleted"`
-	} `json:"files"`
+// Checker asks TorBox about the library's links. Its key never leaves the
+// request.
+type Checker struct {
+	HTTP      *http.Client
+	Library   []LinkFile // the library's links (ReadLibrary)
+	TorBox    string     // TorBoxAPI, or a test's
+	TorBoxKey string     // TORBOX_API_KEY
+	// Refetch has the apps delete these links and search again; it says
+	// how many it asked for. Nil fetches none again.
+	Refetch func(ctx context.Context, files []LinkFile) (int, error)
+	Max     int // releases; 0 is Max
+	Now     func() time.Time
 }
 
 // Guard is how many releases may look gone at once before the check holds
@@ -101,38 +104,32 @@ type entry struct {
 // least five.
 func Guard(links int) int { return max(5, links/10) }
 
-// Check compares Decypharr's releases with TorBox's list; with apply, it
-// has Decypharr fetch again up to Max of those TorBox no longer has.
+// Check compares the library's links with TorBox's list; with apply, it
+// has the apps fetch again the links of up to Max releases TorBox no longer
+// has. Links counts link files (a season pack's episodes each count).
 func (c Checker) Check(ctx context.Context, apply bool) (Report, error) {
 	now := time.Now
 	if c.Now != nil {
 		now = c.Now
 	}
 	r := Report{CheckedAt: now()}
-	if c.Token == "" {
-		return r, ErrNoToken
-	}
 	if c.TorBoxKey == "" {
 		return r, errors.New("no TorBox key in Sign-in details")
-	}
-	entries, err := c.entries(ctx)
-	if err != nil {
-		return r, err
 	}
 	have, err := c.torbox(ctx)
 	if err != nil {
 		return r, err
 	}
-	var gone []entry
-	for _, e := range entries {
+	gone := map[string][]LinkFile{}
+	for _, f := range c.Library {
 		r.Links++
-		if present, ok := have[strings.ToLower(e.InfoHash)]; ok && present {
+		if present, ok := have[f.Hash]; ok && present {
 			r.Playing++
 			continue
 		}
-		gone = append(gone, e)
+		gone[f.Hash] = append(gone[f.Hash], f)
 	}
-	r.Broken = len(gone)
+	r.Broken = r.Links - r.Playing
 	switch {
 	case r.Broken == 0:
 		return r, nil
@@ -142,62 +139,28 @@ func (c Checker) Check(ctx context.Context, apply bool) (Report, error) {
 	case r.Broken > Guard(r.Links):
 		r.Held = fmt.Sprintf("%d at once: TorBox may be in trouble", r.Broken)
 		return r, nil
-	case !apply:
+	case !apply || c.Refetch == nil:
 		return r, nil
 	}
 	limit := c.Max
 	if limit <= 0 {
 		limit = Max
 	}
-	sort.Slice(gone, func(i, j int) bool { return gone[i].Name < gone[j].Name })
-	for _, e := range gone {
-		if r.Refetched >= limit {
+	hashes := make([]string, 0, len(gone))
+	for h := range gone {
+		hashes = append(hashes, h)
+	}
+	sort.Strings(hashes)
+	var files []LinkFile
+	for i, h := range hashes {
+		if i >= limit {
 			break
 		}
-		asked := false
-		names := make([]string, 0, len(e.Files))
-		for name := range e.Files {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		for _, name := range names {
-			f := e.Files[name]
-			if f.Deleted || f.ID == "" {
-				continue
-			}
-			body := map[string]string{"entryId": e.InfoHash, "fileId": f.ID, "cause": "repair"}
-			if err := c.decypharr(ctx, http.MethodPost, "/api/arr/reacquire", body, nil); err == nil {
-				asked = true
-			}
-		}
-		if asked {
-			r.Refetched++
-		}
+		files = append(files, gone[h]...)
 	}
-	return r, nil
-}
-
-// entries are Decypharr's finished torrent releases, a hundred a page.
-func (c Checker) entries(ctx context.Context) ([]entry, error) {
-	var out []entry
-	for page := 1; page <= 1000; page++ {
-		var res struct {
-			Torrents []entry `json:"torrents"`
-			Total    int     `json:"total"`
-		}
-		if err := c.decypharr(ctx, http.MethodGet, fmt.Sprintf("/api/torrents?limit=100&page=%d", page), nil, &res); err != nil {
-			return nil, err
-		}
-		for _, e := range res.Torrents {
-			if e.IsComplete && e.InfoHash != "" && (e.Protocol == "" || e.Protocol == "torrent") {
-				out = append(out, e)
-			}
-		}
-		if len(res.Torrents) == 0 || page*100 >= res.Total {
-			break
-		}
-	}
-	return out, nil
+	n, err := c.Refetch(ctx, files)
+	r.Refetched = n
+	return r, err
 }
 
 // torbox is TorBox's list, fresh: each release's hash, and whether TorBox
@@ -238,23 +201,6 @@ func (c Checker) torbox(ctx context.Context) (map[string]bool, error) {
 	return have, nil
 }
 
-func (c Checker) decypharr(ctx context.Context, method, path string, body, out any) error {
-	var rd io.Reader
-	if body != nil {
-		data, _ := json.Marshal(body)
-		rd = strings.NewReader(string(data))
-	}
-	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.Decypharr, "/")+path, rd)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer "+c.Token)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	return c.do(req, "Decypharr", out)
-}
-
 // do sends req and decodes the answer, saying who failed in words and never
 // what was sent.
 func (c Checker) do(req *http.Request, who string, out any) error {
@@ -262,7 +208,7 @@ func (c Checker) do(req *http.Request, who string, out any) error {
 	if client == nil {
 		client = &http.Client{Timeout: time.Minute}
 	}
-	resp, err := client.Do(req) // #nosec G704 -- the address is the homelab's own Decypharr (its compose port) or TorBox's API (TorBoxAPI), never one a request brought
+	resp, err := client.Do(req) // #nosec G704 -- the address is TorBox's API (TorBoxAPI), never one a request brought
 	if err != nil {
 		return fmt.Errorf("%s isn't answering", who)
 	}
@@ -281,3 +227,31 @@ func (c Checker) do(req *http.Request, who string, out any) error {
 	}
 	return nil
 }
+
+// streamRe is a link's /stream/<infohash>/ address (Decypharr's strm
+// package: /stream/{infohash}/{fileID}/{name}?s=…).
+var streamRe = regexp.MustCompile(`/stream/([0-9a-fA-F]{32,64})/`)
+
+// ParseLibrary reads ReadLibraryScript's output, a link a line ("<path>\t
+// <its first line>"), into the library's links; a line that isn't a
+// Decypharr link (another .strm, a file macOS left) is passed over. The
+// links' addresses are read here and kept nowhere.
+func ParseLibrary(out []byte) []LinkFile {
+	var files []LinkFile
+	for _, line := range strings.Split(string(out), "\n") {
+		p, body, ok := strings.Cut(line, "\t")
+		if !ok || strings.HasPrefix(filepath.Base(p), "._") {
+			continue
+		}
+		if m := streamRe.FindStringSubmatch(body); m != nil {
+			files = append(files, LinkFile{Path: p, Hash: strings.ToLower(m[1])})
+		}
+	}
+	return files
+}
+
+// ReadLibraryScript prints each .strm file's path and first line, under
+// the folders given (the library's, mounted read-only in a throwaway
+// container: macOS keeps the homelab's own jobs off an external drive, not
+// Docker), passing over the ._ files macOS leaves.
+const ReadLibraryScript = `find "$@" -type f -name '*.strm' ! -name '._*' -exec awk 'FNR==1{print FILENAME "\t" $0}' {} +`

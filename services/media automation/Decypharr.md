@@ -50,7 +50,7 @@ It needs a paid TorBox plan.
 
 ## Its links
 
-Each Sunday at 05:00 the homelab asks TorBox which releases it still has (`./homelab links check`, run by the agent), and has Decypharr fetch again up to five it no longer has: Sonarr or Radarr deletes the link, blocklists that release and searches for another. If TorBox lists nothing, or more look gone at once than an outage would explain (a tenth, at least five), it fetches none and sends an alert instead.
+Each Sunday at 05:00 the homelab reads every link file in Sonarr's and Radarr's library folders and asks TorBox which of their releases it still has (`./homelab links check`, run by the agent). For up to five releases it no longer has, the app that filed the link deletes it, keeps the episode or film wanted and searches again. The folders are read in a throwaway container, read-only and offline, so the scheduled job needn't be allowed onto the drive. If TorBox lists nothing, or more look gone at once than an outage would explain (a tenth, at least five), it fetches none and sends an alert instead.
 
 Decypharr's own repair isn't used: v2.7 reads TorBox's list once per start, so it would count every release added since as gone.
 
