@@ -52,6 +52,18 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0043 | Decypharr's weekly link check and Links card not yet seen with a real Decypharr | Low | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0043: Decypharr's weekly link check and Links card not yet seen with a real Decypharr
+
+Merged Dec 2026: Connect apps turns on Decypharr's own repair (source `managed`, auto repair, Sunday 05:00 unless a schedule is set) through `PUT /api/repair/config`, so a release TorBox dropped is fetched again by Sonarr or Radarr. `homelab links [--json]` and Decypharr's page read `/api/repair/status` and `/api/torrents`, and only from the homelab's own Decypharr. Proven in CI against fakes (`TestDecypharrChecksItsLinksEachWeek`, `internal/links`, `TestLinks`, the *Decypharr's page, Links* layout screens). Not yet seen: a real check run, and a real re-fetch.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
+1. `./homelab links`. Expected: `Decypharr isn't running in the homelab.` (that Decypharr isn't the homelab's, and isn't asked).
+
+Paste the output. The full check follows once that Decypharr moves into the homelab.
 
 ---
 

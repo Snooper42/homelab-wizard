@@ -36,6 +36,7 @@ It needs a paid TorBox plan.
    - Decypharr learns each app's address and key, which it signs them in with.
    - Each app files the links itself, and never removes a finished grab from Decypharr.
    - Bazarr leaves link files unopened.
+   - Decypharr checks its links each Sunday at 05:00, and has Sonarr or Radarr fetch again one TorBox dropped.
    - The address in the link files follows the household's, a domain or tailnet set up later included.
 
 ## How it works
@@ -46,6 +47,10 @@ It needs a paid TorBox plan.
 - A filed link plays through Decypharr's entry for that release, so Sonarr and Radarr are set never to remove a finished grab from Decypharr.
 - The address in each link file is Decypharr's household address (`https://decypharr.<domain>`, or the tailnet address in Home mode), so it plays on every device that can reach the homelab.
 - The TorBox key and the sign-in token come from `.env` at every start. The settings file the install writes holds neither; Decypharr then keeps its own copy of the TorBox key in `config.json`, readable only by you.
+
+## Its links
+
+Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when Decypharr last checked them. `./homelab links` says the same in Terminal (`--json` for scripts).
 
 ## Where things live
 
@@ -62,7 +67,7 @@ Its settings are in the nightly backup with the rest of `data/appdata`. The link
 ## Troubleshooting
 
 - **A title plays in another language.** TorBox only has what was grabbed; block that release in Sonarr or Radarr (Activity › History › ✕ and blocklist) and search again.
-- **Playback stops after a month.** TorBox drops a file nobody has downloaded for 30 days. Search the episode or film again in Sonarr or Radarr.
+- **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. Decypharr's Sunday check finds it and has Sonarr or Radarr fetch it again; to do it sooner, search the episode or film in Sonarr or Radarr.
 - **Sonarr or Radarr says the download folder doesn't exist.** Plug in the media drive and connect apps again: it makes `${DOWNLOADS_ROOT}/sonarr` and `${DOWNLOADS_ROOT}/radarr`.
 - **Connect apps says Decypharr turned down the sign-in token.** Decypharr was set up with another token. Put that one in ⚙ Sign-in details (`DECYPHARR_API_TOKEN`) and connect again.
 - **A new domain or tailnet.** Connecting apps rewrites every link file to the new address, once. Sonarr and Radarr keep them filed.
