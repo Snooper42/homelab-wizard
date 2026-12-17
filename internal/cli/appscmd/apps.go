@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
@@ -36,6 +37,12 @@ func (h *Cmd) Status(ctx context.Context, args []string) error {
 	}
 	u.Title("Homelab status")
 	held := stopped.Load(stopped.Path(h.Root))
+	// What the battery saver paused reads as such, not as plain stopped:
+	// over SSH a paused download app looked broken (the owner, Dec 17).
+	paused := map[string]bool{}
+	for _, id := range battery.Load(battery.Path(h.Root)).Paused {
+		paused[id] = true
+	}
 	var rows [][]string
 	changed := 0
 	for _, a := range st.Apps {
@@ -66,6 +73,9 @@ func (h *Cmd) Status(ctx context.Context, args []string) error {
 		}
 		if _, mine := held[a.ID]; a.StoppedWhy != "" && !mine {
 			health = u.Red(a.StoppedWhy) // it stopped by itself
+		}
+		if a.State == "stopped" && paused[a.ID] {
+			health = u.Yellow("paused on battery")
 		}
 		if a.SettingsChanged {
 			state += u.Yellow(", settings changed")
