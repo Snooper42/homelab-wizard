@@ -233,11 +233,20 @@ func (w *Wirer) steps() []step {
 	if d := w.torrentDelay(); d > 0 {
 		for _, id := range delayApps {
 			id := id
-			if w.has("sabnzbd", id) {
-				out = append(out, step{fmt.Sprintf("%s waits %d minutes for Usenet before taking a torrent", w.name(id), d), func(ctx context.Context) (string, string, error) {
-					return w.usenetFirst(ctx, id)
-				}})
+			if !w.has("sabnzbd", id) {
+				continue
 			}
+			// No Usenet server yet: waiting for Usenet only delays every grab
+			// (the owner, Dec 17), so the wait comes once one is set.
+			if !w.usenetServer() {
+				out = append(out, step{w.name(id) + " takes a torrent at once until there's a Usenet server", func(ctx context.Context) (string, string, error) {
+					return w.noUsenetWait(ctx, id)
+				}})
+				continue
+			}
+			out = append(out, step{fmt.Sprintf("%s waits %d minutes for Usenet before taking a torrent", w.name(id), d), func(ctx context.Context) (string, string, error) {
+				return w.usenetFirst(ctx, id)
+			}})
 		}
 	}
 	for _, l := range libraries {
