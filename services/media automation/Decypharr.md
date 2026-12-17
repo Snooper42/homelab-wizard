@@ -36,7 +36,7 @@ It needs a paid TorBox plan.
    - Decypharr learns each app's address and key, which it signs them in with.
    - Each app files the links itself, and never removes a finished grab from Decypharr.
    - Bazarr leaves link files unopened.
-   - Decypharr checks its links each Sunday at 05:00, and has Sonarr or Radarr fetch again one TorBox dropped.
+   - Sonarr and Radarr keep wanting a link that is fetched again (they don't unmonitor what's deleted).
    - The address in the link files follows the household's, a domain or tailnet set up later included.
 
 ## How it works
@@ -50,7 +50,11 @@ It needs a paid TorBox plan.
 
 ## Its links
 
-Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when Decypharr last checked them. `./homelab links` says the same in Terminal (`--json` for scripts).
+Each Sunday at 05:00 the homelab asks TorBox which releases it still has (`./homelab links check`, run by the agent), and has Decypharr fetch again up to five it no longer has: Sonarr or Radarr deletes the link, blocklists that release and searches for another. If TorBox lists nothing, or more look gone at once than an outage would explain (a tenth, at least five), it fetches none and sends an alert instead.
+
+Decypharr's own repair isn't used: v2.7 reads TorBox's list once per start, so it would count every release added since as gone.
+
+Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when they were last checked. `./homelab links` says the same in Terminal (`--json` for scripts); `./homelab links check` previews a check, and `--apply` runs one.
 
 ## Where things live
 
@@ -67,7 +71,7 @@ Its settings are in the nightly backup with the rest of `data/appdata`. The link
 ## Troubleshooting
 
 - **A title plays in another language.** TorBox only has what was grabbed; block that release in Sonarr or Radarr (Activity › History › ✕ and blocklist) and search again.
-- **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. Decypharr's Sunday check finds it and has Sonarr or Radarr fetch it again; to do it sooner, search the episode or film in Sonarr or Radarr.
+- **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. The Sunday check finds it and has Sonarr or Radarr fetch it again; to do it sooner, search the episode or film in Sonarr or Radarr.
 - **Sonarr or Radarr says the download folder doesn't exist.** Plug in the media drive and connect apps again: it makes `${DOWNLOADS_ROOT}/sonarr` and `${DOWNLOADS_ROOT}/radarr`.
 - **Connect apps says Decypharr turned down the sign-in token.** Decypharr was set up with another token. Put that one in ⚙ Sign-in details (`DECYPHARR_API_TOKEN`) and connect again.
 - **A new domain or tailnet.** Connecting apps rewrites every link file to the new address, once. Sonarr and Radarr keep them filed.

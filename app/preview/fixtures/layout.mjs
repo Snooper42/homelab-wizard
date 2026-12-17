@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, reviewLedger } from './finances.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
@@ -261,6 +261,11 @@ const layoutScreens = [
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.length !== 4) throw new Error('the card has ' + rows.length + ' rows with some broken, not the same four');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksBroken } }],
+  ["Decypharr's page, Links, check held", 'app:decypharr', async (page) => {
+    await page.waitForSelector('#appLinks .linksword.warn:text-is("Held")', { timeout: 5000 });
+    if (await page.locator('#appLinks :text("1,104")').count()) throw new Error("a held check's outage counts show as broken links");
+  },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksHeld } }],
   ["Decypharr's page, Links, not checked", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword.warn:text-is("Off")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnchecked } }],
   ["Decypharr's page, Links, none yet", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword:text-is("Not yet")', { timeout: 5000 }); },

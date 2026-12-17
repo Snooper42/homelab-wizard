@@ -1259,12 +1259,12 @@ declare namespace links {
     playing: number;
     broken: number;
     refetching: number;
-    unchecked: number;
     fetching: number;
     failed: number;
     checkOn: boolean;
     checkedAt?: string | null;
     nextCheck?: string | null;
+    held?: string;
     words: string;
     warn: boolean;
   }

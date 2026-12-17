@@ -4,12 +4,14 @@ package linkscmd
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strconv"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/links"
+	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -25,9 +27,13 @@ type Data struct {
 	Links     *links.Status `json:"links,omitempty"`
 }
 
-// Links is homelab links [--json]. Only the homelab's own Decypharr is
-// asked: one started elsewhere isn't the homelab's to read.
+// Links is homelab links [--json], and homelab links check [--apply]. Only
+// the homelab's own Decypharr is asked: one started elsewhere isn't the
+// homelab's to read.
 func (h *Cmd) Links(ctx context.Context, args []string) error {
+	if len(args) > 0 && args[0] == "check" {
+		return h.check(ctx, args[1:])
+	}
 	fs := cli.NewFlags("links")
 	asJSON := fs.Bool("json", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -56,35 +62,100 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 		{"Fetching again", strconv.Itoa(st.Refetching)},
 		{"On their way", strconv.Itoa(st.Fetching)},
 		{"Failed", strconv.Itoa(st.Failed)},
-		{"Not checked yet", strconv.Itoa(st.Unchecked)},
 	}
 	h.UI.Table([]string{"Links", st.Words}, rows)
 	switch {
 	case !st.CheckOn:
-		h.UI.Warn("Decypharr doesn't check its links: connect apps (homelab wire --apply) turns it on.")
+		h.UI.Warn("The weekly check needs the TorBox key and Decypharr's sign-in token in Sign-in details.")
+	case st.Held != "":
+		h.UI.Warn("The last check fetched none again: %s.", st.Held)
 	case st.CheckedAt != nil:
 		h.UI.Info("Last checked %s.", st.CheckedAt.Local().Format("Mon Jan 2, 15:04"))
 	}
 	return nil
 }
 
-func (h *Cmd) gather(ctx context.Context) (Data, error) {
+// decypharr is the homelab's own Decypharr, if it runs.
+func (h *Cmd) decypharr(ctx context.Context) (wiring.App, bool, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
-		return Data{}, err
+		return wiring.App{}, false, err
 	}
 	containers, err := client.Containers(ctx)
 	if err != nil {
-		return Data{}, err
+		return wiring.App{}, false, err
 	}
 	home, _ := os.UserHomeDir()
-	env := h.EnvMap()
-	a, ok := wiring.New(h.Catalog, containers, env, home).Apps["decypharr"]
-	if !ok {
-		return Data{Installed: false}, nil
+	a, ok := wiring.New(h.Catalog, containers, h.EnvMap(), home).Apps["decypharr"]
+	return a, ok, nil
+}
+
+func (h *Cmd) gather(ctx context.Context) (Data, error) {
+	a, ok, err := h.decypharr(ctx)
+	if err != nil || !ok {
+		return Data{Installed: false}, err
 	}
+	env := h.EnvMap()
 	rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	st := links.Read(rctx, nil, a.URL, env["DECYPHARR_API_TOKEN"])
+	checkOn := env["DECYPHARR_API_TOKEN"] != "" && env["TORBOX_API_KEY"] != ""
+	st := links.Read(rctx, nil, a.URL, env["DECYPHARR_API_TOKEN"], links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now()))
 	return Data{Installed: true, Links: &st}, nil
+}
+
+// TorBoxAPI is where the check asks TorBox; a test points it elsewhere.
+var TorBoxAPI = links.TorBoxAPI
+
+// check is homelab links check [--apply]: compare Decypharr's releases with
+// TorBox's list; with --apply, keep the result and have Decypharr fetch
+// again a few TorBox dropped, holding back when TorBox looks in trouble.
+func (h *Cmd) check(ctx context.Context, args []string) error {
+	fs := cli.NewFlags("links check")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
+		return err
+	}
+	a, ok, err := h.decypharr(ctx)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		h.UI.Println("Decypharr isn't running in the homelab: nothing to check.")
+		return nil
+	}
+	env := h.EnvMap()
+	c := links.Checker{Decypharr: a.URL, Token: env["DECYPHARR_API_TOKEN"], TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"]}
+	r, err := c.Check(ctx, *apply)
+	if err != nil {
+		if *apply {
+			h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links not checked", Body: err.Error(), Priority: 3, Tags: []string{"link"}})
+		}
+		return err
+	}
+	if h.UI.JSON {
+		cli.Emit(h.UI, "links-check", r)
+	} else {
+		h.UI.Table([]string{"Links", strconv.Itoa(r.Links)}, [][]string{
+			{"Playing", strconv.Itoa(r.Playing)}, {"Broken", strconv.Itoa(r.Broken)}, {"Fetched again", strconv.Itoa(r.Refetched)},
+		})
+		if r.Held != "" {
+			h.UI.Warn("None fetched again: %s.", r.Held)
+		}
+	}
+	if !*apply {
+		if r.Broken > 0 && r.Held == "" {
+			h.UI.Info("Preview only: --apply has Decypharr fetch again up to %d.", links.Max)
+		}
+		return nil
+	}
+	if err := links.SaveReport(links.CheckPath(h.Root), r); err != nil {
+		return err
+	}
+	switch {
+	case r.Held != "":
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
+	case r.Broken > r.Refetched:
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links broken", Body: fmt.Sprintf("%d no longer in TorBox; %d being fetched again, the rest next week.", r.Broken, r.Refetched), Priority: 3, Tags: []string{"link"}})
+	}
+	return nil
 }

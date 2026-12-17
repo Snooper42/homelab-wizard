@@ -11001,26 +11001,26 @@
   function Links({ links: v3 }) {
     const st = v3 && v3 !== "reading" ? v3.links : null;
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appLinks", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Links", children: /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Each film or episode is a small link file that plays from TorBox. Decypharr checks them each week, and has Sonarr or Radarr fetch again one TorBox no longer has." }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Links", children: /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Each film or episode is a small link file that plays from TorBox. Each Sunday the homelab asks TorBox which it still has, and has Sonarr or Radarr fetch again a few it no longer has." }) }),
       st && st.reached ? /* @__PURE__ */ a3(Rows, { kind: "linksrows", children: [
-        /* @__PURE__ */ a3(Row, { title: "Playing", end: /* @__PURE__ */ a3(Count, { value: st.playing, tip: st.unchecked ? `${n2(st.unchecked)} not checked yet` : void 0 }) }),
-        /* @__PURE__ */ a3(Row, { title: "Broken", end: /* @__PURE__ */ a3(
+        /* @__PURE__ */ a3(Row, { title: "Playing", end: st.held ? /* @__PURE__ */ a3("span", { class: "linksword muted", children: "—" }) : /* @__PURE__ */ a3(Count, { value: st.playing }) }),
+        /* @__PURE__ */ a3(Row, { title: "Broken", end: st.held ? /* @__PURE__ */ a3("span", { class: "linksword muted", children: "—" }) : /* @__PURE__ */ a3(
           Count,
           {
             value: st.broken,
-            warn: st.broken > 0,
-            tip: st.broken || st.refetching ? `TorBox no longer has ${st.broken === 1 ? "it" : "them"}.${st.refetching ? ` ${n2(st.refetching)} being fetched again.` : ""}` : void 0
+            warn: st.broken > st.refetching,
+            tip: st.broken ? `TorBox no longer has ${st.broken === 1 ? "it" : "them"}.${st.refetching ? ` ${n2(st.refetching)} being fetched again.` : ""}` : void 0
           }
         ) }),
         /* @__PURE__ */ a3(Row, { title: "On their way", end: /* @__PURE__ */ a3(
           Count,
           {
-            value: st.fetching + st.refetching,
+            value: st.fetching,
             warn: st.failed > 0,
             tip: st.failed ? `${n2(st.failed)} TorBox couldn't get` : void 0
           }
         ) }),
-        /* @__PURE__ */ a3(Row, { title: "Last checked", end: st.checkOn ? /* @__PURE__ */ a3(Hover, { label: /* @__PURE__ */ a3("span", { class: "linksword", children: st.checkedAt ? ago(st.checkedAt) : "Not yet" }), tip: st.nextCheck ? `Next: ${new Date(st.nextCheck).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "" }) : /* @__PURE__ */ a3(Hover, { label: /* @__PURE__ */ a3("span", { class: "linksword warn", children: "Off" }), tip: "Connect apps turns the weekly check on." }) })
+        /* @__PURE__ */ a3(Row, { title: "Last checked", end: !st.checkOn ? /* @__PURE__ */ a3(Hover, { label: /* @__PURE__ */ a3("span", { class: "linksword warn", children: "Off" }), tip: "Needs the TorBox key and Decypharr's sign-in token in Sign-in details." }) : st.held ? /* @__PURE__ */ a3(Hover, { label: /* @__PURE__ */ a3("span", { class: "linksword warn", children: "Held" }), tip: `None fetched again: ${st.held}.` }) : /* @__PURE__ */ a3(Hover, { label: /* @__PURE__ */ a3("span", { class: "linksword", children: st.checkedAt ? ago(st.checkedAt) : "Not yet" }), tip: st.nextCheck ? `Next: ${new Date(st.nextCheck).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "" }) })
       ] }) : (
         // The same four rows while reading or when Decypharr can't be asked: the card keeps its size, and the first says why.
         /* @__PURE__ */ a3(Rows, { kind: "linksrows", children: [

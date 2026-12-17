@@ -10,66 +10,98 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/linkscmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/links"
 )
 
 // homelab links asks the homelab's own Decypharr how its links stand, in
-// words and as --json; with none running it says so; one started outside
-// the homelab is never asked.
+// words and as --json; homelab links check compares them with TorBox's
+// list, a preview first, and with --apply keeps the result and has
+// Decypharr fetch again what TorBox dropped. With none running it says so;
+// one started outside the homelab is never asked.
 func TestLinks(t *testing.T) {
-	var asked atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var asked, refetched atomic.Int32
+	dx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked.Add(1)
 		if r.Header.Get("Authorization") != "Bearer dtok" {
 			http.Error(w, "no", http.StatusUnauthorized)
 			return
 		}
-		switch r.URL.Path {
-		case "/api/repair/status":
-			w.Write([]byte(`{"enabled":true,"health_counts":{"healthy":12,"broken":1}}`))
-		case "/api/torrents":
+		switch {
+		case r.URL.Path == "/api/torrents" && r.URL.Query().Get("state") == "downloading":
+			w.Write([]byte(`{"torrents":[],"total":2}`))
+		case r.URL.Path == "/api/torrents" && r.URL.Query().Get("state") != "":
 			w.Write([]byte(`{"torrents":[],"total":0}`))
+		case r.URL.Path == "/api/torrents":
+			w.Write([]byte(`{"total":2,"torrents":[
+				{"info_hash":"aaa","name":"Kept","protocol":"torrent","is_complete":true,"files":{"a.mkv":{"id":"fa"}}},
+				{"info_hash":"bbb","name":"Dropped","protocol":"torrent","is_complete":true,"files":{"b.mkv":{"id":"fb"}}}]}`))
+		case r.URL.Path == "/api/arr/reacquire":
+			refetched.Add(1)
+			w.WriteHeader(http.StatusAccepted)
 		}
 	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
+	defer dx.Close()
+	tb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer tbkey" {
+			http.Error(w, "no", http.StatusForbidden)
+			return
+		}
+		if r.URL.Query().Get("offset") != "0" {
+			w.Write([]byte(`{"success":true,"data":[]}`))
+			return
+		}
+		w.Write([]byte(`{"success":true,"data":[{"hash":"AAA","download_present":true},{"hash":"bbb","download_present":false}]}`))
+	}))
+	defer tb.Close()
+	defer func(u string) { linkscmd.TorBoxAPI = u }(linkscmd.TorBoxAPI)
+	linkscmd.TorBoxAPI = tb.URL
+	u, _ := url.Parse(dx.URL)
 
 	clitest.FakeDocker(t, nil)
-	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+u.Port(), "DECYPHARR_API_TOKEN=dtok")
-	out, code := homelabCmd(t, root, "", "links")
-	if code != 0 || !strings.Contains(out, "Decypharr isn't running in the homelab") {
-		t.Fatalf("none running (exit %d):\n%s", code, out)
+	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+u.Port(), "DECYPHARR_API_TOKEN=dtok", "TORBOX_API_KEY=tbkey")
+	for _, args := range [][]string{{"links"}, {"links", "check", "--apply"}} {
+		if out, code := homelabCmd(t, root, "", args...); code != 0 || !strings.Contains(out, "Decypharr isn't running in the homelab") {
+			t.Fatalf("%v, none running (exit %d):\n%s", args, code, out)
+		}
 	}
 
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"},
 	})
+	out, code := homelabCmd(t, root, "", "links", "check")
+	if code != 0 || refetched.Load() != 0 || links.LoadReport(links.CheckPath(root)) != nil || !strings.Contains(out, "Preview only") {
+		t.Fatalf("a preview changed something (exit %d, %d fetched again):\n%s", code, refetched.Load(), out)
+	}
+	if out, code = homelabCmd(t, root, "", "links", "check", "--apply"); code != 0 || refetched.Load() != 1 {
+		t.Fatalf("--apply (exit %d, %d fetched again):\n%s", code, refetched.Load(), out)
+	}
+	if r := links.LoadReport(links.CheckPath(root)); r == nil || r.Links != 2 || r.Playing != 1 || r.Broken != 1 || r.Refetched != 1 {
+		t.Fatalf("kept: %+v", r)
+	}
+
 	out, code = homelabCmd(t, root, "", "--json", "links")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 	var line struct {
-		Schema int    `json:"schema"`
-		Type   string `json:"type"`
-		Data   struct {
-			Installed bool `json:"installed"`
-			Links     struct {
-				Reached bool   `json:"reached"`
-				Playing int    `json:"playing"`
-				Broken  int    `json:"broken"`
-				Words   string `json:"words"`
-				Warn    bool   `json:"warn"`
-			} `json:"links"`
+		Type string `json:"type"`
+		Data struct {
+			Installed bool          `json:"installed"`
+			Links     *links.Status `json:"links"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal([]byte(strings.TrimSpace(out)), &line); err != nil {
 		t.Fatalf("not one JSON line: %v\n%s", err, out)
 	}
-	if line.Type != "links" || !line.Data.Installed || !line.Data.Links.Reached || line.Data.Links.Playing != 12 || line.Data.Links.Broken != 1 || line.Data.Links.Words != "1 broken" || !line.Data.Links.Warn {
-		t.Fatalf("--json: %+v\n%s", line, out)
+	st := line.Data.Links
+	if line.Type != "links" || !line.Data.Installed || st == nil || !st.Reached || st.Playing != 1 || st.Broken != 1 || st.Refetching != 1 || st.Fetching != 2 ||
+		!st.CheckOn || st.CheckedAt == nil || st.NextCheck == nil || st.Words != "1 fetching again" || st.Warn {
+		t.Fatalf("--json: %+v\n%s", st, out)
 	}
-	if out, _ = homelabCmd(t, root, "", "links"); !strings.Contains(out, "1 broken") || !strings.Contains(out, "Playing") {
-		t.Fatalf("in words:\n%s", out)
+	if strings.Contains(out, "dtok") || strings.Contains(out, "tbkey") {
+		t.Fatalf("a key in the output:\n%s", out)
 	}
 
 	// The owner's own Decypharr, from ~/homelab-torbox, isn't the homelab's.
@@ -77,7 +109,9 @@ func TestLinks(t *testing.T) {
 		{Name: "decypharr", Image: "cy01/blackhole:latest", Running: true, Project: "homelab-torbox", Service: "decypharr"},
 	})
 	before := asked.Load()
-	if out, code = homelabCmd(t, root, "", "links"); code != 0 || !strings.Contains(out, "isn't running in the homelab") || asked.Load() != before {
-		t.Fatalf("a Decypharr outside the homelab was asked (exit %d, %d calls):\n%s", code, asked.Load()-before, out)
+	for _, args := range [][]string{{"links"}, {"links", "check", "--apply"}} {
+		if out, code = homelabCmd(t, root, "", args...); code != 0 || !strings.Contains(out, "isn't running in the homelab") || asked.Load() != before {
+			t.Fatalf("%v: a Decypharr outside the homelab was asked (exit %d, %d calls):\n%s", args, code, asked.Load()-before, out)
+		}
 	}
 }

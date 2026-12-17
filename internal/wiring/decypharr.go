@@ -76,8 +76,13 @@ func (w *Wirer) decypharrSteps() []step {
 			}})
 		}
 	}
-	if w.has("sonarr") || w.has("radarr") {
-		out = append(out, step{"Decypharr checks its links each week", w.decypharrRepair})
+	for _, id := range decypharrApps {
+		id := id
+		if w.has(id) {
+			out = append(out, step{w.name(id) + " keeps a link fetched again wanted", func(ctx context.Context) (string, string, error) {
+				return w.keepWanted(ctx, id)
+			}})
+		}
 	}
 	if w.has("bazarr") {
 		out = append(out, step{"Bazarr leaves link files unopened", w.bazarrLinkFiles})
@@ -85,50 +90,34 @@ func (w *Wirer) decypharrSteps() []step {
 	return out
 }
 
-// linkCheck is when Decypharr checks its links (cron, in the household's
-// time zone): Sunday at 05:00, after the night's backup and updates.
-const linkCheck = "0 5 * * 0"
+// unmonitorField is the app's Media Management setting that stops wanting
+// an episode or film once its file is deleted.
+var unmonitorField = map[string]string{
+	"sonarr": "autoUnmonitorPreviouslyDownloadedEpisodes",
+	"radarr": "autoUnmonitorPreviouslyDownloadedMovies",
+}
 
-// decypharrRepair turns on Decypharr's own weekly check of its links: it
-// asks TorBox about each release it keeps (source managed), and has Sonarr
-// or Radarr fetch again one TorBox no longer has (auto repair). TorBox
-// drops a release nobody has played for 30 days, so without it a filed
-// link stops playing. A schedule or source already chosen is kept.
-//
-// PUT /api/repair/config replaces the whole repair section, so what was
-// read is sent back with only these changed.
-func (w *Wirer) decypharrRepair(ctx context.Context) (string, string, error) {
-	if err, ok := w.notUp["decypharr"]; ok {
+// keepWanted turns that setting off: the weekly link check (homelab links
+// check) has Decypharr delete a link TorBox dropped and search again, and
+// an app that stopped wanting it would never fetch it.
+func (w *Wirer) keepWanted(ctx context.Context, id string) (string, string, error) {
+	key, err := w.ready(ctx, id)
+	if err != nil {
 		return "", "", err
 	}
-	var rc map[string]any
-	if err := w.decypharrConfig(ctx, nil); err != nil {
-		return w.decypharrManual(err)
-	}
-	if err := w.decypharrCall(ctx, http.MethodGet, "/api/repair/config", nil, &rc); err != nil {
+	var cfg resource
+	if err := w.call(ctx, id, key, http.MethodGet, "config/mediamanagement", nil, &cfg); err != nil {
 		return "", "", err
 	}
-	if rc == nil {
-		rc = map[string]any{}
+	if cfg == nil || cfg["id"] == nil {
+		return "", "", fmt.Errorf("%s gave no Media Management settings", w.name(id))
 	}
-	changed := false
-	set := func(k string, v any) {
-		if rc[k] != v {
-			rc[k], changed = v, true
-		}
-	}
-	set("enabled", true)
-	set("auto_repair", true)
-	if s, _ := rc["source"].(string); s == "" {
-		set("source", "managed")
-	}
-	if s, _ := rc["schedule"].(string); strings.TrimSpace(s) == "" {
-		set("schedule", linkCheck)
-	}
-	if !changed {
+	field := unmonitorField[id]
+	if cfg[field] == false {
 		return "already", "", nil
 	}
-	if err := w.decypharrCall(ctx, http.MethodPut, "/api/repair/config", rc, nil); err != nil {
+	cfg[field] = false
+	if err := w.call(ctx, id, key, http.MethodPut, "config/mediamanagement/"+fmt.Sprint(cfg["id"]), cfg, nil); err != nil {
 		return "", "", err
 	}
 	return "done", "", nil

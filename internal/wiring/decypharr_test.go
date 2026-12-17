@@ -201,7 +201,7 @@ func TestDecypharrAddedByHandKeepsItsGrabs(t *testing.T) {
 	}
 	sonarr["downloadclient"] = []resource{dx}
 	sonarr["remotepathmapping"] = []resource{{"id": float64(1), "host": "decypharr", "remotePath": "/downloads/sonarr/", "localPath": "/tv/"}}
-	cfg := map[string]any{"folder_naming": "filename_no_ext", "repair": map[string]any{"enabled": true, "auto_repair": true, "source": "managed", "schedule": linkCheck}, "arrs": []any{map[string]any{
+	cfg := map[string]any{"folder_naming": "filename_no_ext", "arrs": []any{map[string]any{
 		"name": "sonarr", "host": "http://sonarr:8989", "token": "skey", "download_uncached": true, "source": "manual",
 		"skip_repair": false, "selected_debrid": "",
 	}}}
@@ -393,40 +393,32 @@ func TestOwnDecypharrOutsideTheHomelabIsLeftAlone(t *testing.T) {
 	}
 }
 
-// Decypharr checks its links each week and has the app fetch again one
-// TorBox dropped; a schedule and source already chosen are kept, and the
-// rest of its repair settings sent back as they were.
-func TestDecypharrChecksItsLinksEachWeek(t *testing.T) {
+// Sonarr and Radarr keep wanting what the weekly link check has Decypharr
+// delete and fetch again, once set; the rest of Media Management is sent
+// back with it.
+func TestDecypharrAppsKeepLinksFetchedAgainWanted(t *testing.T) {
 	sonarrURL, _ := fakeArr(t, "skey", nil)
-	for _, tc := range []struct {
-		repair         map[string]any
-		schedule, from string
-	}{
-		{map[string]any{"workers": float64(4)}, linkCheck, "managed"},
-		{map[string]any{"schedule": "03:00", "source": "arr", "workers": float64(4)}, "03:00", "arr"},
-	} {
-		cfg := map[string]any{"repair": tc.repair}
-		dxURL, posts, mu := fakeDecypharr(t, "dtoken", cfg)
-		w := &Wirer{
-			Apps: map[string]App{
-				"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
-				"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL},
-			},
-			Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
-			Wait: time.Second,
-		}
-		const text = "Decypharr checks its links each week"
-		if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "done" {
-			t.Fatalf("first run: %+v", l)
-		}
-		if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" {
-			t.Fatalf("second run: %+v", l)
-		}
-		mu.Lock()
-		rc, _ := cfg["repair"].(map[string]any)
-		if rc["enabled"] != true || rc["auto_repair"] != true || rc["schedule"] != tc.schedule || rc["source"] != tc.from || rc["workers"] != float64(4) || posts["repair"] != 1 {
-			t.Fatalf("repair %+v, sent %d times", rc, posts["repair"])
-		}
-		mu.Unlock()
+	dxURL, _, _ := fakeDecypharr(t, "dtoken", map[string]any{})
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL},
+		},
+		Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+		Wait: time.Second,
+	}
+	const text = "Sonarr keeps a link fetched again wanted"
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "done" {
+		t.Fatalf("first run: %+v", l)
+	}
+	var mm resource
+	if err := w.call(context.Background(), "sonarr", "skey", http.MethodGet, "config/mediamanagement", nil, &mm); err != nil {
+		t.Fatal(err)
+	}
+	if mm["autoUnmonitorPreviouslyDownloadedEpisodes"] != false || mm["id"] != float64(1) || mm["minimumFreeSpaceWhenImporting"] == nil {
+		t.Fatalf("media management: %+v", mm)
+	}
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" {
+		t.Fatalf("second run: %+v", l)
 	}
 }
