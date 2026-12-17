@@ -139,6 +139,9 @@ func TestLinks(t *testing.T) {
 			t.Fatalf("%v, none running (exit %d):\n%s", args, code, out)
 		}
 	}
+	if out, code := homelabCmd(t, root, "", "links", "file"); code != 0 || strings.TrimSpace(out) != "" {
+		t.Fatalf("links file with no Decypharr (exit %d) said:\n%s", code, out)
+	}
 
 	calls := clitest.FakeDocker(t, running)
 	for _, bad := range []string{"0", "-3"} {

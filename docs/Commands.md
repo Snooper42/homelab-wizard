@@ -260,6 +260,7 @@ The desktop app (and scripts) use `--json`: every line of output is one object, 
 | `homelab --json duplicati jobs` | `jobs`: each backup job's last and next run |
 | `homelab --json notes status` | `notes`: this Mac's Syncthing `device_id`, `pending_devices`, and each vault's `name`, `via` (`syncthing`, `livesync`), `state` (`up_to_date`, `syncing`, `device_offline`, `conflicts`, `not_running`), `devices`, `conflicts`, `address` and `two_syncs` |
 | `homelab --json links` | `links`: `installed` (the homelab runs Decypharr), and its `links`: `reached` (with `problem` when not), `playing`, `broken`, `refetching`, `fetching`, `failed`, `checkOn`, `checkedAt`, `nextCheck`, `held`, `words` and `warn` |
+| `homelab --json links file` | `links-file`: one round of filing Decypharr's grabs: `Asked`, `Filed`, `Waiting`, `GaveUp` |
 | `homelab --json links check [--apply] [--max N]` | `links-check`: the check's `checkedAt`, `links`, `playing`, `broken`, `refetched`, and `held` (why none was fetched again) |
 | `homelab --json wire --apply` | `wiring` (the planned links), then a `link` line as each connection is made: `done`, `already`, `manual` (with what to do), or `failed` |
 
