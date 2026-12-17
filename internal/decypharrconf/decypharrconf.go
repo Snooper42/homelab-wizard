@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"os"
+	"path/filepath"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
@@ -109,4 +111,39 @@ func Address(a *catalog.App, lookup compose.Lookup) string {
 		port = p
 	}
 	return "http://localhost:" + port
+}
+
+// AuthFile is where Decypharr keeps its sign-in, inside its /app folder.
+const AuthFile = "auth.json"
+
+// Token is the token Decypharr's API takes: the api_token in its own
+// auth.json, which it makes on its first start with sign-in on. Decypharr
+// v2.7 sets DECYPHARR_API_TOKEN on a copy of its sign-in and drops it
+// (config.applyEnvOverrides, GetAuth), so .env's value works only when it
+// is that same token; it is the fallback while there is no auth.json yet.
+func Token(appDir, fromEnv string) string {
+	if appDir != "" {
+		if data, err := os.ReadFile(filepath.Join(appDir, AuthFile)); err == nil {
+			var a struct {
+				APIToken string `json:"api_token"`
+			}
+			if json.Unmarshal(data, &a) == nil && a.APIToken != "" {
+				return a.APIToken
+			}
+		}
+	}
+	return fromEnv
+}
+
+// FirstAuth is the sign-in for a Decypharr that has never started: the
+// token in Sign-in details, and nothing else (no username or password, so
+// no one can register on its page). Written 0600 into its own /app, where
+// it would keep a token it made itself.
+func FirstAuth(token string) []byte {
+	// #nosec G117 -- this is Decypharr's own sign-in file, written 0600 into its /app, as Decypharr writes the token it makes itself
+	b, _ := json.MarshalIndent(struct {
+		APIToken  string `json:"api_token"`
+		TokenOnly bool   `json:"token_only"`
+	}{token, true}, "", "  ")
+	return append(b, '\n')
 }

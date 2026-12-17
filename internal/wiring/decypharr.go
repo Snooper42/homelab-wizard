@@ -56,7 +56,8 @@ func isDecypharr(r resource) bool {
 // isQbit is qBittorrent's entry: a QBittorrent client that isn't Decypharr.
 func isQbit(r resource) bool { return r["implementation"] == "QBittorrent" && !isDecypharr(r) }
 
-// errDecypharrNoSignIn: .env has no DECYPHARR_API_TOKEN for its API.
+// errDecypharrNoSignIn: no token for Decypharr's API, neither in its own
+// auth.json nor in .env.
 var errDecypharrNoSignIn = errors.New("no Decypharr sign-in token in Sign-in details")
 
 // decypharrSteps are Decypharr's links, after qBittorrent's.
@@ -125,7 +126,7 @@ func (w *Wirer) keepWanted(ctx context.Context, id string) (string, string, erro
 
 // decypharrCall is one request to Decypharr's API with its sign-in token.
 func (w *Wirer) decypharrCall(ctx context.Context, method, path string, body, out any) error {
-	token := w.Env["DECYPHARR_API_TOKEN"]
+	token := decypharrconf.Token(w.Apps["decypharr"].ConfigDir, w.Env["DECYPHARR_API_TOKEN"])
 	if token == "" {
 		return errDecypharrNoSignIn
 	}

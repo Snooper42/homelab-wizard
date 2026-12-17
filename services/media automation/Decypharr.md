@@ -73,6 +73,6 @@ Its settings are in the nightly backup with the rest of `data/appdata`. The link
 - **A title plays in another language.** TorBox only has what was grabbed; block that release in Sonarr or Radarr (Activity › History › ✕ and blocklist) and search again.
 - **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. The Sunday check finds it and has Sonarr or Radarr fetch it again; to do it sooner, search the episode or film in Sonarr or Radarr.
 - **Sonarr or Radarr says the download folder doesn't exist.** Plug in the media drive and connect apps again: it makes `${DOWNLOADS_ROOT}/sonarr` and `${DOWNLOADS_ROOT}/radarr`.
-- **Connect apps says Decypharr turned down the sign-in token.** Decypharr was set up with another token. Put that one in ⚙ Sign-in details (`DECYPHARR_API_TOKEN`) and connect again.
+- **Connect apps says Decypharr turned down the sign-in token.** Connect apps signs in with the token in Decypharr's own `data/appdata/decypharr/auth.json` (Decypharr 2.7 ignores `DECYPHARR_API_TOKEN` itself), so this means that file has none: make one on Decypharr's settings page and connect again. A Decypharr installed by the homelab starts with the token from ⚙ Sign-in details in that file.
 - **A new domain or tailnet.** Connecting apps rewrites every link file to the new address, once. Sonarr and Radarr keep them filed.
 - **Already running Decypharr outside the homelab.** Install holds until that one is stopped. Don't pass `--include-existing`: two would share `/downloads/strm`, and each removes link files it doesn't know.

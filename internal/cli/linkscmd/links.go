@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -101,8 +102,9 @@ func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	env := h.EnvMap()
 	rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	checkOn := env["DECYPHARR_API_TOKEN"] != "" && env["TORBOX_API_KEY"] != ""
-	st := links.Read(rctx, nil, a.URL, env["DECYPHARR_API_TOKEN"], links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now()))
+	token := decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
+	checkOn := token != "" && env["TORBOX_API_KEY"] != ""
+	st := links.Read(rctx, nil, a.URL, token, links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now()))
 	return Data{Installed: true, Links: &st}, nil
 }
 
@@ -132,7 +134,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	}
 	env := h.EnvMap()
 	// --max raises how many one run fetches again; the guard holds whatever it is.
-	c := links.Checker{Decypharr: a.URL, Token: env["DECYPHARR_API_TOKEN"], TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most}
+	c := links.Checker{Decypharr: a.URL, Token: decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"]), TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most}
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {

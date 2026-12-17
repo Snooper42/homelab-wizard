@@ -381,7 +381,8 @@ func TestOwnDecypharrOutsideTheHomelabIsLeftAlone(t *testing.T) {
 	}
 	// The homelab's own one is wired, at the household's address.
 	w = New(c, []docker.Container{ours("sonarr"), ours("decypharr")}, map[string]string{"HOMELAB_DOMAIN": "example.net"}, t.TempDir())
-	if a := w.Apps["decypharr"]; a.Internal != "http://decypharr:8282" || a.Household != "https://decypharr.example.net" {
+	if a := w.Apps["decypharr"]; a.Internal != "http://decypharr:8282" || a.Household != "https://decypharr.example.net" ||
+		filepath.Base(a.ConfigDir) != "decypharr" || filepath.Base(filepath.Dir(a.ConfigDir)) != "appdata" {
 		t.Fatalf("homelab's Decypharr: %+v", a)
 	}
 	plan := map[string]bool{}
@@ -420,5 +421,33 @@ func TestDecypharrAppsKeepLinksFetchedAgainWanted(t *testing.T) {
 	}
 	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" {
 		t.Fatalf("second run: %+v", l)
+	}
+}
+
+// Decypharr takes the token in its own auth.json, not DECYPHARR_API_TOKEN
+// (v2.7 drops that one): wiring signs in with auth.json's, whatever .env
+// holds (the owner's Mac, Dec 17: every Decypharr step was turned down).
+func TestDecypharrTokenFromItsOwnAuthFile(t *testing.T) {
+	sonarrURL, sonarr := fakeArr(t, "skey", map[string][]resource{
+		"downloadclient": {template("QBittorrent", "host", "port", "username", "password", "tvCategory")},
+	})
+	dxURL, _, _ := fakeDecypharr(t, "minted-by-decypharr", map[string]any{})
+	app := t.TempDir()
+	os.WriteFile(filepath.Join(app, "auth.json"), []byte(`{"api_token":"minted-by-decypharr"}`), 0o600)
+	for _, env := range []string{"", "a-different-one-in-env"} {
+		w := &Wirer{
+			Apps: map[string]App{
+				"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+				"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL, ConfigDir: app},
+			},
+			Env:  map[string]string{"DECYPHARR_API_TOKEN": env},
+			Wait: time.Second,
+		}
+		if l := linkStates(w.Apply(context.Background(), nil))["Decypharr is the first download client for Sonarr"]; l.State != "done" && l.State != "already" {
+			t.Fatalf(".env %q: %+v", env, l)
+		}
+	}
+	if len(sonarr["downloadclient"]) != 1 {
+		t.Fatalf("clients: %+v", sonarr["downloadclient"])
 	}
 }
