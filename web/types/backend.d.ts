@@ -244,6 +244,10 @@ declare namespace app {
     accounts: number;
     holdings: number;
   }
+  interface LinksView {
+    installed: boolean;
+    links?: links.Status | null;
+  }
   interface MenuEntry {
     available: boolean;
     added: boolean;
@@ -1248,6 +1252,24 @@ declare namespace library {
   }
 }
 
+declare namespace links {
+  interface Status {
+    reached: boolean;
+    problem?: string;
+    playing: number;
+    broken: number;
+    refetching: number;
+    unchecked: number;
+    fetching: number;
+    failed: number;
+    checkOn: boolean;
+    checkedAt?: string | null;
+    nextCheck?: string | null;
+    words: string;
+    warn: boolean;
+  }
+}
+
 declare namespace media {
   interface Activity {
     at: string;
@@ -1703,6 +1725,7 @@ interface Backend {
     Kept(): Promise<Record<string, boolean>>;
     LastCrash(): Promise<crash.Crash | null>;
     LastStatus(): Promise<api.Reading | null>;
+    Links(): Promise<app.LinksView>;
     Logs(arg1: string, arg2: number): Promise<string>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
