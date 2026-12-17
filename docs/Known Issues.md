@@ -67,12 +67,12 @@ Merged Dec 2026: Connect apps makes the custom format *Foreign dub tag, no Engli
 
 ## ISSUE-0043: The weekly link check and Links card not yet run against the real Decypharr and TorBox
 
-Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --apply`. It compares Decypharr's finished releases (`/api/torrents`) with TorBox's list, read fresh (`/api/torrents/mylist?bypass_cache=true`), and has Decypharr fetch again (`POST /api/arr/reacquire`) up to five TorBox no longer has. It holds back, with an alert, when TorBox lists nothing or more than a tenth (at least five) look gone. Connect apps keeps Sonarr and Radarr from unmonitoring what is deleted. Decypharr's own repair is not used: v2.7 reads TorBox's list once per start (`downloadPresentLoaded` is never reset), so it would count every release added since as gone. Proven in CI against fakes (`internal/links`, `TestLinks`, `TestDecypharrAppsKeepLinksFetchedAgainWanted`, the *Decypharr's page, Links* layout screens). Not yet seen: TorBox's real list, and a real re-fetch.
+Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --apply`. It reads every `.strm` file in Sonarr's `/tv` and Radarr's `/movies` (in a throwaway `alpine` container, the folders read-only, no network), takes each link's release from its `/stream/<hash>/` address, and compares them with TorBox's list, read fresh (`/api/torrents/mylist?bypass_cache=true`). For up to five releases TorBox no longer has, Sonarr or Radarr deletes the link, keeps the episode or film monitored and searches again. It holds back, with an alert, when TorBox lists nothing or more than a tenth (at least five) of the links look gone. Decypharr's own repair is not used: v2.7 reads TorBox's list once per start (`downloadPresentLoaded` is never reset), so it would count every release added since as gone. On the Mac (Dec 17) the first version, which compared Decypharr's own list, covered 1 release of about 1,481 link files; this one reads the files themselves. Proven in CI against fakes (`internal/links`, `internal/wiring/refetch_test.go`, `TestLinks`, the *Decypharr's page, Links* layout screens). Not yet seen: the real library read, TorBox's real list, and a real re-fetch.
 
-**Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
-1. `./homelab links` and `./homelab links check`. Expected from each: `Decypharr isn't running in the homelab` (that Decypharr isn't the homelab's, and isn't asked).
+**Verify on the Mac (READY FOR MAC VERIFICATION), after updating to the release with this change:**
+1. `./homelab links check` (a preview; changes nothing). Expected: a table whose *Links* is close to the number of `.strm` files (about 1,481), *Playing* most of them, and no line saying *None fetched again*.
 
-Paste the output. The full check follows once that Decypharr moves into the homelab.
+Paste the output. Once it matches, link-keeper can be stopped.
 
 ---
 

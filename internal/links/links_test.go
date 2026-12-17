@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -57,14 +56,6 @@ func (f *fakeDecypharr) serve(t *testing.T, token string) string {
 	return srv.URL
 }
 
-func release(i int, files ...string) map[string]any {
-	fs := map[string]any{}
-	for _, f := range files {
-		fs[f] = map[string]any{"id": "f-" + f, "name": f}
-	}
-	return map[string]any{"info_hash": fmt.Sprintf("HASH%03d", i), "name": fmt.Sprintf("Release %03d", i), "protocol": "torrent", "is_complete": true, "files": fs}
-}
-
 // fakeTorBox serves /api/torrents/mylist, a page of up to 1000 from offset,
 // as TorBox does; gone are hashes it lists with no files, and missing are
 // those it doesn't list.
@@ -90,103 +81,6 @@ func fakeTorBox(t *testing.T, key string, n int, gone, missing map[int]bool) (ur
 	}))
 	t.Cleanup(srv.Close)
 	return srv.URL, asked
-}
-
-func releases(n int) []map[string]any {
-	out := []map[string]any{}
-	for i := 0; i < n; i++ {
-		out = append(out, release(i, "E01.mkv"))
-	}
-	return out
-}
-
-// TorBox's list is read fresh each check, and matched by hash whatever its
-// case; a release it no longer has, or no longer lists, is fetched again
-// through Decypharr, every file of it.
-func TestCheckFetchesAgainWhatTorBoxDropped(t *testing.T) {
-	dx := &fakeDecypharr{entries: releases(250)}
-	dx.entries[7] = release(7, "S01E01.mkv", "S01E02.mkv")
-	dx.entries = append(dx.entries, map[string]any{"info_hash": "BUSY", "name": "Still getting", "protocol": "torrent", "is_complete": false})
-	tb, asked := fakeTorBox(t, "tbkey", 250, map[int]bool{7: true}, map[int]bool{42: true})
-	c := Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey"}
-	r, err := c.Check(context.Background(), true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r.Links != 250 || r.Playing != 248 || r.Broken != 2 || r.Refetched != 2 || r.Held != "" {
-		t.Fatalf("%+v", r)
-	}
-	if len(dx.reacquire) != 3 || dx.reacquire[0]["entryId"] != "HASH007" || dx.reacquire[0]["fileId"] != "f-S01E01.mkv" || dx.reacquire[1]["fileId"] != "f-S01E02.mkv" ||
-		dx.reacquire[2]["entryId"] != "HASH042" || dx.reacquire[0]["cause"] != "repair" {
-		t.Fatalf("fetched again: %v", dx.reacquire)
-	}
-	first := *asked
-	if _, err := c.Check(context.Background(), true); err != nil || first == 0 || *asked != 2*first {
-		t.Fatalf("TorBox's list asked %d times by the first check, %d by both (%v): each check must read it afresh", first, *asked, err)
-	}
-}
-
-// The guard: TorBox listing nothing, or more gone at once than an outage
-// would explain, fetches none again; a preview fetches none either.
-func TestCheckHoldsBackWhenTorBoxLooksInTrouble(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		n      int
-		gone   map[int]bool
-		apply  bool
-		broken int
-		held   string
-	}{
-		{"an empty list", 0, nil, true, 120, "TorBox listed nothing"},
-		{"too many at once", 120, map[int]bool{1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true, 10: true, 11: true, 12: true, 13: true}, true, 13, "13 at once: TorBox may be in trouble"},
-		{"a preview", 120, map[int]bool{1: true}, false, 1, ""},
-	} {
-		dx := &fakeDecypharr{entries: releases(120)}
-		tb, _ := fakeTorBox(t, "tbkey", tc.n, tc.gone, nil)
-		r, err := Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey"}.Check(context.Background(), tc.apply)
-		if err != nil || r.Broken != tc.broken || r.Held != tc.held || r.Refetched != 0 || len(dx.reacquire) != 0 {
-			t.Errorf("%s: %+v, %v, fetched again %v", tc.name, r, err, dx.reacquire)
-		}
-	}
-	if g := Guard(40); g != 5 {
-		t.Errorf("Guard(40) = %d, want at least 5", g)
-	}
-}
-
-// Never more than Max releases in one check.
-func TestCheckFetchesAFewAtATime(t *testing.T) {
-	dx := &fakeDecypharr{entries: releases(200)}
-	gone := map[int]bool{}
-	for i := 0; i < 12; i++ {
-		gone[i*3] = true
-	}
-	tb, _ := fakeTorBox(t, "tbkey", 200, gone, nil)
-	r, err := Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey"}.Check(context.Background(), true)
-	if err != nil || r.Broken != 12 || r.Refetched != Max || len(dx.reacquire) != Max {
-		t.Fatalf("%+v, %v, %d asked", r, err, len(dx.reacquire))
-	}
-}
-
-// Without a key, or with one refused, the check says so in words, and
-// never with the key in it.
-func TestCheckSaysWhatStopsIt(t *testing.T) {
-	dx := &fakeDecypharr{entries: releases(3)}
-	dxURL := dx.serve(t, "dtok")
-	tb, _ := fakeTorBox(t, "tbkey", 3, nil, nil)
-	for _, tc := range []struct {
-		c    Checker
-		want string
-	}{
-		{Checker{Decypharr: dxURL, TorBox: tb, TorBoxKey: "tbkey"}, ErrNoToken.Error()},
-		{Checker{Decypharr: dxURL, Token: "dtok", TorBox: tb}, "no TorBox key in Sign-in details"},
-		{Checker{Decypharr: dxURL, Token: "dtok", TorBox: tb, TorBoxKey: "secret-wrong"}, "TorBox turned down its key in Sign-in details"},
-		{Checker{Decypharr: "http://127.0.0.1:1", Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", HTTP: &http.Client{Timeout: time.Second}}, "Decypharr isn't answering"},
-	} {
-		_, err := tc.c.Check(context.Background(), true)
-		if err == nil || err.Error() != tc.want || strings.Contains(err.Error(), "secret-wrong") {
-			t.Errorf("%v, want %q", err, tc.want)
-		}
-	}
 }
 
 func TestReportKept(t *testing.T) {
@@ -276,35 +170,5 @@ func TestWeeklyAtSundayFive(t *testing.T) {
 	}
 	if Due(sun5.Add(2*time.Hour), sun5.Add(time.Minute)) {
 		t.Fatal("due twice on one Sunday")
-	}
-}
-
-// A higher Max (homelab links check --max) fetches more again in one run,
-// and the guard still holds whatever Max is.
-func TestCheckMaxRaisesTheRunNotTheGuard(t *testing.T) {
-	dx := &fakeDecypharr{entries: releases(200)}
-	gone := map[int]bool{}
-	for i := 0; i < 12; i++ {
-		gone[i*3] = true
-	}
-	tb, _ := fakeTorBox(t, "tbkey", 200, gone, nil)
-	r, err := Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", Max: 30}.Check(context.Background(), true)
-	if err != nil || r.Refetched != 12 || len(dx.reacquire) != 12 || r.Held != "" {
-		t.Fatalf("--max 30, 12 gone of 200: %+v, %v, %d asked", r, err, len(dx.reacquire))
-	}
-
-	dx = &fakeDecypharr{entries: releases(120)}
-	gone = map[int]bool{}
-	for i := 0; i < 13; i++ {
-		gone[i] = true
-	}
-	tb, _ = fakeTorBox(t, "tbkey", 120, gone, nil)
-	r, err = Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", Max: 1000}.Check(context.Background(), true)
-	if err != nil || r.Held == "" || r.Refetched != 0 || len(dx.reacquire) != 0 {
-		t.Fatalf("--max 1000, 13 gone of 120 (guard 12): %+v, %v, %d asked", r, err, len(dx.reacquire))
-	}
-	tb, _ = fakeTorBox(t, "tbkey", 0, nil, nil)
-	if r, _ := (Checker{Decypharr: dx.serve(t, "dtok"), Token: "dtok", TorBox: tb, TorBoxKey: "tbkey", Max: 1000}).Check(context.Background(), true); r.Held != "TorBox listed nothing" || len(dx.reacquire) != 0 {
-		t.Fatalf("--max 1000, an empty list: %+v, %d asked", r, len(dx.reacquire))
 	}
 }
