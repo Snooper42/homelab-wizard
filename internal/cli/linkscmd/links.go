@@ -4,6 +4,7 @@ package linkscmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -79,19 +81,77 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	return nil
 }
 
-// decypharr is the homelab's own Decypharr, if it runs.
-func (h *Cmd) decypharr(ctx context.Context) (wiring.App, bool, error) {
+// wirer reaches the homelab's running apps.
+func (h *Cmd) wirer(ctx context.Context) (*wiring.Wirer, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
-		return wiring.App{}, false, err
+		return nil, err
 	}
 	containers, err := client.Containers(ctx)
 	if err != nil {
-		return wiring.App{}, false, err
+		return nil, err
 	}
 	home, _ := os.UserHomeDir()
-	a, ok := wiring.New(h.Catalog, containers, h.EnvMap(), home).Apps["decypharr"]
+	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
+	w.Wait = 30 * time.Second
+	return w, nil
+}
+
+// decypharr is the homelab's own Decypharr, if it runs.
+func (h *Cmd) decypharr(ctx context.Context) (wiring.App, bool, error) {
+	w, err := h.wirer(ctx)
+	if err != nil {
+		return wiring.App{}, false, err
+	}
+	a, ok := w.Apps["decypharr"]
 	return a, ok, nil
+}
+
+// libraryImage reads the library's link files; it is adopt's copy image.
+const libraryImage = "alpine:3.20"
+
+// libraryFolder is where each app keeps its library, as the catalog mounts
+// it (and RefetchLinks knows it).
+var libraryFolder = map[string]string{"sonarr": "/tv", "radarr": "/movies"}
+
+// library is every link file in Sonarr's and Radarr's library folders.
+// They are read in a throwaway container with the folders mounted
+// read-only where the apps see them, so the paths are the apps' own, and
+// so a scheduled job needn't be allowed to read the drive (macOS keeps
+// launchd jobs out of external drives; Docker is already allowed).
+func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return nil, err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	report := detect.Analyze(h.Catalog, containers)
+	args := []string{"run", "--rm", "--network", "none"}
+	var dirs []string
+	for _, id := range []string{"sonarr", "radarr"} {
+		st, m := report.State(id)
+		if st != detect.Running || m == nil {
+			continue
+		}
+		for _, mt := range m.Container.Mounts {
+			if mt.Type == "bind" && mt.Target == libraryFolder[id] {
+				args = append(args, "--mount", "type=bind,src="+mt.Source+",dst="+mt.Target+",readonly")
+				dirs = append(dirs, mt.Target)
+			}
+		}
+	}
+	if len(dirs) == 0 {
+		return nil, nil
+	}
+	args = append(append(args, libraryImage, "sh", "-c", links.ReadLibraryScript, "sh"), dirs...)
+	out, err := client.Runner.Output(ctx, client.Bin, args...)
+	if err != nil {
+		return nil, fmt.Errorf("couldn't read the library's link files: %w", err)
+	}
+	return links.ParseLibrary(out), nil
 }
 
 func (h *Cmd) gather(ctx context.Context) (Data, error) {
@@ -111,9 +171,10 @@ func (h *Cmd) gather(ctx context.Context) (Data, error) {
 // TorBoxAPI is where the check asks TorBox; a test points it elsewhere.
 var TorBoxAPI = links.TorBoxAPI
 
-// check is homelab links check [--apply]: compare Decypharr's releases with
-// TorBox's list; with --apply, keep the result and have Decypharr fetch
-// again a few TorBox dropped, holding back when TorBox looks in trouble.
+// check is homelab links check [--apply]: compare the library's link files
+// with TorBox's list; with --apply, keep the result and have Sonarr and
+// Radarr fetch again a few releases TorBox dropped, holding back when
+// TorBox looks in trouble.
 func (h *Cmd) check(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links check")
 	apply := cli.ApplyFlag(fs)
@@ -124,17 +185,27 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	if *most < 1 {
 		return fmt.Errorf("--max is how many to fetch again in this run, 1 or more, not %d", *most)
 	}
-	a, ok, err := h.decypharr(ctx)
+	w, err := h.wirer(ctx)
 	if err != nil {
 		return err
 	}
-	if !ok {
+	if _, ok := w.Apps["decypharr"]; !ok {
 		h.UI.Println("Decypharr isn't running in the homelab: nothing to check.")
 		return nil
 	}
 	env := h.EnvMap()
+	if env["TORBOX_API_KEY"] == "" {
+		return errors.New("no TorBox key in Sign-in details")
+	}
+	library, err := h.library(ctx)
+	if err != nil {
+		if *apply {
+			h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links not checked", Body: err.Error(), Priority: 3, Tags: []string{"link"}})
+		}
+		return err
+	}
 	// --max raises how many one run fetches again; the guard holds whatever it is.
-	c := links.Checker{Decypharr: a.URL, Token: decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"]), TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most}
+	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: w.RefetchLinks}
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {
@@ -154,7 +225,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	}
 	if !*apply {
 		if r.Broken > 0 && r.Held == "" {
-			h.UI.Info("Preview only: --apply has Decypharr fetch again up to %d.", links.Max)
+			h.UI.Info("Preview only: --apply has Sonarr and Radarr fetch again up to %d.", links.Max)
 		}
 		return nil
 	}

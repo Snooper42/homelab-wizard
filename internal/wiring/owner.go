@@ -65,7 +65,7 @@ func (w *Wirer) handOverSteps() []step {
 	}
 	if w.has("lazylibrarian") {
 		steps = append(steps, step{"LazyLibrarian leaves finished downloads for Library", func(context.Context) (string, string, error) {
-			return "manual", "In LazyLibrarian › Config › Processing, turn post-processing off; Library picks its books up from the download folder", nil
+			return "manual", "In LazyLibrarian › Settings › Searching, set Post-Processing Interval to 0; Library picks its books up from the download folder", nil
 		}})
 	}
 	return steps
