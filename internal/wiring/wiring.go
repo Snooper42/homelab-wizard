@@ -25,6 +25,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
@@ -49,6 +50,9 @@ type App struct {
 	// Stale, when set, says why other apps can't reach it: it lives in the
 	// network of a Gluetun that has since been made again (followContainers).
 	Stale string
+	// Household is where the household's players reach it, for Decypharr's
+	// link files (decypharrconf.Address); "" for the other apps.
+	Household string
 }
 
 // Wirer connects the running apps.
@@ -70,7 +74,7 @@ type Wirer struct {
 }
 
 // Wireable are the apps wiring connects (or explains how to connect).
-var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr"}
+var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr"}
 
 // New is a Wirer for the catalog apps running among containers.
 func New(c *catalog.Catalog, containers []docker.Container, env map[string]string, home string) *Wirer {
@@ -147,6 +151,9 @@ func AppsFrom(c *catalog.Catalog, running func(id string) bool, env map[string]s
 				app.ConfigDir = r.Source
 			}
 		}
+		if a.ID == "decypharr" {
+			app.Household = decypharrconf.Address(a, lookup)
+		}
 		out[a.ID] = app
 	}
 	return out
@@ -205,6 +212,7 @@ func (w *Wirer) steps() []step {
 			}})
 		}
 	}
+	out = append(out, w.decypharrSteps()...)
 	if w.has("sabnzbd") {
 		if w.Env["ARR_PASSWORD"] != "" {
 			out = append(out, step{"SABnzbd signs in with the login in Sign-in details", w.sabLogin})
@@ -438,16 +446,25 @@ func (w *Wirer) fromSchema(ctx context.Context, id, key, kind, impl string, fiel
 // existing returns the app's resource of kind with the given
 // implementation, if it has one.
 func (w *Wirer) existing(ctx context.Context, id, key, kind, impl string) (resource, error) {
+	return w.existingWhere(ctx, id, key, kind, implIs(impl))
+}
+
+// existingWhere is the app's first resource of kind that match picks.
+func (w *Wirer) existingWhere(ctx context.Context, id, key, kind string, match func(resource) bool) (resource, error) {
 	var list []resource
 	if err := w.call(ctx, id, key, http.MethodGet, kind, nil, &list); err != nil {
 		return nil, err
 	}
 	for _, r := range list {
-		if r["implementation"] == impl {
+		if match(r) {
 			return r, nil
 		}
 	}
 	return nil, nil
+}
+
+func implIs(impl string) func(resource) bool {
+	return func(r resource) bool { return r["implementation"] == impl }
 }
 
 // ensure makes sure the app has a resource of kind for impl whose fields
@@ -457,7 +474,13 @@ func (w *Wirer) existing(ctx context.Context, id, key, kind, impl string) (resou
 // the other app is still starting, so a refused save is retried for two
 // minutes, checking first that it did not go through.
 func (w *Wirer) ensure(ctx context.Context, id, key, kind, impl string, want map[string]any, create func() (resource, error)) (string, string, error) {
-	cur, err := w.existing(ctx, id, key, kind, impl)
+	return w.ensureWhere(ctx, id, key, kind, implIs(impl), want, create)
+}
+
+// ensureWhere is ensure for the resource match picks: Decypharr and
+// qBittorrent are both QBittorrent download clients (decypharr.go).
+func (w *Wirer) ensureWhere(ctx context.Context, id, key, kind string, match func(resource) bool, want map[string]any, create func() (resource, error)) (string, string, error) {
+	cur, err := w.existingWhere(ctx, id, key, kind, match)
 	if err != nil {
 		return "", "", err
 	}
@@ -504,7 +527,7 @@ func (w *Wirer) ensure(ctx context.Context, id, key, kind, impl string, want map
 			return state, detail, nil
 		}
 		if method == http.MethodPost {
-			if r, _ := w.existing(ctx, id, key, kind, impl); r != nil {
+			if r, _ := w.existingWhere(ctx, id, key, kind, match); r != nil {
 				return state, detail, nil // saved after all (the reply timed out)
 			}
 		}
@@ -605,11 +628,11 @@ func (w *Wirer) downloadClient(ctx context.Context, client string) (string, stri
 		}
 	}
 	address := map[string]any{"host": host, "port": port}
-	if cur, err := w.existing(ctx, client, key, "downloadclient", "QBittorrent"); err != nil || cur != nil {
+	if cur, err := w.existingWhere(ctx, client, key, "downloadclient", isQbit); err != nil || cur != nil {
 		if err != nil {
 			return "", "", err
 		}
-		return w.ensure(ctx, client, key, "downloadclient", "QBittorrent", address, nil)
+		return w.ensureWhere(ctx, client, key, "downloadclient", isQbit, address, nil)
 	}
 	password := w.Env["QBITTORRENT_PASSWORD"]
 	if password == "" {
@@ -619,7 +642,7 @@ func (w *Wirer) downloadClient(ctx context.Context, client string) (string, stri
 	if user == "" {
 		user = "admin"
 	}
-	return w.ensure(ctx, client, key, "downloadclient", "QBittorrent", address, func() (resource, error) {
+	return w.ensureWhere(ctx, client, key, "downloadclient", isQbit, address, func() (resource, error) {
 		r, err := w.fromSchema(ctx, client, key, "downloadclient", "QBittorrent", map[string]any{
 			"host": host, "port": port, "username": user, "password": password,
 		})

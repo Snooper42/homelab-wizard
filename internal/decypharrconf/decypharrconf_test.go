@@ -2,8 +2,12 @@ package decypharrconf
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
 )
 
 func TestFirstMakesLinkFilesOnly(t *testing.T) {
@@ -18,6 +22,7 @@ func TestFirstMakesLinkFilesOnly(t *testing.T) {
 	want := map[string]any{
 		"app_url":                 "https://decypharr.example.com",
 		"default_download_action": "none",
+		"folder_naming":           "filename_no_ext",
 		"download_folder":         "/downloads",
 		"port":                    "8282",
 		"use_auth":                true,
@@ -71,6 +76,32 @@ func TestFirstTakesTailnetAndLocalAddresses(t *testing.T) {
 		}
 		if !strings.Contains(string(b), `"app_url": "`+u+`"`) {
 			t.Errorf("First(%q) lost the address:\n%s", u, b)
+		}
+	}
+}
+
+// The links point at Decypharr on the domain, else at its tailnet address,
+// else at this machine, on DECYPHARR_PORT when one is set.
+func TestAddress(t *testing.T) {
+	c, err := catalog.Load(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, ok := c.Get("decypharr")
+	if !ok {
+		t.Fatal("no decypharr in the catalog")
+	}
+	for _, tc := range []struct {
+		env  map[string]string
+		want string
+	}{
+		{map[string]string{"HOMELAB_DOMAIN": "example.net", "TAILSCALE_HOST": "mac.tail1234.ts.net"}, "https://decypharr.example.net"},
+		{map[string]string{"TAILSCALE_HOST": "mac.tail1234.ts.net"}, "https://mac.tail1234.ts.net:8283"},
+		{map[string]string{"DECYPHARR_PORT": "8399"}, "http://localhost:8399"},
+		{map[string]string{}, "http://localhost:8283"},
+	} {
+		if got := Address(a, compose.MapLookup(tc.env)); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.env, got, tc.want)
 		}
 	}
 }
