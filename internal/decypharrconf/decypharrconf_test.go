@@ -2,6 +2,7 @@ package decypharrconf
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -103,5 +104,36 @@ func TestAddress(t *testing.T) {
 		if got := Address(a, compose.MapLookup(tc.env)); got != tc.want {
 			t.Errorf("%v: %q, want %q", tc.env, got, tc.want)
 		}
+	}
+}
+
+// Decypharr's API takes the token in its own auth.json: that one is used
+// over .env's, which is the fallback while there's no auth.json or no
+// token in it.
+func TestToken(t *testing.T) {
+	dir := t.TempDir()
+	if got := Token(dir, "from-env"); got != "from-env" {
+		t.Fatalf("no auth.json: %q", got)
+	}
+	os.WriteFile(filepath.Join(dir, AuthFile), []byte(`{"username":"me","password":"$2a$hash"}`), 0o600)
+	if got := Token(dir, "from-env"); got != "from-env" {
+		t.Fatalf("no api_token in auth.json: %q", got)
+	}
+	os.WriteFile(filepath.Join(dir, AuthFile), []byte(`{"api_token":"from-app","username":"me"}`), 0o600)
+	if got := Token(dir, "from-env"); got != "from-app" {
+		t.Fatalf("auth.json's token not used: %q", got)
+	}
+	if got := Token("", "from-env"); got != "from-env" {
+		t.Fatalf("no folder: %q", got)
+	}
+}
+
+func TestFirstAuthIsTheTokenAlone(t *testing.T) {
+	var a map[string]any
+	if err := json.Unmarshal(FirstAuth("tok"), &a); err != nil {
+		t.Fatal(err)
+	}
+	if len(a) != 2 || a["api_token"] != "tok" || a["token_only"] != true {
+		t.Fatalf("%v", a)
 	}
 }
