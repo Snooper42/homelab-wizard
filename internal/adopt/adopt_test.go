@@ -78,3 +78,34 @@ func TestPlan(t *testing.T) {
 		t.Error("PostgreSQL 15 data copied into 16")
 	}
 }
+
+// A Decypharr already running outside the homelab, as ~/homelab-torbox runs
+// one: adopting it copies only its settings and database (/app) into the
+// homelab's folder, never the downloads on the media drive (nor the link
+// files in them), and carries its sign-in token into .env. The TorBox key
+// isn't carried: the homelab's own is set at install.
+func TestPlanDecypharrFromElsewhere(t *testing.T) {
+	c := repo(t)
+	env := map[string]string{"MEDIA_ROOT": "/Volumes/Media", "DOWNLOADS_ROOT": "/Volumes/Media/downloads", "DECYPHARR_API_TOKEN": "__REPLACE_ME__", "TORBOX_API_KEY": "tb-new"}
+	example := map[string]string{"DECYPHARR_API_TOKEN": "__REPLACE_ME__", "TORBOX_API_KEY": ""}
+	for _, downloads := range []string{"/Volumes/Media/downloads", "/Users/me/homelab-torbox/downloads"} {
+		s, err := Plan(c, app(t, c, "decypharr"), Old{
+			Name: "decypharr", Image: "cy01/blackhole:latest",
+			Mounts: []Mount{
+				{Type: "bind", Source: "/Users/me/homelab-torbox/decypharr", Destination: "/app"},
+				{Type: "bind", Source: downloads, Destination: "/downloads"},
+			},
+			Env: map[string]string{"DECYPHARR_API_TOKEN": "dx-old-token", "DECYPHARR_DEBRIDS__0__API_KEY": "tb-old"},
+		}, env, example, "/Users/me")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(s.Copies) != 1 || s.Copies[0].Target != "/app" || s.Copies[0].From != "/Users/me/homelab-torbox/decypharr" ||
+			s.Copies[0].To != filepath.Join(c.Root, "data", "appdata", "decypharr") || s.Copies[0].FromVolume || s.Copies[0].ToVolume {
+			t.Errorf("downloads at %s: copies %+v", downloads, s.Copies)
+		}
+		if len(s.Settings) != 1 || s.Settings["DECYPHARR_API_TOKEN"] != "dx-old-token" {
+			t.Errorf("downloads at %s: settings %v", downloads, s.Settings)
+		}
+	}
+}
