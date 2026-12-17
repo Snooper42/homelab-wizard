@@ -18,7 +18,8 @@ import (
 
 // fakeDecypharr serves GET and POST /api/config as Decypharr v2.7 does
 // with sign-in on: a Bearer token, and a POST laid over the settings, key
-// by key. posts counts each key sent.
+// by key; and GET and PUT /api/repair/config, a PUT replacing it whole.
+// posts counts each key sent.
 func fakeDecypharr(t *testing.T, token string, cfg map[string]any) (url string, posts map[string]int, mu *sync.Mutex) {
 	t.Helper()
 	posts, mu = map[string]int{}, &sync.Mutex{}
@@ -27,12 +28,22 @@ func fakeDecypharr(t *testing.T, token string, cfg map[string]any) (url string, 
 			http.Error(w, "Authentication required", http.StatusUnauthorized)
 			return
 		}
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Path == "/api/repair/config" { // replaced whole by a PUT
+			if r.Method == http.MethodPut {
+				var body map[string]any
+				json.NewDecoder(r.Body).Decode(&body)
+				cfg["repair"] = body
+				posts["repair"]++
+			}
+			json.NewEncoder(w).Encode(cfg["repair"])
+			return
+		}
 		if r.URL.Path != "/api/config" {
 			http.NotFound(w, r)
 			return
 		}
-		mu.Lock()
-		defer mu.Unlock()
 		if r.Method == http.MethodPost {
 			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -190,7 +201,7 @@ func TestDecypharrAddedByHandKeepsItsGrabs(t *testing.T) {
 	}
 	sonarr["downloadclient"] = []resource{dx}
 	sonarr["remotepathmapping"] = []resource{{"id": float64(1), "host": "decypharr", "remotePath": "/downloads/sonarr/", "localPath": "/tv/"}}
-	cfg := map[string]any{"folder_naming": "filename_no_ext", "arrs": []any{map[string]any{
+	cfg := map[string]any{"folder_naming": "filename_no_ext", "repair": map[string]any{"enabled": true, "auto_repair": true, "source": "managed", "schedule": linkCheck}, "arrs": []any{map[string]any{
 		"name": "sonarr", "host": "http://sonarr:8989", "token": "skey", "download_uncached": true, "source": "manual",
 		"skip_repair": false, "selected_debrid": "",
 	}}}
@@ -379,5 +390,43 @@ func TestOwnDecypharrOutsideTheHomelabIsLeftAlone(t *testing.T) {
 	}
 	if !plan["Decypharr is the first download client for Sonarr"] || !plan["Decypharr's links open at https://decypharr.example.net"] {
 		t.Fatalf("plan: %+v", w.Plan())
+	}
+}
+
+// Decypharr checks its links each week and has the app fetch again one
+// TorBox dropped; a schedule and source already chosen are kept, and the
+// rest of its repair settings sent back as they were.
+func TestDecypharrChecksItsLinksEachWeek(t *testing.T) {
+	sonarrURL, _ := fakeArr(t, "skey", nil)
+	for _, tc := range []struct {
+		repair         map[string]any
+		schedule, from string
+	}{
+		{map[string]any{"workers": float64(4)}, linkCheck, "managed"},
+		{map[string]any{"schedule": "03:00", "source": "arr", "workers": float64(4)}, "03:00", "arr"},
+	} {
+		cfg := map[string]any{"repair": tc.repair}
+		dxURL, posts, mu := fakeDecypharr(t, "dtoken", cfg)
+		w := &Wirer{
+			Apps: map[string]App{
+				"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+				"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL},
+			},
+			Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+			Wait: time.Second,
+		}
+		const text = "Decypharr checks its links each week"
+		if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "done" {
+			t.Fatalf("first run: %+v", l)
+		}
+		if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" {
+			t.Fatalf("second run: %+v", l)
+		}
+		mu.Lock()
+		rc, _ := cfg["repair"].(map[string]any)
+		if rc["enabled"] != true || rc["auto_repair"] != true || rc["schedule"] != tc.schedule || rc["source"] != tc.from || rc["workers"] != float64(4) || posts["repair"] != 1 {
+			t.Fatalf("repair %+v, sent %d times", rc, posts["repair"])
+		}
+		mu.Unlock()
 	}
 }

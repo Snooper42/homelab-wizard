@@ -76,10 +76,62 @@ func (w *Wirer) decypharrSteps() []step {
 			}})
 		}
 	}
+	if w.has("sonarr") || w.has("radarr") {
+		out = append(out, step{"Decypharr checks its links each week", w.decypharrRepair})
+	}
 	if w.has("bazarr") {
 		out = append(out, step{"Bazarr leaves link files unopened", w.bazarrLinkFiles})
 	}
 	return out
+}
+
+// linkCheck is when Decypharr checks its links (cron, in the household's
+// time zone): Sunday at 05:00, after the night's backup and updates.
+const linkCheck = "0 5 * * 0"
+
+// decypharrRepair turns on Decypharr's own weekly check of its links: it
+// asks TorBox about each release it keeps (source managed), and has Sonarr
+// or Radarr fetch again one TorBox no longer has (auto repair). TorBox
+// drops a release nobody has played for 30 days, so without it a filed
+// link stops playing. A schedule or source already chosen is kept.
+//
+// PUT /api/repair/config replaces the whole repair section, so what was
+// read is sent back with only these changed.
+func (w *Wirer) decypharrRepair(ctx context.Context) (string, string, error) {
+	if err, ok := w.notUp["decypharr"]; ok {
+		return "", "", err
+	}
+	var rc map[string]any
+	if err := w.decypharrConfig(ctx, nil); err != nil {
+		return w.decypharrManual(err)
+	}
+	if err := w.decypharrCall(ctx, http.MethodGet, "/api/repair/config", nil, &rc); err != nil {
+		return "", "", err
+	}
+	if rc == nil {
+		rc = map[string]any{}
+	}
+	changed := false
+	set := func(k string, v any) {
+		if rc[k] != v {
+			rc[k], changed = v, true
+		}
+	}
+	set("enabled", true)
+	set("auto_repair", true)
+	if s, _ := rc["source"].(string); s == "" {
+		set("source", "managed")
+	}
+	if s, _ := rc["schedule"].(string); strings.TrimSpace(s) == "" {
+		set("schedule", linkCheck)
+	}
+	if !changed {
+		return "already", "", nil
+	}
+	if err := w.decypharrCall(ctx, http.MethodPut, "/api/repair/config", rc, nil); err != nil {
+		return "", "", err
+	}
+	return "done", "", nil
 }
 
 // decypharrCall is one request to Decypharr's API with its sign-in token.
