@@ -140,6 +140,7 @@ func Token(appDir, fromEnv string) string {
 // no one can register on its page). Written 0600 into its own /app, where
 // it would keep a token it made itself.
 func FirstAuth(token string) []byte {
+	// #nosec G117 -- this is Decypharr's own sign-in file, written 0600 into its /app, as Decypharr writes the token it makes itself
 	b, _ := json.MarshalIndent(struct {
 		APIToken  string `json:"api_token"`
 		TokenOnly bool   `json:"token_only"`
