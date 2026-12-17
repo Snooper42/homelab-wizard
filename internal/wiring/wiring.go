@@ -266,6 +266,14 @@ func (w *Wirer) steps() []step {
 			}})
 		}
 	}
+	for _, l := range libraries[:2] { // Sonarr and Radarr, after their profile is made
+		l := l
+		if w.has(l.id) {
+			out = append(out, step{w.name(l.id) + " skips foreign dubs with no English", func(ctx context.Context) (string, string, error) {
+				return w.noDubs(ctx, l.id)
+			}})
+		}
+	}
 	out = append(out, w.tidyFilingSteps()...)
 	for _, l := range libraries[:2] { // Sonarr and Radarr
 		l := l
