@@ -20,7 +20,8 @@ import (
 // settings keeps them.
 //
 // It plans Decypharr's first settings file too: link files only, with the
-// household's address for them (decypharrconf).
+// household's address for them (decypharrconf); and its first sign-in, the
+// token from .env, token only.
 func planLogins(plan *Plan, root string, lookup compose.Lookup, home string) error {
 	for _, a := range plan.Start {
 		if a.ID == "decypharr" {
@@ -30,6 +31,15 @@ func planLogins(plan *Plan, root string, lookup compose.Lookup, home string) err
 					return err
 				}
 				plan.Logins = append(plan.Logins, Login{App: a.ID, Path: path, Data: data})
+			}
+			// Its sign-in too: Decypharr v2.7 drops DECYPHARR_API_TOKEN and
+			// DECYPHARR_AUTH_TOKEN_ONLY, so the token in Sign-in details works
+			// only once it is the one in its own auth.json.
+			token, _ := plan.Env.Get("DECYPHARR_API_TOKEN")
+			if token != "" && !envfile.Placeholder.MatchString(token) {
+				if path := firstFile(a, "/app", decypharrconf.AuthFile, root, lookup, home); path != "" {
+					plan.Logins = append(plan.Logins, Login{App: a.ID, Path: path, Data: decypharrconf.FirstAuth(token)})
+				}
 			}
 			continue
 		}
