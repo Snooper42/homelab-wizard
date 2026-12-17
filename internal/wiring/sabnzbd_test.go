@@ -281,8 +281,9 @@ func TestSabnzbdWithNoServer(t *testing.T) {
 }
 
 // Usenet first, outright (the owner, Nov 21: "Wait 1 hour"): with SABnzbd
-// there, Sonarr's and Radarr's default delay profile waits TORRENT_DELAY_MINUTES
-// (60) before taking a torrent, preferring Usenet. Set once, then left.
+// there and a Usenet server set (the owner, Dec 17: not before), Sonarr's
+// and Radarr's default delay profile waits TORRENT_DELAY_MINUTES (60)
+// before taking a torrent, preferring Usenet. Set once, then left.
 func TestTorrentDelay(t *testing.T) {
 	sab, sabURL := newFakeSab(t, "sabkey")
 	sonarrURL, sonarr := fakeArr(t, "skey", map[string][]resource{})
@@ -293,7 +294,7 @@ func TestTorrentDelay(t *testing.T) {
 			"sabnzbd": {ID: "sabnzbd", Name: "SABnzbd", URL: sabURL, Internal: "http://gluetun:8080", ConfigDir: sab.dir},
 			"sonarr":  {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
 		},
-		Env:  map[string]string{},
+		Env:  map[string]string{"USENET_HOST": "news.example.net"},
 		Wait: time.Second,
 	}
 	text := "Sonarr waits 60 minutes for Usenet before taking a torrent"
@@ -372,5 +373,41 @@ func TestSabnzbdClientWithHiddenKey(t *testing.T) {
 	}
 	if l := sabLinks(w.Apply(context.Background(), nil))[text]; l.State != "already" {
 		t.Errorf("after the fix: %+v", l)
+	}
+}
+
+// With SABnzbd but no Usenet server yet, nothing waits for Usenet (the
+// owner, Dec 17: every grab waited an hour for nothing): the 60 minutes
+// Connect apps set is taken back, a delay of your own stays, and no
+// "waits" link is planned.
+func TestNoUsenetWaitWithoutAServer(t *testing.T) {
+	sab, sabURL := newFakeSab(t, "sabkey")
+	for _, tc := range []struct {
+		had   float64
+		state string
+		after float64
+	}{{60, "done", 0}, {0, "already", 0}, {30, "already", 30}} {
+		sonarrURL, sonarr := fakeArr(t, "skey", map[string][]resource{})
+		sonarr["delayprofile"] = []resource{{"id": float64(1), "enableUsenet": true, "enableTorrent": true, "preferredProtocol": "usenet", "torrentDelay": tc.had, "tags": []any{}}}
+		w := &Wirer{
+			Apps: map[string]App{
+				"sabnzbd": {ID: "sabnzbd", Name: "SABnzbd", URL: sabURL, Internal: "http://gluetun:8080", ConfigDir: sab.dir},
+				"sonarr":  {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+			},
+			Env:  map[string]string{},
+			Wait: time.Second,
+		}
+		for _, l := range w.Plan() {
+			if strings.Contains(l.Text, "waits") {
+				t.Fatalf("a wait for Usenet planned with no server: %+v", l)
+			}
+		}
+		l := linkStates(w.Apply(context.Background(), nil))["Sonarr takes a torrent at once until there's a Usenet server"]
+		if l.State != tc.state {
+			t.Errorf("had %v: %+v", tc.had, l)
+		}
+		if got := sonarr["delayprofile"][0]["torrentDelay"]; fmt.Sprint(got) != fmt.Sprint(tc.after) {
+			t.Errorf("had %v: now %v, want %v", tc.had, got, tc.after)
+		}
 	}
 }
