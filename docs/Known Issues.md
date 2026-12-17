@@ -53,7 +53,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 
 ---
 
@@ -61,18 +61,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 Merged Dec 2026: Connect apps makes the custom format *Foreign dub tag, no English* in Sonarr and Radarr, as the owner set it by hand: two required title conditions, a foreign dub or subtitle tag (`esp`, `castellano`, `latino`, `truefrench`, `ita`, `dublado`…) and, negated, an English, dual or multi tag. It scores it -10000 in every quality profile where it scores nothing yet. A format already there by that name is kept as it is, and a score set by hand stays. Proven in CI against a fake Sonarr (`TestNoForeignDubs`), and the conditions against sample titles (`TestForeignDubRule`).
 
-**Verify on the Mac (READY FOR MAC VERIFICATION):** `./homelab wire --apply`. Expected: *Sonarr skips foreign dubs with no English* and *Radarr skips foreign dubs with no English* read ✓, *already* where every profile scores it, or *done* where one didn't yet. In Settings › Profiles, the -10000 you set stays and no second format of that name appears. Paste those two lines.
+**VERIFIED (Dec 17), from the owner's pasted output of `./homelab wire` on the Mac:** `✓ Sonarr skips foreign dubs with no English (already)` and `✓ Radarr skips foreign dubs with no English (already)`: the format set by hand was recognised by name and kept, with its score.
+
+**How it was checked:** `./homelab wire --apply`. Expected: *Sonarr skips foreign dubs with no English* and *Radarr skips foreign dubs with no English* read ✓, *already* where every profile scores it, or *done* where one didn't yet. In Settings › Profiles, the -10000 you set stays and no second format of that name appears. Paste those two lines.
 
 ---
 
 ## ISSUE-0043: The weekly link check and Links card not yet run against the real Decypharr and TorBox
 
-Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --apply`. It compares Decypharr's finished releases (`/api/torrents`) with TorBox's list, read fresh (`/api/torrents/mylist?bypass_cache=true`), and has Decypharr fetch again (`POST /api/arr/reacquire`) up to five TorBox no longer has. It holds back, with an alert, when TorBox lists nothing or more than a tenth (at least five) look gone. Connect apps keeps Sonarr and Radarr from unmonitoring what is deleted. Decypharr's own repair is not used: v2.7 reads TorBox's list once per start (`downloadPresentLoaded` is never reset), so it would count every release added since as gone. Proven in CI against fakes (`internal/links`, `TestLinks`, `TestDecypharrAppsKeepLinksFetchedAgainWanted`, the *Decypharr's page, Links* layout screens). Not yet seen: TorBox's real list, and a real re-fetch.
+Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --apply`. It reads every `.strm` file in Sonarr's `/tv` and Radarr's `/movies` (in a throwaway `alpine` container, the folders read-only, no network), takes each link's release from its `/stream/<hash>/` address, and compares them with TorBox's list, read fresh (`/api/torrents/mylist?bypass_cache=true`). For up to five releases TorBox no longer has, Sonarr or Radarr deletes the link, keeps the episode or film monitored and searches again. It holds back, with an alert, when TorBox lists nothing or more than a tenth (at least five) of the links look gone. Decypharr's own repair is not used: v2.7 reads TorBox's list once per start (`downloadPresentLoaded` is never reset), so it would count every release added since as gone. On the Mac (Dec 17) the first version, which compared Decypharr's own list, covered 1 release of about 1,481 link files; this one reads the files themselves. Proven in CI against fakes (`internal/links`, `internal/wiring/refetch_test.go`, `TestLinks`, the *Decypharr's page, Links* layout screens). Not yet seen: the real library read, TorBox's real list, and a real re-fetch.
 
-**Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
-1. `./homelab links` and `./homelab links check`. Expected from each: `Decypharr isn't running in the homelab` (that Decypharr isn't the homelab's, and isn't asked).
+**Verify on the Mac (READY FOR MAC VERIFICATION), after updating to the release with this change:**
+1. `./homelab links check` (a preview; changes nothing). Expected: a table whose *Links* is close to the number of `.strm` files (about 1,481), *Playing* most of them, and no line saying *None fetched again*.
 
-Paste the output. The full check follows once that Decypharr moves into the homelab.
+Paste the output. Once it matches, link-keeper can be stopped.
 
 ---
 
@@ -81,7 +83,7 @@ Paste the output. The full check follows once that Decypharr moves into the home
 Merged Dec 2026: with the homelab's own Decypharr running, Connect apps registers Sonarr and Radarr in Decypharr (by category, with their address and key, fetching what TorBox doesn't have ready) and adds Decypharr to each as its first download client, ahead of qBittorrent. Each app gets a remote path mapping (`decypharr` `/downloads/<category>/` → `/downloads/strm/`, with Decypharr naming link folders `filename_no_ext`) so it files the links itself, and keeps finished grabs in Decypharr. It makes `${DOWNLOADS_ROOT}/sonarr` and `/radarr` when the drive is there, turns Bazarr's link-file handling on and its look inside files off, and sends Decypharr a new `app_url` only when the household's address changed. A Decypharr not started by the homelab is never wired. It signs in to Decypharr with the token in Decypharr's own `auth.json`: on the Mac (Dec 17) every Decypharr step was turned down, because Decypharr v2.7.2 sets `DECYPHARR_API_TOKEN` on a copy it then drops, so only its own `auth.json` token works. A new install writes that file first, with the `.env` token and token-only sign-in. Proven in CI against fake Sonarr, Radarr, Bazarr and Decypharr APIs (`internal/wiring/decypharr_test.go`). Not yet seen: Decypharr v2.7's real API taking the settings, a grab reaching TorBox, and Sonarr importing the link through the mapping.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
-1. `./homelab wire` (a preview; changes nothing). Expected: no line mentions Decypharr or link files, as that Decypharr isn't the homelab's.
+1. `./homelab wire`, answering `n` at *Connect them?* (it asks before changing anything). Expected: no line mentions Decypharr or link files, as that Decypharr isn't the homelab's.
 
 Paste the output of step 1. The full check follows once that Decypharr moves into the homelab.
 
