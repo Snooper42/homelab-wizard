@@ -141,7 +141,8 @@ func TestDecypharrStartsMakingLinkFiles(t *testing.T) {
 	if len(plan.Problems) > 0 {
 		t.Fatalf("problems: %v", plan.Problems)
 	}
-	if len(plan.Logins) != 1 || plan.Logins[0].App != "decypharr" {
+	// Its settings and its sign-in (the token in Sign-in details, token only).
+	if len(plan.Logins) != 2 || plan.Logins[0].App != "decypharr" || plan.Logins[1].App != "decypharr" {
 		t.Fatalf("logins %+v", plan.Logins)
 	}
 	if err := Apply(context.Background(), plan, client, in.Catalog, in.EnvFile); err != nil {
@@ -179,7 +180,23 @@ func TestDecypharrStartsMakingLinkFiles(t *testing.T) {
 		t.Fatalf("first file mode %v; want 0600", fi.Mode().Perm())
 	}
 
-	// Decypharr has its own settings now: a second install leaves them.
+	auth, err := os.ReadFile(filepath.Join(filepath.Dir(conf), decypharrconf.AuthFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var a struct {
+		APIToken  string `json:"api_token"`
+		TokenOnly bool   `json:"token_only"`
+		Username  string `json:"username"`
+	}
+	if json.Unmarshal(auth, &a) != nil || a.APIToken != "dt-not-a-real-token" || !a.TokenOnly || a.Username != "" || strings.Contains(string(auth), "tb-not-a-real-key") {
+		t.Fatalf("first sign-in:\n%s", auth)
+	}
+	if fi, err := os.Stat(filepath.Join(filepath.Dir(conf), decypharrconf.AuthFile)); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
+		t.Fatalf("auth.json mode %v, %v; want 0600", fi.Mode().Perm(), err)
+	}
+
+	// Decypharr has its own settings and sign-in now: a second install leaves them.
 	os.WriteFile(conf, []byte(`{"app_url":"https://elsewhere"}`), 0o600)
 	in.Containers = nil
 	if plan, err = Build(in, sel); err != nil || len(plan.Logins) != 0 {

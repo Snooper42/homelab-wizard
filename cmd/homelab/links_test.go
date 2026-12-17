@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -109,11 +111,22 @@ func TestLinks(t *testing.T) {
 		t.Fatalf("a key in the output:\n%s", out)
 	}
 
+	// With no token in .env, Decypharr's own auth.json is used (v2.7 drops
+	// DECYPHARR_API_TOKEN; its API takes the one it minted).
+	own, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+u.Port(), "TORBOX_API_KEY=tbkey")
+	app := filepath.Join(own, "data", "appdata", "decypharr")
+	os.MkdirAll(app, 0o755)
+	os.WriteFile(filepath.Join(app, "auth.json"), []byte(`{"api_token":"dtok"}`), 0o600)
+	before := refetched.Load()
+	if out, code = homelabCmd(t, own, "", "links", "check", "--apply"); code != 0 || refetched.Load() != before+1 {
+		t.Fatalf("with the token only in auth.json (exit %d, %d fetched again):\n%s", code, refetched.Load()-before, out)
+	}
+
 	// The owner's own Decypharr, from ~/homelab-torbox, isn't the homelab's.
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "decypharr", Image: "cy01/blackhole:latest", Running: true, Project: "homelab-torbox", Service: "decypharr"},
 	})
-	before := asked.Load()
+	before = int32(asked.Load())
 	for _, args := range [][]string{{"links"}, {"links", "check", "--apply"}} {
 		if out, code = homelabCmd(t, root, "", args...); code != 0 || !strings.Contains(out, "isn't running in the homelab") || asked.Load() != before {
 			t.Fatalf("%v: a Decypharr outside the homelab was asked (exit %d, %d calls):\n%s", args, code, asked.Load()-before, out)
