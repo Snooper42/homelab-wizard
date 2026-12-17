@@ -51,7 +51,8 @@ func isDecypharr(r resource) bool {
 // isQbit is qBittorrent's entry: a QBittorrent client that isn't Decypharr.
 func isQbit(r resource) bool { return r["implementation"] == "QBittorrent" && !isDecypharr(r) }
 
-const decypharrNoToken = "no Decypharr sign-in token in Sign-in details"
+// errDecypharrNoSignIn: .env has no DECYPHARR_API_TOKEN for its API.
+var errDecypharrNoSignIn = errors.New("no Decypharr sign-in token in Sign-in details")
 
 // decypharrSteps are Decypharr's links, after qBittorrent's.
 func (w *Wirer) decypharrSteps() []step {
@@ -80,7 +81,7 @@ func (w *Wirer) decypharrSteps() []step {
 func (w *Wirer) decypharrCall(ctx context.Context, method, path string, body, out any) error {
 	token := w.Env["DECYPHARR_API_TOKEN"]
 	if token == "" {
-		return errors.New(decypharrNoToken)
+		return errDecypharrNoSignIn
 	}
 	var data []byte
 	if body != nil {
@@ -103,7 +104,7 @@ func (w *Wirer) decypharrConfig(ctx context.Context, out any) error {
 		switch {
 		case err == nil:
 			return nil
-		case err.Error() == decypharrNoToken:
+		case errors.Is(err, errDecypharrNoSignIn):
 			return err
 		case errors.As(err, &se) && se.code == http.StatusUnauthorized:
 			return errors.New("Decypharr turned down the sign-in token in Sign-in details")

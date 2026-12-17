@@ -226,7 +226,7 @@ func TestDecypharrLinksFollowTheHouseholdAddress(t *testing.T) {
 // wait on a person, in words; nothing is sent to Sonarr.
 func TestDecypharrNeedsItsSignInToken(t *testing.T) {
 	for _, tc := range []struct{ token, want string }{
-		{"", decypharrNoToken},
+		{"", errDecypharrNoSignIn.Error()},
 		{"wrong", "Decypharr turned down the sign-in token in Sign-in details"},
 	} {
 		sonarrURL, sonarr := fakeArr(t, "skey", map[string][]resource{
