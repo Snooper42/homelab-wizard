@@ -418,3 +418,35 @@ func (w *Wirer) usenetFirst(ctx context.Context, id string) (string, string, err
 	}
 	return "done", "", nil
 }
+
+// usenetServer is whether a Usenet server is set (USENET_HOST), for
+// SABnzbd to download from.
+func (w *Wirer) usenetServer() bool { return strings.TrimSpace(w.Env["USENET_HOST"]) != "" }
+
+// noUsenetWait takes back the torrent delay usenetFirst set in the default
+// delay profile while there's no Usenet server: only the delay it sets
+// (torrentDelay); a delay of your own stays, as do your tagged profiles.
+func (w *Wirer) noUsenetWait(ctx context.Context, id string) (string, string, error) {
+	key, err := w.ready(ctx, id)
+	if err != nil {
+		return "", "", err
+	}
+	var list []resource
+	if err := w.call(ctx, id, key, http.MethodGet, "delayprofile", nil, &list); err != nil {
+		return "", "", err
+	}
+	for _, p := range list {
+		if fmt.Sprint(p["id"]) != "1" {
+			continue
+		}
+		if fmt.Sprint(p["torrentDelay"]) != fmt.Sprint(w.torrentDelay()) {
+			return "already", "", nil
+		}
+		p["torrentDelay"] = 0
+		if err := w.call(ctx, id, key, http.MethodPut, "delayprofile/1", p, nil); err != nil {
+			return "", "", err
+		}
+		return "done", "", nil
+	}
+	return "", "", fmt.Errorf("%s has no default delay profile", w.name(id))
+}
