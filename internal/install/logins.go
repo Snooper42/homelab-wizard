@@ -11,7 +11,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
-	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 // planLogins plans qBittorrent's first settings file, with the login in
@@ -26,7 +25,7 @@ func planLogins(plan *Plan, root string, lookup compose.Lookup, home string) err
 	for _, a := range plan.Start {
 		if a.ID == "decypharr" {
 			if path := firstFile(a, "/app", decypharrconf.Path, root, lookup, home); path != "" {
-				data, err := decypharrconf.First(decypharrAddress(a, plan.Env, lookup))
+				data, err := decypharrconf.First(decypharrconf.Address(a, lookup))
 				if err != nil {
 					return err
 				}
@@ -82,24 +81,6 @@ func firstFile(a *catalog.App, target, name, root string, lookup compose.Lookup,
 		return ""
 	}
 	return path
-}
-
-// decypharrAddress is where the household's players reach Decypharr, which
-// every link file it writes points at: its name on the domain, else its
-// tailnet address (Home mode), else this machine, where Jellyfin runs.
-func decypharrAddress(a *catalog.App, env *envfile.File, lookup compose.Lookup) string {
-	if dom, _ := env.Get("HOMELAB_DOMAIN"); dom != "" && !a.TailnetOnly() {
-		return "https://" + a.Subdomain() + "." + dom
-	}
-	routes := tailnet.Routes([]*catalog.App{a}, lookup)
-	if host, _ := env.Get("TAILSCALE_HOST"); host != "" && len(routes) > 0 {
-		return "https://" + tailnet.Address(host, routes[0].Port)
-	}
-	port := "8283"
-	if p, _ := env.Get("DECYPHARR_PORT"); p != "" {
-		port = p
-	}
-	return "http://localhost:" + port
 }
 
 // writeLogin writes a planned settings file, never over one the app has

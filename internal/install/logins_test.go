@@ -201,7 +201,7 @@ func TestDecypharrAddressWithoutADomain(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := decypharrAddress(a, env, compose.MapLookup(env.Map())); got != c.want {
+		if got := decypharrconf.Address(a, compose.MapLookup(env.Map())); got != c.want {
 			t.Errorf("%q: address %q, want %q", c.env, got, c.want)
 		}
 	}

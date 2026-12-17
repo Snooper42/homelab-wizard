@@ -51,6 +51,18 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0042: Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps
+
+Merged Dec 2026: with the homelab's own Decypharr running, Connect apps registers Sonarr and Radarr in Decypharr (by category, with their address and key, fetching what TorBox doesn't have ready) and adds Decypharr to each as its first download client, ahead of qBittorrent. It makes `${DOWNLOADS_ROOT}/sonarr` and `/radarr` when the drive is there, turns Bazarr's link-file handling on and its look inside files off, and sends Decypharr a new `app_url` only when the household's address changed. A Decypharr not started by the homelab is never wired. Proven in CI against fake Sonarr, Radarr, Bazarr and Decypharr APIs (`internal/wiring/decypharr_test.go`). Not yet seen: Decypharr v2.7's real API taking the settings, and a grab reaching TorBox.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
+1. `./homelab wire` (a preview; changes nothing). Expected: no line mentions Decypharr or link files, as that Decypharr isn't the homelab's.
+
+Paste the output of step 1. The full check follows once that Decypharr moves into the homelab.
 
 ---
 

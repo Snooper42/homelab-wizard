@@ -11,10 +11,18 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 // Path is where the file sits inside Decypharr's /app folder.
 const Path = "config.json"
+
+// Port is Decypharr's port inside its container, where Sonarr and Radarr
+// reach it (its qBittorrent API) and wiring reaches its own API.
+const Port = 8282
 
 // StrmDir is where Decypharr writes link files, inside its /downloads.
 const StrmDir = "/downloads/strm"
@@ -72,4 +80,23 @@ func First(appURL string) ([]byte, error) {
 		return nil, err
 	}
 	return append(b, '\n'), nil
+}
+
+// Address is where the household's players reach Decypharr, which every
+// link file it writes points at: its name on the domain, else its tailnet
+// address (Home mode), else this machine, where Jellyfin runs. Install puts
+// it in the first file; wiring keeps Decypharr's in step with it.
+func Address(a *catalog.App, lookup compose.Lookup) string {
+	if dom, _ := lookup("HOMELAB_DOMAIN"); dom != "" && !a.TailnetOnly() {
+		return "https://" + a.Subdomain() + "." + dom
+	}
+	routes := tailnet.Routes([]*catalog.App{a}, lookup)
+	if host, _ := lookup("TAILSCALE_HOST"); host != "" && len(routes) > 0 {
+		return "https://" + tailnet.Address(host, routes[0].Port)
+	}
+	port := "8283"
+	if p, _ := lookup("DECYPHARR_PORT"); p != "" {
+		port = p
+	}
+	return "http://localhost:" + port
 }
