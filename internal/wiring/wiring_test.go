@@ -196,8 +196,9 @@ func TestWiring(t *testing.T) {
 	}
 	// The seventh: Sonarr's quality (TestQualityProfile); the eighth: with no
 	// DOWNLOADS_ROOT, Sonarr keeps filing (TestConnectHandsOver); the ninth:
-	// its minimum free space when importing (TestImportMinimumFreeSpace).
-	if got := len(w.Plan()); got != 9 {
+	// its minimum free space when importing (TestImportMinimumFreeSpace); the
+	// tenth: it skips foreign dubs with no English (TestNoForeignDubs).
+	if got := len(w.Plan()); got != 10 {
 		t.Fatalf("plan has %d links: %+v", got, w.Plan())
 	}
 	links := w.Apply(context.Background(), nil)

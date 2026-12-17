@@ -146,8 +146,10 @@ func AppsFrom(c *catalog.Catalog, running func(id string) bool, env map[string]s
 		}
 		for _, v := range a.Volumes {
 			// Seerr keeps its settings in /app/config, the *arr apps and Bazarr
-			// in /config, Gluetun (its forwarded port) in /gluetun.
-			if r, err := v.Resolve(lookup, a.File.Dir, home); err == nil && r.Bind && (v.Target == "/config" || v.Target == "/app/config" || v.Target == "/gluetun") {
+			// in /config, Gluetun (its forwarded port) in /gluetun, Decypharr
+			// in /app.
+			// Decypharr keeps its own (its sign-in, auth.json) in /app.
+			if r, err := v.Resolve(lookup, a.File.Dir, home); err == nil && r.Bind && (v.Target == "/config" || v.Target == "/app/config" || v.Target == "/gluetun" || (a.ID == "decypharr" && v.Target == "/app")) {
 				app.ConfigDir = r.Source
 			}
 		}
@@ -263,6 +265,14 @@ func (w *Wirer) steps() []step {
 		if w.has(l.id) {
 			out = append(out, step{w.name(l.id) + " downloads " + QualityFor(w.Env).Words, func(ctx context.Context) (string, string, error) {
 				return w.quality(ctx, l.id)
+			}})
+		}
+	}
+	for _, l := range libraries[:2] { // Sonarr and Radarr, after their profile is made
+		l := l
+		if w.has(l.id) {
+			out = append(out, step{w.name(l.id) + " skips foreign dubs with no English", func(ctx context.Context) (string, string, error) {
+				return w.noDubs(ctx, l.id)
 			}})
 		}
 	}
