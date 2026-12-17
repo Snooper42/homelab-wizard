@@ -3,7 +3,7 @@ import { guides, hoursAgo } from './base.mjs';
 import { dnsReached, dnsUnreached, fillingDisks, host, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, reviewLedger } from './finances.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
-import { newStack, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
+import { newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
@@ -138,6 +138,7 @@ const layoutScreens = [
   // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
   ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
     { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
+  ['Install Decypharr, asking for the TorBox key', 'status', async (page) => { await pick(page, 'decypharr'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
   ['New stack, a compose file read', 'status', async (page) => {

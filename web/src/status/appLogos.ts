@@ -15,6 +15,7 @@ export const appLogos = new Set([
   'couchdb',
   'crowdsec',
   'dawarich',
+  'decypharr',
   'docker-socket-proxy',
   'docmost',
   'dozzle',

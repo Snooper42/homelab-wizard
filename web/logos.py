@@ -51,6 +51,8 @@ ALIASES = {
     "actual-budget": ["actual-budget", "actual"],
     "calibre-web": ["calibre-web", "calibre"],
     "tailnet-dns": ["adguard-home"],
+    # The set has no Decypharr mark; it streams from TorBox, the name the household knows.
+    "decypharr": ["decypharr", "torbox"],
     # The proxy that keeps Docker's socket from the apps: Docker's own.
     "docker-socket-proxy": ["docker-engine", "docker"],
 }

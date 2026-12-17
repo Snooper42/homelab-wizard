@@ -20,4 +20,12 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
     link: { url: 'https://account.protonvpn.com/downloads', label: 'Open Proton’s WireGuard page' },
   },
+  TORBOX_API_KEY: {
+    lead: 'Needed for Decypharr, on a paid TorBox plan.',
+    steps: [
+      'Sign in at torbox.app and open Settings.',
+      'Under API Key, press Copy and paste the key here.',
+    ],
+    link: { url: 'https://torbox.app/settings', label: 'Open TorBox settings' },
+  },
 };

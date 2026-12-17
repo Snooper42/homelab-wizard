@@ -1,0 +1,61 @@
+---
+version: 0.54.0
+---
+
+# Decypharr
+
+Films and shows from TorBox, without filling the drive.
+
+<!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
+| | |
+|---|---|
+| Service | `decypharr` in `compose/media-automation.yaml` (project `homelab_media_automation`) |
+| Image | `cy01/blackhole:latest` |
+| Category | Media Automation |
+| Starts with `./homelab up` | No: optional, `./homelab install decypharr` |
+| Address | https://decypharr.example.com (LAN, through Nginx Proxy Manager) |
+| On this machine | http://localhost:8283 (`DECYPHARR_PORT`) |
+| Data | `data/appdata/decypharr` → `/app`<br>`/Volumes/Media/downloads` → `/downloads` |
+| Updates | Nightly at 4 AM, with a copy of its data first |
+| Needs in .env | `TORBOX_API_KEY` |
+<!-- END homelab:generated -->
+
+## Purpose
+
+Films and shows from TorBox without filling the drive. Sonarr and Radarr send a grab to Decypharr as if it were qBittorrent; TorBox fetches it, and Decypharr leaves a small `.strm` link file where the download would have been. Sonarr and Radarr file the link into the library, and [Jellyfin](<../media/Jellyfin.md>) plays it straight from TorBox.
+
+It needs a paid TorBox plan.
+
+## Setup
+
+1. Make an API key at torbox.app (Settings › API Key). Install asks for it (`TORBOX_API_KEY`), or set it in `.env` and run `./homelab install decypharr`.
+2. Install writes Decypharr's first settings file: link files on, written to `/downloads/strm`, nothing copied to the drive, and TorBox allowed to fetch releases it doesn't have ready yet.
+3. Sign in at its page with `DECYPHARR_API_TOKEN` as the password (⚙ Sign-in details shows it).
+4. In Sonarr and Radarr, Settings › Download Clients › + › qBittorrent: host `decypharr`, port `8282`, username `http://sonarr:8989` (or `http://radarr:7878`), password that app's API key, category `sonarr` (or `radarr`).
+
+## How it works
+
+- Decypharr is a Go service that speaks the qBittorrent API. Sonarr and Radarr hand it a magnet; it adds the magnet to TorBox and waits until TorBox has the files.
+- For each video it writes `<release>/<name>.strm` under `/downloads/strm`. The file holds one address on Decypharr itself, which asks TorBox for a fresh download link each time it is played, so the link in the file never expires on its own.
+- Sonarr and Radarr import the `.strm` as the episode or film. The library holds kilobytes, not gigabytes.
+- The address in each link file is Decypharr's household address (`https://decypharr.<domain>`, or the tailnet address in Home mode), so it plays on every device that can reach the homelab.
+- The TorBox key and the sign-in token come from `.env` at every start. The settings file the install writes holds neither; Decypharr then keeps its own copy of the TorBox key in `config.json`, readable only by you.
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Settings | `data/appdata/decypharr/config.json` (`/app/config.json`) |
+| Link files waiting to be filed | `${DOWNLOADS_ROOT}/strm` → `/downloads/strm` |
+| Logs | `data/appdata/decypharr/logs/` |
+
+## Backup
+
+Its settings are in the nightly backup with the rest of `data/appdata`. The link files are rebuilt from TorBox: lose them and Sonarr and Radarr can search again.
+
+## Troubleshooting
+
+- **A title plays in another language.** TorBox only has what was grabbed; block that release in Sonarr or Radarr (Activity › History › ✕ and blocklist) and search again.
+- **Playback stops after a month.** TorBox drops a file nobody has downloaded for 30 days. Search the episode or film again in Sonarr or Radarr.
+- **Sonarr or Radarr says the download folder doesn't exist.** Make `${DOWNLOADS_ROOT}/sonarr` and `${DOWNLOADS_ROOT}/radarr`.
+- **Already running Decypharr outside the homelab.** Install holds until that one is stopped. Don't pass `--include-existing`: two would share `/downloads/strm`, and each removes link files it doesn't know.

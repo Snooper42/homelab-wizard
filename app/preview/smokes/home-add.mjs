@@ -345,6 +345,22 @@ export const homeAddSmokes = [
     const opened = await page.evaluate(() => window.__MOCK.opened);
     if (opened !== 'https://account.protonvpn.com/downloads') throw new Error(`opened ${opened}`);
   } },
+  // Decypharr asks for the TorBox key the same way: a paid plan first, two steps, TorBox's page a click away,
+  // and no code name on the screen.
+  { name: 'Decypharr asks for the TorBox key, with where to find it', screen: 'status', run: async (page) => {
+    await pick(page, 'decypharr');
+    await page.waitForSelector('#inputs .fieldName:has-text("TorBox API key")', { timeout: 5000 });
+    const walk = page.locator('#inputs .walk');
+    if (!/paid TorBox plan/.test(await walk.locator('.walkLead').textContent())) throw new Error('the walkthrough leaves out the paid plan');
+    const steps = await walk.locator('ol > li').allTextContents();
+    if (steps.length !== 2 || !/Settings/.test(steps[0]) || !/API Key/.test(steps[1])) throw new Error(`the steps: ${steps.join(' | ')}`);
+    if (/TORBOX_|DECYPHARR_/.test(await page.textContent('#inputs'))) throw new Error('the sheet names a setting by its code');
+    await walk.locator('button:has-text("Open TorBox settings")').click();
+    const opened = await page.evaluate(() => window.__MOCK.opened);
+    if (opened !== 'https://torbox.app/settings') throw new Error(`opened ${opened}`);
+    await page.fill('#inputs input', 'tb-test');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+  } },
   // Arr item 7: one plain question instead of quality profiles. Picking Sonarr asks "What do you mostly watch on?", with
   // Save space chosen at first (the owner's answer, Nov 21) and its size said; another answer is a click, and no code shows.
   { name: 'Choosing Sonarr asks what you mostly watch on, Save space first', screen: 'status', run: async (page) => {

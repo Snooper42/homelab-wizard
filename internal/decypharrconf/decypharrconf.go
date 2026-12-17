@@ -1,0 +1,75 @@
+// Package decypharrconf writes Decypharr's first settings file, so it makes
+// TorBox link files (.strm) from its very first start instead of trying to
+// mount or copy downloads.
+//
+// The file holds no secret: the TorBox key and the sign-in token reach
+// Decypharr through its environment (compose/media-automation.yaml), which
+// it lays over this file at every start.
+package decypharrconf
+
+import (
+	"encoding/json"
+	"errors"
+	"net/url"
+)
+
+// Path is where the file sits inside Decypharr's /app folder.
+const Path = "config.json"
+
+// StrmDir is where Decypharr writes link files, inside its /downloads.
+const StrmDir = "/downloads/strm"
+
+type strm struct {
+	Enabled bool   `json:"enabled"`
+	Path    string `json:"path"`
+}
+
+type debrid struct {
+	Name             string `json:"name"`
+	Provider         string `json:"provider"`
+	DownloadUncached bool   `json:"download_uncached"`
+}
+
+// file is the subset of Decypharr's config.json (v2.7, internal/config) the
+// homelab sets; Decypharr's own defaults fill in the rest.
+type file struct {
+	URLBase string   `json:"url_base"`
+	Port    string   `json:"port"`
+	AppURL  string   `json:"app_url"`
+	UseAuth bool     `json:"use_auth"`
+	Debrids []debrid `json:"debrids"`
+	Folder  string   `json:"download_folder"`
+	Cats    []string `json:"categories"`
+	Action  string   `json:"default_download_action"`
+	Strm    strm     `json:"strm"`
+}
+
+// First is the settings file for a Decypharr that has never started.
+// appURL is the address the household's players open, which goes into
+// every link file: Decypharr's address on the domain or the tailnet.
+//
+//   - default_download_action none: no mount, no copy, only link files.
+//   - download_uncached: TorBox fetches a release it doesn't have ready,
+//     instead of Decypharr turning the grab down.
+func First(appURL string) ([]byte, error) {
+	u, err := url.Parse(appURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+		return nil, errors.New("decypharr needs a web address (http or https) for its links")
+	}
+	f := file{
+		URLBase: "/",
+		Port:    "8282",
+		AppURL:  appURL,
+		UseAuth: true,
+		Debrids: []debrid{{Name: "torbox", Provider: "torbox", DownloadUncached: true}},
+		Folder:  "/downloads",
+		Cats:    []string{"sonarr", "radarr"},
+		Action:  "none",
+		Strm:    strm{Enabled: true, Path: StrmDir},
+	}
+	b, err := json.MarshalIndent(f, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(b, '\n'), nil
+}

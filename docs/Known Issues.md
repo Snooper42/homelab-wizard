@@ -50,6 +50,21 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0041: Decypharr from the Store not yet started on a real Mac with a real TorBox key
+
+Merged Dec 2026: Decypharr (`cy01/blackhole`) is a catalog app (`./homelab install decypharr`) that needs `TORBOX_API_KEY`. Install writes its first `config.json` (link files on at `/downloads/strm`, nothing copied, TorBox fetching what it doesn't have ready, the household address in each link) and passes the key and the sign-in token through the environment only. A Decypharr already running outside the homelab holds the install. Proven in CI against a fake `docker` (`TestDecypharrStartsMakingLinkFiles`, `TestDecypharrAddressWithoutADomain`, `TestDecypharrRunningElsewhereHoldsInstall`, `internal/decypharrconf`). Not yet seen: the real image reading that file, and TorBox answering.
+
+Do not pass `--include-existing` while the Decypharr in `~/homelab-torbox` runs: both would write `/downloads/strm`, and Decypharr removes link files it doesn't know. Moving that one into the homelab is its own step.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab install decypharr` (a preview; changes nothing). Expected, while `~/homelab-torbox` runs: `decypharr` is skipped, `already running as container "decypharr" (cy01/blackhole:latest, same image)`.
+2. Open the app, Home › All apps › Media automation. Expected: Decypharr with the TorBox logo; its Install asks for *TorBox API key*, with *Open TorBox settings*.
+
+Paste the output of step 1, and say whether step 2 showed it.
 
 ---
 
