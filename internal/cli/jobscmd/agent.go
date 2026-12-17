@@ -110,6 +110,10 @@ type agentRun struct {
 	// Decypharr's links, Sunday at 05:00 (internal/links), beside the
 	// timetable too: TorBox's list can take a while to read.
 	checkingLinks atomic.Bool
+	// Decypharr's finished grabs, filed every few minutes (homelab links
+	// file), beside the timetable too.
+	filingLinks atomic.Bool
+	lastFile    time.Time
 	// A sample of what the apps use every 5 minutes, for Analytics (lane D, D2), beside the timetable too: docker
 	// stats takes a second or two. A runtime that doesn't answer is said once, not every 5 minutes.
 	sampling, sampleFailed atomic.Bool
@@ -252,6 +256,7 @@ func (a *agentRun) timetable() error {
 		a.nightly(now)
 		a.verify(now)
 		a.checkLinks(now)
+		a.fileLinks(now)
 		select {
 		case <-a.ctx.Done():
 			a.wg.Wait()
@@ -365,6 +370,24 @@ func (a *agentRun) checkLinks(now time.Time) {
 		s := loadAgentState(a.state)
 		s.LastLinks = now
 		_ = saveAgentState(a.state, s)
+	}()
+}
+
+// fileEvery is how often Decypharr's finished grabs are filed.
+const fileEvery = 5 * time.Minute
+
+// fileLinks runs homelab links file every fileEvery; with no Decypharr in
+// the homelab it does nothing.
+func (a *agentRun) fileLinks(now time.Time) {
+	if now.Sub(a.lastFile) < fileEvery || !a.filingLinks.CompareAndSwap(false, true) {
+		return
+	}
+	a.lastFile = now
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		defer a.filingLinks.Store(false)
+		_ = a.run("links-file", "links", "file")
 	}()
 }
 

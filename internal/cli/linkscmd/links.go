@@ -34,6 +34,9 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "check" {
 		return h.check(ctx, args[1:])
 	}
+	if len(args) > 0 && args[0] == "file" {
+		return h.file(ctx, args[1:])
+	}
 	fs := cli.NewFlags("links")
 	asJSON := fs.Bool("json", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
@@ -161,6 +164,43 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
 	case r.Broken > r.Refetched:
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links broken", Body: fmt.Sprintf("%d no longer in TorBox; %d being fetched again, the rest next week.", r.Broken, r.Refetched), Priority: 3, Tags: []string{"link"}})
+	}
+	return nil
+}
+
+// file is homelab links file: Sonarr and Radarr file each of Decypharr's
+// finished grabs not yet filed (wiring.FileLinks). The agent runs it every
+// few minutes; quiet when there's nothing to do.
+func (h *Cmd) file(ctx context.Context, args []string) error {
+	fs := cli.NewFlags("links file")
+	if _, err := cli.ParseFlags(fs, args); err != nil {
+		return err
+	}
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	home, _ := os.UserHomeDir()
+	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
+	w.Wait = 20 * time.Second
+	path := wiring.FiledPath(h.Root)
+	f := wiring.LoadFiled(path)
+	r, err := w.FileLinks(ctx, &f, time.Now())
+	if serr := wiring.SaveFiled(path, f); serr != nil && err == nil {
+		err = serr
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case h.UI.JSON:
+		cli.Emit(h.UI, "links-file", r)
+	case r.Asked+r.Filed+r.GaveUp > 0:
+		h.UI.Info("Links: %d filed, %d asked to be filed, %d left to Sonarr's or Radarr's Activity.", r.Filed, r.Asked, r.GaveUp)
 	}
 	return nil
 }

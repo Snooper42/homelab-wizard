@@ -144,6 +144,7 @@ Links (Decypharr, films and shows from TorBox):
   homelab links [--json]               how its links stand: playing, broken, on their way
   homelab links check [--apply] [--max N]
                                        ask TorBox which it still has; fetch up to N (5) dropped ones again
+  homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
 
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks

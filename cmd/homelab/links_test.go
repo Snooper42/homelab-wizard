@@ -66,6 +66,9 @@ func TestLinks(t *testing.T) {
 			t.Fatalf("%v, none running (exit %d):\n%s", args, code, out)
 		}
 	}
+	if out, code := homelabCmd(t, root, "", "links", "file"); code != 0 || strings.TrimSpace(out) != "" {
+		t.Fatalf("links file with no Decypharr (exit %d) said:\n%s", code, out)
+	}
 
 	clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"},
