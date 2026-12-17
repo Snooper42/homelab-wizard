@@ -159,6 +159,9 @@ func (st *RelayState) Seen(from netip.Addr) {
 // switchRelay writes the relay's switch and AdGuard Home's DNS address to
 // .env, and starts AdGuard Home again on it when it runs.
 func (h *Cmd) switchRelay(ctx context.Context, on bool) error {
+	if on && dnsrelay.NoPort53 {
+		return fmt.Errorf("macOS gives port 53 at this Mac's address only to an administrator, so the relay can't answer the house here: homelab adguard names tailnet")
+	}
 	env := h.EnvMap()
 	bound := env["ADGUARD_DNS_BIND_IP"]
 	if on && bound != "" && bound != "127.0.0.1" {

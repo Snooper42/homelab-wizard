@@ -99,6 +99,9 @@ type Look struct {
 	// "OrbStack", "Docker Desktop"), for the words of a fix that is its
 	// own; "" when not asked.
 	Engine string
+	// NoRelay: the relay can't answer the house on this system (macOS,
+	// dnsrelay.NoPort53), so the words never offer it.
+	NoRelay bool
 }
 
 // machine is the Look's word for this machine, and the household's
@@ -149,6 +152,11 @@ func Problem(r Record, now Look) string {
 	// devices with ad blocking on the tailnet have their own way in, so
 	// then it is no problem of the household's.
 	if r.LAN == "" && now.LAN != "" && now.Here && !now.Answers && now.Tailnet == "" {
+		if now.NoRelay {
+			return fmt.Sprintf("AdGuard Home answers on %s itself, but nothing on your home network reaches it at %s. "+
+				"Keep your devices' DNS on Automatic for now.%s Or reach it through %s own Tailscale: homelab adguard names tailnet.",
+				this, now.LAN, engineFix(now.Engine), strings.ToLower(yours[:1])+yours[1:])
+		}
 		return fmt.Sprintf("AdGuard Home answers on %s itself, but nothing on your home network reaches it at %s. "+
 			"Keep your devices' DNS on Automatic for now.%s Or have %s answer the house itself: homelab adguard relay on. Or reach it through Tailscale: homelab install tailnet-dns.",
 			this, now.LAN, engineFix(now.Engine), this)
@@ -221,11 +229,17 @@ type Devices struct {
 	// setup's "check a device" step.
 	LastDevice   string `json:"lastDevice,omitempty"`
 	LastDeviceAt string `json:"lastDeviceAt,omitempty"`
+	// NoRelay: the relay can't answer the house on this system (macOS), so
+	// the page offers the Mac's own Tailscale in its place.
+	NoRelay bool `json:"noRelay,omitempty"`
+	// Names is where the apps' names lead (homelab adguard names): "home"
+	// or "tailnet", "" when there is no domain.
+	Names string `json:"names,omitempty"`
 }
 
 // Devices is the page's view of a look.
 func (r Record) Devices(now Look) Devices {
-	d := Devices{LAN: now.LAN, LANAnswers: now.Answers, Here: now.Here, Tailnet: now.Tailnet, Problem: Problem(r, now)}
+	d := Devices{LAN: now.LAN, LANAnswers: now.Answers, Here: now.Here, Tailnet: now.Tailnet, Problem: Problem(r, now), NoRelay: now.NoRelay}
 	if now.Here && !now.Answers {
 		d.Engine = now.Engine
 	}

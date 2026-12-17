@@ -126,6 +126,7 @@ func TestWatchdogRecordsOnlyAnAddressAdguardAnswers(t *testing.T) {
 // watchdog said nothing while a device pointed at the Mac got no answers.
 // Now Home says so, with OrbStack's own switch (the fake engine is OrbStack).
 func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
+	relayCan(t, true)
 	clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	lan := "192.168.1.10"
@@ -149,6 +150,22 @@ func TestWatchdogSaysWhenTheHouseNeverReachesAdguard(t *testing.T) {
 	}
 	if rec := dnsguard.Load(dnsguard.Path(root)); rec.LAN != "192.168.1.10" {
 		t.Fatalf("not recorded once it answered: %+v", rec)
+	}
+}
+
+// On a Mac the watchdog's words point to the Mac's own Tailscale, never to
+// the relay macOS won't let answer (ISSUE-0029).
+func TestWatchdogOnAMacNeverOffersTheRelay(t *testing.T) {
+	relayCan(t, false)
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t, "192.168.1.10:53")
+	homelabCmd(t, root, "", "watchdog")
+	p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]
+	if !strings.Contains(p, "homelab adguard names tailnet") || strings.Contains(p, "relay") {
+		t.Fatalf("Home's words on a Mac: %q", p)
 	}
 }
 

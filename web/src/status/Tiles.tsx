@@ -174,11 +174,15 @@ export function Tiles({ status: st, history, onChoose, words, start, logs, open,
   const firstCopy = ((f) => (f < 0 ? shown.length : f))(shown.findIndex((n) => Object.values(n.apps || {}).includes('copied')));
   // What changed, said first and strong; how to fix it for good, under it.
   const dnsCut = dns ? dns.indexOf('. ') : -1;
-  const [dnsWhat, dnsFix] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
+  const [dnsWhat, dnsFixed] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
+  // On a Mac the fix is a button on AdGuard Home's page, so this window doesn't spell out its command.
+  const dnsFix = dnsActions ? dnsFixed.replace(/: homelab adguard names tailnet\.$/, '.') : dnsFixed;
   const machineWord = thisMachine.replace(/^This/, 'this');
+  // The relay is the fix only where the watchdog offers it: never on a Mac (ISSUE-0029), whose words lead to Tailscale.
+  const relayFixes = !!dns && /reaches it at/.test(dns) && /adguard relay on/.test(dns);
   // One main button in view: a warning across the top with its own (Answer the house, Start them) has it, and the
   // Apps card's Start is a plain one under it.
-  const topMain = (!!dns && !!dnsActions && /reaches it at/.test(dns)) || agentDown;
+  const topMain = (!!dns && !!dnsActions && relayFixes) || agentDown;
   const main = topMain ? 'btn small' : 'primary small';
   return (
     <>
@@ -189,7 +193,7 @@ export function Tiles({ status: st, history, onChoose, words, start, logs, open,
           {dnsActions && (
             <span class="ovbanneracts">
               {/* The house can't reach AdGuard Home at all: this computer can answer it itself (the relay). */}
-              {/reaches it at/.test(dns) && <button class="primary small" onClick={dnsActions.answer}>Answer the house from {machineWord}</button>}
+              {relayFixes && <button class="primary small" onClick={dnsActions.answer}>Answer the house from {machineWord}</button>}
               <button class="small" onClick={dnsActions.open}>Open AdGuard Home</button>
             </span>
           )}

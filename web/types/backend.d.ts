@@ -533,6 +533,8 @@ declare namespace dnsguard {
     relayProblem?: string;
     lastDevice?: string;
     lastDeviceAt?: string;
+    noRelay?: boolean;
+    names?: string;
   }
 }
 

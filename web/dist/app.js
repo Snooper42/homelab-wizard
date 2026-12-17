@@ -2105,9 +2105,11 @@
     const shown10 = nights?.slice(-days) || [];
     const firstCopy = ((f4) => f4 < 0 ? shown10.length : f4)(shown10.findIndex((n4) => Object.values(n4.apps || {}).includes("copied")));
     const dnsCut = dns ? dns.indexOf(". ") : -1;
-    const [dnsWhat, dnsFix] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
+    const [dnsWhat, dnsFixed] = dns ? dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, ""] : ["", ""];
+    const dnsFix = dnsActions ? dnsFixed.replace(/: homelab adguard names tailnet\.$/, ".") : dnsFixed;
     const machineWord = thisMachine.replace(/^This/, "this");
-    const topMain = !!dns && !!dnsActions && /reaches it at/.test(dns) || agentDown;
+    const relayFixes = !!dns && /reaches it at/.test(dns) && /adguard relay on/.test(dns);
+    const topMain = !!dns && !!dnsActions && relayFixes || agentDown;
     const main2 = topMain ? "btn small" : "primary small";
     return /* @__PURE__ */ a3($2, { children: [
       dns && /* @__PURE__ */ a3(Card, { kind: "notice ovbanner", id: "statusDNS", children: [
@@ -2116,7 +2118,7 @@
           dnsFix && /* @__PURE__ */ a3("span", { class: "muted", children: dnsFix })
         ] }),
         dnsActions && /* @__PURE__ */ a3("span", { class: "ovbanneracts", children: [
-          /reaches it at/.test(dns) && /* @__PURE__ */ a3("button", { class: "primary small", onClick: dnsActions.answer, children: [
+          relayFixes && /* @__PURE__ */ a3("button", { class: "primary small", onClick: dnsActions.answer, children: [
             "Answer the house from ",
             machineWord
           ] }),
@@ -10894,7 +10896,8 @@
     const reaches = !!d3?.lan && d3.lanAnswers;
     const Machine2 = machine.charAt(0).toUpperCase() + machine.slice(1);
     const [setup, setSetup] = d2(false);
-    const relayRow = !!d3 && !!on2.relay && (d3.relayOn || !reaches && d3.here);
+    const relayRow = !!d3 && !!on2.relay && (d3.relayOn || !reaches && d3.here && !d3.noRelay);
+    const namesRow = !!d3 && !!d3.noRelay && !reaches && !d3.relayOn && !!d3.names && (d3.names === "tailnet" || !!on2.namesTailnet);
     const refused = !!d3?.relayOn && !reaches && !!d3.relayProblem && !switching2;
     const [state5, tone] = switching2 === "on" ? ["Turning on…", "warn"] : switching2 === "off" ? ["Turning off…", "warn"] : reaches ? ["Answering", "ok"] : d3?.tailnet ? ["Through Tailscale", "ok"] : ["Not reachable", "bad"];
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDNS", children: [
@@ -10924,7 +10927,7 @@
               "Keep your devices' DNS on ",
               /* @__PURE__ */ a3("strong", { children: "Automatic" }),
               " for now.",
-              d3.engine === "OrbStack" && !d3.relayOn && !relayRow && /* @__PURE__ */ a3($2, { children: " Or turn OrbStack on in System Settings › Privacy & Security › Local Network." })
+              d3.engine === "OrbStack" && !d3.relayOn && !relayRow && !namesRow && /* @__PURE__ */ a3($2, { children: " Or turn OrbStack on in System Settings › Privacy & Security › Local Network." })
             ] })
           }
         ) }),
@@ -10960,6 +10963,17 @@
           ] })
         ] }),
         d3.recorded && reaches && /* @__PURE__ */ a3(Rows, { children: /* @__PURE__ */ a3(Row, { dot: "warn", title: `Your devices were set up with ${d3.recorded}`, sub: `Point them, or the router, at ${d3.lan} instead.` }) }),
+        namesRow && /* @__PURE__ */ a3(Rows, { kind: "dnsnames", children: /* @__PURE__ */ a3(
+          Row,
+          {
+            dot: d3.names === "tailnet" ? "ok" : void 0,
+            title: /* @__PURE__ */ a3($2, { children: [
+              "Apps' names on Tailscale ",
+              /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: `macOS lets only an administrator answer DNS at ${machine}'s address. Devices with Tailscale reach AdGuard Home through ${machine}'s own Tailscale.` })
+            ] }),
+            end: d3.names !== "tailnet" && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.namesTailnet(), children: "Use Tailscale" })
+          }
+        ) }),
         relayRow && /* @__PURE__ */ a3(Rows, { kind: "dnsrelay", children: /* @__PURE__ */ a3(
           Switch2,
           {
@@ -10970,7 +10984,7 @@
             set: (v3) => on2.relay(v3)
           }
         ) }),
-        /* @__PURE__ */ a3(Rows, { children: d3.tailnet ? /* @__PURE__ */ a3(
+        /* @__PURE__ */ a3(Rows, { children: namesRow && !d3.tailnet ? null : d3.tailnet ? /* @__PURE__ */ a3(
           Row,
           {
             dot: "ok",
@@ -11952,6 +11966,14 @@
         },
         relay: companion2 ? void 0 : (on2) => {
           void setRelay(on2);
+        },
+        namesTailnet: companion2 ? void 0 : async () => {
+          try {
+            await inTurn("Names on Tailscale", () => go().Homelab("dns-names-tailnet", "", false));
+          } catch (e3) {
+            showError(e3);
+          }
+          await homeDNSNow();
         },
         checkDNS: companion2 ? void 0 : () => {
           void homeDNSNow();

@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
+	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
@@ -97,6 +98,7 @@ func dnsBound(env map[string]string) string { return dnsguard.Bound(env) }
 // and where its settings renew the address from the router.
 func (h *Cmd) lookWords(l dnsguard.Look) dnsguard.Look {
 	l.Machine = h.Host.Machine
+	l.NoRelay = dnsrelay.NoPort53
 	if runtime.GOOS == "darwin" {
 		l.Renew = "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"
 	}
@@ -264,9 +266,13 @@ func (h *Cmd) adguardCheck(ctx context.Context) error {
 	if look.Bound != "" {
 		u.Printf("  Published only on                    %s (ADGUARD_DNS_BIND_IP or LAN_BIND_IP)\n", look.Bound)
 	}
-	if env[RelayKey] == "true" {
+	switch {
+	case env[RelayKey] == "true":
 		u.Printf("  The DNS relay                        on: this machine answers the house on port 53 and passes it to %s\n", dnsguard.HereAddr(env))
-	} else {
+	case dnsrelay.NoPort53:
+		// macOS keeps port 53 at one address for administrators (ISSUE-0029).
+		u.Printf("  The DNS relay                        not on a Mac (homelab adguard names tailnet)\n")
+	default:
 		u.Printf("  The DNS relay                        off (homelab adguard relay on)\n")
 	}
 	dir := h.adguardConfDir(env)

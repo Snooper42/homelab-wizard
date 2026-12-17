@@ -204,6 +204,10 @@ function draw() {
       overview: () => { navigate('status'); pickStatusPart('overview'); },
       addApp: (appId: string) => { navigate('status'); pickStatusPart('add:' + appId); },
       relay: companion ? undefined : (on: boolean) => { void setRelay(on); },
+      namesTailnet: companion ? undefined : async () => {
+        try { await inTurn('Names on Tailscale', () => go().Homelab('dns-names-tailnet', '', false)); } catch (e) { showError(e); }
+        await homeDNSNow();
+      },
       checkDNS: companion ? undefined : () => { void homeDNSNow(); },
       // Accept only in this window: the phone and the web page have no such call (rule 6's spirit: a device joins at the computer).
       acceptNotes: companion ? undefined : async (device: string) => {

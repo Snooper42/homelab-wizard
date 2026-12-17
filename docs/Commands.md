@@ -145,7 +145,7 @@ Ad blocking (AdGuard Home), in either mode:
 ./homelab adguard check            # where the devices find its DNS: addresses, its settings, a live lookup (read-only)
 ./homelab adguard accept           # after a move: the devices ask this machine's new address now
 ./homelab adguard restore          # the copy of its DNS settings from before a change (--apply puts it back)
-./homelab adguard relay on         # this machine answers the house's DNS itself, for AdGuard Home on 127.0.0.1 (off: back)
+./homelab adguard relay on         # this machine answers the house's DNS itself, for AdGuard Home on 127.0.0.1 (off: back); not on a Mac
 ./homelab adguard names tailnet    # with a domain: the apps' names lead to this machine's own Tailscale address (home: back)
 ```
 
