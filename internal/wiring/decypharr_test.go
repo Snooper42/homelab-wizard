@@ -18,7 +18,8 @@ import (
 
 // fakeDecypharr serves GET and POST /api/config as Decypharr v2.7 does
 // with sign-in on: a Bearer token, and a POST laid over the settings, key
-// by key. posts counts each key sent.
+// by key; and GET and PUT /api/repair/config, a PUT replacing it whole.
+// posts counts each key sent.
 func fakeDecypharr(t *testing.T, token string, cfg map[string]any) (url string, posts map[string]int, mu *sync.Mutex) {
 	t.Helper()
 	posts, mu = map[string]int{}, &sync.Mutex{}
@@ -27,12 +28,22 @@ func fakeDecypharr(t *testing.T, token string, cfg map[string]any) (url string, 
 			http.Error(w, "Authentication required", http.StatusUnauthorized)
 			return
 		}
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Path == "/api/repair/config" { // replaced whole by a PUT
+			if r.Method == http.MethodPut {
+				var body map[string]any
+				json.NewDecoder(r.Body).Decode(&body)
+				cfg["repair"] = body
+				posts["repair"]++
+			}
+			json.NewEncoder(w).Encode(cfg["repair"])
+			return
+		}
 		if r.URL.Path != "/api/config" {
 			http.NotFound(w, r)
 			return
 		}
-		mu.Lock()
-		defer mu.Unlock()
 		if r.Method == http.MethodPost {
 			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -379,5 +390,35 @@ func TestOwnDecypharrOutsideTheHomelabIsLeftAlone(t *testing.T) {
 	}
 	if !plan["Decypharr is the first download client for Sonarr"] || !plan["Decypharr's links open at https://decypharr.example.net"] {
 		t.Fatalf("plan: %+v", w.Plan())
+	}
+}
+
+// Sonarr and Radarr keep wanting what the weekly link check has Decypharr
+// delete and fetch again, once set; the rest of Media Management is sent
+// back with it.
+func TestDecypharrAppsKeepLinksFetchedAgainWanted(t *testing.T) {
+	sonarrURL, _ := fakeArr(t, "skey", nil)
+	dxURL, _, _ := fakeDecypharr(t, "dtoken", map[string]any{})
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL},
+		},
+		Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+		Wait: time.Second,
+	}
+	const text = "Sonarr keeps a link fetched again wanted"
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "done" {
+		t.Fatalf("first run: %+v", l)
+	}
+	var mm resource
+	if err := w.call(context.Background(), "sonarr", "skey", http.MethodGet, "config/mediamanagement", nil, &mm); err != nil {
+		t.Fatal(err)
+	}
+	if mm["autoUnmonitorPreviouslyDownloadedEpisodes"] != false || mm["id"] != float64(1) || mm["minimumFreeSpaceWhenImporting"] == nil {
+		t.Fatalf("media management: %+v", mm)
+	}
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" {
+		t.Fatalf("second run: %+v", l)
 	}
 }

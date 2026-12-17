@@ -452,6 +452,9 @@ html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 #appNotes .notestip { display:flex; flex-direction:column; gap:2px; }
 #appNotes .notesqr { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:4px 0 12px; }
 #appNotes .notesqr img { border-radius:6px; }
+/* Decypharr's Links card: four rows, each a count, yellow when it wants a look; details on hover. */
+#appLinks .linksword { font-size:13px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#appLinks .linksword.warn { color:var(--warn); }
 #appNotes .notesdevice { font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
 #appNotes .notesname { margin:0; }
 #appNotes .notesname input { margin-top:0; }

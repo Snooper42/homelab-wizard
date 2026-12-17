@@ -52,6 +52,18 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0043: The weekly link check and Links card not yet run against the real Decypharr and TorBox
+
+Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --apply`. It compares Decypharr's finished releases (`/api/torrents`) with TorBox's list, read fresh (`/api/torrents/mylist?bypass_cache=true`), and has Decypharr fetch again (`POST /api/arr/reacquire`) up to five TorBox no longer has. It holds back, with an alert, when TorBox lists nothing or more than a tenth (at least five) look gone. Connect apps keeps Sonarr and Radarr from unmonitoring what is deleted. Decypharr's own repair is not used: v2.7 reads TorBox's list once per start (`downloadPresentLoaded` is never reset), so it would count every release added since as gone. Proven in CI against fakes (`internal/links`, `TestLinks`, `TestDecypharrAppsKeepLinksFetchedAgainWanted`, the *Decypharr's page, Links* layout screens). Not yet seen: TorBox's real list, and a real re-fetch.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
+1. `./homelab links` and `./homelab links check`. Expected from each: `Decypharr isn't running in the homelab` (that Decypharr isn't the homelab's, and isn't asked).
+
+Paste the output. The full check follows once that Decypharr moves into the homelab.
 
 ---
 

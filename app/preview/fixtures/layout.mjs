@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { dnsReached, dnsUnreached, fillingDisks, host, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, reviewLedger } from './finances.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
@@ -248,6 +248,42 @@ const layoutScreens = [
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
+  // Decypharr's Links card: four rows in every state, each a count, yellow when it wants a look; why on hover.
+  ["Decypharr's page, Links", 'app:decypharr', async (page) => {
+    await page.waitForSelector('#appLinks .linksrows', { timeout: 5000 });
+    const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
+    if (rows.join('|') !== 'Playing|Broken|On their way|Last checked') throw new Error('the rows read ' + rows.join(', '));
+    if (await page.locator('#appLinks .linksword.warn').count()) throw new Error('a word is yellow with all playing');
+    if (!(await page.locator('#appLinks :text("1,104")').count())) throw new Error('1104 is not written 1,104');
+  }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksPlaying } }],
+  ["Decypharr's page, Links, some broken", 'app:decypharr', async (page) => {
+    await page.waitForSelector('#appLinks .linksword.warn', { timeout: 5000 });
+    const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
+    if (rows.length !== 4) throw new Error('the card has ' + rows.length + ' rows with some broken, not the same four');
+  }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksBroken } }],
+  ["Decypharr's page, Links, check held", 'app:decypharr', async (page) => {
+    await page.waitForSelector('#appLinks .linksword.warn:text-is("Held")', { timeout: 5000 });
+    if (await page.locator('#appLinks :text("1,104")').count()) throw new Error("a held check's outage counts show as broken links");
+  },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksHeld } }],
+  ["Decypharr's page, Links, not checked", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword.warn:text-is("Off")', { timeout: 5000 }); },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnchecked } }],
+  ["Decypharr's page, Links, none yet", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword:text-is("Not yet")', { timeout: 5000 }); },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksNone } }],
+  ["Decypharr's page, Links, not answering", 'app:decypharr', async (page) => {
+    await page.waitForSelector('#appLinks .linksword.warn:text-is("Not answering")', { timeout: 5000 });
+    if ((await page.locator('#appLinks .linksrows strong').count()) !== 4) throw new Error('the card lost its four rows when Decypharr did not answer');
+    if ((await page.locator('#appLinks .linksword:text-is("—")').count()) !== 3) throw new Error('counts show for a Decypharr that did not answer');
+  }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksDown } }],
+  ["Decypharr's page, Links reading", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks :text("Reading…")', { timeout: 5000 }); },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksPlaying, linksMs: 60000 } }],
+  ["Decypharr's page, Links can't be read", 'app:decypharr', async (page) => { await page.waitForSelector('#linksError', { timeout: 5000 }); },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr') } }],
+  // Only Decypharr's page has it.
+  ["Sonarr's page has no Links", 'app:sonarr', async (page) => {
+    await page.waitForSelector('#appPage .pagehead', { timeout: 5000 });
+    if (await page.locator('#appLinks').count()) throw new Error("the Links card shows on Sonarr's page");
+  }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksPlaying } }],
   // Syncthing's and CouchDB's Notes card: each vault's word, yellow when something needs a look; the ID a click away.
   ["Syncthing's page, Notes", 'app:syncthing', async (page) => {
     await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });

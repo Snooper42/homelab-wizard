@@ -113,6 +113,8 @@ export interface AppPageProps {
   dns?: dnsguard.Devices | null | 'reading';
   /** Syncthing's and CouchDB's pages, in this window: the Obsidian vaults that sync through it ('reading' until it answers, null when it could not be read). Left out elsewhere, and on the phone and the web page. */
   notes?: app.NotesView | null | 'reading';
+  /** Decypharr's page, in this window only: how its links stand (homelab links). */
+  links?: app.LinksView | null | 'reading';
   /** The relay being switched on AdGuard Home's page, until the house's DNS settles: 'on' or 'off'; '' when not. */
   relaySwitching?: '' | 'on' | 'off';
   on: AppPageActions;

@@ -39,6 +39,9 @@ const notesNow = async () => {
   try { notesView = await go().Notes(); } catch { notesView = null; }
   if (notesApps.has(id)) draw();
 };
+// Decypharr's page says how its links stand (homelab links). On this computer: the phone has no such call.
+let linksView: app.LinksView | null | 'reading' = 'reading';
+const linksApp = 'decypharr';
 // The relay being switched, until the house's DNS settles: 'on' or 'off', '' when not.
 let relaySwitching: '' | 'on' | 'off' = '';
 const homeDNSNow = async () => {
@@ -89,7 +92,7 @@ export const openedApp = () => id;
 
 /** Opens an app's page, from its row or the app's --screen app:<id>. */
 export function openApp(appId: string) {
-  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; notesView = 'reading'; }
+  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; notesView = 'reading'; linksView = 'reading'; }
   id = appId;
   navigate('app');
   const h1 = $1('#app h1');
@@ -141,14 +144,16 @@ async function readIconOf(of: string) {
 
 async function readRest() {
   const at = id;
-  const [w, st, ppl, ex, pr, pv, dn, nt] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
+  const [w, st, ppl, ex, pr, pv, dn, nt, lk] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
     at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null),
-    notesApps.has(at) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null)]);
+    notesApps.has(at) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null),
+    at === linksApp && !onCompanion() && !mirrored() ? go().Links() : Promise.resolve(null)]);
   if (at !== id) return;
   stopped = pr.status === 'fulfilled' ? pr.value : null;
   privacy = pv.status === 'fulfilled' ? pv.value : null;
   homeDNS = dn.status === 'fulfilled' ? dn.value : null;
   notesView = nt.status === 'fulfilled' ? nt.value : null;
+  linksView = lk.status === 'fulfilled' ? lk.value : null;
   watch = w.status === 'fulfilled' ? w.value : null;
   disk = st.status === 'fulfilled' ? st.value?.apps?.find((x) => x.app === id)?.bytes : undefined;
   household = ppl.status === 'fulfilled' ? (ppl.value || []).filter((p) => never(p.removed) && (!p.apps?.length || p.apps.includes(id))) : null;
@@ -185,6 +190,7 @@ function draw() {
     dns: id === dnsApp && !companion ? homeDNS : undefined,
     // This window only: not the phone, the web page, or the mirror on another computer (companion.OnlyOnHost).
     notes: notesApps.has(id) && !companion && !mirrored() ? notesView : undefined,
+    links: id === linksApp && !companion && !mirrored() ? linksView : undefined,
     relaySwitching,
     on: {
       back: () => navigate('status'),

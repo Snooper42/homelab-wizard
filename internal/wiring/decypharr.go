@@ -76,10 +76,51 @@ func (w *Wirer) decypharrSteps() []step {
 			}})
 		}
 	}
+	for _, id := range decypharrApps {
+		id := id
+		if w.has(id) {
+			out = append(out, step{w.name(id) + " keeps a link fetched again wanted", func(ctx context.Context) (string, string, error) {
+				return w.keepWanted(ctx, id)
+			}})
+		}
+	}
 	if w.has("bazarr") {
 		out = append(out, step{"Bazarr leaves link files unopened", w.bazarrLinkFiles})
 	}
 	return out
+}
+
+// unmonitorField is the app's Media Management setting that stops wanting
+// an episode or film once its file is deleted.
+var unmonitorField = map[string]string{
+	"sonarr": "autoUnmonitorPreviouslyDownloadedEpisodes",
+	"radarr": "autoUnmonitorPreviouslyDownloadedMovies",
+}
+
+// keepWanted turns that setting off: the weekly link check (homelab links
+// check) has Decypharr delete a link TorBox dropped and search again, and
+// an app that stopped wanting it would never fetch it.
+func (w *Wirer) keepWanted(ctx context.Context, id string) (string, string, error) {
+	key, err := w.ready(ctx, id)
+	if err != nil {
+		return "", "", err
+	}
+	var cfg resource
+	if err := w.call(ctx, id, key, http.MethodGet, "config/mediamanagement", nil, &cfg); err != nil {
+		return "", "", err
+	}
+	if cfg == nil || cfg["id"] == nil {
+		return "", "", fmt.Errorf("%s gave no Media Management settings", w.name(id))
+	}
+	field := unmonitorField[id]
+	if cfg[field] == false {
+		return "already", "", nil
+	}
+	cfg[field] = false
+	if err := w.call(ctx, id, key, http.MethodPut, "config/mediamanagement/"+fmt.Sprint(cfg["id"]), cfg, nil); err != nil {
+		return "", "", err
+	}
+	return "done", "", nil
 }
 
 // decypharrCall is one request to Decypharr's API with its sign-in token.

@@ -195,7 +195,7 @@ const savingsHistory = Array.from({ length: 60 }, (_, i) => ({
 // 6 months, one turned off.
 // Optional apps added running, by id: their catalog names, and an address as the real status gives one
 // (CouchDB's on the tailnet only).
-const tooAddresses = { syncthing: 'http://localhost:8384', couchdb: 'https://homelab.tail1234.ts.net:5984' };
+const tooAddresses = { syncthing: 'http://localhost:8384', decypharr: 'http://localhost:8283', couchdb: 'https://homelab.tail1234.ts.net:5984' };
 const runningToo = (...ids) => ({ ...status, apps: [...status.apps, ...ids.map((id) => ({
   id, name: catalog.apps.find((a) => a.id === id)?.name || id, state: 'running', health: 'healthy',
   ...(tooAddresses[id] ? { url: tooAddresses[id], address: tooAddresses[id] } : {}) }))] });
@@ -270,6 +270,16 @@ const notesView = { deviceQR: notesQR, status: { device_id: notesID, pending_dev
 ] } };
 const notesAsked = { ...notesView, status: { ...notesView.status, pending_devices: [{ id: 'CLEOIPA-LLLLLLL-MMMMMMM-NNNNNNN-OOOOOOO-PPPPPPP-QQQQQQQ-RRRRRRR', name: "Cleo's iPad", address: '100.64.0.9:22000', time: hoursAgo(0.1) }] } };
 const notesNone = { deviceQR: notesQR, status: { device_id: notesID, pending_devices: [], vaults: [] } };
+// Decypharr's Links card (homelab links --json): all playing; three TorBox dropped, two being fetched again; the check
+// held back; Decypharr not answering; the check off (no TorBox key); and none yet.
+const linksOf = (l) => ({ installed: true, links: { reached: true, playing: 1104, broken: 0, refetching: 0, fetching: 0, failed: 0, checkOn: true,
+  checkedAt: hoursAgo(30), nextCheck: hoursAgo(-138), words: 'Playing', warn: false, ...l } });
+const linksPlaying = linksOf({});
+const linksBroken = linksOf({ broken: 3, refetching: 2, fetching: 1, words: '1 broken', warn: true });
+const linksHeld = linksOf({ playing: 0, broken: 1104, held: 'TorBox listed nothing', words: 'Check held', warn: true });
+const linksDown = { installed: true, links: { reached: false, problem: "Decypharr isn't answering", playing: 0, broken: 0, refetching: 0, fetching: 0, failed: 0, checkOn: true, words: 'Not answering', warn: true } };
+const linksUnchecked = linksOf({ checkOn: false, checkedAt: undefined, nextCheck: undefined, words: 'Not checked', warn: true });
+const linksNone = linksOf({ playing: 0, checkedAt: undefined, words: 'Not checked yet' });
 const dnsReached = { lan: '192.168.1.10', lanAnswers: true, here: true };
 const dnsUnreached = { lan: '10.0.0.16', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.16' };
 // Storage protections (the owner, Dec 2): the Mac and the media drive both at 10% free, said in yellow on Home.
@@ -286,4 +296,4 @@ const pastedRead = { apps: [
   { id: 'paperless-db-2', name: 'Paperless db', image: 'postgres:16', port: 0, category: 'cloud', description: '', volumes: [], env: { POSTGRES_PASSWORD: 'x' } },
 ], left: ['Paperless db: named paperless-db-2 (paperless-db is taken)', 'Portainer: privileged left out', 'Portainer: the Docker socket left out', "Portainer: the host's network left out"] };
 
-export { notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
+export { linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
