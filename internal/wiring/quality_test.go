@@ -98,14 +98,21 @@ func TestQualityProfileIsMadeOnceAndFollowsTheAnswer(t *testing.T) {
 	if l := got[text]; l.State != "done" {
 		t.Fatalf("first run: %+v", got)
 	}
-	if len(saved["qualityprofile"]) != 1 || len(saved["customformat"]) != 1 || saved["qualityprofile"][0]["name"] != QualityProfile {
+	// Two formats: the HEVC one, once, and the foreign-dub one (dub_test.go).
+	var hevc []resource
+	for _, f := range saved["customformat"] {
+		if f["name"] == hevcFormat {
+			hevc = append(hevc, f)
+		}
+	}
+	if len(saved["qualityprofile"]) != 1 || len(hevc) != 1 || len(saved["customformat"]) != 2 || saved["qualityprofile"][0]["name"] != QualityProfile {
 		t.Fatalf("made: %+v %+v", saved["qualityprofile"], saved["customformat"])
 	}
-	cf := saved["customformat"][0]
+	cf := hevc[0]
 	if cf["name"] != hevcFormat || hevcScoreOf(saved["qualityprofile"][0], cf["id"].(float64)) != hevcScore {
 		t.Fatalf("HEVC: %+v in %+v", cf, saved["qualityprofile"][0]["formatItems"])
 	}
-	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" || len(saved["qualityprofile"]) != 1 || len(saved["customformat"]) != 1 {
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" || len(saved["qualityprofile"]) != 1 || len(saved["customformat"]) != 2 { // the same two: none made again
 		t.Fatalf("second run: %+v, %d profiles", l, len(saved["qualityprofile"]))
 	}
 	// The answer changes to 4K: the same profile, changed; HEVC no longer first.
