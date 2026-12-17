@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
@@ -18,7 +20,13 @@ func (a *App) Settings() ([]settings.Setting, error) {
 	if !core.IsRoot(a.root) {
 		return nil, errors.New("choose the homelab folder in Setup first")
 	}
-	return settings.List(a.root)
+	list, err := settings.List(a.root)
+	if err != nil || !dnsrelay.NoPort53 || core.Env(a.root)[dnsrelay.Key] == "true" {
+		return list, err
+	}
+	// On a Mac the relay can't take port 53 (ISSUE-0029): its switch isn't
+	// offered, unless it was switched on before, so it can go off.
+	return slices.DeleteFunc(list, func(s settings.Setting) bool { return s.Key == dnsrelay.Key }), nil
 }
 
 // CopySetting puts a saved password or token on the clipboard, for keeping

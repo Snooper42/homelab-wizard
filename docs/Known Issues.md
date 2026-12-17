@@ -248,6 +248,8 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 
 **Narrowed (Dec 1, 2026, the owner's iPhone on home Wi-Fi, Tailscale off):** the home network does reach OrbStack's published web port: `https://passwords.example.com`, which leads to `192.168.1.10:443`, opened, as did Jellyfin at `192.168.1.10:8096` (a program on the Mac itself). Only port 53 is blocked from the house. **The relay can't help on a Mac yet:** macOS refused it port 53 at `192.168.1.10` (`listen udp 192.168.1.10:53: bind: permission denied`); a program that isn't an administrator may take a port below 1024 only on every address at once. The way round it now is Tailscale (ISSUE-0030).
 
+**The relay no longer offered on a Mac (Dec 17, 2026; `MERGED` once merged, not `VERIFIED`):** Home, AdGuard Home's page, Settings, `homelab adguard check` and the watchdog's words point to the Mac's own Tailscale (`homelab adguard names tailnet`) instead; `homelab adguard relay on` refuses on a Mac and changes nothing. **Verify:** `./homelab adguard relay on` ends with *homelab adguard names tailnet* and exit 1; `./homelab adguard check | grep 'DNS relay'` says *not on a Mac*.
+
 ## ISSUE-0031: The iPad loses all internet while Tailscale is connected
 
 Found at the owner's home (Dec 2, 2026): with Tailscale connected, the iPad opens the homelab's addresses and reaches the Mac over SSH, but nothing on the internet: Safari, other apps, on home Wi-Fi and on a phone's hotspot, with Tailscale's DNS on or off. With Tailscale off it works. The iPhone and the Windows PC, with the same tailnet settings, work.

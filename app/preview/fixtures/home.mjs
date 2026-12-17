@@ -282,6 +282,8 @@ const linksUnchecked = linksOf({ checkOn: false, checkedAt: undefined, nextCheck
 const linksNone = linksOf({ playing: 0, checkedAt: undefined, words: 'Not checked yet' });
 const dnsReached = { lan: '192.168.1.10', lanAnswers: true, here: true };
 const dnsUnreached = { lan: '10.0.0.16', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.16' };
+// A Mac, where macOS keeps port 53 at its address for administrators (ISSUE-0029): no relay, the Mac's own Tailscale instead.
+const dnsOnMac = { ...dnsUnreached, noRelay: true, names: 'home', problem: dnsUnreached.problem + ". Keep your devices' DNS on Automatic for now. Or reach it through your Mac's own Tailscale: homelab adguard names tailnet." };
 // Storage protections (the owner, Dec 2): the Mac and the media drive both at 10% free, said in yellow on Home.
 const fillingDisks = [
   { ...host.disks[0], space: '48 GB free of 460 GB (10%)', free: 48e9, total: 460e9, filling: true, grew: 'Lidarr +2.1 GB' },
@@ -296,4 +298,4 @@ const pastedRead = { apps: [
   { id: 'paperless-db-2', name: 'Paperless db', image: 'postgres:16', port: 0, category: 'cloud', description: '', volumes: [], env: { POSTGRES_PASSWORD: 'x' } },
 ], left: ['Paperless db: named paperless-db-2 (paperless-db is taken)', 'Portainer: privileged left out', 'Portainer: the Docker socket left out', "Portainer: the host's network left out"] };
 
-export { linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
+export { linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };

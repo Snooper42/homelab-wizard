@@ -459,6 +459,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.homeDNS = { ...M.homeDNS, relayOn: on, engine: undefined, problem: undefined,
           lanAnswers: on && !M.relayRefuses, relayProblem: on && M.relayRefuses ? M.relayRefuses : undefined };
       }
+      // AdGuard Home's page on a Mac: the apps' names on its own Tailscale (homelab adguard names tailnet).
+      if (action === 'dns-names-tailnet' && M.homeDNS) M.homeDNS = { ...M.homeDNS, names: 'tailnet' };
       // Remove from an app's page: its container goes (missing on Status).
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },

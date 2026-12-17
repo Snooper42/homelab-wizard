@@ -3,10 +3,13 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/dnsrelay"
+	"github.com/Snooper42/homelab-wizard/internal/settings"
 )
 
 func TestSecretsAndSettings(t *testing.T) {
@@ -29,6 +32,34 @@ func TestSecretsAndSettings(t *testing.T) {
 	}
 	if r := a.TestSetting("BACKUP_DESTINATION"); r.Message == "" && r.OK == false && false {
 		t.Fatal()
+	}
+}
+
+// On a Mac the relay's switch isn't in Settings (ISSUE-0029: macOS won't let
+// it answer port 53), unless it is on, so it can be switched off; elsewhere
+// it is.
+func TestRelaySettingNotOfferedOnAMac(t *testing.T) {
+	a, _ := testApp(t)
+	has := func() bool {
+		list, err := a.Settings()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(list, func(s settings.Setting) bool { return s.Key == dnsrelay.Key })
+	}
+	prev := dnsrelay.NoPort53
+	t.Cleanup(func() { dnsrelay.NoPort53 = prev })
+	dnsrelay.NoPort53 = false
+	if !has() {
+		t.Fatal("not offered where the relay can answer")
+	}
+	dnsrelay.NoPort53 = true
+	if has() {
+		t.Fatal("offered on a Mac")
+	}
+	os.WriteFile(filepath.Join(a.root, ".env"), []byte(dnsrelay.Key+"=true\n"), 0o600)
+	if !has() {
+		t.Fatal("on, on a Mac, and no way to switch it off")
 	}
 }
 

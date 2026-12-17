@@ -16,6 +16,15 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
+// relayCan sets whether the relay can take port 53 on this system (macOS
+// can't: dnsrelay.NoPort53), so each test reads the same on every runner.
+func relayCan(t *testing.T, can bool) {
+	t.Helper()
+	prev := dnsrelay.NoPort53
+	dnsrelay.NoPort53 = !can
+	t.Cleanup(func() { dnsrelay.NoPort53 = prev })
+}
+
 func envOf(t *testing.T, root string) map[string]string {
 	t.Helper()
 	f, err := envfile.Load(filepath.Join(root, ".env"))
@@ -28,6 +37,7 @@ func envOf(t *testing.T, root string) map[string]string {
 // homelab adguard relay on: the switch on, AdGuard Home's DNS moved to
 // 127.0.0.1 and AdGuard Home started again there; off puts both back.
 func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
+	relayCan(t, true)
 	prev := domaincmd.RelayLetGo
 	domaincmd.RelayLetGo = 0
 	t.Cleanup(func() { domaincmd.RelayLetGo = prev })
@@ -63,6 +73,7 @@ func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
 // An address the household chose for AdGuard Home's DNS is never taken
 // over: on refuses, and changes nothing.
 func TestAdguardRelayLeavesAnAddressTheHouseholdChose(t *testing.T) {
+	relayCan(t, true)
 	prev := domaincmd.RelayLetGo
 	domaincmd.RelayLetGo = 0
 	t.Cleanup(func() { domaincmd.RelayLetGo = prev })
@@ -79,6 +90,32 @@ func TestAdguardRelayLeavesAnAddressTheHouseholdChose(t *testing.T) {
 	homelabCmd(t, root, "", "adguard", "relay", "off")
 	if env := envOf(t, root); env["ADGUARD_DNS_BIND_IP"] != "192.168.1.5" {
 		t.Fatalf("off took the household's address: %v", env)
+	}
+}
+
+// On a Mac (ISSUE-0029) the relay is never offered: on refuses, changing
+// nothing, and points to the Mac's own Tailscale; the check says the same.
+func TestAdguardRelayOnAMacPointsToTailscale(t *testing.T) {
+	relayCan(t, false)
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	out, code := homelabCmd(t, root, "", "adguard", "relay", "on")
+	if code == 0 || !strings.Contains(out, "homelab adguard names tailnet") {
+		t.Fatalf("on, on a Mac (exit %d):\n%s", code, out)
+	}
+	if env := envOf(t, root); env[domaincmd.RelayKey] == "true" || env["ADGUARD_DNS_BIND_IP"] != "" {
+		t.Fatalf("changed: %s=%q ADGUARD_DNS_BIND_IP=%q", domaincmd.RelayKey, env[domaincmd.RelayKey], env["ADGUARD_DNS_BIND_IP"])
+	}
+	if strings.Contains(clitest.ReadCalls(t, calls), "up --detach") {
+		t.Fatalf("AdGuard Home started again:\n%s", clitest.ReadCalls(t, calls))
+	}
+	adguardConf(t, root, adguardYAML)
+	fakeProbe(t)
+	out, _ = homelabCmd(t, root, "", "adguard", "check")
+	if !strings.Contains(out, "The DNS relay                        not on a Mac (homelab adguard names tailnet)") || strings.Contains(out, "relay on") {
+		t.Errorf("the check offers the relay on a Mac:\n%s", out)
 	}
 }
 
