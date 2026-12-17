@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -170,8 +171,12 @@ func TestDecypharrStartsMakingLinkFiles(t *testing.T) {
 			t.Fatalf("a secret from .env is in Decypharr's first file:\n%s", data)
 		}
 	}
-	if fi, err := os.Stat(conf); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Fatalf("first file mode %v, %v; want 0600", fi.Mode().Perm(), err)
+	fi, err := os.Stat(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Fatalf("first file mode %v; want 0600", fi.Mode().Perm())
 	}
 
 	// Decypharr has its own settings now: a second install leaves them.
