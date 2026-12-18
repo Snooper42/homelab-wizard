@@ -56,6 +56,7 @@ type App struct {
 	shown   []api.AppStatus
 
 	quitting atomic.Bool // Quit and Stop was chosen: close without asking again
+	asking   atomic.Bool // the close's question is open (Windows asks it after the close is held)
 	// uninstalled: homelab uninstall --app took the app off. It closes
 	// without asking, and writes nothing more (no window size, no update
 	// put in place on the way out).
