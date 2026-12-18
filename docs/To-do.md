@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # To-do
@@ -19,7 +19,7 @@ After the first install: the steps that only you can do, in order. For each test
   - [ ] **Install the jobs** (startup, nightly backup, watchdog, keep awake, phone companion).
   - [ ] A healthchecks.io check (15-minute period and grace), its ping URL in `HEARTBEAT_URL`.
 - [ ] Rebuild the proxy once so it uses CrowdSec AppSec: `./homelab update nginx-proxy-manager`.
-- [ ] After a few days of everything working: Status › More… › **Clean up old containers** (or `./homelab cleanup`, then `--volumes`), and delete the older setup's folders when you are sure.
+- [ ] After a few days of everything working: Home › More… › **Clean up old containers** (or `./homelab cleanup`, then `--volumes`), and delete the older setup's folders when you are sure.
 
 ## Soon: try the new apps
 

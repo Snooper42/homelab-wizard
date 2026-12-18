@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -157,6 +158,20 @@ func (h *Homelab) RepoVersion() string {
 		return ""
 	}
 	return strings.TrimSpace(string(data))
+}
+
+// releaseRe is a release's number, as a build is stamped with it.
+var releaseRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+$`)
+
+// ShownVersion is the version to show people: the release this build is
+// (the newest one this checkout has, stamped at build), else VERSION, the
+// floor the next release is numbered from (DEV-02: the menu said 0.54.0 on
+// 0.61.0).
+func (h *Homelab) ShownVersion() string {
+	if releaseRe.MatchString(Version) {
+		return strings.TrimPrefix(Version, "v")
+	}
+	return h.RepoVersion()
 }
 
 // ParseFlags parses flags that may appear before, between, or after positional args.

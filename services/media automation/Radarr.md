@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Radarr
@@ -30,7 +30,7 @@ Wanted movies arrive in `/Volumes/Media/movies`, named and organised for Jellyfi
 3. Settings › Download Clients: qBittorrent, host `gluetun`, port `8082`. Category `movies`.
 4. Indexers come from Prowlarr.
 
-`./homelab wire --apply` (or Status › More… › **Connect apps**) does steps 2, 3, and 4 for you once Prowlarr and qBittorrent run (the root folder needs only the app and the media drive) ([Prowlarr](<Prowlarr.md#connects-to>)).
+`./homelab wire --apply` (or Home › More… › **Connect apps**) does steps 2, 3, and 4 for you once Prowlarr and qBittorrent run (the root folder needs only the app and the media drive) ([Prowlarr](<Prowlarr.md#connects-to>)).
 
 ## How it works
 
