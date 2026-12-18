@@ -677,8 +677,11 @@ export const homeLooksSmokes = [
       if (new Set(tops).size !== 1) throw new Error(`on ${screen}, the icons are not one row: ${tops}`);
       const shown = await page.$$eval('.sidemenu, #finMenu, #tidyMenu', (els) => els.filter((e) => e.getClientRects().length && e.textContent.trim()).map((e) => e.id));
       if (shown.length !== 1 || `#${shown[0]}` !== menu) throw new Error(`on ${screen}, the menus shown: ${shown}`);
-      const menuBox = await page.locator(menu).boundingBox(), settings = await page.locator('nav > button[data-screen="settings"]').boundingBox();
-      if (menuBox.y <= tops[0] || (screen !== 'finances' && settings.y < menuBox.y + menuBox.height)) throw new Error(`on ${screen}, the menu is not between the icons and Settings`);
+      // The menu as it shows: the pages' list scrolls in its own row (the owner, Dec 18: Settings pinned at the foot), so
+      // what reaches past that row is scrolled out of sight, never over Settings.
+      const menuBox = await page.$eval(menu, (m) => { const r = m.getBoundingClientRect(), b = m.closest('.navbody')?.getBoundingClientRect() || r; return { y: r.top, bottom: Math.min(r.bottom, b.bottom) }; });
+      const settings = await page.locator('nav > button[data-screen="settings"]').boundingBox();
+      if (menuBox.y <= tops[0] || (screen !== 'finances' && settings.y < menuBox.bottom - 1)) throw new Error(`on ${screen}, the menu is not between the icons and Settings: ${JSON.stringify({ menuBox, settings, top: tops[0] })}`);
     }
     // Status's menu shows a category's page (the owner, Nov 25), in place of the overview.
     await page.click('nav > button[data-screen="status"]');
