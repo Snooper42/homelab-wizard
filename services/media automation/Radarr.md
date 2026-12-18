@@ -77,7 +77,7 @@ Wanted movies arrive in `/Volumes/Media/movies`, named and organised for Jellyfi
 
 - Settings › Import Lists: add films automatically from TMDb, Trakt, or IMDb lists.
 - Collections: monitor a whole franchise so new entries are added when announced.
-- Settings › Custom Formats and Settings › Profiles: prefer the releases you want; the TRaSH Guides have tested profiles.
+- Settings › Custom Formats and Settings › Profiles: prefer the releases you want; the TRaSH Guides have tested profiles. Connect apps adds *Foreign dub tag, no English* at -10000 in every profile, so a release tagged as a foreign dub with no English in it is never grabbed; a score you set yourself stays.
 - Settings › Connect › Emby / Jellyfin: refresh Jellyfin as soon as a film is imported (host `host.docker.internal`, port `8096`).
 - Settings › Connect › ntfy: notifications to [ntfy](<../security/ntfy.md>) at `http://ntfy`.
 - Settings › Media Management: turn on Rename Movies and choose a folder and file format Jellyfin matches well.

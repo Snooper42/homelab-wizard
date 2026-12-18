@@ -32,6 +32,7 @@ internal/core 83
 internal/crash 76
 internal/crowdsec 85
 internal/custom 81
+internal/decypharrconf 85
 internal/detect 85
 internal/digest 93
 internal/diskhealth 89
@@ -57,6 +58,7 @@ internal/host 92  # target 60
 internal/install 82
 internal/kit 84
 internal/kopia 90
+internal/links 90
 internal/media 76
 internal/move 74
 internal/notes 83

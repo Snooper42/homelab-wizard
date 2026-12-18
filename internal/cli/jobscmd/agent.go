@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/crash"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
+	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -106,6 +107,13 @@ type agentRun struct {
 	// minutes, and the watchdog's next run should not wait for it.
 	verifying   atomic.Bool
 	verifyTried time.Time
+	// Decypharr's links, Sunday at 05:00 (internal/links), beside the
+	// timetable too: TorBox's list can take a while to read.
+	checkingLinks atomic.Bool
+	// Decypharr's finished grabs, filed every few minutes (homelab links
+	// file), beside the timetable too.
+	filingLinks atomic.Bool
+	lastFile    time.Time
 	// A sample of what the apps use every 5 minutes, for Analytics (lane D, D2), beside the timetable too: docker
 	// stats takes a second or two. A runtime that doesn't answer is said once, not every 5 minutes.
 	sampling, sampleFailed atomic.Bool
@@ -247,6 +255,8 @@ func (a *agentRun) timetable() error {
 		a.watch(now)
 		a.nightly(now)
 		a.verify(now)
+		a.checkLinks(now)
+		a.fileLinks(now)
 		select {
 		case <-a.ctx.Done():
 			a.wg.Wait()
@@ -346,6 +356,41 @@ func (a *agentRun) verify(now time.Time) {
 	}
 }
 
+// checkLinks runs homelab links check --apply once a week; with no
+// Decypharr in the homelab it says so and changes nothing.
+func (a *agentRun) checkLinks(now time.Time) {
+	if !links.Due(now, loadAgentState(a.state).LastLinks) || !a.checkingLinks.CompareAndSwap(false, true) {
+		return
+	}
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		defer a.checkingLinks.Store(false)
+		_ = a.run("links", "links", "check", "--apply")
+		s := loadAgentState(a.state)
+		s.LastLinks = now
+		_ = saveAgentState(a.state, s)
+	}()
+}
+
+// fileEvery is how often Decypharr's finished grabs are filed.
+const fileEvery = 5 * time.Minute
+
+// fileLinks runs homelab links file every fileEvery; with no Decypharr in
+// the homelab it does nothing.
+func (a *agentRun) fileLinks(now time.Time) {
+	if now.Sub(a.lastFile) < fileEvery || !a.filingLinks.CompareAndSwap(false, true) {
+		return
+	}
+	a.lastFile = now
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		defer a.filingLinks.Store(false)
+		_ = a.run("links-file", "links", "file")
+	}()
+}
+
 // BackupDue reports whether the nightly backup should run now: it is past
 // today's backup time and none ran since then.
 func BackupDue(now, last time.Time) bool { return dueAt(now, last, backupHour, backupMinute) }
@@ -371,6 +416,7 @@ func dueAt(now, last time.Time, hour, minute int) bool {
 type agentState struct {
 	LastBackup time.Time `json:"lastBackup"`
 	LastUpdate time.Time `json:"lastUpdate,omitzero"`
+	LastLinks  time.Time `json:"lastLinks,omitzero"`
 }
 
 func loadAgentState(path string) agentState {

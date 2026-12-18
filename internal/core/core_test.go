@@ -607,4 +607,26 @@ func TestHomeDNS(t *testing.T) {
 	if d, _ = HomeDNS(ctx, root); !d.RelayOn || d.RelayProblem != "" || !d.LANAnswers || d.LastDevice != "10.0.0.42" || d.LastDeviceAt != "2026-12-01T09:30:00Z" {
 		t.Fatalf("the relay answering: %+v", d)
 	}
+	if d.Names != "" {
+		t.Errorf("names without a domain: %q", d.Names)
+	}
+
+	// On a Mac (ISSUE-0029) the page is told the relay can't answer, and where the apps' names lead.
+	prevNo := dnsrelay.NoPort53
+	t.Cleanup(func() { dnsrelay.NoPort53 = prevNo })
+	dnsrelay.NoPort53 = true
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=snooper42.com\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	down = []string{"10.0.0.16:53"}
+	d, err = HomeDNS(ctx, root)
+	if err != nil || !d.NoRelay || d.Names != "home" || strings.Contains(d.Problem, "relay") || !strings.Contains(d.Problem, "homelab adguard names tailnet") {
+		t.Fatalf("on a Mac: %+v, %v", d, err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=snooper42.com\nNAMES_ON_TAILNET=true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ = HomeDNS(ctx, root); d.Names != "tailnet" {
+		t.Fatalf("names on the tailnet: %+v", d)
+	}
 }

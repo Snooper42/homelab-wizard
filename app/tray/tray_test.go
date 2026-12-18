@@ -296,3 +296,30 @@ func TestIconDot(t *testing.T) {
 		t.Error("NeedsALook counts missing, unwell, and not answering apps")
 	}
 }
+
+// DEV-22: the menu said "All healthy · checked just now" above "Media: something needs a look". With every app well,
+// an alert or a failing check is a look: the line under the first says so, and the dots agree.
+func TestTheStatusLineAgrees(t *testing.T) {
+	now := time.Now()
+	well := Reading{Read: true, Dot: DotOK}
+	agree(&well, 0)
+	if well.Needs != 0 || well.Attention || well.Dot != DotOK || !strings.HasPrefix(StatusLine(well.Needs, now, now), "All healthy") {
+		t.Fatalf("all well: %+v", well)
+	}
+	alert := Reading{Read: true, Dot: DotOK, Alert: "Media: something needs a look · 2 hours ago"}
+	agree(&alert, 0)
+	if line := StatusLine(alert.Needs, now, now); line != "One needs a look · checked just now" || !alert.Attention || alert.Dot != DotLook {
+		t.Fatalf("an alert: %q, %+v", line, alert)
+	}
+	both := Reading{Read: true, Dot: DotOK, Needs: 1, Alert: "Backup failed · 1 hour ago"}
+	agree(&both, 2)
+	if line := StatusLine(both.Needs, now, now); line != "4 need a look · checked just now" {
+		t.Fatalf("an app, two checks and an alert: %q", line)
+	}
+	// Unread, the first line says why; nothing is counted.
+	down := Reading{Dot: DotDown, Alert: "x"}
+	agree(&down, 1)
+	if down.Needs != 0 || down.Dot != DotDown {
+		t.Fatalf("unread: %+v", down)
+	}
+}

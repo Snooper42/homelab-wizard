@@ -109,7 +109,8 @@
         "TidyUnstage",
         "Notes",
         "AcceptNotesDevice",
-        "AddNotesVault"
+        "AddNotesVault",
+        "Links"
       ],
       "hostOnlyJobs": [
         "music free-space",

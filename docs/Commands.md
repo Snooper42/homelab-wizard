@@ -145,7 +145,7 @@ Ad blocking (AdGuard Home), in either mode:
 ./homelab adguard check            # where the devices find its DNS: addresses, its settings, a live lookup (read-only)
 ./homelab adguard accept           # after a move: the devices ask this machine's new address now
 ./homelab adguard restore          # the copy of its DNS settings from before a change (--apply puts it back)
-./homelab adguard relay on         # this machine answers the house's DNS itself, for AdGuard Home on 127.0.0.1 (off: back)
+./homelab adguard relay on         # this machine answers the house's DNS itself, for AdGuard Home on 127.0.0.1 (off: back); not on a Mac
 ./homelab adguard names tailnet    # with a domain: the apps' names lead to this machine's own Tailscale address (home: back)
 ```
 
@@ -259,6 +259,9 @@ The desktop app (and scripts) use `--json`: every line of output is one object, 
 | `homelab --json digest` | `digest`: the weekly summary's title, body, and what needs a look (`problems`) |
 | `homelab --json duplicati jobs` | `jobs`: each backup job's last and next run |
 | `homelab --json notes status` | `notes`: this Mac's Syncthing `device_id`, `pending_devices`, and each vault's `name`, `via` (`syncthing`, `livesync`), `state` (`up_to_date`, `syncing`, `device_offline`, `conflicts`, `not_running`), `devices`, `conflicts`, `address` and `two_syncs` |
+| `homelab --json links` | `links`: `installed` (the homelab runs Decypharr), and its `links`: `reached` (with `problem` when not), `playing`, `broken`, `refetching`, `fetching`, `failed`, `checkOn`, `checkedAt`, `nextCheck`, `held`, `words` and `warn` |
+| `homelab --json links file` | `links-file`: one round of filing Decypharr's grabs: `Asked`, `Filed`, `Waiting`, `GaveUp` |
+| `homelab --json links check [--apply] [--max N]` | `links-check`: the check's `checkedAt`, `links`, `playing`, `broken`, `refetched`, and `held` (why none was fetched again) |
 | `homelab --json wire --apply` | `wiring` (the planned links), then a `link` line as each connection is made: `done`, `already`, `manual` (with what to do), or `failed` |
 
 Longer jobs (`update`, `start`, `stop`, `restart`, `remove` across several projects, `fix`, `backup`, and `restore-test --auto`) report their steps as `step` lines, `{"n": 2, "total": 5, "text": "Updating vikunja"}`; in a terminal they read `[2/5] Updating vikunja`, and `HOMELAB_PROGRESS=json` writes them as JSON lines without the rest of `--json` (the desktop app sets it to show a progress bar). Any failure ends with an `error` line and exit code 1; a command that only previewed (no `--apply`) ends with a `preview` line. Form values go in with `--set KEY=value`, or `--set-stdin` (`KEY=value` lines) to keep secrets out of the process list; plans mark them secret and never print them. Go code can call the same engine directly: `internal/api` holds the JSON types and `install.ApplyWithProgress` reports the steps.

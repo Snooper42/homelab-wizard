@@ -25,6 +25,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
@@ -49,6 +50,9 @@ type App struct {
 	// Stale, when set, says why other apps can't reach it: it lives in the
 	// network of a Gluetun that has since been made again (followContainers).
 	Stale string
+	// Household is where the household's players reach it, for Decypharr's
+	// link files (decypharrconf.Address); "" for the other apps.
+	Household string
 }
 
 // Wirer connects the running apps.
@@ -67,10 +71,12 @@ type Wirer struct {
 	notUp   map[string]error
 	retryIn time.Duration     // pause between attempts to save; 5s unless a test sets it
 	fixes   map[string]string // a step's one-click fix, by its text (Link.Fix)
+	// needleToken is DroppedNeedle's sign-in for the run (droppedneedle.go).
+	needleToken string
 }
 
 // Wireable are the apps wiring connects (or explains how to connect).
-var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr"}
+var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle"}
 
 // New is a Wirer for the catalog apps running among containers.
 func New(c *catalog.Catalog, containers []docker.Container, env map[string]string, home string) *Wirer {
@@ -142,10 +148,15 @@ func AppsFrom(c *catalog.Catalog, running func(id string) bool, env map[string]s
 		}
 		for _, v := range a.Volumes {
 			// Seerr keeps its settings in /app/config, the *arr apps and Bazarr
-			// in /config, Gluetun (its forwarded port) in /gluetun.
-			if r, err := v.Resolve(lookup, a.File.Dir, home); err == nil && r.Bind && (v.Target == "/config" || v.Target == "/app/config" || v.Target == "/gluetun") {
+			// in /config, Gluetun (its forwarded port) in /gluetun, Decypharr
+			// in /app.
+			// Decypharr keeps its own (its sign-in, auth.json) in /app.
+			if r, err := v.Resolve(lookup, a.File.Dir, home); err == nil && r.Bind && (v.Target == "/config" || v.Target == "/app/config" || v.Target == "/gluetun" || (a.ID == "decypharr" && v.Target == "/app")) {
 				app.ConfigDir = r.Source
 			}
+		}
+		if a.ID == "decypharr" {
+			app.Household = decypharrconf.Address(a, lookup)
 		}
 		out[a.ID] = app
 	}
@@ -205,6 +216,7 @@ func (w *Wirer) steps() []step {
 			}})
 		}
 	}
+	out = append(out, w.decypharrSteps()...)
 	if w.has("sabnzbd") {
 		if w.Env["ARR_PASSWORD"] != "" {
 			out = append(out, step{"SABnzbd signs in with the login in Sign-in details", w.sabLogin})
@@ -223,11 +235,20 @@ func (w *Wirer) steps() []step {
 	if d := w.torrentDelay(); d > 0 {
 		for _, id := range delayApps {
 			id := id
-			if w.has("sabnzbd", id) {
-				out = append(out, step{fmt.Sprintf("%s waits %d minutes for Usenet before taking a torrent", w.name(id), d), func(ctx context.Context) (string, string, error) {
-					return w.usenetFirst(ctx, id)
-				}})
+			if !w.has("sabnzbd", id) {
+				continue
 			}
+			// No Usenet server yet: waiting for Usenet only delays every grab
+			// (the owner, Dec 17), so the wait comes once one is set.
+			if !w.usenetServer() {
+				out = append(out, step{w.name(id) + " takes a torrent at once until there's a Usenet server", func(ctx context.Context) (string, string, error) {
+					return w.noUsenetWait(ctx, id)
+				}})
+				continue
+			}
+			out = append(out, step{fmt.Sprintf("%s waits %d minutes for Usenet before taking a torrent", w.name(id), d), func(ctx context.Context) (string, string, error) {
+				return w.usenetFirst(ctx, id)
+			}})
 		}
 	}
 	for _, l := range libraries {
@@ -258,6 +279,14 @@ func (w *Wirer) steps() []step {
 			}})
 		}
 	}
+	for _, l := range libraries[:2] { // Sonarr and Radarr, after their profile is made
+		l := l
+		if w.has(l.id) {
+			out = append(out, step{w.name(l.id) + " skips foreign dubs with no English", func(ctx context.Context) (string, string, error) {
+				return w.noDubs(ctx, l.id)
+			}})
+		}
+	}
 	out = append(out, w.tidyFilingSteps()...)
 	for _, l := range libraries[:2] { // Sonarr and Radarr
 		l := l
@@ -270,6 +299,7 @@ func (w *Wirer) steps() []step {
 	if w.has("seerr") {
 		out = append(out, step{seerrStep, w.seerrSetup})
 	}
+	out = append(out, w.needleSteps()...)
 	for _, l := range libraries[:2] {
 		l := l
 		if w.has("seerr", l.id) {
@@ -292,7 +322,7 @@ func (w *Wirer) Plan() []Link {
 
 // Apply makes each link, reporting each one as it finishes.
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
-	w.keys, w.notUp = map[string]string{}, map[string]error{}
+	w.keys, w.notUp, w.needleToken = map[string]string{}, map[string]error{}, ""
 	links := []Link{}
 	for _, s := range w.steps() {
 		state, detail, err := s.do(ctx)
@@ -438,16 +468,25 @@ func (w *Wirer) fromSchema(ctx context.Context, id, key, kind, impl string, fiel
 // existing returns the app's resource of kind with the given
 // implementation, if it has one.
 func (w *Wirer) existing(ctx context.Context, id, key, kind, impl string) (resource, error) {
+	return w.existingWhere(ctx, id, key, kind, implIs(impl))
+}
+
+// existingWhere is the app's first resource of kind that match picks.
+func (w *Wirer) existingWhere(ctx context.Context, id, key, kind string, match func(resource) bool) (resource, error) {
 	var list []resource
 	if err := w.call(ctx, id, key, http.MethodGet, kind, nil, &list); err != nil {
 		return nil, err
 	}
 	for _, r := range list {
-		if r["implementation"] == impl {
+		if match(r) {
 			return r, nil
 		}
 	}
 	return nil, nil
+}
+
+func implIs(impl string) func(resource) bool {
+	return func(r resource) bool { return r["implementation"] == impl }
 }
 
 // ensure makes sure the app has a resource of kind for impl whose fields
@@ -457,7 +496,13 @@ func (w *Wirer) existing(ctx context.Context, id, key, kind, impl string) (resou
 // the other app is still starting, so a refused save is retried for two
 // minutes, checking first that it did not go through.
 func (w *Wirer) ensure(ctx context.Context, id, key, kind, impl string, want map[string]any, create func() (resource, error)) (string, string, error) {
-	cur, err := w.existing(ctx, id, key, kind, impl)
+	return w.ensureWhere(ctx, id, key, kind, implIs(impl), want, create)
+}
+
+// ensureWhere is ensure for the resource match picks: Decypharr and
+// qBittorrent are both QBittorrent download clients (decypharr.go).
+func (w *Wirer) ensureWhere(ctx context.Context, id, key, kind string, match func(resource) bool, want map[string]any, create func() (resource, error)) (string, string, error) {
+	cur, err := w.existingWhere(ctx, id, key, kind, match)
 	if err != nil {
 		return "", "", err
 	}
@@ -504,7 +549,7 @@ func (w *Wirer) ensure(ctx context.Context, id, key, kind, impl string, want map
 			return state, detail, nil
 		}
 		if method == http.MethodPost {
-			if r, _ := w.existing(ctx, id, key, kind, impl); r != nil {
+			if r, _ := w.existingWhere(ctx, id, key, kind, match); r != nil {
 				return state, detail, nil // saved after all (the reply timed out)
 			}
 		}
@@ -605,11 +650,11 @@ func (w *Wirer) downloadClient(ctx context.Context, client string) (string, stri
 		}
 	}
 	address := map[string]any{"host": host, "port": port}
-	if cur, err := w.existing(ctx, client, key, "downloadclient", "QBittorrent"); err != nil || cur != nil {
+	if cur, err := w.existingWhere(ctx, client, key, "downloadclient", isQbit); err != nil || cur != nil {
 		if err != nil {
 			return "", "", err
 		}
-		return w.ensure(ctx, client, key, "downloadclient", "QBittorrent", address, nil)
+		return w.ensureWhere(ctx, client, key, "downloadclient", isQbit, address, nil)
 	}
 	password := w.Env["QBITTORRENT_PASSWORD"]
 	if password == "" {
@@ -619,7 +664,7 @@ func (w *Wirer) downloadClient(ctx context.Context, client string) (string, stri
 	if user == "" {
 		user = "admin"
 	}
-	return w.ensure(ctx, client, key, "downloadclient", "QBittorrent", address, func() (resource, error) {
+	return w.ensureWhere(ctx, client, key, "downloadclient", isQbit, address, func() (resource, error) {
 		r, err := w.fromSchema(ctx, client, key, "downloadclient", "QBittorrent", map[string]any{
 			"host": host, "port": port, "username": user, "password": password,
 		})

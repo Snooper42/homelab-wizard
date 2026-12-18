@@ -1,6 +1,7 @@
 package mediacmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -10,6 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -94,7 +99,7 @@ func TestInboxTorrentHolds(t *testing.T) {
 	env["QBITTORRENT_PASSWORD"] = "pw"
 	password = "pw"
 	path := filepath.Join(root, "data", "media-torrents.json")
-	if err := writeTorrentHolds(ctx, root, env, "/home/me", &a); err != nil {
+	if err := writeTorrentHolds(ctx, root, env, "/home/me", &a, false); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -107,10 +112,75 @@ func TestInboxTorrentHolds(t *testing.T) {
 	if err := json.Unmarshal(data, &back); err != nil || len(back.Held) != 3 || strings.Contains(string(data), "pw") {
 		t.Fatalf("written: %s (%v)", data, err)
 	}
-	if err := writeTorrentHolds(ctx, root, env, "/home/me", nil); err != nil {
+	if err := writeTorrentHolds(ctx, root, env, "/home/me", nil, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("qBittorrent not running: the file goes, got %v", err)
+	}
+
+	// DroppedNeedle installed: slskd's folder waits for it, with or without
+	// qBittorrent, and nothing else in downloads does.
+	if err := writeTorrentHolds(ctx, root, env, "/home/me", nil, true); err != nil {
+		t.Fatal(err)
+	}
+	data, err = os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back.Held = nil
+	if err := json.Unmarshal(data, &back); err != nil || len(back.Held) != 2 ||
+		back.Held[0].Path != filepath.FromSlash("/home/me/dl/soulseek") || !strings.Contains(back.Held[0].Why, "DroppedNeedle") ||
+		back.Held[1].Path != filepath.FromSlash("/home/me/dl/droppedneedle-usenet") {
+		t.Fatalf("DroppedNeedle alone: %s (%v)", data, err)
+	}
+	if err := writeTorrentHolds(ctx, root, env, "/home/me", &a, true); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(path)
+	back.Held = nil
+	if err := json.Unmarshal(data, &back); err != nil || len(back.Held) != 5 {
+		t.Fatalf("with qBittorrent too: %s (%v)", data, err)
+	}
+}
+
+// TestInboxLeavesSlskdToDroppedNeedle: with DroppedNeedle's container there,
+// stopped or running, the inbox holds slskd's folder for it; without it,
+// slskd's downloads are the inbox's as before (the owner, Dec 18).
+func TestInboxLeavesSlskdToDroppedNeedle(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctr := func(service string, running bool) docker.FakeContainer {
+		return docker.FakeContainer{Name: "homelab_media_automation-" + service + "-1", Image: "x", Running: running, Project: "homelab_media_automation", Service: service}
+	}
+	env := map[string]string{"DOWNLOADS_ROOT": "/Volumes/Big/downloads"}
+	path := media.TorrentsPath(root)
+	for _, tc := range []struct {
+		name string
+		ctrs []docker.FakeContainer
+		held bool
+	}{
+		{"running", []docker.FakeContainer{ctr("droppedneedle", true), ctr("slskd", true)}, true},
+		{"stopped", []docker.FakeContainer{ctr("droppedneedle", false), ctr("slskd", true)}, true},
+		{"not installed", []docker.FakeContainer{ctr("slskd", true)}, false},
+	} {
+		clitest.FakeDocker(t, tc.ctrs)
+		if err := h.inboxTorrents(context.Background(), env); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(path)
+		if !tc.held {
+			if !os.IsNotExist(err) {
+				t.Fatalf("%s: nothing should be held, got %s (%v)", tc.name, data, err)
+			}
+			continue
+		}
+		var got torrentHolds
+		if err != nil || json.Unmarshal(data, &got) != nil || len(got.Held) != 2 || got.Held[0].Path != filepath.FromSlash("/Volumes/Big/downloads/soulseek") {
+			t.Fatalf("%s: slskd's folder not held: %s (%v)", tc.name, data, err)
+		}
 	}
 }

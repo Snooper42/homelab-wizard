@@ -77,7 +77,25 @@ func read(ctx context.Context, root string, c *catalog.Catalog, found Found, now
 	if events, err := core.RecentAlerts(ctx, root); err == nil && len(events) > 0 {
 		r.Alert = AlertTitle(events[0], now)
 	}
+	agree(&r, len(watch.Failing))
 	return r
+}
+
+// agree has the line under the first agree with the lines below it
+// (DEV-22: it said "All healthy" above "Media: something needs a look"):
+// each failing check and the newest alert need a look too, and so the dots.
+func agree(r *Reading, failing int) {
+	if !r.Read {
+		return
+	}
+	r.Needs += failing
+	if r.Alert != "" {
+		r.Needs++
+	}
+	r.Attention = r.Needs > 0
+	if r.Needs > 0 && r.Dot == DotOK {
+		r.Dot = DotLook
+	}
 }
 
 // look asks GitHub for the homelab files and a newer build of the app, as

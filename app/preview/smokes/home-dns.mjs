@@ -1,7 +1,7 @@
 // Home's smokes: AdGuard Home's page and the devices' DNS.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
-import { dnsReached, dnsUnreached, watchdog } from '../fixtures/home.mjs';
+import { dnsOnMac, dnsReached, dnsUnreached, watchdog } from '../fixtures/home.mjs';
 import { dnsShot } from '../fixtures/steps.mjs';
 
 export const homeDnsSmokes = [
@@ -119,6 +119,29 @@ export const homeDnsSmokes = [
     if ((await page.locator('#appDNS .dnsip, #appDNS .dnshow, #appDNS button:text-is("Copy")').count()) !== 0) throw new Error('an address offered that does not answer');
     if (/homelab |tailnet-dns/.test(text)) throw new Error('a command on the page: ' + text);
     await dnsShot(page, 'not-reachable');
+  } },
+  // A Mac (ISSUE-0029: macOS keeps port 53 at its address for administrators): the relay is never offered; Use
+  // Tailscale moves the apps' names to the Mac's own Tailscale, the why on hover.
+  { name: "AdGuard Home's page on a Mac: Use Tailscale in the relay's place", screen: 'app:adguard-home', mock: { homeDNS: dnsOnMac }, run: async (page) => {
+    await page.waitForSelector('#appDNS li:has-text("Apps\' names on Tailscale") button:text-is("Use Tailscale")', { timeout: 5000 });
+    if (await page.locator('#appDNS input.switch, #appDNS :text("Answer the house")').count()) throw new Error('the relay offered on a Mac');
+    const text = await page.innerText('#appDNS');
+    if (/homelab |administrator/.test(text)) throw new Error('a command or the why on the card: ' + text);
+    // One way round it: not a second Tailscale row (the homelab's own container) under it.
+    if (await page.locator('#appDNS :text("Away from home too")').count()) throw new Error('two Tailscale offers: ' + text);
+    if (await page.locator('#appDNS :text("Local Network")').count()) throw new Error("OrbStack's tip beside Use Tailscale: " + text);
+    await dnsShot(page, 'mac-use-tailscale');
+    await page.click('#appDNS button:text-is("Use Tailscale")');
+    await page.waitForSelector('#appDNS button:text-is("Use Tailscale")', { state: 'detached', timeout: 8000 });
+    if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-names-tailnet')) throw new Error('names tailnet never ran');
+    if (!(await page.locator('#appDNS li:has-text("Apps\' names on Tailscale")').count())) throw new Error('the row went once done');
+    await dnsShot(page, 'mac-names-on-tailscale');
+  } },
+  { name: "Home's DNS banner on a Mac: no Answer the house, only AdGuard Home's page", screen: 'status', mock: { homeDNS: dnsOnMac, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsOnMac.problem }] } }, run: async (page) => {
+    await page.waitForSelector('#statusDNS button:text-is("Open AdGuard Home")', { timeout: 8000 });
+    if (await page.locator('#statusDNS button:has-text("Answer the house")').count()) throw new Error('the relay offered on a Mac');
+    const words = await page.innerText('#statusDNS');
+    if (/homelab |relay/.test(words) || !words.includes("Or reach it through your Mac's own Tailscale.")) throw new Error('the banner: ' + words);
   } },
   // With ad blocking on the tailnet: the Tailscale address to copy, and no Set it up.
   { name: "AdGuard Home's page: the Tailscale address, with ad blocking on the tailnet", screen: 'app:adguard-home', mock: { homeDNS: { ...dnsUnreached, engine: undefined, problem: undefined, tailnet: '100.64.0.7' } }, run: async (page) => {

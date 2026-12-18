@@ -121,7 +121,7 @@ func HomeDNS(ctx context.Context, root string) (dnsguard.Devices, error) {
 	}
 	env := Env(root)
 	p := host.Current()
-	look := dnsguard.Look{Bound: dnsguard.Bound(env), Machine: p.Machine}
+	look := dnsguard.Look{Bound: dnsguard.Bound(env), Machine: p.Machine, NoRelay: dnsrelay.NoPort53}
 	if runtime.GOOS == "darwin" {
 		look.Renew = "System Settings › Network › Details › TCP/IP › Renew DHCP Lease"
 	}
@@ -145,6 +145,12 @@ func HomeDNS(ctx context.Context, root string) (dnsguard.Devices, error) {
 		}
 	}
 	d := dnsguard.Load(dnsguard.Path(root)).Devices(look)
+	if env["HOMELAB_DOMAIN"] != "" {
+		d.Names = "home"
+		if env[tailnet.NamesKey] == "true" {
+			d.Names = "tailnet"
+		}
+	}
 	if d.RelayOn = env[dnsrelay.Key] == "true"; d.RelayOn {
 		st := dnsrelay.LoadStatus(dnsrelay.StatusPath(root))
 		if !d.LANAnswers {

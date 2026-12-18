@@ -27,6 +27,8 @@ export interface AppPageActions {
   addApp?: (id: string) => void;
   /** AdGuard Home's page, on this computer: the house's DNS answered by this computer itself, on or off. */
   relay?: (on: boolean) => void;
+  /** AdGuard Home's page on a Mac, on this computer: the apps' names lead to the Mac's own Tailscale (homelab adguard names tailnet). */
+  namesTailnet?: () => void;
   /** AdGuard Home's page, on this computer: read the house's DNS again (the setup's "check a device"). */
   checkDNS?: () => void;
   /** Syncthing's page, in this window only: add a device that asked to connect, with every vault (homelab notes accept). */
@@ -113,6 +115,8 @@ export interface AppPageProps {
   dns?: dnsguard.Devices | null | 'reading';
   /** Syncthing's and CouchDB's pages, in this window: the Obsidian vaults that sync through it ('reading' until it answers, null when it could not be read). Left out elsewhere, and on the phone and the web page. */
   notes?: app.NotesView | null | 'reading';
+  /** Decypharr's page, in this window only: how its links stand (homelab links). */
+  links?: app.LinksView | null | 'reading';
   /** The relay being switched on AdGuard Home's page, until the house's DNS settles: 'on' or 'off'; '' when not. */
   relaySwitching?: '' | 'on' | 'off';
   on: AppPageActions;

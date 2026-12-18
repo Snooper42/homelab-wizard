@@ -357,6 +357,149 @@ services:
       web: 8080
       proxy_host: gluetun
 
+  droppedneedle:
+    <<: *service
+    image: droppedneedle/droppedneedle:latest
+    profiles: [optional]
+    environment:
+      PUID: ${PUID:-501}
+      PGID: ${PGID:-20}
+      TZ: ${TZ:-UTC}
+      UMASK: "022"
+      # slskd's finished songs: its /downloads is DOWNLOADS_ROOT/soulseek.
+      SLSKD_DOWNLOADS_PATH: /data/soulseek
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${DROPPEDNEEDLE_PORT:-8688}:8688
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/config:/app/config
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/cache:/app/cache
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/plugins:/app/plugins
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/imports:/app/imports
+      # Downloads, whole, as one mount: it moves a finished song from slskd's
+      # folder into its own (DOWNLOADS_ROOT/droppedneedle) by renaming it,
+      # and Library files that folder into Music. No other bind under /data.
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /data
+        bind:
+          create_host_path: false
+      # Music, read only: what you own already, never written.
+      - type: bind
+        source: ${MEDIA_ROOT:-/Volumes/Media}/music
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        slskd: "Asks slskd for the songs you request."
+        navidrome: "Requests and discovery for the music Navidrome plays."
+      memory: 300
+      name: DroppedNeedle
+      login: [DROPPEDNEEDLE_USER, DROPPEDNEEDLE_PASSWORD]
+      category: media-automation
+      description: Music requests and discovery
+      subdomain: droppedneedle
+      web: 8688
+      releases: HabiRabbu/DroppedNeedle
+
+  slskd:
+    <<: *service
+    image: slskd/slskd:latest
+    # Background work, like qBittorrent: it yields the CPU.
+    cpu_shares: 256
+    profiles: [optional]
+    # Inside the VPN like qBittorrent: Soulseek peers see ProtonVPN's
+    # address, and nothing leaves if the VPN is down. Its page is published
+    # through Gluetun's ports; the apps reach it at gluetun:5030. Gluetun's
+    # forwarded port goes to qBittorrent alone, so slskd takes no incoming
+    # peers: it still downloads, from peers that can be reached.
+    network_mode: service:gluetun
+    # Runs as you from the start, never as root (slskd's own advice).
+    user: "${PUID:-501}:${PGID:-20}"
+    environment:
+      TZ: ${TZ:-UTC}
+      # The Soulseek login and the page's sign-in come from .env at every
+      # start; slskd writes neither to a file.
+      SLSKD_SLSK_USERNAME: ${SOULSEEK_USER:-}
+      SLSKD_SLSK_PASSWORD: ${SOULSEEK_PASSWORD:-}
+      SLSKD_USERNAME: ${SLSKD_USER:-admin}
+      SLSKD_PASSWORD: ${SLSKD_PASSWORD:-}
+      # The key DroppedNeedle asks it with (Connect apps).
+      SLSKD_API_KEY: ${SLSKD_API_KEY:-}
+      SLSKD_HTTP_PORT: "5030"
+      SLSKD_REMOTE_CONFIGURATION: "false"
+      # Finished files only: partial ones stay in /app/incomplete, so
+      # Library files a song once it's whole. Never the music library.
+      SLSKD_DOWNLOADS_DIR: /downloads
+      # It shares only its own small folder, never the music library.
+      SLSKD_SHARED_DIR: /shared
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/slskd:/app
+      - ${APPDATA_ROOT:-./data/appdata}/slskd-shared:/shared
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}/soulseek
+        target: /downloads
+        bind:
+          create_host_path: false
+    depends_on:
+      gluetun: { condition: service_healthy }
+    x-homelab:
+      memory: 250
+      name: slskd
+      login: [SLSKD_USER, SLSKD_PASSWORD]
+      category: media-automation
+      description: Music from Soulseek; it has no network except the ProtonVPN tunnel
+      subdomain: slskd
+      web: 5030
+      proxy_host: gluetun
+      requires: [SOULSEEK_USER, SOULSEEK_PASSWORD]
+      releases: slskd/slskd
+
+  decypharr:
+    <<: *service
+    image: cy01/blackhole:latest
+    profiles: [optional]
+    # Talks to TorBox over HTTPS, not to peers, so it needs no VPN.
+    environment:
+      PUID: ${PUID:-501}
+      PGID: ${PGID:-20}
+      TZ: ${TZ:-UTC}
+      # The TorBox key and the sign-in token come from .env at every start;
+      # the first settings file the install writes holds neither.
+      DECYPHARR_DEBRIDS__0__NAME: torbox
+      DECYPHARR_DEBRIDS__0__PROVIDER: torbox
+      DECYPHARR_DEBRIDS__0__API_KEY: ${TORBOX_API_KEY:-}
+      DECYPHARR_DOWNLOAD_FOLDER: /downloads
+      DECYPHARR_USE_AUTH: "true"
+      DECYPHARR_AUTH_TOKEN_ONLY: "true"
+      DECYPHARR_API_TOKEN: ${DECYPHARR_API_TOKEN:-}
+      DECYPHARR_CATEGORIES__0: sonarr
+      DECYPHARR_CATEGORIES__1: radarr
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${DECYPHARR_PORT:-8283}:8282
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/decypharr:/app
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        sonarr: "Its shows stream from TorBox."
+        radarr: "Its films stream from TorBox."
+      memory: 200
+      name: Decypharr
+      login: [DECYPHARR_API_TOKEN]
+      keys: [DECYPHARR_API_TOKEN]
+      category: media-automation
+      description: Films and shows from TorBox, without filling the drive
+      subdomain: decypharr
+      web: 8282
+      requires: [TORBOX_API_KEY]
+      releases: sirrobot01/decypharr
+
   gluetun:
     <<: *service
     image: qmcgaw/gluetun:latest
@@ -397,12 +540,14 @@ services:
       - ${BIND_IP:-127.0.0.1}:${QBITTORRENT_PORT:-8082}:8082
       # SABnzbd's too (it listens on 8080 inside).
       - ${BIND_IP:-127.0.0.1}:${SABNZBD_PORT:-8091}:8080
+      # And slskd's.
+      - ${BIND_IP:-127.0.0.1}:${SLSKD_PORT:-5030}:5030
     volumes:
       - ${APPDATA_ROOT:-./data/appdata}/gluetun:/gluetun
     x-homelab:
       releases: qdm12/gluetun
       name: Gluetun
       category: media-automation
-      description: ProtonVPN tunnel that qBittorrent's and SABnzbd's traffic is forced through
+      description: ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through
       web: false
       requires: [PROTONVPN_WIREGUARD_PRIVATE_KEY]

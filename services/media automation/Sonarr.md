@@ -88,7 +88,7 @@ The layout is not hardlink-friendly. `/downloads` and `/tv` are two separate bin
 
 ## Tinkering ideas
 
-- Settings › Profiles and Settings › Custom Formats: decide which releases win; the TRaSH Guides have tested profiles to copy.
+- Settings › Profiles and Settings › Custom Formats: decide which releases win; the TRaSH Guides have tested profiles to copy. Connect apps adds *Foreign dub tag, no English* at -10000 in every profile, so a release tagged as a foreign dub with no English in it is never grabbed; a score you set yourself stays.
 - Settings › Import Lists: add shows automatically from a Trakt or IMDb list.
 - Settings › Connect › Emby / Jellyfin: refresh Jellyfin as soon as an episode is imported (host `host.docker.internal`, port `8096`, an API key from Jellyfin's dashboard). Jellyfin sees the library at `/Volumes/Media/tv`, not `/tv`.
 - Settings › Connect › ntfy: import and health notifications to [ntfy](<../security/ntfy.md>) at `http://ntfy`.

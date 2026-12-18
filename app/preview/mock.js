@@ -170,6 +170,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     DownloadsPrivate: () => (M.privacy ? later(M.privacy) : Promise.reject(new Error('qBittorrent is not installed'))),
     Protection: () => (M.protection ? later(M.protection) : Promise.reject(new Error('CrowdSec and the proxy are not both running'))),
     ClearStopped: () => { M.protection = { ...M.protection, todayGroups: [], cleared: new Date().toISOString() }; return later(M.protection); },
+    // Decypharr's Links card: none (it can't be read) unless a case gives it; linksMs holds it back.
+    Links: () => (M.links ? later(M.links, M.linksMs) : Promise.reject(new Error('Decypharr is not running'))),
     // Syncthing's and CouchDB's Notes card: none (it can't be read) unless a case gives it; notesMs holds it back.
     Notes: () => (M.notes ? later(M.notes, M.notesMs) : Promise.reject(new Error('Syncthing is not running'))),
     AddNotesVault: (name, via) => {
@@ -457,6 +459,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.homeDNS = { ...M.homeDNS, relayOn: on, engine: undefined, problem: undefined,
           lanAnswers: on && !M.relayRefuses, relayProblem: on && M.relayRefuses ? M.relayRefuses : undefined };
       }
+      // AdGuard Home's page on a Mac: the apps' names on its own Tailscale (homelab adguard names tailnet).
+      if (action === 'dns-names-tailnet' && M.homeDNS) M.homeDNS = { ...M.homeDNS, names: 'tailnet' };
       // Remove from an app's page: its container goes (missing on Status).
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },

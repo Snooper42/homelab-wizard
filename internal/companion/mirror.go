@@ -47,6 +47,8 @@ var OnlyOnHost = []string{
 	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
 	// device joins the vaults at the host (rule 6's spirit).
 	"Notes", "AcceptNotesDevice", "AddNotesVault",
+	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
+	"Links",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host

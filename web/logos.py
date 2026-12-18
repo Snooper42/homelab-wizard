@@ -51,6 +51,10 @@ ALIASES = {
     "actual-budget": ["actual-budget", "actual"],
     "calibre-web": ["calibre-web", "calibre"],
     "tailnet-dns": ["adguard-home"],
+    # The set has no Decypharr mark; it streams from TorBox, the name the household knows.
+    "decypharr": ["decypharr", "torbox"],
+    # Nor a DroppedNeedle mark: the set's own for music, which is what it brings.
+    "droppedneedle": ["droppedneedle", "music"],
     # The proxy that keeps Docker's socket from the apps: Docker's own.
     "docker-socket-proxy": ["docker-engine", "docker"],
 }

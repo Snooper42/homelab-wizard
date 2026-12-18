@@ -64,8 +64,11 @@ func fakeBazarr(t *testing.T, key string) (string, *url.Values, map[string]map[s
 			for k, v := range r.PostForm {
 				p := strings.SplitN(k, "-", 3) // settings-sonarr-ip
 				val := any(v[0])
-				if v[0] == "true" {
+				switch v[0] { // Bazarr reads its booleans back as booleans
+				case "true":
 					val = true
+				case "false":
+					val = false
 				}
 				settings[p[1]][p[2]] = val
 			}
