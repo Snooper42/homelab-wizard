@@ -386,7 +386,7 @@ export function leftStatus() {
 }
 
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
-$('cleanup').onclick = () => cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them');
+$('cleanup').onclick = () => { closeMenu(); cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them'); };
 $('fixIt').onclick = () => cliFlow('Fix it', 'fix', '', 'Fix these');
 $('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 'Update them', true);
 // Check now (status/checkNow.ts).

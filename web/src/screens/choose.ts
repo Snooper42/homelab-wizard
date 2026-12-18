@@ -5,6 +5,8 @@ import { questions } from '../choose/questions';
 import { appNote, systemOf } from '../differs';
 import { mountJobApps } from '../job/Apps';
 import { mountCategories, mountStarted, mountWiring, type WireLink } from '../choose/Started';
+import { type ConnectLink, mountConnectSheet } from '../choose/ConnectSheet';
+import { closeMenu } from '../status/moreMenu';
 import { loadStatus, pageOpener, pickStatusPart, redrawStatusPart, statusById, statusData } from './status';
 import { hostOS } from './setup';
 import { settingLabel, settingsData, showSettings } from './settings';
@@ -395,4 +397,54 @@ async function wire(box, run: () => Promise<WireLink[]> = () => go().Wire()) {
     if (typeof off === 'function') off();
   }
 }
-$('connect').onclick = () => wire($('statusWiring'));
+// Connect apps, from Home's More…: in its sheet (choose/ConnectSheet), the links grouped by app as they finish.
+let connectOpened = 0;
+let connecting: ConnectLink[] = [];
+let connectRunning = false;
+let connectNote = '';
+function drawConnect() {
+  mountConnectSheet($('connectSheetBox'), {
+    links: connecting, running: connectRunning, note: connectNote, opened: connectOpened,
+    name: appName, icons: appIcons, label: settingLabel,
+    again: () => { void connectApps(); },
+    close: () => { $('connectSheet').hidden = true; },
+    // To Settings at the settings the link needs, the sheet put away; nothing is saved from here.
+    settings: (keys) => { $('connectSheet').hidden = true; showSettings(keys); },
+    open: (url) => go().Open(url),
+    fix: async (name, user, password) => {
+      if (name === 'inbox-arrive') {
+        try { await go().SaveSettings({ TIDY_INBOX_WHEN: 'arrive' }); } catch (e) { showError(e); return; }
+        settingsData.stale();
+        await connectApps();
+      } else if (name === 'qbit-password') {
+        try { await go().FixQbitPassword(); } catch (e) { showError(e); return; }
+        await connectApps();
+      } else if (name === 'seerr-signin' && user) {
+        await connectApps(() => go().WireSeerr(user, password || ''));
+      }
+    },
+  });
+}
+async function connectApps(run: () => Promise<WireLink[]> = () => go().Wire()) {
+  if (connectRunning) return;
+  if ($('connectSheet')?.hidden !== false) connectOpened++;
+  connecting = [];
+  connectRunning = true;
+  connectNote = '';
+  drawConnect();
+  $('connectSheet').hidden = false;
+  const off = window.runtime.EventsOn('link', (l) => { connecting = [...connecting, l]; drawConnect(); });
+  try {
+    const links = await run();
+    // What it answers whole is what counts: a link event missed while it ran is in it.
+    connecting = links as ConnectLink[];
+    connectNote = links.length ? '' : 'Nothing to connect: none of the apps it links is running.';
+  } catch (e) {
+    showError(e);
+  } finally {
+    if (typeof off === 'function') off();
+    connectRunning = false;
+    drawConnect();
+  }
+}
+$('connect').onclick = () => { closeMenu(); void connectApps(); };

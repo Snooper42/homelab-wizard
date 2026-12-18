@@ -2278,7 +2278,7 @@
   function MacCard({ mac, facts: m3, appsMemory, updates: u3 }) {
     const all = facts(mac);
     const stopped2 = mac.h.agent === "stopped" || mac.h.agent === "quit";
-    const wrong = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
+    const wrong2 = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
     const d3 = (mac.i.disks || [])[0];
     const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
     const filling = (mac.i.disks || []).filter((x3) => x3.filling && !x3.low);
@@ -2296,7 +2296,7 @@
         u: u3,
         line: /* @__PURE__ */ a3($2, { children: [
           ...filling.map((x3) => /* @__PURE__ */ a3("span", { class: "warn diskfull", title: hover(x3), children: x3 === d3 ? "Getting full" : `${x3.name || "Drive"} getting full` }, x3.label)),
-          ...wrong.map((f4) => /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short }, f4.key))
+          ...wrong2.map((f4) => /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short }, f4.key))
         ].map((el3, i3) => /* @__PURE__ */ a3($2, { children: [
           i3 ? " · " : "",
           el3
@@ -3206,7 +3206,7 @@
   var field = "input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])";
   var openSheets = () => [...document.querySelectorAll(".panel.sheet:not([hidden])")];
   var stops = (sheet2) => [...sheet2.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter((e3) => e3.getClientRects().length > 0);
-  var closer = (sheet2) => [...sheet2.querySelectorAll("button:not([disabled])")].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent.trim()));
+  var closer = (sheet2) => sheet2.querySelector("button[data-closes]:not([disabled])") || [...sheet2.querySelectorAll("button:not([disabled])")].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent.trim()));
   var listening = false;
   function keys() {
     if (listening) return;
@@ -3908,9 +3908,9 @@
   var marks = { done: ["✓", "ok"], already: ["✓", "ok"], manual: ["!", "warn"], failed: ["✗", "bad"] };
   function Wiring({ links, note, fix, close: close3 }) {
     const finished = !note;
-    const fine = links.filter((l3) => l3.state === "done" || l3.state === "already");
-    const fold = finished && fine.length > 0;
-    const shown10 = fold ? links.filter((l3) => !fine.includes(l3)) : links;
+    const fine2 = links.filter((l3) => l3.state === "done" || l3.state === "already");
+    const fold = finished && fine2.length > 0;
+    const shown10 = fold ? links.filter((l3) => !fine2.includes(l3)) : links;
     const item = (l3, i3) => {
       const [mark, cls] = marks[l3.state] || ["•", "muted"];
       return /* @__PURE__ */ a3("li", { children: [
@@ -3930,10 +3930,10 @@
       fold && /* @__PURE__ */ a3("details", { class: "okLinks", children: [
         /* @__PURE__ */ a3("summary", { children: [
           /* @__PURE__ */ a3("span", { class: "ok", children: "✓ " }),
-          fine.length,
+          fine2.length,
           " connected"
         ] }),
-        /* @__PURE__ */ a3("ul", { class: "links", children: fine.map(item) })
+        /* @__PURE__ */ a3("ul", { class: "links", children: fine2.map(item) })
       ] }),
       !!shown10.length && /* @__PURE__ */ a3("ul", { class: "links", children: shown10.map(item) })
     ] });
@@ -3946,6 +3946,194 @@
   }
   function mountCategories(el3, categories3) {
     J(/* @__PURE__ */ a3($2, { children: categories3.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) }), el3);
+  }
+
+  // web/src/choose/ConnectSheet.tsx
+  var fine = (l3) => l3.state === "done" || l3.state === "already";
+  var wrong = (l3) => l3.state === "failed" || l3.state === "manual";
+  function byApp(links) {
+    const out = [];
+    for (const l3 of links) {
+      const key8 = l3.app || "";
+      const g3 = out.find((x3) => x3.app === key8 && (key8 || x3.links[0].text === l3.text));
+      if (g3) g3.links.push(l3);
+      else out.push({ app: key8, links: [l3] });
+    }
+    return out;
+  }
+  function troubles(links) {
+    return byApp(links.filter(wrong)).map((g3) => {
+      const cause = g3.links.find((l3) => !l3.blocked) || g3.links[0];
+      return { ...g3, cause, blocked: g3.links.filter((l3) => l3 !== cause && l3.blocked), others: g3.links.filter((l3) => l3 !== cause && !l3.blocked) };
+    });
+  }
+  function troubleWords(t3) {
+    const signIn2 = (t3.cause.label || "") === "Sign-in";
+    const what2 = t3.cause.state === "manual" ? signIn2 ? "Sign-in needed" : "To do by hand" : signIn2 ? "Sign in failed" : "Failed";
+    const n4 = t3.blocked.length;
+    return n4 ? `${what2} · ${n4} ${n4 === 1 ? "link" : "links"} blocked` : t3.others.length ? `${what2} · ${t3.others.length + 1} links` : what2;
+  }
+  var plainWords = (text3, label) => text3.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (k3) => label(k3));
+  var sentence = (s3) => s3.charAt(0).toUpperCase() + s3.slice(1);
+  var fixes2 = { "inbox-arrive": "File downloads as they arrive", "qbit-password": "Give qBittorrent its password" };
+  function SeerrSignIn2({ send }) {
+    const [user, setUser] = s2("");
+    const [password, setPassword] = s2("");
+    return /* @__PURE__ */ a3("form", { class: "connectform", onSubmit: (e3) => {
+      e3.preventDefault();
+      if (!user.trim()) return;
+      const p3 = password;
+      setPassword("");
+      send(user.trim(), p3);
+    }, children: [
+      /* @__PURE__ */ a3("input", { type: "text", "aria-label": "A Jellyfin administrator", placeholder: "Jellyfin administrator", autocomplete: "username", spellcheck: false, value: user, onInput: (e3) => setUser(e3.currentTarget.value) }),
+      /* @__PURE__ */ a3("input", { type: "password", "aria-label": "Password", placeholder: "Password", autocomplete: "current-password", value: password, onInput: (e3) => setPassword(e3.currentTarget.value) }),
+      /* @__PURE__ */ a3("button", { type: "submit", class: "small tint", disabled: !user.trim(), title: "Used once to set Seerr up, never saved", children: "Sign Seerr in" })
+    ] });
+  }
+  function TroubleRow({ t: t3, p: p3 }) {
+    const [more2, setMore] = s2(false);
+    const name = t3.app ? p3.name(t3.app) : t3.cause.text;
+    const said2 = sentence(plainWords(t3.cause.detail || "", p3.label));
+    return /* @__PURE__ */ a3("li", { class: "connectrow trouble", "data-app": t3.app, children: [
+      /* @__PURE__ */ a3("div", { class: "connectmain", children: [
+        t3.app ? /* @__PURE__ */ a3(AppMark, { id: t3.app, name, icon: p3.icons?.[t3.app] || "", small: true }) : /* @__PURE__ */ a3("span", { class: "connectdot" }),
+        /* @__PURE__ */ a3("span", { class: "connectname", children: [
+          /* @__PURE__ */ a3("strong", { children: name }),
+          /* @__PURE__ */ a3("span", { class: t3.cause.state === "failed" ? "bad" : "warn", children: troubleWords(t3) })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "connectacts", children: [
+          !!t3.cause.settings?.length && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.settings(t3.cause.settings), children: "Open Settings" }),
+          t3.cause.open && t3.app && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open(t3.cause.open), children: [
+            "Open ",
+            name
+          ] }),
+          t3.cause.fix && fixes2[t3.cause.fix] && /* @__PURE__ */ a3("button", { type: "button", class: "small tint", onClick: () => p3.fix(t3.cause.fix), children: fixes2[t3.cause.fix] }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn connectmore", "aria-expanded": more2, "aria-label": (more2 ? "Less about " : "More about ") + name, onClick: () => setMore(!more2), children: more2 ? "▾" : "▸" })
+        ] })
+      ] }),
+      t3.cause.fix === "seerr-signin" && /* @__PURE__ */ a3(SeerrSignIn2, { send: (u3, pw) => p3.fix("seerr-signin", u3, pw) }),
+      more2 && /* @__PURE__ */ a3("ul", { class: "connectrules", children: [
+        /* @__PURE__ */ a3("li", { children: [
+          /* @__PURE__ */ a3("span", { class: "rule", children: t3.cause.label || t3.cause.text }),
+          said2 && /* @__PURE__ */ a3("span", { class: "muted", children: said2 })
+        ] }),
+        [...t3.others, ...t3.blocked].map((l3) => /* @__PURE__ */ a3("li", { class: l3.blocked ? "blocked" : "", children: [
+          /* @__PURE__ */ a3("span", { class: "rule", children: l3.label || l3.text }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: l3.blocked ? "Blocked" : sentence(plainWords(l3.detail || "", p3.label)) })
+        ] }, l3.text))
+      ] })
+    ] });
+  }
+  function ConnectedRow({ g: g3, p: p3 }) {
+    const [open4, setOpen] = s2(false);
+    const name = g3.app ? p3.name(g3.app) : g3.links[0].text;
+    return /* @__PURE__ */ a3("li", { class: "connectrow", "data-app": g3.app, children: [
+      /* @__PURE__ */ a3("button", { type: "button", class: "connectmain connectopen", "aria-expanded": open4, onClick: () => setOpen(!open4), children: [
+        g3.app ? /* @__PURE__ */ a3(AppMark, { id: g3.app, name, icon: p3.icons?.[g3.app] || "", small: true }) : /* @__PURE__ */ a3("span", { class: "connectdot ok" }),
+        /* @__PURE__ */ a3("span", { class: "connectname", children: /* @__PURE__ */ a3("strong", { children: name }) }),
+        /* @__PURE__ */ a3("span", { class: "pill", children: g3.links.length }),
+        /* @__PURE__ */ a3("span", { class: "chev", "aria-hidden": "true", children: open4 ? "▾" : "▸" })
+      ] }),
+      open4 && /* @__PURE__ */ a3("ul", { class: "connectrules", children: g3.links.map((l3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("span", { class: "rule", children: l3.label || l3.text }) }, l3.text)) })
+    ] });
+  }
+  function Body(p3) {
+    const trouble = troubles(p3.links);
+    const done = byApp(p3.links.filter(fine));
+    const nDone = p3.links.filter(fine).length;
+    const [showDone, setShowDone] = s2(false);
+    const doneOpen = showDone || !trouble.length;
+    const head = p3.running ? `${nDone} connected…` : [nDone ? `${nDone} connected` : "", trouble.length ? `${trouble.length} need${trouble.length === 1 ? "s" : ""} attention` : ""].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "connecthead", children: [
+        /* @__PURE__ */ a3("h2", { id: "connectTitle", children: "Connect apps" }),
+        /* @__PURE__ */ a3("span", { id: "connectSummary", class: trouble.length && !p3.running ? "warn" : "muted", "aria-live": "polite", children: head })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "connectbody", children: [
+        p3.running && !p3.links.length && /* @__PURE__ */ a3("p", { class: "muted connectwait", children: "Connecting…" }),
+        !p3.running && p3.note && /* @__PURE__ */ a3("p", { class: "muted", children: p3.note }),
+        !!trouble.length && /* @__PURE__ */ a3("section", { "aria-labelledby": "connectNeeds", children: [
+          /* @__PURE__ */ a3("h3", { id: "connectNeeds", children: "Needs attention" }),
+          /* @__PURE__ */ a3("ul", { class: "connectlist", children: trouble.map((t3) => /* @__PURE__ */ a3(TroubleRow, { t: t3, p: p3 }, t3.app + t3.cause.text)) })
+        ] }),
+        !!done.length && /* @__PURE__ */ a3("section", { "aria-labelledby": "connectDone", children: [
+          /* @__PURE__ */ a3("h3", { id: "connectDone", children: [
+            /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn connectfold", "aria-expanded": doneOpen, onClick: () => setShowDone(!doneOpen), children: [
+              doneOpen ? "▾" : "▸",
+              " Connected"
+            ] }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: [
+              " ",
+              nDone
+            ] })
+          ] }),
+          doneOpen && /* @__PURE__ */ a3("ul", { class: "connectlist", children: done.map((g3) => /* @__PURE__ */ a3(ConnectedRow, { g: g3, p: p3 }, g3.app + g3.links[0].text)) })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "row connectfoot", children: [
+        /* @__PURE__ */ a3("span", { class: "grow" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "btn", id: "connectAgain", disabled: p3.running, onClick: p3.again, children: "Connect again" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "primary small", id: "connectDoneBtn", "data-closes": true, onClick: p3.close, children: "Done" })
+      ] })
+    ] });
+  }
+  function ConnectSheet(p3) {
+    return /* @__PURE__ */ a3(Sheet, { id: "connectSheet", titleId: "connectTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body, { ...p3 }, p3.opened) });
+  }
+  var mountConnectSheet = (el3, p3) => J(/* @__PURE__ */ a3(ConnectSheet, { ...p3 }), el3);
+
+  // web/src/status/moreMenu.ts
+  var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
+  function closeMenu() {
+    $("statusMenu").hidden = true;
+    $("statusMore").setAttribute("aria-expanded", "false");
+  }
+  function openMenu(at2) {
+    $("statusMenu").hidden = false;
+    $("statusMore").setAttribute("aria-expanded", "true");
+    fitMenu($("statusMenu"), $("statusMore"));
+    const items = menuItems();
+    if (at2 && items.length) items[at2 === "first" ? 0 : items.length - 1].focus();
+  }
+  function wireMoreMenu() {
+    $("statusMore").onclick = (e3) => {
+      e3.stopPropagation();
+      if ($("statusMenu").hidden) openMenu(e3.detail === 0 ? "first" : void 0);
+      else closeMenu();
+    };
+    $("statusMore").addEventListener("keydown", (e3) => {
+      if (e3.key === "ArrowDown" || e3.key === "ArrowUp") {
+        e3.preventDefault();
+        openMenu(e3.key === "ArrowDown" ? "first" : "last");
+      }
+    });
+    $("statusMenu").addEventListener("keydown", (e3) => {
+      const items = menuItems(), at2 = items.indexOf(document.activeElement);
+      const to = { ArrowDown: at2 + 1, ArrowUp: at2 - 1, Home: 0, End: items.length - 1 }[e3.key];
+      if (to === void 0 || !items.length) return;
+      e3.preventDefault();
+      items[(to + items.length) % items.length].focus();
+    });
+    $("statusMenu").addEventListener("pointerdown", (e3) => {
+      if (e3.target.closest("[role=menuitem]")) setTimeout(closeMenu);
+    });
+    $("statusMenu").addEventListener("click", closeMenu, true);
+    addEventListener("blur", () => {
+      if (!$("statusMenu").hidden) closeMenu();
+    });
+    document.addEventListener("click", (e3) => {
+      if (!$("statusMenu").hidden && !e3.target.closest(".menuwrap")) closeMenu();
+    });
+    document.addEventListener("keydown", (e3) => {
+      if (e3.key !== "Escape" || $("statusMenu").hidden) return;
+      const inside = $("statusMenu").contains(document.activeElement);
+      closeMenu();
+      if (inside) $("statusMore").focus();
+    });
+    $("statusMore").closest(".menuwrap").addEventListener("focusout", () => setTimeout(() => {
+      if (!$("statusMenu").hidden && document.hasFocus() && !$("statusMore").closest(".menuwrap").contains(document.activeElement)) closeMenu();
+    }));
   }
 
   // web/src/job/Background.tsx
@@ -4424,7 +4612,7 @@
 
   // web/src/choose/StackSheet.tsx
   var plain = (s3) => s3.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  function Body({ catalog: catalog2, icons: icons4, editing: editing2, save: save4, read, remove, close: close3 }) {
+  function Body2({ catalog: catalog2, icons: icons4, editing: editing2, save: save4, read, remove, close: close3 }) {
     const [name, setName] = s2(editing2?.name || "");
     const [ticked, setTicked] = s2(editing2?.apps || []);
     const [order2] = s2(() => catalog2.apps.filter((a4) => a4.kind !== "helper").sort((x3, y3) => Number(ticked.includes(y3.id)) - Number(ticked.includes(x3.id)) || x3.name.localeCompare(y3.name)));
@@ -4539,7 +4727,7 @@
     ] });
   }
   function StackSheet(p3) {
-    return /* @__PURE__ */ a3(Sheet, { id: "stackSheet", titleId: "stackTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body, { ...p3 }, p3.opened) });
+    return /* @__PURE__ */ a3(Sheet, { id: "stackSheet", titleId: "stackTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body2, { ...p3 }, p3.opened) });
   }
   var mountStackSheet = (el3, p3) => J(/* @__PURE__ */ a3(StackSheet, { ...p3 }), el3);
 
@@ -5006,7 +5194,83 @@
       if (typeof off2 === "function") off2();
     }
   }
-  $("connect").onclick = () => wire($("statusWiring"));
+  var connectOpened = 0;
+  var connecting = [];
+  var connectRunning = false;
+  var connectNote = "";
+  function drawConnect() {
+    mountConnectSheet($("connectSheetBox"), {
+      links: connecting,
+      running: connectRunning,
+      note: connectNote,
+      opened: connectOpened,
+      name: appName,
+      icons: icons2,
+      label: settingLabel,
+      again: () => {
+        void connectApps();
+      },
+      close: () => {
+        $("connectSheet").hidden = true;
+      },
+      // To Settings at the settings the link needs, the sheet put away; nothing is saved from here.
+      settings: (keys2) => {
+        $("connectSheet").hidden = true;
+        showSettings(keys2);
+      },
+      open: (url) => go().Open(url),
+      fix: async (name, user, password) => {
+        if (name === "inbox-arrive") {
+          try {
+            await go().SaveSettings({ TIDY_INBOX_WHEN: "arrive" });
+          } catch (e3) {
+            showError(e3);
+            return;
+          }
+          settingsData.stale();
+          await connectApps();
+        } else if (name === "qbit-password") {
+          try {
+            await go().FixQbitPassword();
+          } catch (e3) {
+            showError(e3);
+            return;
+          }
+          await connectApps();
+        } else if (name === "seerr-signin" && user) {
+          await connectApps(() => go().WireSeerr(user, password || ""));
+        }
+      }
+    });
+  }
+  async function connectApps(run2 = () => go().Wire()) {
+    if (connectRunning) return;
+    if ($("connectSheet")?.hidden !== false) connectOpened++;
+    connecting = [];
+    connectRunning = true;
+    connectNote = "";
+    drawConnect();
+    $("connectSheet").hidden = false;
+    const off2 = window.runtime.EventsOn("link", (l3) => {
+      connecting = [...connecting, l3];
+      drawConnect();
+    });
+    try {
+      const links = await run2();
+      connecting = links;
+      connectNote = links.length ? "" : "Nothing to connect: none of the apps it links is running.";
+    } catch (e3) {
+      showError(e3);
+    } finally {
+      if (typeof off2 === "function") off2();
+      connectRunning = false;
+      drawConnect();
+    }
+  }
+  $("connect").onclick = () => {
+    closeMenu();
+    void connectApps();
+  };
 
   // web/src/tabs.ts
   var tabbed = {};
@@ -5420,16 +5684,16 @@
       return best;
     };
     const perApp = (name) => /^App (ports|settings)/.test(name);
-    const general = [], byApp = /* @__PURE__ */ new Map();
+    const general = [], byApp2 = /* @__PURE__ */ new Map();
     const page = (name, kind) => {
       if (kind === "general") {
         let p3 = general.find((g3) => g3.name === name);
         if (!p3) general.push(p3 = { name, kind, items: [] });
         return p3;
       }
-      const known3 = [...byApp.keys()].find((n4) => n4 === name || n4.startsWith(name + " "));
-      if (!byApp.has(known3 || name)) byApp.set(name, { name, kind, items: [] });
-      return byApp.get(known3 || name);
+      const known3 = [...byApp2.keys()].find((n4) => n4 === name || n4.startsWith(name + " "));
+      if (!byApp2.has(known3 || name)) byApp2.set(name, { name, kind, items: [] });
+      return byApp2.get(known3 || name);
     };
     for (const s3 of list) {
       if (!perApp(s3.section)) {
@@ -5440,7 +5704,7 @@
       const a4 = appOf(s3.key);
       page(a4 ? a4.name : "Other apps", "app").items.push(s3);
     }
-    const appPages = [...byApp.values()].sort((a4, b) => Number(a4.name === "Other apps") - Number(b.name === "Other apps") || a4.name.localeCompare(b.name));
+    const appPages = [...byApp2.values()].sort((a4, b) => Number(a4.name === "Other apps") - Number(b.name === "Other apps") || a4.name.localeCompare(b.name));
     return [...general, ...appPages];
   }
   var pageGroups = [
@@ -8632,53 +8896,6 @@
     }, 6e4);
   }
 
-  // web/src/status/moreMenu.ts
-  var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
-  function closeMenu() {
-    $("statusMenu").hidden = true;
-    $("statusMore").setAttribute("aria-expanded", "false");
-  }
-  function openMenu(at2) {
-    $("statusMenu").hidden = false;
-    $("statusMore").setAttribute("aria-expanded", "true");
-    fitMenu($("statusMenu"), $("statusMore"));
-    const items = menuItems();
-    if (at2 && items.length) items[at2 === "first" ? 0 : items.length - 1].focus();
-  }
-  function wireMoreMenu() {
-    $("statusMore").onclick = (e3) => {
-      e3.stopPropagation();
-      if ($("statusMenu").hidden) openMenu(e3.detail === 0 ? "first" : void 0);
-      else closeMenu();
-    };
-    $("statusMore").addEventListener("keydown", (e3) => {
-      if (e3.key === "ArrowDown" || e3.key === "ArrowUp") {
-        e3.preventDefault();
-        openMenu(e3.key === "ArrowDown" ? "first" : "last");
-      }
-    });
-    $("statusMenu").addEventListener("keydown", (e3) => {
-      const items = menuItems(), at2 = items.indexOf(document.activeElement);
-      const to = { ArrowDown: at2 + 1, ArrowUp: at2 - 1, Home: 0, End: items.length - 1 }[e3.key];
-      if (to === void 0 || !items.length) return;
-      e3.preventDefault();
-      items[(to + items.length) % items.length].focus();
-    });
-    $("statusMenu").addEventListener("click", closeMenu);
-    document.addEventListener("click", (e3) => {
-      if (!$("statusMenu").hidden && !e3.target.closest(".menuwrap")) closeMenu();
-    });
-    document.addEventListener("keydown", (e3) => {
-      if (e3.key !== "Escape" || $("statusMenu").hidden) return;
-      const inside = $("statusMenu").contains(document.activeElement);
-      closeMenu();
-      if (inside) $("statusMore").focus();
-    });
-    $("statusMore").closest(".menuwrap").addEventListener("focusout", () => setTimeout(() => {
-      if (!$("statusMenu").hidden && document.hasFocus() && !$("statusMore").closest(".menuwrap").contains(document.activeElement)) closeMenu();
-    }));
-  }
-
   // web/src/status/memory.ts
   var units = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
   function parseMem(s3) {
@@ -11009,7 +11226,10 @@
   mountSheets($("sheets"), () => {
     if (missed) refreshStatus();
   });
-  $("cleanup").onclick = () => cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
+  $("cleanup").onclick = () => {
+    closeMenu();
+    cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
+  };
   $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
   wireCheckNow();
@@ -13025,9 +13245,9 @@
     const loans = (plan.accounts || []).filter((q) => q.kind === "loan");
     const submit = (e3) => {
       e3.preventDefault();
-      const wrong = !name.trim() && !real2 ? "Give it a name, or pick its bank." : num(balance) < 0 && (owed(kind) || held(kind)) ? "Type it without a minus." : kind === "card" && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === "card" && paidEach && num(spend) < 0 ? "Type the spending without a minus." : kind === "loan" && firstDue && !(num(original) > 0) ? "Type what was borrowed, or leave the first payment day empty." : kind === "loan" && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? "Type each payment, or leave the first payment day empty." : kind === "loan" && (num(term) < 0 || num(term) !== Math.round(num(term))) ? "The number of payments is a whole number, as 36." : kind === "loan" && (num(payment) < 0 || num(charge) < 0) ? "Type the payment and the charge without a minus." : kind === "car" && num(bought) < 0 ? "Type what it cost without a minus." : kind === "car" && num(bought) > 0 && !boughtOn ? "Pick the day it was bought, or leave what it cost empty." : foreign && !/^[A-Z]{3}$/.test(code2) ? "A currency is its three letters, as EUR." : foreign && !(num(xrate) > 0) ? `Type how many ${home2} one ${code2} is.` : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !name.trim() && !real2 ? "Give it a name, or pick its bank." : num(balance) < 0 && (owed(kind) || held(kind)) ? "Type it without a minus." : kind === "card" && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === "card" && paidEach && num(spend) < 0 ? "Type the spending without a minus." : kind === "loan" && firstDue && !(num(original) > 0) ? "Type what was borrowed, or leave the first payment day empty." : kind === "loan" && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? "Type each payment, or leave the first payment day empty." : kind === "loan" && (num(term) < 0 || num(term) !== Math.round(num(term))) ? "The number of payments is a whole number, as 36." : kind === "loan" && (num(payment) < 0 || num(charge) < 0) ? "Type the payment and the charge without a minus." : kind === "car" && num(bought) < 0 ? "Type what it cost without a minus." : kind === "car" && num(bought) > 0 && !boughtOn ? "Pick the day it was bought, or leave what it cost empty." : foreign && !/^[A-Z]{3}$/.test(code2) ? "A currency is its three letters, as EUR." : foreign && !(num(xrate) > 0) ? `Type how many ${home2} one ${code2} is.` : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const owesNow = read ? read.owed : num(balance);
       const retyped = !a4 || owesNow !== a4.balance || kind === "card" && num(pending2) !== (a4.pending || 0);
       const next = {
@@ -13240,9 +13460,9 @@
     const submit = (e3) => {
       e3.preventDefault();
       const bad = accounts.find((a4) => (owed(a4.kind) || held(a4.kind)) && read(a4.id, est(a4)) < 0);
-      const wrong = bad ? `${bad.name}: type it without a minus.` : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = bad ? `${bad.name}: type it without a minus.` : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const today = todayISO();
       keep3({ ...plan, updated: today, cushion: Math.max(0, read("cushion", plan.cushion || 0)), accounts: accounts.map((a4) => ({ ...a4, balance: read(a4.id, est(a4)), pending: a4.kind === "card" ? read(a4.id + ":p", a4.pending || 0) : a4.pending, updated: today })) });
     };
@@ -13366,9 +13586,9 @@
       const used = rows.filter((r3) => r3.category || r3.amount.trim());
       const cats = used.map((r3) => r3.category.toLowerCase());
       const twice = cats.find((c4, i3) => cats.indexOf(c4) !== i3);
-      const wrong = used.some((r3) => !r3.category) ? "Pick each budget's category." : used.some((r3) => !(num(r3.amount) > 0)) ? "Type how much each budget may take." : twice ? `${used.find((r3) => r3.category.toLowerCase() === twice).category} has two budgets.` : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = used.some((r3) => !r3.category) ? "Pick each budget's category." : used.some((r3) => !(num(r3.amount) > 0)) ? "Type how much each budget may take." : twice ? `${used.find((r3) => r3.category.toLowerCase() === twice).category} has two budgets.` : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       keep3({ ...plan, budgets: used.length ? used.map((r3) => ({ category: r3.category, amount: num(r3.amount), per: r3.per === "paycheck" ? "paycheck" : void 0, rollover: r3.rollover || void 0, since: sinceOf(r3) })) : void 0 });
     };
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch3, children: [
@@ -13477,9 +13697,9 @@
     const submit = (e3) => {
       e3.preventDefault();
       const n4 = Math.round(num(count3));
-      const wrong = !name.trim() ? "Give it a name: what is on the card." : !(n4 >= 1) ? "How many: 1 or more." : num(paid) < 0 || num(price) < 0 ? "A price is nothing or more." : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !name.trim() ? "Give it a name: what is on the card." : !(n4 >= 1) ? "How many: 1 or more." : num(paid) < 0 || num(price) < 0 ? "A price is nothing or more." : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const fresh = !account ? cardsAccount(plan) : null;
       const worth = num(price);
       const next = {
@@ -13582,9 +13802,9 @@
       e3.preventDefault();
       const names5 = rows.map((r3) => r3.name.trim().toLowerCase());
       const twice = names5.find((n4, i3) => n4 && names5.indexOf(n4) !== i3);
-      const wrong = names5.some((n4) => !n4) ? "Give each category a name, or delete it." : twice ? `Two categories are called “${rows.find((r3) => r3.name.trim().toLowerCase() === twice).name.trim()}”.` : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = names5.some((n4) => !n4) ? "Give each category a name, or delete it." : twice ? `Two categories are called “${rows.find((r3) => r3.name.trim().toLowerCase() === twice).name.trim()}”.` : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const renamed = new Map(rows.filter((r3) => r3.was).map((r3) => [r3.was, r3.name.trim()]));
       const now2 = (old) => {
         if (!old) return old;
@@ -13672,9 +13892,9 @@
       e3.preventDefault();
       const list = Object.entries(shares2).map(([account, pct2]) => ({ account, percent: num(pct2) }));
       const over = list.find((s3) => s3.percent + taken(s3.account) > 100.0001);
-      const wrong = !name.trim() ? "Give it a name." : !(num(target) > 0) ? "Type how much it needs." : list.some((s3) => !(s3.percent > 0) || s3.percent > 100) ? "Each share is more than nothing and at most 100%." : over ? `${accounts.find((a4) => a4.id === over.account)?.name}: the other goals have ${taken(over.account)}% of it, so this one can have ${Math.max(0, 100 - taken(over.account))}% at most.` : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !name.trim() ? "Give it a name." : !(num(target) > 0) ? "Type how much it needs." : list.some((s3) => !(s3.percent > 0) || s3.percent > 100) ? "Each share is more than nothing and at most 100%." : over ? `${accounts.find((a4) => a4.id === over.account)?.name}: the other goals have ${taken(over.account)}% of it, so this one can have ${Math.max(0, 100 - taken(over.account))}% at most.` : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const next = { id: g3?.id || "", name: name.trim(), target: num(target), date: date || void 0, shares: list.length ? list : void 0 };
       const goals = (plan.goals || []).slice();
       const at2 = goals.findIndex((q) => q.id === g3?.id);
@@ -13935,11 +14155,11 @@
       const rule = ruleFor(plan.rules, payee);
       return { ...t3, payee: rule?.payee || raw && memory2.get(payee.toLowerCase()) || payee, raw, ruled: rule?.category };
     });
-    const fixes2 = wayOnlyFixes(found2, account, have);
-    const renames = renameFixes(found2, account, have, fixes2);
-    const fixed = new Set(fixes2.values()), others2 = have.filter((q) => !fixed.has(q.id));
+    const fixes3 = wayOnlyFixes(found2, account, have);
+    const renames = renameFixes(found2, account, have, fixes3);
+    const fixed = new Set(fixes3.values()), others2 = have.filter((q) => !fixed.has(q.id));
     const inAlready = alreadyIn(found2, account, others2);
-    const fresh = found2.filter((t3, i3) => !fixes2.has(i3) && !renames.has(i3) && !inAlready.has(i3));
+    const fresh = found2.filter((t3, i3) => !fixes3.has(i3) && !renames.has(i3) && !inAlready.has(i3));
     const lastCat = (payee) => [...have].reverse().find((q) => q.payee && q.category && q.payee.toLowerCase() === payee.toLowerCase())?.category;
     const lastLogo = (payee) => [...have].reverse().find((q) => q.payee && q.institution && q.payee.toLowerCase() === payee.toLowerCase())?.institution;
     const payments = (plan.payments || []).filter((x3) => !x3.card);
@@ -13958,7 +14178,7 @@
     const named10 = (i3) => renames.has(i3) ? found2[i3].payee : void 0;
     const recat = /* @__PURE__ */ new Map();
     found2.forEach((t3, i3) => {
-      if (fresh.includes(t3) || fixes2.has(i3)) return;
+      if (fresh.includes(t3) || fixes3.has(i3)) return;
       const q = have.find((q2) => !recat.has(q2.id) && q2.account === account && !q2.to && !q2.category && !q2.splits?.length && q2.date === t3.date && Math.abs(q2.amount - t3.amount) < 5e-3 && (t3.raw && (q2.note || "").includes(t3.raw) || !!q2.payee && !!t3.payee && alike(q2.payee, t3.payee)));
       if (!q) return;
       const g3 = guessFor({ payee: named10(i3) || q.payee, amount: q.amount, kind: t3.kind }, account, plan, cats, named10(i3) || q.payee ? lastCat(named10(i3) || q.payee) : void 0, payments.find((x3) => x3.id === q.payment));
@@ -13967,11 +14187,11 @@
     const nameOf = (id2) => (plan.accounts || []).find((a4) => a4.id === id2)?.name || "another account";
     const bring = async (e3) => {
       e3.preventDefault();
-      if (!fresh.length && !fixes2.size && !renames.size && !recat.size) {
+      if (!fresh.length && !fixes3.size && !renames.size && !recat.size) {
         setProblem(found2.length ? "All of them are in already." : "Nothing in this file reads as a transaction: check the columns.");
         return;
       }
-      const fix = new Map([...fixes2].map(([i3, id2]) => [id2, found2[i3]]));
+      const fix = new Map([...fixes3].map(([i3, id2]) => [id2, found2[i3]]));
       const rename = new Map([...renames].map(([i3, id2]) => [id2, found2[i3].payee]));
       const kept5 = have.map((q) => {
         if (rename.has(q.id) || recat.has(q.id)) return { ...q, payee: rename.get(q.id) || q.payee, category: q.category || recat.get(q.id) };
@@ -14095,7 +14315,7 @@
         /* @__PURE__ */ a3("h3", { class: "formsub", children: [
           found2.length ? `${fresh.length} to bring in` : "Nothing found yet",
           " ",
-          /* @__PURE__ */ a3("span", { class: "muted", children: [fixes2.size ? `${fixes2.size} brought in before as CREDIT or DEBIT, given their payee` : "", renames.size ? `${renames.size} brought in before, given clearer names` : "", recat.size ? `${recat.size} brought in before, given a category` : "", found2.length - fresh.length - fixes2.size - renames.size ? `${found2.length - fresh.length - fixes2.size - renames.size} already in, skipped` : ""].filter(Boolean).join(" · ") })
+          /* @__PURE__ */ a3("span", { class: "muted", children: [fixes3.size ? `${fixes3.size} brought in before as CREDIT or DEBIT, given their payee` : "", renames.size ? `${renames.size} brought in before, given clearer names` : "", recat.size ? `${recat.size} brought in before, given a category` : "", found2.length - fresh.length - fixes3.size - renames.size ? `${found2.length - fresh.length - fixes3.size - renames.size} already in, skipped` : ""].filter(Boolean).join(" · ") })
         ] }),
         !ofx && found2.length > 1 && found2.every((t3) => !t3.payee || wayOnly(t3.payee)) && /* @__PURE__ */ a3("p", { class: "formerr bad importnote", role: "alert", children: [
           "No payee here is a name, only ",
@@ -14136,7 +14356,7 @@
         })(),
         guessed.some(Boolean) && /* @__PURE__ */ a3("p", { class: "muted importnote", children: "Rows that match a planned payment pay it. Change any below." }),
         /* @__PURE__ */ a3("ul", { class: "importlist", children: found2.slice(0, 60).map((t3, i3) => {
-          const k3 = fresh.indexOf(t3), fixing = fixes2.has(i3), renaming = renames.has(i3), dup = k3 < 0 && !fixing && !renaming;
+          const k3 = fresh.indexOf(t3), fixing = fixes3.has(i3), renaming = renames.has(i3), dup = k3 < 0 && !fixing && !renaming;
           const g3 = k3 < 0 ? void 0 : guessed[k3], link = k3 < 0 ? "" : linkOf(k3), x3 = payments.find((q) => q.id === link);
           return /* @__PURE__ */ a3("li", { class: dup ? "dup" : "", children: [
             /* @__PURE__ */ a3(Mark2, { brand: payeeBrand(t3.payee ? lastLogo(t3.payee) : void 0, t3.payee), name: t3.payee || "?", size: "sm", auto: !!t3.payee }),
@@ -14169,7 +14389,7 @@
         fromBank && bankOn && /* @__PURE__ */ a3("button", { type: "button", id: "bankOff", class: "small", onClick: turnOff2, disabled: busy2, children: "Turn off" }),
         /* @__PURE__ */ a3("span", { class: "grow" }),
         /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: fromBank && done.length ? "Done" : "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || fromBank && !account || !fresh.length && !fixes2.size && !renames.size && !recat.size, children: [fresh.length ? `Bring in ${fresh.length}` : "", fixes2.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size ? `${fresh.length ? "fix" : "Fix"} ${fixes2.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size}` : ""].filter(Boolean).join(", ") || "Bring in" })
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || fromBank && !account || !fresh.length && !fixes3.size && !renames.size && !recat.size, children: [fresh.length ? `Bring in ${fresh.length}` : "", fixes3.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size ? `${fresh.length ? "fix" : "Fix"} ${fixes3.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size}` : ""].filter(Boolean).join(", ") || "Bring in" })
       ] })
     ] });
   }
@@ -14192,7 +14412,7 @@
     })();
     const [sites2, setSites] = s2({});
     const [got, setGot] = s2({});
-    const [wrong, setWrong] = s2({});
+    const [wrong2, setWrong] = s2({});
     const [getting, setGetting] = s2([]);
     const siteOf = (r3) => sites2[r3.key] ?? r3.site;
     const get = async (r3) => {
@@ -14237,7 +14457,7 @@
             g3 ? /* @__PURE__ */ a3("small", { class: "muted", children: [
               "From ",
               g3.from
-            ] }) : wrong[r3.key] ? /* @__PURE__ */ a3("small", { class: "bad", children: wrong[r3.key] }) : !siteOf(r3).trim() ? /* @__PURE__ */ a3("small", { class: "muted", children: "Type its website to get its logo" }) : null
+            ] }) : wrong2[r3.key] ? /* @__PURE__ */ a3("small", { class: "bad", children: wrong2[r3.key] }) : !siteOf(r3).trim() ? /* @__PURE__ */ a3("small", { class: "muted", children: "Type its website to get its logo" }) : null
           ] }),
           fetchLogo2 && /* @__PURE__ */ a3("input", { value: siteOf(r3), onInput: (e3) => setSites((s3) => ({ ...s3, [r3.key]: e3.target.value })), placeholder: "company.com", "aria-label": `${r3.name}'s website`, spellcheck: false, autocapitalize: "off" }),
           fetchLogo2 && (g3 ? /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setGot(({ [r3.key]: _3, ...rest }) => rest), children: "Undo" }) : /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busyRow || !siteOf(r3).trim(), "aria-label": `Get ${r3.name}'s real logo`, onClick: () => get(r3), children: busyRow ? "Getting…" : "Get" }))
@@ -14293,9 +14513,9 @@
     const accounts = plan.accounts || [];
     const submit = (e3) => {
       e3.preventDefault();
-      const wrong = !name.trim() ? "Give it a name." : comesIn && !payer.trim() ? "Say who sends it." : (comesIn || !card) && num(amount) <= 0 ? "Type how much it is." : !comesIn && card && card === from2 ? "A card can't pay itself off: pick the account it comes out of." : every === "twice a month" && !(num(day22) >= 1 && num(day22) <= 31) ? "The second day is 1 to 31." : every === "twice a month" && num(day22) === parseDay(start2).getDate() ? "The second day is the first one again: pick another." : until && every !== "once" && every !== "paycheck" && until < start2 ? "It ends before it starts: pick a later end, or none." : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !name.trim() ? "Give it a name." : comesIn && !payer.trim() ? "Say who sends it." : (comesIn || !card) && num(amount) <= 0 ? "Type how much it is." : !comesIn && card && card === from2 ? "A card can't pay itself off: pick the account it comes out of." : every === "twice a month" && !(num(day22) >= 1 && num(day22) <= 31) ? "The second day is 1 to 31." : every === "twice a month" && num(day22) === parseDay(start2).getDate() ? "The second day is the first one again: pick another." : until && every !== "once" && every !== "paycheck" && until < start2 ? "It ends before it starts: pick a later end, or none." : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const p3 = {
         id: x3?.id || "",
         name: name.trim(),
@@ -14410,9 +14630,9 @@
     const kept5 = changes.filter((c4) => c4.from || c4.net.trim());
     const submit = (ev) => {
       ev.preventDefault();
-      const wrong = !name.trim() ? "Give their name." : num(net) <= 0 ? "Type the take-home pay on each check." : every === "twice a month" && !(num(day22) >= 1 && num(day22) <= 31) ? "The second day is 1 to 31." : every === "twice a month" && num(day22) === parseDay(start2).getDate() ? "The second day is the first one again: pick another." : kept5.some((c4) => !c4.from) ? "Give each pay change its day." : kept5.some((c4) => num(c4.net) <= 0) ? "Type the take-home from each pay change." : new Set(kept5.map((c4) => c4.from)).size < kept5.length ? "Two pay changes on one day: keep one." : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !name.trim() ? "Give their name." : num(net) <= 0 ? "Type the take-home pay on each check." : every === "twice a month" && !(num(day22) >= 1 && num(day22) <= 31) ? "The second day is 1 to 31." : every === "twice a month" && num(day22) === parseDay(start2).getDate() ? "The second day is the first one again: pick another." : kept5.some((c4) => !c4.from) ? "Give each pay change its day." : kept5.some((c4) => num(c4.net) <= 0) ? "Type the take-home from each pay change." : new Set(kept5.map((c4) => c4.from)).size < kept5.length ? "Two pay changes on one day: keep one." : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const p3 = {
         id: e3?.id || "",
         name: name.trim(),
@@ -15885,9 +16105,9 @@
       e3.preventDefault();
       const n4 = num(amount);
       const used = way === "move" ? [] : parts3.filter((sp) => sp.category.trim() || num(sp.amount));
-      const wrong = !(n4 > 0) ? "Type how much it was." : way === "move" && !to ? "Pick the account it went into." : way === "move" && to === account ? "It went into another account: pick that one." : way !== "move" && !payee.trim() ? "Who was paid, or who paid?" : !date ? "Pick the day." : used.some((sp) => !sp.category.trim()) ? "Give each part a category." : used.length && Math.abs(used.reduce((sum, sp) => sum + num(sp.amount), 0) - n4) >= 5e-3 ? `The parts come to ${money2(used.reduce((sum, sp) => sum + num(sp.amount), 0))}, not ${money2(n4)}.` : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !(n4 > 0) ? "Type how much it was." : way === "move" && !to ? "Pick the account it went into." : way === "move" && to === account ? "It went into another account: pick that one." : way !== "move" && !payee.trim() ? "Who was paid, or who paid?" : !date ? "Pick the day." : used.some((sp) => !sp.category.trim()) ? "Give each part a category." : used.length && Math.abs(used.reduce((sum, sp) => sum + num(sp.amount), 0) - n4) >= 5e-3 ? `The parts come to ${money2(used.reduce((sum, sp) => sum + num(sp.amount), 0))}, not ${money2(n4)}.` : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       const next = {
         ...t3 || {},
         review: void 0,
@@ -19605,9 +19825,9 @@
     const submit = async (e3) => {
       e3.preventDefault();
       const n4 = parseCount(count3), m3 = parseAmount(total);
-      const wrong = !(n4 > 0) ? "How many shares: more than 0." : isNaN(m3) || m3 < 0 ? `What you ${sold ? "got" : "paid"} in all: type it without a minus.` : !day4 || day4 > todayISO() ? "Pick the day it happened, today or before." : "";
-      setProblem(wrong);
-      if (wrong) return;
+      const wrong2 = !(n4 > 0) ? "How many shares: more than 0." : isNaN(m3) || m3 < 0 ? `What you ${sold ? "got" : "paid"} in all: type it without a minus.` : !day4 || day4 > todayISO() ? "Pick the day it happened, today or before." : "";
+      setProblem(wrong2);
+      if (wrong2) return;
       setBusy(true);
       try {
         await change({ ...t3, shares: n4, total: m3, date: day4, sold: sold || void 0 });
@@ -19724,9 +19944,9 @@
     const submit = async (e3) => {
       e3.preventDefault();
       const n4 = parseCount(shares2), t3 = parseAmount(total);
-      const wrong = account === "new" && !newName.trim() ? "Name the new account." : !picked ? "Type a ticker or a name, then pick it from the list." : !(n4 > 0) ? "How many shares: more than 0." : isNaN(t3) || t3 < 0 ? `What you ${sold ? "got" : "paid"} in all: type it without a minus.` : !day4 || day4 > todayISO() ? "Pick the day it happened, today or before." : "";
-      setProblem(wrong);
-      if (wrong || !picked) return;
+      const wrong2 = account === "new" && !newName.trim() ? "Name the new account." : !picked ? "Type a ticker or a name, then pick it from the list." : !(n4 > 0) ? "How many shares: more than 0." : isNaN(t3) || t3 < 0 ? `What you ${sold ? "got" : "paid"} in all: type it without a minus.` : !day4 || day4 > todayISO() ? "Pick the day it happened, today or before." : "";
+      setProblem(wrong2);
+      if (wrong2 || !picked) return;
       setBusy(true);
       try {
         await add({ account: account === "new" ? void 0 : account, newName: account === "new" ? newName.trim() : void 0, symbol: picked.symbol, dataSource: picked.dataSource, currency: picked.currency, shares: n4, total: t3, date: day4, sold: sold || void 0 });

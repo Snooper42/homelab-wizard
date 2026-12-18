@@ -39,6 +39,18 @@ type Link struct {
 	// Fix names a one-click fix the screen or the terminal can offer for a
 	// manual link (FixInboxArrive); "" when there is none.
 	Fix string `json:"fix,omitempty"`
+	// App is the app the link is made in (its ID), and Label the link in a
+	// few words ("Library: /tv"), for a screen that groups the links by app.
+	App   string `json:"app,omitempty"`
+	Label string `json:"label,omitempty"`
+	// Blocked: it failed only because an earlier link of the same app did
+	// (its sign-in, or the app not answering): that link holds the cause.
+	Blocked bool `json:"blocked,omitempty"`
+	// Settings are the settings (.env keys) a failed or manual link needs
+	// put right, for a screen to open them; never their values.
+	Settings []string `json:"settings,omitempty"`
+	// Open is the app's own page, for a manual link done there by hand.
+	Open string `json:"open,omitempty"`
 }
 
 // App is a running app as wiring sees it.
@@ -315,7 +327,9 @@ func (w *Wirer) steps() []step {
 func (w *Wirer) Plan() []Link {
 	links := []Link{}
 	for _, s := range w.steps() {
-		links = append(links, Link{Text: s.text, State: "planned"})
+		l := Link{Text: s.text, State: "planned"}
+		w.describe(&l)
+		links = append(links, l)
 	}
 	return links
 }
@@ -324,9 +338,11 @@ func (w *Wirer) Plan() []Link {
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 	w.keys, w.notUp, w.needleToken = map[string]string{}, map[string]error{}, ""
 	links := []Link{}
+	failedWith := map[string]string{} // each app's first failure, by app
 	for _, s := range w.steps() {
 		state, detail, err := s.do(ctx)
 		l := Link{Text: s.text, State: state, Detail: detail}
+		w.describe(&l)
 		var refused *qbitRefused
 		switch {
 		case errors.As(err, &refused):
@@ -335,6 +351,20 @@ func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 			l.State, l.Detail = "failed", err.Error()
 		case state == "manual":
 			l.Fix = w.fixes[s.text]
+		}
+		if l.State == "failed" {
+			// The same cause as an earlier link of its app, or the sign-in that link failed: blocked by it.
+			if first, ok := failedWith[l.App]; errors.Is(err, errNeedleNoSession) || ok && l.App != "" && first == l.Detail {
+				l.Blocked = true
+			} else if l.App != "" {
+				failedWith[l.App] = l.Detail
+			}
+		}
+		if l.State == "failed" || l.State == "manual" {
+			l.Settings = signInSettings(l)
+			if l.State == "manual" && l.Fix == "" {
+				l.Open = w.Apps[l.App].URL
+			}
 		}
 		if progress != nil {
 			progress(l)
