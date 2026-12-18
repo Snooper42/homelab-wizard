@@ -434,3 +434,29 @@ func TestSearchThroughVPN(t *testing.T) {
 		t.Error("no settings at all: searching from home, as before")
 	}
 }
+
+// DroppedNeedle refuses its SQLite database on a folder shared from the Mac (OrbStack's virtiofs: "SQLite needs a
+// local disk", Dec 18 on the Mac), so its /app/cache is a named volume on the runtime's own disk, and its database
+// there is dumped each night.
+func TestDroppedNeedlesDatabaseIsOnAVolume(t *testing.T) {
+	c, err := Load(repoRoot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, ok := c.Get("droppedneedle")
+	if !ok {
+		t.Fatal("no droppedneedle")
+	}
+	found := false
+	for _, v := range a.Volumes {
+		if v.Target == "/app/cache" {
+			found = true
+			if !namedVolume(v) {
+				t.Fatalf("/app/cache is %q, a folder shared from the host", v.Source)
+			}
+		}
+	}
+	if !found || a.Meta.Dump != "sqlite:/app/cache/library.db" {
+		t.Fatalf("its database: volume %v, dump %q", found, a.Meta.Dump)
+	}
+}
