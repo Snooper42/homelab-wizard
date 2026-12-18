@@ -146,8 +146,8 @@ const layoutScreens = [
     // As the grip leaves it, dragged to its widest (a reload to read it back raced the page's own storage).
     await page.evaluate(() => { document.documentElement.style.setProperty('--side-w', '360px'); document.documentElement.classList.add('side-sized'); });
     await go(page);
-    const side = await page.$eval('nav[aria-label="Screens"]', (n) => ({ w: Math.round(n.getBoundingClientRect().width), kept: localStorage.getItem('homelab.sideWidth'), cls: document.documentElement.className, v: document.documentElement.style.getPropertyValue('--side-w') }));
-    if (side.w !== 360) throw new Error('the sidebar is not 360px wide: ' + JSON.stringify(side));
+    const side = await page.$eval('nav[aria-label="Screens"]', (n) => Math.round(n.getBoundingClientRect().width));
+    if (side !== 360) throw new Error(`the sidebar is ${side}px wide, not 360`);
   }]),
   // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.
   ['The Welcome', '', async (page) => { await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 }); },
