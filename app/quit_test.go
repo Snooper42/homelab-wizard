@@ -68,3 +68,86 @@ func TestQuitAsksOnce(t *testing.T) {
 		t.Fatal("Screen")
 	}
 }
+
+// DEV-22: on the PC, × and Quit did nothing. There the question is asked once the close is held back: the close
+// returns at once, the question shows, a second × while it is open adds none, Cancel keeps the window, and Quit and
+// Stop quits, the close Wails asks again then going through without a question.
+func TestWindowsAsksAfterTheClose(t *testing.T) {
+	a, w := testApp(t, running("homelab_security", "ntfy"))
+	askOffClose = true
+	if _, err := a.Status(); err != nil {
+		t.Fatal(err)
+	}
+	asked := make(chan runtime.MessageDialogOptions, 4)
+	answers := make(chan string)
+	messageDialog = func(_ context.Context, o runtime.MessageDialogOptions) (string, error) {
+		asked <- o
+		return <-answers, nil
+	}
+	if !a.beforeClose(context.Background()) {
+		t.Fatal("the close went through before the question")
+	}
+	q := <-asked
+	if q.Title != "Quit Homelab Wizard and stop the homelab?" {
+		t.Fatalf("the question: %+v", q)
+	}
+	if !a.beforeClose(context.Background()) || len(asked) != 0 {
+		t.Fatal("a second × while the question is open asked again")
+	}
+	answers <- "No" // Windows' own buttons: Yes and No
+	for end := time.Now().Add(5 * time.Second); a.asking.Load() && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+	}
+	if w.quitting() || a.quitting.Load() {
+		t.Fatal("No quit")
+	}
+	quit := make(chan bool, 1)
+	quitApp = func(ctx context.Context) { quit <- !a.beforeClose(ctx) } // Wails' Quit asks beforeClose again
+	a.beforeClose(context.Background())
+	<-asked
+	answers <- "Yes"
+	select {
+	case closed := <-quit:
+		if !closed {
+			t.Fatal("after Yes, the close Wails asks again was held")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Yes did not quit")
+	}
+	if len(asked) != 0 {
+		t.Fatal("asked again after Yes")
+	}
+}
+
+// Showing another computer's homelab, quitting asks only whether to close this window: it says that homelab keeps
+// running, and never stops it (DEV-22: "never offer to stop the Mac's homelab from the PC").
+func TestQuittingAMirrorNeverStopsTheHost(t *testing.T) {
+	a, w := testApp(t, running("homelab_security", "ntfy"))
+	ran := filepath.Join(a.root, "ran.txt")
+	if goruntime.GOOS == "windows" {
+		os.WriteFile(filepath.Join(a.root, "homelab.cmd"), []byte("@echo off\r\necho %* >> \""+ran+"\"\r\n"), 0o755)
+	} else {
+		os.WriteFile(filepath.Join(a.root, "homelab"), []byte("#!/bin/sh\necho \"$*\" >> '"+ran+"'\n"), 0o755)
+	}
+	hostMirror.set(&mirrorConf{URL: "https://mac.example:8099", Token: "t", Host: "Mac mini", Via: "tailscale"})
+	t.Cleanup(func() { hostMirror.set(nil) })
+	var asked []runtime.MessageDialogOptions
+	messageDialog = func(_ context.Context, o runtime.MessageDialogOptions) (string, error) {
+		asked = append(asked, o)
+		return "Quit", nil
+	}
+	if a.beforeClose(context.Background()) || len(asked) != 1 {
+		t.Fatalf("Quit kept the window (asked %d)", len(asked))
+	}
+	q := asked[0]
+	if q.Title != "Quit Homelab Wizard?" || q.Message != "The homelab on Mac mini keeps running." || !slices.Equal(q.Buttons, []string{"Quit", "Cancel"}) {
+		t.Fatalf("the question: %+v", q)
+	}
+	if strings.Contains(q.Title+q.Message, "stop") {
+		t.Fatal("offers to stop the host's homelab")
+	}
+	time.Sleep(300 * time.Millisecond)
+	if _, err := os.Stat(ran); err == nil {
+		t.Fatal("ran homelab quit while showing another computer's homelab")
+	}
+	_ = w
+}

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	goruntime "runtime"
 	"strconv"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
@@ -19,6 +20,11 @@ func (a *App) busy() bool {
 	return true
 }
 
+// askOffClose: on Windows the question is asked once the window's close is
+// held back, not inside it (DEV-22: on the PC, × and Quit did nothing, the
+// question never showing). A variable, so tests take either way.
+var askOffClose = goruntime.GOOS == "windows"
+
 // beforeClose asks before quitting while something runs (an install would
 // stop halfway, and an open sign-up window would stay open until its
 // timer), then whether to stop the homelab, which quitting does. An app
@@ -34,6 +40,25 @@ func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 	if swapping || a.quitting.Load() {
 		return false
 	}
+	if askOffClose {
+		// One question at a time: a second × while it is open does nothing.
+		if a.asking.CompareAndSwap(false, true) {
+			go func() {
+				defer a.asking.Store(false)
+				if a.confirmQuit(ctx) {
+					a.quitting.Store(true)
+					quitApp(ctx)
+				}
+			}()
+		}
+		return true
+	}
+	return !a.confirmQuit(ctx)
+}
+
+// confirmQuit asks whether to quit: first, while something runs, whether to
+// leave it half done, then askQuit's question.
+func (a *App) confirmQuit(ctx context.Context) bool {
 	if a.busy() {
 		choice, err := messageDialog(ctx, runtime.MessageDialogOptions{
 			Type:          runtime.QuestionDialog,
@@ -44,16 +69,33 @@ func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 			CancelButton:  "Keep running",
 		})
 		if err != nil || (choice != "Quit" && choice != "Yes") {
-			return true
+			return false
 		}
 	}
-	return !a.askQuit(ctx)
+	return a.askQuit(ctx)
 }
 
 // askQuit asks once whether to quit and stop the homelab, and on Quit and
 // Stop starts homelab quit, which goes on after the window closes: the
 // agent until the next login, the menu bar item, and every app.
 func (a *App) askQuit(ctx context.Context) bool {
+	// Showing another computer's homelab: quitting closes this window only,
+	// and the question says so; the homelab there is never stopped from here.
+	if c := hostMirror.get(); c != nil {
+		choice, err := messageDialog(ctx, runtime.MessageDialogOptions{
+			Type:          runtime.QuestionDialog,
+			Title:         "Quit Homelab Wizard?",
+			Message:       "The homelab on " + c.Host + " keeps running.",
+			Buttons:       []string{"Quit", "Cancel"},
+			DefaultButton: "Quit",
+			CancelButton:  "Cancel",
+		})
+		if err != nil || (choice != "Quit" && choice != "Yes") {
+			return false
+		}
+		a.quitting.Store(true)
+		return true
+	}
 	if a.root == "" {
 		return true // no homelab yet: nothing to stop
 	}
@@ -99,6 +141,7 @@ func (a *App) askQuit(ctx context.Context) bool {
 // and stop the homelab, and quits on Quit and Stop.
 func (a *App) quitIfAsked() {
 	if a.askQuit(a.ctx) {
+		a.quitting.Store(true) // Wails asks beforeClose again: it closes without asking
 		quitApp(a.ctx)
 	}
 }
