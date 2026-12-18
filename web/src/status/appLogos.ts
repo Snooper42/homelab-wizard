@@ -65,6 +65,7 @@ export const appLogos = new Set([
   'romm',
   'sabnzbd',
   'seerr',
+  'slskd',
   'sonarr',
   'speedtest-tracker',
   'stirling-pdf',

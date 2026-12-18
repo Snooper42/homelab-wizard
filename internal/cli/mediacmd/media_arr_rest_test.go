@@ -237,3 +237,46 @@ func TestArrRestsAndWakes(t *testing.T) {
 		t.Fatalf("a person's stop changed: %+v", s)
 	}
 }
+
+// TestArrRestKeepsSlskdsTunnel: slskd has no network but Gluetun's, and
+// its downloads are asked for on its own page, so while it runs the rest
+// never stops Gluetun under it; qBittorrent still rests.
+func TestArrRestKeepsSlskdsTunnel(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := arrPendingNow
+	arrPendingNow = func(context.Context, map[string]wiring.App, map[string]string) arrNow { return arrNow{} }
+	t.Cleanup(func() { arrPendingNow = was })
+	ctr := func(service string, running bool) docker.FakeContainer {
+		return docker.FakeContainer{Name: "homelab_media_automation-" + service + "-1", Image: "x", Running: running, Health: "healthy", Project: "homelab_media_automation", Service: service}
+	}
+	tick := func(ctrs ...docker.FakeContainer) string {
+		t.Helper()
+		calls := clitest.FakeDocker(t, ctrs)
+		h.restArr(context.Background(), h.EnvMap(), time.Now())
+		return clitest.ReadCalls(t, calls)
+	}
+
+	log := tick(ctr("sonarr", true), ctr("qbittorrent", true), ctr("gluetun", true), ctr("slskd", true))
+	if !strings.Contains(log, "stop qbittorrent") || !strings.Contains(log, "stop sonarr") {
+		t.Fatalf("the rest should still rest:\n%s", log)
+	}
+	if strings.Contains(log, "stop gluetun") || strings.Contains(log, "stop slskd") {
+		t.Fatalf("stopped slskd's tunnel:\n%s", log)
+	}
+	if stopped.Load(stopped.Path(root)).Has("gluetun") {
+		t.Fatal("Gluetun noted as resting while slskd runs")
+	}
+
+	// Without slskd, Gluetun rests with qBittorrent as before.
+	rec := media.LoadRecord(root)
+	rec.ArrResting, rec.ArrStopped = false, nil
+	_ = rec.Save(root)
+	_ = stopped.Update(stopped.Path(root), func(r stopped.Record) bool { clear(r); return true })
+	if log := tick(ctr("qbittorrent", true), ctr("gluetun", true)); !strings.Contains(log, "stop gluetun") {
+		t.Fatalf("Gluetun should rest without slskd:\n%s", log)
+	}
+}

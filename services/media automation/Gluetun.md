@@ -4,7 +4,7 @@ version: 0.54.0
 
 # Gluetun
 
-A ProtonVPN WireGuard tunnel. qBittorrent and [SABnzbd](<SABnzbd.md>) share Gluetun's network, so their traffic can only leave through the VPN; if the tunnel drops, they have no network at all.
+A ProtonVPN WireGuard tunnel. qBittorrent, [SABnzbd](<SABnzbd.md>) and [slskd](<slskd.md>) share Gluetun's network, so their traffic can only leave through the VPN; if the tunnel drops, they have no network at all.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
 | | |
@@ -22,7 +22,7 @@ A ProtonVPN WireGuard tunnel. qBittorrent and [SABnzbd](<SABnzbd.md>) share Glue
 
 - Kill switch for downloads: qBittorrent has no route except the VPN.
 - ProtonVPN port forwarding (P2P servers only) for better connectivity.
-- Publishes qBittorrent's and SABnzbd's web UIs (`QBITTORRENT_PORT`, `SABNZBD_PORT`), because they have no network of their own.
+- Publishes qBittorrent's, SABnzbd's and slskd's web UIs (`QBITTORRENT_PORT`, `SABNZBD_PORT`, `SLSKD_PORT`), because they have no network of their own.
 
 ## Setup
 

@@ -363,8 +363,9 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [LazyLibrarian](<services/media automation/LazyLibrarian.md>) | E-book and audiobook automation | Optional: `./homelab install lazylibrarian` | https://lazylibrarian.example.com |  |
 | [qBittorrent](<services/media automation/qBittorrent.md>) | Torrent client; it has no network except the ProtonVPN tunnel | Optional: `./homelab install qbittorrent` | https://qbittorrent.example.com |  |
 | [SABnzbd](<services/media automation/SABnzbd.md>) | Usenet downloader, preferred over torrents; it has no network except the ProtonVPN tunnel | Optional: `./homelab install sabnzbd` | https://sabnzbd.example.com |  |
+| [slskd](<services/media automation/slskd.md>) | Music from Soulseek; it has no network except the ProtonVPN tunnel | Optional: `./homelab install slskd` | https://slskd.example.com |  |
 | [Decypharr](<services/media automation/Decypharr.md>) | Films and shows from TorBox, without filling the drive | Optional: `./homelab install decypharr` | https://decypharr.example.com |  |
-| [Gluetun](<services/media automation/Gluetun.md>) | ProtonVPN tunnel that qBittorrent's and SABnzbd's traffic is forced through | Optional: `./homelab install gluetun` |  |  |
+| [Gluetun](<services/media automation/Gluetun.md>) | ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through | Optional: `./homelab install gluetun` |  |  |
 
 ### Household
 
@@ -377,7 +378,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [Homebox](<services/household/Homebox.md>) | What you own, where it is, and its receipts, serial numbers, and warranties | Optional: `./homelab install homebox` | https://inventory.example.com |  |
 | [Tandoor](<services/household/Tandoor.md>) | Recipes with meal planning, shopping lists, and nutrition | Optional: `./homelab install tandoor` | https://recipes.example.com | Plan to Eat |
 
-75 apps: 16 baseline (started by `./homelab up`), 57 optional, 2 native. Databases and caches that apps need start with them and are not listed.
+76 apps: 16 baseline (started by `./homelab up`), 58 optional, 2 native. Databases and caches that apps need start with them and are not listed.
 <!-- END homelab:generated -->
 
 </details>

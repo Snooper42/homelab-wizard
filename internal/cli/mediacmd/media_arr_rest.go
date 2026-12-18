@@ -28,6 +28,8 @@ import (
 //     minutes after any of these, or after they started.
 //   - A torrent seeding keeps qBittorrent and Gluetun up (the owner: yes),
 //     not the rest.
+//   - slskd running keeps Gluetun up: it has no network but Gluetun's, and
+//     its downloads are asked for on its own page, not in an app's queue.
 //   - What can't be read counts as pending: they stay up rather than stop
 //     with something on the way. qBittorrent without its Web UI password
 //     (QBITTORRENT_PASSWORD) can't be read, so it and Gluetun stay up.
@@ -261,6 +263,9 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	}
 	var rest []string
 	for _, id := range up {
+		if _, soulseek := apps["slskd"]; soulseek && id == "gluetun" {
+			continue
+		}
 		if slices.Contains(arrTorrent, id) {
 			if state.Seeding {
 				continue
