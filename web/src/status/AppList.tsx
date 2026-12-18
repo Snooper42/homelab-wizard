@@ -190,7 +190,7 @@ export function sayChanges(p: AppListProps) {
 }
 
 /** The ⚙ for an app's sign-in details, with a dot while a password or key of its isn't ticked Saved. */
-export function GearButton({ name, unsaved, open }: { name: string; unsaved: number; open: () => void }) {
+export function GearButton({ name, unsaved, open, icon = 'gear' }: { name: string; unsaved: number; open: () => void; icon?: string }) {
   const said = unsaved ? `${name}: sign-in details, ${unsaved === 1 ? '1 not' : unsaved + ' not'} in your password manager yet` : `${name}: sign-in details`;
-  return <button class={'iconbtn gear' + (unsaved ? ' unsaved' : '')} title={said} aria-label={said} onClick={open}><Icon name="gear" />{unsaved > 0 && <span class="gearDot" aria-hidden="true" />}</button>;
+  return <button class={'iconbtn gear' + (unsaved ? ' unsaved' : '')} title={said} aria-label={said} onClick={open}><Icon name={icon} />{unsaved > 0 && <span class="gearDot" aria-hidden="true" />}</button>;
 }

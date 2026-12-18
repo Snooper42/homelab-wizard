@@ -122,7 +122,7 @@ function week(): Day[] {
     d.setDate(d.getDate() - i);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const [ok, all] = runs[key] || [0, 0];
-    out.push({ letter: dayText(d, { weekday: 'narrow' }), name: dayText(d, { weekday: 'long', day: 'numeric', month: 'short' }), weekday: dayText(d, { weekday: 'long' }), ok, all, today: i === 0 });
+    out.push({ letter: dayText(d, { weekday: 'narrow' }), name: dayText(d, { weekday: 'long', day: 'numeric', month: 'short' }), weekday: dayText(d, { weekday: 'long' }), ok, all, today: i === 0, date: d });
   }
   return out;
 }

@@ -3810,3 +3810,15 @@ aside.plan .inputshead .pill { font-size:11px; }
 #inputs .setstate { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
 #inputs .setstate .icon { width:14px; height:14px; }
 .planRunning { color:var(--text); }
+
+/* An installed app's page (UI PR 3): Stop's ▾ (Stop for a while) joined to it, as one control. */
+.btngroup > .menuwrap > .btn.caret { border-radius:0 8px 8px 0; margin-left:-1px; padding-left:8px; padding-right:8px; }
+.btngroup > .btn:has(+ .menuwrap) { border-radius:0; }
+#appUpdates .version { font-variant-numeric:tabular-nums; color:var(--text); }
+#appUpdates .updwhen.busy { opacity:.6; pointer-events:none; }
+/* Update's sheet: what it runs now and the newest, as two values (UI PR 3); the why on hover. */
+.notes .notesfacts { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin:0 0 12px; }
+.notes .notesfacts div { min-width:0; }
+.notes .notesfacts dt { font-size:12px; color:var(--muted); }
+.notes .notesfacts dd { margin:2px 0 0; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.notes .notesfacts dd[title] { cursor:help; }

@@ -11,6 +11,7 @@ import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { MenuButton } from '../parts/MenuButton';
 import { Row, Rows } from '../parts/Row';
+import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
 import { Tile } from '../status/Tiles';
 import { stopChoices } from '../status/stopFor';
@@ -21,25 +22,30 @@ import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
 import { Log } from './Log';
 import { AppPageActions, AppPageProps, Day } from './types';
-import { dayTone, doneSub, memory, onInternet, uptime, weekShare, weekWords, weekdaysText, when } from './words';
+import { dayTone, doneSub, memory, onInternet, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
 import { CopyButton, Switch } from './controls';
 const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
 
-function Week({ days, outages, seen }: { days: Day[]; outages?: health.Outage[]; seen: { watching?: boolean; stopped?: boolean } }) {
-  const [, line] = weekWords(days, outages, Date.now(), seen);
-  const said = days.map((d) => `${d.name}: ${!d.all ? 'not checked' : d.ok === d.all ? 'up' : `${d.ok} of ${d.all} checks passed`}`).join('; ');
+/** A day's bar in words: up, or how many checks it missed and, for the day it was last down, why. */
+export function dayWords(d: Day, why = ''): string {
+  if (!d.all) return `${d.name}: not checked`;
+  if (d.ok === d.all) return `${d.name}: up`;
+  return `${d.name}: missed ${d.all - d.ok} of ${d.all} checks` + (why ? ` · ${why}` : '');
+}
+
+/** The week's bars; what a day missed, and why, on its own bar's hover (the owner, Dec 18: no line of it under them). */
+function Week({ days, outages }: { days: Day[]; outages?: health.Outage[] }) {
+  const last = outages?.length ? outages.reduce((x, y) => (new Date(y.from) > new Date(x.from) ? y : x)) : undefined;
+  const lastDay = last ? new Date(last.from).toDateString() : '';
+  const said = days.map((d) => dayWords(d, d.date && d.date.toDateString() === lastDay ? last!.problem : ''));
   return (
-    <>
-      <div class="weekbars" role="img" aria-label={said}>
-        {days.map((d) => (
-          <span key={d.name} class={'day' + (d.today ? ' today' : '')} title={said.split('; ')[days.indexOf(d)]}>
-            <span class={'bar ' + dayTone(d)} />{d.letter}
-          </span>
-        ))}
-      </div>
-      {/* Why it was last down, on hover: the line says when (the owner, Dec 1: "way less words"). */}
-      <span title={outages?.length ? outages.reduce((x, y) => (new Date(y.from) > new Date(x.from) ? y : x)).problem : undefined}>{line}</span>
-    </>
+    <div class="weekbars" role="img" aria-label={said.join('; ')}>
+      {days.map((d, i) => (
+        <span key={d.name} class={'day' + (d.today ? ' today' : '')} title={said[i]}>
+          <span class={'bar ' + dayTone(d)} />{d.letter}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -94,15 +100,17 @@ function Header({ p }: { p: AppPageProps }) {
       <div class="toolbar">
         {container && (a.state === 'running'
           ? <>
-            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{stop}</span>
-            {/* Its words for a screen reader and on hover: six labelled buttons crowded the header (Home audit P1). */}
-            <MenuButton label={<><Icon name="clock" /><span class="sr">Stop for a while</span></>} title="Stop for a while: it starts again by itself later" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
-              cls="btn change iconish" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
+            {/* Stop's own ▾ holds Stop for a while (the owner, Dec 18: a clock alone said nothing of what it did). */}
+            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{stop}
+              <MenuButton label={<span class="sr">Stop for a while</span>} title="Stop for a while" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
+                cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
+            </span>
           </>
           : run('start', 'Start', 'Start it'))}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
         {a.state === 'running' && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
-        <GearButton name={a.name} unsaved={p.unkept || 0} open={on.signIn} />
+        {/* A key, not a gear: it opens the sign-in details, and Settings is the card of that name below. */}
+        <GearButton name={a.name} unsaved={p.unkept || 0} open={on.signIn} icon="key" />
       </div>
     </div>
   );
@@ -112,30 +120,56 @@ function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = a.address ? 'https://' + a.address : a.url || '';
   const seen = { watching: p.watching, stopped: a.state === 'stopped' };
-  const [weekValue] = weekWords(days, p.outages, Date.now(), seen);
-  const late = o && !never(o.lastRun) && Date.now() - new Date(o.lastRun).getTime() > (o.staleAfterHours || 30) * 36e5;
+  const [weekValue, weekWhy] = weekWords(days, p.outages, Date.now(), seen);
+  // Its backup, one time in one place (the owner, Dec 18: the strip said 11:32 PM, Settings 11:26 PM): its own
+  // database's copy when it has one, the newest that holds it; else the night's run, which copies its folder.
+  const container = entry?.kind !== 'native' && a.state !== 'missing' && a.state !== 'elsewhere';
+  const ids = [a.id, ...(entry?.dependsOn || [])];
+  const copy = o?.copies?.find((c) => ids.includes(c.id) && !c.volume && !never(c.newest));
+  const last = copy ? copy.newest : o?.lastRun || '';
+  const late = !!o && !never(last) && Date.now() - new Date(last).getTime() > (o.staleAfterHours || 30) * 36e5;
   return (
     <div class="tiles facts">
       <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">None</span>}
         sub={<>{url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
         sub={a.state !== 'running' ? 'Not running' : ''} />
-      <Tile label="This week" value={weekValue} tone={weekShare(days) < 0.99 ? 'warn' : ''} sub={<Week days={days} outages={p.outages} seen={seen} />} />
-      <Tile label="Last backup" tone={late ? 'warn' : ''}
-        value={!o ? <span class="muted">…</span> : never(o.lastRun) ? <span class="muted">Not yet</span> : <>{when(o.lastRun)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
+      <Tile label="This week" value={weekValue} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
+      <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
+        value={!container ? <span class="muted">Outside the homelab</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
         sub={<>{o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
     </div>
   );
 }
 
+/** Its updates in one place (the owner, Dec 18): the version it runs, when they come (every night, on its days only, or
+ * off), Check for an update, and Roll back. */
 function Updates({ p }: { p: AppPageProps }) {
-  const { a, busy, on } = p;
+  const { a, entry, busy, switching, on } = p;
+  const container = entry?.kind !== 'native' && a.state !== 'missing' && a.state !== 'elsewhere';
+  const updates = switching.updates ?? !a.held;
+  const days = a.updateDays || [], ownDays = switching.sundays ?? days.length > 0;
+  const daysText = switching.sundays || !days.length ? 'Sundays' : weekdaysText(days);
+  const when = !updates ? 'off' : ownDays ? 'days' : 'nightly';
+  const pick = (v: string) => {
+    if (v === when) return;
+    if (v === 'off') { on.setting('updates', false); return; }
+    if (!updates) on.setting('updates', true);
+    if ((v === 'days') !== ownDays) on.setting('sundays', v === 'days');
+  };
+  const version = versionOf(a.image, a.imageId);
   const rows: ComponentChildren[] = [];
+  if (version) rows.push(<Row key="version" title="Version" end={<span class="version" title={a.image}>{version}</span>} />);
+  if (container) {
+    rows.push(<Row key="when" title="Schedule" end={
+      <span class={'updwhen' + (busy || 'updates' in switching || 'sundays' in switching ? ' busy' : '')}>
+        <Segmented label="When it updates" value={when} pick={pick} options={[['nightly', 'Nightly'], ['days', `${daysText} only`], ['off', 'Off']]} />
+      </span>} />);
+  }
   if (a.updatedAt) {
-    rows.push(<Row key="now" dot="ok" title="The version it runs now" sub={`Updated ${ago(a.updatedAt)}`}
+    rows.push(<Row key="now" title="Last update" sub={ago(a.updatedAt)}
       end={<button class="small change" disabled={busy} title="Go back to the version it ran before, and hold its updates" onClick={() => on.act('rollback')}>Roll back</button>} />);
   }
-  if (a.held) rows.push(<Row key="held" dot="warn" title="Its updates are held" />);
   return (
     <Card kind="alerts pagecard" id="appUpdates">
       <CardHead title="Updates">
@@ -169,15 +203,15 @@ function Done({ on }: { on: AppPageActions }) {
   const shown = (rows || []).slice(0, 6);
   return (
     <Card kind="alerts pagecard" id="appDone">
-      <CardHead title="Recently done">
-        <button class="small change" onClick={open}>Everything that was done…</button>
+      <CardHead title="Activity">
+        <button class="small change" onClick={open}>All activity…</button>
       </CardHead>
       {problem ? <Empty>{problem}</Empty>
         : rows === null ? <Empty>Reading…</Empty>
           : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
             : <Empty>Nothing yet.</Empty>}
       <Sheet id="doneSheet" titleId="doneTitle">
-        <h2 id="doneTitle">Everything that was done</h2>
+        <h2 id="doneTitle">All activity</h2>
         <input type="search" class="donesearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search: an app, a phone, restarted…" aria-label="Search what was done" autocomplete="off" spellcheck={false} />
         {all === null ? <Empty>Reading…</Empty>
           : all.length ? <Rows>{all.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
@@ -205,31 +239,18 @@ function People({ p }: { p: AppPageProps }) {
 }
 
 function Settings({ p }: { p: AppPageProps }) {
-  const { a, entry, busy, backup: o, switching, on } = p;
-  const container = entry?.kind !== 'native' && a.state !== 'missing' && a.state !== 'elsewhere';
-  const updates = switching.updates ?? !a.held, alerts = switching.alerts ?? !a.quiet;
+  const { a, busy, switching, on } = p;
+  const alerts = switching.alerts ?? !a.quiet;
   // Reach shows only for an app that can be published, once the domain has the tunnel.
   const away = switching.away ?? a.reach === 'away';
-  // Its update window: Sundays only (homelab updates days sets any days; the switch says those, and off is every night).
-  const days = a.updateDays || [], ownDays = switching.sundays ?? days.length > 0;
-  const daysText = switching.sundays || !days.length ? 'Sundays' : weekdaysText(days);
-  // What the nightly backup keeps of it: its database's copy (its own, or
-  // the database it uses), and its files in the homelab folder.
-  const ids = [a.id, ...(entry?.dependsOn || [])];
-  const copy = o?.copies?.find((c) => ids.includes(c.id) && !c.volume && !never(c.newest));
-  const kept = container ? (copy ? when(copy.newest) : undefined) : 'Outside the homelab';
   return (
     <Card kind="alerts pagecard" id="appSettings">
       <CardHead title="Settings">{null}</CardHead>
       <Rows>
-        {container && <Switch label="Nightly updates" disabled={busy || 'updates' in switching} on={updates} set={(v) => on.setting('updates', v)}
-          sub={!updates ? 'Held' : ownDays ? `On ${daysText} only` : undefined} />}
-        {container && updates && <Switch label={`Only on ${daysText}`} disabled={busy || 'sundays' in switching} on={ownDays} set={(v) => on.setting('sundays', v)} />}
         <Switch label="Tell me if it stops" disabled={busy || 'alerts' in switching} on={alerts} set={(v) => on.setting('alerts', v)}
           sub={alerts ? undefined : 'Shown on Home only'} />
         {a.reach && <Switch label="Reach it away from home" disabled={busy || 'away' in switching} on={away} set={(v) => on.setting('away', v)}
-          sub={away ? 'Opens anywhere through your Cloudflare tunnel; away from home, Cloudflare can see what passes' : 'Home only: it opens on your home Wi-Fi, and nobody outside can reach it'} />}
-        <Row title="In the nightly backup" sub={kept} end={<ActionLink onClick={on.openBackups}>Backups ›</ActionLink>} />
+          sub={away ? 'Through Cloudflare, which can see what passes' : 'Home Wi-Fi only'} />}
       </Rows>
     </Card>
   );
@@ -242,12 +263,10 @@ function More({ p }: { p: AppPageProps }) {
       <CardHead title="More">{null}</CardHead>
       <div class="actions">
         <button class="small change" disabled={p.busy} title="Dumps every database and copies the settings now, as the nightly backup does" onClick={p.on.backupNow}>Back up now</button>
-        <button class="small" onClick={p.on.openBackups}>Open Backups</button>
       </div>
       {container && (
         <div class="remove">
           <button class="small danger change" disabled={p.busy} title="Backs it up first; its container goes, its data stays in the homelab folder" onClick={p.on.remove}>Remove {p.a.name}…</button>
-          <span class="muted">A backup first; its data stays, so Choose apps can bring it back.</span>
         </div>
       )}
     </Card>

@@ -59,14 +59,14 @@ export const homeAppPageSmokes = [
   } },
   { name: 'An app’s page says what was done to it, and everything is searchable', screen: 'app:vikunja', run: async (page) => {
     const card = page.locator('#appDone');
-    await card.locator('h2:has-text("Recently done")').waitFor({ timeout: 5000 });
+    await card.locator('h2:text-is("Activity")').waitFor({ timeout: 5000 });
     const rows = card.locator('li');
     await rows.first().waitFor({ timeout: 3000 });
     const texts = await rows.allTextContents();
     if (texts.length !== 3 || !texts[0].includes('Restarted Vikunja') || !texts[0].includes('by this computer') || !texts[1].includes('by the watchdog') || texts.some((t) => t.includes('Immich'))) throw new Error(`Vikunja's newest first, only its own: ${JSON.stringify(texts)}`);
-    await card.getByRole('button', { name: 'Everything that was done…' }).click();
+    await card.getByRole('button', { name: 'All activity…' }).click();
     const sheet = page.locator('#doneSheet');
-    await sheet.locator('h2:has-text("Everything that was done")').waitFor({ timeout: 3000 });
+    await sheet.locator('h2:text-is("All activity")').waitFor({ timeout: 3000 });
     await sheet.locator('li:has-text("Stopped Immich")').waitFor({ timeout: 3000 });
     await sheet.getByLabel('Search what was done').fill('iphone');
     await page.waitForFunction(() => document.querySelectorAll('#doneSheet li').length === 1, null, { timeout: 3000 });
@@ -262,13 +262,13 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#appLog button:has-text("Explain this")', { timeout: 5000 });
     if (await page.isVisible('#appLog .explained') || await page.evaluate(() => window.__leaked)) throw new Error("Vikunja's answer shows under Navidrome's log");
   } },
-  { name: "An app's log: Read it again reads it again, Show more of it reads more", screen: 'app:vikunja', run: async (page) => {
+  { name: "An app's log: Read it again reads it again, Expand reads more", screen: 'app:vikunja', run: async (page) => {
     await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
     const reads = await page.evaluate(() => window.__MOCK.calls.Logs);
     await page.click('#appLog button[title="Read it again"]');
     await page.waitForFunction((n) => window.__MOCK.calls.Logs > n, reads, { timeout: 2000 });
-    await page.click('#appLog a:has-text("Show more of it")');
-    await page.waitForSelector('#appLog a:has-text("Show more of it")', { state: 'detached', timeout: 2000 });
+    await page.click('#appLog a:text-is("Expand")');
+    await page.waitForSelector('#appLog a:text-is("Expand")', { state: 'detached', timeout: 2000 });
   } },
   { name: "An app's log offers Dozzle while it runs", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'dozzle' ? { ...a, state: 'running', health: 'healthy', url: 'http://localhost:9999' } : a)) } }, run: async (page) => {
     await page.click('#appLog a:has-text("Dozzle")', { timeout: 5000 });
@@ -345,25 +345,28 @@ export const homeAppPageSmokes = [
       await mark(name, want);
     }
   } },
-  { name: "An app's settings: Nightly updates and Tell me if it stops switch at once, and say so", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
+  // Its updates in one card (the owner, Dec 18): Nightly, Sundays only or Off, said at once; Tell me if it stops in
+  // Settings, which no longer holds the updates or the backup.
+  { name: "An app's updates and alerts change at once, and say so", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
+    const when = (label) => `#appUpdates .seg button[aria-checked="true"]:text-is("${label}")`;
     const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
-    await page.waitForSelector('#appSettings:has-text("In the nightly backup")', { timeout: 5000 });
-    if (!(await page.isChecked(sw('Nightly updates'))) || !(await page.isChecked(sw('Tell me if it stops')))) throw new Error('a switch starts off');
+    await page.waitForSelector(when('Nightly'), { timeout: 5000 });
+    if (!(await page.isChecked(sw('Tell me if it stops')))) throw new Error('Tell me if it stops starts off');
+    // Gone from Settings: the updates' switches and the backup's own line (one backup time, on the tile).
+    for (const gone of [sw('Nightly updates'), sw('Only on Sundays'), '#appSettings :text("In the nightly backup")']) if (await page.locator(gone).count()) throw new Error(`${gone} is still in Settings`);
     // Vikunja can't be published: no Reach it away from home.
     if (await page.$(sw('Reach it away from home'))) throw new Error('Vikunja shows the reach switch');
-    await page.click(sw('Nightly updates'));
-    if (await page.isChecked(sw('Nightly updates'))) throw new Error('the switch did not move at once');
-    await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 300 });
-    await page.waitForSelector(`${sw('Nightly updates')}:not([disabled])`, { timeout: 5000 });
+    await page.click('#appUpdates .seg button:text-is("Off")');
+    await page.waitForSelector(when('Off'), { timeout: 300 });
+    await page.waitForSelector('#appUpdates .updwhen:not(.busy)', { timeout: 5000 });
     await page.click(sw('Tell me if it stops'));
     await page.waitForSelector('#appSettings:has-text("Shown on Home only")', { timeout: 300 });
-    if (await page.locator('#appSettings :text("without an alert")').count()) throw new Error('the old words are still under Tell me if it stops');
     await page.waitForSelector(`${sw('Tell me if it stops')}:not([disabled])`, { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false], ['vikunja', 'alerts', false]])) throw new Error('set ' + JSON.stringify(set));
-    // Status says so too, once read again: the page's own line.
-    await page.waitForSelector('#app :text("Its updates are held")', { state: 'attached', timeout: 5000 });
-    if (await page.isChecked(sw('Nightly updates'))) throw new Error('the switch went back after Status was read');
+    // Status says so too, once read again: still Off.
+    await page.waitForTimeout(300);
+    await page.waitForSelector(when('Off'), { timeout: 5000 });
   } },
   // Home only: a public app's Reach it away from home switch, on its page only (not on Vikunja, which can't be
   // published: the settings case checks that); off says home only at once and is the setting "away".
@@ -371,10 +374,10 @@ export const homeAppPageSmokes = [
     const sw = `#appSettings input.switch[aria-label="Reach it away from home"]`;
     await page.waitForSelector(sw, { timeout: 5000 });
     if (!(await page.isChecked(sw))) throw new Error('a public app reached away starts off');
-    await page.waitForSelector('#appSettings:has-text("Opens anywhere through your Cloudflare tunnel")');
+    await page.waitForSelector('#appSettings:has-text("Through Cloudflare, which can see what passes")');
     await page.click(sw);
     if (await page.isChecked(sw)) throw new Error('the switch did not move at once');
-    await page.waitForSelector('#appSettings:has-text("Home only: it opens on your home Wi-Fi")', { timeout: 300 });
+    await page.waitForSelector('#appSettings:has-text("Home Wi-Fi only")', { timeout: 300 });
     await page.waitForSelector(`${sw}:not([disabled])`, { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['paperless', 'away', false]])) throw new Error('set ' + JSON.stringify(set));
@@ -396,35 +399,27 @@ export const homeAppPageSmokes = [
     // The owner, Dec 1: home only is the usual case, and says nothing.
     if (/private network|internet/.test(await said())) throw new Error('home only: ' + (await said()));
   } },
-  // An update window per app: Only on Sundays under Nightly updates, said at once; one set to other days from the
-  // CLI says those days, and a held app has no window to choose.
-  { name: "An app's update window: Only on Sundays, and the days the CLI set", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
-    const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
-    await page.waitForSelector(sw('Only on Sundays'), { timeout: 5000 });
-    if (await page.isChecked(sw('Only on Sundays'))) throw new Error('an app with no window starts on Sundays only');
-    if (await page.locator('#appSettings :text("Every night")').count()) throw new Error('"Every night" is still said under Nightly updates');
-    await page.click(sw('Only on Sundays'));
-    if (!(await page.isChecked(sw('Only on Sundays')))) throw new Error('the switch did not move at once');
-    await page.waitForSelector('#appSettings:has-text("On Sundays only")', { timeout: 300 });
-    await page.waitForSelector(`${sw('Only on Sundays')}:not([disabled])`, { timeout: 5000 });
+  // An update window per app: Sundays only, said at once; days set from the CLI named instead; Off holds them.
+  { name: "An app's update window: Sundays only, and the days the CLI set", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
+    const when = (label) => `#appUpdates .seg button[aria-checked="true"]:text-is("${label}")`;
+    await page.waitForSelector(when('Nightly'), { timeout: 5000 });
+    await page.click('#appUpdates .seg button:text-is("Sundays only")');
+    await page.waitForSelector(when('Sundays only'), { timeout: 300 });
+    await page.waitForSelector('#appUpdates .updwhen:not(.busy)', { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'sundays', true]])) throw new Error('set ' + JSON.stringify(set));
-    if (!(await page.isChecked(sw('Only on Sundays')))) throw new Error('the switch went back after Status was read');
-    // Days set from the CLI (homelab updates days vikunja sat+sun): the switch names them, and off is every night.
+    await page.waitForSelector(when('Sundays only'), { timeout: 5000 });
+    // Days set from the CLI (homelab updates days vikunja sat+sun): the choice names them.
     await page.evaluate(() => { const M = window.__MOCK; M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, updateDays: ['sat', 'sun'] } : a)) }; });
-    await page.click(sw('Tell me if it stops')); // a change reads Status again
-    await page.waitForSelector(sw('Only on Saturdays and Sundays'), { timeout: 5000 });
-    await page.waitForSelector('#appSettings:has-text("On Saturdays and Sundays only")');
-    // Held: no window to choose.
-    await page.click(sw('Nightly updates'));
-    await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 300 });
-    if (await page.locator(sw('Only on Saturdays and Sundays')).count()) throw new Error('a held app still offers its days');
+    await page.click('#appSettings input.switch[aria-label="Tell me if it stops"]'); // a change reads Status again
+    await page.waitForSelector(when('Saturdays and Sundays only'), { timeout: 5000 });
+    await page.waitForSelector('#appUpdates .updwhen:not(.busy)', { timeout: 5000 });
+    await page.click('#appUpdates .seg button:text-is("Off")');
+    await page.waitForSelector(when('Off'), { timeout: 300 });
   } },
   { name: "A stopped app's nightly updates can be held too", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
-    const sw = '#appSettings input.switch[aria-label="Nightly updates"]';
-    await page.waitForSelector(`${sw}:not([disabled])`, { timeout: 5000 });
-    await page.click(sw);
-    await page.waitForSelector('#appSettings .grow:has(strong:text-is("Nightly updates")):has-text("Held")', { timeout: 5000 });
+    await page.click('#appUpdates .seg button:text-is("Off")', { timeout: 5000 });
+    await page.waitForSelector('#appUpdates .seg button[aria-checked="true"]:text-is("Off")', { timeout: 5000 });
     const set = await page.evaluate(() => window.__MOCK.settingsSet);
     if (JSON.stringify(set) !== JSON.stringify([['vikunja', 'updates', false]])) throw new Error('set ' + JSON.stringify(set));
   } },
