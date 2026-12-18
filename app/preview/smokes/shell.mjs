@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
+import { host, longWeek, noEngineSteps, pageMock, setup, status } from '../fixtures/home.mjs';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
@@ -205,6 +205,19 @@ export const shellSmokes = [
     await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
     await page.waitForTimeout(500);
     if (await page.isVisible('#firstApps')) throw new Error('first apps offered with apps already running');
+  } },
+  // DEV-11: a Mac with Homebrew and no OrbStack installs it with one click; without Homebrew, the download walk-through.
+  { name: 'Install OrbStack with Homebrew: one click', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' }, setup: noEngineSteps }, run: async (page) => {
+    await page.waitForSelector('#runtimeCard #installRuntime:text-is("Install OrbStack")', { timeout: 5000 });
+    if (await page.locator('#runtimeCard ol').count()) throw new Error('the download steps show beside the one-click install');
+    await page.waitForSelector('#checklist li:has-text("OrbStack is running")');
+    if (await page.locator('#checklist button:has-text("Install OrbStack")').count()) throw new Error("Install OrbStack shows twice: the card's and the step's");
+    await page.click('#installRuntime');
+    await page.waitForFunction(() => window.__MOCK.installedRuntime, null, { timeout: 5000 });
+  } },
+  { name: 'No Homebrew: the OrbStack download, no Install button', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: false, runtimeDownload: 'https://orbstack.dev/download' } }, run: async (page) => {
+    await page.waitForSelector('#runtimeCard #getRuntime:text-is("Download OrbStack")', { timeout: 5000 });
+    if (await page.locator('#installRuntime').count()) throw new Error('Install OrbStack shows without Homebrew');
   } },
   { name: 'Set it up for me on a new machine', screen: 'setup', mock: { host: { ...host, rootOK: false, root: '', disks: [], kit: true, newRoot: '/Users/you/Homelab' } }, run: async (page) => {
     await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });

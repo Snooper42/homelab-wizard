@@ -1262,7 +1262,16 @@
     ] });
   }
   var signIn = (os) => os.startsWith("Windows") ? "sign-in" : "login";
-  function Runtime({ i: i3, start, open: open4 }) {
+  function Runtime({ i: i3, start, open: open4, install }) {
+    const [installing2, setInstalling] = s2(false);
+    const oneClick = async () => {
+      setInstalling(true);
+      try {
+        await install();
+      } finally {
+        setInstalling(false);
+      }
+    };
     const service = (i3.os || "").startsWith("Linux");
     const steamos = i3.os === "SteamOS";
     const moves = "This screen moves on by itself once it is running.";
@@ -1293,6 +1302,12 @@
         /* @__PURE__ */ a3("div", { class: "actions", children: [
           i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: "Open the install guide" }),
           /* @__PURE__ */ a3("span", { class: "muted", children: moves })
+        ] })
+      ] }) : i3.brew && install ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("p", { children: `The engine every app runs in. Installs with Homebrew.` }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          /* @__PURE__ */ a3("button", { id: "installRuntime", class: "primary", disabled: installing2, onClick: oneClick, children: installing2 ? "Installing…" : `Install ${i3.runtime}` }),
+          i3.runtimeDownload && /* @__PURE__ */ a3(ActionLink, { id: "getRuntime", onClick: () => open4(i3.runtimeDownload), children: "Download instead" })
         ] })
       ] }) : /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("ol", { children: [
@@ -6368,6 +6383,13 @@
       loadUpgrade(true);
     }
   };
+  async function installRuntime() {
+    try {
+      await go().InstallRuntime();
+    } catch (e3) {
+      showError(e3);
+    }
+  }
   var runtimeWatch = null;
   function renderRuntime(i3) {
     const card = $("runtimeCard");
@@ -6384,7 +6406,7 @@
     }, 5e3);
     mountRuntime(card, { i: i3, start: () => {
       go().StartRuntime().catch(showError);
-    }, open: (url) => go().Open(url) });
+    }, open: (url) => go().Open(url), install: installRuntime });
   }
   var mirrorActions = {
     find: () => go().MirrorFind(),
@@ -6520,10 +6542,11 @@
     $("setupMeter").parentElement.hidden = all;
     $("setupMeter").style.width = total ? `${Math.round(100 * done / total)}%` : "0";
     setupBadge(noHomelab ? 0 : left);
-    const ready2 = runnable(steps);
+    const shown10 = hostData.value?.i.runtimeOK === false ? steps.map((s3) => s3.id === "runtime" ? { ...s3, run: void 0, runLabel: void 0 } : s3) : steps;
+    const ready2 = runnable(shown10);
     $("runAll").hidden = runningAll || ready2.length < 2;
     if (!runningAll) $("runAll").textContent = `Do the ${ready2.length} I can do for you`;
-    mountChecklist($("checklist"), { steps, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
+    mountChecklist($("checklist"), { steps: shown10, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
     setupNav();
   }
   function setupNav() {

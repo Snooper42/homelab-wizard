@@ -689,3 +689,72 @@ func TestSearchSitesStep(t *testing.T) {
 		t.Fatal("no check: no step")
 	}
 }
+
+// DEV-11: a Mac with Homebrew and no OrbStack installs it with one click;
+// without Homebrew, or with OrbStack only stopped, the step stays as it was.
+func TestRuntimeStepInstallsOrbStackWithHomebrew(t *testing.T) {
+	runtimeStep := func(p host.Profile, brew string, err error) Step {
+		for _, s := range Steps(context.Background(), Inputs{Env: map[string]string{}, Host: p, Brew: brew, RuntimeErr: err, Probe: fakeProbe{}}) {
+			if s.ID == "runtime" {
+				return s
+			}
+		}
+		t.Fatal("no runtime step")
+		return Step{}
+	}
+	s := runtimeStep(host.For("darwin"), "/opt/homebrew/bin/brew", docker.ErrNoDocker)
+	if s.RunLabel != "Install OrbStack" || len(s.Run) != 1 || strings.Join(s.Run[0], " ") != "runtime install --apply" || s.State != "todo" {
+		t.Errorf("Homebrew, no OrbStack: %+v", s)
+	}
+	if s := runtimeStep(host.For("darwin"), "", docker.ErrNoDocker); len(s.Run) != 0 {
+		t.Errorf("no Homebrew: the download walk-through, no button: %+v", s)
+	}
+	if s := runtimeStep(host.For("darwin"), "/opt/homebrew/bin/brew", errors.New("not running")); len(s.Run) != 0 {
+		t.Errorf("OrbStack installed but stopped is started, not installed: %+v", s)
+	}
+	if s := runtimeStep(host.For("linux"), "/home/linuxbrew/.linuxbrew/bin/brew", docker.ErrNoDocker); s.RunLabel != "Set up Docker for me" {
+		t.Errorf("Linux keeps Docker in the home folder: %+v", s)
+	}
+}
+
+// DEV-11: without a domain, the Mac's own Tailscale app serves the
+// addresses when it is connected and the container isn't installed: one
+// step (tailnet setup alone), no "opens the tailnet addresses" step.
+func TestHomeModeOnTheMacsOwnTailscale(t *testing.T) {
+	tailnetSteps := func(env map[string]string, apps []api.AppStatus, connected bool) (Step, map[string]string) {
+		in := Inputs{Env: env, Host: host.For("darwin"), Status: &api.Status{Apps: apps}, Probe: fakeProbe{},
+			HostTailscale: func() bool { return connected }, OnTailnet: func(string) bool { return false }}
+		steps := Steps(context.Background(), in)
+		for _, s := range steps {
+			if s.ID == "tailnet" {
+				return s, states(steps)
+			}
+		}
+		t.Fatal("no tailnet step")
+		return Step{}, nil
+	}
+	env := map[string]string{"HOMELAB_DOMAIN": ""}
+	s, all := tailnetSteps(env, nil, true)
+	if strings.Join(s.Run[0], " ") != "tailnet setup" || len(s.Run) != 1 || s.State != "todo" || !strings.Contains(s.Detail, "Tailscale on this Mac") {
+		t.Errorf("Mac app connected, no container: %+v", s)
+	}
+	if _, ok := all["tailnet-here"]; ok {
+		t.Errorf("the Mac is on the tailnet itself, yet it is asked to install the app: %v", all)
+	}
+	env = map[string]string{"HOMELAB_DOMAIN": "", "TAILSCALE_HOST": "mac.tail1234.ts.net", "TAILNET_SERVE": "host"}
+	if s, _ := tailnetSteps(env, nil, false); s.State != "done" {
+		t.Errorf("served on the Mac, written down: %+v", s)
+	}
+	// The container installed, or the Mac app not connected: as before.
+	env = map[string]string{"HOMELAB_DOMAIN": ""}
+	if s, _ := tailnetSteps(env, []api.AppStatus{{ID: "tailscale", State: "stopped"}}, true); strings.Join(s.Run[0], " ") != "install tailscale --apply" {
+		t.Errorf("container installed: %+v", s)
+	}
+	if s, _ := tailnetSteps(env, nil, false); strings.Join(s.Run[0], " ") != "install tailscale --apply" {
+		t.Errorf("Mac app not connected: %+v", s)
+	}
+	env = map[string]string{"HOMELAB_DOMAIN": "", "TAILNET_SERVE": "container", "TAILSCALE_HOST": "homelab.tail1234.ts.net"}
+	if s, all := tailnetSteps(env, []api.AppStatus{{ID: "tailscale", State: "running"}}, true); s.State != "done" || all["tailnet-here"] != "todo" {
+		t.Errorf("the container chosen: %+v %v", s, all)
+	}
+}

@@ -3,6 +3,7 @@ package tailnet
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 )
@@ -67,5 +68,60 @@ func TestHostCLI(t *testing.T) {
 	macCLI = filepath.Join(dir, "no-app", "Tailscale")
 	if got := hostCLI("darwin"); got != bin {
 		t.Fatalf("a Mac without the app: %q, want %q", got, bin)
+	}
+}
+
+// DEV-11: who serves the addresses without a domain, as .env says, else
+// this machine's own Tailscale when the container isn't installed.
+func TestServeOnHost(t *testing.T) {
+	asked := 0
+	connected := func(v bool) func() bool { return func() bool { asked++; return v } }
+	cases := []struct {
+		env       map[string]string
+		installed bool
+		host      bool
+		want      bool
+	}{
+		{map[string]string{}, false, true, true},
+		{map[string]string{}, false, false, false},
+		{map[string]string{}, true, true, false},
+		{map[string]string{ServeKey: "host"}, true, false, true},
+		{map[string]string{ServeKey: "container"}, false, true, false},
+		{map[string]string{"HOMELAB_DOMAIN": "example.com"}, false, true, false},
+		{map[string]string{"HOMELAB_DOMAIN": "example.com", ServeKey: "host"}, false, true, false},
+	}
+	for _, c := range cases {
+		if got := ServeOnHost(c.env, c.installed, connected(c.host)); got != c.want {
+			t.Errorf("%v installed=%v connected=%v: %v", c.env, c.installed, c.host, got)
+		}
+	}
+	asked = 0
+	ServeOnHost(map[string]string{"HOMELAB_DOMAIN": "example.com"}, false, connected(true))
+	if asked != 0 {
+		t.Error("with a domain, it still asked the Mac's Tailscale")
+	}
+	if ServeOnHost(map[string]string{}, false, nil) {
+		t.Error("no way to ask, yet the host serves")
+	}
+}
+
+func TestHostServeArgs(t *testing.T) {
+	// The apps themselves don't change the commands: only their ports.
+	got := HostServeArgs([]Route{{Port: 8087}, {Port: 8384}}, []Forward{{Port: 22000}, {Port: 8384}})
+	want := [][]string{
+		{"serve", "--bg", "--https=8087", "http://127.0.0.1:8087"},
+		{"serve", "--bg", "--https=8384", "http://127.0.0.1:8384"},
+		{"serve", "--bg", "--tcp=22000", "tcp://127.0.0.1:22000"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("serve: %v", got)
+	}
+	// Off: only what this homelab served before and no longer does.
+	off := HostServeOff(want, want[:1])
+	if !reflect.DeepEqual(off, [][]string{{"serve", "--https=8384", "off"}, {"serve", "--tcp=22000", "off"}}) {
+		t.Errorf("off: %v", off)
+	}
+	if HostServeOff(nil, want) != nil {
+		t.Error("nothing served before, yet something is taken off")
 	}
 }

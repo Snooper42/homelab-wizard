@@ -23,6 +23,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
 // Step is one item of the checklist.
@@ -103,6 +104,13 @@ type Inputs struct {
 	// ThisMac reports whether this Mac finds the domain's names at ip (its
 	// resolver file, or its DNS); nil skips the step (not a Mac).
 	ThisMac func(domain, ip string) bool
+	// Brew is Homebrew's brew on a Mac ("" without it): Setup's runtime step
+	// then installs OrbStack with one click (DEV-11).
+	Brew string
+	// HostTailscale reports whether this machine's own Tailscale (the Mac
+	// app) is connected: without a domain, it serves the apps' addresses
+	// itself when the homelab's Tailscale container isn't installed (DEV-11).
+	HostTailscale func() bool
 	// OnTailnet reports whether this machine finds a tailnet name (it runs
 	// the Tailscale app itself); nil skips the step.
 	OnTailnet func(host string) bool
@@ -273,6 +281,11 @@ func (b *stepList) runtime() {
 		rt.Run, rt.RunLabel = [][]string{{"runtime", "install", "--apply"}}, "Set up Docker for me"
 		rt.Detail = "Docker in your home folder, run as you; it asks for your password once and stays set up across system updates."
 	}
+	// A Mac with Homebrew and no OrbStack: one click installs it (DEV-11).
+	if in.Host.OS == "darwin" && in.Brew != "" && errors.Is(in.RuntimeErr, docker.ErrNoDocker) {
+		rt.Run, rt.RunLabel = [][]string{{"runtime", "install", "--apply"}}, "Install OrbStack"
+		rt.Detail = "Installs with Homebrew; OrbStack opens after."
+	}
 	b.add(rt, st != nil || in.RuntimeUp)
 	missing := 0
 	if st != nil {
@@ -369,11 +382,24 @@ func (b *stepList) address(ip string, ipErr error, dom string) {
 // the password manager's address there, if any.
 func (b *stepList) tailnet() (vwOpen string) {
 	in, env, st := b.in, b.in.Env, b.in.Status
-	tsUp := false
+	tsUp, tsInstalled := false, false
 	if st != nil {
 		for _, a := range st.Apps {
 			tsUp = tsUp || a.ID == "tailscale" && a.State == "running"
+			tsInstalled = tsInstalled || a.ID == "tailscale" && a.State != "missing"
 		}
+	}
+	// This machine's own Tailscale serves the addresses (DEV-11): one step,
+	// no container, and the machine itself is already on the tailnet.
+	if tailnet.ServeOnHost(env, tsInstalled, in.HostTailscale) {
+		b.add(Step{ID: "tailnet", Title: "Addresses on your tailnet (Tailscale)", Why: "Gives every app an https address that works on your own phones and computers, at home and away, with nothing published to the internet.",
+			Detail: "Uses Tailscale on " + in.machine() + ". In the Tailscale admin console › DNS, turn on HTTPS Certificates.",
+			Run:    [][]string{{"tailnet", "setup"}}, RunLabel: "Set up the addresses", Open: "https://login.tailscale.com/admin/dns"},
+			env["TAILSCALE_HOST"] != "" && env[tailnet.ServeKey] == "host", "started")
+		if h := env["TAILSCALE_HOST"]; h != "" {
+			vwOpen = "https://" + h + ":" + or(env["VAULTWARDEN_PORT"], "8087")
+		}
+		return vwOpen
 	}
 	ts := Step{ID: "tailnet", Title: "Addresses on your tailnet (Tailscale)", Why: "Gives every app an https address that works on your own phones and computers, at home and away, with nothing published to the internet.",
 		Detail: "Sign in to Tailscale when its page opens in the browser (make a free account there if you have none). In the Tailscale admin console › DNS, turn on HTTPS Certificates.",
