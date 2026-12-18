@@ -57,6 +57,10 @@ func (w *window) lines(name string) string {
 // that says what it was asked, and a window that records.
 func testApp(t *testing.T, ctrs ...docker.FakeContainer) (*App, *window) {
 	t.Helper()
+	// The close's question in the close itself, as on the Mac; TestWindowsAsksAfterTheClose takes the PC's way.
+	wasOff := askOffClose
+	askOffClose = false
+	t.Cleanup(func() { askOffClose = wasOff })
 	home := t.TempDir()
 	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "AppData", "LocalAppData"} {
 		t.Setenv(k, home)
