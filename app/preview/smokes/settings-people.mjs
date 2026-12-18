@@ -46,15 +46,19 @@ export const settingsPeopleSmokes = [
       squares: [...document.querySelectorAll('#settingsNav .sq')].filter((e) => e.checkVisibility()).length,
       searchInSide: !!document.querySelector('#settingsSide > #settingsSearch'),
       picker: !!document.querySelector('#settingsPick select')?.checkVisibility(),
-            picked: document.querySelector('#settingsPick select')?.value || '',
+      picked: document.querySelector('#settingsPick select')?.value || '',
+      marked: document.querySelector('#settingsNav .pagebtn.active')?.dataset.page || '',
+      bar: document.getElementById('shellNav')?.childElementCount || 0,
       general: !!document.querySelector('#generalCard .genboard')?.checkVisibility(),
     }));
     const want = wide ? { inSide: true, searchInSide: true, picker: false } : { inSide: false, searchInSide: false, picker: true };
     for (const [k, v] of Object.entries(want)) if (seen[k] !== v) throw new Error(`${k} is ${seen[k]}, not ${v}: ${JSON.stringify(seen)}`);
     if (wide && seen.squares < 5) throw new Error(`the list's coloured squares: ${seen.squares} shown`);
     if (!seen.general) throw new Error('Settings does not open on General: ' + JSON.stringify(seen));
-    // The page's name: in the bar on an iPad or a browser, in the pop-up of pages on an iPhone (whose bar is iOS's ‹ Back).
-    if (wide ? seen.bar !== 'General' : seen.picked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
+    // The page's name: marked in the sidebar's list on an iPad or a browser, in the pop-up of pages on an iPhone; no bar
+    // over it either way (the owner, Dec 18: a page of the sidebar has none).
+    if (wide ? seen.marked !== 'General' : seen.picked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
+    if (seen.bar) throw new Error('a bar over Settings: ' + JSON.stringify(seen));
     if (await page.locator('#genPeople, #genPhones, #genCare').count() !== 3) throw new Error('General lacks People, Phones or Automatic care');
     if (await page.locator('#generalCard :text-is("Appearance")').count()) throw new Error('General lists Appearance, which is the computer window’s own');
     // This Mac's page: what the Mac alone does is not on it.
