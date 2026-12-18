@@ -52,9 +52,9 @@ func Gaps(env map[string]string, home string, existing []Job) []Gap {
 		if dir == "" || isEmpty(dir) {
 			continue
 		}
-		why := "Too big for a nightly copy: keep a copy of your own"
+		why := "Too big for a nightly copy"
 		if f.key == "DOWNLOADS_ROOT" {
-			why = "Not copied: Library files what finishes into the library"
+			why = "Finished downloads are filed into the library"
 		}
 		out = append(out, Gap{Name: f.name, Path: filepath.Clean(dir), Why: why})
 	}

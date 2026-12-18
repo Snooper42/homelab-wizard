@@ -47,6 +47,15 @@ export function useHoverCard<T extends HTMLElement>(tip: ComponentChildren, { wi
     }
     putAt(c, left, top);
   }, [open]);
+  // Gone once the page moves or the window goes to the back: a card left open over the screen's heading otherwise
+  // stayed there (the owner, Dec 18), its trigger scrolled away from under the pointer.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const away = () => hide();
+    addEventListener('scroll', away, true);
+    addEventListener('blur', away);
+    return () => { removeEventListener('scroll', away, true); removeEventListener('blur', away); };
+  }, [open]);
   const on = {
     ref: at,
     'aria-describedby': id,

@@ -122,11 +122,9 @@ export interface BackupTilesProps {
   /** Each app's state by its ID (Status'), to say why a copy is stale and offer Start. */
   apps?: Record<string, api.AppStatus>;
   start?: (a: api.AppStatus) => void;
-  gaps?: duplicati.Gap[];
-  addGap?: () => void;
 }
 
-export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTilesProps) {
+export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
   const copies = sortedCopies(o);
   const fresh = copies.filter((c) => c.state === 'fresh');
   const stale = copies.filter((c) => c.state === 'stale');
@@ -134,7 +132,11 @@ export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTi
   const kept = Math.max(0, ...copies.map((c) => c.count));
   const size = fresh.reduce((t, c) => t + c.size, 0);
   const lastNight = !never(o.lastRun) && Date.now() - new Date(o.lastRun).getTime() < 30 * 3600e3;
-  const needs = [...stale, ...paused];
+  // Every copy that isn't in last night's count as copied (the owner, Dec 18: "17 of 18 copied" beside "Every copy is
+  // up to date"): skipped, waiting for a drive, or not copied yet (an app added since), each named in Skipped.
+  const none = copies.filter((c) => c.state === 'none');
+  const needs = [...stale, ...paused, ...none];
+  const missed = [...stale, ...none];
   return (
     <>
       <Card kind="bkcard bklast" id="copiesTile">
@@ -142,33 +144,35 @@ export function BackupTiles({ o, os, test, apps, start, gaps, addGap }: BackupTi
         <CardFigure
           figure={<span class="value">{copies.length ? <>{fresh.length}<small> of {copies.length - paused.length} copied</small></> : 'None yet'}</span>}
           label={never(o.lastRun) ? undefined : lastNight ? clockText(new Date(o.lastRun)) : ago(o.lastRun)}
-          chip={stale.length ? <span class="bkskipped">{stale.length === 1 ? `${stale[0].name} skipped` : `${stale.length} skipped`}</span> : undefined} />
+          chip={missed.length ? <span class="bkskipped">{missed.length === 1 ? `${missed[0].name} ${missed[0].state === 'none' ? 'not copied yet' : 'skipped'}` : `${missed.length} not copied`}</span> : undefined} />
         {!!o.nights?.length && <Nights nights={o.nights} name={(id) => copies.find((c) => c.app === id)?.name || apps?.[id]?.name || id} />}
         {!copies.length && <p class="bksub">None yet</p>}
         {/* The apps waiting for a drive aren't in the count above: said here, so it and Skipped's below add up (Home audit B2). */}
         {!!paused.length && <p class="bksub bkwaiting">{paused.length === 1 ? `${paused[0].name} waits` : `${paused.length} wait`} for {drivesOf(paused)}</p>}
         <dl class="bkfacts">
-          <div><dt>Next</dt><dd>Tonight, 03:30</dd></div>
+          <div><dt>Next</dt><dd>Tonight, {clockText(new Date(new Date().setHours(3, 30, 0, 0)))}</dd></div>
           <div><dt>{lastNight ? "Last night's size" : 'Its size'}</dt><dd>{size ? bytes(size) : '—'}</dd></div>
           <div><dt>Kept</dt><dd>{kept ? `${kept} ${kept === 1 ? 'night' : 'nights'}` : '—'}</dd></div>
         </dl>
       </Card>
-      <Card kind="bkcard bkneeds" id="needsYou">
-        {/* Its count is the rows it lists, the paused ones waiting for a drive as well (it said 1 over three rows). */}
-        <CardHead title={<>Skipped{!!needs.length && <span class="bkcount">{needs.length}</span>}</>} />
-        {needs.length ? <Rows kind="bkneedlist">{needs.map((c) => {
-          const a = c.app ? apps?.[c.app] : undefined;
-          return <Row key={c.id} lead={<AppMark id={c.app} name={c.name} icon="" small />} dot={c.state === 'stale' ? 'bad' : 'warn'} title={c.name}
-            sub={c.state === 'paused' ? `Waiting for ${driveName(c.waitingFor || '')}` : staleWhy(c, apps) || `Last copied ${ago(c.newest)}`}
-            end={c.state === 'stale' && a && a.state !== 'running' && start ? <button type="button" class="small" onClick={() => start(a)}>Start</button> : undefined} />;
-        })}</Rows> : <p class="bksub ok">✓ Every copy is up to date.</p>}
-      </Card>
+      {/* Only when something wasn't copied: a card saying all is well only took the place of the others. */}
+      {!!needs.length && (
+        <Card kind="bkcard bkneeds" id="needsYou">
+          {/* Its count is the rows it lists, the paused ones waiting for a drive as well (it said 1 over three rows). */}
+          <CardHead title={<>Skipped<span class="bkcount">{needs.length}</span></>} />
+          <Rows kind="bkneedlist">{needs.map((c) => {
+            const a = c.app ? apps?.[c.app] : undefined;
+            return <Row key={c.id} lead={<AppMark id={c.app} name={c.name} icon="" small />} dot={c.state === 'stale' ? 'bad' : c.state === 'none' ? '' : 'warn'} title={c.name}
+              sub={c.state === 'paused' ? `Waiting for ${driveName(c.waitingFor || '')}` : c.state === 'none' ? 'Not copied yet · tonight' : staleWhy(c, apps) || `Last copied ${ago(c.newest)}`}
+              end={c.state === 'stale' && a && a.state !== 'running' && start ? <button type="button" class="small" onClick={() => start(a)}>Start</button> : undefined} />;
+          })}</Rows>
+        </Card>
+      )}
       <RestoreTile t={o.restoreTest || ({} as backup.RestoreLog)} due={o.restoreDue} test={test} />
       <Card kind="bkcard" id="offsiteTile">
         <CardHead title="Off-site" />
         <CardFigure figure={<span class="value">{o.destinationOK ? placeName(o.destination) : <span class="warn">Not set</span>}</span>} label={o.destinationOK ? lastFolder(o.destination) : 'Settings › Backups go to'} />
       </Card>
-      {!!gaps?.length && addGap && <Card kind="bkcard" id="gapsTile"><Gaps gaps={gaps} add={addGap} /></Card>}
     </>
   );
 }
@@ -203,14 +207,20 @@ export function staleWhy(c: backup.Copy, apps?: Record<string, api.AppStatus>): 
 }
 
 /** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. */
-export function CopyRows({ o, apps }: { o: backup.Overview; apps?: Record<string, api.AppStatus> }) {
+export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Record<string, api.AppStatus>; openApp?: (app: string) => void }) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const groups = copyGroups(o);
   const nights = o.nights || [];
-  const cols = nights.length ? 5 : 4;
+  const cols = (nights.length ? 5 : 4) + 1;
   if (!groups.length) return <tr><td colSpan={cols} class="muted">No installed app has a database to dump yet.</td></tr>;
+  // An app's row opens its page, where its backup and Restore are (not a database or volume of no app's own).
+  const opens = (c: backup.Copy) => !!(openApp && c.app && apps?.[c.app] && apps[c.app].state !== 'missing');
   return (
     <>
+      {/* Its columns named; twice, for the two columns of rows a wide window has (one hidden otherwise). */}
+      {['colhead', 'colhead colhead2'].map((cls) => (
+        <tr key={cls} class={cls} aria-hidden="true"><th class="name">App</th><th class="when">Last backup</th><th class="size">Size</th><th class="kept">Kept</th>{!!nights.length && <th class="nights">History</th>}<th class="go" /></tr>
+      ))}
       {groups.map((g) => {
         const open = picked[g.key] ?? (g.key === 'stale' || g.key === 'fresh');
         const toggle = () => setPicked({ ...picked, [g.key]: !open });
@@ -225,8 +235,8 @@ export function CopyRows({ o, apps }: { o: backup.Overview; apps?: Record<string
             </th>
           </tr>,
           ...(open ? g.copies.map((c) => (
-            <tr key={c.id} class={'copy ' + c.state + (c.shrank ? ' shrank' : '')}>
-              <td class="name"><span class={'dot ' + (c.shrank ? 'bad' : g.tone)} /><AppMark id={c.app} name={c.name} icon="" small />{c.name}
+            <tr key={c.id} class={'copy ' + c.state + (c.shrank ? ' shrank' : '') + (opens(c) ? ' opens' : '')} onClick={opens(c) ? () => openApp!(c.app!) : undefined}>
+              <td class="name">{c.shrank && <span class="dot bad" title="Under half the night before's" />}<AppMark id={c.app} name={c.name} icon="" small />{c.name}
                 {c.shrank && <span class="note bad">Under half the night before's {bytes(c.before || 0)}</span>}
                 {c.state === 'stale' && staleWhy(c, apps) && <span class="note muted">{staleWhy(c, apps)}</span>}
               </td>
@@ -238,6 +248,7 @@ export function CopyRows({ o, apps }: { o: backup.Overview; apps?: Record<string
               {!!nights.length && <td class="nights" aria-label={`The last ${Math.min(7, nights.length)} nights`}>
                 {appNights(nights, c.app || c.id).map((n) => <span key={n.date} class={'dot ' + resultTone(n.result)} title={`${nightDate(n.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${n.result || 'not copied yet'}`} />)}
               </td>}
+              <td class="go">{opens(c) && <button type="button" class="iconbtn" aria-label={`Open ${c.name}`} onClick={(e) => { e.stopPropagation(); openApp!(c.app!); }}>›</button>}</td>
             </tr>
           )) : []),
         ];
@@ -343,19 +354,22 @@ export function KopiaLine({ k, test }: { k: backup.Engine; test: () => void }) {
 
 export const mountKopia = (el: Element, props: { k: backup.Engine; test: () => void } | null) => render(props && <KopiaLine {...props} />, el);
 export const mountBackupTiles = (el: Element, props: BackupTilesProps) => render(<BackupTiles {...props} />, el);
-export const mountCopyRows = (el: Element, props: { o: backup.Overview; apps?: Record<string, api.AppStatus> } | null) => render(props && <CopyRows {...props} />, el);
+export const mountCopyRows = (el: Element, props: { o: backup.Overview; apps?: Record<string, api.AppStatus>; openApp?: (app: string) => void } | null) => render(props && <CopyRows {...props} />, el);
 export const mountVault = (el: Element, props: { o: backup.Overview }) => render(<Vault {...props} />, el);
 export const mountJobs = (el: Element, props: JobsProps) => render(<Jobs {...props} />, el);
 
+/** What no backup copies (the owner, Dec 18): one folded row under each app's, opened for the folders and why. */
 export function Gaps({ gaps, add }: { gaps: duplicati.Gap[]; add: () => void }) {
   if (!gaps.length) return null;
   return (
-    <>
-      <CardHead title="Not in any backup" />
+    <details class="gapsfold">
+      <summary><span class="chev" aria-hidden="true">▸</span><strong>Excluded folders</strong><span class="n">{gaps.length}</span></summary>
       <Rows kind="gaplist">
         {gaps.map((g) => <Row key={g.path} title={g.name} sub={<><span title={g.path}>{shortPath(g.path)}</span> · {g.why}</>}
           end={g.job ? <button type="button" class="small" onClick={add}>Add</button> : undefined} />)}
       </Rows>
-    </>
+    </details>
   );
 }
+
+export const mountGaps = (el: Element, props: { gaps: duplicati.Gap[]; add: () => void } | null) => render(props && props.gaps.length ? <Gaps {...props} /> : null, el);

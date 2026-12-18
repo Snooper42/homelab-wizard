@@ -179,6 +179,8 @@ nav.label = (p: Place) => {
 };
 // One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
 { const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
+// Find an app's hint: ⌘K (Ctrl K) finds anything; a click on it opens that too.
+{ const k = document.getElementById('statusFindKey'); if (k) { k.textContent = isMac ? '⌘K' : 'Ctrl K'; k.onclick = () => openPalette(); } }
 // The sidebar's edge, to drag it wider or narrower (parts/SideGrip.ts).
 { const side = document.querySelector<HTMLElement>('nav[aria-label="Screens"]'), box = document.getElementById('sideGrip'); if (side && box) mountSideGrip(box, side); }
 /** A small arrow at that edge for a moment: where Back or Forward went. */

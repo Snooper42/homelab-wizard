@@ -57,6 +57,8 @@ function lastNight() {
   return {
     copied: counted.filter((c) => c.state === 'fresh').length, of: counted.length,
     skipped: counted.filter((c) => c.state === 'stale').map((c) => c.name),
+    // Not copied yet (an app added since): in the count, so named too (it read "11 of 12" with nobody named).
+    notYet: counted.filter((c) => c.state === 'none').map((c) => c.name),
     at: at ? `Last run ${at.toLocaleDateString('en-US', { weekday: 'short' })} ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Not run yet',
   };
 }
@@ -331,7 +333,13 @@ function drawStatus() {
   const waiting = [...new Set(st.apps.filter((a) => a.state === 'stopped' && a.waitingFor).map((a) => a.waitingFor.replace(/^\/Volumes\//, '')))];
   mountStatusNote($('statusNote'), { text: [waiting.length ? `Plug in ${waiting.join(' and ')}: the apps waiting for ${waiting.length === 1 ? 'it' : 'them'} start within 15 minutes of ${waiting.length === 1 ? 'it' : 'them'} appearing.` : '',
     state.batteryPaused.size ? `On battery: ${state.batteryPaused.size} app${state.batteryPaused.size === 1 ? '' : 's'} paused until this computer is plugged in (Settings › Battery saver).` : '',
-    st.unmatched === 1 ? '1 other container on this machine isn’t a catalog app.' : st.unmatched ? `${st.unmatched} other containers on this machine aren’t catalog apps.` : ''].filter(Boolean).join(' ') });
+    ].filter(Boolean).join(' ') });
+  // Containers no catalog app knows: a link on the right, not a sentence (the owner, Dec 18), to Your own apps, where
+  // one is added as your own app.
+  $('statusOthers').onclick = () => pickStatusPart('own');
+  // Containers no catalog app knows: a link on the right, not a sentence (the owner, Dec 18).
+  $('statusOthers').hidden = !st.unmatched;
+  $('statusOthers').textContent = st.unmatched === 1 ? '1 other container ›' : `${st.unmatched} other containers ›`;
 }
 
 let wallAt = 0;

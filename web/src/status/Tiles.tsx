@@ -112,7 +112,7 @@ export interface TilesProps {
   history: savings.Point[];
   /** Opens Find an app (every app and the starter sets), from a homelab with no apps yet. */
   onChoose: () => void;
-  backups?: { copied: number; of: number; skipped: string[]; at: string } | null;
+  backups?: { copied: number; of: number; skipped: string[]; notYet?: string[]; at: string } | null;
   openBackups?: () => void;
   /** This week as the watchdog saw it: a square per day (ok, warn, bad), and when it last checked; null before it's read. */
   week?: { days: string[]; titles?: string[]; checked: string } | null;
@@ -238,8 +238,9 @@ export function Tiles({ status: st, history, onChoose, words, start, logs, open,
       </Card>
       <Card kind="tile ovcard" id="statusBackups">
         <div class="anthead"><h2>{openBackups ? <button type="button" class="linkbtn ovtitle" onClick={openBackups}>Backups</button> : 'Backups'}</h2></div>
-        <div class={'antfig' + (backups?.skipped.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
-        <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length ? <span class="warn">{backups.skipped.join(', ')} skipped</span> : null}</div>
+        <div class={'antfig' + (backups?.skipped.length || backups?.notYet?.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
+        <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length || backups?.notYet?.length
+          ? <span class="warn">{[backups.skipped.length ? `${backups.skipped.join(', ')} skipped` : '', backups.notYet?.length ? `${backups.notYet.join(', ')} not copied yet` : ''].filter(Boolean).join(' · ')}</span> : null}</div>
         <div class="antfoot">{shown.length ? <Strip squares={shown.map((n, i) => (i < firstCopy && !nightTone(n) ? { key: n.date, tone: 'pre', words: 'Before backups were set up' } : { key: n.date, tone: nightTone(n), words: nightWords(n, (id) => id) }))} slots={days}
           label={`The last ${shown.length} ${shown.length === 1 ? 'night' : 'nights'}`} from={`${days} nights ago`} to="Last night" /> : <span class="antempty" />}</div>
       </Card>
@@ -292,7 +293,7 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
             (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
             apps, in More…, on every screen that can change things (a phone's page included). */}
-        {total ? <span class="ovbar diskline"><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
+        {total ? <span class={'ovbar diskline' + (low ? ' bad' : filling ? ' warn' : '')}><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
         {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">{appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
         {!total && !memory && <span class="antempty" />}
       </div>

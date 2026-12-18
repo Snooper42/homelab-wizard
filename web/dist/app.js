@@ -1455,6 +1455,16 @@
       }
       putAt(c4, left, top);
     }, [open4]);
+    d2(() => {
+      if (!open4) return;
+      const away2 = () => hide();
+      addEventListener("scroll", away2, true);
+      addEventListener("blur", away2);
+      return () => {
+        removeEventListener("scroll", away2, true);
+        removeEventListener("blur", away2);
+      };
+    }, [open4]);
     const on2 = {
       ref: at2,
       "aria-describedby": id2,
@@ -1782,7 +1792,7 @@
   }
   var appNights = (nights, app, count3 = 7) => nights.slice(-count3).map((n4) => ({ date: n4.date, result: n4.apps?.[app] }));
   var drivesOf = (copies) => [...new Set(copies.map((c4) => driveName(c4.waitingFor || "")))].join(" and ");
-  function BackupTiles({ o: o4, os, test, apps: apps2, start: start2, gaps, addGap }) {
+  function BackupTiles({ o: o4, os, test, apps: apps2, start: start2 }) {
     const copies = sortedCopies(o4);
     const fresh = copies.filter((c4) => c4.state === "fresh");
     const stale = copies.filter((c4) => c4.state === "stale");
@@ -1790,7 +1800,9 @@
     const kept5 = Math.max(0, ...copies.map((c4) => c4.count));
     const size2 = fresh.reduce((t3, c4) => t3 + c4.size, 0);
     const lastNight2 = !never(o4.lastRun) && Date.now() - new Date(o4.lastRun).getTime() < 30 * 36e5;
-    const needs = [...stale, ...paused];
+    const none2 = copies.filter((c4) => c4.state === "none");
+    const needs = [...stale, ...paused, ...none2];
+    const missed2 = [...stale, ...none2];
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(Card, { kind: "bkcard bklast", id: "copiesTile", children: [
         /* @__PURE__ */ a3(CardHead, { title: lastNight2 || never(o4.lastRun) ? "Last night" : "Last backup" }),
@@ -1806,7 +1818,7 @@
               ] })
             ] }) : "None yet" }),
             label: never(o4.lastRun) ? void 0 : lastNight2 ? clockText(new Date(o4.lastRun)) : ago(o4.lastRun),
-            chip: stale.length ? /* @__PURE__ */ a3("span", { class: "bkskipped", children: stale.length === 1 ? `${stale[0].name} skipped` : `${stale.length} skipped` }) : void 0
+            chip: missed2.length ? /* @__PURE__ */ a3("span", { class: "bkskipped", children: missed2.length === 1 ? `${missed2[0].name} ${missed2[0].state === "none" ? "not copied yet" : "skipped"}` : `${missed2.length} not copied` }) : void 0
           }
         ),
         !!o4.nights?.length && /* @__PURE__ */ a3(Nights, { nights: o4.nights, name: (id2) => copies.find((c4) => c4.app === id2)?.name || apps2?.[id2]?.name || id2 }),
@@ -1819,7 +1831,10 @@
         /* @__PURE__ */ a3("dl", { class: "bkfacts", children: [
           /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: "Next" }),
-            /* @__PURE__ */ a3("dd", { children: "Tonight, 03:30" })
+            /* @__PURE__ */ a3("dd", { children: [
+              "Tonight, ",
+              clockText(new Date((/* @__PURE__ */ new Date()).setHours(3, 30, 0, 0)))
+            ] })
           ] }),
           /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: lastNight2 ? "Last night's size" : "Its size" }),
@@ -1831,32 +1846,31 @@
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ a3(Card, { kind: "bkcard bkneeds", id: "needsYou", children: [
+      !!needs.length && /* @__PURE__ */ a3(Card, { kind: "bkcard bkneeds", id: "needsYou", children: [
         /* @__PURE__ */ a3(CardHead, { title: /* @__PURE__ */ a3($2, { children: [
           "Skipped",
-          !!needs.length && /* @__PURE__ */ a3("span", { class: "bkcount", children: needs.length })
+          /* @__PURE__ */ a3("span", { class: "bkcount", children: needs.length })
         ] }) }),
-        needs.length ? /* @__PURE__ */ a3(Rows, { kind: "bkneedlist", children: needs.map((c4) => {
+        /* @__PURE__ */ a3(Rows, { kind: "bkneedlist", children: needs.map((c4) => {
           const a4 = c4.app ? apps2?.[c4.app] : void 0;
           return /* @__PURE__ */ a3(
             Row,
             {
               lead: /* @__PURE__ */ a3(AppMark, { id: c4.app, name: c4.name, icon: "", small: true }),
-              dot: c4.state === "stale" ? "bad" : "warn",
+              dot: c4.state === "stale" ? "bad" : c4.state === "none" ? "" : "warn",
               title: c4.name,
-              sub: c4.state === "paused" ? `Waiting for ${driveName(c4.waitingFor || "")}` : staleWhy(c4, apps2) || `Last copied ${ago(c4.newest)}`,
+              sub: c4.state === "paused" ? `Waiting for ${driveName(c4.waitingFor || "")}` : c4.state === "none" ? "Not copied yet · tonight" : staleWhy(c4, apps2) || `Last copied ${ago(c4.newest)}`,
               end: c4.state === "stale" && a4 && a4.state !== "running" && start2 ? /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => start2(a4), children: "Start" }) : void 0
             },
             c4.id
           );
-        }) }) : /* @__PURE__ */ a3("p", { class: "bksub ok", children: "✓ Every copy is up to date." })
+        }) })
       ] }),
       /* @__PURE__ */ a3(RestoreTile, { t: o4.restoreTest || {}, due: o4.restoreDue, test }),
       /* @__PURE__ */ a3(Card, { kind: "bkcard", id: "offsiteTile", children: [
         /* @__PURE__ */ a3(CardHead, { title: "Off-site" }),
         /* @__PURE__ */ a3(CardFigure, { figure: /* @__PURE__ */ a3("span", { class: "value", children: o4.destinationOK ? placeName(o4.destination) : /* @__PURE__ */ a3("span", { class: "warn", children: "Not set" }) }), label: o4.destinationOK ? lastFolder(o4.destination) : "Settings › Backups go to" })
-      ] }),
-      !!gaps?.length && addGap && /* @__PURE__ */ a3(Card, { kind: "bkcard", id: "gapsTile", children: /* @__PURE__ */ a3(Gaps, { gaps, add: addGap }) })
+      ] })
     ] });
   }
   function copyGroups(o4) {
@@ -1885,52 +1899,67 @@
     if (a4.state !== "running") return "Not running";
     return "";
   }
-  function CopyRows({ o: o4, apps: apps2 }) {
+  function CopyRows({ o: o4, apps: apps2, openApp: openApp2 }) {
     const [picked, setPicked] = s2({});
     const groups4 = copyGroups(o4);
     const nights = o4.nights || [];
-    const cols = nights.length ? 5 : 4;
+    const cols = (nights.length ? 5 : 4) + 1;
     if (!groups4.length) return /* @__PURE__ */ a3("tr", { children: /* @__PURE__ */ a3("td", { colSpan: cols, class: "muted", children: "No installed app has a database to dump yet." }) });
-    return /* @__PURE__ */ a3($2, { children: groups4.map((g3) => {
-      const open4 = picked[g3.key] ?? (g3.key === "stale" || g3.key === "fresh");
-      const toggle2 = () => setPicked({ ...picked, [g3.key]: !open4 });
-      return [
-        /* @__PURE__ */ a3("tr", { class: "grouphead fold copygroup " + g3.key + (g3.tone === "bad" ? " bad" : "") + (open4 ? " open" : ""), onClick: toggle2, children: /* @__PURE__ */ a3("th", { colSpan: cols, children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "foldbtn", "aria-expanded": open4, onClick: (e3) => {
-            e3.stopPropagation();
-            toggle2();
-          }, children: [
-            /* @__PURE__ */ a3("span", { class: "chev", "aria-hidden": "true", children: open4 ? "▾" : "▸" }),
-            g3.label
-          ] }),
-          /* @__PURE__ */ a3("span", { class: "n", children: String(g3.copies.length) }),
-          !open4 && g3.note && /* @__PURE__ */ a3("span", { class: "names", children: g3.note })
-        ] }) }, "g:" + g3.key),
-        ...open4 ? g3.copies.map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : ""), children: [
-          /* @__PURE__ */ a3("td", { class: "name", children: [
-            /* @__PURE__ */ a3("span", { class: "dot " + (c4.shrank ? "bad" : g3.tone) }),
-            /* @__PURE__ */ a3(AppMark, { id: c4.app, name: c4.name, icon: "", small: true }),
-            c4.name,
-            c4.shrank && /* @__PURE__ */ a3("span", { class: "note bad", children: [
-              "Under half the night before's ",
-              bytes(c4.before || 0)
+    const opens = (c4) => !!(openApp2 && c4.app && apps2?.[c4.app] && apps2[c4.app].state !== "missing");
+    return /* @__PURE__ */ a3($2, { children: [
+      ["colhead", "colhead colhead2"].map((cls) => /* @__PURE__ */ a3("tr", { class: cls, "aria-hidden": "true", children: [
+        /* @__PURE__ */ a3("th", { class: "name", children: "App" }),
+        /* @__PURE__ */ a3("th", { class: "when", children: "Last backup" }),
+        /* @__PURE__ */ a3("th", { class: "size", children: "Size" }),
+        /* @__PURE__ */ a3("th", { class: "kept", children: "Kept" }),
+        !!nights.length && /* @__PURE__ */ a3("th", { class: "nights", children: "History" }),
+        /* @__PURE__ */ a3("th", { class: "go" })
+      ] }, cls)),
+      groups4.map((g3) => {
+        const open4 = picked[g3.key] ?? (g3.key === "stale" || g3.key === "fresh");
+        const toggle2 = () => setPicked({ ...picked, [g3.key]: !open4 });
+        return [
+          /* @__PURE__ */ a3("tr", { class: "grouphead fold copygroup " + g3.key + (g3.tone === "bad" ? " bad" : "") + (open4 ? " open" : ""), onClick: toggle2, children: /* @__PURE__ */ a3("th", { colSpan: cols, children: [
+            /* @__PURE__ */ a3("button", { type: "button", class: "foldbtn", "aria-expanded": open4, onClick: (e3) => {
+              e3.stopPropagation();
+              toggle2();
+            }, children: [
+              /* @__PURE__ */ a3("span", { class: "chev", "aria-hidden": "true", children: open4 ? "▾" : "▸" }),
+              g3.label
             ] }),
-            c4.state === "stale" && staleWhy(c4, apps2) && /* @__PURE__ */ a3("span", { class: "note muted", children: staleWhy(c4, apps2) })
-          ] }),
-          /* @__PURE__ */ a3("td", { class: "when muted", children: never(c4.newest) ? "—" : ago(c4.newest) }),
-          /* @__PURE__ */ a3("td", { class: "size muted", title: c4.before ? `The night before: ${bytes(c4.before)}` : void 0, children: [
-            bytes(c4.size),
-            !c4.shrank && changed(c4) && /* @__PURE__ */ a3("span", { class: "was", children: [
-              " (was ",
-              bytes(c4.before || 0),
-              ")"
-            ] })
-          ] }),
-          /* @__PURE__ */ a3("td", { class: "kept muted", children: c4.count ? `${c4.count} kept` : "—" }),
-          !!nights.length && /* @__PURE__ */ a3("td", { class: "nights", "aria-label": `The last ${Math.min(7, nights.length)} nights`, children: appNights(nights, c4.app || c4.id).map((n4) => /* @__PURE__ */ a3("span", { class: "dot " + resultTone(n4.result), title: `${nightDate(n4.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}: ${n4.result || "not copied yet"}` }, n4.date)) })
-        ] }, c4.id)) : []
-      ];
-    }) });
+            /* @__PURE__ */ a3("span", { class: "n", children: String(g3.copies.length) }),
+            !open4 && g3.note && /* @__PURE__ */ a3("span", { class: "names", children: g3.note })
+          ] }) }, "g:" + g3.key),
+          ...open4 ? g3.copies.map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : "") + (opens(c4) ? " opens" : ""), onClick: opens(c4) ? () => openApp2(c4.app) : void 0, children: [
+            /* @__PURE__ */ a3("td", { class: "name", children: [
+              c4.shrank && /* @__PURE__ */ a3("span", { class: "dot bad", title: "Under half the night before's" }),
+              /* @__PURE__ */ a3(AppMark, { id: c4.app, name: c4.name, icon: "", small: true }),
+              c4.name,
+              c4.shrank && /* @__PURE__ */ a3("span", { class: "note bad", children: [
+                "Under half the night before's ",
+                bytes(c4.before || 0)
+              ] }),
+              c4.state === "stale" && staleWhy(c4, apps2) && /* @__PURE__ */ a3("span", { class: "note muted", children: staleWhy(c4, apps2) })
+            ] }),
+            /* @__PURE__ */ a3("td", { class: "when muted", children: never(c4.newest) ? "—" : ago(c4.newest) }),
+            /* @__PURE__ */ a3("td", { class: "size muted", title: c4.before ? `The night before: ${bytes(c4.before)}` : void 0, children: [
+              bytes(c4.size),
+              !c4.shrank && changed(c4) && /* @__PURE__ */ a3("span", { class: "was", children: [
+                " (was ",
+                bytes(c4.before || 0),
+                ")"
+              ] })
+            ] }),
+            /* @__PURE__ */ a3("td", { class: "kept muted", children: c4.count ? `${c4.count} kept` : "—" }),
+            !!nights.length && /* @__PURE__ */ a3("td", { class: "nights", "aria-label": `The last ${Math.min(7, nights.length)} nights`, children: appNights(nights, c4.app || c4.id).map((n4) => /* @__PURE__ */ a3("span", { class: "dot " + resultTone(n4.result), title: `${nightDate(n4.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}: ${n4.result || "not copied yet"}` }, n4.date)) }),
+            /* @__PURE__ */ a3("td", { class: "go", children: opens(c4) && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `Open ${c4.name}`, onClick: (e3) => {
+              e3.stopPropagation();
+              openApp2(c4.app);
+            }, children: "›" }) })
+          ] }, c4.id)) : []
+        ];
+      })
+    ] });
   }
   function Vault({ o: o4 }) {
     const plain4 = o4.plainExports || [];
@@ -2030,8 +2059,12 @@
   var mountJobs = (el3, props) => J(/* @__PURE__ */ a3(Jobs, { ...props }), el3);
   function Gaps({ gaps, add }) {
     if (!gaps.length) return null;
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Not in any backup" }),
+    return /* @__PURE__ */ a3("details", { class: "gapsfold", children: [
+      /* @__PURE__ */ a3("summary", { children: [
+        /* @__PURE__ */ a3("span", { class: "chev", "aria-hidden": "true", children: "▸" }),
+        /* @__PURE__ */ a3("strong", { children: "Excluded folders" }),
+        /* @__PURE__ */ a3("span", { class: "n", children: gaps.length })
+      ] }),
       /* @__PURE__ */ a3(Rows, { kind: "gaplist", children: gaps.map((g3) => /* @__PURE__ */ a3(
         Row,
         {
@@ -2047,6 +2080,7 @@
       )) })
     ] });
   }
+  var mountGaps = (el3, props) => J(props && props.gaps.length ? /* @__PURE__ */ a3(Gaps, { ...props }) : null, el3);
 
   // web/src/status/Tiles.tsx
   function Square({ tone, words: words6 }) {
@@ -2209,7 +2243,7 @@
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: "statusBackups", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: openBackups ? /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn ovtitle", onClick: openBackups, children: "Backups" }) : "Backups" }) }),
-        /* @__PURE__ */ a3("div", { class: "antfig" + (backups?.skipped.length || agentDown ? " warn" : ""), children: backups ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("div", { class: "antfig" + (backups?.skipped.length || backups?.notYet?.length || agentDown ? " warn" : ""), children: backups ? /* @__PURE__ */ a3($2, { children: [
           backups.copied,
           /* @__PURE__ */ a3("span", { class: "muted", children: [
             " of ",
@@ -2217,10 +2251,7 @@
             " copied"
           ] })
         ] }) : "—" }),
-        /* @__PURE__ */ a3("div", { class: "antline muted", children: agentDown ? /* @__PURE__ */ a3("span", { class: "bad", children: "None tonight: backups are stopped" }) : backups?.skipped.length ? /* @__PURE__ */ a3("span", { class: "warn", children: [
-          backups.skipped.join(", "),
-          " skipped"
-        ] }) : null }),
+        /* @__PURE__ */ a3("div", { class: "antline muted", children: agentDown ? /* @__PURE__ */ a3("span", { class: "bad", children: "None tonight: backups are stopped" }) : backups?.skipped.length || backups?.notYet?.length ? /* @__PURE__ */ a3("span", { class: "warn", children: [backups.skipped.length ? `${backups.skipped.join(", ")} skipped` : "", backups.notYet?.length ? `${backups.notYet.join(", ")} not copied yet` : ""].filter(Boolean).join(" · ") }) : null }),
         /* @__PURE__ */ a3("div", { class: "antfoot", children: shown10.length ? /* @__PURE__ */ a3(
           Strip,
           {
@@ -2297,7 +2328,7 @@
         extra
       ] }),
       /* @__PURE__ */ a3("div", { class: "antfoot ovmachine", children: [
-        total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline", children: [
+        total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline" + (low ? " bad" : filling ? " warn" : ""), children: [
           /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Storage" }),
           /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: [
@@ -8751,8 +8782,9 @@
     const test = () => backupTask("restore-test", "Testing a restore (a few minutes)…", "Restore test passed", "The restore test failed: the log says why");
     const gaps = gapsData.error ? [] : gapsData.value || [];
     const addGap = () => backupTask("duplicati-setup", "Adding the backup job…", "Backup job added", "Adding the job stopped: the log says why");
-    mountBackupTiles($("backupTiles"), { o: o4, os: osName, test: testable2 ? test : void 0, apps: statusData.value ? statusById : void 0, start: (a4) => appActions.act(a4, "start"), gaps, addGap });
-    mountCopyRows($("backupRows"), { o: o4, apps: statusData.value ? statusById : void 0 });
+    mountBackupTiles($("backupTiles"), { o: o4, os: osName, test: testable2 ? test : void 0, apps: statusData.value ? statusById : void 0, start: (a4) => appActions.act(a4, "start") });
+    mountGaps($("gapsCard"), { gaps: gaps || [], add: addGap });
+    mountCopyRows($("backupRows"), { o: o4, apps: statusData.value ? statusById : void 0, openApp: (app) => pageOpener.open(app) });
     mountVault($("vaultCard"), { o: o4 });
     $("kopiaCard").hidden = !o4.kopia;
     mountKopia($("kopiaCard"), o4.kopia ? { k: o4.kopia, test: () => backupTask("restore-test-kopia", "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed: the log says why") } : null);
@@ -10629,6 +10661,8 @@
       copied: counted2.filter((c4) => c4.state === "fresh").length,
       of: counted2.length,
       skipped: counted2.filter((c4) => c4.state === "stale").map((c4) => c4.name),
+      // Not copied yet (an app added since): in the count, so named too (it read "11 of 12" with nobody named).
+      notYet: counted2.filter((c4) => c4.state === "none").map((c4) => c4.name),
       at: at2 ? `Last run ${at2.toLocaleDateString("en-US", { weekday: "short" })} ${at2.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "Not run yet"
     };
   }
@@ -10920,9 +10954,11 @@
     const waiting2 = [...new Set(st.apps.filter((a4) => a4.state === "stopped" && a4.waitingFor).map((a4) => a4.waitingFor.replace(/^\/Volumes\//, "")))];
     mountStatusNote($("statusNote"), { text: [
       waiting2.length ? `Plug in ${waiting2.join(" and ")}: the apps waiting for ${waiting2.length === 1 ? "it" : "them"} start within 15 minutes of ${waiting2.length === 1 ? "it" : "them"} appearing.` : "",
-      state3.batteryPaused.size ? `On battery: ${state3.batteryPaused.size} app${state3.batteryPaused.size === 1 ? "" : "s"} paused until this computer is plugged in (Settings › Battery saver).` : "",
-      st.unmatched === 1 ? "1 other container on this machine isn’t a catalog app." : st.unmatched ? `${st.unmatched} other containers on this machine aren’t catalog apps.` : ""
+      state3.batteryPaused.size ? `On battery: ${state3.batteryPaused.size} app${state3.batteryPaused.size === 1 ? "" : "s"} paused until this computer is plugged in (Settings › Battery saver).` : ""
     ].filter(Boolean).join(" ") });
+    $("statusOthers").onclick = () => pickStatusPart("own");
+    $("statusOthers").hidden = !st.unmatched;
+    $("statusOthers").textContent = st.unmatched === 1 ? "1 other container ›" : `${st.unmatched} other containers ›`;
   }
   var wallAt = 0;
   async function showWall() {
@@ -26760,6 +26796,13 @@ ${pays}
   {
     const box = document.getElementById("shellNav");
     if (box) mountShellNav(box);
+  }
+  {
+    const k3 = document.getElementById("statusFindKey");
+    if (k3) {
+      k3.textContent = isMac ? "⌘K" : "Ctrl K";
+      k3.onclick = () => openPalette();
+    }
   }
   {
     const side = document.querySelector('nav[aria-label="Screens"]'), box = document.getElementById("sideGrip");

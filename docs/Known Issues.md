@@ -60,7 +60,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | MERGED |
 | ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | MERGED |
+| ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0053: Backups' count and Skipped not yet checked against the real Mac's 18 apps
+
+UI PR 4 (Dec 18). On the Mac, Backups said *17 of 18 copied* beside *Every copy is up to date*: an app whose copy is *not copied yet* (one added since the last night) was counted in the 18 but listed nowhere. Backups' Skipped and Home's Backups card now name it (*Not copied yet · tonight*), and Skipped shows only when something was not copied. Checked against the fake backend only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Backups: the count's missing apps are each named under Skipped, or there is no Skipped card and the count is whole.
 
 ---
 

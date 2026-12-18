@@ -1,9 +1,9 @@
 // Backups: the copies and Duplicati's jobs as last read, and the backup
 // screen's commands.
-import { mountBackupTiles, mountCopyRows, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
+import { mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
 import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
-import { appActions, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
+import { appActions, pageOpener, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
 import { h, render } from 'preact';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
@@ -37,8 +37,9 @@ function drawBackups() {
   const test = () => backupTask('restore-test', 'Testing a restore (a few minutes)…', 'Restore test passed', 'The restore test failed: the log says why');
   const gaps = gapsData.error ? [] : gapsData.value || [];
   const addGap = () => backupTask('duplicati-setup', 'Adding the backup job…', 'Backup job added', 'Adding the job stopped: the log says why');
-  mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps: statusData.value ? statusById : undefined, start: (a) => appActions.act(a, 'start'), gaps, addGap });
-  mountCopyRows($('backupRows'), { o, apps: statusData.value ? statusById : undefined });
+  mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps: statusData.value ? statusById : undefined, start: (a) => appActions.act(a, 'start') });
+  mountGaps($('gapsCard'), { gaps: gaps || [], add: addGap });
+  mountCopyRows($('backupRows'), { o, apps: statusData.value ? statusById : undefined, openApp: (app) => pageOpener.open(app) });
   mountVault($('vaultCard'), { o });
   $('kopiaCard').hidden = !o.kopia;
   mountKopia($('kopiaCard'), o.kopia ? { k: o.kopia, test: () => backupTask('restore-test-kopia', "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed: the log says why") } : null);
