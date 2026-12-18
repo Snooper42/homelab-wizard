@@ -154,6 +154,9 @@ const layoutScreens = [
   ['Edit stack', 'status', async (page) => { await stackPage(page, 'cloud'); await page.click('#stackEdit'); await page.waitForSelector('#stackSheet:not([hidden]) #stackRemove', { timeout: 3000 }); }, { mock: withOwnStack }],
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ["The proxy's page, everything CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.click('#stoppedMore', { timeout: 5000 }); await page.waitForSelector('#stoppedSheet:not([hidden])', { timeout: 3000 }); }],
+  ['An error, with its ×', 'setup', async (page) => { await page.click('#checklist button:has-text("Set up backups")', { timeout: 5000 }); await page.waitForSelector('#error:not([hidden])', { timeout: 5000 }); await page.hover('#errorText'); }, { mock: {
+    setup: [{ id: 'backups', title: 'Back up to a drive', why: 'A copy of everything on a drive of its own.', state: 'todo', run: [['backup', 'setup', '--apply']], runLabel: 'Set up backups' }],
+    runFails: { backups: 'the backup drive /Volumes/Backup is not plugged in' } } }],
   ['Open a homelab', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); }, { mock: noHomelab }],
   ['Open a homelab, none found', 'setup', async (page) => { await page.click('#openMirror', { timeout: 5000 }); await page.waitForSelector('#mirrorNone button', { timeout: 5000 }); await page.click('#mirrorAddress'); }, { mock: { ...noHomelab, mirrorFound: [] } }],
   ['Open a homelab, the code', 'setup', async (page) => { await page.waitForSelector('#mirrorFound .mirrorrow[data-via]', { timeout: 5000 }); await page.click('#mirrorFound .mirrorrow[data-via="wifi"] button'); await page.fill('#mirrorCode', 'ABCD2345'); }, { mock: noHomelab }],

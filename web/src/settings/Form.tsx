@@ -1,6 +1,7 @@
 import { render, type InputHTMLAttributes, type TargetedInputEvent } from 'preact';
 import { useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
+import { copiedFor } from '../page/controls';
 
 /** A setting's text field: hidden as it's typed when it's a secret (Preact 11 types a password field apart from a text one). */
 function textField(secret: boolean, field: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role' | 'list'>) {
@@ -139,7 +140,7 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
   };
   const buttons = [
     !s.secret && !p.phone && folderKey.test(s.key) && <button class="small" title="Pick the folder" onClick={async () => { const dir = await p.on.choose(s.key); if (dir) edit(s.key, dir); }}>Choose…</button>,
-    s.secret && s.set && <button class="small" title="Copy the saved value, to keep it in the password manager; the clipboard clears after 90 seconds" onClick={async () => setResult(await p.on.copy(s.key))}>Copy</button>,
+    s.secret && s.set && <button class="small" title="Copy the saved value, to keep it in the password manager; the clipboard clears after 90 seconds" onClick={async () => { const r = await p.on.copy(s.key); setResult(r); if (r.tone === 'ok') setTimeout(() => setResult((now) => (now === r ? null : now)), copiedFor); }}>Copy</button>,
     p.testable.has(s.key) && <button class="small" title="Check the saved value with the service it is for" disabled={testing} onClick={test}>Test</button>,
   ].filter(Boolean);
   return (

@@ -137,6 +137,24 @@ export const shellSmokes = [
     await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
     if (await page.isVisible('#checkWait')) throw new Error('the wait note stays once the homelab is made');
   } },
+  // DEV-07: an error stays while the pointer is on it, goes 3 seconds after it leaves, and its × closes it at once.
+  { name: 'An error waits while it is pointed at, and its × closes it', screen: 'setup', mock: {
+    setup: [{ id: 'backups', title: 'Back up to a drive', why: 'A copy of everything on a drive of its own.', state: 'todo', run: [['backup', 'setup', '--apply']], runLabel: 'Set up backups' }],
+    runFails: { backups: 'the backup drive /Volumes/Backup is not plugged in' },
+  }, run: async (page) => {
+    await page.click('#checklist button:has-text("Set up backups")', { timeout: 5000 });
+    await page.waitForSelector('#error:not([hidden])', { timeout: 5000 });
+    if ((await page.textContent('#errorText')) !== 'the backup drive /Volumes/Backup is not plugged in') throw new Error(`its words: ${await page.textContent('#errorText')}`);
+    await page.hover('#errorText');
+    await page.waitForTimeout(7000); // past the 6 seconds it shows for
+    if (await page.isHidden('#error')) throw new Error('it went while pointed at');
+    await page.mouse.move(5, 5);
+    await page.waitForSelector('#error', { state: 'hidden', timeout: 4000 });
+    await page.click('#checklist button:has-text("Set up backups")');
+    await page.waitForSelector('#error:not([hidden])', { timeout: 5000 });
+    await page.click('#errorClose');
+    await page.waitForSelector('#error', { state: 'hidden', timeout: 500 });
+  } },
   // A step that fails: why it failed, and what to do now, stay on the
   // screen after the red bar has gone (it goes after 6 seconds), beside
   // the step, not only in a log folded under Show details.
