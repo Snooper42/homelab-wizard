@@ -56,7 +56,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
 | ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
+| ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0048: The first run's Welcome not yet run on a fresh folder on a real Mac
+
+DEV-10: a homelab with no app yet opens on the Welcome (five starter cards, Start, then Home), no longer on Setup. Start runs `homelab up --apply` (Setup's *Start the homelab* step, through `RunSetup`) and then installs the picked starters (`Install`), under one bar; a stop shows *Try again* and *Open Setup*. Proven against the preview's fake backend (`app/preview/smokes/shell.mjs`, the Welcome's checks). Not yet seen: a real fresh folder on a Mac going from launch to running apps on Home.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** in a new macOS user account (or with the homelab folder moved aside), open the app, make the folder, pick one starter, press Start, and see it running on Home.
 
 ---
 
