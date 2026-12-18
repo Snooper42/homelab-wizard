@@ -321,3 +321,47 @@ func TestOpenAHomelabListsEachOnceWiFiFirst(t *testing.T) {
 		t.Errorf("Open a homelab lists %v, want %v", got, want)
 	}
 }
+
+// DEV-20: a refusal without the companion's JSON says who turned it down, never a bare "403 Forbidden": the
+// companion's own plain-text answer as it is, CrowdSec's block page as the proxy's, another proxy page as the proxy's.
+func TestARefusalSaysWho(t *testing.T) {
+	cases := []struct {
+		name, kind, server, body string
+		code                     int
+		want                     string
+	}{
+		{"the companion's guard", "text/plain; charset=utf-8", "", "the phone companion answers only at home and on the tailnet\n", 403,
+			"the phone companion answers only at home and on the tailnet"},
+		{"CrowdSec's block page", "text/html", "openresty", "<html><title>CrowdSec Ban</title><body>This request has been blocked</body></html>", 403,
+			"Mac mini's proxy blocked it (CrowdSec)"},
+		{"another page from the proxy", "text/html", "openresty", "<html><center>403 Forbidden</center></html>", 403,
+			"Mac mini's proxy turned it down (403)"},
+		{"too large", "text/html", "openresty", "<html>413</html>", 413, "too large for Mac mini's proxy"},
+		{"nothing at all", "", "", "", 403, "Mac mini turned it down (403)"},
+		{"the companion down behind the proxy", "text/html", "openresty", "<html>502 Bad Gateway</html>", 502, "Homelab Wizard on Mac mini isn't answering"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			a, _ := mirrorTestApp(t)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if c.kind != "" {
+					w.Header().Set("Content-Type", c.kind)
+				}
+				if c.server != "" {
+					w.Header().Set("Server", c.server)
+				}
+				w.WriteHeader(c.code)
+				w.Write([]byte(c.body))
+			}))
+			t.Cleanup(srv.Close)
+			hostMirror.set(&mirrorConf{URL: srv.URL, Token: "t", Host: "Mac mini", Via: "wifi"})
+			_, err := a.MirrorCall("SaveFinances", nil)
+			if err == nil || err.Error() != c.want {
+				t.Fatalf("got %v, want %q", err, c.want)
+			}
+			if strings.Contains(err.Error(), "Forbidden") {
+				t.Fatalf("a bare status: %v", err)
+			}
+		})
+	}
+}
