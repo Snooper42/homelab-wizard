@@ -54,6 +54,15 @@ function namesFor(text: string) {
   return text.replace(/[a-z0-9][a-z0-9-]*[a-z0-9]/g, (w) => byID[w] || w);
 }
 
+/** A step naming more than two apps ("Updating Sonarr, Radarr, Lidarr, …") says how many, its names kept for the
+ * hover (the owner: "Updating 13 apps · 6 of 9"). */
+export function stepWords(text: string): { words: string; names: string } {
+  const m = /^(\S+) (.+)$/.exec(text);
+  const names = m ? m[2].split(', ') : [];
+  if (!m || names.length < 3) return { words: text, names: '' };
+  return { words: `${m[1]} ${names.length} apps`, names: names.join(', ') };
+}
+
 export function cliProgress(s) {
   const box = $(jobBox + 'Progress');
   if (!s) { box.hidden = true; return; }
@@ -72,7 +81,9 @@ export function cliProgress(s) {
   // A step that says how far it is (a download) moves the bar within it.
   const within = s.percent ? s.percent / 100 : 0.5;
   fill.style.width = `${Math.round(((s.n - 1 + within) / s.total) * 100)}%`;
-  step.textContent = `${namesFor(s.text)}${s.percent ? ` · ${s.percent}%` : ''} · ${s.n} of ${s.total}`;
+  const { words, names } = stepWords(namesFor(s.text));
+  step.textContent = `${words}${s.percent ? ` · ${s.percent}%` : ''} · ${s.n} of ${s.total}`;
+  step.title = names;
   mirror();
 }
 

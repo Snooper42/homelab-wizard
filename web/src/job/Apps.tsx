@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { AppMark } from '../parts/AppMark';
 
 /** How far along each stage is, for its bar when a download has no percent. */
 const reached: Record<string, number> = {
@@ -30,9 +31,10 @@ export function JobApps({ apps }: { apps: progress.Update[] }) {
       {apps.map((u) => (
         <li key={u.app} class={u.failed ? 'failed' : u.done ? 'done' : ''}>
           <Mark u={u} />
+          <AppMark id={u.app} name={u.name} icon="" small />
           <span class="jobname">{u.name}</span>
           <span class="jobwords" title={u.words}>{u.failed ? `Couldn’t finish: ${u.words}` : u.words}</span>
-          <span class={'jobbar' + (!u.done && u.percent < 0 ? ' moving' : '')} role="progressbar" aria-label={u.name}
+          <span class={'jobappbar' + (!u.done && u.percent < 0 ? ' moving' : '')} role="progressbar" aria-label={u.name}
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share(u) * 100)}>
             <span style={{ width: `${Math.round(share(u) * 100)}%` }} />
           </span>
