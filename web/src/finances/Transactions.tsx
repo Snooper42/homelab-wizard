@@ -135,6 +135,26 @@ function PairsWidget({ L, ledger, save }: { L: Lookup; ledger: finance.Ledger; s
   );
 }
 
+/** What the import found to check, in one slim bar (DEV-13): how many transfers and planned payments, and Review,
+ * which opens their two lists under it. None, no bar. */
+function ToCheckBar({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledger: finance.Ledger; save: (l: finance.Ledger) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const transfers = pairs(ledger.transactions).length;
+  const payments = suggestLinks(ledger.transactions, allPayments(v.plan).filter((x) => !x.card), v.dues || {}, v.checking, withLearned(paysBill, ledger.transactions)).size;
+  if (!transfers && !payments) return null;
+  const words = [transfers && plural(transfers, 'transfer'), payments && plural(payments, 'planned payment')].filter(Boolean).join(' · ');
+  return (
+    <>
+      <div class="fx-tocheck" role="group" aria-label="To check">
+        <span class="fx-tocheckwords">{words} to check</span>
+        <button type="button" class="small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Review'}</button>
+      </div>
+      {open && <PairsWidget L={L} ledger={ledger} save={save} />}
+      {open && <LinksWidget v={v} L={L} ledger={ledger} save={save} />}
+    </>
+  );
+}
+
 /** How many transactions are drawn at first, and more each time Show more is clicked. */
 export const txPage = 200;
 
@@ -238,6 +258,16 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     && (!way || (way === 'move' ? !!t.to : !t.to && (way === 'in' ? t.amount > 0 : t.amount < 0)))
     && want.every((w) => wordsOf(t, L).includes(w)));
   const filtered = shown.length !== all.length;
+  // Each filter in use, as a chip that takes it off (DEV-13); Clear takes them all off.
+  const ways: Record<string, string> = { out: 'Money out', in: 'Money in', move: 'Between my accounts' };
+  const inUse = [
+    q.trim() && { what: 'search', label: `“${q.trim()}”`, off: () => setQ('') },
+    account && { what: 'account', label: L.account[account]?.name || account, off: () => setAccount('') },
+    category && { what: 'category', label: category, off: () => setCategory('') },
+    tag && { what: 'tag', label: `#${tag}`, off: () => setTag('') },
+    month && { what: 'month', label: span ? span.label.split(' · ')[0] : `${monthName(month + '-01')} ${month.slice(0, 4)}`, off: () => setMonthPick('') },
+    way && { what: 'in or out', label: ways[way] || way, off: () => setWay('') },
+  ].filter((f): f is { what: string; label: string; off: () => void } => !!f);
   // What each row says in its columns, for the sort as for the row.
   const catOf = (t: finance.Transaction) => (t.splits?.length ? t.splits.map((x) => x.category).join(', ') : t.category || (t.to ? 'Transfer' : 'No category'));
   const acctOf = (t: finance.Transaction) => (t.to ? `${L.account[t.account]?.name || t.account} → ${L.account[t.to]?.name || t.to}` : L.account[t.account]?.name || t.account);
@@ -337,8 +367,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
       <div class="fx-board">
         {summary && <ThisMonthWidget v={v} ledger={ledger} />}
         {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} />}
-        {saveLedger && <PairsWidget L={L} ledger={ledger} save={saveLedger} />}
-        {saveLedger && <LinksWidget v={v} L={L} ledger={ledger} save={saveLedger} />}
+        {saveLedger && <ToCheckBar v={v} L={L} ledger={ledger} save={saveLedger} />}
         {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}
         <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '')}
           actions={edit && <>
@@ -352,7 +381,6 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
               <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" aria-label="Search transactions" />
-              {filtered && <button type="button" class="small" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); }}>Show all</button>}
             </div>
             <div class="fx-txselects">
             <select aria-label="Account" value={account} onChange={(e) => setAccount((e.target as HTMLSelectElement).value)}>
@@ -379,6 +407,11 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               <option value="move">Between my accounts</option>
             </select>
             </div>
+            {!!inUse.length && <div class="fx-txchips" role="group" aria-label="Filters in use">
+              {inUse.map((f) => <button type="button" key={f.what} class="fx-txchip" aria-label={`Stop filtering by ${f.label}`} title={f.what} onClick={f.off}>
+                <span>{f.label}</span><span aria-hidden="true">×</span></button>)}
+              <button type="button" class="linkbtn fx-txclear" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); }}>Clear</button>
+            </div>}
           </div>}
           {picking && <div class="fx-txpick" role="group" aria-label="The selected transactions">
             <span class="fx-txpicked" role="status">{chosen.length ? `${plural(chosen.length, 'transaction')} selected` : 'None selected: click a row to select it'}</span>
