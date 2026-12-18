@@ -5,6 +5,15 @@ import { host, pageMock, pastedRead, status, withOwnStack } from '../fixtures/ho
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
 import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
+// Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
+const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
+export const updateAllRunning = { cliSteps: { 'update-all': ['Updating navidrome', 'Updating ' + updateAllApps.join(', ')] }, jobApps: { 'update-all': updateAllApps }, homelabDelay: 60000 };
+export async function openUpdateAllRunning(page) {
+  await page.click('#updateAll', { timeout: 5000 });
+  await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('#cliApps li.done').length === 13, null, { timeout: 15000 });
+}
+
 export const homeAddSmokes = [
   // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
   // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
@@ -345,6 +354,53 @@ export const homeAddSmokes = [
     const opened = await page.evaluate(() => window.__MOCK.opened);
     if (opened !== 'https://account.protonvpn.com/downloads') throw new Error(`opened ${opened}`);
   } },
+  // Decypharr asks for the TorBox key the same way: a paid plan first, two steps, TorBox's page a click away,
+  // and no code name on the screen.
+  { name: 'Decypharr asks for the TorBox key, with where to find it', screen: 'status', run: async (page) => {
+    await pick(page, 'decypharr');
+    await page.waitForSelector('#inputs .fieldName:has-text("TorBox API key")', { timeout: 5000 });
+    const walk = page.locator('#inputs .walk');
+    if (!/paid TorBox plan/.test(await walk.locator('.walkLead').textContent())) throw new Error('the walkthrough leaves out the paid plan');
+    const steps = await walk.locator('ol > li').allTextContents();
+    if (steps.length !== 2 || !/Settings/.test(steps[0]) || !/API Key/.test(steps[1])) throw new Error(`the steps: ${steps.join(' | ')}`);
+    if (/TORBOX_|DECYPHARR_/.test(await page.textContent('#inputs'))) throw new Error('the sheet names a setting by its code');
+    await walk.locator('button:has-text("Open TorBox settings")').click();
+    const opened = await page.evaluate(() => window.__MOCK.opened);
+    if (opened !== 'https://torbox.app/settings') throw new Error(`opened ${opened}`);
+    await page.fill('#inputs input', 'tb-test');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+  } },
+  // slskd asks for a Soulseek login: no sign-up page to send anyone to, no code name on the screen, and its own
+  // page login never asked (the install makes it).
+  { name: 'slskd asks for a Soulseek login, with no sign-up to find', screen: 'status', run: async (page) => {
+    await pick(page, 'slskd');
+    await page.waitForSelector('#inputs .fieldName:has-text("Soulseek user name")', { timeout: 5000 });
+    const names = await page.locator('#inputs .fieldName').allTextContents();
+    if (!names.includes('Soulseek password')) throw new Error(`the fields: ${names.join(' | ')}`);
+    if (names.some((n) => /slskd/.test(n))) throw new Error(`asks for slskd's own login: ${names.join(' | ')}`);
+    const walk = page.locator('#inputs .walk', { hasText: 'Soulseek' });
+    if (!/No sign-up/.test(await walk.locator('.walkLead').textContent())) throw new Error('the walkthrough sends them to sign up');
+    if (await walk.locator('button').count()) throw new Error('a page to open, where there is none');
+    if (/SOULSEEK_|SLSKD_/.test(await page.textContent('#inputs'))) throw new Error('the sheet names a setting by its code');
+    if (/qBittorrent/.test(await page.textContent('#inputs'))) throw new Error('the VPN key is said to be for qBittorrent alone');
+    const field = (name) => page.locator('#inputs label.field', { has: page.locator(`.fieldName:text-is("${name}")`) }).locator('input');
+    if (await field('Soulseek user name').getAttribute('type') !== 'text' || await field('Soulseek password').getAttribute('type') !== 'password') {
+      throw new Error('the user name or password typed in the wrong kind of field');
+    }
+    await field('Soulseek user name').fill('listener');
+    await field('Soulseek password').fill('pw');
+    // With its login typed, it waits only on the VPN it runs inside.
+    await page.waitForSelector('#plan li:has-text("slskd: needs Gluetun")', { timeout: 5000 });
+    if (/Soulseek/.test(await page.textContent('#plan'))) throw new Error('still waiting on the Soulseek login');
+  } },
+  // DroppedNeedle asks nothing at install (Connect apps makes its login), says it goes with slskd and Navidrome,
+  // and its install starts it alone.
+  { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
+    await pick(page, 'droppedneedle');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
+    if (/DROPPEDNEEDLE_|SLSKD_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
+  } },
   // Arr item 7: one plain question instead of quality profiles. Picking Sonarr asks "What do you mostly watch on?", with
   // Save space chosen at first (the owner's answer, Nov 21) and its size said; another answer is a click, and no code shows.
   { name: 'Choosing Sonarr asks what you mostly watch on, Save space first', screen: 'status', run: async (page) => {
@@ -499,6 +555,21 @@ export const homeAddSmokes = [
       started: !!document.querySelector('#started h2'),
     }));
     if (left.bar || left.rows || left.details || left.started) throw new Error(`left behind: ${JSON.stringify(left)}`);
+  } },
+  // DEV-21: Update all apps now, running: a step naming many apps says how many ("Updating 13 apps · 2 of 2", their
+  // names on hover), each row has its app's logo, and each row's bar is a thin bar, never the empty white pill Library's
+  // floating bar made of it.
+  { name: 'Update all apps now: how many apps, a logo per row, and thin bars', screen: 'status', mock: updateAllRunning, run: async (page) => {
+    await openUpdateAllRunning(page);
+    const step = page.locator('#cliProgress .step');
+    if ((await step.textContent()) !== 'Updating 13 apps · 2 of 2') throw new Error(`the step: ${await step.textContent()}`);
+    const names = await step.getAttribute('title');
+    if (!/^Sonarr, Radarr, Lidarr, /.test(names || '') || names.split(', ').length !== 13) throw new Error(`its names on hover: ${names}`);
+    const rows = await page.$$eval('#cliApps li', (l) => l.map((li) => ({ logo: !!li.querySelector('.appmark'), bar: !!li.querySelector('.jobappbar'), pill: !!li.querySelector('.jobbar') })));
+    if (rows.length !== 13 || rows.some((r) => !r.logo || !r.bar)) throw new Error(`rows: ${JSON.stringify(rows)}`);
+    if (rows.some((r) => r.pill)) throw new Error('a row still has the floating bar\'s class');
+    const bar = await page.$eval('#cliApps li .jobappbar', (e) => { const s = getComputedStyle(e); return { h: e.getBoundingClientRect().height, shadow: s.boxShadow, position: s.position }; });
+    if (bar.h > 6 || bar.shadow !== 'none' || bar.position === 'sticky') throw new Error(`a row's bar: ${JSON.stringify(bar)}`);
   } },
   { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
     await page.click('#updateAll');

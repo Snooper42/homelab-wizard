@@ -31,6 +31,7 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 		// AdGuard Home's page's switch: never --apply, even when asked (on and off are the change).
 		{"dns-relay-on", "", true, "ran adguard relay on --no-color"},
 		{"dns-relay-off", "", false, "ran adguard relay off --no-color"},
+		{"dns-names-tailnet", "", true, "ran adguard names tailnet --no-color"},
 		{"upgrade", "", false, "ran upgrade --apply"},
 		{"upgrade-back", "", false, "ran upgrade --back --apply"},
 		{"fix", "", true, "ran fix --apply"},

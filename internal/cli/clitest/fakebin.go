@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -236,6 +237,39 @@ func FakeDockerMain(d string, args []string) int {
 				}
 			}
 			fmt.Println("obsidian://setuplivesync?settings=fake&given=" + strings.Join(got, ","))
+			return 0
+		}
+		// The link check reading the library (homelab links check): the
+		// .strm files under each read-only folder given, as the container's
+		// find and awk print them, with paths as the container sees them.
+		if has("-name '*.strm'") {
+			for i, a := range args {
+				if a != "--mount" || i+1 >= len(args) {
+					continue
+				}
+				var src, dst string
+				for _, kv := range strings.Split(args[i+1], ",") {
+					if v, ok := strings.CutPrefix(kv, "src="); ok {
+						src = v
+					} else if v, ok := strings.CutPrefix(kv, "dst="); ok {
+						dst = v
+					}
+				}
+				root, err := os.OpenRoot(src)
+				if err != nil {
+					continue
+				}
+				_ = fs.WalkDir(root.FS(), ".", func(p string, e fs.DirEntry, err error) error {
+					if err != nil || e.IsDir() || !strings.HasSuffix(p, ".strm") || strings.HasPrefix(e.Name(), "._") {
+						return nil
+					}
+					data, _ := root.ReadFile(p)
+					first, _, _ := strings.Cut(string(data), "\n")
+					fmt.Printf("%s\t%s\n", dst+"/"+p, first)
+					return nil
+				})
+				root.Close()
+			}
 			return 0
 		}
 		// FAKE_LOAD_FAILS: putting a folder or volume back from its archive

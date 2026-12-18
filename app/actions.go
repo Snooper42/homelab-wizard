@@ -162,6 +162,10 @@ func (a *App) Homelab(action, target string, apply bool) error {
 		// itself (homelab adguard relay on|off). It starts AdGuard Home again
 		// on its new address, so one at a time with an install.
 		args, apply, lock = []string{"adguard", "relay", strings.TrimPrefix(action, "dns-relay-")}, false, true
+	case "dns-names-tailnet":
+		// AdGuard Home's page on a Mac, where the relay can't answer the
+		// house: the apps' names lead to the Mac's own Tailscale (ISSUE-0030).
+		args, apply = []string{"adguard", "names", "tailnet"}, false
 	case "duplicati-setup":
 		// Create the Duplicati backup jobs (Backups › Off-site jobs).
 		args, apply = []string{"duplicati", "setup"}, true

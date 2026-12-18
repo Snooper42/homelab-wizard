@@ -20,6 +20,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 	"time"
@@ -83,6 +84,14 @@ func (r Relay) now(at string) {
 
 // Key switches the relay on in .env: ADGUARD_DNS_RELAY=true.
 const Key = "ADGUARD_DNS_RELAY"
+
+// NoPort53 is true where the relay can't answer the house: macOS lets a
+// program that isn't an administrator take a port below 1024 only on every
+// address at once, and refused it port 53 at the Mac's home address
+// (ISSUE-0029: "bind: permission denied"). There the way round is the Mac's
+// own Tailscale (ISSUE-0030: homelab adguard names tailnet). The tests set
+// it.
+var NoPort53 = runtime.GOOS == "darwin"
 
 // Status is what the relay last said of itself, for AdGuard Home's page
 // (data/dns-relay.json): where it answers, or why it doesn't.

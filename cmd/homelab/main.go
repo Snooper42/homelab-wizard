@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/linkscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/notescmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
@@ -138,6 +139,12 @@ Notes (Obsidian on the iPhone and iPad):
                                        a vault synced by Syncthing or by LiveSync (CouchDB)
   homelab notes status [--json]        each vault: up to date, syncing, offline, conflicts
   homelab notes setup-uri <Vault>      LiveSync's Setup URI, in a terminal on this computer only
+
+Links (Decypharr, films and shows from TorBox):
+  homelab links [--json]               how its links stand: playing, broken, on their way
+  homelab links check [--apply] [--max N]
+                                       ask TorBox which it still has; fetch up to N (5) dropped ones again
+  homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
 
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks
@@ -407,6 +414,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"adguard":      h.domainCmd().AdguardCmd,
 		"media":        h.mediaCmd().Media,
 		"notes":        (&notescmd.Cmd{Homelab: h.Homelab}).Notes,
+		"links":        (&linkscmd.Cmd{Homelab: h.Homelab}).Links,
 		"history":      h.appsCmd().History,
 	}
 	fn, ok := commands[cmd]

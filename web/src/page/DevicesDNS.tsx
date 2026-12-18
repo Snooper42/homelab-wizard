@@ -5,6 +5,7 @@ import { ago } from '../format';
 import { Icon } from '../Icon';
 import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
+import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import { CopyButton, Switch } from './controls';
 import { AppPageActions } from './types';
@@ -73,7 +74,10 @@ export function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devi
   const [setup, setSetup] = useState(false);
   // The relay (the owner, Nov 30: a switch, so no one needs Terminal for it): shown while it is on, or while the house
   // can't reach AdGuard Home and it could; not when the home network reaches AdGuard Home by itself.
-  const relayRow = !!d && !!on.relay && (d.relayOn || (!reaches && d.here));
+  // Never on a Mac (ISSUE-0029: macOS keeps port 53 at its address for administrators), unless it was left on.
+  const relayRow = !!d && !!on.relay && (d.relayOn || (!reaches && d.here && !d.noRelay));
+  // On a Mac, in the relay's place: the apps' names on the Mac's own Tailscale (ISSUE-0030).
+  const namesRow = !!d && !!d.noRelay && !reaches && !d.relayOn && !!d.names && (d.names === 'tailnet' || !!on.namesTailnet);
   const refused = !!d?.relayOn && !reaches && !!d.relayProblem && !switching;
   const [state, tone] = switching === 'on' ? ['Turning on…', 'warn'] : switching === 'off' ? ['Turning off…', 'warn']
     : reaches ? ['Answering', 'ok'] : d?.tailnet ? ['Through Tailscale', 'ok'] : ['Not reachable', 'bad'];
@@ -104,7 +108,7 @@ export function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devi
             <Rows>
               <Row dot="bad" title={d.lan ? `Your home network can't reach it at ${d.lan}` : `${Machine} has no home-network address`}
                 sub={<>Keep your devices' DNS on <strong>Automatic</strong> for now.
-                  {d.engine === 'OrbStack' && !d.relayOn && !relayRow && <> Or turn OrbStack on in System Settings › Privacy & Security › Local Network.</>}</>} />
+                  {d.engine === 'OrbStack' && !d.relayOn && !relayRow && !namesRow && <> Or turn OrbStack on in System Settings › Privacy & Security › Local Network.</>}</>} />
             </Rows>
           )}
           {reaches && switching !== 'on' && !on.checkDNS && (
@@ -119,6 +123,13 @@ export function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devi
             </details>
           )}
           {d.recorded && reaches && <Rows><Row dot="warn" title={`Your devices were set up with ${d.recorded}`} sub={`Point them, or the router, at ${d.lan} instead.`} /></Rows>}
+          {namesRow && (
+            <Rows kind="dnsnames">
+              <Row dot={d.names === 'tailnet' ? 'ok' : undefined}
+                title={<>Apps' names on Tailscale <Hover label="i" cls="helptip" tip={`macOS lets only an administrator answer DNS at ${machine}'s address. Devices with Tailscale reach AdGuard Home through ${machine}'s own Tailscale.`} /></>}
+                end={d.names !== 'tailnet' && <button class="small" onClick={() => on.namesTailnet!()}>Use Tailscale</button>} />
+            </Rows>
+          )}
           {relayRow && (
             <Rows kind="dnsrelay">
               <Switch label={`Answer the house from ${machine}`} on={switching ? switching === 'on' : d.relayOn} disabled={!!switching}
@@ -127,7 +138,7 @@ export function DevicesDNS({ dns, machine, on, switching }: { dns: dnsguard.Devi
             </Rows>
           )}
           <Rows>
-            {d.tailnet ? (
+            {namesRow && !d.tailnet ? null : d.tailnet ? (
               <Row dot="ok" title={<>Tailscale <span class="dnsinline">{d.tailnet}</span></>}
                 end={<CopyButton text={d.tailnet} copy={on.copy} />} />
             ) : (

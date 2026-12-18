@@ -138,6 +138,15 @@ func TestProblem(t *testing.T) {
 	if strings.Contains(p, "OrbStack") {
 		t.Errorf("OrbStack named on another engine: %s", p)
 	}
+	// Where the relay can't take port 53 (macOS), never offered: the Mac's own Tailscale in its place.
+	onMac := unreached
+	onMac.NoRelay = true
+	if p := Problem(Record{}, onMac); strings.Contains(p, "relay") || !strings.Contains(p, "your Mac's own Tailscale: homelab adguard names tailnet") || !strings.Contains(p, "Automatic") {
+		t.Errorf("on a Mac: %s", p)
+	}
+	if d := (Record{}).Devices(onMac); !d.NoRelay {
+		t.Errorf("the page isn't told: %+v", d)
+	}
 	unreached.Engine = "OrbStack"
 	if p := Problem(Record{}, unreached); !strings.Contains(p, "Local Network") || !strings.Contains(p, "orb stop") {
 		t.Errorf("OrbStack's switch not named: %s", p)

@@ -1,0 +1,187 @@
+package wiring
+
+// Filing Decypharr's links: Tidy Up files the household's downloads, so
+// Connect apps turns Sonarr's and Radarr's own import (Completed Download
+// Handling) off, and the apps would never file a link Decypharr finished.
+// So the homelab asks them to, for each finished grab of Decypharr's alone:
+// Sonarr's DownloadedEpisodesScan, Radarr's DownloadedMoviesScan, on the
+// link folder (/downloads/strm/<name>, decypharrconf.FolderNaming), with
+// the grab's download ID, copying the link into the library. The apps
+// match it to the episode or film by that ID, and import .strm files
+// (both skip the sample check for them). It replaces the Mac's
+// strm-importer (the owner, Dec 17).
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+)
+
+// FiledPath keeps which of Decypharr's grabs are filed, and the tries of
+// those not yet, so a filed one is never asked about again.
+func FiledPath(root string) string { return filepath.Join(root, "data", "links-filed.json") }
+
+// Filed is that record.
+type Filed struct {
+	Done  map[string]time.Time `json:"done"`            // by download ID
+	Tries map[string]FileTry   `json:"tries,omitempty"` // not filed yet
+}
+
+// FileTry is the asks so far for a grab not yet filed.
+type FileTry struct {
+	Count int       `json:"count"`
+	Last  time.Time `json:"last"`
+}
+
+// FileTries is how many times a grab is asked to be filed; FileEvery is
+// how long between two asks: an app that can't match it says so in its
+// own Activity, and it isn't asked forever.
+const (
+	FileTries = 4
+	FileEvery = 10 * time.Minute
+)
+
+// LoadFiled reads the record; none yet is an empty one.
+func LoadFiled(p string) Filed {
+	f := Filed{Done: map[string]time.Time{}, Tries: map[string]FileTry{}}
+	if data, err := lockedfile.Read(p); err == nil {
+		_ = json.Unmarshal(data, &f)
+	}
+	if f.Done == nil {
+		f.Done = map[string]time.Time{}
+	}
+	if f.Tries == nil {
+		f.Tries = map[string]FileTry{}
+	}
+	return f
+}
+
+// SaveFiled keeps the record, replaced whole.
+func SaveFiled(p string, f Filed) error {
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	data, _ := json.MarshalIndent(f, "", "  ")
+	return lockedfile.Write(p, data, 0o600)
+}
+
+// FileReport is one round of filing, in counts.
+type FileReport struct {
+	Asked   int // asked to be filed now
+	Filed   int // found filed (by the apps' history) since last time
+	Waiting int // asked before; not filed yet
+	GaveUp  int // asked FileTries times; left to the app's Activity
+}
+
+// scanCommand is each app's command for a finished download's folder.
+var scanCommand = map[string]string{"sonarr": "DownloadedEpisodesScan", "radarr": "DownloadedMoviesScan"}
+
+type finished struct {
+	Hash        string `json:"info_hash"`
+	Category    string `json:"category"`
+	IsComplete  bool   `json:"is_complete"`
+	ContentPath string `json:"content_path"`
+}
+
+// FileLinks has Sonarr and Radarr file each of Decypharr's finished grabs
+// not yet filed, keeping the record in f (the caller saves it).
+func (w *Wirer) FileLinks(ctx context.Context, f *Filed, now time.Time) (FileReport, error) {
+	var r FileReport
+	if !w.has("decypharr") {
+		return r, nil
+	}
+	var grabs []finished
+	for page := 1; page <= 1000; page++ {
+		var res struct {
+			Torrents []finished `json:"torrents"`
+			Total    int        `json:"total"`
+		}
+		if err := w.decypharrCall(ctx, http.MethodGet, fmt.Sprintf("/api/torrents?limit=100&page=%d", page), nil, &res); err != nil {
+			return r, err
+		}
+		grabs = append(grabs, res.Torrents...)
+		if len(res.Torrents) == 0 || page*100 >= res.Total {
+			break
+		}
+	}
+	sort.Slice(grabs, func(i, j int) bool { return grabs[i].Hash < grabs[j].Hash })
+	for _, g := range grabs {
+		id, ok := strings.ToUpper(g.Hash), scanCommand[g.Category] != ""
+		if !ok || !g.IsComplete || g.Hash == "" || !w.has(g.Category) {
+			continue
+		}
+		if _, done := f.Done[id]; done {
+			continue
+		}
+		key, err := w.ready(ctx, g.Category)
+		if err != nil {
+			return r, err
+		}
+		imported, err := w.importedFrom(ctx, g.Category, key, id)
+		if err != nil {
+			return r, err
+		}
+		if imported {
+			f.Done[id] = now
+			delete(f.Tries, id)
+			r.Filed++
+			continue
+		}
+		try := f.Tries[id]
+		switch {
+		case try.Count >= FileTries:
+			r.GaveUp++
+			continue
+		case try.Count > 0 && now.Sub(try.Last) < FileEvery:
+			r.Waiting++
+			continue
+		}
+		name := path.Base(strings.TrimRight(g.ContentPath, "/"))
+		if name == "" || name == "." || name == "/" {
+			continue
+		}
+		body := map[string]any{
+			"name":             scanCommand[g.Category],
+			"path":             path.Join(decypharrconf.StrmDir, name),
+			"downloadClientId": id,
+			"importMode":       "Copy",
+		}
+		if err := w.call(ctx, g.Category, key, http.MethodPost, "command", body, nil); err != nil {
+			return r, err
+		}
+		f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
+		r.Asked++
+	}
+	return r, nil
+}
+
+// importedFrom is whether the app's history has a grab's download filed
+// (downloadFolderImported).
+func (w *Wirer) importedFrom(ctx context.Context, id, key, download string) (bool, error) {
+	var res struct {
+		Records []struct {
+			EventType string `json:"eventType"`
+		} `json:"records"`
+	}
+	q := url.Values{"downloadId": {download}, "pageSize": {"50"}}
+	if err := w.call(ctx, id, key, http.MethodGet, "history?"+q.Encode(), nil, &res); err != nil {
+		return false, err
+	}
+	for _, rec := range res.Records {
+		if rec.EventType == "downloadFolderImported" {
+			return true, nil
+		}
+	}
+	return false, nil
+}

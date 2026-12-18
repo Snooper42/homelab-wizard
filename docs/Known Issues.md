@@ -50,6 +50,85 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | VERIFIED |
+| ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
+| ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
+| ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
+| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0047: Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen
+
+Seen Dec 2026 (DEV-20): in the Windows app showing the Mac's homelab, Finances' show-amounts eye gave a bare *403 Forbidden*. The eye saves the whole Finances plan. Every refusal the Mac's companion makes on a paired computer carries its reason as JSON, which the app shows, so the bare status came from an answer without it: the companion's guard (a caller not at home or on the tailnet, plain text), or the proxy in front of it, whose CrowdSec AppSec check blocks a request it takes for an attack with its block page. The app now says which (`refusedWhy`, `TestARefusalSaysWho`). Not yet known: which one refused the eye.
+
+**Verify on the Windows PC (MERGED; the steps come once a release has it):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
+
+---
+
+## ISSUE-0046: DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music
+
+DroppedNeedle (`droppedneedle/droppedneedle`) is a catalog app (`./homelab install droppedneedle`) with downloads at `/data` and Music read only at `/music`. Connect apps makes its admin (`DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD`) through `/api/v3/auth/setup`, sets its library folders (`/data/droppedneedle` first, identified automatically; `/music`, from its tags), turns upgrades and its tag writing on import off, sets its quality list to what Library keeps, and connects slskd (`SLSKD_API_KEY`), Prowlarr and SABnzbd (category `droppedneedle`, folder `droppedneedle-usenet`) and Navidrome. While it is installed, Tidy Up's inbox leaves `soulseek` and `droppedneedle-usenet` to it. Written from its v3.4 API description (`server/openapi/openapi.json`); proven in CI against a fake of that API (`internal/wiring/droppedneedle_test.go`) and a fake `docker` (`TestInboxLeavesSlskdToDroppedNeedle`). Not yet seen: the real app taking these settings (its library folder ids are the homelab's own), a requested song going slskd → DroppedNeedle → Tidy Up → Music, and Music staying untouched.
+
+**Verify on the Mac (MERGED; the commands come once a release has it):** install it, connect apps, request one single, see it in Navidrome within the hour with Undo in What I did today, and compare a file count and checksum of Music before and after.
+
+---
+
+## ISSUE-0045: slskd from the Store not yet started on a real Mac with a real Soulseek login
+
+slskd (`slskd/slskd`) is a catalog app (`./homelab install slskd`) that needs `SOULSEEK_USER` and `SOULSEEK_PASSWORD`, and runs inside Gluetun's network like qBittorrent. Install makes its page sign-in (`SLSKD_USER`, `SLSKD_PASSWORD`). It downloads to `${DOWNLOADS_ROOT}/soulseek`, keeps partial files in `data/appdata/slskd/incomplete`, and shares only `data/appdata/slskd-shared`. Tidy Up's rest keeps Gluetun up while slskd runs (`TestArrRestKeepsSlskdsTunnel`); the battery saver pauses it with Gluetun. Proven in CI against a fake `docker` and the Store's smoke check. Not yet seen: the real image starting as you, signing in to Soulseek, and a download reaching the music library.
+
+**Verify on the Mac (MERGED; the commands come once a release has it):** start it, check its traffic leaves through ProtonVPN, download one song, and check the music folder is untouched apart from that song.
+
+---
+
+## ISSUE-0044: The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr
+
+Merged Dec 2026: Connect apps makes the custom format *Foreign dub tag, no English* in Sonarr and Radarr, as the owner set it by hand: two required title conditions, a foreign dub or subtitle tag (`esp`, `castellano`, `latino`, `truefrench`, `ita`, `dublado`…) and, negated, an English, dual or multi tag. It scores it -10000 in every quality profile where it scores nothing yet. A format already there by that name is kept as it is, and a score set by hand stays. Proven in CI against a fake Sonarr (`TestNoForeignDubs`), and the conditions against sample titles (`TestForeignDubRule`).
+
+**VERIFIED (Dec 17), from the owner's pasted output of `./homelab wire` on the Mac:** `✓ Sonarr skips foreign dubs with no English (already)` and `✓ Radarr skips foreign dubs with no English (already)`: the format set by hand was recognised by name and kept, with its score.
+
+**How it was checked:** `./homelab wire --apply`. Expected: *Sonarr skips foreign dubs with no English* and *Radarr skips foreign dubs with no English* read ✓, *already* where every profile scores it, or *done* where one didn't yet. In Settings › Profiles, the -10000 you set stays and no second format of that name appears. Paste those two lines.
+
+---
+
+## ISSUE-0043: The weekly link check and Links card not yet run against the real Decypharr and TorBox
+
+Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --apply`. It reads every `.strm` file in Sonarr's `/tv` and Radarr's `/movies` (in a throwaway `alpine` container, the folders read-only, no network), takes each link's release from its `/stream/<hash>/` address, and compares them with TorBox's list, read fresh (`/api/torrents/mylist?bypass_cache=true`). For up to five releases TorBox no longer has, Sonarr or Radarr deletes the link, keeps the episode or film monitored and searches again. It holds back, with an alert, when TorBox lists nothing or more than a tenth (at least five) of the links look gone. Decypharr's own repair is not used: v2.7 reads TorBox's list once per start (`downloadPresentLoaded` is never reset), so it would count every release added since as gone. On the Mac (Dec 17) the first version, which compared Decypharr's own list, covered 1 release of about 1,481 link files; this one reads the files themselves. Proven in CI against fakes (`internal/links`, `internal/wiring/refetch_test.go`, `TestLinks`, the *Decypharr's page, Links* layout screens). Not yet seen: the real library read, TorBox's real list, and a real re-fetch.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION), after updating to the release with this change:**
+1. `./homelab links check` (a preview; changes nothing). Expected: a table whose *Links* is close to the number of `.strm` files (about 1,481), *Playing* most of them, and no line saying *None fetched again*.
+
+Paste the output. Once it matches, link-keeper can be stopped.
+
+**VERIFIED (Dec 18, 2026, v0.60.4 on the Mac):** `./homelab links check` printed *Links 3044*, *Playing 3044*, *Broken 0*, *Fetched again 0*, no *None fetched again*, exit 0; `find /Volumes/Hobbies/tv /Volumes/Hobbies/movies -type f -name '*.strm' ! -name '._*' | wc -l` printed 3044. The real library read and TorBox's real list match. A real fetch-again is still unseen, as nothing was broken; the Links card was not looked at.
+
+---
+
+## ISSUE-0042: Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps
+
+Merged Dec 2026: with the homelab's own Decypharr running, Connect apps registers Sonarr and Radarr in Decypharr (by category, with their address and key, fetching what TorBox doesn't have ready) and adds Decypharr to each as its first download client, ahead of qBittorrent. Each app gets a remote path mapping (`decypharr` `/downloads/<category>/` → `/downloads/strm/`, with Decypharr naming link folders `filename_no_ext`) so it files the links itself, and keeps finished grabs in Decypharr. It makes `${DOWNLOADS_ROOT}/sonarr` and `/radarr` when the drive is there, turns Bazarr's link-file handling on and its look inside files off, and sends Decypharr a new `app_url` only when the household's address changed. A Decypharr not started by the homelab is never wired. It signs in to Decypharr with the token in Decypharr's own `auth.json`: on the Mac (Dec 17) every Decypharr step was turned down, because Decypharr v2.7.2 sets `DECYPHARR_API_TOKEN` on a copy it then drops, so only its own `auth.json` token works. A new install writes that file first, with the `.env` token and token-only sign-in. Proven in CI against fake Sonarr, Radarr, Bazarr and Decypharr APIs (`internal/wiring/decypharr_test.go`). Not yet seen: Decypharr v2.7's real API taking the settings, a grab reaching TorBox, and Sonarr importing the link through the mapping.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION), while `~/homelab-torbox` still runs:**
+1. `./homelab wire`, answering `n` at *Connect them?* (it asks before changing anything). Expected: no line mentions Decypharr or link files, as that Decypharr isn't the homelab's.
+
+Paste the output of step 1. The full check follows once that Decypharr moves into the homelab.
+
+---
+
+## ISSUE-0041: Decypharr from the Store not yet started on a real Mac with a real TorBox key
+
+Merged Dec 2026: Decypharr (`cy01/blackhole`) is a catalog app (`./homelab install decypharr`) that needs `TORBOX_API_KEY`. Install writes its first `config.json` (link files on at `/downloads/strm`, nothing copied, TorBox fetching what it doesn't have ready, the household address in each link) and passes the key and the sign-in token through the environment only. A Decypharr already running outside the homelab holds the install. Proven in CI against a fake `docker` (`TestDecypharrStartsMakingLinkFiles`, `TestDecypharrAddressWithoutADomain`, `TestDecypharrRunningElsewhereHoldsInstall`, `internal/decypharrconf`). Not yet seen: the real image reading that file, and TorBox answering.
+
+Do not pass `--include-existing` while the Decypharr in `~/homelab-torbox` runs: both would write `/downloads/strm`, and Decypharr removes link files it doesn't know. Moving that one into the homelab is its own step.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. `./homelab install decypharr` (a preview; changes nothing). Expected, while `~/homelab-torbox` runs: `decypharr` is skipped, `already running as container "decypharr" (cy01/blackhole:latest, same image)`.
+2. Open the app, Home › All apps › Media automation. Expected: Decypharr with the TorBox logo; its Install asks for *TorBox API key*, with *Open TorBox settings*.
+
+Paste the output of step 1, and say whether step 2 showed it.
 
 ---
 
@@ -197,6 +276,8 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 **Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
 
 **Narrowed (Dec 1, 2026, the owner's iPhone on home Wi-Fi, Tailscale off):** the home network does reach OrbStack's published web port: `https://passwords.example.com`, which leads to `192.168.1.10:443`, opened, as did Jellyfin at `192.168.1.10:8096` (a program on the Mac itself). Only port 53 is blocked from the house. **The relay can't help on a Mac yet:** macOS refused it port 53 at `192.168.1.10` (`listen udp 192.168.1.10:53: bind: permission denied`); a program that isn't an administrator may take a port below 1024 only on every address at once. The way round it now is Tailscale (ISSUE-0030).
+
+**The relay no longer offered on a Mac (Dec 17, 2026; `MERGED` once merged, not `VERIFIED`):** Home, AdGuard Home's page, Settings, `homelab adguard check` and the watchdog's words point to the Mac's own Tailscale (`homelab adguard names tailnet`) instead; `homelab adguard relay on` refuses on a Mac and changes nothing. **Verify:** `./homelab adguard relay on` ends with *homelab adguard names tailnet* and exit 1; `./homelab adguard check | grep 'DNS relay'` says *not on a Mac*.
 
 ## ISSUE-0031: The iPad loses all internet while Tailscale is connected
 

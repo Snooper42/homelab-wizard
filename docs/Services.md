@@ -115,6 +115,9 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 | [LazyLibrarian](<../services/media automation/LazyLibrarian.md>) | https://lazylibrarian.example.com | Optional |
 | [qBittorrent](<../services/media automation/qBittorrent.md>) | https://qbittorrent.example.com | Optional |
 | [SABnzbd](<../services/media automation/SABnzbd.md>) | https://sabnzbd.example.com | Optional |
+| [DroppedNeedle](<../services/media automation/DroppedNeedle.md>) | https://droppedneedle.example.com | Optional |
+| [slskd](<../services/media automation/slskd.md>) | https://slskd.example.com | Optional |
+| [Decypharr](<../services/media automation/Decypharr.md>) | https://decypharr.example.com | Optional |
 | [Gluetun](<../services/media automation/Gluetun.md>) |  | Optional |
 
 ### Household
