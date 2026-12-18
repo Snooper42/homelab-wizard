@@ -19,6 +19,7 @@ export const appLogos = new Set([
   'docker-socket-proxy',
   'docmost',
   'dozzle',
+  'droppedneedle',
   'duplicati',
   'feishin',
   'filebrowser',
