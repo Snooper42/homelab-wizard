@@ -18,6 +18,11 @@ networks:
     name: homelab
     external: true
 
+volumes:
+  # DroppedNeedle's database and caches: on the runtime's own disk, as it
+  # refuses SQLite on a folder shared from the Mac (OrbStack's virtiofs).
+  droppedneedle-cache:
+
 services:
   prowlarr:
     <<: *service
@@ -372,7 +377,9 @@ services:
       - ${BIND_IP:-127.0.0.1}:${DROPPEDNEEDLE_PORT:-8688}:8688
     volumes:
       - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/config:/app/config
-      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/cache:/app/cache
+      # Its database refuses a folder shared from the Mac (virtiofs): a
+      # volume on the runtime's own disk, its database dumped each night.
+      - droppedneedle-cache:/app/cache
       - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/plugins:/app/plugins
       - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/imports:/app/imports
       # Downloads, whole, as one mount: it moves a finished song from slskd's
@@ -397,6 +404,7 @@ services:
       memory: 300
       name: DroppedNeedle
       login: [DROPPEDNEEDLE_USER, DROPPEDNEEDLE_PASSWORD]
+      dump: sqlite:/app/cache/library.db
       category: media-automation
       description: Music requests and discovery
       subdomain: droppedneedle

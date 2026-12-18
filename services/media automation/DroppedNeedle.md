@@ -15,7 +15,8 @@ Music requests and discovery.
 | Starts with `./homelab up` | No: optional, `./homelab install droppedneedle` |
 | Address | https://droppedneedle.example.com (LAN, through Nginx Proxy Manager) |
 | On this machine | http://localhost:8688 (`DROPPEDNEEDLE_PORT`) |
-| Data | `data/appdata/droppedneedle/config` → `/app/config`<br>`data/appdata/droppedneedle/cache` → `/app/cache`<br>`data/appdata/droppedneedle/plugins` → `/app/plugins`<br>`data/appdata/droppedneedle/imports` → `/app/imports`<br>`/Volumes/Media/downloads` → `/data`<br>`/Volumes/Media/music, read-only` → `/music` |
+| Data | `data/appdata/droppedneedle/config` → `/app/config`<br>`droppedneedle-cache (volume)` → `/app/cache`<br>`data/appdata/droppedneedle/plugins` → `/app/plugins`<br>`data/appdata/droppedneedle/imports` → `/app/imports`<br>`/Volumes/Media/downloads` → `/data`<br>`/Volumes/Media/music, read-only` → `/music` |
+| Database dump | Daily by `./homelab backup` into `recovery-staging/databases/droppedneedle` |
 | Updates | Nightly at 4 AM, with a copy of its data first |
 <!-- END homelab:generated -->
 
@@ -48,13 +49,13 @@ It never writes to Music: Music is mounted read only, so it knows what you own a
 
 | What | Where |
 |---|---|
-| Accounts, settings, library index | `data/appdata/droppedneedle/cache/library.db` |
+| Accounts, settings, library index | `/app/cache/library.db`, in the Docker volume `droppedneedle-cache`: its database refuses a folder shared from the Mac |
 | Its encryption key | `data/appdata/droppedneedle/config` |
 | What it has fetched, until Tidy Up files it | `${DOWNLOADS_ROOT}/droppedneedle` |
 
 ## Backup
 
-`data/appdata/droppedneedle` is in the Homelab AppData job. The music it fetched is in Music once Tidy Up files it.
+Its database is dumped each night with the others (`homelab backup`); `data/appdata/droppedneedle` is in the Homelab AppData job. The music it fetched is in Music once Tidy Up files it.
 
 ## Troubleshooting
 
