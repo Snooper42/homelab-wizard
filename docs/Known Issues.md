@@ -55,6 +55,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
+| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0047: Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen
+
+Seen Dec 2026 (DEV-20): in the Windows app showing the Mac's homelab, Finances' show-amounts eye gave a bare *403 Forbidden*. The eye saves the whole Finances plan. Every refusal the Mac's companion makes on a paired computer carries its reason as JSON, which the app shows, so the bare status came from an answer without it: the companion's guard (a caller not at home or on the tailnet, plain text), or the proxy in front of it, whose CrowdSec AppSec check blocks a request it takes for an attack with its block page. The app now says which (`refusedWhy`, `TestARefusalSaysWho`). Not yet known: which one refused the eye.
+
+**Verify on the Windows PC (MERGED; the steps come once a release has it):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
 
 ---
 
