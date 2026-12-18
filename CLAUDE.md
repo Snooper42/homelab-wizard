@@ -8,7 +8,7 @@ At most two sessions work at once, each in its own part of the code: **Lane A**,
 
 ## Pull requests
 
-**Owner notice.** Before you branch, write one sentence that says what the owner can click, run, or observe on their Mac that was broken or missing before. It is the first line of the pull request description, under **Owner notice:**. A visible fix or a new feature passes when the sentence says what the owner will see or can do; spacing or wording polish alone never passes. If you cannot write the sentence, do not open the pull request.
+**Owner notice.** Before you branch, write one sentence that says what the owner can click, run, or observe on their Mac that was broken or missing before. It is the first line of the pull request description, under **Owner notice:**. A visible fix or a new feature passes when the sentence says what the owner will see or can do; spacing or wording polish alone never passes. If you cannot write the sentence, do not open the pull request. The one exception: a pull request that changes only CI or the repository's own rules, and nothing that runs on the Mac, opens with **No change on the Mac:** and what it guards, in one sentence.
 
 **A pull request that changes a screen** is done only when all four hold:
 

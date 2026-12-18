@@ -2,8 +2,8 @@
 # 2026).
 #
 # On each pull request: no AI-attribution line in the repository, the
-# links and the docs' versions. It reports and doesn't block yet, while the
-# reliability reset runs (CLAUDE.md); flip continue-on-error to false after.
+# links and the docs' versions. It blocks a pull request that fails it
+# (DEV-03, Dec 18: it reported only, during the reliability reset).
 # The pull request's own title, description and commits are no longer read
 # (the owner, Nov 30): the session's GitHub access adds a footer to every
 # description it writes, which failed every pull request. Commits are still
@@ -33,8 +33,6 @@ jobs:
   check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    # FLIP TO false AFTER RELIABILITY RESET
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
