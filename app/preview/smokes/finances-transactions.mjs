@@ -276,7 +276,7 @@ export const financesTransactionsSmokes = [
     if (!(await bal('Fri, Oct 30')).startsWith('$1,240.55 owed') || !(await bal('Fri, Oct 23')).startsWith('$1,154.45 owed')) throw new Error(`the card: ${await bal('Fri, Oct 30')}, ${await bal('Fri, Oct 23')}`);
   } },
   // Finding transactions: words in the payee, category, or note; an account (a transfer into it counts as money in);
-  // a category; a month; in or out; the total of what shows; Show all clears them.
+  // a category; a month; in or out; the total of what shows; a chip takes one off, Clear all.
   { name: 'Finances: transactions found by search and filters, with their total', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     const names = () => page.$$eval('.fx-txday li .grow > strong', (ss) => ss.map((s) => s.textContent).join());
@@ -298,8 +298,16 @@ export const financesTransactionsSmokes = [
     if ((await names()) !== 'Lumora Pro') throw new Error(`subscriptions out: ${await names()}`);
     await page.fill('.fx-txsearch', 'nothing like this');
     await page.waitForSelector('.fx-transactions :text("None match")', { timeout: 5000 });
-    await page.click('.fx-txfilters button:text-is("Show all")');
-    if ((await names()).split(',').length !== 7) throw new Error(`Show all: ${await names()}`);
+    // Each filter in use is a chip (DEV-13): its × takes that one off, Clear all of them; no Show all.
+    const chips = () => page.$$eval('.fx-txchip > span:first-child', (ss) => ss.map((s) => s.textContent).join('|'));
+    if ((await chips()) !== '“nothing like this”|Subscriptions|Money out') throw new Error(`chips: ${await chips()}`);
+    if (await page.$('.fx-txfilters button:text-is("Show all")')) throw new Error('Show all is still there');
+    await page.click('.fx-txchip[aria-label="Stop filtering by “nothing like this”"]');
+    if ((await page.inputValue('.fx-txsearch')) !== '' || (await names()) !== 'Lumora Pro') throw new Error(`the search's ×: ${await names()}`);
+    if ((await chips()) !== 'Subscriptions|Money out') throw new Error(`chips after ×: ${await chips()}`);
+    await page.click('.fx-txfilters button:text-is("Clear")');
+    if ((await names()).split(',').length !== 7) throw new Error(`Clear: ${await names()}`);
+    if (await page.$('.fx-txchips')) throw new Error('chips with nothing filtered');
     if (await page.$('.fx-txtotal')) throw new Error('a total with nothing filtered');
   } },
   // A transaction split across categories, its parts coming to the whole, and tags; the list and the filters read both.
@@ -335,8 +343,8 @@ export const financesTransactionsSmokes = [
     const names = await page.$$eval('.fx-txday li .grow > strong', (ss) => ss.map((s) => s.textContent).join());
     if (names !== 'Shell') throw new Error(`road trip: ${names}`);
     await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
-    await page.click('.fx-txfilters button:text-is("Show all")');
-    if ((await page.inputValue('.fx-txfilters select[aria-label="Tag"]')) !== '') throw new Error('Show all kept the tag');
+    await page.click('.fx-txfilters .fx-txchips button:text-is("Clear")');
+    if ((await page.inputValue('.fx-txfilters select[aria-label="Tag"]')) !== '') throw new Error('Clear kept the tag');
     await finTab(page, 'Reports');
     await page.waitForSelector('.fx-bytag li:has-text("road trip"):has-text("1 transaction"):has-text("$48.20")', { timeout: 5000 });
     await page.click('.fx-bytag li:has-text("road trip") button');
@@ -571,6 +579,10 @@ export const financesTransactionsSmokes = [
     { id: 'n1', date: '2026-10-29', account: 'chk', amount: -15.49, payee: 'NETFLIX.COM' },
     { id: 'p1', date: '2026-10-29', account: 'chk', amount: -60, payee: 'Peloton' }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
+    // One bar says how many (DEV-13); its lists open under Review, never on their own.
+    await page.waitForSelector('.fx-tocheck:has-text("2 planned payments to check")', { timeout: 5000 });
+    if (await page.$('.fx-links')) throw new Error('the planned payments show before Review');
+    await page.click('.fx-tocheck button:text-is("Review")');
     await page.waitForSelector('.fx-links li:has-text("Electric Co"):has-text("looks like Electric, planned $140.00 for Oct 18")', { timeout: 5000 });
     await page.waitForSelector('.fx-links li:has-text("NETFLIX.COM"):has-text("looks like Netflix")', { timeout: 5000 });
     if (await page.$('.fx-links li:has-text("Peloton")')) throw new Error('$60 to Peloton, planned $44, is offered');
@@ -585,6 +597,7 @@ export const financesTransactionsSmokes = [
     const e1 = await page.evaluate(() => window.__MOCK.ledgerSaved[1].transactions.find((t) => t.id === 'e1'));
     if (e1.payment !== 'electric') throw new Error(`Link saved ${JSON.stringify(e1)}`);
     await page.waitForSelector('.fx-links', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('.fx-tocheck', { state: 'detached', timeout: 5000 });
     await page.waitForSelector('.fx-txday li:has-text("Electric Co") :is(.fx-txpays, .fx-txlinked):visible:has-text("Electric")', { timeout: 5000 });
   } },
   // A transaction typed in links itself to what it plainly pays, saying so; picking None keeps it from being offered again.

@@ -14999,6 +14999,24 @@
       }
     );
   }
+  function ToCheckBar({ v: v3, L: L2, ledger, save: save4 }) {
+    const [open4, setOpen] = d2(false);
+    const transfers = pairs(ledger.transactions).length;
+    const payments = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x2) => !x2.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions)).size;
+    if (!transfers && !payments) return null;
+    const words5 = [transfers && plural2(transfers, "transfer"), payments && plural2(payments, "planned payment")].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "fx-tocheck", role: "group", "aria-label": "To check", children: [
+        /* @__PURE__ */ a3("span", { class: "fx-tocheckwords", children: [
+          words5,
+          " to check"
+        ] }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-expanded": open4, onClick: () => setOpen(!open4), children: open4 ? "Done" : "Review" })
+      ] }),
+      open4 && /* @__PURE__ */ a3(PairsWidget, { L: L2, ledger, save: save4 }),
+      open4 && /* @__PURE__ */ a3(LinksWidget, { v: v3, L: L2, ledger, save: save4 })
+    ] });
+  }
   var txPage = 200;
   var sortKey = "homelab.finances.txSort";
   var newestFirst = { by: "date", up: false };
@@ -15104,6 +15122,15 @@
     const want = q2.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const shown10 = all.filter((t3) => (!account || t3.account === account || t3.to === account) && (!category || inCategory(t3, category)) && (!month3 || (span ? t3.date >= span.start && t3.date <= span.last : t3.date.startsWith(month3))) && (!tag || !!t3.tags?.includes(tag)) && (!way || (way === "move" ? !!t3.to : !t3.to && (way === "in" ? t3.amount > 0 : t3.amount < 0))) && want.every((w3) => wordsOf2(t3, L2).includes(w3)));
     const filtered = shown10.length !== all.length;
+    const ways = { out: "Money out", in: "Money in", move: "Between my accounts" };
+    const inUse = [
+      q2.trim() && { what: "search", label: `“${q2.trim()}”`, off: () => setQ("") },
+      account && { what: "account", label: L2.account[account]?.name || account, off: () => setAccount("") },
+      category && { what: "category", label: category, off: () => setCategory("") },
+      tag && { what: "tag", label: `#${tag}`, off: () => setTag("") },
+      month3 && { what: "month", label: span ? span.label.split(" · ")[0] : `${monthName(month3 + "-01")} ${month3.slice(0, 4)}`, off: () => setMonthPick("") },
+      way && { what: "in or out", label: ways[way] || way, off: () => setWay("") }
+    ].filter((f4) => !!f4);
     const catOf = (t3) => t3.splits?.length ? t3.splits.map((x2) => x2.category).join(", ") : t3.category || (t3.to ? "Transfer" : "No category");
     const acctOf = (t3) => t3.to ? `${L2.account[t3.account]?.name || t3.account} → ${L2.account[t3.to]?.name || t3.to}` : L2.account[t3.account]?.name || t3.account;
     const byWords = (f4) => (x2, y3) => f4(x2).localeCompare(f4(y3), void 0, { sensitivity: "base" });
@@ -15257,8 +15284,7 @@
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         summary3 && /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         saveLedger2 && /* @__PURE__ */ a3(ReviewWidget, { v: v3, L: L2, ledger, save: saveLedger2, keep: keep2 }),
-        saveLedger2 && /* @__PURE__ */ a3(PairsWidget, { L: L2, ledger, save: saveLedger2 }),
-        saveLedger2 && /* @__PURE__ */ a3(LinksWidget, { v: v3, L: L2, ledger, save: saveLedger2 }),
+        saveLedger2 && /* @__PURE__ */ a3(ToCheckBar, { v: v3, L: L2, ledger, save: saveLedger2 }),
         summary3 && /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: edit ? () => edit("budgets") : void 0, show: (c4, m3) => {
           setCategory(c4);
           setMonthPick(m3 || "");
@@ -15288,17 +15314,7 @@
             ] }),
             children: [
               !!all.length && /* @__PURE__ */ a3("div", { class: "fx-txfilters", role: "search", "aria-label": "Find transactions", children: [
-                /* @__PURE__ */ a3("div", { class: "fx-txfind", children: [
-                  /* @__PURE__ */ a3("input", { type: "search", class: "fx-txsearch", value: q2, onInput: (e3) => setQ(e3.target.value), placeholder: "Search payee, category, amount, day", "aria-label": "Search transactions" }),
-                  filtered && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => {
-                    setQ("");
-                    setAccount("");
-                    setCategory("");
-                    setMonthPick("");
-                    setWay("");
-                    setTag("");
-                  }, children: "Show all" })
-                ] }),
+                /* @__PURE__ */ a3("div", { class: "fx-txfind", children: /* @__PURE__ */ a3("input", { type: "search", class: "fx-txsearch", value: q2, onInput: (e3) => setQ(e3.target.value), placeholder: "Search payee, category, amount, day", "aria-label": "Search transactions" }) }),
                 /* @__PURE__ */ a3("div", { class: "fx-txselects", children: [
                   /* @__PURE__ */ a3("select", { "aria-label": "Account", value: account, onChange: (e3) => setAccount(e3.target.value), children: [
                     /* @__PURE__ */ a3("option", { value: "", children: "Every account" }),
@@ -15327,6 +15343,20 @@
                     /* @__PURE__ */ a3("option", { value: "in", children: "Money in" }),
                     /* @__PURE__ */ a3("option", { value: "move", children: "Between my accounts" })
                   ] })
+                ] }),
+                !!inUse.length && /* @__PURE__ */ a3("div", { class: "fx-txchips", role: "group", "aria-label": "Filters in use", children: [
+                  inUse.map((f4) => /* @__PURE__ */ a3("button", { type: "button", class: "fx-txchip", "aria-label": `Stop filtering by ${f4.label}`, title: f4.what, onClick: f4.off, children: [
+                    /* @__PURE__ */ a3("span", { children: f4.label }),
+                    /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: "×" })
+                  ] }, f4.what)),
+                  /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn fx-txclear", onClick: () => {
+                    setQ("");
+                    setAccount("");
+                    setCategory("");
+                    setMonthPick("");
+                    setWay("");
+                    setTag("");
+                  }, children: "Clear" })
                 ] })
               ] }),
               picking && /* @__PURE__ */ a3("div", { class: "fx-txpick", role: "group", "aria-label": "The selected transactions", children: [

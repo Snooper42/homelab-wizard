@@ -594,8 +594,8 @@ export const financesAccountsSmokes = [
     }));
     if (!level) throw new Error('a balance is not at its row\'s right');
   } },
-  // Transactions' filters wrapped into a ragged second row. The search has the top row, Show all at its
-  // end; the pickers share the next row in equal widths, at a narrow window as at a wide one.
+  // Transactions' filters wrapped into a ragged second row. The search has the top row; the pickers share the next
+  // row in equal widths, at a narrow window as at a wide one; what is in use is a row of chips under them, Clear last.
   ...[1024, 1280, 1600].map((w) => ({ name: `Finances: Transactions' filters are two even rows at ${w}px`, screen: 'finances', run: async (page) => {
     await page.setViewportSize({ width: w, height: 800 });
     await finTab(page, 'Transactions');
@@ -609,8 +609,9 @@ export const financesAccountsSmokes = [
     const clipped = await page.$$eval('.fx-txselects select', (ss) => ss.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.value || x.options[0].text));
     if (clipped.length) throw new Error('a picker cuts its words: ' + clipped.join(', '));
     await page.selectOption('.fx-txselects select[aria-label="Category"]', { index: 1 });
-    const [s2, all] = await Promise.all([page.locator('.fx-txsearch').boundingBox(), page.locator('.fx-txfind button:text-is("Show all")').boundingBox()]);
-    if (Math.abs(s2.y - all.y) > s2.height || all.x < s2.x + s2.width) throw new Error('Show all is not at the search\'s end');
+    const [pickers, chip, clear] = await Promise.all([page.locator('.fx-txselects').boundingBox(), page.locator('.fx-txchip').first().boundingBox(), page.locator('.fx-txchips button:text-is("Clear")').boundingBox()]);
+    if (chip.y < pickers.y + pickers.height || Math.abs(chip.y - clear.y) > chip.height || clear.x < chip.x + chip.width) throw new Error('the chips are not a row under the pickers, Clear last');
+    if (await page.locator('.fx-txfind button').count()) throw new Error('a button beside the search');
   } })),
   // Sentence case on Finances' buttons, as everywhere ("Track From Then").
   { name: 'Finances: Net worth\'s Track from then says it in sentence case', screen: 'finances', run: async (page) => {
