@@ -199,6 +199,8 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
 | `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |
 | `SLSKD_USER`, `SLSKD_PASSWORD` | `admin`, made at install. slskd's page sign-in |
+| `SLSKD_API_KEY` | Secret, made at install. The key DroppedNeedle asks slskd with |
+| `DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD` | `admin`, made at install. DroppedNeedle's admin; Connect apps makes the account |
 
 ## Adding a variable
 

@@ -23,7 +23,7 @@ Music from Soulseek; it has no network except the ProtonVPN tunnel.
 
 ## Purpose
 
-Songs and albums from Soulseek, the music-sharing network, for the household to search and download on its page. It only ever reaches Soulseek through the VPN, and it only downloads: [Tidy Up](<../../docs/Tidy Up.md>) files each finished song into the music library, as it does any download.
+Songs and albums from Soulseek, the music-sharing network, for the household to search and download on its page. It only ever reaches Soulseek through the VPN, and it only downloads: [Tidy Up](<../../docs/Tidy Up.md>) files each finished song into the music library, as it does any download. With [DroppedNeedle](<DroppedNeedle.md>) installed, its folder is DroppedNeedle's: DroppedNeedle takes each song, and Tidy Up files it from there.
 
 ## Setup
 

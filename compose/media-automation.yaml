@@ -357,6 +357,52 @@ services:
       web: 8080
       proxy_host: gluetun
 
+  droppedneedle:
+    <<: *service
+    image: droppedneedle/droppedneedle:latest
+    profiles: [optional]
+    environment:
+      PUID: ${PUID:-501}
+      PGID: ${PGID:-20}
+      TZ: ${TZ:-UTC}
+      UMASK: "022"
+      # slskd's finished songs: its /downloads is DOWNLOADS_ROOT/soulseek.
+      SLSKD_DOWNLOADS_PATH: /data/soulseek
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${DROPPEDNEEDLE_PORT:-8688}:8688
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/config:/app/config
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/cache:/app/cache
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/plugins:/app/plugins
+      - ${APPDATA_ROOT:-./data/appdata}/droppedneedle/imports:/app/imports
+      # Downloads, whole, as one mount: it moves a finished song from slskd's
+      # folder into its own (DOWNLOADS_ROOT/droppedneedle) by renaming it,
+      # and Library files that folder into Music. No other bind under /data.
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /data
+        bind:
+          create_host_path: false
+      # Music, read only: what you own already, never written.
+      - type: bind
+        source: ${MEDIA_ROOT:-/Volumes/Media}/music
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        slskd: "Asks slskd for the songs you request."
+        navidrome: "Requests and discovery for the music Navidrome plays."
+      memory: 300
+      name: DroppedNeedle
+      login: [DROPPEDNEEDLE_USER, DROPPEDNEEDLE_PASSWORD]
+      category: media-automation
+      description: Music requests and discovery
+      subdomain: droppedneedle
+      web: 8688
+      releases: HabiRabbu/DroppedNeedle
+
   slskd:
     <<: *service
     image: slskd/slskd:latest
@@ -379,6 +425,8 @@ services:
       SLSKD_SLSK_PASSWORD: ${SOULSEEK_PASSWORD:-}
       SLSKD_USERNAME: ${SLSKD_USER:-admin}
       SLSKD_PASSWORD: ${SLSKD_PASSWORD:-}
+      # The key DroppedNeedle asks it with (Connect apps).
+      SLSKD_API_KEY: ${SLSKD_API_KEY:-}
       SLSKD_HTTP_PORT: "5030"
       SLSKD_REMOTE_CONFIGURATION: "false"
       # Finished files only: partial ones stay in /app/incomplete, so

@@ -71,10 +71,12 @@ type Wirer struct {
 	notUp   map[string]error
 	retryIn time.Duration     // pause between attempts to save; 5s unless a test sets it
 	fixes   map[string]string // a step's one-click fix, by its text (Link.Fix)
+	// needleToken is DroppedNeedle's sign-in for the run (droppedneedle.go).
+	needleToken string
 }
 
 // Wireable are the apps wiring connects (or explains how to connect).
-var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr"}
+var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle"}
 
 // New is a Wirer for the catalog apps running among containers.
 func New(c *catalog.Catalog, containers []docker.Container, env map[string]string, home string) *Wirer {
@@ -297,6 +299,7 @@ func (w *Wirer) steps() []step {
 	if w.has("seerr") {
 		out = append(out, step{seerrStep, w.seerrSetup})
 	}
+	out = append(out, w.needleSteps()...)
 	for _, l := range libraries[:2] {
 		l := l
 		if w.has("seerr", l.id) {
@@ -319,7 +322,7 @@ func (w *Wirer) Plan() []Link {
 
 // Apply makes each link, reporting each one as it finishes.
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
-	w.keys, w.notUp = map[string]string{}, map[string]error{}
+	w.keys, w.notUp, w.needleToken = map[string]string{}, map[string]error{}, ""
 	links := []Link{}
 	for _, s := range w.steps() {
 		state, detail, err := s.do(ctx)
