@@ -23,6 +23,15 @@ export interface SideMenuProps {
   pick: (key: string) => void;
   /** What the dropdown names while a page outside the menu shows (Status' All apps); else the first item. */
   shown?: SideItem;
+  /** Items folded under a heading of their own after the rest (Home's categories), open or shut by its chevron. */
+  fold?: SideFold;
+}
+
+export interface SideFold {
+  label: string;
+  items: SideItem[];
+  open: boolean;
+  toggle: () => void;
 }
 
 /** Feather's icons for the menus (feathericons.com, MIT): the catalog's categories by id, and each screen's parts. */
@@ -52,16 +61,32 @@ export const sideIcons: Record<string, string> = {
   own: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12',
 };
 
-export function SideMenu({ label, items, here, pick }: SideMenuProps) {
+function Item({ it, here, pick }: { it: SideItem; here: string; pick: (key: string) => void }) {
+  return (
+    <li key={it.key}>
+      <button type="button" class={'finmenuitem' + (here === it.key ? ' on' : '')} data-key={it.key} title={it.label} aria-current={here === it.key ? 'page' : undefined} onClick={() => pick(it.key)}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={it.icon} /></svg><span class="sidelabel">{it.label}</span>{!!it.count && <span class="count">{it.count}</span>}{it.dot && <span class="sidedot" role="img" aria-label="One stopped" />}{!!it.total && <span class="total">{it.total}</span>}
+      </button>
+    </li>
+  );
+}
+
+export function SideMenu({ label, items, here, pick, fold }: SideMenuProps) {
+  // Shut, the heading stands for the page shown when it is one of its items, so the sidebar still marks where you are.
+  const holds = !!fold && !fold.open && fold.items.some((it) => it.key === here);
+  const waiting = !!fold && !fold.open && fold.items.some((it) => it.dot);
   return (
     <ul class="finmenu sidemenulist" aria-label={label}>
-      {items.map((it) => (
-        <li key={it.key}>
-          <button type="button" class={'finmenuitem' + (here === it.key ? ' on' : '')} data-key={it.key} aria-current={here === it.key ? 'page' : undefined} onClick={() => pick(it.key)}>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={it.icon} /></svg><span>{it.label}</span>{!!it.count && <span class="count">{it.count}</span>}{it.dot && <span class="sidedot" role="img" aria-label="One stopped" />}{!!it.total && <span class="total">{it.total}</span>}
+      {items.map((it) => <Item key={it.key} it={it} here={here} pick={pick} />)}
+      {fold && !!fold.items.length && (
+        <li class="sidefold">
+          <button type="button" class={'sidefoldhead' + (holds ? ' holds' : '')} aria-expanded={fold.open} onClick={fold.toggle}>
+            <span class="sidelabel">{fold.label}</span>{waiting && <span class="sidedot" role="img" aria-label="One stopped" />}
+            <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
+          {fold.open && <ul class="sidemenulist" aria-label={fold.label}>{fold.items.map((it) => <Item key={it.key} it={it} here={here} pick={pick} />)}</ul>}
         </li>
-      ))}
+      )}
     </ul>
   );
 }

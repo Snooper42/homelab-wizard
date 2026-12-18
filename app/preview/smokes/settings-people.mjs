@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
 import { status } from '../fixtures/home.mjs';
-import { settingsPage } from '../fixtures/steps.mjs';
+import { findApp, settingsPage } from '../fixtures/steps.mjs';
 
 export const settingsPeopleSmokes = [
   // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words
@@ -46,8 +46,7 @@ export const settingsPeopleSmokes = [
       squares: [...document.querySelectorAll('#settingsNav .sq')].filter((e) => e.checkVisibility()).length,
       searchInSide: !!document.querySelector('#settingsSide > #settingsSearch'),
       picker: !!document.querySelector('#settingsPick select')?.checkVisibility(),
-      bar: [...document.querySelectorAll('.shellcrumbs .crumb.here')].find((e) => e.checkVisibility())?.textContent.trim() || '',
-      picked: document.querySelector('#settingsPick select')?.value || '',
+            picked: document.querySelector('#settingsPick select')?.value || '',
       general: !!document.querySelector('#generalCard .genboard')?.checkVisibility(),
     }));
     const want = wide ? { inSide: true, searchInSide: true, picker: false } : { inSide: false, searchInSide: false, picker: true };
@@ -84,9 +83,15 @@ export const settingsPeopleSmokes = [
     await page.waitForSelector('#settingsSide #settingsNav .pagebtn', { timeout: 8000 });
     const h = await page.evaluate(() => ({
       row: document.querySelector('#settingsNav .pagebtn').getBoundingClientRect().height,
-      back: document.querySelector('.shellcrumbs .back').getBoundingClientRect().height,
       button: Math.min(...[...document.querySelectorAll('#generalCard button.small')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().height)),
     }));
+    // The bar's ‹ shows on a page reached from another (the owner, Dec 18): an app's page.
+    // Opened by the page's own click: the emulated touch turns the mouse's clicks into taps this harness can't aim.
+    await findApp(page, 'Vikunja');
+    await page.waitForSelector('#statusPart .cattile:not(.toadd) .catname:text-is("Vikunja")', { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('#statusPart .cattile:not(.toadd) .catname').click());
+    await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
+    h.back = await page.$eval('#shellNav button.back', (b) => b.getBoundingClientRect().height);
     const big = h.row >= 40 && h.back >= 40 && h.button >= 36;
     if (touch !== big) throw new Error(`${who}: ${JSON.stringify(h)}`);
   } })),

@@ -67,6 +67,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **A sidebar you can size and fold:** drag its right edge wider or narrower (double-click for the default), fold Home's categories under *Categories*, and Settings stays at the foot however long the list. Both are kept on this computer.
 - **The phone companion only at home and on the tailnet:** its way in through the Cloudflare tunnel (`/api/tunnel`), `homelab phone away` and Setup's *Reach Finances away from home* are gone, as every device reaches the homelab on Tailscale. Anything that comes through Cloudflare is refused.
 - **Errors wait for you:** an error stays while the pointer or the keyboard is on it, goes 3 seconds after, and has a × to close it at once. Every Copy says *✓ Copied* for 2 seconds, then Copy again.
 - **Real logos on Subscriptions:** with the Logo.dev key in Settings, each paid service on Home › Subscriptions shows its own logo instead of its initials. Each is looked up once and kept on the Mac.
@@ -116,6 +117,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **No stale breadcrumbs:** the bar over the page is gone. A page opened from another (an app's page, an app to add, an account) has one *‹ Media automation* back to it, and Analytics or Subscriptions no longer show *Home › Media automation › slskd* after a visit to slskd.
 - **The version you run, said:** `./homelab`'s menu heads with the release you run (*Homelab 0.61.3*), not 0.54.0, and the docs' version is today's. The docs say *Home ›* for the screen the app calls Home, not *Status ›*.
 - **The menu bar agrees with itself:** its second line no longer says *All healthy* above an alert or a failing check: each counts as one that needs a look (*One needs a look · checked just now*), and the icon's dot shows.
 - **Update all apps now reads at a glance:** each app's row has its logo and a thin bar again, not an empty white pill, and the line above says *Updating 13 apps · 6 of 9*, the names on hover, instead of all thirteen names.

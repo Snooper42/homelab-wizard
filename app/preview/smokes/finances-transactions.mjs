@@ -179,17 +179,17 @@ export const financesTransactionsSmokes = [
   { name: 'Finances: Transactions opened from a report or a card goes back to it', screen: 'finances', run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.click('.fx-payees li:has-text("Shell") button');
-    await page.click('#shellNav ol button.crumb:text-is("Reports")', { timeout: 5000 });
+    await page.click('#shellNav button.back .backlabel:text-is("Reports")', { timeout: 5000 });
     await page.waitForSelector('.fx-reportsum', { timeout: 5000 });
     await finTab(page, 'Dashboard');
     await page.click('.fx-latest button[aria-label="Open Transactions"]');
-    await page.click('#shellNav ol button.crumb:text-is("Dashboard")', { timeout: 5000 });
+    await page.click('#shellNav button.back .backlabel:text-is("Dashboard")', { timeout: 5000 });
     await page.waitForSelector('.fx-latest', { timeout: 5000 });
     await finTab(page, 'Transactions');
     await page.waitForSelector('.fx-txfilters', { timeout: 5000 });
-    // Opened from its own tab, the shell's bar names it with no trail back to where it wasn't opened from.
-    await page.waitForSelector('#shellNav .crumb.here', { timeout: 5000 });
-    if (await page.locator('#shellNav ol button.crumb').count()) throw new Error('Back from its own page: ' + (await page.textContent('#shellNav ol')));
+    // Opened from its own tab, no bar: nowhere it was opened from to go back to.
+    await page.waitForTimeout(200);
+    if (await page.$eval('#shellNav', (b) => b.childElementCount)) throw new Error('Back from its own page: ' + (await page.textContent('#shellNav')));
   } },
   // Step 6: Transactions in columns on a wide screen (Payee, Category, Account, Amount, each
   // in line down the rows), sorted by any column from the header above them: Amount most out first, again for most in;

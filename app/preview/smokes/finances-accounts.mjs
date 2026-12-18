@@ -24,10 +24,10 @@ export const financesAccountsSmokes = [
     if (await page.locator('#finRoot .fx-ownlist, #finRoot .fx-worthchart').count()) throw new Error('Net worth shows on Accounts');
     await row('Chase Checking').locator('.rowopen').click();
     await page.locator('#finRoot .fx-account h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
-    const trail = (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
-    if (trail !== 'Accounts › Chase Checking') throw new Error(`the crumbs: ${trail}`);
+    const back = (await page.textContent('#shellNav button.back')).trim();
+    if (back !== 'Accounts') throw new Error(`the back button: ${back}`);
     if ((await finAt(page)) !== 'Accounts') throw new Error(`the menu marks ${await finAt(page)}`);
-    await page.click('#shellNav .crumbs button.crumb:text-is("Accounts")');
+    await page.click('#shellNav button.back');
     await list.waitFor({ timeout: 5000 });
   } },
   // An account's page: every transaction with the balance after it (newest first, Show more for the rest), what's coming
@@ -53,7 +53,7 @@ export const financesAccountsSmokes = [
     const ahead = (await coming.locator('li').allTextContents()).map((t) => t.replace(/\s+/g, ' '));
     for (const [n, a] of [['Mortgage', '−$1,845.00'], ['Savings', '−$200.00'], ['Chase Freedom', '−$1,324.65']]) if (!ahead.some((r) => r.includes(n) && r.includes(a))) throw new Error(`no ${n} ${a} coming up: ${ahead.join(' | ')}`);
     // A card: when it's next paid and how much, beside what it owes; its payoff coming up as money in.
-    await page.click('#shellNav .crumbs button.crumb:text-is("Accounts")');
+    await page.click('#shellNav button.back .backlabel:text-is("Accounts")');
     await page.click('#finRoot .fx-accounts li:has(strong:text-is("Chase Freedom")) .rowopen', { timeout: 5000 });
     await acct.locator('h2:text-is("Chase Freedom")').waitFor({ timeout: 5000 });
     const due = (await acct.locator('.fx-acctbalance .fx-acctdue').textContent()).replace(/\s+/g, ' ').trim();

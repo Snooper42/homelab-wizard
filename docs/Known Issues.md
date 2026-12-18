@@ -57,7 +57,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
 | ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
 | ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
+| ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0050: The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app
+
+UI PR 1 (Dec 18). The shell's breadcrumb bar is gone: a page from the sidebar has none, and a page opened from another has one *‹ Parent* back to it. The bar used to show the trail of a hidden page still mounted on the active screen (an app to add, left for Analytics), now asked by whether its part is drawn (`web/src/parts/Crumbs.tsx`). The sidebar's right edge drags between 180 and 360 px and a double-click resets it (`web/src/parts/SideGrip.tsx`); Home's categories fold under *Categories* (`web/src/status/side.ts`); both kept in the window's localStorage, never `.env`. Settings is pinned at the sidebar's foot. Checked in Chromium against the fake backend only, not in the Mac's WebKit window.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open an uninstalled app from Media automation, then Analytics: no bar over it. Drag the sidebar's edge wider, fold Categories, quit and reopen: both kept. Double-click the edge: the default width.
 
 ---
 

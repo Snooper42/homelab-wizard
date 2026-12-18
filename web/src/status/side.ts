@@ -5,6 +5,7 @@ import { $, onPhone, remote, thisMachine } from '../core';
 import { focusScreen, navigate } from '../app';
 import { suggested } from '../choose/Choose';
 import { shippedLogo } from '../parts/AppMark';
+import { shellNavChanged } from '../parts/Crumbs';
 import { goToPart, mountSideDropdown, mountSideMenu, sideIcons } from '../parts/SideMenu';
 import { catalog, leaveStore, openCustom, openInstall, openStack, showStore } from '../screens/choose';
 import { drawPanel, pageOpener } from '../screens/status';
@@ -30,24 +31,29 @@ let backupProblems = 0;
 export function setBackupProblems(n: number) { if (n !== backupProblems) { backupProblems = n; drawStatusSide(); } }
 /** Draws Status' menu again as the screen changes (app.ts's show): Backups marked while it shows. */
 export function statusSideChanged() { drawStatusSide(); }
+/** Whether Home's categories are folded shut in the sidebar: this computer's own choice (localStorage), never .env. */
+const foldKey = 'homelab.sideCategoriesShut';
+let categoriesShut = (() => { try { return localStorage.getItem(foldKey) === '1'; } catch { return false; } })();
+function toggleCategories() {
+  categoriesShut = !categoriesShut;
+  try { if (categoriesShut) localStorage.setItem(foldKey, '1'); else localStorage.removeItem(foldKey); } catch { /* this visit only */ }
+  drawStatusSide();
+}
 export function drawStatusSide() {
   const onBackups = $('backups').classList.contains('active');
-  const menu = {
-    label: 'Home', here: onBackups ? 'backups' : state.statusHere, pick: pickStatusPart,
-    items: [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
-      { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }, ...state.statusSide],
-  };
-  // The sidebar's, and on a phone's narrow page the same items as a row of chips atop Status (the tab bar has no room).
-  mountSideMenu($('statusSide'), menu);
-  mountSideDropdown($('statusChips'), onPhone() ? { ...menu, label: 'Home’s pages', here: state.statusHere.startsWith('add:') ? '' : state.statusHere,
-    } : null);
+  const items = [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
+    { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }];
+  const here = onBackups ? 'backups' : state.statusHere;
+  // The sidebar's: the categories under a Categories heading that folds. On a phone's narrow page the same items, in
+  // one list, as a row of chips atop Status (the tab bar has no room).
+  mountSideMenu($('statusSide'), { label: 'Home', here, pick: pickStatusPart, items,
+    fold: { label: 'Categories', items: state.statusSide, open: !categoriesShut, toggle: toggleCategories } });
+  mountSideDropdown($('statusChips'), onPhone() ? { label: 'Home’s pages', here: state.statusHere.startsWith('add:') ? '' : state.statusHere, pick: pickStatusPart,
+    items: [...items, ...state.statusSide] } : null);
 }
 /** Shows the overview, or the category picked, with the apps as last read. */
 /** The Status page an app's page to add was opened from (a category, All apps), for its breadcrumbs and Back. */
 let storeFrom = 'overview';
-/** Every page of Home but its overview opens with the same breadcrumbs, Home and back to it (the owner, Nov 28:
- * Analytics and Subscriptions had none where a category's page and Backups had them). */
-const home = [{ label: 'Home', go: () => pickStatusPart('overview') }];
 // Which kind of page #statusPart holds: cleared only when another kind takes its place. Clearing it on every draw
 // rebuilt the page shown each time the apps changed, losing the focus and what was typed in its Find an app.
 let partKind: '' | 'analytics' | 'subscriptions' | 'category' = '';
@@ -75,7 +81,7 @@ export function drawStatusPart() {
     usePart('analytics');
     const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
-      trail: home, stats: state.lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
+      stats: state.lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: state.lastStorage,
       apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
@@ -89,7 +95,7 @@ export function drawStatusPart() {
     usePart('subscriptions');
     const { offers, logos } = subscriptionsNow(() => state.statusHere === 'subscriptions', drawStatusPart);
     mountSubscriptions($('statusPart'), {
-      trail: home, offers, running: new Set((state.lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: state.savingsHistory,
+      offers, running: new Set((state.lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: state.savingsHistory,
       open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
       logos,
     });
@@ -102,7 +108,7 @@ export function drawStatusPart() {
     const installed = new Set(state.lastStatus.apps.map((a) => a.id));
     const sets = (catalog?.presets || []).filter((p) => !p.id.startsWith('stack:')).sort((x, y) => Number(!!y.starter) - Number(!!x.starter));
     mountCategoryPage($('statusPart'), {
-      label: 'All apps', trail: home, apps: state.lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
+      label: 'All apps', apps: state.lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
       here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
@@ -116,7 +122,7 @@ export function drawStatusPart() {
   wantIcons(part.apps.filter((a) => a.state !== 'missing' && !shippedLogo(a.id)).map((a) => a.id));
   usePart('category');
   mountCategoryPage($('statusPart'), {
-    label: part.label, apps: part.apps, add: part.add, list: state.appList, trail: home,
+    label: part.label, apps: part.apps, add: part.add, list: state.appList,
     here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
@@ -136,6 +142,7 @@ export function pickStatusPart(key: string, find = '') {
   state.statusHere = key;
   drawStatusSide();
   drawStatusPart();
+  shellNavChanged();
   goToPart('status', null);
   tabChanged();
 }
@@ -173,5 +180,5 @@ export function wireStatusSide() {
   });
   // Each of Status' pages (Overview, Analytics, a category, All apps) a step for Back and Forward, and the app's page
   // knows which one it was opened from (its breadcrumbs: Status › Media › Navidrome).
-  keepsTabs('status', () => state.statusHere, (key) => { state.statusHere = key; drawStatusSide(); drawStatusPart(); });
+  keepsTabs('status', () => state.statusHere, (key) => { state.statusHere = key; drawStatusSide(); drawStatusPart(); shellNavChanged(); });
 }

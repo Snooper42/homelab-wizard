@@ -136,6 +136,20 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
+  // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
+  ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
+    ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+    ["Vikunja's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
+    ['Analytics', 'status', async (page) => { await toStatusPart(page, 'analytics'); await page.waitForTimeout(500); }],
+    ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); }],
+  ].map(([label, screen, go]) => [`${label}, the sidebar dragged wide`, screen, async (page) => {
+    await page.evaluate(() => localStorage.setItem('homelab.sideWidth', '360'));
+    await page.reload();
+    await page.evaluate(() => document.documentElement.classList.add('preview'));
+    await page.waitForTimeout(600);
+    await go(page);
+    if (Math.round(await page.$eval('nav[aria-label="Screens"]', (n) => n.getBoundingClientRect().width)) !== 360) throw new Error('the sidebar is not 360px wide');
+  }]),
   // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.
   ['The Welcome', '', async (page) => { await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: [] }, setup: firstSteps } }],

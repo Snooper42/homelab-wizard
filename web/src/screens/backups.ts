@@ -5,7 +5,6 @@ import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
 import { appActions, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
 import { h, render } from 'preact';
-import { Crumbs } from '../parts/Crumbs';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { $, go, osName, showError } from '../core';
@@ -135,4 +134,3 @@ $('recoveryKit').onclick = async () => {
   btn.disabled = false;
 };
 
-render(h(Crumbs, { trail: [{ label: 'Home', go: () => pickStatusPart('overview') }], here: 'Backups' }), $('backupsCrumbs'));

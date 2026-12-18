@@ -7,39 +7,95 @@ import { finAt, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const homeLooksSmokes = [
-  // The owner, Nov 29: one bar of < > and where you are, in the shell, at the very same place on every screen (Home's
-  // too), and Back and Forward through where the window has been: Home → Security → Vaultwarden → Back → Back → Forward.
-  { name: 'The shell bar: < and > stay put on every screen, and go back and forward through history', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+  // The owner, Dec 18: no breadcrumb bar. A page from the sidebar has none at all; a page reached from another has one
+  // button back to it, "‹ Security", which stays put as the page scrolls. Back and Forward through where the window has
+  // been stay on the keys. Home → Security → Vaultwarden → ‹ Security → ⌘[ → ⌘].
+  { name: 'The shell bar: nothing on the sidebar\'s pages, one ‹ back to where a page was reached from, history on the keys', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     const bar = '#shellNav';
-    const spots = [];
-    const look = async (where, here) => {
-      await page.waitForSelector(`${bar} .crumb.here:text-is("${here}")`, { timeout: 5000 }).catch(async () => { throw new Error(`${where}: the bar says ${await page.textContent(bar)}`); });
-      const r = await page.$$eval(`${bar} button.back, ${bar} button.fwd`, (bs) => bs.map((b) => { const x = b.getBoundingClientRect(); return [Math.round(x.x), Math.round(x.y), Math.round(x.width), Math.round(x.height)].join(','); }));
-      spots.push([where, r.join(' ')]);
-      if ((await page.locator('#statusPart .crumbs, #appPage .crumbs, #finRoot .crumbs').count()) !== 0) throw new Error(`${where}: a page draws its own crumbs too`);
-    };
-    await look('Home', 'Home');
-    if (!(await page.isDisabled(`${bar} button.fwd`))) throw new Error('Forward is not dimmed with nowhere to go');
+    const empty = async (where) => { if ((await page.$eval(bar, (b) => b.childElementCount)) !== 0) throw new Error(`${where}: the bar shows ${await page.textContent(bar)}`); };
+    const keys = (await page.evaluate(() => /Mac/.test(navigator.platform))) ? ['Meta+BracketLeft', 'Meta+BracketRight'] : ['Alt+ArrowLeft', 'Alt+ArrowRight'];
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    await empty('Home');
     await page.click('#statusSide button[data-key="security"]');
-    await look('Security', 'Security');
+    await page.waitForSelector('#statusSide [aria-current="page"][data-key="security"]', { timeout: 5000 });
+    await empty('Security');
     await page.click('#statusPart :text-is("Vaultwarden")');
     await page.waitForSelector('#app h1:has-text("Vaultwarden")', { timeout: 5000 });
-    await look('Vaultwarden', 'Vaultwarden');
-    await page.click(`${bar} button.back`);
-    await look('Back to Security', 'Security');
-    await page.click(`${bar} button.back`);
-    await look('Back to Home', 'Home');
-    await page.click(`${bar} button.fwd`);
-    await look('Forward to Security', 'Security');
-    if (new Set(spots.map(([, r]) => r)).size !== 1) throw new Error('< and > moved: ' + JSON.stringify(spots));
-    // Scrolled, they stay where they were.
+    const back = `${bar} button.back`;
+    if ((await page.textContent(back)).trim() !== 'Security') throw new Error(`Vaultwarden's back: ${await page.textContent(bar)}`);
+    // One button: no Forward, no trail of every step, no page name beside it.
+    if (await page.locator(`${bar} .fwd, ${bar} ol, ${bar} .crumb`).count()) throw new Error('the bar still has a trail or Forward: ' + (await page.innerHTML(bar)));
+    if ((await page.locator('#statusPart .crumbs, #appPage .crumbs, #finRoot .crumbs').count()) !== 0) throw new Error('a page draws its own crumbs');
+    const spot = () => page.$eval(back, (b) => { const x = b.getBoundingClientRect(); return [Math.round(x.x), Math.round(x.y)].join(','); });
+    const before = await spot();
     await page.evaluate(() => { document.querySelector('main').scrollTop = 400; });
     await page.waitForTimeout(100);
-    const scrolled = await page.$$eval(`${bar} button.back, ${bar} button.fwd`, (bs) => bs.map((b) => { const x = b.getBoundingClientRect(); return [Math.round(x.x), Math.round(x.y), Math.round(x.width), Math.round(x.height)].join(','); }).join(' '));
-    if (scrolled !== spots[0][1]) throw new Error(`scrolled, they moved: ${scrolled} from ${spots[0][1]}`);
-    // Equal buttons, each chevron at its centre.
-    const centred = await page.$$eval(`${bar} button.back, ${bar} button.fwd`, (bs) => bs.every((b) => { const r = b.getBoundingClientRect(), s = b.querySelector('svg').getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - (s.left + s.width / 2)) < 1 && Math.abs(r.top + r.height / 2 - (s.top + s.height / 2)) < 1; }));
-    if (!centred) throw new Error('a chevron is off its button\'s centre');
+    if ((await spot()) !== before) throw new Error(`scrolled, ‹ moved: ${await spot()} from ${before}`);
+    await page.click(back);
+    await page.waitForSelector('#statusSide [aria-current="page"][data-key="security"]', { timeout: 5000 });
+    await empty('back on Security');
+    // ‹ went up a step; the keys go through history: back to Vaultwarden's page, then forward to Security again.
+    await page.keyboard.press(keys[0]);
+    await page.waitForSelector('#app.active h1:has-text("Vaultwarden")', { timeout: 5000 });
+    await page.keyboard.press(keys[1]);
+    await page.waitForSelector('#statusSide [aria-current="page"][data-key="security"]', { timeout: 5000 });
+    await empty('Forward to Security');
+  } },
+  // The sidebar (the owner, Dec 18): its right edge drags it wider or narrower, within bounds, kept after quitting (this
+  // computer's, never .env), and a double-click puts the default back; Home's categories fold under Categories, kept too;
+  // Settings stays at its foot, never scrolled away; each name on one line.
+  { name: 'The sidebar: dragged wider and kept, a double-click resets it, Categories folds, Settings stays at the foot', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const side = 'nav[aria-label="Screens"]';
+    const width = () => page.$eval(side, (n) => Math.round(n.getBoundingClientRect().width));
+    const start = await width();
+    if ((await page.$eval('.sidegrip', (e) => getComputedStyle(e).cursor)) !== 'col-resize') throw new Error('no resize cursor on the edge');
+    // The grip on the sidebar's very edge, dragged by dx.
+    const drag = async (dx) => {
+      const g = await page.$eval('.sidegrip', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 300, edge: Math.round(r.right) }; });
+      if (g.edge !== (await width())) throw new Error(`the grip is not on the edge: ${g.edge} for a ${await width()}px sidebar`);
+      await page.mouse.move(g.x, g.y); await page.mouse.down(); await page.mouse.move(g.x + dx, g.y, { steps: 4 }); await page.mouse.up();
+    };
+    await drag(60);
+    if ((await width()) !== start + 60) throw new Error(`dragged 60px: ${start} → ${await width()}`);
+    // Bounds: dragged far either way, it stops.
+    await drag(900);
+    if ((await width()) !== 360) throw new Error(`dragged far right: ${await width()}, not 360`);
+    await drag(-900);
+    if ((await width()) !== 180) throw new Error(`dragged far left: ${await width()}, not 180`);
+    await drag(100);
+    if ((await width()) !== 280) throw new Error(`dragged to 280: ${await width()}`);
+    // Kept on this computer, and nothing saved to .env.
+    if ((await page.evaluate(() => localStorage.getItem('homelab.sideWidth'))) !== '280') throw new Error('the width is not kept');
+    if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('a setting was saved to .env: ' + JSON.stringify(await page.evaluate(() => window.__MOCK.saved)));
+    // Categories folds, and stays folded after quitting.
+    if (!(await page.isVisible('#statusSide button[data-key="media"]'))) throw new Error('the categories are not shown at first');
+    await page.click('#statusSide .sidefoldhead');
+    if (await page.isVisible('#statusSide button[data-key="media"]')) throw new Error('Categories did not fold');
+    if ((await page.getAttribute('#statusSide .sidefoldhead', 'aria-expanded')) !== 'false') throw new Error('the fold says it is open');
+    await page.reload();
+    await page.evaluate(() => document.documentElement.classList.add('preview'));
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    if ((await width()) !== 280) throw new Error(`after quitting: ${await width()}, not 280`);
+    if (await page.isVisible('#statusSide button[data-key="media"]')) throw new Error('Categories opened again after quitting');
+    await page.click('#statusSide .sidefoldhead');
+    await page.waitForSelector('#statusSide button[data-key="media"]', { state: 'visible', timeout: 3000 });
+    // A double-click on the edge: the default width, and nothing kept.
+    await page.dblclick('.sidegrip');
+    if ((await width()) !== start) throw new Error(`a double-click left it at ${await width()}, not ${start}`);
+    if (await page.evaluate(() => localStorage.getItem('homelab.sideWidth'))) throw new Error('the default is still a kept width');
+    // Settings at the foot, whole, with every category open in a short window; each name on one line.
+    await page.setViewportSize({ width: 1024, height: 560 });
+    await page.waitForTimeout(200);
+    const foot = await page.$eval(`${side} > button[data-screen="settings"]`, (b) => { const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, at: document.elementFromPoint(r.left + 20, r.top + r.height / 2)?.closest('button')?.dataset.screen }; });
+    if (foot.bottom > 560 || foot.at !== 'settings') throw new Error('Settings is cut off or covered: ' + JSON.stringify(foot));
+    const tall = await page.$$eval('#statusSide .finmenuitem', (bs) => { const h = bs.map((b) => Math.round(b.getBoundingClientRect().height)); return [Math.min(...h), Math.max(...h)]; });
+    if (tall[0] !== tall[1]) throw new Error(`a name wraps: rows ${tall.join('–')}px tall`);
+    // The menu shows the page you are on: a category picked is marked.
+    await page.click('#statusSide button[data-key="media"]');
+    await page.waitForSelector('#statusSide [aria-current="page"][data-key="media"]', { timeout: 3000 });
+    if (await page.locator('#statusSide [aria-current="page"]').count() !== 1) throw new Error('more than one page marked');
   } },
   // Parity with the computer on the web page (the owner, Nov 26): on a wide window, from a device that may change things,
   // an app's page has Open on a phone (its QR code), its sign-in details' ⚙ and Remove; Status has Update apps; Backups'
@@ -282,10 +338,10 @@ export const homeLooksSmokes = [
     if ((await on()) !== 'settings') throw new Error(`two swipes back went to ${went.join(', ')}, not Library then Settings`);
     await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 3000 });
     if (!(await page.locator('#settingsNav .pagebtn.active[data-page="Storage"]').count())) throw new Error('Settings came back on another page than Storage');
-    // Forward again with each of the others: the bar's ›, ⌘], and the mouse's forward button, then back with its back.
+    // Forward again with each of the others: the mouse's forward button, ⌘], then back with the mouse's back.
     await page.waitForTimeout(400);
-    await page.click('#shellNav .fwd');
-    if ((await on()) !== 'tidy') throw new Error(`the bar's › went to ${await on()}`);
+    await page.evaluate(() => document.elementFromPoint(640, 400).dispatchEvent(new MouseEvent('mouseup', { button: 4, bubbles: true, cancelable: true })));
+    if ((await on()) !== 'tidy') throw new Error(`the mouse's forward button went to ${await on()}`);
     await page.keyboard.press('Meta+BracketRight');
     if ((await on()) !== 'status') throw new Error(`⌘] went to ${await on()}`);
     await page.evaluate(() => document.elementFromPoint(640, 400).dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true })));
@@ -638,7 +694,9 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="backups"]', { timeout: 3000 });
     if (!(await page.isVisible('nav > button[data-screen="status"].active'))) throw new Error('Status is not the screen picked on Backups');
     for (const part of ['#copiesTile', '#restoreTile', '#offsiteTile', '#copiesCard']) if (!(await page.$(part))) throw new Error(`Backups' page has no ${part}`);
-    await page.click('#shellNav button.crumb:text-is("Home")');
+    // A page of the sidebar: no bar over it (the owner, Dec 18); Overview in the sidebar goes back.
+    if (await page.$eval('#shellNav', (b) => b.childElementCount)) throw new Error('Backups has a bar: ' + (await page.textContent('#shellNav')));
+    await page.click('#statusSide button[data-key="overview"]');
     await page.waitForSelector('#status.screen.active', { timeout: 3000 });
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 3000 });
   } },
@@ -676,51 +734,48 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#statusPart .ovcards, #tiles', { state: 'visible', timeout: 5000 });
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('the page scrolls sideways');
   } },
-  // Proper breadcrumbs and back buttons (the owner, Nov 23): a page under another leads with where it sits, each step a
-  // link, and a round back button to the step above, named for a screen reader; on the phone's page, the back button
-  // with the step above's name.
-  { name: "Breadcrumbs: an app's page, an account's and a card's say where they sit, and go back up", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    // An app's page from its tile on All apps (every app is there, the owner, Dec 4).
+  // A page reached from another has one button back to it, named for where it goes (the owner, Dec 18): an app's page
+  // opened from All apps, an account's opened from Net worth.
+  { name: "Back: an app's page and an account's have one ‹ back to where they were opened from", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     await openAppPage(page, 'Vikunja');
-    await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
-    const trail = async () => (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
-    if ((await trail()) !== 'Home › All apps › Vikunja') throw new Error(`the app's page: ${await trail()}`);
-    // Back, through where the window has been, named with where it goes and its shortcut.
-    if (!(await page.getAttribute('#shellNav button.back', 'aria-label')).startsWith('Back to Home (')) throw new Error('the back button is not named');
-    if ((await page.getAttribute('#shellNav .crumbs [aria-current="page"]', 'aria-current')) !== 'page') throw new Error('the page itself is not marked');
-    await page.click('#shellNav .crumbs button.crumb:text-is("Home")');
-    await page.waitForSelector('#status.active', { timeout: 5000 });
-    // An account's page, under Accounts (opened from Net worth): the back button goes back where it came from.
+    const back = '#shellNav button.back';
+    await page.waitForSelector(back, { timeout: 5000 });
+    if ((await page.textContent(back)).trim() !== 'All apps') throw new Error(`the app's page: ${await page.textContent('#shellNav')}`);
+    if ((await page.getAttribute(back, 'title')) !== 'Back to All apps') throw new Error('the back button is not named');
+    if (await page.locator('#shellNav ol, #shellNav .fwd').count()) throw new Error('a trail or Forward beside it');
+    await page.click(back);
+    await page.waitForSelector('#statusSide [aria-current="page"][data-key="find"]', { timeout: 5000 });
     await page.click('nav button[data-screen="finances"]');
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
-    await page.waitForSelector('#shellNav .crumbs', { timeout: 5000 });
-    if ((await trail()) !== 'Accounts › Chase Checking') throw new Error(`the account's page: ${await trail()}`);
+    await page.waitForSelector(back, { timeout: 5000 });
+    if ((await page.textContent(back)).trim() !== 'Accounts') throw new Error(`the account's page: ${await page.textContent('#shellNav')}`);
     await page.keyboard.press('Tab');
-    await page.focus('#shellNav button.back');
+    await page.focus(back);
     await page.keyboard.press('Enter');
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Net worth")', { timeout: 5000 });
+    // An account's page sits under Accounts (the sidebar marks it there): ‹ Accounts goes up to it.
+    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Accounts")', { timeout: 5000 });
     if (await page.isVisible('#finRoot .fx-account')) throw new Error('the back button did not leave the account');
   } },
-  // Every page of Home but its overview opens with the same breadcrumbs, Home › the page, and Home goes back to the
-  // overview (the owner, Nov 28: Analytics and Subscriptions had none, a category's page and Backups had Status').
-  { name: "Breadcrumbs: every page of Home says Home › the page, and goes back", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
-    const trail = async () => (await page.textContent('#shellNav .crumbs ol')).replace(/\s*›\s*/g, ' › ').trim();
-    for (const [key, name] of [['analytics', 'Analytics'], ['subscriptions', 'Subscriptions'], ['backups', 'Backups'], ['media', 'Media']]) {
+  // No bar on a page of the sidebar (the owner, Dec 18), and none left over from a page seen before: an app to add,
+  // left for Analytics, kept "Home › Media automation › slskd" over Analytics, Subscriptions and Home.
+  { name: "No bar on Home's pages, none left over from an app to add", screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    const bar = async () => (await page.$eval('#shellNav', (b) => b.childElementCount)) ? (await page.textContent('#shellNav')).trim() : '';
+    await page.click('#statusSide button[data-key="media-automation"]', { timeout: 5000 });
+    await page.click('#statusPart .cattile.toadd[data-app="slskd"]', { timeout: 5000 });
+    await page.waitForSelector('#shellNav button.back .backlabel:text-is("Media automation")', { timeout: 5000 });
+    for (const [key, name] of [['analytics', 'Analytics'], ['subscriptions', 'Subscriptions'], ['backups', 'Backups'], ['media', 'Media'], ['find', 'All apps'], ['overview', 'Home']]) {
       await page.click(`#statusSide button[data-key="${key}"]`, { timeout: 5000 });
-      await page.waitForSelector(`#shellNav .crumbs [aria-current="page"]:has-text("${name}")`, { timeout: 5000 });
-      if ((await trail()) !== `Home › ${name}`) throw new Error(`${name}: ${await trail()}`);
-      await page.click('#shellNav .crumbs button.crumb:text-is("Home")');
-      await page.waitForSelector('#statusSide [aria-current="page"][data-key="overview"]', { timeout: 5000 });
+      await page.waitForSelector(`#statusSide [aria-current="page"][data-key="${key}"]`, { timeout: 5000 });
+      await page.waitForTimeout(100);
+      if (await bar()) throw new Error(`${name} has a bar: ${await bar()}`);
     }
-    // The overview has the same bar (the owner, Nov 29: on every screen), saying just where it is.
-    if ((await trail()) !== 'Home') throw new Error('the overview\'s bar says ' + (await trail()));
   } },
-  { name: "Breadcrumbs on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
+  { name: "Back on the phone: the back button says where it goes", screen: 'status', phone: ['companion', 'finances'], mock: { statusOpen: '' }, run: async (page) => {
     await openAppPage(page, 'Vikunja');
     await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
-    if ((await page.textContent('#shellNav button.back')).trim() !== 'Home') throw new Error(`the phone's back: ${await page.textContent('#shellNav button.back')}`);
-    if (await page.isVisible('#shellNav .crumbs ol')) throw new Error('the trail shows on the phone');
+    if ((await page.textContent('#shellNav button.back')).trim() !== 'All apps') throw new Error(`the phone's back: ${await page.textContent('#shellNav button.back')}`);
+    if (await page.locator('#shellNav .crumbs ol').count()) throw new Error('the trail shows on the phone');
   } },
   // The sidebar's balances show on Finances only (docs/Redesign.md: bank accounts appear only in Finances); a group opens
   // Net worth.

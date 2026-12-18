@@ -154,7 +154,9 @@ export const settingsGeneralSmokes = [
     if (await page.locator('#settings h1:visible').count()) throw new Error('a title over the page');
     if (await page.locator('#settings .savebar:visible').count()) throw new Error('an empty bar over the page');
     await settingsPage(page, 'Storage');
-    await page.waitForSelector('#shellNav .shellcrumbs:has-text("Storage")', { timeout: 5000 });
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="Storage"]', { timeout: 5000 });
+    // A page of the sidebar: no bar over it (the owner, Dec 18).
+    if (await page.$eval('#shellNav', (b) => b.childElementCount)) throw new Error('a bar over Settings: ' + (await page.textContent('#shellNav')));
     // Every row in a box; Storage's under Folders and Space, its fields short and at the right.
     const loose = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => !x.closest('.setbox')).map((x) => x.id));
     if (loose.length) throw new Error(`rows outside a box: ${loose}`);
@@ -166,7 +168,7 @@ export const settingsGeneralSmokes = [
     if (sw > 24) throw new Error(`Weekly cleanup's switch is ${sw}px from the right`);
     // Searching: the bar says Settings, the matches still in boxes.
     await page.fill('#settingsSearch', 'backup');
-    await page.waitForSelector('#shellNav .shellcrumbs:has-text("Settings")', { timeout: 5000 });
+    await page.waitForSelector('#settingsForm.searching', { timeout: 5000 });
     await page.fill('#settingsSearch', '');
     // General: boxes of rows, no cards of tiles.
     await settingsPage(page, 'General');
@@ -175,7 +177,7 @@ export const settingsGeneralSmokes = [
     if (genHeads.join('|') !== 'People|Devices|Automatic care|Alerts|Reaching the apps|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
     // This Mac: Take off… opens the sheet, Close puts it away again.
     await thisMachinePage(page);
-    await page.waitForSelector('#shellNav .shellcrumbs:has-text("This Mac")', { timeout: 5000 });
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="This Mac"]', { timeout: 5000 });
     if (await page.isVisible('#uninstallReview')) throw new Error('Review what goes… shows on the page');
     await page.click('#uninstallOpen');
     await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Take the homelab off this Mac")', { timeout: 5000 });
