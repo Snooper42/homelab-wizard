@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/Microsoft/go-winio v0.6.4
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.64.0
 	rsc.io/qr v0.2.0
