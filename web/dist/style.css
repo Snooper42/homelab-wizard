@@ -234,7 +234,9 @@ dl { margin:0; }
 #settings { overflow-x:clip; }
 .savebar { position:sticky; top:calc(var(--below-bar) - 12px); z-index:2; background:var(--bg); padding:12px 0; margin:-12px 0 8px; border-bottom:1px solid var(--line); }
 
-.error { position:fixed; right:20px; bottom:20px; max-width:440px; background:var(--bad); color:var(--white); padding:12px 16px; border-radius:10px; box-shadow:0 8px 24px var(--shade-18); white-space:pre-wrap; }
+.error { position:fixed; right:20px; bottom:20px; max-width:440px; background:var(--bad); color:var(--white); padding:12px 40px 12px 16px; border-radius:10px; box-shadow:0 8px 24px var(--shade-18); white-space:pre-wrap; }
+.errorclose { position:absolute; top:6px; right:6px; width:24px; height:24px; padding:0; border:0; border-radius:12px; background:none; color:inherit; font:inherit; font-size:16px; line-height:24px; opacity:.7; cursor:default; }
+.errorclose:hover, .errorclose:focus-visible { opacity:1; background:var(--shade-12); }
 
 .howto { padding:6px 18px 14px; margin-top:18px; }
 .howto p { margin:6px 0 10px; color:var(--muted); }
@@ -910,7 +912,7 @@ html:is(.os-mac, .os-windows, .os-linux) .whatsnew[open] > summary::before { tra
 .starter .glyph { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--tint); color:var(--white); margin-bottom:6px; box-shadow:inset 0 0 0 .5px var(--shade-08); }
 .starter .glyph .icon { width:17px; height:17px; stroke-width:2.2; }
 /* In the right of the shell bar (.shellnav), which is otherwise empty there: never over a screen's own buttons below it. */
-html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 14px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
+html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 36px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
 html:is(.os-mac, .os-windows, .os-linux) .error::before { content:"!"; position:absolute; left:12px; top:11px; width:18px; height:18px; border-radius:50%; background:var(--bad); color:var(--white); font-weight:700; font-size:12px; line-height:18px; text-align:center; }
 @keyframes slidein { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }
 
@@ -2227,6 +2229,15 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-txfind { display:flex; gap:8px; align-items:center; }
 .fx-txfilters .fx-txsearch { flex:1; min-width:0; }
 .fx-txselects { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; }
+.fx-txchips { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.fx-txchip { display:inline-flex; align-items:center; gap:6px; min-height:26px; padding:2px 6px 2px 10px; border:1px solid var(--line-strong); border-radius:13px; background:var(--sunken); color:var(--text); font:inherit; font-size:12px; cursor:pointer; max-width:100%; }
+.fx-txchip > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fx-txchip > span[aria-hidden] { color:var(--muted); font-size:13px; line-height:1; }
+.fx-txchip:hover { border-color:var(--fin-accent); }
+.fx-txclear { font-size:12px; }
+/* What the import found to check (transfers, planned payments): one slim bar, its lists under Review. */
+.fx-tocheck { grid-column:1 / -1; display:flex; align-items:center; gap:12px; padding:8px 12px 8px 16px; border-radius:12px; background:var(--warn-soft); font-size:13px; }
+.fx-tocheckwords { flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-txfilters select { min-width:0; width:100%; }
 .fx-txtotal { margin:-4px 0 12px; font-size:13px; }
 .fx-txfilters input, .fx-txfilters select, .fx-reporttag, .fx-top { font:inherit; font-size:13px; min-height:32px; padding:5px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }

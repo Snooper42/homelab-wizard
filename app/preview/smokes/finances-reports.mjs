@@ -234,7 +234,7 @@ export const financesReportsSmokes = [
     await page.click('.fx-budgets li:has-text("Subscriptions") button', { timeout: 5000 });
     await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
     if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== 'Subscriptions') throw new Error('not Subscriptions');
-    await page.click('.fx-transactions button:text-is("Show all")');
+    await page.click('.fx-transactions .fx-txfilters button:text-is("Clear")');
     // The budgets are on Budgets on the computer.
     await finTab(page, 'Budgets');
     await page.click('.fx-budgets li:has(.grow > strong:text-is("Food")) button', { timeout: 5000 });

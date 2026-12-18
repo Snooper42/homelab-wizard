@@ -31,10 +31,28 @@ export function showError(e) {
   // The phone away from the homelab (companion.js): the line at the top already says so.
   if (e?.name === 'Away' && document.documentElement.classList.contains('away')) return;
   const el = $('error');
-  el.textContent = String((e && e.message) || e);
+  $('errorText').textContent = String((e && e.message) || e);
   el.hidden = false;
+  hideErrorIn(errorShown);
+}
+
+/** How long an error stays (DEV-07): 6 seconds, held while the pointer or the focus is on it, and 3 more after. */
+const errorShown = 6000, errorAfter = 3000;
+function hideErrorIn(ms: number) {
   clearTimeout(errorTimer);
-  errorTimer = setTimeout(() => (el.hidden = true), 6000);
+  const el = $('error');
+  if (el.matches(':hover, :focus-within')) return;
+  errorTimer = setTimeout(() => (el.hidden = true), ms);
+}
+{
+  const el = document.getElementById('error');
+  if (el) {
+    el.addEventListener('mouseenter', () => clearTimeout(errorTimer));
+    el.addEventListener('focusin', () => clearTimeout(errorTimer));
+    el.addEventListener('mouseleave', () => { if (!el.hidden) hideErrorIn(errorAfter); });
+    el.addEventListener('focusout', () => { if (!el.hidden) hideErrorIn(errorAfter); });
+    document.getElementById('errorClose')?.addEventListener('click', () => { clearTimeout(errorTimer); el.hidden = true; });
+  }
 }
 
 // Each platform's conventions (style.css): html.os-mac, os-windows, or os-linux.

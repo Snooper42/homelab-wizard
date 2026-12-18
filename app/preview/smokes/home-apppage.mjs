@@ -130,7 +130,7 @@ export const homeAppPageSmokes = [
     if ((await page.evaluate(() => window.__MOCK.clipboard)) !== 'homelab@example.com') throw new Error('the email was not copied');
     await page.click('#cliActions .signin:has-text("Password") button');
     // The copy shows on the button itself, saying where to paste it; the password went to the clipboard, not the page.
-    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("Copied. Paste it into Proton Pass")');
+    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("✓ Copied")');
     if (!(await page.evaluate(() => window.__MOCK.copiedSettings || [])).includes('NPM_API_PASSWORD')) throw new Error('the password was not copied by the computer');
     if (await page.locator('#cliActions .signin:has-text("Email") button.copied').count()) throw new Error('only the last copy is highlighted');
   } },
@@ -308,6 +308,8 @@ export const homeAppPageSmokes = [
   { name: "An app's page copies its address and explains its log", screen: 'app:vikunja', mock: { explainer: 'llama3.2:latest', explained: { vikunja: 'Vikunja is fine.' } }, run: async (page) => {
     await page.click('#app .tile:has-text("Address") button:has-text("Copy")', { timeout: 5000 });
     await page.waitForSelector('#app .tile:has-text("Address") button:has-text("Copied")', { timeout: 2000 });
+    // ✓ Copied for 2 seconds (DEV-07), then Copy again.
+    await page.waitForSelector('#app .tile:has-text("Address") button:text-is("Copy")', { timeout: 2600 });
     const copied = await page.evaluate(() => window.__MOCK.clipboard);
     if (!/^https?:\/\//.test(copied || '')) throw new Error('copied ' + copied);
     await page.click('#appLog button:has-text("Explain this")');

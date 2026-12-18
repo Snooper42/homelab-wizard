@@ -62,10 +62,34 @@
     if (e3?.name === "HostOnly") return;
     if (e3?.name === "Away" && document.documentElement.classList.contains("away")) return;
     const el3 = $("error");
-    el3.textContent = String(e3 && e3.message || e3);
+    $("errorText").textContent = String(e3 && e3.message || e3);
     el3.hidden = false;
+    hideErrorIn(errorShown);
+  }
+  var errorShown = 6e3;
+  var errorAfter = 3e3;
+  function hideErrorIn(ms) {
     clearTimeout(errorTimer);
-    errorTimer = setTimeout(() => el3.hidden = true, 6e3);
+    const el3 = $("error");
+    if (el3.matches(":hover, :focus-within")) return;
+    errorTimer = setTimeout(() => el3.hidden = true, ms);
+  }
+  {
+    const el3 = document.getElementById("error");
+    if (el3) {
+      el3.addEventListener("mouseenter", () => clearTimeout(errorTimer));
+      el3.addEventListener("focusin", () => clearTimeout(errorTimer));
+      el3.addEventListener("mouseleave", () => {
+        if (!el3.hidden) hideErrorIn(errorAfter);
+      });
+      el3.addEventListener("focusout", () => {
+        if (!el3.hidden) hideErrorIn(errorAfter);
+      });
+      document.getElementById("errorClose")?.addEventListener("click", () => {
+        clearTimeout(errorTimer);
+        el3.hidden = true;
+      });
+    }
   }
   var platform = navigator.platform || navigator.userAgent;
   var osName = /Mac/.test(platform) ? "mac" : /Win/.test(platform) ? "windows" : "linux";
@@ -2522,6 +2546,33 @@
   }
   var waitWords = (behind) => `Waiting for “${behind}” to finish`;
 
+  // web/src/page/controls.tsx
+  var copiedFor = 2e3;
+  function CopyButton({ text: text3, copy }) {
+    const [said2, setSaid] = s2("");
+    return /* @__PURE__ */ a3("button", { class: "small", onClick: () => copy(text3).then((s3) => {
+      setSaid(s3);
+      setTimeout(() => setSaid(""), copiedFor);
+    }, () => {
+    }), children: said2 ? /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3(Icon, { name: "check" }),
+      "Copied"
+    ] }) : "Copy" });
+  }
+  function Switch({ label, sub, on: on2, disabled, set: set2 }) {
+    return /* @__PURE__ */ a3(
+      Row,
+      {
+        title: label,
+        sub,
+        end: /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch change", role: "switch", "aria-label": label, checked: on2, disabled, onChange: (e3) => set2(e3.currentTarget.checked) }),
+          /* @__PURE__ */ a3("span", { class: "switchstate muted", children: on2 ? "On" : "Off" })
+        ] })
+      }
+    );
+  }
+
   // web/src/settings/Form.tsx
   function textField(secret, field2) {
     return secret ? /* @__PURE__ */ a3("input", { type: "password", ...field2 }) : /* @__PURE__ */ a3("input", { type: "text", ...field2 });
@@ -2590,7 +2641,11 @@
         const dir = await p3.on.choose(s3.key);
         if (dir) edit(s3.key, dir);
       }, children: "Choose…" }),
-      s3.secret && s3.set && /* @__PURE__ */ a3("button", { class: "small", title: "Copy the saved value, to keep it in the password manager; the clipboard clears after 90 seconds", onClick: async () => setResult(await p3.on.copy(s3.key)), children: "Copy" }),
+      s3.secret && s3.set && /* @__PURE__ */ a3("button", { class: "small", title: "Copy the saved value, to keep it in the password manager; the clipboard clears after 90 seconds", onClick: async () => {
+        const r3 = await p3.on.copy(s3.key);
+        setResult(r3);
+        if (r3.tone === "ok") setTimeout(() => setResult((now2) => now2 === r3 ? null : now2), copiedFor);
+      }, children: "Copy" }),
       p3.testable.has(s3.key) && /* @__PURE__ */ a3("button", { class: "small", title: "Check the saved value with the service it is for", disabled: testing, onClick: test, children: "Test" })
     ].filter(Boolean);
     return (
@@ -2655,7 +2710,7 @@
     const h3 = (n4) => (n4 % 12 || 12) + (n4 < 12 ? " AM" : " PM");
     return `${h3(+m3[1])} – ${h3(+m3[2])}`;
   }
-  function Switch({ label, on: on2, set: set2, locked }) {
+  function Switch2({ label, on: on2, set: set2, locked }) {
     return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, disabled: locked, onChange: (e3) => set2(e3.currentTarget.checked) });
   }
   var Named = ({ name, tip }) => /* @__PURE__ */ a3($2, { children: [
@@ -2691,12 +2746,12 @@
         x3.id
       )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "None paired" }) }) }),
       /* @__PURE__ */ a3(Box, { head: "Automatic care", id: "genCare", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
       ] }),
       /* @__PURE__ */ a3(Box, { head: "Alerts", id: "genAlerts", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch, { locked: p3.readOnly, label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
+        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
         /* @__PURE__ */ a3(BoxRow, { name: "Quiet hours", end: /* @__PURE__ */ a3("span", { class: "muted", children: quietWords(v3.QUIET_HOURS) }), onOpen: () => p3.open("Alerts") })
       ] }),
       /* @__PURE__ */ a3(Box, { head: "Reaching the apps", id: "genReach", children: [
@@ -5272,7 +5327,7 @@
     copy: async (key7) => {
       try {
         await go().CopySetting(key7);
-        return { tone: "ok", text: "✓ Copied. Paste it into Proton Pass; the clipboard clears in 90 seconds." };
+        return { tone: "ok", text: "✓ Copied" };
       } catch (e3) {
         return { tone: "bad", text: errorText(e3) };
       }
@@ -8373,7 +8428,7 @@
     const [ticked, setTicked] = s2({});
     y2(() => {
       if (!copied) return;
-      const t3 = setTimeout(() => setCopied(""), 4e3);
+      const t3 = setTimeout(() => setCopied(""), copiedFor);
       return () => clearTimeout(t3);
     }, [copied]);
     const row = (r3, id2) => /* @__PURE__ */ a3("div", { class: "signin", children: [
@@ -8384,6 +8439,7 @@
         {
           class: "small copybtn" + (copied === id2 ? " copied" : ""),
           "aria-live": "polite",
+          title: "Paste it into Proton Pass",
           onClick: async () => {
             try {
               await r3.copy();
@@ -8394,7 +8450,7 @@
               setWhy((w2) => ({ ...w2, [id2]: errorWords(e3) }));
             }
           },
-          children: copied === id2 ? "Copied. Paste it into Proton Pass" : "Copy"
+          children: copied === id2 ? "✓ Copied" : "Copy"
         }
       ),
       why[id2] && /* @__PURE__ */ a3("span", { class: "signinwhy muted", role: "status", children: why[id2] }),
@@ -10949,32 +11005,6 @@
     );
   }
 
-  // web/src/page/controls.tsx
-  function CopyButton({ text: text3, copy }) {
-    const [said2, setSaid] = s2("");
-    return /* @__PURE__ */ a3("button", { class: "small", onClick: () => copy(text3).then((s3) => {
-      setSaid(s3);
-      setTimeout(() => setSaid(""), 2500);
-    }, () => {
-    }), children: said2 ? /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(Icon, { name: "check" }),
-      "Copied"
-    ] }) : "Copy" });
-  }
-  function Switch2({ label, sub, on: on2, disabled, set: set2 }) {
-    return /* @__PURE__ */ a3(
-      Row,
-      {
-        title: label,
-        sub,
-        end: /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch change", role: "switch", "aria-label": label, checked: on2, disabled, onChange: (e3) => set2(e3.currentTarget.checked) }),
-          /* @__PURE__ */ a3("span", { class: "switchstate muted", children: on2 ? "On" : "Off" })
-        ] })
-      }
-    );
-  }
-
   // web/src/page/DevicesDNS.tsx
   var tailnetDNS = "tailnet-dns";
   function DNSSetup({ d: d3, machine, on: on2, close: close3 }) {
@@ -11129,7 +11159,7 @@
           }
         ) }),
         relayRow && /* @__PURE__ */ a3(Rows, { kind: "dnsrelay", children: /* @__PURE__ */ a3(
-          Switch2,
+          Switch,
           {
             label: `Answer the house from ${machine}`,
             on: switching2 ? switching2 === "on" : d3.relayOn,
@@ -11817,7 +11847,7 @@
       /* @__PURE__ */ a3(CardHead, { title: "Settings", children: null }),
       /* @__PURE__ */ a3(Rows, { children: [
         container && /* @__PURE__ */ a3(
-          Switch2,
+          Switch,
           {
             label: "Nightly updates",
             disabled: busy2 || "updates" in switching2,
@@ -11826,9 +11856,9 @@
             sub: !updates ? "Held" : ownDays ? `On ${daysText} only` : void 0
           }
         ),
-        container && updates && /* @__PURE__ */ a3(Switch2, { label: `Only on ${daysText}`, disabled: busy2 || "sundays" in switching2, on: ownDays, set: (v3) => on2.setting("sundays", v3) }),
+        container && updates && /* @__PURE__ */ a3(Switch, { label: `Only on ${daysText}`, disabled: busy2 || "sundays" in switching2, on: ownDays, set: (v3) => on2.setting("sundays", v3) }),
         /* @__PURE__ */ a3(
-          Switch2,
+          Switch,
           {
             label: "Tell me if it stops",
             disabled: busy2 || "alerts" in switching2,
@@ -11838,7 +11868,7 @@
           }
         ),
         a4.reach && /* @__PURE__ */ a3(
-          Switch2,
+          Switch,
           {
             label: "Reach it away from home",
             disabled: busy2 || "away" in switching2,
@@ -15124,6 +15154,24 @@
       }
     );
   }
+  function ToCheckBar({ v: v3, L: L2, ledger, save: save4 }) {
+    const [open4, setOpen] = s2(false);
+    const transfers = pairs(ledger.transactions).length;
+    const payments = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x3) => !x3.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions)).size;
+    if (!transfers && !payments) return null;
+    const words6 = [transfers && plural2(transfers, "transfer"), payments && plural2(payments, "planned payment")].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "fx-tocheck", role: "group", "aria-label": "To check", children: [
+        /* @__PURE__ */ a3("span", { class: "fx-tocheckwords", children: [
+          words6,
+          " to check"
+        ] }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-expanded": open4, onClick: () => setOpen(!open4), children: open4 ? "Done" : "Review" })
+      ] }),
+      open4 && /* @__PURE__ */ a3(PairsWidget, { L: L2, ledger, save: save4 }),
+      open4 && /* @__PURE__ */ a3(LinksWidget, { v: v3, L: L2, ledger, save: save4 })
+    ] });
+  }
   var txPage = 200;
   var sortKey = "homelab.finances.txSort";
   var newestFirst = { by: "date", up: false };
@@ -15229,6 +15277,15 @@
     const want = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const shown10 = all.filter((t3) => (!account || t3.account === account || t3.to === account) && (!category || inCategory(t3, category)) && (!month3 || (span ? t3.date >= span.start && t3.date <= span.last : t3.date.startsWith(month3))) && (!tag || !!t3.tags?.includes(tag)) && (!way || (way === "move" ? !!t3.to : !t3.to && (way === "in" ? t3.amount > 0 : t3.amount < 0))) && want.every((w2) => wordsOf2(t3, L2).includes(w2)));
     const filtered = shown10.length !== all.length;
+    const ways = { out: "Money out", in: "Money in", move: "Between my accounts" };
+    const inUse = [
+      q.trim() && { what: "search", label: `“${q.trim()}”`, off: () => setQ("") },
+      account && { what: "account", label: L2.account[account]?.name || account, off: () => setAccount("") },
+      category && { what: "category", label: category, off: () => setCategory("") },
+      tag && { what: "tag", label: `#${tag}`, off: () => setTag("") },
+      month3 && { what: "month", label: span ? span.label.split(" · ")[0] : `${monthName(month3 + "-01")} ${month3.slice(0, 4)}`, off: () => setMonthPick("") },
+      way && { what: "in or out", label: ways[way] || way, off: () => setWay("") }
+    ].filter((f4) => !!f4);
     const catOf = (t3) => t3.splits?.length ? t3.splits.map((x3) => x3.category).join(", ") : t3.category || (t3.to ? "Transfer" : "No category");
     const acctOf = (t3) => t3.to ? `${L2.account[t3.account]?.name || t3.account} → ${L2.account[t3.to]?.name || t3.to}` : L2.account[t3.account]?.name || t3.account;
     const byWords = (f4) => (x3, y3) => f4(x3).localeCompare(f4(y3), void 0, { sensitivity: "base" });
@@ -15382,8 +15439,7 @@
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         summary3 && /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         saveLedger2 && /* @__PURE__ */ a3(ReviewWidget, { v: v3, L: L2, ledger, save: saveLedger2, keep: keep2 }),
-        saveLedger2 && /* @__PURE__ */ a3(PairsWidget, { L: L2, ledger, save: saveLedger2 }),
-        saveLedger2 && /* @__PURE__ */ a3(LinksWidget, { v: v3, L: L2, ledger, save: saveLedger2 }),
+        saveLedger2 && /* @__PURE__ */ a3(ToCheckBar, { v: v3, L: L2, ledger, save: saveLedger2 }),
         summary3 && /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: edit ? () => edit("budgets") : void 0, show: (c4, m3) => {
           setCategory(c4);
           setMonthPick(m3 || "");
@@ -15413,17 +15469,7 @@
             ] }),
             children: [
               !!all.length && /* @__PURE__ */ a3("div", { class: "fx-txfilters", role: "search", "aria-label": "Find transactions", children: [
-                /* @__PURE__ */ a3("div", { class: "fx-txfind", children: [
-                  /* @__PURE__ */ a3("input", { type: "search", class: "fx-txsearch", value: q, onInput: (e3) => setQ(e3.target.value), placeholder: "Search payee, category, amount, day", "aria-label": "Search transactions" }),
-                  filtered && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => {
-                    setQ("");
-                    setAccount("");
-                    setCategory("");
-                    setMonthPick("");
-                    setWay("");
-                    setTag("");
-                  }, children: "Show all" })
-                ] }),
+                /* @__PURE__ */ a3("div", { class: "fx-txfind", children: /* @__PURE__ */ a3("input", { type: "search", class: "fx-txsearch", value: q, onInput: (e3) => setQ(e3.target.value), placeholder: "Search payee, category, amount, day", "aria-label": "Search transactions" }) }),
                 /* @__PURE__ */ a3("div", { class: "fx-txselects", children: [
                   /* @__PURE__ */ a3("select", { "aria-label": "Account", value: account, onChange: (e3) => setAccount(e3.target.value), children: [
                     /* @__PURE__ */ a3("option", { value: "", children: "Every account" }),
@@ -15452,6 +15498,20 @@
                     /* @__PURE__ */ a3("option", { value: "in", children: "Money in" }),
                     /* @__PURE__ */ a3("option", { value: "move", children: "Between my accounts" })
                   ] })
+                ] }),
+                !!inUse.length && /* @__PURE__ */ a3("div", { class: "fx-txchips", role: "group", "aria-label": "Filters in use", children: [
+                  inUse.map((f4) => /* @__PURE__ */ a3("button", { type: "button", class: "fx-txchip", "aria-label": `Stop filtering by ${f4.label}`, title: f4.what, onClick: f4.off, children: [
+                    /* @__PURE__ */ a3("span", { children: f4.label }),
+                    /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: "×" })
+                  ] }, f4.what)),
+                  /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn fx-txclear", onClick: () => {
+                    setQ("");
+                    setAccount("");
+                    setCategory("");
+                    setMonthPick("");
+                    setWay("");
+                    setTag("");
+                  }, children: "Clear" })
                 ] })
               ] }),
               picking && /* @__PURE__ */ a3("div", { class: "fx-txpick", role: "group", "aria-label": "The selected transactions", children: [

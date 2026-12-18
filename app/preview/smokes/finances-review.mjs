@@ -309,6 +309,7 @@ export const financesReviewSmokes = [
     { id: 'o2', date: '2026-10-20', account: 'chk', amount: -40, payee: 'Gas' },
     { id: 'i2', date: '2026-10-21', account: 'sav', amount: 45, payee: 'Interest' }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-tocheck:has-text("1 transfer to check") button:text-is("Review")', { timeout: 5000 });
     await page.waitForSelector('.fx-pairs li:has-text("Chase Checking → BofA Savings"):has-text("$500.00")', { timeout: 5000 });
     if ((await page.$$('.fx-pairs li')).length !== 1) throw new Error('$40 out and $45 in are taken as one transfer');
     await page.click(`.fx-pairs button:text-is("${button}")`);
