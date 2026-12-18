@@ -228,7 +228,9 @@ dl { margin:0; }
 #settings { overflow-x:clip; }
 .savebar { position:sticky; top:calc(var(--below-bar) - 12px); z-index:2; background:var(--bg); padding:12px 0; margin:-12px 0 8px; border-bottom:1px solid var(--line); }
 
-.error { position:fixed; right:20px; bottom:20px; max-width:440px; background:var(--bad); color:var(--white); padding:12px 16px; border-radius:10px; box-shadow:0 8px 24px var(--shade-18); white-space:pre-wrap; }
+.error { position:fixed; right:20px; bottom:20px; max-width:440px; background:var(--bad); color:var(--white); padding:12px 40px 12px 16px; border-radius:10px; box-shadow:0 8px 24px var(--shade-18); white-space:pre-wrap; }
+.errorclose { position:absolute; top:6px; right:6px; width:24px; height:24px; padding:0; border:0; border-radius:12px; background:none; color:inherit; font:inherit; font-size:16px; line-height:24px; opacity:.7; cursor:default; }
+.errorclose:hover, .errorclose:focus-visible { opacity:1; background:var(--shade-12); }
 
 .howto { padding:6px 18px 14px; margin-top:18px; }
 .howto p { margin:6px 0 10px; color:var(--muted); }
@@ -904,7 +906,7 @@ html:is(.os-mac, .os-windows, .os-linux) .whatsnew[open] > summary::before { tra
 .starter .glyph { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--tint); color:var(--white); margin-bottom:6px; box-shadow:inset 0 0 0 .5px var(--shade-08); }
 .starter .glyph .icon { width:17px; height:17px; stroke-width:2.2; }
 /* In the right of the shell bar (.shellnav), which is otherwise empty there: never over a screen's own buttons below it. */
-html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 14px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
+html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 36px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
 html:is(.os-mac, .os-windows, .os-linux) .error::before { content:"!"; position:absolute; left:12px; top:11px; width:18px; height:18px; border-radius:50%; background:var(--bad); color:var(--white); font-weight:700; font-size:12px; line-height:18px; text-align:center; }
 @keyframes slidein { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }
 

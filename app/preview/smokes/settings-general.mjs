@@ -372,7 +372,9 @@ export const settingsGeneralSmokes = [
   { name: 'Copy a secret', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 }); 
     await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Copy")');
-    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { timeout: 5000 });
+    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:text-is("✓ Copied")', { timeout: 5000 });
+    // For 2 seconds (DEV-07), not a sentence that stays.
+    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { state: 'detached', timeout: 2600 });
   } },
   // "This Mac" in a sentence keeps its capital: "Take the homelab off this Mac", not "this mac"; "this PC" on Windows.
   ...[['MacIntel', 'this Mac'], ['Win32', 'this PC']].map(([platform, words]) => ({ name: `Settings says ${words} in a sentence`, screen: 'settings', mock: { platform }, run: async (page) => {
