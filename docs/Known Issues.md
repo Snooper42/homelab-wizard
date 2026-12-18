@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Known Issues
@@ -364,7 +364,7 @@ The image in `dockerfiles/npm-crowdsec` follows CrowdSec's OpenResty reference b
 
 1. `./homelab up` builds it; `./homelab logs nginx-proxy-manager` shows no Lua errors.
 2. `./homelab compose crowdsec exec crowdsec cscli bouncers list` shows `nginx_proxy_manager` with a recent last pull.
-3. Status › Protection says bans are enforced, and the ban test in [Runbooks](<Runbooks.md>) returns 403.
+3. Home › Protection says bans are enforced, and the ban test in [Runbooks](<Runbooks.md>) returns 403.
 
 **Progress (October 2026):** on Linux, the nightly workflow's `proxy` job builds this image and runs it with CrowdSec: the bouncer is registered and pulling (`cscli bouncers list`, and the watchdog's check), and a banned address gets 403 through the proxy until the ban is lifted. Still to verify: the build and run on Apple Silicon.
 

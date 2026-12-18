@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Bazarr
@@ -30,7 +30,7 @@ Subtitles in the household's languages next to every episode and film.
 3. Settings › Languages: create a language profile and make it the default.
 4. Settings › Providers: add subtitle providers.
 
-`./homelab wire --apply` (or Status › More… › **Connect apps**) does step 2 for you once Bazarr, Sonarr, and Radarr run, and corrects a key that changed. Steps 3 and 4 are choices of yours: which languages, and which providers.
+`./homelab wire --apply` (or Home › More… › **Connect apps**) does step 2 for you once Bazarr, Sonarr, and Radarr run, and corrects a key that changed. Steps 3 and 4 are choices of yours: which languages, and which providers.
 
 ## How it works
 

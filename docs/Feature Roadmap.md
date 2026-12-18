@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Feature Roadmap
@@ -149,7 +149,7 @@ Safe by default, and easy to check.
 - **Tailnet devices** (S, *Built*, #465): every device on the household's tailnet in Settings › Devices, online or when it was last seen (a month unseen is marked), and Remove for a lost phone, in Tailscale's admin console where it is done.
 - **Rotate a secret** (M, *Idea*): a new database password or API key put in `.env` and into the app, then the app restarted, in one step; old ones flagged after a year.
 - **Images with known holes** (M, *Idea*): each running image checked against the public vulnerability lists weekly; one with a critical finding is named with its fix version.
-- **What CrowdSec stopped** (S, *Built*, #430): the addresses banned today, where from, and what they tried, on the proxy's page (and CrowdSec's): Status › Nginx Proxy Manager.
+- **What CrowdSec stopped** (S, *Built*, #430): the addresses banned today, where from, and what they tried, on the proxy's page (and CrowdSec's): Home › Nginx Proxy Manager.
 - **Two-step sign-in, nudged** (S, *Idea*): Setup and the weekly summary name each admin app without a second factor until it has one.
 
 ## Backups and data

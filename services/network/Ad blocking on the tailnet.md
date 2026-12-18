@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Ad blocking on the tailnet
@@ -84,7 +84,7 @@ Nothing to back up: it keeps no data. AdGuard Home's settings are in the Homelab
 
 | Symptom | Fix |
 |---|---|
-| Phones cannot open any site with Tailscale on | This machine or AdGuard is down: Status › Fix it; meanwhile turn Tailscale off on the phone |
+| Phones cannot open any site with Tailscale on | This machine or AdGuard is down: Home › Fix it; meanwhile turn Tailscale off on the phone |
 | Ads still show | Override DNS servers is off in the Tailscale admin console, or a second nameserver is answering instead |
-| *Needs a look* for more than a minute | AdGuard is down (Status › Fix it), or Tailscale was recreated by hand: `./homelab restart tailnet-dns` |
+| *Needs a look* for more than a minute | AdGuard is down (Home › Fix it), or Tailscale was recreated by hand: `./homelab restart tailnet-dns` |
 | `adguard setup` says AdGuard was set up in its wizard | Put the login you made there in Settings › `ADGUARD_USER` and `ADGUARD_PASSWORD` |

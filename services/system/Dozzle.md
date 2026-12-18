@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Dozzle
@@ -48,7 +48,7 @@ Live logs from every container in the browser, with search and filters. The firs
 ## Connects to
 
 - Shares `docker-socket-proxy` with [Homarr](<../system/Homarr.md>), and with [Homepage](<../system/Homepage.md>) if you give it container status.
-- Opened on this computer only (an app's page on Status › its log › **Dozzle**, or `http://localhost:9998`): it has no sign-in of its own and logs can hold secrets, so it gets no address on the tailnet or the domain ([Security](<../../docs/Security.md>), L1). A proxy host or tailnet address made before this change goes away the next time `./homelab domain setup` or `./homelab tailnet setup` runs.
+- Opened on this computer only (an app's page on Home › its log › **Dozzle**, or `http://localhost:9998`): it has no sign-in of its own and logs can hold secrets, so it gets no address on the tailnet or the domain ([Security](<../../docs/Security.md>), L1). A proxy host or tailnet address made before this change goes away the next time `./homelab domain setup` or `./homelab tailnet setup` runs.
 - Pairs with [Uptime Kuma](<../security/Uptime Kuma.md>): Kuma says something is down, Dozzle shows why.
 - `.env`: `DOZZLE_PORT`.
 

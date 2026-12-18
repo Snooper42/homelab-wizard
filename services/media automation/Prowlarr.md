@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Prowlarr
@@ -33,7 +33,7 @@ One place to manage indexers, their credentials, and their health.
 4. Settings › Indexers: add FlareSolverr ([FlareSolverr](<FlareSolverr.md>)).
 5. Add indexers; they appear in the apps automatically.
 
-`./homelab wire --apply` (or Status › More… › **Connect apps**) does steps 3 and 4 for Sonarr, Radarr, Lidarr, and FlareSolverr (Connects to, below).
+`./homelab wire --apply` (or Home › More… › **Connect apps**) does steps 3 and 4 for Sonarr, Radarr, Lidarr, and FlareSolverr (Connects to, below).
 
 ## How it works
 

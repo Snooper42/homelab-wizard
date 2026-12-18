@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # CrowdSec
@@ -42,7 +42,7 @@ Check it works:
 
 Then run the ban test in [Runbooks](<../../docs/Runbooks.md>): the app's Status screen lists it under **Protection** (as a manual ban) within a minute.
 
-If the bouncer stopped pulling: Status › **Fix it** (or `./homelab fix`) reconnects the proxy to CrowdSec; it shows the plan first, and both restart for a moment. `./homelab logs nginx-proxy-manager` shows CrowdSec errors; a 403 there means CrowdSec no longer accepts the key (its database kept an older registration). **Fix it** removes every `nginx_proxy_manager` entry, the `@<address>` ones too. By hand, remove the old registrations and let CrowdSec register the current key again:
+If the bouncer stopped pulling: Home › **Fix it** (or `./homelab fix`) reconnects the proxy to CrowdSec; it shows the plan first, and both restart for a moment. `./homelab logs nginx-proxy-manager` shows CrowdSec errors; a 403 there means CrowdSec no longer accepts the key (its database kept an older registration). **Fix it** removes every `nginx_proxy_manager` entry, the `@<address>` ones too. By hand, remove the old registrations and let CrowdSec register the current key again:
 
 ```bash
 ./homelab compose crowdsec exec crowdsec cscli bouncers delete nginx_proxy_manager
@@ -125,7 +125,7 @@ If the bouncer stopped pulling: Status › **Fix it** (or `./homelab fix`) recon
 
 | Symptom | Fix |
 |---|---|
-| Bouncer stopped pulling, or Status › Protection says the proxy is not connected | Status › Fix it reconnects it (`./homelab fix`) |
+| Bouncer stopped pulling, or Home › Protection says the proxy is not connected | Home › Fix it reconnects it (`./homelab fix`) |
 | Bouncer missing from `cscli bouncers list` | `CROWDSEC_BOUNCER_KEY` was empty when CrowdSec first started. Set it, then `./homelab update crowdsec nginx-proxy-manager` |
 | Metrics show no lines read | The proxy is not writing to `npm-logs`, or `acquis.yaml` is not mounted. `./homelab compose network config` and the logs |
 | Someone legitimate was banned | `cscli decisions list`, then `cscli decisions delete --ip <address>` |

@@ -1,5 +1,5 @@
 ---
-version: 0.54.0
+version: 0.61.0
 ---
 
 # Nginx Proxy Manager
@@ -128,6 +128,6 @@ curl -s http://localhost:8181/api/nginx/proxy-hosts -H 'Authorization: Bearer <t
 | Too many redirects through the tunnel | Trust forwarded proto is off on that host. Rerun `./homelab domain setup` |
 | Proxy Manager's default page for a hostname | No proxy host for it. `./homelab domain setup` |
 | `homelab-init: CROWDSEC_API_KEY is empty` in the logs | Set `CROWDSEC_BOUNCER_KEY` and `./homelab update nginx-proxy-manager` |
-| Bans not enforced | Status › Fix it reconnects the proxy to CrowdSec. `cscli bouncers list` must show a recent pull; see [CrowdSec](<../security/CrowdSec.md>) |
+| Bans not enforced | Home › Fix it reconnects the proxy to CrowdSec. `cscli bouncers list` must show a recent pull; see [CrowdSec](<../security/CrowdSec.md>) |
 | CLI says the login was rejected | The automation account was changed in the UI. Make the UI match `.env` again |
 | Certificate did not renew | The Cloudflare token expired or lost DNS:Edit. Renew from SSL Certificates once fixed |

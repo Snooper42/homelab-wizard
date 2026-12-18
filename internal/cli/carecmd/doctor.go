@@ -169,7 +169,7 @@ func (h *Cmd) Menu(ctx context.Context) error {
 		{"Check " + h.Host.Machine + " (doctor)", func() error { return h.Doctor(ctx, nil) }},
 	}
 	for {
-		u.Printf("\n%s  %s\n\n", u.Bold("Homelab "+h.RepoVersion()), u.Dim(h.Root))
+		u.Printf("\n%s  %s\n\n", u.Bold("Homelab "+h.ShownVersion()), u.Dim(h.Root))
 		for i, it := range items {
 			u.Printf("  %s  %s\n", u.Cyan(strconv.Itoa(i+1)), it.label)
 		}
