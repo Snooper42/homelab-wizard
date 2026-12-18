@@ -14,6 +14,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/rootless"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -33,8 +34,11 @@ func RuntimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 	if _, err := cli.ParseFlags(fs, args[1:]); err != nil {
 		return err
 	}
+	if runtime.GOOS == "darwin" {
+		return macRuntime.install(ctx, u, *apply)
+	}
 	if runtime.GOOS != "linux" {
-		return errors.New("the homelab sets up Docker itself only on Linux: on a Mac install OrbStack, on Windows Docker Desktop")
+		return errors.New("the homelab sets up Docker itself only on Linux: on Windows install Docker Desktop")
 	}
 	me, err := user.Current()
 	if err != nil {
@@ -144,4 +148,68 @@ func RuntimeCmd(ctx context.Context, u *ui.UI, args []string) error {
 	}
 	u.OK("Docker is running as you; the homelab can start")
 	return nil
+}
+
+// orbStack installs OrbStack on a Mac with Homebrew (brew install --cask
+// orbstack) and opens it: Setup's Install OrbStack (DEV-11). The tests
+// answer for each part.
+type orbStack struct {
+	brew      func() string
+	answering func(ctx context.Context) bool
+	installed func() bool
+	run       func(ctx context.Context, u *ui.UI, args []string) error
+	open      func() error
+}
+
+var macRuntime = orbStack{
+	brew: host.BrewHere,
+	answering: func(ctx context.Context) bool {
+		c, err := docker.New()
+		if err != nil {
+			return false
+		}
+		_, err = c.Info(ctx)
+		return err == nil
+	},
+	installed: func() bool {
+		home, _ := os.UserHomeDir()
+		for _, dir := range []string{"/Applications", home + "/Applications"} {
+			if _, err := os.Stat(dir + "/" + host.For("darwin").RuntimeApp + ".app"); err == nil {
+				return true
+			}
+		}
+		return false
+	},
+	run: func(ctx context.Context, u *ui.UI, args []string) error {
+		c := exec.CommandContext(ctx, args[0], args[1:]...) // #nosec G204 -- brew, from host.Brew, with fixed arguments
+		c.Stdout, c.Stderr = u.Out, u.Out
+		return c.Run()
+	},
+	open: func() error { _, err := host.AskRuntime(host.For("darwin")); return err },
+}
+
+func (m orbStack) install(ctx context.Context, u *ui.UI, apply bool) error {
+	p := host.For("darwin") // its words: OrbStack, this Mac
+	if m.answering(ctx) {
+		u.OK("%s is already running here; nothing to set up", p.Runtime)
+		return nil
+	}
+	if m.installed() {
+		u.Info("%s is installed; opening it", p.Runtime)
+		return m.open()
+	}
+	args := p.InstallRuntimeArgs(m.brew())
+	if args == nil {
+		return fmt.Errorf("Homebrew isn't on %s: download %s from %s", p.Machine, p.Runtime, p.RuntimeDownload)
+	}
+	u.Title("Install " + p.Runtime)
+	u.Info("%s, then %s opens; accept what it asks the first time", p.InstallRuntime, p.Runtime)
+	if err := (&Cmd{Homelab: &cli.Homelab{UI: u}}).GoAhead(apply, "\nInstall it?"); err != nil {
+		return err
+	}
+	if err := m.run(ctx, u, args); err != nil {
+		return fmt.Errorf("%s: %w", p.InstallRuntime, err)
+	}
+	u.OK("%s installed", p.Runtime)
+	return m.open()
 }

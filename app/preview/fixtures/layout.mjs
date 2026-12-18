@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { firstSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { firstSteps, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, updateAllRunning } from '../smokes/home-add.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -136,6 +136,9 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
+  // DEV-11: Setup on a Mac with Homebrew and no OrbStack yet.
+  ['Setup, Install OrbStack with Homebrew', 'setup', async (page) => { await page.waitForSelector('#runtimeCard #installRuntime', { timeout: 5000 }); },
+    { mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' }, setup: noEngineSteps } }],
   // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.
   ['The Welcome', '', async (page) => { await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: [] }, setup: firstSteps } }],

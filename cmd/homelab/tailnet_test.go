@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -273,5 +274,64 @@ func TestOnlyAWebPageIsOpenedForTailscale(t *testing.T) {
 		if got := domaincmd.Browsable(link); got != want {
 			t.Errorf("browsable(%q) = %v, want %v", link, got, want)
 		}
+	}
+}
+
+// DEV-11: without a domain and without the Tailscale container, the Mac's
+// own Tailscale app serves each running app's page (tailscale serve), the
+// addresses go in .env as the container's would, with TAILNET_SERVE=host,
+// and a port no longer served is taken off, and only that one.
+func TestTailnetSetupOnTheMacsOwnTailscale(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"},
+	})
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
+	h, herr := tailnet.Host{Self: tailnet.Self{Running: true, State: "Running", Host: "mac.tail1.ts.net", IP: "100.64.0.7", HTTPS: true}}, error(nil)
+	fakeHostTailnet(t, &h, &herr)
+	var served [][]string
+	prev := domaincmd.HostServe
+	domaincmd.HostServe = func(_ context.Context, args ...string) error { served = append(served, args); return nil }
+	t.Cleanup(func() { domaincmd.HostServe = prev })
+
+	out, code := homelabCmd(t, root, "", "tailnet", "setup")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if len(served) != 1 || strings.Join(served[0], " ") != "serve --bg --https=8087 http://127.0.0.1:8087" {
+		t.Errorf("served on the Mac: %v", served)
+	}
+	if !strings.Contains(out, "https://mac.tail1.ts.net:8087") {
+		t.Errorf("vaultwarden's address is missing:\n%s", out)
+	}
+	env, _ := envfile.Load(filepath.Join(root, ".env"))
+	for k, want := range map[string]string{"TAILSCALE_HOST": "mac.tail1.ts.net", "TAILNET_SERVE": "host", "VAULTWARDEN_URL": "https://mac.tail1.ts.net:8087"} {
+		if v, _ := env.Get(k); v != want {
+			t.Errorf("%s = %q, want %q", k, v, want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, tailnet.ConfigFile)); err == nil {
+		t.Error("the container's serve config was written for the Mac's own Tailscale")
+	}
+
+	// Unchanged: nothing is served again, and --auto says nothing.
+	served = nil
+	if out, code = homelabCmd(t, root, "", "tailnet", "setup", "--auto"); code != 0 || served != nil || strings.Contains(out, "On your tailnet") {
+		t.Errorf("auto with nothing new (exit %d, served %v):\n%s", code, served, out)
+	}
+
+	// Vaultwarden gone: its port comes off, nothing else is touched.
+	clitest.FakeDocker(t, nil)
+	served = nil
+	if out, code = homelabCmd(t, root, "", "tailnet", "setup"); code != 0 || len(served) != 1 || strings.Join(served[0], " ") != "serve --https=8087 off" {
+		t.Errorf("a port no longer served (exit %d): %v\n%s", code, served, out)
+	}
+
+	// The Mac app signed out: it says so, and --auto stays quiet.
+	h.Running, h.State = false, "Stopped"
+	if out, code = homelabCmd(t, root, "", "tailnet", "setup"); code == 0 || !strings.Contains(out, "isn't connected") {
+		t.Errorf("signed out (exit %d):\n%s", code, out)
+	}
+	if out, code = homelabCmd(t, root, "", "tailnet", "setup", "--auto"); code != 0 {
+		t.Errorf("signed out, --auto (exit %d):\n%s", code, out)
 	}
 }
