@@ -116,6 +116,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       for (const id of ids) { u(id, 'running', 'Running', -1, true); await later(null, 60); }
     },
     async Install(tokens) {
+      (M.installed ||= []).push(...tokens);
       const steps = [['env'], ['folders'], ['start', tokens]];
       for (const [i, [name, apps]] of steps.entries()) {
         emit('progress', { step: i + 1, steps: steps.length, name, apps, done: false });

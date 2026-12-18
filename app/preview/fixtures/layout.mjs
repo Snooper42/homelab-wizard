@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { firstSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, updateAllRunning } from '../smokes/home-add.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -136,6 +136,20 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
+  // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.
+  ['The Welcome', '', async (page) => { await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: [] }, setup: firstSteps } }],
+  ['The Welcome, OrbStack not running', '', async (page) => { await page.waitForSelector('#welcome.active #welcomeRuntime', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: [] }, setup: firstSteps, host: { ...host, runtimeOK: false, runtimeInstalled: true } } }],
+  ['The Welcome, getting ready', '', async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Music"))', { timeout: 5000 });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#welcomeApps .jobapp, #welcomeApps li, #welcomeProgress:not([hidden])', { timeout: 5000 });
+  }, { mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 2, text: 'Starting duplicati, ntfy, uptime-kuma' }, { n: 2, total: 2, text: 'Starting duplicati, ntfy, uptime-kuma' }] } } }],
+  ['The Welcome, a stop', '', async (page) => {
+    await page.click('#welcomeStart', { timeout: 5000 });
+    await page.waitForSelector('#welcomeRetry', { timeout: 8000 });
+  }, { mock: { status: { ...status, apps: [] }, setup: firstSteps, runFails: { started: 'OrbStack stopped answering' } } }],
   // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
   ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
     { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],

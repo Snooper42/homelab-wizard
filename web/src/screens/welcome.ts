@@ -1,0 +1,108 @@
+// The first run (DEV-10): the starter picks, then the homelab's own apps (up --apply) and the picked ones
+// (install) under one bar, then Home. Setup stays a page of Settings for what is left.
+import { mountWelcome, type WelcomePhase } from '../welcome/Welcome';
+import { catalog } from './choose';
+import { loadStatus } from './status';
+import { settingsData } from './settings';
+import { loadSetup, stepsData } from './setup';
+import { cliProgress, endJob, startJob } from '../jobs';
+import { inTurn } from '../job/queue';
+import { $, go, showError } from '../core';
+import { navigate, show } from '../app';
+
+const selected = new Set<string>();
+let phase: WelcomePhase = 'pick';
+let host: app.HostInfo | null = null;
+let watch: ReturnType<typeof setInterval> | undefined;
+
+const starters = () => (catalog?.presets || []).filter((p) => p.starter);
+const appName = (id: string) => catalog?.apps.find((a) => a.id === id)?.name || id;
+
+function toggle(p: api.Preset) {
+  const on = p.apps.every((id) => selected.has(id));
+  p.apps.forEach((id) => (on ? selected.delete(id) : selected.add(id)));
+  draw();
+}
+
+function draw() {
+  mountWelcome($('welcomePick'), {
+    presets: starters(), selected, toggle, host, phase, start,
+    skip: () => navigate('status'),
+    setup: () => navigate('setup'),
+    startRuntime: () => { go().StartRuntime().catch(showError); },
+    open: (url) => { go().Open(url); },
+  });
+}
+
+/** Opens on the Welcome: a homelab with no app yet. */
+export async function showWelcome() {
+  host = await go().Host().catch(() => null);
+  phase = 'pick';
+  $('welcomeProgress').hidden = true;
+  draw();
+  show('welcome');
+  watchEngine();
+}
+
+// The container engine's card moves on by itself once the engine answers.
+function watchEngine() {
+  clearInterval(watch);
+  if (!host || host.runtimeOK) return;
+  watch = setInterval(async () => {
+    const now = await go().Host().catch(() => null);
+    if (now?.runtimeOK) { clearInterval(watch); host = now; draw(); }
+  }, 5000);
+}
+
+// The install's own steps, in plain words, on the same bar.
+const words = { env: 'Saving your settings', folders: 'Making the folders', networks: 'Getting the network ready' };
+
+async function start() {
+  phase = 'running';
+  draw();
+  const log = $('welcomeLog');
+  log.textContent = '';
+  $('welcomeDetails').hidden = true;
+  let ok = false;
+  await inTurn('Starting the homelab', async () => {
+    startJob('welcome');
+    const add = (line: string) => {
+      $('welcomeDetails').hidden = false;
+      log.textContent += line + '\n';
+      log.scrollTop = log.scrollHeight;
+    };
+    const offs = [
+      window.runtime.EventsOn('setup:log', add),
+      window.runtime.EventsOn('install:log', add),
+      window.runtime.EventsOn('progress', (ev) => {
+        if (ev.error) return;
+        const text = ev.name === 'start' ? `Starting ${(ev.apps || []).map(appName).join(', ')}` : words[ev.name];
+        cliProgress({ n: ev.step, total: ev.steps + 1, text });
+      }),
+    ];
+    try {
+      // The homelab's own apps (updates, backups, alerts), unless they run already.
+      const started = (stepsData.value || []).find((s) => s.id === 'started');
+      if (started?.state !== 'done') stepsData.set(await go().RunSetup('started'));
+      if (selected.size) {
+        const p = await go().Plan([...selected], {});
+        if (!p.ready) throw new Error(p.problems[0] || 'These apps cannot start yet');
+        await go().Install([...selected], {});
+      }
+      cliProgress('done');
+      ok = true;
+    } catch (e) {
+      cliProgress('failed');
+      showError(e);
+    } finally {
+      offs.forEach((off) => { if (typeof off === 'function') off(); });
+      endJob();
+    }
+  });
+  if (!ok) { phase = 'failed'; draw(); return; }
+  selected.clear();
+  settingsData.stale();
+  await loadStatus();
+  loadSetup();
+  navigate('status');
+}

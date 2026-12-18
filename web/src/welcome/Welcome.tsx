@@ -1,0 +1,56 @@
+// The first run: the starter picks, then one bar for the homelab's own apps and the picked ones (DEV-10).
+import { render } from 'preact';
+import { Starters } from '../choose/Choose';
+import { Runtime } from '../setup/Host';
+import { ActionLink } from '../ActionLink';
+
+export type WelcomePhase = 'pick' | 'running' | 'failed';
+
+export interface WelcomeProps {
+  presets: api.Preset[];
+  selected: Set<string>;
+  toggle: (p: api.Preset) => void;
+  /** This computer; its container engine's card shows until the engine answers. */
+  host: app.HostInfo | null;
+  phase: WelcomePhase;
+  start: () => void;
+  skip: () => void;
+  setup: () => void;
+  startRuntime: () => void;
+  open: (url: string) => void;
+}
+
+export function Welcome({ presets, selected, toggle, host, phase, start, skip, setup, startRuntime, open }: WelcomeProps) {
+  const engine = !!host && !host.runtimeOK;
+  if (phase !== 'pick') {
+    return (
+      <div class="header">
+        <h1>{phase === 'failed' ? 'Something stopped' : 'Getting ready'}</h1>
+        {phase === 'failed' && (
+          <div class="actions">
+            <button id="welcomeRetry" class="primary" onClick={start}>Try again</button>
+            <ActionLink id="welcomeSetup" onClick={setup}>Open Setup</ActionLink>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return (
+    <>
+      <div class="header">
+        <h1>Welcome</h1>
+        <p class="muted">Pick what to start with.</p>
+      </div>
+      {engine && <div id="welcomeRuntime" class="card"><Runtime i={host!} start={startRuntime} open={open} /></div>}
+      <div id="welcomeStarters" class="starters"><Starters presets={presets} selected={selected} status={{}} toggle={toggle} /></div>
+      <div class="actions">
+        <button id="welcomeStart" class="primary" disabled={engine} title={engine ? `After ${host!.runtime} is running` : ''} onClick={start}>
+          Start
+        </button>
+        <ActionLink id="welcomeSkip" onClick={skip}>Not now</ActionLink>
+      </div>
+    </>
+  );
+}
+
+export const mountWelcome = (el: Element, props: WelcomeProps) => render(<Welcome {...props} />, el);

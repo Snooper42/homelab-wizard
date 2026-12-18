@@ -4,6 +4,7 @@ import { drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, 
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
 import { changed, loadSettings, settingsData } from './screens/settings';
 import { loadCatalog } from './screens/choose';
+import { showWelcome } from './screens/welcome';
 import { backupsData, gapsData, jobsData, loadBackups } from './screens/backups';
 import { openApp, openedApp, refreshApp } from './screens/apppage';
 import { updateFromMenu } from './screens/updates';
@@ -91,7 +92,7 @@ export function navigate(name) {
   remember();
 }
 
-const screens = ['choose', 'status', 'backups', 'setup', 'settings', 'finances', 'tidy'];
+const screens = ['choose', 'status', 'backups', 'setup', 'settings', 'finances', 'tidy', 'welcome'];
 const knownScreen = (s: string) => s === 'app' || screens.includes(s);
 const trail = (() => { try { return new Trail(JSON.parse(localStorage.getItem('homelab.history') || '{}'), knownScreen); } catch { return new Trail({}, knownScreen); } })();
 nav.trail = trail;
@@ -293,7 +294,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ',') {
     e.preventDefault();
     navigate('settings');
-  } else if (n >= 1 && n <= screens.length) {
+  } else if (n >= 1 && n <= screens.length && screens[n - 1] !== 'welcome') {
     e.preventDefault();
     navigate(screens[n - 1]);
   } else if (e.key.toLowerCase() === 'r') {
@@ -347,7 +348,8 @@ window.addEventListener('load', async () => {
     // No Status kept (the agent stopped, as after an update with no lasting signature): Status read now tells.
     if (!(await last)?.status && !statusData.value) await statusData.fresh(minute).catch(() => {});
     const firstTime = !((await last)?.status?.apps?.length || statusData.value?.apps?.length);
-    if (progress(stepsData.value!).left && !navigated && firstTime) show('setup');
+    // The first run opens on the Welcome (DEV-10): its picks and one bar, then Home; not on Setup.
+    if (progress(stepsData.value!).left && !navigated && firstTime) await showWelcome();
   } catch (e) {
     showError(e);
     show('setup');

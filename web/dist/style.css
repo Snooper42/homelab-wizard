@@ -148,6 +148,12 @@ td.state .rowerr { display:block; white-space:normal; font-size:12px; color:var(
 .chip:hover { border-color:var(--accent); color:var(--link); }
 .chip.on { background:var(--accent-soft); border-color:var(--accent); color:var(--link); font-weight:600; }
 .starters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin-bottom:8px; }
+/* The first run (DEV-10): the picks, Start, then one bar. */
+.welcome { max-width:860px; }
+.welcome .header p { margin:4px 0 0; }
+.welcome .starters { margin:14px 0; grid-template-columns:repeat(auto-fill,minmax(136px,1fr)); }
+.welcome .actions { display:flex; align-items:center; gap:14px; }
+.welcome .progress { margin-top:14px; }
 .starter { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; border:1px solid var(--line-strong); background:var(--panel); border-radius:10px; padding:12px 14px; color:var(--text); }
 .starter:hover { border-color:var(--accent); }
 .starter strong { font-size:15px; }
@@ -939,12 +945,12 @@ html.os-linux.de-kde ::-webkit-scrollbar-thumb:hover { background:var(--accent);
   html.os-linux.de-kde { --bg:#202326; --panel:#292c30; --sunken:#1c1e21; --text:#fcfcfc; --muted:#a1a9b1; --line:#3b3f44; --line-strong:#4d5257; --accent:#3daee9; --accent-soft:#1b3443; --accent-text:#fff; --link:var(--accent); --primary:#2b7aa3; --primary-text:#fff; --linux-pane:#1c1e21; --kde-button:#31363b; }
 }
 
-#runtimeCard, #newHomelab { padding:14px 18px 16px; margin:16px 0; }
-#runtimeCard h2, #newHomelab h2 { margin:0 0 6px; }
-#runtimeCard p, #newHomelab p, #runtimeCard ol { margin:0 0 12px; color:var(--muted); }
-#runtimeCard ol { padding-left:20px; }
-#runtimeCard .actions, #newHomelab .actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-#runtimeCard .actions button.primary, #newHomelab .actions button.primary { width:auto; margin-top:0; }
+#runtimeCard, #welcomeRuntime, #newHomelab { padding:14px 18px 16px; margin:16px 0; }
+#runtimeCard h2, #welcomeRuntime h2, #newHomelab h2 { margin:0 0 6px; }
+#runtimeCard p, #welcomeRuntime p, #newHomelab p, #runtimeCard ol, #welcomeRuntime ol { margin:0 0 12px; color:var(--muted); }
+#runtimeCard ol, #welcomeRuntime ol { padding-left:20px; }
+#runtimeCard .actions, #welcomeRuntime .actions, #newHomelab .actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+#runtimeCard .actions button.primary, #welcomeRuntime .actions button.primary, #newHomelab .actions button.primary, .welcome .actions button.primary { width:auto; margin-top:0; }
 
 html:is(.os-mac, .os-windows, .os-linux) .header .toolbar:not(:has(input)) .btn.primary { width:auto; margin-top:0; background:var(--primary); color:var(--primary-text); font-weight:500; }
 html:is(.os-mac, .os-windows, .os-linux) .header .toolbar:not(:has(input)) .btn.primary:hover { background:var(--primary); filter:brightness(1.08); }
