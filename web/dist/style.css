@@ -978,7 +978,7 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .progress.failed .fill { background:var(--bad); }
 .progress .step { margin:6px 0 0; font-size:13px; color:var(--muted); }
 .jobapps { list-style:none; margin:4px 0 12px; padding:0; display:grid; gap:2px; }
-.jobapps li { display:grid; grid-template-columns:20px minmax(90px, 160px) 1fr 96px; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; background:var(--sunken); }
+.jobapps li { display:grid; grid-template-columns:20px 26px minmax(90px, 160px) 1fr 96px; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; background:var(--sunken); }
 .jobapps li.failed { background:var(--bad-soft); }
 .jobname { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .jobwords { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -987,11 +987,11 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .jobmark.ok { background:var(--ok-soft); color:var(--ok); }
 .jobmark.bad { background:var(--bad); color:var(--white); }
 .jobmark.busy { border:2px solid var(--line); border-top-color:var(--accent); animation:jobspin .9s linear infinite; }
-.jobbar { height:5px; border-radius:3px; background:var(--line); overflow:hidden; position:relative; }
-.jobbar > span { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .3s ease; }
-.jobapps li.done .jobbar > span { background:var(--ok); }
-.jobapps li.failed .jobbar > span { background:var(--bad); }
-.jobbar.moving > span { background-image:linear-gradient(90deg, transparent, var(--glow-45), transparent); background-size:60% 100%; background-repeat:no-repeat; animation:jobshine 1.4s ease-in-out infinite; }
+.jobappbar { height:5px; border-radius:3px; background:var(--line); overflow:hidden; position:relative; }
+.jobappbar > span { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .3s ease; }
+.jobapps li.done .jobappbar > span { background:var(--ok); }
+.jobapps li.failed .jobappbar > span { background:var(--bad); }
+.jobappbar.moving > span { background-image:linear-gradient(90deg, transparent, var(--glow-45), transparent); background-size:60% 100%; background-repeat:no-repeat; animation:jobshine 1.4s ease-in-out infinite; }
 @keyframes jobspin { to { transform:rotate(360deg); } }
 @keyframes jobshine { from { background-position:-60% 0; } to { background-position:160% 0; } }
 .jobplan { margin:4px 0 8px; white-space:pre-line; line-height:1.5; }
@@ -1052,7 +1052,7 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .jobclear { margin:6px 0 0; }
 .jobclear:has(> button[hidden]) { display:none; }
 :has(> ul.jobapps) { container-type:inline-size; }
-@container (max-width: 560px) { .jobapps li { grid-template-columns:20px 1fr 64px; } .jobwords { grid-column:2 / 4; grid-row:2; } }
+@container (max-width: 560px) { .jobapps li { grid-template-columns:20px 26px 1fr 64px; } .jobwords { grid-column:3 / 5; grid-row:2; } }
 
 .notes { flex:1 1 100%; min-width:0; }
 .notes .release { border-top:1px solid var(--line); padding:10px 0; }

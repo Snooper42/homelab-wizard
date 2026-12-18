@@ -5,6 +5,15 @@ import { host, pageMock, pastedRead, status, withOwnStack } from '../fixtures/ho
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
 import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
+// Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
+const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
+export const updateAllRunning = { cliSteps: { 'update-all': ['Updating navidrome', 'Updating ' + updateAllApps.join(', ')] }, jobApps: { 'update-all': updateAllApps }, homelabDelay: 60000 };
+export async function openUpdateAllRunning(page) {
+  await page.click('#updateAll', { timeout: 5000 });
+  await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('#cliApps li.done').length === 13, null, { timeout: 15000 });
+}
+
 export const homeAddSmokes = [
   // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
   // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
@@ -538,6 +547,21 @@ export const homeAddSmokes = [
       started: !!document.querySelector('#started h2'),
     }));
     if (left.bar || left.rows || left.details || left.started) throw new Error(`left behind: ${JSON.stringify(left)}`);
+  } },
+  // DEV-21: Update all apps now, running: a step naming many apps says how many ("Updating 13 apps · 2 of 2", their
+  // names on hover), each row has its app's logo, and each row's bar is a thin bar, never the empty white pill Library's
+  // floating bar made of it.
+  { name: 'Update all apps now: how many apps, a logo per row, and thin bars', screen: 'status', mock: updateAllRunning, run: async (page) => {
+    await openUpdateAllRunning(page);
+    const step = page.locator('#cliProgress .step');
+    if ((await step.textContent()) !== 'Updating 13 apps · 2 of 2') throw new Error(`the step: ${await step.textContent()}`);
+    const names = await step.getAttribute('title');
+    if (!/^Sonarr, Radarr, Lidarr, /.test(names || '') || names.split(', ').length !== 13) throw new Error(`its names on hover: ${names}`);
+    const rows = await page.$$eval('#cliApps li', (l) => l.map((li) => ({ logo: !!li.querySelector('.appmark'), bar: !!li.querySelector('.jobappbar'), pill: !!li.querySelector('.jobbar') })));
+    if (rows.length !== 13 || rows.some((r) => !r.logo || !r.bar)) throw new Error(`rows: ${JSON.stringify(rows)}`);
+    if (rows.some((r) => r.pill)) throw new Error('a row still has the floating bar\'s class');
+    const bar = await page.$eval('#cliApps li .jobappbar', (e) => { const s = getComputedStyle(e); return { h: e.getBoundingClientRect().height, shadow: s.boxShadow, position: s.position }; });
+    if (bar.h > 6 || bar.shadow !== 'none' || bar.position === 'sticky') throw new Error(`a row's bar: ${JSON.stringify(bar)}`);
   } },
   { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
     await page.click('#updateAll');
