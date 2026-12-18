@@ -3736,12 +3736,13 @@
     if (!apps2.length) return null;
     return /* @__PURE__ */ a3("ul", { class: "jobapps", "aria-label": "Apps", children: apps2.map((u3) => /* @__PURE__ */ a3("li", { class: u3.failed ? "failed" : u3.done ? "done" : "", children: [
       /* @__PURE__ */ a3(Mark, { u: u3 }),
+      /* @__PURE__ */ a3(AppMark, { id: u3.app, name: u3.name, icon: "", small: true }),
       /* @__PURE__ */ a3("span", { class: "jobname", children: u3.name }),
       /* @__PURE__ */ a3("span", { class: "jobwords", title: u3.words, children: u3.failed ? `Couldn’t finish: ${u3.words}` : u3.words }),
       /* @__PURE__ */ a3(
         "span",
         {
-          class: "jobbar" + (!u3.done && u3.percent < 0 ? " moving" : ""),
+          class: "jobappbar" + (!u3.done && u3.percent < 0 ? " moving" : ""),
           role: "progressbar",
           "aria-label": u3.name,
           "aria-valuemin": 0,
@@ -3957,6 +3958,12 @@
     const byID = Object.fromEntries((catalog?.apps || []).map((a4) => [a4.id, a4.name]));
     return text3.replace(/[a-z0-9][a-z0-9-]*[a-z0-9]/g, (w3) => byID[w3] || w3);
   }
+  function stepWords(text3) {
+    const m3 = /^(\S+) (.+)$/.exec(text3);
+    const names5 = m3 ? m3[2].split(", ") : [];
+    if (!m3 || names5.length < 3) return { words: text3, names: "" };
+    return { words: `${m3[1]} ${names5.length} apps`, names: names5.join(", ") };
+  }
   function cliProgress(s3) {
     const box = $(jobBox + "Progress");
     if (!s3) {
@@ -3977,7 +3984,9 @@
     box.classList.remove("failed");
     const within = s3.percent ? s3.percent / 100 : 0.5;
     fill.style.width = `${Math.round((s3.n - 1 + within) / s3.total * 100)}%`;
-    step2.textContent = `${namesFor(s3.text)}${s3.percent ? ` · ${s3.percent}%` : ""} · ${s3.n} of ${s3.total}`;
+    const { words: words5, names: names5 } = stepWords(namesFor(s3.text));
+    step2.textContent = `${words5}${s3.percent ? ` · ${s3.percent}%` : ""} · ${s3.n} of ${s3.total}`;
+    step2.title = names5;
     mirror();
   }
   function mirror() {
