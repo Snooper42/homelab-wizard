@@ -3,11 +3,14 @@ import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { Row } from '../parts/Row';
 
+/** How long a copy says ✓ Copied (DEV-07). */
+export const copiedFor = 2000;
+
 /** Copy, saying it was copied for a moment. */
 export function CopyButton({ text, copy }: { text: string; copy: (t: string) => Promise<string> }) {
   const [said, setSaid] = useState('');
   return (
-    <button class="small" onClick={() => copy(text).then((s) => { setSaid(s); setTimeout(() => setSaid(''), 2500); }, () => {})}>
+    <button class="small" onClick={() => copy(text).then((s) => { setSaid(s); setTimeout(() => setSaid(''), copiedFor); }, () => {})}>
       {said ? <><Icon name="check" />Copied</> : 'Copy'}
     </button>
   );

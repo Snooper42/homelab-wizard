@@ -16,7 +16,7 @@ export const homeAppsSmokes = [
     const key = '#cliActions .signingroup:has(h4:text-is("Paste into another app")) .signin:has-text("API key")';
     if ((await page.textContent(key + ' strong')) !== '••••••••') throw new Error('the key shows as dots');
     await page.click(key + ' button');
-    await page.waitForSelector(key + ' button.copied:has-text("Copied. Paste it into Proton Pass")');
+    await page.waitForSelector(key + ' button.copied:has-text("✓ Copied")');
     if ((await page.evaluate(() => window.__MOCK.copiedKeys || [])).join() !== 'sonarr') throw new Error('Sonarr’s key was not copied by the computer');
     if ((await page.$eval(key + ' button', (b) => getComputedStyle(b).animationName)) !== 'copybounce') throw new Error('no bounce');
     // The ring around it shows, over each system's own button look.

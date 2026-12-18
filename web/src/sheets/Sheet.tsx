@@ -1,6 +1,7 @@
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Sheet } from '../parts/Sheet';
+import { copiedFor } from '../page/controls';
 
 /** The command sheet: a command's title, its job's bar and apps, its log, and its buttons (jobs.ts). */
 function CommandSheet({ onClose }: { onClose: () => void }) {
@@ -96,16 +97,16 @@ export function SignIns({ address, groups, empty, close }: { address?: SignInRow
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(''), 4000);
+    const t = setTimeout(() => setCopied(''), copiedFor);
     return () => clearTimeout(t);
   }, [copied]);
   const row = (r: SignInRow, id: string) => (
     <div class="signin" key={id}>
       <span class="muted">{r.label}</span>
       <strong>{r.shown}</strong>
-      {r.copy && <button class={'small copybtn' + (copied === id ? ' copied' : '')} aria-live="polite"
+      {r.copy && <button class={'small copybtn' + (copied === id ? ' copied' : '')} aria-live="polite" title="Paste it into Proton Pass"
         onClick={async () => { try { await r.copy!(); setWhy((w) => ({ ...w, [id]: '' })); setCopied(id); setDone((d) => new Set(d).add(id)); } catch (e) { setWhy((w) => ({ ...w, [id]: errorWords(e) })); } }}>
-        {copied === id ? 'Copied. Paste it into Proton Pass' : 'Copy'}</button>}
+        {copied === id ? '✓ Copied' : 'Copy'}</button>}
       {why[id] && <span class="signinwhy muted" role="status">{why[id]}</span>}
       {/* Offered once it is copied, or already ticked: a quiet tick, kept by name. */}
       {r.keep && (r.kept || done.has(id) || ticked[id] !== undefined) && (
