@@ -3793,3 +3793,20 @@ html.companion #sideGrip { display:none; }
   html:not(.companion) nav[aria-label="Screens"] { grid-template-rows:auto auto minmax(0, 1fr) auto auto auto; }
   html:not(.companion) nav[aria-label="Screens"] > .navbody { align-self:stretch; }
 }
+
+/* An app to add (UI PR 2): the plan grows with the page, no box of its own that scrolls, and not held at the top, so all
+   of it can be reached; Install sits under the plan's summary, above the settings, in view as the page opens. */
+#storePlan { position:static; }
+:is(#storePlan, #installBody) aside.plan { max-height:none; overflow:visible; }
+aside.plan #installBtn { margin:10px 0 4px; }
+aside.plan #inputs:not(:empty) { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+aside.plan .inputshead { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:14px; }
+aside.plan .inputshead .pill { font-size:11px; }
+#inputs .fieldhead { display:flex; align-items:center; gap:6px; }
+#inputs .iconbtn.info { width:20px; height:20px; padding:0; border:0; background:none; color:var(--muted); font-size:13px; line-height:20px; border-radius:50%; }
+#inputs .iconbtn.info:hover, #inputs .iconbtn.info[aria-expanded="true"] { color:var(--link); }
+#inputs .field.setrow { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+#inputs .field.setrow .fieldName { flex:1 1 auto; min-width:0; }
+#inputs .setstate { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
+#inputs .setstate .icon { width:14px; height:14px; }
+.planRunning { color:var(--text); }

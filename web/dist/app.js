@@ -3648,6 +3648,13 @@
       /* @__PURE__ */ a3("ul", { class: cls, children: items.map((i3, n4) => /* @__PURE__ */ a3("li", { children: i3 }, n4)) })
     ] });
   }
+  var forSetting = (r3) => /^set .* in \.env first/.test(r3);
+  function waitWord(r3, appName3, reason2) {
+    if (/^set .* in \.env first/.test(r3)) return "Waiting for a setting";
+    const after2 = r3.match(/^needs (.+)$/);
+    if (after2) return "After " + after2[1];
+    return reason2(r3);
+  }
   function Plan({ plan: p3, appName: appName3, reason: reason2 }) {
     if (p3 === null) return /* @__PURE__ */ a3($2, { children: "Nothing selected yet. Pick something to start with, or tick an app." });
     if (typeof p3 === "string") return /* @__PURE__ */ a3("p", { class: "bad", children: p3 });
@@ -3669,10 +3676,10 @@
         /* @__PURE__ */ a3(AppMark, { id: id2, name: appName3(id2), icon: "", small: true }),
         appName3(id2)
       ] }, id2)) }),
-      /* @__PURE__ */ a3(List, { title: "Waiting for a setting", cls: "warn", items: needs.map((s3) => /* @__PURE__ */ a3("span", { children: [
+      /* @__PURE__ */ a3(List, { title: "Waiting", cls: "warn", items: needs.filter((s3) => !forSetting(s3.reason)).map((s3) => /* @__PURE__ */ a3("span", { children: [
         /* @__PURE__ */ a3("strong", { children: appName3(s3.app) }),
-        ": ",
-        reason2(s3.reason)
+        " · ",
+        waitWord(s3.reason, appName3, reason2)
       ] })) }),
       /* @__PURE__ */ a3(List, { title: "Runs outside the homelab", items: outside.map((s3) => /* @__PURE__ */ a3("span", { children: [
         /* @__PURE__ */ a3("strong", { children: appName3(s3.app) }),
@@ -3681,21 +3688,31 @@
       ] })) }),
       /* @__PURE__ */ a3(List, { title: "Problems", cls: "bad", items: p3.problems }),
       /* @__PURE__ */ a3(List, { title: "Worth knowing", cls: "warn", items: p3.warnings }),
-      !!running5.length && /* @__PURE__ */ a3("p", { class: "muted small", children: [
-        "Already running: ",
-        running5.map((s3) => appName3(s3.app)).join(", "),
-        "."
-      ] }),
+      !!running5.length && /* @__PURE__ */ a3("ul", { class: "planApps planRunning", children: running5.map((s3) => /* @__PURE__ */ a3("li", { children: [
+        /* @__PURE__ */ a3(AppMark, { id: s3.app, name: appName3(s3.app), icon: "", small: true }),
+        appName3(s3.app),
+        /* @__PURE__ */ a3("span", { class: "muted", children: " · Running" })
+      ] }, s3.app)) }),
       !!details2.length && /* @__PURE__ */ a3("details", { class: "planDetails", children: [
         /* @__PURE__ */ a3("summary", { class: "muted", children: "Details" }),
         details2.map((d3) => /* @__PURE__ */ a3(List, { title: d3.title, items: d3.items }, d3.title))
       ] }),
-      !p3.start.length && /* @__PURE__ */ a3("p", { id: "nothingToInstall", class: "muted", children: needs.length ? "Fill in the settings below to install the rest." : "Nothing left to install: everything you picked is already running." })
+      !p3.start.length && !needs.length && /* @__PURE__ */ a3("p", { id: "nothingToInstall", class: "muted", children: "All already running" })
     ] });
   }
+  var leftToFill = (k3, meta, values) => !questions[k3] && !meta[k3]?.set && !values[k3];
   function Inputs({ keys: keys2, meta, values, label, input: input7, open: open4 }) {
+    const [changing, setChanging] = s2({});
+    const [about2, setAbout] = s2({});
+    const left = keys2.filter((k3) => leftToFill(k3, meta, values)).length;
     return /* @__PURE__ */ a3($2, { children: [
-      !!keys2.length && /* @__PURE__ */ a3("h2", { children: "Settings they need" }),
+      !!keys2.length && /* @__PURE__ */ a3("h2", { class: "inputshead", children: [
+        "Settings",
+        left > 0 && /* @__PURE__ */ a3("span", { class: "pill warn", id: "settingsLeft", children: [
+          left,
+          " left"
+        ] })
+      ] }),
       keys2.map((k3) => {
         const m3 = meta[k3] || {};
         const secret = m3.secret ?? /KEY|TOKEN|PASS|SECRET/.test(k3);
@@ -3710,22 +3727,39 @@
             /* @__PURE__ */ a3("span", { class: "help", children: picked.detail })
           ] }, k3);
         }
+        if (m3.set && !values[k3] && !changing[k3]) {
+          return /* @__PURE__ */ a3("div", { class: "field setrow", "data-key": k3, children: [
+            /* @__PURE__ */ a3("span", { class: "fieldName", children: label(k3) }),
+            /* @__PURE__ */ a3("span", { class: "setstate ok", children: [
+              /* @__PURE__ */ a3(Icon, { name: "check" }),
+              " Set"
+            ] }),
+            /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn small", onClick: () => setChanging({ ...changing, [k3]: true }), children: "Change" })
+          ] }, k3);
+        }
+        const more2 = walk || m3.help;
         return /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3("label", { class: "field", children: [
-            /* @__PURE__ */ a3("span", { class: "fieldName", children: label(k3) }),
+            /* @__PURE__ */ a3("span", { class: "fieldhead", children: [
+              /* @__PURE__ */ a3("span", { class: "fieldName", children: label(k3) }),
+              more2 && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn info", "aria-expanded": !!about2[k3], "aria-label": "About " + label(k3), title: "About " + label(k3), onClick: (e3) => {
+                e3.preventDefault();
+                setAbout({ ...about2, [k3]: !about2[k3] });
+              }, children: "ⓘ" })
+            ] }),
             (() => {
               const field2 = {
                 value: values[k3] || "",
                 autocomplete: "off",
                 spellcheck: false,
-                placeholder: m3.set ? "set already · leave empty to keep it" : "not set yet",
+                placeholder: m3.set ? "Kept unless you type a new one" : "",
                 onInput: (e3) => input7(k3, e3.currentTarget.value)
               };
               return secret ? /* @__PURE__ */ a3("input", { type: "password", ...field2 }) : /* @__PURE__ */ a3("input", { type: "text", ...field2 });
             })(),
-            !walk && m3.help && /* @__PURE__ */ a3("span", { class: "help", children: m3.help })
+            about2[k3] && !walk && m3.help && /* @__PURE__ */ a3("span", { class: "help", children: m3.help })
           ] }),
-          walk && /* @__PURE__ */ a3(Walk, { w: walk, open: open4 })
+          about2[k3] && walk && /* @__PURE__ */ a3(Walk, { w: walk, open: open4 })
         ] }, k3);
       })
     ] });
@@ -4222,7 +4256,9 @@
   function StoreNotes(p3) {
     return /* @__PURE__ */ a3(Store, { ...p3, part: "notes" });
   }
-  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open4, guide, offers: offers2 = [], openURL, edit, part }) {
+  var depState = (state5) => state5 === "running" ? "Running" : state5 && state5 !== "missing" ? "Stopped" : "Installs with it";
+  var catLabel = (id2, label) => id2 === "media-automation" ? "Media automation" : label;
+  function Store({ app, set: set2, catalog: catalog2, icons: icons4, notes = [], trail: trail2, here: here3 = [], open: open4, guide, offers: offers2 = [], openURL, edit, states: states2 = {}, part }) {
     const name = (id2) => catalog2.apps.find((a4) => a4.id === id2)?.name || id2;
     if (set2) {
       const apps2 = set2.apps.map((id2) => catalog2.apps.find((a4) => a4.id === id2)).filter(Boolean);
@@ -4249,12 +4285,10 @@
       ] }) }, a4.id)) }) });
     }
     if (!app) return null;
-    const cat = catalog2.categories.find((c4) => c4.id === app.category)?.label || "Your own";
+    const catFound = catalog2.categories.find((c4) => c4.id === app.category);
+    const cat = catFound ? catLabel(catFound.id, catFound.label) : "Your own";
     const goes = Object.entries(app.goesWith || {});
     const needs = (app.dependsOn || []).filter((d3) => catalog2.apps.find((a4) => a4.id === d3)?.kind !== "helper");
-    const keys2 = new Set([app, ...(app.dependsOn || []).map((d3) => catalog2.apps.find((a4) => a4.id === d3))].flatMap((a4) => a4?.inputs || []));
-    for (const [key8, q] of Object.entries(questions)) if (q.apps.includes(app.id)) keys2.add(key8);
-    const asks = keys2.size;
     if (part === "head") return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: app.name }),
       /* @__PURE__ */ a3("div", { class: "pagehead storehead", children: /* @__PURE__ */ a3("div", { class: "who", children: [
@@ -4270,16 +4304,8 @@
     ] });
     if (part === "facts") return /* @__PURE__ */ a3($2, { children: /* @__PURE__ */ a3("div", { class: "tiles facts storefacts", children: [
       /* @__PURE__ */ a3(Tile, { label: "Kind", value: cat, sub: app.kind === "native" ? "Installed on this machine itself" : "" }),
-      /* @__PURE__ */ a3(Tile, { label: "Replaces", value: app.replaces?.length ? app.replaces[0] : /* @__PURE__ */ a3("span", { class: "muted", children: "Nothing" }), sub: app.replaces && app.replaces.length > 1 ? app.replaces.slice(1).join(", ") : "" }),
-      /* @__PURE__ */ a3(
-        Tile,
-        {
-          label: "Goes with",
-          value: goes.length ? name(goes[0][0]) : needs.length ? name(needs[0]) : /* @__PURE__ */ a3("span", { class: "muted", children: "Works alone" }),
-          sub: goes.length ? goes[0][1] : needs.length ? "Installed with it" : ""
-        }
-      ),
-      /* @__PURE__ */ a3(Tile, { label: "Asks you", value: asks ? `${asks} ${asks === 1 ? "thing" : "things"}` : "Nothing", sub: "" })
+      !!app.replaces?.length && /* @__PURE__ */ a3(Tile, { label: "Replaces", value: app.replaces[0], sub: app.replaces.length > 1 ? app.replaces.slice(1).join(", ") : "" }),
+      needs.length > 0 ? /* @__PURE__ */ a3(Tile, { label: "Needs", value: name(needs[0]), sub: /* @__PURE__ */ a3("span", { class: states2[needs[0]] === "running" ? "ok" : "", id: "storeDep", children: depState(states2[needs[0]]) }) }) : goes.length > 0 && /* @__PURE__ */ a3(Tile, { label: "Goes with", value: name(goes[0][0]), sub: goes[0][1] })
     ] }) });
     const mine = offers2.filter((o4) => o4.apps.includes(app.id));
     const yearly = mine.filter((o4) => o4.counted && priced(o4.annual)).reduce((t3, o4) => t3 + o4.annual, 0);
@@ -4340,7 +4366,7 @@
         ] }) }, l3.id)) })
       ] }),
       (g3.setup && g3.setup.length > 0 || g3.ideas && g3.ideas.length > 0) && /* @__PURE__ */ a3(Card, { kind: "storenotes storedocs", children: [
-        g3.setup && g3.setup.length > 0 && /* @__PURE__ */ a3("details", { open: true, children: [
+        g3.setup && g3.setup.length > 0 && /* @__PURE__ */ a3("details", { children: [
           /* @__PURE__ */ a3("summary", { children: /* @__PURE__ */ a3("h2", { children: "Setting it up" }) }),
           /* @__PURE__ */ a3("ol", { children: g3.setup.map((t3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(Rich, { text: t3 }) }, t3)) })
         ] }),
@@ -4604,6 +4630,7 @@
       icons: icons2,
       notes,
       trail: trail2,
+      states: Object.fromEntries(Object.values(statusById || {}).map((a4) => [a4.id, a4.state])),
       guide: app ? guides[app.id] : void 0,
       offers: offerRows,
       openURL: (url) => {
@@ -9928,7 +9955,7 @@
     const own2 = s3.now.filter(isLibrary);
     const ownYear = own2.reduce((t3, o4) => t3 + o4.annual, 0);
     const shown10 = s3.now.filter((o4) => (!kind || o4.kind === kind) && (!cat || catOf(o4) === cat));
-    const catLabel = s3.parts.find((x3) => x3.id === cat)?.label;
+    const catLabel2 = s3.parts.find((x3) => x3.id === cat)?.label;
     const pickCat = (id2) => setCat((c4) => c4 === id2 ? "" : id2);
     const toggleOwn = () => {
       const next = !countOwn;
@@ -10015,8 +10042,8 @@
             label,
             /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
           ] }, k3 || "all")),
-          catLabel && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${catLabel} only: show every kind of app`, onClick: () => setCat(""), children: [
-            catLabel,
+          catLabel2 && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${catLabel2} only: show every kind of app`, onClick: () => setCat(""), children: [
+            catLabel2,
             " ×"
           ] })
         ] }),

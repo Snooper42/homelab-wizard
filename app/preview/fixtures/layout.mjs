@@ -138,17 +138,16 @@ async function assertCleanLayout(page, opts = {}) {
 const layoutScreens = [
   // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
   ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
-    ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+    ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
     ["Vikunja's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
     ['Analytics', 'status', async (page) => { await toStatusPart(page, 'analytics'); await page.waitForTimeout(500); }],
     ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); }],
   ].map(([label, screen, go]) => [`${label}, the sidebar dragged wide`, screen, async (page) => {
-    await page.evaluate(() => localStorage.setItem('homelab.sideWidth', '360'));
-    await page.reload();
-    await page.evaluate(() => document.documentElement.classList.add('preview'));
-    await page.waitForTimeout(600);
+    // As the grip leaves it, dragged to its widest (a reload to read it back raced the page's own storage).
+    await page.evaluate(() => { document.documentElement.style.setProperty('--side-w', '360px'); document.documentElement.classList.add('side-sized'); });
     await go(page);
-    if (Math.round(await page.$eval('nav[aria-label="Screens"]', (n) => n.getBoundingClientRect().width)) !== 360) throw new Error('the sidebar is not 360px wide');
+    const side = await page.$eval('nav[aria-label="Screens"]', (n) => ({ w: Math.round(n.getBoundingClientRect().width), kept: localStorage.getItem('homelab.sideWidth'), cls: document.documentElement.className, v: document.documentElement.style.getPropertyValue('--side-w') }));
+    if (side.w !== 360) throw new Error('the sidebar is not 360px wide: ' + JSON.stringify(side));
   }]),
   // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.
   ['The Welcome', '', async (page) => { await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 }); },
@@ -167,9 +166,9 @@ const layoutScreens = [
   // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
   ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
     { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
-  ['Install Decypharr, asking for the TorBox key', 'status', async (page) => { await pick(page, 'decypharr'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+  ['Install Decypharr, asking for the TorBox key', 'status', async (page) => { await pick(page, 'decypharr'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   ['Update all apps now, running 13 apps', 'status', openUpdateAllRunning, { mock: updateAllRunning }],
-  ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+  ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   ['Install DroppedNeedle', 'status', async (page) => { await pick(page, 'droppedneedle'); await page.waitForSelector('#plan .planLead', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],

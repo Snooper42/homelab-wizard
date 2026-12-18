@@ -1,7 +1,7 @@
 // Home's smokes: adding apps: Find an app, the plan, installing, Connect apps, stacks, your own app.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { guides } from '../fixtures/base.mjs';
-import { host, pageMock, pastedRead, status, withOwnStack } from '../fixtures/home.mjs';
+import { host, pageMock, pastedRead, settings, status, withOwnStack } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
 import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
@@ -240,6 +240,9 @@ export const homeAddSmokes = [
     await installSheet(page, 'kopia');
     await page.waitForSelector('#storeNotes .storeabout:has-text("A second backup of the homelab, made by different software")', { timeout: 5000 });
     await page.waitForSelector('#storeNotes .guidefact:has-text("Uses about 300 MB of memory")', { timeout: 3000 });
+    // Setting it up, with its Terminal commands, folded until opened (the owner, Dec 18).
+    if (await page.isVisible('#storeNotes .storedocs ol > li')) throw new Error('Setting it up shows its steps before it is opened');
+    await page.click('#storeNotes .storedocs summary:has-text("Setting it up")');
     await page.waitForSelector('#storeNotes .storedocs ol > li code:text-is("./homelab install kopia")', { timeout: 3000 });
     await page.waitForSelector('#storeNotes .storeuse li strong:text-is("Snapshots:")', { timeout: 3000 });
     if (await page.locator('#storeNotes .storesaves').count()) throw new Error('Kopia is not counted against a subscription, yet its page lists one');
@@ -301,6 +304,47 @@ export const homeAddSmokes = [
     await pick(page, 'frigate');
     await page.waitForSelector('#storeNotes .aboutnote:has-text("AMD graphics")', { timeout: 5000 });
   } },
+  // A key .env holds already (the owner, Dec 18): one row, Set and Change, nothing in a field; installing sends
+  // nothing for it, so .env keeps it; Change opens an empty field, and only what is typed there is sent.
+  { name: 'A key set already is one row, kept as it is unless changed', screen: 'status', mock: { settings: settings.map((x) => (x.key === 'PROTONVPN_WIREGUARD_PRIVATE_KEY' ? { ...x, set: true } : x)) }, run: async (page) => {
+    await pick(page, 'qbittorrent');
+    const row = page.locator('#inputs .setrow[data-key="PROTONVPN_WIREGUARD_PRIVATE_KEY"]');
+    await row.waitFor({ timeout: 5000 });
+    if (!/ProtonVPN WireGuard key\s*Set\s*Change/.test((await row.textContent()).replace(/\s+/g, ' '))) throw new Error(`the row: ${await row.textContent()}`);
+    if (await page.locator('#inputs input').count()) throw new Error('a field for a key set already');
+    if (await page.locator('#settingsLeft').count()) throw new Error('a setting is counted as left');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    await page.click('#installBtn');
+    await page.waitForSelector('#started li', { timeout: 10000 });
+    const sent = await page.evaluate(() => window.__MOCK.installSent);
+    if ('PROTONVPN_WIREGUARD_PRIVATE_KEY' in sent) throw new Error('the install sent the key it was to keep: ' + Object.keys(sent).join(', '));
+    await closeSheet(page);
+    await pick(page, 'sabnzbd');
+    await page.click('#inputs .setrow[data-key="PROTONVPN_WIREGUARD_PRIVATE_KEY"] button:text-is("Change")', { timeout: 5000 });
+    const field = page.locator('#inputs label.field', { has: page.locator('.fieldName:text-is("ProtonVPN WireGuard key")') }).locator('input');
+    if ((await field.getAttribute('type')) !== 'password' || (await field.inputValue()) !== '') throw new Error('Change opened a field that is not empty and hidden');
+    await page.waitForTimeout(400);
+    if ('PROTONVPN_WIREGUARD_PRIVATE_KEY' in (await page.evaluate(() => window.__MOCK.planSent))) throw new Error('Change alone sent the key');
+    await field.fill('wg-new');
+    await page.waitForFunction(() => window.__MOCK.planSent?.PROTONVPN_WIREGUARD_PRIVATE_KEY === 'wg-new', null, { timeout: 3000 });
+  } },
+  // What an app to add says of itself, in values (the owner, Dec 18): no Replaces when it replaces nothing, what it
+  // needs with its state now, the category as the sidebar names it.
+  { name: 'An app to add: no empty Replaces, what it needs and its state now', screen: 'status', run: async (page) => {
+    await pick(page, 'slskd');
+    await page.waitForSelector('#storeFacts .tile:has-text("Needs") :text-is("Gluetun")', { timeout: 5000 });
+    if ((await page.textContent('#storeDep')).trim() !== 'Installs with it') throw new Error(`Gluetun's state: ${await page.textContent('#storeDep')}`);
+    if (await page.locator('#storeFacts .tile:has-text("Replaces")').count()) throw new Error('Replaces shows with nothing in it');
+    if (await page.locator('#storeFacts .tile:has-text("Asks you")').count()) throw new Error('Asks you is back');
+    if (!(await page.locator('#storeFacts .tile:has-text("Kind") :text-is("Media automation")').count())) throw new Error('the kind is not in sentence case');
+    await closeSheet(page);
+    await pick(page, 'freshrss');
+    await page.waitForSelector('#storeFacts .tile:has-text("Replaces") :text-is("Feedly Pro")', { timeout: 5000 });
+  } },
+  { name: 'Install sees Gluetun running', screen: 'status', mock: { status: { ...status, apps: [...status.apps, { ...status.apps[0], id: 'gluetun', name: 'Gluetun', state: 'running' }] } }, run: async (page) => {
+    await pick(page, 'slskd');
+    await page.waitForSelector('#storeDep.ok:text-is("Running")', { timeout: 5000 });
+  } },
   { name: 'Nothing left to install says why', screen: 'status', run: async (page) => {
     // A set whose apps all run (Passwords: Vaultwarden): the plan says so, and Install is greyed out.
     await findApp(page, '');
@@ -324,13 +368,28 @@ export const homeAddSmokes = [
       await page.waitForTimeout(150);
     }
     if (!box || box.y + box.height > 720) throw new Error(`Install is out of reach: ${JSON.stringify(box)}`);
+    // No box inside the page that scrolls on its own (the owner, Dec 18): the plan grows with the page.
+    const inner = await page.$eval('#storePlan aside.plan', (p) => ({ overflow: getComputedStyle(p).overflowY, more: p.scrollHeight - p.clientHeight }));
+    if (inner.overflow !== 'visible' || inner.more > 1) throw new Error('the plan scrolls inside itself: ' + JSON.stringify(inner));
+    // Install sits above the settings, in view as the page opens.
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+    const top = await page.locator('#installBtn').boundingBox();
+    if (!top || top.y + top.height > 720) throw new Error(`Install is not in view as the page opens: ${JSON.stringify(top)}`);
   } },
   { name: 'The plan in a few lines, asking for what an app needs', screen: 'status', run: async (page) => {
     await pick(page, 'qbittorrent');
-    await page.waitForSelector('#plan li:has-text("Gluetun"):has-text("fill in ProtonVPN WireGuard key below")', { timeout: 5000 });
+    await page.waitForSelector('#plan li:has-text("qBittorrent · After Gluetun")', { timeout: 5000 });
     await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")');
+    if ((await page.textContent('#settingsLeft')).trim() !== '1 left') throw new Error(`the settings left: ${await page.textContent('#settingsLeft')}`);
+    // Said once: the settings' count, not a line in the plan as well.
+    if (await page.locator('#plan li:has-text("Waiting for a setting")').count()) throw new Error('the plan repeats the setting it waits for');
+    // The plan says it in a few words (the owner, Dec 18): no sentence telling you to fill in what is below.
+    if (/Fill in the settings below|fill in .* below/.test(await page.textContent('#plan'))) throw new Error('the plan still says to fill in the settings below');
+    // Its help is behind its ⓘ, not under the field (the owner, Dec 18).
+    if (await page.locator('#inputs .walk, #inputs .help').count()) throw new Error('the key\'s steps show before its ⓘ is pressed');
+    await page.click('#inputs button.info[aria-label="About ProtonVPN WireGuard key"]');
     // A setting a picked app waits for is never called optional (usability task 3, item 19), and says where it's made.
-    const help = await page.textContent('#inputs .help');
+    const help = await page.textContent('#inputs .walk');
     if (/optional/i.test(help) || !/Needed/.test(help) || !/account\.protonvpn\.com/.test(help)) throw new Error(`the key's help: ${help}`);
     await page.fill('#inputs input', 'wg-key-test');
     await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
@@ -341,6 +400,7 @@ export const homeAddSmokes = [
   // needs a paid Proton plan; a button opens Proton's page for it.
   { name: 'The VPN key: a paid plan first, the steps, and Proton’s page a click away', screen: 'status', run: async (page) => {
     await pick(page, 'qbittorrent');
+    await page.click('#inputs button.info', { timeout: 5000 });
     const walk = page.locator('#inputs .walk');
     await walk.waitFor({ timeout: 5000 });
     const lead = await walk.locator('.walkLead').textContent();
@@ -359,6 +419,7 @@ export const homeAddSmokes = [
   { name: 'Decypharr asks for the TorBox key, with where to find it', screen: 'status', run: async (page) => {
     await pick(page, 'decypharr');
     await page.waitForSelector('#inputs .fieldName:has-text("TorBox API key")', { timeout: 5000 });
+    await page.click('#inputs button.info[aria-label="About TorBox API key"]');
     const walk = page.locator('#inputs .walk');
     if (!/paid TorBox plan/.test(await walk.locator('.walkLead').textContent())) throw new Error('the walkthrough leaves out the paid plan');
     const steps = await walk.locator('ol > li').allTextContents();
@@ -378,6 +439,7 @@ export const homeAddSmokes = [
     const names = await page.locator('#inputs .fieldName').allTextContents();
     if (!names.includes('Soulseek password')) throw new Error(`the fields: ${names.join(' | ')}`);
     if (names.some((n) => /slskd/.test(n))) throw new Error(`asks for slskd's own login: ${names.join(' | ')}`);
+    await page.click('#inputs button.info[aria-label="About Soulseek user name"]');
     const walk = page.locator('#inputs .walk', { hasText: 'Soulseek' });
     if (!/No sign-up/.test(await walk.locator('.walkLead').textContent())) throw new Error('the walkthrough sends them to sign up');
     if (await walk.locator('button').count()) throw new Error('a page to open, where there is none');
@@ -390,7 +452,7 @@ export const homeAddSmokes = [
     await field('Soulseek user name').fill('listener');
     await field('Soulseek password').fill('pw');
     // With its login typed, it waits only on the VPN it runs inside.
-    await page.waitForSelector('#plan li:has-text("slskd: needs Gluetun")', { timeout: 5000 });
+    await page.waitForSelector('#plan li:has-text("slskd · After Gluetun")', { timeout: 5000 });
     if (/Soulseek/.test(await page.textContent('#plan'))) throw new Error('still waiting on the Soulseek login');
   } },
   // DroppedNeedle asks nothing at install (Connect apps makes its login), says it goes with slskd and Navidrome,

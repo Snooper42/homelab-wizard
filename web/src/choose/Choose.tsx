@@ -1,4 +1,5 @@
 import { Fragment, render, type TargetedInputEvent } from 'preact';
+import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { Empty } from '../parts/Empty';
 import { AppMark } from '../parts/AppMark';
@@ -162,6 +163,17 @@ export interface PlanProps {
   reason: (r: string) => string;
 }
 
+/** Why an app waits, in a few words: "Waiting for a setting", "After Gluetun"; else the plain reason. */
+/** A skip for a setting not filled in yet. */
+const forSetting = (r: string) => /^set .* in \.env first/.test(r);
+
+export function waitWord(r: string, appName: (id: string) => string, reason: (r: string) => string): string {
+  if (/^set .* in \.env first/.test(r)) return 'Waiting for a setting';
+  const after = r.match(/^needs (.+)$/);
+  if (after) return 'After ' + after[1];
+  return reason(r);
+}
+
 export function Plan({ plan: p, appName, reason }: PlanProps) {
   if (p === null) return <>Nothing selected yet. Pick something to start with, or tick an app.</>;
   if (typeof p === 'string') return <p class="bad">{p}</p>;
@@ -182,19 +194,20 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
     <>
       {lead && <p class="planLead">{lead}</p>}
       {!!picked.length && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
-      <List title="Waiting for a setting" cls="warn" items={needs.map((s) => <span><strong>{appName(s.app)}</strong>: {reason(s.reason)}</span>)} />
+      {/* A wait for a setting is the settings' own count below; the plan names only what waits on another app. */}
+      <List title="Waiting" cls="warn" items={needs.filter((s) => !forSetting(s.reason)).map((s) => <span><strong>{appName(s.app)}</strong> · {waitWord(s.reason, appName, reason)}</span>)} />
       <List title="Runs outside the homelab" items={outside.map((s) => <span><strong>{appName(s.app)}</strong> {reason(s.reason)}</span>)} />
       <List title="Problems" cls="bad" items={p.problems} />
       <List title="Worth knowing" cls="warn" items={p.warnings} />
-      {!!running.length && <p class="muted small">Already running: {running.map((s) => appName(s.app)).join(', ')}.</p>}
+      {!!running.length && <ul class="planApps planRunning">{running.map((s) => <li key={s.app}><AppMark id={s.app} name={appName(s.app)} icon="" small />{appName(s.app)}<span class="muted"> · Running</span></li>)}</ul>}
       {!!details.length && (
         <details class="planDetails">
           <summary class="muted">Details</summary>
           {details.map((d) => <List key={d.title} title={d.title} items={d.items} />)}
         </details>
       )}
-      {/* Install greys out when nothing would start; say why instead of leaving a blank button. */}
-      {!p.start.length && <p id="nothingToInstall" class="muted">{needs.length ? 'Fill in the settings below to install the rest.' : 'Nothing left to install: everything you picked is already running.'}</p>}
+      {/* Install greys out when nothing would start: with nothing waiting, say so in a word (the waits say the rest). */}
+      {!p.start.length && !needs.length && <p id="nothingToInstall" class="muted">All already running</p>}
     </>
   );
 }
@@ -210,10 +223,17 @@ export interface InputsProps {
   open?: (url: string) => void;
 }
 
+/** A setting still to fill in: not in .env, and nothing typed for it. */
+export const leftToFill = (k: string, meta: Record<string, settings.Setting>, values: Record<string, string>) => !questions[k] && !meta[k]?.set && !values[k];
+
 export function Inputs({ keys, meta, values, label, input, open }: InputsProps) {
+  // Settings .env holds already, opened to change; and settings whose ⓘ is open.
+  const [changing, setChanging] = useState<Record<string, boolean>>({});
+  const [about, setAbout] = useState<Record<string, boolean>>({});
+  const left = keys.filter((k) => leftToFill(k, meta, values)).length;
   return (
     <>
-      {!!keys.length && <h2>Settings they need</h2>}
+      {!!keys.length && <h2 class="inputshead">Settings{left > 0 && <span class="pill warn" id="settingsLeft">{left} left</span>}</h2>}
       {keys.map((k) => {
         const m: Partial<settings.Setting> = meta[k] || {};
         const secret = m.secret ?? /KEY|TOKEN|PASS|SECRET/.test(k);
@@ -234,19 +254,35 @@ export function Inputs({ keys, meta, values, label, input, open }: InputsProps) 
             </div>
           );
         }
+        // Set in .env already and nothing typed: one row. Nothing is sent for it, so .env keeps what it holds; Change
+        // opens the field, empty, and only what is typed there is saved.
+        if (m.set && !values[k] && !changing[k]) {
+          return (
+            <div class="field setrow" key={k} data-key={k}>
+              <span class="fieldName">{label(k)}</span>
+              <span class="setstate ok"><Icon name="check" /> Set</span>
+              <button type="button" class="linkbtn small" onClick={() => setChanging({ ...changing, [k]: true })}>Change</button>
+            </div>
+          );
+        }
+        const more = walk || m.help;
         return (
           <Fragment key={k}>
           <label class="field">
-            <span class="fieldName">{label(k)}</span>
+            <span class="fieldhead">
+              <span class="fieldName">{label(k)}</span>
+              {more && <button type="button" class="iconbtn info" aria-expanded={!!about[k]} aria-label={'About ' + label(k)} title={'About ' + label(k)} onClick={(e) => { e.preventDefault(); setAbout({ ...about, [k]: !about[k] }); }}>ⓘ</button>}
+            </span>
             {(() => {
-              // A secret is typed hidden; Preact 11 types a password field apart from a text one.
-              const field = { value: values[k] || '', autocomplete: 'off', spellcheck: false, placeholder: m.set ? 'set already · leave empty to keep it' : 'not set yet',
+              // A secret is typed hidden; Preact 11 types a password field apart from a text one. A saved value is never
+              // put in the field: it shows empty, kept as it is unless something is typed.
+              const field = { value: values[k] || '', autocomplete: 'off', spellcheck: false, placeholder: m.set ? 'Kept unless you type a new one' : '',
                 onInput: (e: TargetedInputEvent<HTMLInputElement>) => input(k, e.currentTarget.value) };
               return secret ? <input type="password" {...field} /> : <input type="text" {...field} />;
             })()}
-            {!walk && m.help && <span class="help">{m.help}</span>}
+            {about[k] && !walk && m.help && <span class="help">{m.help}</span>}
           </label>
-          {walk && <Walk w={walk} open={open} />}
+          {about[k] && walk && <Walk w={walk} open={open} />}
           </Fragment>
         );
       })}

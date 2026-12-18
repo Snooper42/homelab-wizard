@@ -74,6 +74,8 @@ export const homeLooksSmokes = [
     await page.click('#statusSide .sidefoldhead');
     if (await page.isVisible('#statusSide button[data-key="media"]')) throw new Error('Categories did not fold');
     if ((await page.getAttribute('#statusSide .sidefoldhead', 'aria-expanded')) !== 'false') throw new Error('the fold says it is open');
+    // Given a moment to be written before the page goes (a reload straight after could lose it).
+    await page.waitForTimeout(300);
     await page.reload();
     await page.evaluate(() => document.documentElement.classList.add('preview'));
     await page.waitForSelector(homeRows, { timeout: 5000 });

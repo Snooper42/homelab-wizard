@@ -4,7 +4,6 @@ import { Card, CardHead } from '../parts/Card';
 import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { Sheet } from '../parts/Sheet';
 import { Tile } from '../status/Tiles';
-import { questions } from './questions';
 
 export function CustomSheet({ close }: { close: () => void }) {
   return (
@@ -36,6 +35,8 @@ export interface StoreHeadProps {
   openURL?: (url: string) => void;
   /** A stack you made: Edit, its sheet (its name, its apps, Remove). */
   edit?: () => void;
+  /** What each installed app is doing now (running, stopped), by ID: a dependency's live state. */
+  states?: Record<string, string>;
 }
 
 /** A note's line: `code` and **bold** kept, the rest as written. */
@@ -52,7 +53,12 @@ const priced = (n: number | null | undefined): n is number => typeof n === 'numb
 export function StoreHead(p: StoreHeadProps) { return <Store {...p} part="head" />; }
 export function StoreFacts(p: StoreHeadProps) { return <Store {...p} part="facts" />; }
 export function StoreNotes(p: StoreHeadProps) { return <Store {...p} part="notes" />; }
-function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, edit, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
+/** A dependency's state in a word: Running, Stopped, or what the install does with it. */
+const depState = (state: string | undefined) => state === 'running' ? 'Running' : state && state !== 'missing' ? 'Stopped' : 'Installs with it';
+/** A category's label as the sidebar has it: Media automation, in sentence case. */
+const catLabel = (id: string, label: string) => (id === 'media-automation' ? 'Media automation' : label);
+
+function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, edit, states = {}, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
   const name = (id: string) => catalog.apps.find((a) => a.id === id)?.name || id;
   if (set) {
     const apps = set.apps.map((id) => catalog.apps.find((a) => a.id === id)).filter(Boolean) as api.App[];
@@ -82,13 +88,10 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
     );
   }
   if (!app) return null;
-  const cat = catalog.categories.find((c) => c.id === app.category)?.label || 'Your own';
+  const catFound = catalog.categories.find((c) => c.id === app.category);
+  const cat = catFound ? catLabel(catFound.id, catFound.label) : 'Your own';
   const goes = Object.entries(app.goesWith || {});
   const needs = (app.dependsOn || []).filter((d) => catalog.apps.find((a) => a.id === d)?.kind !== 'helper');
-  // What the plan will ask: its settings and those of what it brings, and the plain questions asked for it.
-  const keys = new Set([app, ...(app.dependsOn || []).map((d) => catalog.apps.find((a) => a.id === d))].flatMap((a) => a?.inputs || []));
-  for (const [key, q] of Object.entries(questions)) if (q.apps.includes(app.id)) keys.add(key);
-  const asks = keys.size;
   if (part === 'head') return (
     <>
       <Crumbs trail={trail} here={app.name} />
@@ -107,10 +110,10 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
     <>
       <div class="tiles facts storefacts">
         <Tile label="Kind" value={cat} sub={app.kind === 'native' ? 'Installed on this machine itself' : ''} />
-        <Tile label="Replaces" value={app.replaces?.length ? app.replaces[0] : <span class="muted">Nothing</span>} sub={app.replaces && app.replaces.length > 1 ? app.replaces.slice(1).join(', ') : ''} />
-        <Tile label="Goes with" value={goes.length ? name(goes[0][0]) : needs.length ? name(needs[0]) : <span class="muted">Works alone</span>}
-          sub={goes.length ? goes[0][1] : needs.length ? 'Installed with it' : ''} />
-        <Tile label="Asks you" value={asks ? `${asks} ${asks === 1 ? 'thing' : 'things'}` : 'Nothing'} sub="" />
+        {!!app.replaces?.length && <Tile label="Replaces" value={app.replaces[0]} sub={app.replaces.length > 1 ? app.replaces.slice(1).join(', ') : ''} />}
+        {needs.length > 0
+          ? <Tile label="Needs" value={name(needs[0])} sub={<span class={states[needs[0]] === 'running' ? 'ok' : ''} id="storeDep">{depState(states[needs[0]])}</span>} />
+          : goes.length > 0 && <Tile label="Goes with" value={name(goes[0][0])} sub={goes[0][1]} />}
       </div>
     </>
   );
@@ -178,7 +181,7 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
       {((g.setup && g.setup.length > 0) || (g.ideas && g.ideas.length > 0)) && (
         <Card kind="storenotes storedocs">
           {g.setup && g.setup.length > 0 && (
-            <details open>
+            <details>
               <summary><h2>Setting it up</h2></summary>
               <ol>{g.setup.map((t) => <li key={t}><Rich text={t} /></li>)}</ol>
             </details>
