@@ -289,7 +289,7 @@ func TestPhoneSettings(t *testing.T) {
 		{map[string]string{"VAULTWARDEN_SIGNUPS_ALLOWED": "true"}, "changed on the computer"},
 		{map[string]string{"SSO_HOST": "id.elsewhere.example"}, "changed on the computer"},
 		{map[string]string{"POCKET_ID_URL": "https://id.elsewhere.example"}, "changed on the computer"},
-		{map[string]string{"COMPANION_ACCESS_TEAM": "someone-else"}, "changed on the computer"},
+		{map[string]string{"COMPANION_PROXY_KEY": "someone-elses"}, "changed on the computer"},
 		{map[string]string{"KOPIA_REPOSITORY": "/"}, "changed on the computer"},
 		{map[string]string{"TIDY_INBOX_FOLDERS": "/"}, "changed on the computer"},
 		{map[string]string{"JELLYFIN_PORT": "80"}, "changed on the computer"},

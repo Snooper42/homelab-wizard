@@ -78,7 +78,6 @@
         "Watchdog"
       ],
       "features": [
-        "tunnel",
         "away"
       ],
       "hostOnly": [
