@@ -143,12 +143,11 @@ const layoutScreens = [
     ['Analytics', 'status', async (page) => { await toStatusPart(page, 'analytics'); await page.waitForTimeout(500); }],
     ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); }],
   ].map(([label, screen, go]) => [`${label}, the sidebar dragged wide`, screen, async (page) => {
-    await page.evaluate(() => localStorage.setItem('homelab.sideWidth', '360'));
-    await page.reload();
-    await page.evaluate(() => document.documentElement.classList.add('preview'));
-    await page.waitForTimeout(600);
+    // As the grip leaves it, dragged to its widest (a reload to read it back raced the page's own storage).
+    await page.evaluate(() => { document.documentElement.style.setProperty('--side-w', '360px'); document.documentElement.classList.add('side-sized'); });
     await go(page);
-    if (Math.round(await page.$eval('nav[aria-label="Screens"]', (n) => n.getBoundingClientRect().width)) !== 360) throw new Error('the sidebar is not 360px wide');
+    const side = await page.$eval('nav[aria-label="Screens"]', (n) => Math.round(n.getBoundingClientRect().width));
+    if (side !== 360) throw new Error(`the sidebar is ${side}px wide, not 360`);
   }]),
   // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.
   ['The Welcome', '', async (page) => { await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 }); },
