@@ -64,7 +64,7 @@ var phoneConnects = map[string]bool{
 // into apps and whose files they are (MEDIA_ROOT=/, PUID=0), which Docker
 // it talks to, an app's image or version, who may sign up (Vaultwarden's
 // sign-ups), where the household signs in (SSO_HOST, POCKET_ID_URL) and
-// what the away tunnel checks (COMPANION_ACCESS_*), the addresses and
+// the addresses and
 // ports, and every secret. A list of what may change, not of what may not,
 // so a setting added later is the computer's until it is put here.
 var PhoneEveryday = map[string]bool{

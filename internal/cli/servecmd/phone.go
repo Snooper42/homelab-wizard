@@ -22,7 +22,8 @@ func (h *Cmd) PhoneCmd(ctx context.Context, args []string) error {
 	}
 	switch sub {
 	case "away":
-		return h.phoneAway(ctx, args)
+		// The way in through Cloudflare is gone (DEV-05): every device reaches the homelab on Tailscale.
+		return fmt.Errorf("homelab phone away is gone: away from home, phones reach the homelab on Tailscale")
 	case "pair":
 		fs := cli.NewFlags("phone pair")
 		name := fs.String("name", "", "")

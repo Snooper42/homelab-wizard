@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/subtle"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -80,16 +79,11 @@ type Server struct {
 	// bills as iCalendar), ok false for a key that is not the plan's; nil
 	// leaves /finances.ics out.
 	Calendar func(key string) (ics []byte, ok bool)
-	// Access is the companion's Cloudflare Access application (.env), for
-	// away from home through the tunnel (ADR-0023); nil, or not set up,
-	// refuses the tunnel as before.
-	Access func() Access
 	// Now is the clock; nil is time.Now.
 	Now func() time.Time
 
 	mu       sync.Mutex
 	failures []time.Time // recent wrong pairing codes
-	guardT   tunnelGuard
 }
 
 func (s *Server) now() time.Time {
@@ -105,7 +99,6 @@ const MaxFailures = 10
 
 // Handler serves everything.
 func (s *Server) Handler() http.Handler {
-	s.guardT.start(s.now())
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/pair", s.pair)
 	mux.HandleFunc("/api/me", s.me)
@@ -119,15 +112,12 @@ func (s *Server) Handler() http.Handler {
 }
 
 // guard turns away everything that is not from this machine, the home
-// network, or the tailnet. What came through Cloudflare (the tunnel carries
-// its headers) goes to the tunnel's one address, sealed and looking only
-// (tunnel.go); nothing else of the companion is ever on the internet.
+// network, or the tailnet: nothing of the companion is on the internet. What
+// came through Cloudflare (its headers) is refused like any other outsider;
+// the way in through Cloudflare's tunnel is gone, every device being on
+// Tailscale (the owner, Dec 18, DEV-05; ADR-0023 superseded).
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if throughTunnel(r) {
-			s.tunnel(w, r)
-			return
-		}
 		if !Local(r) {
 			http.Error(w, "the phone companion answers only at home and on the tailnet", http.StatusForbidden)
 			return
@@ -292,9 +282,11 @@ type Me struct {
 type Computer struct {
 	Version string   `json:"version"`
 	Methods []string `json:"methods"`
-	// Features beyond the calls: "tunnel" (it answers /api/tunnel, away
-	// from home, once Setup has set it up); "away" (SetAppSetting takes
-	// "away": a public app reached away from home, or home only).
+	// Features beyond the calls: "away" (SetAppSetting takes "away": a
+	// public app reached away from home, or home only). "tunnel" stays in
+	// the list for the phone app built against it (its contract test reads
+	// it, and apple-client/ is frozen); the way in through Cloudflare is gone
+	// (DEV-05), and pairing hands out no tunnel key, so nothing can use it.
 	Features []string `json:"features"`
 	// HostOnly are the desktop app's methods that need someone at this
 	// computer (OnlyOnHost): the mirror says "Only on the Mac" for them
@@ -370,10 +362,6 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Code, Name string
 		Kiosk      bool // a TV or wall screen: never allowed changes
-		// Key is the phone's X25519 public key (base64), for sealing what
-		// goes through the tunnel away from home (ADR-0023); "" from a
-		// phone that doesn't go out.
-		Key string
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body); err != nil {
 		fail(w, http.StatusBadRequest, "send {\"code\": \"...\"}")
@@ -407,30 +395,6 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer := map[string]any{"token": token, "device": meOf(d)}
-	// Away from home: a key agreed here, at home, over a connection nobody
-	// on the Wi-Fi can read, and never for a wall screen, which stays home.
-	if body.Key != "" && s.encrypted(r) && !d.Kiosk {
-		phone, err := base64.StdEncoding.DecodeString(body.Key)
-		var computer, key []byte
-		if err == nil {
-			computer, key, err = TunnelKeys(phone, d.ID)
-		}
-		if err == nil {
-			err = s.Store.SetTunnelKey(d.ID, key)
-		}
-		if err != nil {
-			fail(w, http.StatusBadRequest, "the phone's key for away from home could not be used: pair again")
-			return
-		}
-		answer["tunnelKey"] = base64.StdEncoding.EncodeToString(computer)
-		// And how to go out: the tunnel's address and the household's
-		// service token, which Cloudflare Access asks for (lock 1).
-		if s.Access != nil {
-			if a := s.Access(); a.On() && a.Host != "" && a.Secret != "" {
-				answer["away"] = map[string]string{"url": "https://" + a.Host + TunnelPath, "clientId": a.ClientID, "clientSecret": a.Secret}
-			}
-		}
-	}
 	writeJSON(w, http.StatusOK, answer)
 }
 

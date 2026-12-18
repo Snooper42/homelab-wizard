@@ -56,6 +56,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
 | ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
+| ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
 | ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
@@ -66,6 +67,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 DEV-11. On a Mac with Homebrew and no OrbStack, Setup's engine card (and the Welcome's) has **Install OrbStack**: `homelab runtime install --apply` runs `brew install --cask orbstack`, then opens OrbStack (`TestInstallOrbStack`, `TestRuntimeStepInstallsOrbStackWithHomebrew`). Without a domain, when the homelab's Tailscale container isn't installed and the Mac's own Tailscale app is connected, `homelab tailnet setup` puts each running app on it with `tailscale serve --bg --https=<port> http://127.0.0.1:<port>` (Syncthing's sync port as `--tcp`), takes off only the ports it served before, and writes `TAILNET_SERVE=host` (`TestTailnetSetupOnTheMacsOwnTailscale`, `TestServeOnHost`). Proven against fakes only. Not yet seen: Homebrew's cask install asking for a password in the app (it can for `/Applications`); the Mac app's `serve` on the same port number an app publishes on the Mac; the addresses opening on a phone.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** on a Mac with Homebrew and without OrbStack, press Install OrbStack; in a homelab with no domain and no Tailscale container, with the Mac app signed in, run `homelab tailnet setup` and open one app's address on a phone.
+## ISSUE-0048: The first run's Welcome not yet run on a fresh folder on a real Mac
+
+DEV-10: a homelab with no app yet opens on the Welcome (five starter cards, Start, then Home), no longer on Setup. Start runs `homelab up --apply` (Setup's *Start the homelab* step, through `RunSetup`) and then installs the picked starters (`Install`), under one bar; a stop shows *Try again* and *Open Setup*. Proven against the preview's fake backend (`app/preview/smokes/shell.mjs`, the Welcome's checks). Not yet seen: a real fresh folder on a Mac going from launch to running apps on Home.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** in a new macOS user account (or with the homelab folder moved aside), open the app, make the folder, pick one starter, press Start, and see it running on Home.
 
 ---
 

@@ -13,6 +13,7 @@ import { mountReportActions } from '../parts/Notes';
 import { cliFlow, pickStatusPart, statusData } from './status';
 import { drawSettings, form, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
+import { showWelcome } from './welcome';
 import { endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { mountJobApps } from '../job/Apps';
@@ -193,6 +194,8 @@ function renderNewHomelab(i: app.HostInfo) {
     i,
     create: async () => {
       try { await go().CreateHomelab(); await loadHost(); await loadCatalog(); await loadSetup(); } catch (e) { showError(e); throw e; }
+      // A new folder has no app yet: on to the Welcome's picks (DEV-10).
+      await showWelcome();
     },
     choose: () => chooseRoot(),
     other: () => openHomelab(mirrorActions),

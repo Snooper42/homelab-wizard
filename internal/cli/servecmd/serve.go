@@ -48,14 +48,7 @@ func (h *Cmd) Serve(ctx context.Context, args []string) error {
 		changes.Publish(engine.Change{Open: &engine.Open{Device: sent.Device, Link: sent.Link, Title: sent.Title}})
 	})
 	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.ServedMethods(), Version: cli.Version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
-		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.ForMember,
-		// Away from home through the tunnel (ADR-0023): Setup's "Reach
-		// Finances away from home" writes these; without them it's refused.
-		Access: func() companion.Access {
-			env := h.EnvMap()
-			return companion.Access{Team: env["COMPANION_ACCESS_TEAM"], Audience: env["COMPANION_ACCESS_AUD"], ClientID: env["COMPANION_ACCESS_CLIENT_ID"],
-				Secret: env["COMPANION_ACCESS_CLIENT_SECRET"], Host: env["COMPANION_AWAY_HOST"]}
-		}}
+		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.ForMember}
 	// Every address is taken before any is served, so a taken one stops
 	// the companion at once rather than leaving it half there.
 	var listeners []net.Listener

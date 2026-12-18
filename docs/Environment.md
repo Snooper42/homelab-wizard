@@ -75,7 +75,6 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `CLOUDFLARE_API_TOKEN` | empty | Secret. For the wildcard certificate and the tunnel's public hostnames. Permissions: Zone:Read, DNS:Edit, Cloudflare Tunnel:Edit |
 | `TUNNEL_TOKEN` | empty | Secret. The tunnel's token; cloudflared stays off until it is set |
 | `COMPANION_PROXY_KEY` | empty | Made by Set up the domain: the phone companion's proxy host sends it, so the companion knows a phone reached it over https and not over the Wi-Fi ([Security](<Security.md>), N25). A secret |
-| `COMPANION_ACCESS_TEAM`, `COMPANION_ACCESS_AUD`, `COMPANION_ACCESS_CLIENT_ID`, `COMPANION_ACCESS_CLIENT_SECRET`, `COMPANION_AWAY_HOST` | empty | The iPhone app away from home through the tunnel ([ADR-0023](<Decisions.md#adr-0023-the-iphone-app-away-from-home-the-companion-through-the-tunnel-behind-access-and-sealed-end-to-end>)), made by Setup's **Reach Finances away from home** (`homelab phone away`): the Cloudflare Access team and application, the household's service token (its secret given to a phone only when it pairs at home), and the companion's name through the tunnel. Empty: the companion answers only at home and on the tailnet |
 
 ## Nginx Proxy Manager and CrowdSec
 

@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { host, longWeek, noEngineSteps, pageMock, setup, status } from '../fixtures/home.mjs';
+import { firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
@@ -188,18 +188,12 @@ export const shellSmokes = [
       if (cut.length) throw new Error(`at ${w}px, text ${zoom}×, cut off: ${cut.join(' | ')}`);
     }
   } },
-  // Once the homelab is made with no apps yet, Setup says the next thing
-  // is picking them, and takes you there; with apps, it says nothing.
-  { name: 'First run: once the homelab is made, Setup points to the first apps', screen: 'setup', mock: { status: { ...status, apps: [] }, host: { ...host, rootOK: false, root: '', disks: [], kit: true, newRoot: '/Users/you/Homelab' } }, run: async (page) => {
+  // Once the homelab is made with no apps yet, the Welcome's picks come next (DEV-10), not Setup's checklist.
+  { name: 'First run: once the homelab is made, the Welcome', screen: 'setup', mock: { status: { ...status, apps: [] }, host: { ...host, rootOK: false, root: '', disks: [], kit: true, newRoot: '/Users/you/Homelab' } }, run: async (page) => {
     await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });
-    if (await page.isVisible('#firstApps')) throw new Error('the first apps are offered before the homelab is made');
     await page.click('#createHomelab');
-    await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
-    await page.waitForTimeout(500);
-    const said = await page.evaluate(() => document.querySelector('#setup').innerText);
-    if (!/Find an app/.test(said)) throw new Error('once the homelab is made, nothing on Setup points to picking the first apps');
-    await page.click('#firstApps button:has-text("Find an app")');
-    await page.waitForSelector('#status.active #statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    await page.waitForSelector('#welcome.active #welcomeStarters .starter', { timeout: 5000 });
+    if (await page.isVisible('#setup.active')) throw new Error('Setup stays on the screen once the homelab is made');
   } },
   { name: 'Setup says nothing of first apps once there are apps', screen: 'setup', run: async (page) => {
     await page.waitForSelector('#checklist li', { state: 'visible', timeout: 5000 });
@@ -215,6 +209,14 @@ export const shellSmokes = [
     await page.click('#installRuntime');
     await page.waitForFunction(() => window.__MOCK.installedRuntime, null, { timeout: 5000 });
   } },
+  // The Welcome's engine card has the same one click (DEV-11 on DEV-10's first run).
+  { name: 'The Welcome: Install OrbStack with Homebrew, one click', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' } }, run: async (page) => {
+    await page.waitForSelector('#welcome.active #welcomeRuntime #installRuntime:text-is("Install OrbStack")', { timeout: 5000 });
+    if (await page.locator('#welcomeRuntime ol').count()) throw new Error('the download steps show beside the one-click install');
+    if (!(await page.isDisabled('#welcomeStart'))) throw new Error('Start is not held while OrbStack is not running');
+    await page.click('#welcomeRuntime #installRuntime');
+    await page.waitForFunction(() => window.__MOCK.installedRuntime, null, { timeout: 5000 });
+  } },
   { name: 'No Homebrew: the OrbStack download, no Install button', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: false, runtimeDownload: 'https://orbstack.dev/download' } }, run: async (page) => {
     await page.waitForSelector('#runtimeCard #getRuntime:text-is("Download OrbStack")', { timeout: 5000 });
     if (await page.locator('#installRuntime').count()) throw new Error('Install OrbStack shows without Homebrew');
@@ -223,6 +225,8 @@ export const shellSmokes = [
     await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });
     await page.click('#createHomelab');
     await page.waitForSelector('#newHomelab', { state: 'hidden', timeout: 5000 });
+    // DEV-10: the new folder has no app yet, so it goes on to the Welcome's picks.
+    await page.waitForSelector('#welcome.active', { timeout: 5000 });
     await page.click('nav button[data-screen="settings"]');
     await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
     await page.waitForSelector('#hostInfo:has-text("/Users/you/Homelab")', { timeout: 5000 });
@@ -257,8 +261,44 @@ export const shellSmokes = [
     await page.waitForTimeout(1500);
     if (await page.isVisible('#setup.active')) throw new Error('it opened Setup');
   } },
-  { name: 'Opening the app with no app yet: Setup first', screen: '', mock: { status: { ...status, apps: [] }, setup: [{ id: 'a', title: 'Step A', why: 'x', state: 'todo', run: [['a']] }] }, run: async (page) => {
+  // DEV-10: the first run opens on the Welcome, not on Setup (the old redirect, gone).
+  { name: 'Opening the app with no app yet: the Welcome, not Setup', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps }, run: async (page) => {
+    await page.waitForSelector('#welcome.active', { timeout: 5000 });
+    await page.waitForTimeout(800);
+    if (await page.isVisible('#setup.active')) throw new Error('the first run opened Setup');
+    const cards = await page.locator('#welcomeStarters .starter strong').allTextContents();
+    if (cards.join('|') !== 'Photos|Passwords|Movies and TV|Music|Files') throw new Error('the starter cards read ' + cards.join(', '));
+  } },
+  { name: 'The Welcome: picks start with the homelab under one bar, then Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 2, text: 'Starting duplicati, ntfy, uptime-kuma' }] } }, run: async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 });
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Music"))');
+    if ((await page.locator('#welcomeStarters .starter.on').count()) !== 2) throw new Error('two picks are not lit');
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#welcome h1:text-is("Getting ready")', { timeout: 5000 });
+    await page.waitForSelector('#welcomeProgress:not([hidden])', { timeout: 5000 });
+    if (await page.isVisible('#welcomeStart')) throw new Error('Start shows while the homelab starts');
+    await page.waitForSelector('#status.active', { timeout: 15000 });
+    if (await page.isVisible('#welcome.active') || await page.isVisible('#setup.active')) throw new Error('it did not land on Home');
+    const { ran, installed } = await page.evaluate(() => ({ ran: window.__MOCK.ran, installed: window.__MOCK.installed }));
+    if ((ran || []).join() !== 'started') throw new Error(`ran ${ran}`);
+    for (const id of ['immich-server', 'navidrome']) if (!(installed || []).includes(id)) throw new Error(`${id} was not installed: ${installed}`);
+  } },
+  { name: "The Welcome: no pick starts the homelab's own apps only", screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps }, run: async (page) => {
+    await page.click('#welcomeStart', { timeout: 5000 });
+    await page.waitForSelector('#status.active', { timeout: 10000 });
+    const { ran, installed } = await page.evaluate(() => ({ ran: window.__MOCK.ran, installed: window.__MOCK.installed }));
+    if ((ran || []).join() !== 'started' || installed) throw new Error(`ran ${ran}, installed ${installed}`);
+  } },
+  { name: 'The Welcome: a stop says so, with Try again and Setup', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runFails: { started: 'OrbStack stopped answering' } }, run: async (page) => {
+    await page.click('#welcomeStart', { timeout: 5000 });
+    await page.waitForSelector('#welcome h1:text-is("Something stopped")', { timeout: 8000 });
+    await page.waitForSelector('#welcomeRetry');
+    await page.click('#welcomeSetup');
     await page.waitForSelector('#setup.active', { timeout: 5000 });
+  } },
+  { name: "The Welcome: OrbStack's card until it runs, Start held", screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, host: { ...host, runtimeOK: false, runtimeInstalled: true } }, run: async (page) => {
+    await page.waitForSelector('#welcome.active #welcomeRuntime', { timeout: 5000 });
+    if (!(await page.isDisabled('#welcomeStart'))) throw new Error('Start is pressable before OrbStack runs');
   } },
   // The machine card's bar: the apps' memory of the machine's. No uptime, no schedule.
   ...[['computer', '#statusMac', undefined], ['phone', '#statusMachine', ['companion']]].map(([who, card, phone]) => ({
