@@ -283,8 +283,10 @@ type Computer struct {
 	Version string   `json:"version"`
 	Methods []string `json:"methods"`
 	// Features beyond the calls: "away" (SetAppSetting takes "away": a
-	// public app reached away from home, or home only). "tunnel" is no
-	// longer offered: the way in through Cloudflare is gone (DEV-05).
+	// public app reached away from home, or home only). "tunnel" stays in
+	// the list for the phone app built against it (its contract test reads
+	// it, and apple-client/ is frozen); the way in through Cloudflare is gone
+	// (DEV-05), and pairing hands out no tunnel key, so nothing can use it.
 	Features []string `json:"features"`
 	// HostOnly are the desktop app's methods that need someone at this
 	// computer (OnlyOnHost): the mirror says "Only on the Mac" for them
@@ -296,7 +298,7 @@ type Computer struct {
 }
 
 // Features are what this companion serves beyond its methods.
-var Features = []string{"away"}
+var Features = []string{"tunnel", "away"}
 
 func meOf(d Device) Me {
 	return Me{ID: d.ID, Name: d.Name, CanChange: d.CanChange, Finances: d.Finances, Person: d.Person, PersonName: d.PersonName}
