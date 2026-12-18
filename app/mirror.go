@@ -454,7 +454,8 @@ func (a *App) answer(res *http.Response, c *mirrorConf) (json.RawMessage, error)
 		Error    string          `json:"error"`
 		HostOnly bool            `json:"hostOnly"`
 	}
-	_ = json.NewDecoder(io.LimitReader(res.Body, 64<<20)).Decode(&body)
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 64<<20))
+	_ = json.Unmarshal(raw, &body)
 	for _, line := range body.Log {
 		emitEvent(a.ctx, "cli:log", line)
 	}
@@ -468,12 +469,37 @@ func (a *App) answer(res *http.Response, c *mirrorConf) (json.RawMessage, error)
 	case res.StatusCode == http.StatusNotFound:
 		return nil, errors.New(errNotOnPhone + cmpOr(body.Error, "update Homelab Wizard on "+c.Host))
 	case res.StatusCode != http.StatusOK:
-		return nil, errors.New(cmpOr(body.Error, res.Status))
+		return nil, errors.New(cmpOr(body.Error, refusedWhy(res, raw, c.Host)))
 	}
 	if len(body.Result) == 0 {
 		return json.RawMessage("null"), nil
 	}
 	return body.Result, nil
+}
+
+// refusedWhy is a refusal that came without the companion's own words, in
+// a few: its plain-text answer (it refuses a caller that isn't at home or on
+// the tailnet that way), CrowdSec's block page on the host's proxy (a call
+// it took for an attack), or another page from the proxy; never a bare
+// "403 Forbidden" (DEV-20, Windows mirroring the Mac).
+func refusedWhy(res *http.Response, raw []byte, host string) string {
+	text := strings.TrimSpace(string(raw))
+	kind := res.Header.Get("Content-Type")
+	switch {
+	case strings.HasPrefix(kind, "text/plain") && text != "" && len(text) <= 200 && !strings.Contains(text, "<"):
+		return text
+	case strings.Contains(strings.ToLower(text), "crowdsec"):
+		return host + "'s proxy blocked it (CrowdSec)"
+	case res.StatusCode == http.StatusRequestEntityTooLarge:
+		return "too large for " + host + "'s proxy"
+	case res.StatusCode == http.StatusBadGateway || res.StatusCode == http.StatusServiceUnavailable || res.StatusCode == http.StatusGatewayTimeout:
+		return "Homelab Wizard on " + host + " isn't answering"
+	}
+	server := strings.ToLower(res.Header.Get("Server"))
+	if strings.Contains(server, "nginx") || strings.Contains(server, "openresty") || strings.HasPrefix(kind, "text/html") {
+		return fmt.Sprintf("%s's proxy turned it down (%d)", host, res.StatusCode)
+	}
+	return fmt.Sprintf("%s turned it down (%d)", host, res.StatusCode)
 }
 
 // lines reads an answer that comes in lines: each event emitted as it comes, the result returned
