@@ -1,5 +1,6 @@
 // The first run: the starter picks, then one bar for the homelab's own apps and the picked ones (DEV-10).
 import { render } from 'preact';
+import { Card } from '../parts/Card';
 import { Starters } from '../choose/Choose';
 import { Runtime } from '../setup/Host';
 import { ActionLink } from '../ActionLink';
@@ -41,7 +42,7 @@ export function Welcome({ presets, selected, toggle, host, phase, start, skip, s
         <h1>Welcome</h1>
         <p class="muted">Pick what to start with.</p>
       </div>
-      {engine && <div id="welcomeRuntime" class="card"><Runtime i={host!} start={startRuntime} open={open} /></div>}
+      {engine && <Card id="welcomeRuntime"><Runtime i={host!} start={startRuntime} open={open} /></Card>}
       <div id="welcomeStarters" class="starters"><Starters presets={presets} selected={selected} status={{}} toggle={toggle} /></div>
       <div class="actions">
         <button id="welcomeStart" class="primary" disabled={engine} title={engine ? `After ${host!.runtime} is running` : ''} onClick={start}>

@@ -5710,7 +5710,7 @@
         /* @__PURE__ */ a3("h1", { children: "Welcome" }),
         /* @__PURE__ */ a3("p", { class: "muted", children: "Pick what to start with." })
       ] }),
-      engine && /* @__PURE__ */ a3("div", { id: "welcomeRuntime", class: "card", children: /* @__PURE__ */ a3(Runtime, { i: host3, start: startRuntime2, open: open4 }) }),
+      engine && /* @__PURE__ */ a3(Card, { id: "welcomeRuntime", children: /* @__PURE__ */ a3(Runtime, { i: host3, start: startRuntime2, open: open4 }) }),
       /* @__PURE__ */ a3("div", { id: "welcomeStarters", class: "starters", children: /* @__PURE__ */ a3(Starters, { presets, selected: selected3, status: {}, toggle: toggle2 }) }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
         /* @__PURE__ */ a3("button", { id: "welcomeStart", class: "primary", disabled: engine, title: engine ? `After ${host3.runtime} is running` : "", onClick: start2, children: "Start" }),

@@ -204,6 +204,8 @@ export const shellSmokes = [
     await page.waitForSelector('#newHomelab:has-text("/Users/you/Homelab")', { timeout: 5000 });
     await page.click('#createHomelab');
     await page.waitForSelector('#newHomelab', { state: 'hidden', timeout: 5000 });
+    // DEV-10: the new folder has no app yet, so it goes on to the Welcome's picks.
+    await page.waitForSelector('#welcome.active', { timeout: 5000 });
     await page.click('nav button[data-screen="settings"]');
     await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
     await page.waitForSelector('#hostInfo:has-text("/Users/you/Homelab")', { timeout: 5000 });
