@@ -425,7 +425,7 @@ const settingBoxes: Record<string, string[]> = {
   'Container runtime': ['DOCKER_SOCKET', 'DOCKER_API'],
   Domain: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
   Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
-  'Away from home': ['COMPANION_AWAY_HOST', 'COMPANION_PROXY_KEY', 'COMPANION_ACCESS_TEAM', 'COMPANION_ACCESS_AUD', 'COMPANION_ACCESS_CLIENT_ID', 'COMPANION_ACCESS_CLIENT_SECRET'],
+  'Away from home': ['COMPANION_PROXY_KEY'],
   'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],
   'On your phones': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN'],
   'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],

@@ -804,3 +804,34 @@ func TestTheTailnetGetsInFromAnywhere(t *testing.T) {
 		}
 	}
 }
+
+// DEV-05: the way in through Cloudflare is gone. A request carrying Cloudflare's headers is refused like any outsider,
+// at the old /api/tunnel and everywhere else, even from an address that is otherwise at home.
+func TestNothingThroughCloudflare(t *testing.T) {
+	s := &Server{Store: NewStore(filepath.Join(t.TempDir(), "phones.json"))}
+	h := s.Handler()
+	for _, path := range []string{"/api/tunnel", "/api/me", "/api/hello", "/"} {
+		for _, header := range []string{"Cf-Ray", "Cf-Connecting-Ip"} {
+			r := httptest.NewRequest(http.MethodPost, path, strings.NewReader("{}"))
+			r.RemoteAddr = "127.0.0.1:50000" // cloudflared on this machine
+			r.Header.Set(header, "203.0.113.7")
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != http.StatusForbidden {
+				t.Errorf("%s with %s: %d, want 403", path, header, w.Code)
+			}
+		}
+	}
+	// Pairing hands out no key or address for away from home.
+	code, err := s.Store.NewPairing("Phone", false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodPost, "/api/pair", strings.NewReader(`{"code":"`+code+`","name":"Phone","key":"AAAA"}`))
+	r.RemoteAddr = "100.64.0.9:50000" // the tailnet
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "tunnelKey") || strings.Contains(w.Body.String(), `"away"`) {
+		t.Fatalf("pairing: %d %s", w.Code, w.Body.String())
+	}
+}

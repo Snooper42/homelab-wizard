@@ -30,7 +30,7 @@ Architecture decisions and why they were made.
 | ADR-0020 | A rollback puts back the app's data with its image | Accepted |
 | ADR-0021 | Finances as a screen of the app, typed in by hand and kept on this machine | Accepted |
 | ADR-0022 | SQLite only for records that grow and are searched; small state stays in JSON | Accepted |
-| ADR-0023 | The iPhone app away from home: the companion through the tunnel, behind Access and sealed end to end | Accepted |
+| ADR-0023 | The iPhone app away from home: the companion through the tunnel, behind Access and sealed end to end | Superseded (Dec 2026): removed, every device on Tailscale |
 
 ---
 
@@ -242,7 +242,7 @@ Architecture decisions and why they were made.
 
 ## ADR-0023: The iPhone app away from home: the companion through the tunnel, behind Access and sealed end to end
 
-**Status:** Accepted, November 2026 (the owner's call, Nov 9). The computer's side is built; the Setup step that makes the Access application and the iPhone's side follow.
+**Status:** Superseded, December 18, 2026 (DEV-05, the owner's call: every device reaches the homelab on Tailscale, none through the tunnel). The companion's `/api/tunnel`, its sealing and Access check, `homelab phone away`, and Setup's *Reach Finances away from home* are removed; anything with Cloudflare's headers is refused like any outsider. Accepted in November 2026 (the owner's call, Nov 9).
 
 **Since (Dec 1 and 2, 2026):** the owner moved every device (iPhone, iPad, the Windows PC, two gaming PCs) to Tailscale, with the tailnet's DNS on AdGuard Home, and deleted the Cloudflare tunnel: no app is meant to be reachable from the internet. The context below (*doesn't use Tailscale*) no longer holds, and `/api/tunnel` has no tunnel to arrive through; phones reach the companion over the tailnet. The code stays while the iPhone app is on hold (`CLAUDE.md`, *Scope freeze*); what to do with it is decided when that app resumes.
 
