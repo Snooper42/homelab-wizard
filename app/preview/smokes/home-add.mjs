@@ -393,6 +393,14 @@ export const homeAddSmokes = [
     await page.waitForSelector('#plan li:has-text("slskd: needs Gluetun")', { timeout: 5000 });
     if (/Soulseek/.test(await page.textContent('#plan'))) throw new Error('still waiting on the Soulseek login');
   } },
+  // DroppedNeedle asks nothing at install (Connect apps makes its login), says it goes with slskd and Navidrome,
+  // and its install starts it alone.
+  { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
+    await pick(page, 'droppedneedle');
+    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
+    if (/DROPPEDNEEDLE_|SLSKD_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
+  } },
   // Arr item 7: one plain question instead of quality profiles. Picking Sonarr asks "What do you mostly watch on?", with
   // Save space chosen at first (the owner's answer, Nov 21) and its size said; another answer is a click, and no code shows.
   { name: 'Choosing Sonarr asks what you mostly watch on, Save space first', screen: 'status', run: async (page) => {

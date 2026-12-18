@@ -52,9 +52,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | VERIFIED |
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
+| ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
@@ -64,6 +65,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 Seen Dec 2026 (DEV-20): in the Windows app showing the Mac's homelab, Finances' show-amounts eye gave a bare *403 Forbidden*. The eye saves the whole Finances plan. Every refusal the Mac's companion makes on a paired computer carries its reason as JSON, which the app shows, so the bare status came from an answer without it: the companion's guard (a caller not at home or on the tailnet, plain text), or the proxy in front of it, whose CrowdSec AppSec check blocks a request it takes for an attack with its block page. The app now says which (`refusedWhy`, `TestARefusalSaysWho`). Not yet known: which one refused the eye.
 
 **Verify on the Windows PC (MERGED; the steps come once a release has it):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
+
+---
+
+## ISSUE-0046: DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music
+
+DroppedNeedle (`droppedneedle/droppedneedle`) is a catalog app (`./homelab install droppedneedle`) with downloads at `/data` and Music read only at `/music`. Connect apps makes its admin (`DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD`) through `/api/v3/auth/setup`, sets its library folders (`/data/droppedneedle` first, identified automatically; `/music`, from its tags), turns upgrades and its tag writing on import off, sets its quality list to what Library keeps, and connects slskd (`SLSKD_API_KEY`), Prowlarr and SABnzbd (category `droppedneedle`, folder `droppedneedle-usenet`) and Navidrome. While it is installed, Tidy Up's inbox leaves `soulseek` and `droppedneedle-usenet` to it. Written from its v3.4 API description (`server/openapi/openapi.json`); proven in CI against a fake of that API (`internal/wiring/droppedneedle_test.go`) and a fake `docker` (`TestInboxLeavesSlskdToDroppedNeedle`). Not yet seen: the real app taking these settings (its library folder ids are the homelab's own), a requested song going slskd → DroppedNeedle → Tidy Up → Music, and Music staying untouched.
+
+**Verify on the Mac (MERGED; the commands come once a release has it):** install it, connect apps, request one single, see it in Navidrome within the hour with Undo in What I did today, and compare a file count and checksum of Music before and after.
 
 ---
 
@@ -93,6 +102,8 @@ Merged Dec 2026: each Sunday at 05:00 the agent runs `homelab links check --appl
 1. `./homelab links check` (a preview; changes nothing). Expected: a table whose *Links* is close to the number of `.strm` files (about 1,481), *Playing* most of them, and no line saying *None fetched again*.
 
 Paste the output. Once it matches, link-keeper can be stopped.
+
+**VERIFIED (Dec 18, 2026, v0.60.4 on the Mac):** `./homelab links check` printed *Links 3044*, *Playing 3044*, *Broken 0*, *Fetched again 0*, no *None fetched again*, exit 0; `find /Volumes/Hobbies/tv /Volumes/Hobbies/movies -type f -name '*.strm' ! -name '._*' | wc -l` printed 3044. The real library read and TorBox's real list match. A real fetch-again is still unseen, as nothing was broken; the Links card was not looked at.
 
 ---
 

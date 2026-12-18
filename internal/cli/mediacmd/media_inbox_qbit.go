@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -100,18 +101,38 @@ func inboxTorrentHolds(ctx context.Context, a wiring.App, env map[string]string,
 	return out
 }
 
-// writeTorrentHolds writes what the inbox waits for where it reads it; with
-// qBittorrent not running (qbit nil) nothing is being written, and the file
+// needleHolds are slskd's and SABnzbd's folders for DroppedNeedle, held
+// for it once it is installed (the owner, Dec 18): it takes each finished
+// download itself, into its own folder in downloads, which the inbox files.
+// Swept first, a download would never reach it.
+func needleHolds(env map[string]string, root, home string) []torrentHold {
+	dl := downloadsRoot(env, root, home)
+	return []torrentHold{
+		{Path: filepath.Join(dl, wiring.NeedleSoulseek), Why: "waiting: DroppedNeedle takes slskd's downloads"},
+		{Path: filepath.Join(dl, wiring.NeedleUsenet), Why: "waiting: DroppedNeedle takes its Usenet downloads"},
+	}
+}
+
+// writeTorrentHolds writes what the inbox waits for where it reads it: what
+// qBittorrent (running, qbit) still has in hand, and slskd's and SABnzbd's
+// folders for DroppedNeedle while it is installed. With neither, nothing is held, and the file
 // goes.
-func writeTorrentHolds(ctx context.Context, root string, env map[string]string, home string, qbit *wiring.App) error {
+func writeTorrentHolds(ctx context.Context, root string, env map[string]string, home string, qbit *wiring.App, needle bool) error {
 	p := media.TorrentsPath(root)
-	if qbit == nil {
+	if qbit == nil && !needle {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 		return nil
 	}
-	data, err := json.Marshal(inboxTorrentHolds(ctx, *qbit, env, root, home))
+	var holds torrentHolds
+	if qbit != nil {
+		holds = inboxTorrentHolds(ctx, *qbit, env, root, home)
+	}
+	if needle {
+		holds.Held = append(holds.Held, needleHolds(env, root, home)...)
+	}
+	data, err := json.Marshal(holds)
 	if err != nil {
 		return err
 	}
@@ -121,15 +142,24 @@ func writeTorrentHolds(ctx context.Context, root string, env map[string]string, 
 	return os.WriteFile(p, data, 0o644)
 }
 
-// inboxTorrents is writeTorrentHolds with qBittorrent as Docker sees it now.
-// Docker unread: as if qBittorrent weren't running (the inbox then files as
+// inboxTorrents is writeTorrentHolds with qBittorrent and DroppedNeedle as
+// Docker sees them now: DroppedNeedle counts while its container exists,
+// running or not, as a stopped one still takes slskd's downloads once it
+// starts. Docker unread: as if neither were there (the inbox then files as
 // before, on what the files themselves say).
 func (h *Cmd) inboxTorrents(ctx context.Context, env map[string]string) error {
 	var qbit *wiring.App
-	if apps, _, err := h.arrRunning(ctx); err == nil {
-		if a, ok := apps["qbittorrent"]; ok {
-			qbit = &a
+	needle := false
+	if client, err := h.Docker(ctx); err == nil {
+		if containers, err := client.Containers(ctx); err == nil {
+			report := detect.Analyze(h.Catalog, containers)
+			running := func(id string) bool { st, _ := report.State(id); return st == detect.Running }
+			if a, ok := wiring.AppsFrom(h.Catalog, running, h.EnvMap(), HomeDir())["qbittorrent"]; ok {
+				qbit = &a
+			}
+			st, _ := report.State("droppedneedle")
+			needle = st != detect.NotInstalled
 		}
 	}
-	return writeTorrentHolds(ctx, h.Root, env, HomeDir(), qbit)
+	return writeTorrentHolds(ctx, h.Root, env, HomeDir(), qbit, needle)
 }

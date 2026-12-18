@@ -142,6 +142,7 @@ const layoutScreens = [
   ['Install Decypharr, asking for the TorBox key', 'status', async (page) => { await pick(page, 'decypharr'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   ['Update all apps now, running 13 apps', 'status', openUpdateAllRunning, { mock: updateAllRunning }],
   ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+  ['Install DroppedNeedle', 'status', async (page) => { await pick(page, 'droppedneedle'); await page.waitForSelector('#plan .planLead', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
   ['New stack, a compose file read', 'status', async (page) => {
