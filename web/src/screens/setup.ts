@@ -278,8 +278,10 @@ function renderSetup(steps: setup.Step[]) {
   $('setupMeter').parentElement!.hidden = all;
   $('setupMeter').style.width = total ? `${Math.round((100 * done) / total)}%` : '0';
   setupBadge(noHomelab ? 0 : left);
-  // The engine's card above has its own button (Install OrbStack, DEV-11): the step's isn't shown twice.
-  const shown = hostData.value?.i.runtimeOK === false ? steps.map((s) => (s.id === 'runtime' ? { ...s, run: undefined, runLabel: undefined } : s)) : steps;
+  // The engine's card above has its own button where Homebrew installs it (Install OrbStack, DEV-11): the step's
+  // isn't shown twice. Elsewhere (SteamOS's Set up Docker for me) the step keeps its button: the card has none.
+  const ownButton = hostData.value?.i.runtimeOK === false && !!hostData.value.i.brew;
+  const shown = ownButton ? steps.map((s) => (s.id === 'runtime' ? { ...s, run: undefined, runLabel: undefined } : s)) : steps;
   const ready = runnable(shown);
   $('runAll').hidden = runningAll || ready.length < 2;
   if (!runningAll) $('runAll').textContent = `Do the ${ready.length} I can do for you`;

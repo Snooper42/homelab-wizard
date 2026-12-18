@@ -1,6 +1,8 @@
 package tailnet
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -123,5 +125,56 @@ func TestHostServeArgs(t *testing.T) {
 	}
 	if HostServeOff(nil, want) != nil {
 		t.Error("nothing served before, yet something is taken off")
+	}
+}
+
+// fakeTailscale puts a tailscale on an otherwise empty PATH that prints out
+// (its status --json) and exits with code; the Mac app's path leads nowhere.
+func fakeTailscale(t *testing.T, out string, code int) {
+	t.Helper()
+	dir := t.TempDir()
+	old := macCLI
+	t.Cleanup(func() { macCLI = old })
+	macCLI = filepath.Join(dir, "no-app", "Tailscale")
+	t.Setenv("PATH", dir)
+	name, script := "tailscale", fmt.Sprintf("#!/bin/sh\necho '%s'\nexit %d\n", out, code)
+	if runtime.GOOS == "windows" {
+		name, script = "tailscale.bat", fmt.Sprintf("@echo %s\r\n@exit /b %d\r\n", out, code)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// DEV-11: Setup asks whether this machine's own Tailscale is connected
+// before it serves the addresses there.
+func TestHostConnected(t *testing.T) {
+	ctx := context.Background()
+	t.Run("none installed", func(t *testing.T) {
+		old := macCLI
+		defer func() { macCLI = old }()
+		macCLI = filepath.Join(t.TempDir(), "no-app", "Tailscale")
+		t.Setenv("PATH", t.TempDir())
+		if HostConnected(ctx) {
+			t.Fatal("connected with no tailscale anywhere")
+		}
+	})
+	for _, tc := range []struct {
+		name string
+		out  string
+		code int
+		want bool
+	}{
+		{"running", `{"BackendState":"Running","Self":{"DNSName":"mac.tail1.ts.net."}}`, 0, true},
+		{"signed out", `{"BackendState":"NeedsLogin"}`, 0, false},
+		{"stopped, exit 1", `{"BackendState":"Running"}`, 1, false},
+		{"not JSON", `Tailscale is stopped.`, 0, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fakeTailscale(t, tc.out, tc.code)
+			if got := HostConnected(ctx); got != tc.want {
+				t.Fatalf("HostConnected = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

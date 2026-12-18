@@ -6542,7 +6542,8 @@
     $("setupMeter").parentElement.hidden = all;
     $("setupMeter").style.width = total ? `${Math.round(100 * done / total)}%` : "0";
     setupBadge(noHomelab ? 0 : left);
-    const shown10 = hostData.value?.i.runtimeOK === false ? steps.map((s3) => s3.id === "runtime" ? { ...s3, run: void 0, runLabel: void 0 } : s3) : steps;
+    const ownButton = hostData.value?.i.runtimeOK === false && !!hostData.value.i.brew;
+    const shown10 = ownButton ? steps.map((s3) => s3.id === "runtime" ? { ...s3, run: void 0, runLabel: void 0 } : s3) : steps;
     const ready2 = runnable(shown10);
     $("runAll").hidden = runningAll || ready2.length < 2;
     if (!runningAll) $("runAll").textContent = `Do the ${ready2.length} I can do for you`;
