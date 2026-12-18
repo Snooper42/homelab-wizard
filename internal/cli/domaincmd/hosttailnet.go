@@ -1,12 +1,22 @@
 package domaincmd
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
@@ -144,4 +154,85 @@ func (h *Cmd) WarnHostDNS(ctx context.Context) {
 		return
 	}
 	h.UI.Warn("this machine uses Tailscale's DNS for itself: with the tailnet's DNS on its own AdGuard Home, it can't look anything up while AdGuard Home is down, not even what would fix it. %s set --accept-dns=false (or Tailscale › Settings › Use Tailscale DNS settings off)", cmp.Or(tailnet.HostCLI(), "tailscale"))
+}
+
+// HostConnected reports whether this machine's own Tailscale is connected.
+func HostConnected(ctx context.Context) bool {
+	h, err := HostTailnet(ctx)
+	return err == nil && h.Running
+}
+
+// HostServe runs one tailscale serve command on this machine's own
+// Tailscale. The tests answer for it.
+var HostServe = func(ctx context.Context, args ...string) error {
+	cli := tailnet.HostCLI()
+	if cli == "" {
+		return ErrNoHostTailscale
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	out, err := procattr.Hide(exec.CommandContext(ctx, cli, args...)).CombinedOutput() // #nosec G204 -- Tailscale's own CLI, arguments from tailnet.HostServeArgs
+	if err != nil {
+		return fmt.Errorf("%v: %s", err, bytes.TrimSpace(out))
+	}
+	return nil
+}
+
+// hostServeFile keeps the serve commands this homelab gave this machine's
+// own Tailscale, so a port it no longer serves is taken off, and only that.
+const hostServeFile = "serve-host.json"
+
+// tailnetOnHost is homelab tailnet setup on this machine's own Tailscale
+// (DEV-11): tailscale serve for each running app, then the same addresses
+// in .env as the container gives, and TAILNET_SERVE=host.
+func (h *Cmd) tailnetOnHost(ctx context.Context, client *docker.Client, report *detect.Report, auto bool) error {
+	u := h.UI
+	self, err := HostTailnet(ctx)
+	if err != nil || !self.Running || self.Host == "" {
+		if auto {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("Tailscale on %s isn't connected: open it and sign in", h.Host.Machine)
+	}
+	env := h.EnvMap()
+	running := h.tailnetApps(ctx, report, env)
+	routes := tailnet.Routes(running, compose.MapLookup(env))
+	forwards := tailnet.Forwards(running, compose.MapLookup(env))
+	cmds := tailnet.HostServeArgs(routes, forwards)
+	path := appdata.Path(h.Root, "tailscale", hostServeFile)
+	old, _ := os.ReadFile(path)
+	var before [][]string
+	_ = json.Unmarshal(old, &before)
+	now, err := json.Marshal(cmds)
+	if err != nil {
+		return err
+	}
+	same := bytes.Equal(old, now)
+	if !same {
+		for _, a := range append(tailnet.HostServeOff(before, cmds), cmds...) {
+			if err := HostServe(ctx, a...); err != nil {
+				return fmt.Errorf("tailscale %s: %w", strings.Join(a, " "), err)
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, now, 0o644); err != nil {
+			return err
+		}
+	}
+	if err := h.tailnetAddresses(ctx, client, report, routes, self.Host, map[string]string{tailnet.ServeKey: "host"}); err != nil {
+		return err
+	}
+	if !self.HTTPS {
+		u.Warn("the tailnet gives out no certificates yet, so the addresses do not open: Tailscale admin console › DNS › turn on MagicDNS and HTTPS Certificates")
+	}
+	if auto && same {
+		return nil
+	}
+	h.tailnetTable(routes, forwards, self.Host)
+	return nil
 }

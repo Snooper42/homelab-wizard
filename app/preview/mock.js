@@ -76,6 +76,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SetUpdatesPaused: (p) => { M.status.updates.paused = p; return later(M.status.updates); },
     SaveSettings: (values) => { M.saved = { ...(M.saved || {}), ...values }; return later(M.settings); },
     ChooseRoot: () => later(M.host),
+    InstallRuntime() { M.installedRuntime = true; M.host = { ...M.host, runtimeInstalled: true, brew: false }; return later(null, 300); },
     StartRuntime() { M.host = { ...M.host, runtimeOK: true, runtimeFound: 'OrbStack, engine 28.3.0' }; return later(null); },
     CreateHomelab() { M.host = { ...M.host, rootOK: true, kit: false, root: M.host.newRoot }; return later(M.host); },
     Plan(tokens, filled = {}) {

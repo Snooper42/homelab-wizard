@@ -101,7 +101,7 @@
   var minute = 6e4;
   var errorText = (e3) => String(e3 && e3.message || e3);
 
-  // node_modules/preact/dist/preact.mjs
+  // ../homelab-wizard/node_modules/preact/dist/preact.mjs
   var n;
   var t;
   var r;
@@ -390,7 +390,7 @@
     return n4.__v.__b - t3.__v.__b;
   }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
 
-  // node_modules/preact/hooks/dist/hooks.mjs
+  // ../homelab-wizard/node_modules/preact/hooks/dist/hooks.mjs
   var t2;
   var r2;
   var u2;
@@ -542,7 +542,7 @@
     return "function" == typeof t3 ? t3(n4) : t3;
   }
 
-  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  // ../homelab-wizard/node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
   var f3 = /* @__PURE__ */ Symbol.for("pv");
   var o3 = 0;
   function a3(t3, e3, n4, u3, a4, i3) {
@@ -1262,7 +1262,16 @@
     ] });
   }
   var signIn = (os) => os.startsWith("Windows") ? "sign-in" : "login";
-  function Runtime({ i: i3, start: start2, open: open4 }) {
+  function Runtime({ i: i3, start: start2, open: open4, install }) {
+    const [installing2, setInstalling] = s2(false);
+    const oneClick = async () => {
+      setInstalling(true);
+      try {
+        await install();
+      } finally {
+        setInstalling(false);
+      }
+    };
     const service = (i3.os || "").startsWith("Linux");
     const steamos = i3.os === "SteamOS";
     const moves = "This screen moves on by itself once it is running.";
@@ -1293,6 +1302,12 @@
         /* @__PURE__ */ a3("div", { class: "actions", children: [
           i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: "Open the install guide" }),
           /* @__PURE__ */ a3("span", { class: "muted", children: moves })
+        ] })
+      ] }) : i3.brew && install ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("p", { children: `The engine every app runs in. Installs with Homebrew.` }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          /* @__PURE__ */ a3("button", { id: "installRuntime", class: "primary", disabled: installing2, onClick: oneClick, children: installing2 ? "Installing…" : `Install ${i3.runtime}` }),
+          i3.runtimeDownload && /* @__PURE__ */ a3(ActionLink, { id: "getRuntime", onClick: () => open4(i3.runtimeDownload), children: "Download instead" })
         ] })
       ] }) : /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("ol", { children: [
@@ -5683,7 +5698,7 @@
   };
 
   // web/src/welcome/Welcome.tsx
-  function Welcome({ presets, selected: selected3, toggle: toggle2, host: host3, phase: phase2, start: start2, skip: skip2, setup, startRuntime: startRuntime2, open: open4 }) {
+  function Welcome({ presets, selected: selected3, toggle: toggle2, host: host3, phase: phase2, start: start2, skip: skip2, setup, startRuntime: startRuntime2, installRuntime: installRuntime2, open: open4 }) {
     const engine = !!host3 && !host3.runtimeOK;
     if (phase2 !== "pick") {
       return /* @__PURE__ */ a3("div", { class: "header", children: [
@@ -5699,7 +5714,7 @@
         /* @__PURE__ */ a3("h1", { children: "Welcome" }),
         /* @__PURE__ */ a3("p", { class: "muted", children: "Pick what to start with." })
       ] }),
-      engine && /* @__PURE__ */ a3(Card, { id: "welcomeRuntime", children: /* @__PURE__ */ a3(Runtime, { i: host3, start: startRuntime2, open: open4 }) }),
+      engine && /* @__PURE__ */ a3(Card, { id: "welcomeRuntime", children: /* @__PURE__ */ a3(Runtime, { i: host3, start: startRuntime2, open: open4, install: installRuntime2 }) }),
       /* @__PURE__ */ a3("div", { id: "welcomeStarters", class: "starters", children: /* @__PURE__ */ a3(Starters, { presets, selected: selected3, status: {}, toggle: toggle2 }) }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
         /* @__PURE__ */ a3("button", { id: "welcomeStart", class: "primary", disabled: engine, title: engine ? `After ${host3.runtime} is running` : "", onClick: start2, children: "Start" }),
@@ -5734,6 +5749,7 @@
       startRuntime: () => {
         go().StartRuntime().catch(showError);
       },
+      installRuntime,
       open: (url) => {
         go().Open(url);
       }
@@ -6505,6 +6521,13 @@
       loadUpgrade(true);
     }
   };
+  async function installRuntime() {
+    try {
+      await go().InstallRuntime();
+    } catch (e3) {
+      showError(e3);
+    }
+  }
   var runtimeWatch = null;
   function renderRuntime(i3) {
     const card = $("runtimeCard");
@@ -6521,7 +6544,7 @@
     }, 5e3);
     mountRuntime(card, { i: i3, start: () => {
       go().StartRuntime().catch(showError);
-    }, open: (url) => go().Open(url) });
+    }, open: (url) => go().Open(url), install: installRuntime });
   }
   var mirrorActions = {
     find: () => go().MirrorFind(),
@@ -6658,10 +6681,12 @@
     $("setupMeter").parentElement.hidden = all;
     $("setupMeter").style.width = total ? `${Math.round(100 * done / total)}%` : "0";
     setupBadge(noHomelab ? 0 : left);
-    const ready2 = runnable(steps);
+    const ownButton = hostData.value?.i.runtimeOK === false && !!hostData.value.i.brew;
+    const shown10 = ownButton ? steps.map((s3) => s3.id === "runtime" ? { ...s3, run: void 0, runLabel: void 0 } : s3) : steps;
+    const ready2 = runnable(shown10);
     $("runAll").hidden = runningAll || ready2.length < 2;
     if (!runningAll) $("runAll").textContent = `Do the ${ready2.length} I can do for you`;
-    mountChecklist($("checklist"), { steps, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
+    mountChecklist($("checklist"), { steps: shown10, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
     setupNav();
   }
   function setupNav() {
