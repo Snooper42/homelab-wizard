@@ -4,6 +4,7 @@ import { mountJobApps, overall } from './job/Apps';
 import { catalog } from './screens/choose';
 import { $ } from './core';
 import { bgProgress } from './job/Background';
+import { noteBusy, resetBusy } from './job/busy';
 
 export let jobBox = 'cli';
 /** The job window's box goes back to the command sheet's. */
@@ -13,6 +14,7 @@ let jobSteps = false;
 export function startJob(box: string) {
   jobBox = box;
   jobRows = {};
+  resetBusy();
   jobSteps = false;
   clearJob(box);
 }
@@ -27,6 +29,7 @@ export function clearJob(box: string) {
 export function jobApp(u: progress.Update) {
   const fresh = !jobRows[u.app];
   jobRows[u.app] = u;
+  noteBusy(u);
   const rows = Object.values(jobRows);
   mountJobApps($(jobBox + 'Apps'), rows);
   const d = $(jobBox + 'Details');
