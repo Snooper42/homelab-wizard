@@ -290,6 +290,12 @@ const layoutScreens = [
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidypodcasts', { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ...[['match offered', absTidy(null), 'Match titles'], ['books need a look', absMatched, 'need a look']].map(([state, t, row]) => [`Library › Audiobooks, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector(`#tidy .tidyneeds li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
+  ['Finances › Dashboard, three cards picked a third wide', 'finances', async (page) => {
+    // Kept before the page loads: a reload of a file:// page can start with empty storage on a busy machine.
+    await page.addInitScript(() => localStorage.setItem('homelab.finances.layout', JSON.stringify({ order: ['now', 'networth', 'latest', 'cashflow'], hidden: [], widths: { networth: 'third', latest: 'third', cashflow: 'third' } })));
+    await page.reload();
+    await page.waitForSelector('#finRoot .fx-board.arranged .fx-slot[data-card="cashflow"] .card', { timeout: 5000 });
+  }],
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
   // F13: Everything else opened, a budget rolling over; Budgets' form after From what was spent.
