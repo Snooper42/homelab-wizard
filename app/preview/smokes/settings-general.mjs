@@ -284,6 +284,8 @@ export const settingsGeneralSmokes = [
     if (await row.locator('select[aria-label="Quiet until"] option[value="23"]').count()) throw new Error('until the same hour it starts');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
     await page.waitForFunction(() => window.__MOCK.saved?.QUIET_HOURS === '23-6', null, { timeout: 5000 });
+    // Saved shows once the form has read its settings again: an edit before then is drawn over by that read.
+    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.saved);
     if (Object.keys(saved).join(',') !== 'QUIET_HOURS') throw new Error(`more than quiet hours saved: ${Object.keys(saved).join(',')}`);
     await row.locator('input.switch').uncheck();
