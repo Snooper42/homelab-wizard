@@ -34,8 +34,8 @@ func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 	u.Title("First-time setup")
 	done, counted, later := 0, 0, 0
 	for i, s := range steps {
-		// A step that can wait counts once it is done.
-		if !s.Later || s.State == "done" {
+		// A step that can wait, or an optional one (stage 3), counts once it is done.
+		if (!s.Later && s.Stage < setup.StageMore) || s.State == "done" {
 			counted++
 		} else {
 			later++
@@ -50,8 +50,11 @@ func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 			mark = u.Dim("·")
 		}
 		state := s.State
-		if s.Later {
+		switch {
+		case s.Later:
 			state += ", can wait a week"
+		case s.Stage == setup.StageMore:
+			state += ", optional"
 		}
 		u.Printf("  %s %2d. %s %s\n", mark, i+1, s.Title, u.Dim("("+state+")"))
 		if s.Detail != "" {
@@ -80,7 +83,7 @@ func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 	}
 	summary := fmt.Sprintf("%d of %d steps done", done, counted)
 	if later > 0 {
-		summary += fmt.Sprintf("; %d more can wait a week", later)
+		summary += fmt.Sprintf("; %d more optional or can wait a week", later)
 	}
 	u.Printf("\n  %s\n", u.Dim(summary+"."))
 	return nil

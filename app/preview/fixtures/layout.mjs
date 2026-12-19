@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { firstSteps, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -150,6 +150,11 @@ const layoutScreens = [
     if (side !== 360) throw new Error(`the sidebar is ${side}px wide, not 360`);
   }]),
   // DEV-11: Setup on a Mac with Homebrew and no OrbStack yet.
+  // DEV-12: Setup in its stages, the next stage and the optional ones folded; Home's Worth doing once it is done.
+  ['Setup in three stages', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
+  ['Setup in three stages, every fold open', 'setup', async (page) => { await page.click('#toggleNextStage', { timeout: 5000 }); await page.click('#toggleLater'); await page.click('#toggleDone'); }],
+  ['Home with Worth doing', 'status', async (page) => { await page.waitForSelector('#worthDoingCard', { timeout: 8000 }); },
+    { mock: { statusOpen: '', setup: setup.map((s) => (s.stage < 3 ? { ...s, state: 'done' } : s.id === 'alerts' ? { ...s, state: 'todo', home: true } : s)) } }],
   ['Setup, Install OrbStack with Homebrew', 'setup', async (page) => { await page.waitForSelector('#runtimeCard #installRuntime', { timeout: 5000 }); },
     { mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' }, setup: noEngineSteps } }],
   // The first run (DEV-10): the picks, OrbStack not running yet, the one bar, and a stop.

@@ -333,7 +333,7 @@ let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices'] : [setupPage, ...extraPages])];
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices'] : [...(setupListed || onSetup() ? [setupPage] : []), ...extraPages])];
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;
@@ -355,6 +355,9 @@ function renderSettingsNav(pages) {
 // Setup is a page of Settings on the computer (the owner, Nov 28): its own screen still, with Settings lit in the
 // sidebar and Setup in Settings' list while it shows, as Backups is part of Home.
 const setupPage = 'Setup';
+// Setup listed in Settings while its first two stages have steps left, or while it shows (DEV-12).
+let setupListed = true;
+export function setSetupListed(on: boolean) { if (setupListed !== on) { setupListed = on; settingsNavChanged(); } }
 const onSetup = () => !!$('setup')?.classList.contains('active');
 function pickSettingsPage(name) {
   if (name === setupPage) { show('setup'); return; }
@@ -483,6 +486,7 @@ function filterSettings() {
   for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
   if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
+  renderSettingsNav(form.pages); // Setup in the list or not (DEV-12), as Setup shows now
   const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
   mountNav($('settingsNav'), nav);
   mountPagePicker($('settingsPick'), nav);
