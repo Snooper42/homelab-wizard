@@ -216,6 +216,7 @@ declare namespace app {
     newRoot?: string;
     runtimeInstalled: boolean;
     runtimeDownload?: string;
+    brew?: boolean;
   }
   interface InvestmentAdd {
     account?: string;
@@ -1726,6 +1727,7 @@ interface Backend {
     Host(): Promise<app.HostInfo>;
     Install(arg1: string[], arg2: Record<string, string>): Promise<api.Started[]>;
     InstallAppUpdate(): Promise<void>;
+    InstallRuntime(): Promise<void>;
     Kept(): Promise<Record<string, boolean>>;
     LastCrash(): Promise<crash.Crash | null>;
     LastStatus(): Promise<api.Reading | null>;

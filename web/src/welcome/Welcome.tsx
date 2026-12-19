@@ -18,10 +18,12 @@ export interface WelcomeProps {
   skip: () => void;
   setup: () => void;
   startRuntime: () => void;
+  /** Installs the engine with one click where the machine can (a Mac with Homebrew, DEV-11). */
+  installRuntime?: () => Promise<void>;
   open: (url: string) => void;
 }
 
-export function Welcome({ presets, selected, toggle, host, phase, start, skip, setup, startRuntime, open }: WelcomeProps) {
+export function Welcome({ presets, selected, toggle, host, phase, start, skip, setup, startRuntime, installRuntime, open }: WelcomeProps) {
   const engine = !!host && !host.runtimeOK;
   if (phase !== 'pick') {
     return (
@@ -42,7 +44,7 @@ export function Welcome({ presets, selected, toggle, host, phase, start, skip, s
         <h1>Welcome</h1>
         <p class="muted">Pick what to start with.</p>
       </div>
-      {engine && <Card id="welcomeRuntime"><Runtime i={host!} start={startRuntime} open={open} /></Card>}
+      {engine && <Card id="welcomeRuntime"><Runtime i={host!} start={startRuntime} open={open} install={installRuntime} /></Card>}
       <div id="welcomeStarters" class="starters"><Starters presets={presets} selected={selected} status={{}} toggle={toggle} /></div>
       <div class="actions">
         <button id="welcomeStart" class="primary" disabled={engine} title={engine ? `After ${host!.runtime} is running` : ''} onClick={start}>

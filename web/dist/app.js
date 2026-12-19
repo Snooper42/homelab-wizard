@@ -1262,7 +1262,16 @@
     ] });
   }
   var signIn = (os) => os.startsWith("Windows") ? "sign-in" : "login";
-  function Runtime({ i: i3, start: start2, open: open4 }) {
+  function Runtime({ i: i3, start: start2, open: open4, install }) {
+    const [installing2, setInstalling] = s2(false);
+    const oneClick = async () => {
+      setInstalling(true);
+      try {
+        await install();
+      } finally {
+        setInstalling(false);
+      }
+    };
     const service = (i3.os || "").startsWith("Linux");
     const steamos = i3.os === "SteamOS";
     const moves = "This screen moves on by itself once it is running.";
@@ -1293,6 +1302,12 @@
         /* @__PURE__ */ a3("div", { class: "actions", children: [
           i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: "Open the install guide" }),
           /* @__PURE__ */ a3("span", { class: "muted", children: moves })
+        ] })
+      ] }) : i3.brew && install ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("p", { children: `The engine every app runs in. Installs with Homebrew.` }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          /* @__PURE__ */ a3("button", { id: "installRuntime", class: "primary", disabled: installing2, onClick: oneClick, children: installing2 ? "Installing…" : `Install ${i3.runtime}` }),
+          i3.runtimeDownload && /* @__PURE__ */ a3(ActionLink, { id: "getRuntime", onClick: () => open4(i3.runtimeDownload), children: "Download instead" })
         ] })
       ] }) : /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("ol", { children: [
@@ -6005,7 +6020,7 @@
   };
 
   // web/src/welcome/Welcome.tsx
-  function Welcome({ presets, selected: selected3, toggle: toggle2, host: host3, phase: phase2, start: start2, skip: skip2, setup, startRuntime: startRuntime2, open: open4 }) {
+  function Welcome({ presets, selected: selected3, toggle: toggle2, host: host3, phase: phase2, start: start2, skip: skip2, setup, startRuntime: startRuntime2, installRuntime: installRuntime2, open: open4 }) {
     const engine = !!host3 && !host3.runtimeOK;
     if (phase2 !== "pick") {
       return /* @__PURE__ */ a3("div", { class: "header", children: [
@@ -6021,7 +6036,7 @@
         /* @__PURE__ */ a3("h1", { children: "Welcome" }),
         /* @__PURE__ */ a3("p", { class: "muted", children: "Pick what to start with." })
       ] }),
-      engine && /* @__PURE__ */ a3(Card, { id: "welcomeRuntime", children: /* @__PURE__ */ a3(Runtime, { i: host3, start: startRuntime2, open: open4 }) }),
+      engine && /* @__PURE__ */ a3(Card, { id: "welcomeRuntime", children: /* @__PURE__ */ a3(Runtime, { i: host3, start: startRuntime2, open: open4, install: installRuntime2 }) }),
       /* @__PURE__ */ a3("div", { id: "welcomeStarters", class: "starters", children: /* @__PURE__ */ a3(Starters, { presets, selected: selected3, status: {}, toggle: toggle2 }) }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
         /* @__PURE__ */ a3("button", { id: "welcomeStart", class: "primary", disabled: engine, title: engine ? `After ${host3.runtime} is running` : "", onClick: start2, children: "Start" }),
@@ -6056,6 +6071,7 @@
       startRuntime: () => {
         go().StartRuntime().catch(showError);
       },
+      installRuntime,
       open: (url) => {
         go().Open(url);
       }
@@ -6827,6 +6843,13 @@
       loadUpgrade(true);
     }
   };
+  async function installRuntime() {
+    try {
+      await go().InstallRuntime();
+    } catch (e3) {
+      showError(e3);
+    }
+  }
   var runtimeWatch = null;
   function renderRuntime(i3) {
     const card = $("runtimeCard");
@@ -6843,7 +6866,7 @@
     }, 5e3);
     mountRuntime(card, { i: i3, start: () => {
       go().StartRuntime().catch(showError);
-    }, open: (url) => go().Open(url) });
+    }, open: (url) => go().Open(url), install: installRuntime });
   }
   var mirrorActions = {
     find: () => go().MirrorFind(),
@@ -6980,10 +7003,12 @@
     $("setupMeter").parentElement.hidden = all;
     $("setupMeter").style.width = total ? `${Math.round(100 * done / total)}%` : "0";
     setupBadge(noHomelab ? 0 : left);
-    const ready2 = runnable(steps);
+    const ownButton = hostData.value?.i.runtimeOK === false && !!hostData.value.i.brew;
+    const shown10 = ownButton ? steps.map((s3) => s3.id === "runtime" ? { ...s3, run: void 0, runLabel: void 0 } : s3) : steps;
+    const ready2 = runnable(shown10);
     $("runAll").hidden = runningAll || ready2.length < 2;
     if (!runningAll) $("runAll").textContent = `Do the ${ready2.length} I can do for you`;
-    mountChecklist($("checklist"), { steps, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
+    mountChecklist($("checklist"), { steps: shown10, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
     setupNav();
   }
   function setupNav() {
@@ -12767,7 +12792,7 @@
     { key: "cards", name: "Credit cards", kinds: ["card"], color: 8 },
     // A brokerage, a Roth or traditional IRA, and a 401(k) are all Investments.
     { key: "investments", name: "Investments", kinds: ["investment", "retirement"], color: 2 },
-    { key: "property", name: "Home & Car", kinds: ["home", "car"], color: 4 },
+    { key: "property", name: "Home & car", kinds: ["home", "car"], color: 4 },
     { key: "collectibles", name: "Collectibles", kinds: ["collectible"], color: 5 },
     { key: "other", name: "Other", kinds: ["other"], color: 6 },
     { key: "loans", name: "Loans", kinds: ["loan"], color: 7 }
@@ -17879,7 +17904,7 @@
       return { up, down: m3.owes - m3.secured + (homeToo ? Math.max(-equity, 0) : 0), net: homeToo ? m3.net : m3.net - equity };
     };
     const owedName = netted ? "Other debts" : "Owed";
-    const netName = homeToo ? "Net worth" : "Net worth without Home & Car";
+    const netName = homeToo ? "Net worth" : "Net worth without Home & car";
     const sorted = (list) => [...list].sort((a4, b) => Math.abs(worthOf(v3, b)) - Math.abs(worthOf(v3, a4)));
     const row = (a4) => {
       const w2 = worthOf(v3, a4), d3 = w2 - worthOn(v3, a4, start2.date);
@@ -17933,7 +17958,7 @@
           span: "all",
           kind: "fx-worthchart",
           actions: /* @__PURE__ */ a3($2, { children: [
-            hasHome && /* @__PURE__ */ a3(Segmented, { label: "What it counts", value: counted2, pick: setCounted, options: [["all", "Everything"], ["liquid", "Without Home & Car"]] }),
+            hasHome && /* @__PURE__ */ a3(Segmented, { label: "What it counts", value: counted2, pick: setCounted, options: [["all", "Everything"], ["liquid", "Without Home & car"]] }),
             /* @__PURE__ */ a3(Segmented, { label: "How far back", value: range, pick: setRange, options: ranges2.map(([k3, t3]) => [k3, t3]) })
           ] }),
           children: [
@@ -20414,23 +20439,35 @@ ${pays}
       return [];
     }
   };
+  function HeadButton({ label, cls, pressed, expanded, onClick, children }) {
+    const { on: on2, card } = useHoverCard(label);
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn " + cls, "aria-label": label, "aria-pressed": pressed, "aria-expanded": expanded, ...on2, onClick, children }),
+      card
+    ] });
+  }
   function Balances({ v: v3, go: go3, toggle: toggle2 }) {
     const open4 = go3.group;
     const [folded, setFolded] = s2(readFolded);
     const list = grouped(v3);
     if (!list.length) return null;
-    const fold = (key8) => {
-      const next = folded.includes(key8) ? folded.filter((k3) => k3 !== key8) : [...folded, key8];
+    const keep3 = (next) => {
       setFolded(next);
       try {
         localStorage.setItem(foldedKey, JSON.stringify(next));
       } catch {
       }
     };
+    const fold = (key8) => keep3(folded.includes(key8) ? folded.filter((k3) => k3 !== key8) : [...folded, key8]);
+    const allOpen = list.every((g3) => !folded.includes(g3.key));
+    const hidden3 = !!v3.plan.hideAmounts;
     return /* @__PURE__ */ a3("div", { class: "fx-balances", role: "group", "aria-label": "Balances", children: [
       /* @__PURE__ */ a3("div", { class: "fx-balheadrow", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "fx-caption fx-balhead", title: "Open Accounts", onClick: go3.all, children: "Accounts" }),
-        toggle2 && /* @__PURE__ */ a3(HideAmounts, { small: true, hidden: !!v3.plan.hideAmounts, toggle: toggle2 })
+        /* @__PURE__ */ a3("button", { type: "button", class: "fx-balhead", onClick: go3.all, children: "Accounts" }),
+        /* @__PURE__ */ a3("span", { class: "fx-balicons", children: [
+          /* @__PURE__ */ a3(HeadButton, { label: allOpen ? "Collapse all" : "Expand all", cls: "fx-balall", expanded: allOpen, onClick: () => keep3(allOpen ? list.map((g3) => g3.key) : []), children: /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: allOpen ? "M7 14l5-5 5 5M7 20l5-5 5 5" : "M7 4l5 5 5-5M7 10l5 5 5-5" }) }) }),
+          toggle2 && /* @__PURE__ */ a3(HeadButton, { label: `${hidden3 ? "Show amounts" : "Hide amounts"} (${hideKeys()})`, cls: "fx-eye", pressed: hidden3, onClick: toggle2, children: /* @__PURE__ */ a3(Icon, { name: hidden3 ? "eye-off" : "eye" }) })
+        ] })
       ] }),
       list.map((g3) => {
         const shut2 = folded.includes(g3.key);
@@ -20453,9 +20490,13 @@ ${pays}
           ] }) }, a4.id)) })
         ] }, g3.key);
       }),
-      /* @__PURE__ */ a3("div", { class: "fx-balance total", children: [
-        /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: "Net worth" }),
-        /* @__PURE__ */ a3("span", { class: "fx-amount", children: compact2(netWorth(v3)) })
+      /* @__PURE__ */ a3("div", { class: "fx-balrow fx-baltotal", children: [
+        /* @__PURE__ */ a3("span", { class: "fx-balfold", "aria-hidden": "true" }),
+        /* @__PURE__ */ a3("div", { class: "fx-balance total", children: [
+          /* @__PURE__ */ a3("span", { class: "fx-dotspace", "aria-hidden": "true" }),
+          /* @__PURE__ */ a3("span", { class: "fx-legendlabel", children: "Net worth" }),
+          /* @__PURE__ */ a3("span", { class: "fx-amount" + (hidden3 ? " fx-masked" : ""), children: compact2(netWorth(v3)) })
+        ] })
       ] })
     ] });
   }

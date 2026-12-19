@@ -50,6 +50,9 @@ type HostInfo struct {
 	// through installing and starting it.
 	RuntimeInstalled bool   `json:"runtimeInstalled"`
 	RuntimeDownload  string `json:"runtimeDownload,omitempty"`
+	// Brew: a Mac with Homebrew and no runtime yet, so the card installs it
+	// with one click (InstallRuntime, DEV-11).
+	Brew bool `json:"brew,omitempty"`
 }
 
 // Disk is one disk the homelab writes to and its free space.
@@ -246,6 +249,7 @@ func (a *App) Host() HostInfo {
 		info.Kit, info.NewRoot = true, filepath.Join(home, "Homelab")
 	}
 	info.RuntimeDownload, info.RuntimeInstalled = p.RuntimeDownload, runtimeInstalled(p)
+	info.Brew = !info.RuntimeInstalled && p.InstallRuntimeArgs(host.BrewHere()) != nil
 	client, err := core.NewClient()
 	if err != nil {
 		info.RuntimeHint = p.InstallRuntime
@@ -307,6 +311,17 @@ func (a *App) StartRuntime() error {
 		return fmt.Errorf("start it in Terminal: %s", p.StartRuntime)
 	}
 	return nil
+}
+
+// InstallRuntime installs the container runtime where the homelab can
+// (homelab runtime install --apply): OrbStack with Homebrew on a Mac
+// (DEV-11). Its lines go to the setup log, like a step's.
+func (a *App) InstallRuntime() error {
+	if !a.install.TryLock() {
+		return errors.New("another install or setup step is running")
+	}
+	defer a.install.Unlock()
+	return a.stream(core.CLI(a.root, "runtime", "install", "--apply"), "setup:log")
 }
 
 // CreateHomelab makes the homelab folder (~/Homelab) from the files this
