@@ -68,6 +68,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
@@ -79,6 +80,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 ---
 
+## ISSUE-0066: Home's More… items doing nothing in the real Mac app
+
+Reported by the owner (Dec 19): *Connect apps*, *Clean up old containers* and *Pause updates* in Home's More… menu did nothing. Since #1240 the menu hid itself the moment the mouse button went down on an item, so by the time the button came up the item was gone and WebKit sent no click. The menu now closes on the click itself, before the item's action runs. Proved against the preview only (`More…: a held click on each item does its job`, which fails on the code before this fix).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home open More… and click *Connect apps*: its sheet opens and the menu is closed. Again with *Clean up old containers* (a sheet with what it would remove; Cancel) and *Pause updates* (the item then reads *Resume updates*; click it again).
 ## ISSUE-0067: Update apps' rows not yet seen on the real Mac
 
 The owner's screenshot (Dec 19): Update apps listed every app's *is the newest release* line. Its sheet now reads `homelab update --all --json` (`api.UpdatePlan`, add-only) and draws a row per app with a newer release, the rest folded, the held in a line; after *Update all*, each row says *Updated ✓* or *No newer image* (from the run's *Updated:* line). The web page reads it through `homelab serve` (`UpdatePlan`). Proved against fakes only (`TestUpdatePlanJSON` with a fake GitHub, the preview's `Update apps: a row per app…`, `Update apps, once done…`, layout entries *Update apps, …*).
