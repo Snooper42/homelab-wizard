@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { BrandIcon } from '../parts/BrandIcon';
 import { Crumbs } from '../parts/Crumbs';

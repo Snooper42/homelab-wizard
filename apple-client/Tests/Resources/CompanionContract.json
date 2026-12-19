@@ -36,6 +36,7 @@
         "FinancesShared",
         "FinancesUpdatePrices",
         "FinancesWall",
+        "FixPlan",
         "History",
         "Homelab",
         "Host",

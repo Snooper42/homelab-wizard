@@ -64,11 +64,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
+| ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
+| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
+| ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
@@ -87,6 +90,22 @@ The Settings handoff, PR 1 (Dec 19). The sidebar has no logo and name over it on
 The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped the page to its middle, and the columns moved sideways. Chromium in the preview never jumped, so the cause in the Mac's WebKit is not seen; the fix keeps the table's header where it was on the screen after the rows reorder and again on the next frame, whatever scrolled, and fixes the columns' widths (`Analytics: a sort keeps the table where it was`, which scrolls the page to the top as the rows move and fails without the fix).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** Home › Analytics, scroll so the Apps table is halfway down the window, click Memory, then CPU, then App: the table stays where it is and its columns don't move.
+
+---
+
+## ISSUE-0061: Library went black after a resize: what failed to draw not yet seen
+
+The owner's Mac (Dec 19): after moving around the app and resizing the window to half, Library showed its title and nothing under it, on every section, until the app was quit. The preview never failed so, at any width. No page had a guard: a part that throws while drawing leaves Preact's page half drawn for good. Every mount now draws through one (`web/src/parts/guard.tsx`): the part shows *Couldn’t show this* with **Try again** and **Copy details**, the rest of the app keeps working, and the next drawing (another section, Check again) tries again (`A page that fails to draw says so, and comes back`, which fails without it). The cause in Library itself is not yet known.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
+
+---
+
+## ISSUE-0062: Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac
+
+The owner's Mac (Dec 19): Activity Monitor showed Homelab Wizard at 430 MB. Every app logo was a 512 px PNG, a megabyte each once decoded, and All apps shows all 78: about 78 MB in the page for pictures drawn at 20 to 88 pt. Pages now load a 96 or 192 px copy by how big they draw it (`srcset` in `AppMark`, copies made by `web/logos.py`): `TestEveryLogoHasItsSmallerCopies`, and the smoke `All apps decodes each logo no bigger than it draws it` at 1x and 2x. Not yet seen: how much of the 430 MB this was (the page runs in WebKit's own process, which Activity Monitor may list apart), and what the rest is.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open All apps, then run `footprint -p "Homelab Wizard"` and `footprint -p "Homelab Wizard Web Content"` (or `ps -axo rss,comm | grep -i homelab`), and paste the output, before and after the update.
 
 ---
 
@@ -111,6 +130,14 @@ An app to add (Dec 19). Every app you haven't installed opens on one page: Insta
 The owner's Mac (Dec 19): Analytics, Home and Settings said *47 GB free* and *Getting full* while System Settings said 191 GB available; Analytics said *1.6 GB in use* of 16 GB (the apps' containers added up) while the Mac used 12.5 GB, 7 of them OrbStack's. Free space now counts macOS's available for important use (Foundation's `NSURLVolumeAvailableCapacityForImportantUsageKey`: through cgo in the app, `osascript` in the CLI and the nightly jobs; `TestUsageCountsWhatTheMacFreesOnDemand`, `TestImportantUsageOnThisMac` on CI's Mac), and memory in use is `vm_stat`'s app memory, wired and compressed (`TestParseVMStat`), Linux's MemTotal less MemAvailable, Windows' total less available. Not yet seen: the figures against the Mac's own, and the watchdog's low-disk check no longer warning at 47 GB.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** Analytics' Drives says about what System Settings › General › Storage leaves free, without *Getting full*; Memory says about what Activity Monitor's *Memory Used* says, and hovering its bar shows *Apps · 1.6 GB*.
+
+---
+
+## ISSUE-0063: Fix it's new sheet not yet run on the real Mac
+
+The owner's mock-up (Dec 19). Fix it's sheet now reads `homelab fix --json` (new, versioned, read-only: `TestFixJSONSaysThePlanAndChangesNothing`) for a row per app, and reads it again after **Fix N apps**: an app still in it says *Didn’t work* with its Logs, the rest *Fixed* (smokes `Fix it shows a row per app, then Fixed`, `Fix it says which app it couldn't fix, with its logs`, `Fix it with nothing to fix says so, Close alone`). Not yet seen: on the Mac, how long the plan takes to read with 36 apps, and the rows against what Home's Fix button counts.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with an app showing *Its settings changed*, click **Fix 1 app** on Home: a row for it says *Settings changed · Restart with new settings*; **Fix 1 app** in the sheet ends with *Fixed ✓*. `homelab --json fix` in Terminal prints the same plan and changes nothing.
 
 ---
 

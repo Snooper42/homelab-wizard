@@ -448,6 +448,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     Unkept: () => later({ ...(M.unkeptApps || {}) }),
     ChooseFolder: () => later(''),
     TestSetting: (key) => later(M.tests?.[key] || { key, ok: true, message: 'Accepted.' }, 300),
+    // What Fix it would do (homelab fix --json): fixPlan, else nothing.
+    FixPlan: () => later(M.fixPlan || { runtime: true, items: [] }),
     async Homelab(action, target, apply) {
       (M.homelabRan ||= []).push(action);
       emit('cli:log', `$ homelab ${action}`);
@@ -468,6 +470,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // AdGuard Home's page on a Mac: the apps' names on its own Tailscale (homelab adguard names tailnet).
       if (action === 'dns-names-tailnet' && M.homeDNS) M.homeDNS = { ...M.homeDNS, names: 'tailnet' };
       // Remove from an app's page: its container goes (missing on Status).
+      // Fix it once run: what it would still do (fixPlanAfter), nothing by default.
+      if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },
     // settingDelay: a slow change (ms); settingError: it fails with it.

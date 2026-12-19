@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { CardBody } from './Box';
 import { ago, never } from '../format';
 import { CardHead } from '../parts/Card';

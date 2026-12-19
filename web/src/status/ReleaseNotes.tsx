@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useEffect, useState } from 'preact/hooks';
 import { dayText } from '../format';
 

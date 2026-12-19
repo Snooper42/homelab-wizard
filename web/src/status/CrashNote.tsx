@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Card } from '../parts/Card';
 import { dayText } from '../format';
 

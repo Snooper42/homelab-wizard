@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { catLabel } from '../choose/InstallSheet';
 import { AppMark } from '../parts/AppMark';

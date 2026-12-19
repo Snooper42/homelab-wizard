@@ -553,6 +553,44 @@
     return (a4 || i3) && (s3.__source = a4, s3.__self = i3), n.vnode && n.vnode(s3), s3;
   }
 
+  // web/src/parts/guard.tsx
+  function Broken({ error, again }) {
+    const [copied, setCopied] = s2(false);
+    const copy = async () => {
+      try {
+        if (window.runtime?.ClipboardSetText) await window.runtime.ClipboardSetText(error);
+        else await navigator.clipboard.writeText(error);
+        setCopied(true);
+      } catch {
+      }
+    };
+    return /* @__PURE__ */ a3("p", { class: "guardnote", role: "alert", children: [
+      /* @__PURE__ */ a3("span", { class: "bad", title: error, children: "Couldn’t show this" }),
+      /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: again, children: "Try again" }),
+      /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: copy, children: copied ? "Copied" : "Copy details" })
+    ] });
+  }
+  var Guard = class extends x {
+    state = { error: "" };
+    // The drawing that failed: only another one tries again, so a part that keeps throwing can't loop.
+    failed = void 0;
+    componentDidCatch(e3) {
+      this.failed = this.props.children;
+      const err = e3 instanceof Error ? e3 : new Error(String(e3));
+      this.setState({ error: `${err.name}: ${err.message}${err.stack ? "\n" + err.stack.split("\n").slice(0, 6).join("\n") : ""}` });
+    }
+    // New props from outside (a screen drawing again: another tab, fresh data) try once more.
+    componentDidUpdate() {
+      if (this.state.error && this.props.children !== this.failed) this.setState({ error: "" });
+    }
+    render() {
+      return this.state.error ? /* @__PURE__ */ a3(Broken, { error: this.state.error, again: () => this.setState({ error: "" }) }) : this.props.children;
+    }
+  };
+  function render(v3, el3) {
+    J(v3 ? /* @__PURE__ */ a3(Guard, { children: v3 }) : null, el3);
+  }
+
   // web/src/status/UndoNote.tsx
   var undoFor = 1e4;
   function UndoNote({ words: words6, undo, close: close3, label = "Undo" }) {
@@ -584,7 +622,7 @@
   var shown = null;
   var mountUndoNote = (el3, p3) => {
     if (!p3 || p3.undo !== shown) shown = null;
-    J(p3 && /* @__PURE__ */ a3(UndoNote, { ...p3 }), el3);
+    render(p3 && /* @__PURE__ */ a3(UndoNote, { ...p3 }), el3);
   };
   function showUndo(words6, undo) {
     const el3 = document.getElementById("undoNote");
@@ -785,7 +823,7 @@
       showDone && done.map((s3, i3) => row(s3, i3 + 1))
     ] });
   }
-  var mountChecklist = (el3, props) => J(/* @__PURE__ */ a3(Checklist, { ...props }), el3);
+  var mountChecklist = (el3, props) => render(/* @__PURE__ */ a3(Checklist, { ...props }), el3);
 
   // web/src/format.ts
   var monthFirst = /^12/.test(new Date(2e3, 11, 31).toLocaleDateString());
@@ -992,7 +1030,7 @@
     ] });
   }
   function mountAppearance(el3, props) {
-    J(/* @__PURE__ */ a3(Appearance, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Appearance, { ...props }), el3);
   }
 
   // web/src/job/done.ts
@@ -1364,9 +1402,9 @@
       ] })
     ] });
   }
-  var mountHost = (el3, props) => J(/* @__PURE__ */ a3(Host, { ...props }), el3);
-  var mountRuntime = (el3, props) => J(/* @__PURE__ */ a3(Runtime, { ...props }), el3);
-  var mountNewHomelab = (el3, props) => J(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
+  var mountHost = (el3, props) => render(/* @__PURE__ */ a3(Host, { ...props }), el3);
+  var mountRuntime = (el3, props) => render(/* @__PURE__ */ a3(Runtime, { ...props }), el3);
+  var mountNewHomelab = (el3, props) => render(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
 
   // web/src/setup/OnStatus.tsx
   function SetupOnStatus({ steps, open: open4 }) {
@@ -1382,7 +1420,7 @@
       /* @__PURE__ */ a3("ul", { class: "setupnext", children: next.map((s3) => /* @__PURE__ */ a3("li", { children: s3.title }, s3.id)) })
     ] });
   }
-  var mountSetupOnStatus = (el3, props) => J(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
+  var mountSetupOnStatus = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
   var hiddenKey = "homelab.worthDoingHidden";
   function WorthDoing({ steps, open: open4 }) {
     const items = steps.filter((s3) => s3.home && s3.state !== "done");
@@ -1410,7 +1448,7 @@
       ] }, s3.id)) })
     ] });
   }
-  var mountWorthDoing = (el3, props) => J(props.steps?.length ? /* @__PURE__ */ a3(WorthDoing, { steps: props.steps, open: props.open }) : null, el3);
+  var mountWorthDoing = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(WorthDoing, { steps: props.steps, open: props.open }) : null, el3);
 
   // web/src/parts/place.ts
   function putAt(el3, left, top) {
@@ -1755,6 +1793,7 @@
     const l3 = logoId(id2);
     return l3 ? `applogos/${l3}.png` : "";
   };
+  var shippedSizes = (src) => src.replace(/^applogos\/(.+)$/, "applogos/96/$1 96w, applogos/192/$1 192w, applogos/$1 512w");
   function AppMark({ name, icon: own2, small, id: id2, quiet: quiet2 }) {
     const shipped = shippedLogo(id2), icon = shipped || own2;
     const [broken, setBroken] = s2("");
@@ -1773,6 +1812,7 @@
           alt: "",
           class: size2 === "small" ? "small" : "",
           onError: () => setBroken(icon),
+          ...shipped && icon === shipped ? { srcset: shippedSizes(shipped), sizes: small ? "34px" : "88px" } : {},
           onLoad: (e3) => measure(e3.currentTarget.naturalWidth)
         }
       ) })
@@ -2118,11 +2158,11 @@
       /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "btn", onClick: test, children: "Test Kopia's restore" }) })
     ] });
   }
-  var mountKopia = (el3, props) => J(props && /* @__PURE__ */ a3(KopiaLine, { ...props }), el3);
-  var mountBackupTiles = (el3, props) => J(/* @__PURE__ */ a3(BackupTiles, { ...props }), el3);
-  var mountCopyRows = (el3, props) => J(props && /* @__PURE__ */ a3(CopyRows, { ...props }), el3);
-  var mountVault = (el3, props) => J(/* @__PURE__ */ a3(Vault, { ...props }), el3);
-  var mountJobs = (el3, props) => J(/* @__PURE__ */ a3(Jobs, { ...props }), el3);
+  var mountKopia = (el3, props) => render(props && /* @__PURE__ */ a3(KopiaLine, { ...props }), el3);
+  var mountBackupTiles = (el3, props) => render(/* @__PURE__ */ a3(BackupTiles, { ...props }), el3);
+  var mountCopyRows = (el3, props) => render(props && /* @__PURE__ */ a3(CopyRows, { ...props }), el3);
+  var mountVault = (el3, props) => render(/* @__PURE__ */ a3(Vault, { ...props }), el3);
+  var mountJobs = (el3, props) => render(/* @__PURE__ */ a3(Jobs, { ...props }), el3);
   function Gaps({ gaps, add }) {
     if (!gaps.length) return null;
     return /* @__PURE__ */ a3("details", { class: "gapsfold", children: [
@@ -2146,7 +2186,7 @@
       )) })
     ] });
   }
-  var mountGaps = (el3, props) => J(props && props.gaps.length ? /* @__PURE__ */ a3(Gaps, { ...props }) : null, el3);
+  var mountGaps = (el3, props) => render(props && props.gaps.length ? /* @__PURE__ */ a3(Gaps, { ...props }) : null, el3);
 
   // web/src/status/Tiles.tsx
   function Square({ tone, words: words6 }) {
@@ -2416,7 +2456,7 @@
     ] });
   }
   function mountTiles(el3, props) {
-    J(/* @__PURE__ */ a3(Tiles, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Tiles, { ...props }), el3);
   }
 
   // web/src/setup/Health.tsx
@@ -2483,7 +2523,7 @@
       f4.key
     )) });
   }
-  var mountHealthTiles = (el3, props) => J(props && /* @__PURE__ */ a3(HealthTiles, { ...props }), el3);
+  var mountHealthTiles = (el3, props) => render(props && /* @__PURE__ */ a3(HealthTiles, { ...props }), el3);
 
   // web/src/status/machine.ts
   var now = null;
@@ -2570,7 +2610,7 @@
     ] });
   }
   function mountFoot(el3, props) {
-    J(/* @__PURE__ */ a3(Foot, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Foot, { ...props }), el3);
   }
 
   // web/src/parts/Notes.tsx
@@ -2607,10 +2647,10 @@
     ] });
   }
   function mountStatusNote(el3, props) {
-    J(/* @__PURE__ */ a3(StatusNote, { ...props }), el3);
+    render(/* @__PURE__ */ a3(StatusNote, { ...props }), el3);
   }
   function mountReportActions(el3, props) {
-    J(props === "hostOnly" ? /* @__PURE__ */ a3("div", { class: "actions reveal", children: /* @__PURE__ */ a3("span", { id: "reportHostOnly", class: "muted", children: "Only on the Mac" }) }) : props ? /* @__PURE__ */ a3(ReportActions, { ...props }) : null, el3);
+    render(props === "hostOnly" ? /* @__PURE__ */ a3("div", { class: "actions reveal", children: /* @__PURE__ */ a3("span", { id: "reportHostOnly", class: "muted", children: "Only on the Mac" }) }) : props ? /* @__PURE__ */ a3(ReportActions, { ...props }) : null, el3);
   }
 
   // web/src/job/queue.ts
@@ -2797,10 +2837,10 @@
     ] }, pg.name)) });
   }
   function mountForm(el3, props, version) {
-    J(/* @__PURE__ */ a3(Form, { ...props }, version), el3);
+    render(/* @__PURE__ */ a3(Form, { ...props }, version), el3);
   }
   function formProblem(el3, problem) {
-    J(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
+    render(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
   }
 
   // web/src/settings/General.tsx
@@ -2867,7 +2907,7 @@
       ] })
     ] });
   }
-  var mountGeneral = (el3, props) => J(props && /* @__PURE__ */ a3(General, { ...props }), el3);
+  var mountGeneral = (el3, props) => render(props && /* @__PURE__ */ a3(General, { ...props }), el3);
 
   // web/src/settings/People.tsx
   var active = (p3) => !p3.removed || p3.removed.startsWith("0001");
@@ -3024,7 +3064,7 @@
       ] })
     ] });
   }
-  var mountPeople = (el3, props) => J(/* @__PURE__ */ a3(People, { ...props }), el3);
+  var mountPeople = (el3, props) => render(/* @__PURE__ */ a3(People, { ...props }), el3);
 
   // web/src/settings/Phones.tsx
   var financesChoices = [["", "No Finances"], ["view", "Sees Finances"], ["edit", "Changes Finances"]];
@@ -3172,7 +3212,7 @@
       ] })
     ] });
   }
-  var mountPhones = (el3, props) => J(/* @__PURE__ */ a3(Phones, { ...props }), el3);
+  var mountPhones = (el3, props) => render(/* @__PURE__ */ a3(Phones, { ...props }), el3);
 
   // web/src/settings/TailnetDevices.tsx
   var awayFor = 30 * 864e5;
@@ -3200,7 +3240,7 @@
       )) }) })
     ] });
   }
-  var mountTailnetDevices = (el3, props) => J(/* @__PURE__ */ a3(TailnetDevices, { ...props }), el3);
+  var mountTailnetDevices = (el3, props) => render(/* @__PURE__ */ a3(TailnetDevices, { ...props }), el3);
 
   // web/src/settings/AlertHistory.tsx
   var topicName = { watchtower: "Updates", "duplicati-alerts": "Backups", "uptime-kuma": "Uptime Kuma", "tunnel-watchdog": "Watchdog" };
@@ -3270,7 +3310,7 @@
       ] })
     ] });
   }
-  var mountAlertHistory = (el3, p3) => J(p3 && /* @__PURE__ */ a3(AlertHistory, { ...p3 }), el3);
+  var mountAlertHistory = (el3, p3) => render(p3 && /* @__PURE__ */ a3(AlertHistory, { ...p3 }), el3);
 
   // web/src/parts/Sheet.tsx
   var field = "input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])";
@@ -3473,7 +3513,7 @@
       ] }) }) })
     ] });
   }
-  var mountUninstall = (el3, props) => J(/* @__PURE__ */ a3(Uninstall, { ...props }), el3);
+  var mountUninstall = (el3, props) => render(/* @__PURE__ */ a3(Uninstall, { ...props }), el3);
 
   // web/src/settings/Nav.tsx
   var pageIcons = {
@@ -3574,10 +3614,10 @@
     ] });
   }
   function mountNav(el3, props) {
-    J(/* @__PURE__ */ a3(Nav, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Nav, { ...props }), el3);
   }
   function mountPagePicker(el3, props) {
-    J(/* @__PURE__ */ a3(PagePicker, { ...props }), el3);
+    render(/* @__PURE__ */ a3(PagePicker, { ...props }), el3);
   }
 
   // web/src/finances/payees.ts
@@ -5082,7 +5122,7 @@
       ] }) })
     );
   }
-  var mountShellNav = (el3) => J(/* @__PURE__ */ a3(ShellNav, {}), el3);
+  var mountShellNav = (el3) => render(/* @__PURE__ */ a3(ShellNav, {}), el3);
 
   // web/src/settings/AppsList.tsx
   function AppsList({ pages: pages2, pick, app }) {
@@ -5134,7 +5174,7 @@
       ] })
     ] });
   }
-  var mountAppsList = (el3, props) => J(/* @__PURE__ */ a3(AppsList, { ...props }), el3);
+  var mountAppsList = (el3, props) => render(/* @__PURE__ */ a3(AppsList, { ...props }), el3);
 
   // web/src/parts/Empty.tsx
   function Empty({ id: id2, children }) {
@@ -5438,19 +5478,19 @@
       w2.link && open4 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(w2.link.url), children: w2.link.label })
     ] });
   }
-  var mountStarters = (el3, props) => J(/* @__PURE__ */ a3(Starters, { ...props }), el3);
-  var mountBundles = (el3, props) => J(/* @__PURE__ */ a3(Bundles, { ...props }), el3);
-  var mountGroups = (el3, props) => J(/* @__PURE__ */ a3(Groups, { ...props }), el3);
+  var mountStarters = (el3, props) => render(/* @__PURE__ */ a3(Starters, { ...props }), el3);
+  var mountBundles = (el3, props) => render(/* @__PURE__ */ a3(Bundles, { ...props }), el3);
+  var mountGroups = (el3, props) => render(/* @__PURE__ */ a3(Groups, { ...props }), el3);
   var planned = /* @__PURE__ */ new WeakSet();
   var mountPlan = (el3, props) => {
     if (!planned.has(el3)) {
       el3.replaceChildren();
       planned.add(el3);
     }
-    J(/* @__PURE__ */ a3(Plan, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Plan, { ...props }), el3);
   };
-  var mountInputs = (el3, props) => J(/* @__PURE__ */ a3(Inputs, { ...props }), el3);
-  var catalogProblem = (el3, problem) => J(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
+  var mountInputs = (el3, props) => render(/* @__PURE__ */ a3(Inputs, { ...props }), el3);
+  var catalogProblem = (el3, problem) => render(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
 
   // web/src/job/Apps.tsx
   var reached = {
@@ -5502,7 +5542,7 @@
     ] }, u3.app)) });
   }
   function mountJobApps(el3, apps2) {
-    J(/* @__PURE__ */ a3(JobApps, { apps: apps2 }), el3);
+    render(/* @__PURE__ */ a3(JobApps, { apps: apps2 }), el3);
   }
 
   // web/src/choose/Started.tsx
@@ -5575,13 +5615,13 @@
     ] });
   }
   function mountStarted(el3, props) {
-    J(props && /* @__PURE__ */ a3(Started, { ...props }), el3);
+    render(props && /* @__PURE__ */ a3(Started, { ...props }), el3);
   }
   function mountWiring(el3, props) {
-    J(props && /* @__PURE__ */ a3(Wiring, { ...props }), el3);
+    render(props && /* @__PURE__ */ a3(Wiring, { ...props }), el3);
   }
   function mountCategories(el3, categories3) {
-    J(/* @__PURE__ */ a3($2, { children: categories3.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) }), el3);
+    render(/* @__PURE__ */ a3($2, { children: categories3.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) }), el3);
   }
 
   // web/src/choose/ConnectSheet.tsx
@@ -5717,7 +5757,7 @@
   function ConnectSheet(p3) {
     return /* @__PURE__ */ a3(Sheet, { id: "connectSheet", titleId: "connectTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body, { ...p3 }, p3.opened) });
   }
-  var mountConnectSheet = (el3, p3) => J(/* @__PURE__ */ a3(ConnectSheet, { ...p3 }), el3);
+  var mountConnectSheet = (el3, p3) => render(/* @__PURE__ */ a3(ConnectSheet, { ...p3 }), el3);
 
   // web/src/status/moreMenu.ts
   var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
@@ -5843,7 +5883,7 @@
   });
   function draw() {
     const el3 = $("bgJob");
-    if (el3) J(hidden2 && bg ? /* @__PURE__ */ a3(Chip2, { b: bg }) : null, el3);
+    if (el3) render(hidden2 && bg ? /* @__PURE__ */ a3(Chip2, { b: bg }) : null, el3);
   }
 
   // web/src/jobs.ts
@@ -6092,11 +6132,11 @@
       ] })
     ] });
   }
-  var mountCustomSheet = (el3, close3) => J(/* @__PURE__ */ a3(CustomSheet, { close: close3 }), el3);
+  var mountCustomSheet = (el3, close3) => render(/* @__PURE__ */ a3(CustomSheet, { close: close3 }), el3);
   function mountStore(head, facts3, notes, p3) {
-    J(p3 && /* @__PURE__ */ a3(StoreHead, { ...p3 }, p3.app?.id || p3.set?.id), head);
-    J(p3 && /* @__PURE__ */ a3(StoreFacts, { ...p3 }, p3.app?.id || p3.set?.id), facts3);
-    J(p3 && /* @__PURE__ */ a3(StoreNotes, { ...p3 }, p3.app?.id || p3.set?.id), notes);
+    render(p3 && /* @__PURE__ */ a3(StoreHead, { ...p3 }, p3.app?.id || p3.set?.id), head);
+    render(p3 && /* @__PURE__ */ a3(StoreFacts, { ...p3 }, p3.app?.id || p3.set?.id), facts3);
+    render(p3 && /* @__PURE__ */ a3(StoreNotes, { ...p3 }, p3.app?.id || p3.set?.id), notes);
   }
 
   // web/src/choose/StackSheet.tsx
@@ -6218,7 +6258,7 @@
   function StackSheet(p3) {
     return /* @__PURE__ */ a3(Sheet, { id: "stackSheet", titleId: "stackTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body2, { ...p3 }, p3.opened) });
   }
-  var mountStackSheet = (el3, p3) => J(/* @__PURE__ */ a3(StackSheet, { ...p3 }), el3);
+  var mountStackSheet = (el3, p3) => render(/* @__PURE__ */ a3(StackSheet, { ...p3 }), el3);
 
   // web/src/status/appIcons.ts
   var icons2 = {};
@@ -7526,7 +7566,7 @@
       ] })
     ] });
   }
-  var mountWelcome = (el3, props) => J(/* @__PURE__ */ a3(Welcome, { ...props }), el3);
+  var mountWelcome = (el3, props) => render(/* @__PURE__ */ a3(Welcome, { ...props }), el3);
 
   // web/src/screens/welcome.ts
   var selected2 = /* @__PURE__ */ new Set();
@@ -7749,8 +7789,8 @@
       )
     ] });
   }
-  var mountUpdateLine = (el3, props) => J(props && /* @__PURE__ */ a3(UpdateLine, { ...props }), el3);
-  var mountUpdateSettings = (el3, props) => J(props && /* @__PURE__ */ a3(UpdateSettings, { ...props }), el3);
+  var mountUpdateLine = (el3, props) => render(props && /* @__PURE__ */ a3(UpdateLine, { ...props }), el3);
+  var mountUpdateSettings = (el3, props) => render(props && /* @__PURE__ */ a3(UpdateSettings, { ...props }), el3);
 
   // web/src/screens/updates.ts
   var state = null;
@@ -8021,7 +8061,7 @@
   function draw4() {
     const el3 = document.getElementById("mirrorOpen");
     if (!el3 || !actions) return;
-    J(/* @__PURE__ */ a3(Sheet, { id: "mirrorSheet", titleId: "mirrorTitle", children: /* @__PURE__ */ a3(OpenHomelab, { on: actions, found: state2.found, looking: state2.looking, look: look2 }) }), el3);
+    render(/* @__PURE__ */ a3(Sheet, { id: "mirrorSheet", titleId: "mirrorTitle", children: /* @__PURE__ */ a3(OpenHomelab, { on: actions, found: state2.found, looking: state2.looking, look: look2 }) }), el3);
   }
   async function look2() {
     if (!actions) return;
@@ -8147,8 +8187,8 @@
       } })
     ] });
   }
-  var mountSideDropdown = (el3, props) => J(props && /* @__PURE__ */ a3(SideDropdown, { ...props }), el3);
-  var mountSideMenu = (el3, props) => J(props && /* @__PURE__ */ a3(SideMenu, { ...props }), el3);
+  var mountSideDropdown = (el3, props) => render(props && /* @__PURE__ */ a3(SideDropdown, { ...props }), el3);
+  var mountSideMenu = (el3, props) => render(props && /* @__PURE__ */ a3(SideMenu, { ...props }), el3);
   function goToPart(screen, el3) {
     if (el3) el3.scrollIntoView({ block: "start" });
     else document.getElementById(screen)?.closest("main")?.scrollTo({ top: 0 });
@@ -8702,7 +8742,7 @@
     ] });
   }
   function mountWallCard(el3, w2) {
-    J(w2 ? /* @__PURE__ */ a3(WallCard, { w: w2 }) : null, el3);
+    render(w2 ? /* @__PURE__ */ a3(WallCard, { w: w2 }) : null, el3);
   }
 
   // web/src/status/AppList.tsx
@@ -8856,7 +8896,7 @@
       ] }, r3.id);
     }) }) });
   }
-  var mountCategoryPanel = (el3, p3) => J(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
+  var mountCategoryPanel = (el3, p3) => render(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
 
   // web/src/sheets/Sheet.tsx
   function CommandSheet({ onClose }) {
@@ -8876,7 +8916,7 @@
     ] });
   }
   function mountSheets(el3, closed) {
-    J(/* @__PURE__ */ a3(CommandSheet, { onClose: closed }), el3);
+    render(/* @__PURE__ */ a3(CommandSheet, { onClose: closed }), el3);
   }
   function Buttons({ buttons }) {
     const [running5, setRunning] = s2(-1);
@@ -8987,7 +9027,7 @@
   }
   var errorWords = (e3) => String(e3?.message ?? e3).replace(/^Error: /, "");
   function mountSheet(el3, node) {
-    J(/* @__PURE__ */ a3($2, { children: node }), el3);
+    render(/* @__PURE__ */ a3($2, { children: node }), el3);
   }
 
   // web/src/status/CrashNote.tsx
@@ -9022,7 +9062,7 @@
   }
   function mountCrashNote(el3, props) {
     el3.hidden = !props.crash;
-    J(/* @__PURE__ */ a3(CrashNote, { ...props }), el3);
+    render(/* @__PURE__ */ a3(CrashNote, { ...props }), el3);
   }
 
   // web/src/status/checkNow.ts
@@ -9290,7 +9330,7 @@
   if (mirrored()) {
     const actions2 = $("moveOut").parentElement;
     actions2.replaceChildren();
-    J(k("span", { id: "moveHostOnly", class: "muted" }, hostOnlyWords), actions2);
+    render(k("span", { id: "moveHostOnly", class: "muted" }, hostOnlyWords), actions2);
   } else $("moveOut").onclick = (e3) => moveTask("out", e3.target);
   if (!mirrored()) $("moveIn").onclick = (e3) => moveTask("in", e3.target);
   $("backupNow").onclick = () => backupTask("backup", "Backing up…", "Backup done", "The backup failed: the log says which step");
@@ -9390,6 +9430,1382 @@
         /* @__PURE__ */ a3("button", { class: "small", onClick: onCancel, children: "Cancel" })
       ] })
     ] });
+  }
+
+  // web/src/status/FixRows.tsx
+  var kinds2 = {
+    down: { why: "Not running", what: "Start" },
+    unwell: { why: "Not answering", what: "Restart" },
+    changed: { why: "Settings changed", what: "Restart with new settings" }
+  };
+  function fixRows(p3) {
+    if (!p3.runtime) return [{ key: "runtime", name: "Containers", why: "Not running", what: "Start them" }];
+    const rows = [];
+    for (const it of p3.items || []) {
+      const k3 = kinds2[it.kind];
+      if (k3) for (const a4 of it.apps || []) rows.push({ key: `${it.kind}:${a4.id}`, id: a4.id, name: a4.name, ...k3 });
+      else if (it.kind === "bouncer") rows.push({ key: "bouncer", name: "CrowdSec", why: "Bans not enforced", what: "Reconnect the proxy" });
+      else if (it.kind === "space") rows.push({ key: "space", name: "Disk space", why: "Getting full", what: "Remove unused images" });
+      else if (it.kind === "jobs") rows.push({ key: "jobs", name: "Scheduled jobs", why: `${(it.jobs || []).length} missing`, what: "Install" });
+    }
+    return rows;
+  }
+  function fixLabel(rows) {
+    const n4 = rows.length, apps2 = rows.every((r3) => r3.id);
+    return `Fix ${n4} ${apps2 ? n4 === 1 ? "app" : "apps" : n4 === 1 ? "thing" : "things"}`;
+  }
+  function FixRows({ rows, logs }) {
+    if (!rows.length) {
+      return /* @__PURE__ */ a3("div", { class: "fixclear", children: [
+        /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
+        "All apps running"
+      ] });
+    }
+    return /* @__PURE__ */ a3("ul", { class: "fixrows" + (rows.some((r3) => r3.state) ? " ran" : ""), children: rows.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.key, children: [
+      r3.id ? /* @__PURE__ */ a3(AppMark, { id: r3.id, name: r3.name, icon: "", small: true }) : /* @__PURE__ */ a3("span", { class: "appmark mini", "aria-hidden": "true", children: r3.name.slice(0, 1) }),
+      /* @__PURE__ */ a3("span", { class: "fixname", children: [
+        /* @__PURE__ */ a3("strong", { children: r3.name }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: r3.why })
+      ] }),
+      /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "fixed" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Fixed ✓" }) : r3.state === "failed" ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "bad", children: "Didn’t work" }),
+        r3.id && /* @__PURE__ */ a3($2, { children: [
+          " · ",
+          /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => logs(r3.id), children: "Logs" })
+        ] })
+      ] }) : r3.state === "working" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Fixing…" }) : /* @__PURE__ */ a3("span", { class: "muted", children: r3.what }) })
+    ] }, r3.key)) });
+  }
+
+  // web/src/status/Analytics.tsx
+  var keepTotals = 360;
+  function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
+    if (!stats.length) return;
+    const mem = Object.values(memoryByApp(stats, catalog2)).reduce((s3, n4) => s3 + n4, 0);
+    t3.at.push(now2);
+    t3.cpu.push(stats.reduce((s3, x3) => s3 + x3.cpu, 0));
+    t3.mem.push(mem);
+    for (const k3 of ["at", "cpu", "mem"]) if (t3[k3].length > keepTotals) t3[k3].shift();
+  }
+  var memText = (n4) => n4 >= 2 ** 30 ? `${(n4 / 2 ** 30).toFixed(1)} GB` : `${Math.round(n4 / 2 ** 20)} MB`;
+  function Pressure({ m: m3, stop: stop2 }) {
+    const share4 = m3.total ? Math.round(m3.used / m3.total * 100) : 0;
+    return /* @__PURE__ */ a3(Card, { kind: "antpressure", id: "memoryPressure", role: "status", children: [
+      /* @__PURE__ */ a3("div", { class: "anthead", children: [
+        /* @__PURE__ */ a3("h2", { class: "bad", children: "Memory nearly full" }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: m3.since ? `since ${ago(m3.since)}` : "" })
+      ] }),
+      /* @__PURE__ */ a3("p", { class: "muted", children: [
+        share4,
+        "% of ",
+        memText(m3.total)
+      ] }),
+      /* @__PURE__ */ a3(Rows, { children: (m3.biggest || []).map((a4) => /* @__PURE__ */ a3(Row, { dot: "warn", title: a4.name, end: /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "muted", children: memText(a4.bytes) }),
+        a4.id && stop2 && /* @__PURE__ */ a3("button", { class: "small memstop", "aria-label": `Stop ${a4.name}`, onClick: () => stop2(a4.id), children: "Stop" })
+      ] }) }, a4.name)) })
+    ] });
+  }
+  var formatDisk = (b) => diskBytes(Math.max(0, b));
+  var ramText = (n4) => {
+    const g3 = n4 / 2 ** 30;
+    return `${g3 >= 10 ? Math.round(g3) : g3.toFixed(1).replace(/\.0$/, "")} GB`;
+  };
+  var usedText = (n4) => {
+    const g3 = n4 / 2 ** 30;
+    return `${g3 >= 100 ? Math.round(g3) : g3.toFixed(1)} GB`;
+  };
+  var cpuText = (n4) => `${(Math.round(n4 * 10) / 10).toFixed(1)}%`;
+  var minutesOf = (t3) => t3.at.length > 1 ? Math.max(1, Math.round((t3.at[t3.at.length - 1] - t3.at[0]) / 6e4)) : 0;
+  var clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function Chart({ values, at: at2, kind, label, mark }) {
+    const [hover, setHover] = s2(-1);
+    const w2 = 600, h3 = 110;
+    const top = Math.max(...values, kind === "cpu" ? 10 : 1) * 1.15;
+    const x3 = (i3) => i3 / Math.max(1, values.length - 1) * w2, y3 = (v3) => h3 - v3 / top * h3;
+    const line = values.map((v3, i3) => `${x3(i3).toFixed(1)},${y3(v3).toFixed(1)}`).join(" ");
+    const move = (e3) => {
+      const r3 = e3.currentTarget.getBoundingClientRect();
+      setHover(Math.max(0, Math.min(values.length - 1, Math.round((e3.clientX - r3.left) / Math.max(1, r3.width) * (values.length - 1)))));
+    };
+    const ticks2 = at2.length > 1 ? [at2[0], at2[Math.floor((at2.length - 1) / 2)], at2[at2.length - 1]] : [];
+    return /* @__PURE__ */ a3("figure", { class: "antimeline " + kind, children: [
+      /* @__PURE__ */ a3("figcaption", { children: [
+        label,
+        hover >= 0 && /* @__PURE__ */ a3("span", { class: "antread", children: [
+          clock(at2[hover]),
+          " · ",
+          mark(values[hover])
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "antplot", children: [
+        /* @__PURE__ */ a3(
+          "svg",
+          {
+            viewBox: `0 0 ${w2} ${h3}`,
+            preserveAspectRatio: "none",
+            role: "img",
+            "aria-label": `${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`,
+            onMouseMove: move,
+            onMouseLeave: () => setHover(-1),
+            children: [
+              [0.25, 0.5, 0.75].map((f4) => /* @__PURE__ */ a3("line", { class: "grid", x1: "0", x2: w2, y1: h3 * f4, y2: h3 * f4 }, f4)),
+              /* @__PURE__ */ a3("polygon", { class: "area", points: `0,${h3} ${line} ${w2},${h3}` }),
+              /* @__PURE__ */ a3("polyline", { class: "line", points: line, "vector-effect": "non-scaling-stroke" }),
+              hover >= 0 && /* @__PURE__ */ a3("line", { class: "cursor", x1: x3(hover), x2: x3(hover), y1: "0", y2: h3, "vector-effect": "non-scaling-stroke" })
+            ]
+          }
+        ),
+        /* @__PURE__ */ a3("span", { class: "antmarks", "aria-hidden": "true", children: [0.75, 0.5, 0.25].map((f4) => /* @__PURE__ */ a3("span", { children: mark(top * f4) }, f4)) })
+      ] }),
+      ticks2.length > 0 && /* @__PURE__ */ a3("div", { class: "antticks", "aria-hidden": "true", children: ticks2.map((t3, i3) => /* @__PURE__ */ a3("span", { children: i3 === 2 ? "Now" : clock(t3) }, i3)) })
+    ] });
+  }
+  function Meter({ parts: parts3, label, tone }) {
+    return /* @__PURE__ */ a3("div", { class: "antbar antmeter" + (tone ? " " + tone : ""), role: "img", "aria-label": label, children: parts3.filter((p3) => p3.share > 0).map((p3) => /* @__PURE__ */ a3("span", { class: p3.kind, title: p3.title, style: { width: `${Math.min(100, Math.max(1, p3.share))}%` } }, p3.kind)) });
+  }
+  var sortStore = "homelab.analyticsSort";
+  function keptSort() {
+    try {
+      const v3 = JSON.parse(localStorage.getItem(sortStore) || "null");
+      if (v3 && ["app", "mem", "cpu", "disk"].includes(v3.key)) return { key: v3.key, down: !!v3.down };
+    } catch {
+    }
+    return { key: "mem", down: true };
+  }
+  function sortRows(rows, value, down) {
+    return [...rows].sort((a4, b) => {
+      const x3 = value(a4), y3 = value(b);
+      if (x3 === null || y3 === null) return x3 === null && y3 === null ? 0 : x3 === null ? 1 : -1;
+      const c4 = typeof x3 === "string" ? x3.localeCompare(String(y3)) : x3 - y3;
+      return down ? -c4 : c4;
+    });
+  }
+  function diskByApp(storage, catalog2, helpers) {
+    const apps2 = catalog2?.apps || [];
+    const owner = (name) => {
+      if (apps2.some((a4) => a4.id === name)) return helpers[name] || name;
+      const stem = name.split("-")[0];
+      const main2 = apps2.find((a4) => a4.kind !== "helper" && a4.id.split("-")[0] === stem);
+      return main2 ? main2.id : name;
+    };
+    const out = {};
+    for (const f4 of [...storage?.apps || [], ...storage?.volumes || []]) out[owner(f4.app)] = (out[owner(f4.app)] || 0) + f4.bytes;
+    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
+    if (photos && apps2.some((a4) => a4.id === "immich-server")) out["immich-server"] = (out["immich-server"] || 0) + photos;
+    return out;
+  }
+  function Analytics({ stats, totals: totals3, cores, ram, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2, memUsed }) {
+    const [all, setAll] = s2(false);
+    const [sort, setSortNow] = s2(keptSort);
+    const held2 = _2(null);
+    d2(() => {
+      const h3 = held2.current;
+      held2.current = null;
+      const m3 = h3?.el.closest("main");
+      if (!h3 || !m3) return;
+      const keep3 = () => {
+        if (h3.el.isConnected) m3.scrollTop += h3.el.getBoundingClientRect().top - h3.top;
+      };
+      keep3();
+      const f4 = requestAnimationFrame(keep3);
+      return () => cancelAnimationFrame(f4);
+    }, [sort]);
+    const [cat, setCat] = s2("");
+    const [stack, setStack] = s2("");
+    const [find2, setFind] = s2("");
+    const byId = Object.fromEntries(apps2.map((a4) => [a4.id, a4]));
+    const info = (id2) => catalog2?.apps.find((a4) => a4.id === id2);
+    const nameOf = (id2) => byId[id2]?.name || info(id2)?.name || id2;
+    const mem = memoryByApp(stats, catalog2);
+    const helpers = helperOwners(catalog2);
+    const cpu = {};
+    for (const s3 of stats) {
+      const id2 = helpers[s3.name] || s3.name;
+      cpu[id2] = (cpu[id2] || 0) + s3.cpu;
+    }
+    const disked = diskByApp(storage, catalog2, helpers);
+    const ids = [.../* @__PURE__ */ new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id2) => byId[id2] || catalog2?.apps.some((a4) => a4.id === id2));
+    const totalCpu = stats.reduce((s3, x3) => s3 + x3.cpu, 0), totalMem = Object.values(mem).reduce((s3, n4) => s3 + n4, 0);
+    const inUse = memUsed && memUsed >= totalMem ? memUsed : totalMem;
+    const inUseText = inUse === memUsed ? usedText(inUse) : formatMem(inUse);
+    const share4 = (v3) => cores ? v3 / cores : v3;
+    const busiest = [...ids].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
+    const heaviest = [...ids].sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0))[0];
+    const read = stats.length > 0;
+    const mins = minutesOf(totals3);
+    const span = mins >= 59 ? "Last hour" : "Since launch";
+    const top = (id2, words6) => id2 ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
+      "Top app: ",
+      /* @__PURE__ */ a3("span", { class: "antname", children: nameOf(id2) }),
+      /* @__PURE__ */ a3("span", { class: "antfigs", children: [
+        " · ",
+        words6
+      ] })
+    ] }) : /* @__PURE__ */ a3("span", { class: "antwho", children: "Not read yet" });
+    const used = disk2 && disk2.total ? Math.max(0, disk2.total - disk2.free) : 0;
+    const folders = Object.values(disked).reduce((s3, n4) => s3 + n4, 0) - (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
+    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
+    const other = Math.max(0, used - folders - photos);
+    const of = (n4) => disk2?.total ? n4 / disk2.total * 100 : 0;
+    const diskTone = disk2?.low ? "bad" : disk2?.filling ? "warn" : "";
+    const cats = (catalog2?.categories || []).filter((c4) => ids.some((id2) => info(id2)?.category === c4.id));
+    const stacks = (catalog2?.presets || []).filter((p3) => p3.id.startsWith("stack:") && p3.apps.some((a4) => ids.includes(a4)));
+    const q = find2.trim().toLowerCase();
+    const shown10 = ids.filter((id2) => (!cat || info(id2)?.category === cat) && (!stack || stacks.find((s3) => s3.id === stack)?.apps.includes(id2)) && (!q || nameOf(id2).toLowerCase().includes(q)));
+    const value = (id2) => sort.key === "app" ? nameOf(id2).toLowerCase() : sort.key === "mem" ? id2 in mem ? mem[id2] : null : sort.key === "cpu" ? id2 in cpu ? cpu[id2] : null : disked[id2] || null;
+    const rows = sortRows(shown10, value, sort.key === "app" ? !sort.down : sort.down);
+    const filtered = !!(cat || stack || q);
+    const many = !filtered && !all && rows.length > 10;
+    const most2 = Math.max(1, ...ids.map((id2) => mem[id2] || 0));
+    const setSort = (key8, from2) => {
+      if (from2) held2.current = { el: from2, top: from2.getBoundingClientRect().top };
+      const next = { key: key8, down: sort.key === key8 ? !sort.down : key8 !== "app" };
+      setSortNow(next);
+      try {
+        localStorage.setItem(sortStore, JSON.stringify(next));
+      } catch {
+      }
+    };
+    const head = (key8, label, num3 = true) => /* @__PURE__ */ a3("th", { class: num3 ? "num" : void 0, "aria-sort": sort.key === key8 ? sort.down ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", class: "antsort", onClick: (e3) => setSort(key8, e3.currentTarget.closest("thead") || void 0), children: [
+      label,
+      sort.key === key8 ? sort.down ? " ↓" : " ↑" : ""
+    ] }) });
+    const sum = (xs) => shown10.reduce((s3, id2) => s3 + (xs[id2] || 0), 0);
+    const what2 = [cats.find((c4) => c4.id === cat), stacks.find((s3) => s3.id === stack)].filter(Boolean).map((x3) => "label" in x3 ? catLabel(x3.id, x3.label) : x3.name);
+    return /* @__PURE__ */ a3("div", { class: "antpage", children: [
+      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Analytics" }) }) }),
+      /* @__PURE__ */ a3("div", { class: "anttiles", children: [
+        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antCpu", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Processor" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? `${cores} cores` : "" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
+            cpuText(share4(totalCpu)).replace("%", ""),
+            /* @__PURE__ */ a3("small", { children: "%" }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? "in use" : "of a core" })
+          ] }) : "—" }),
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share4(cpu[busiest]))) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : top(void 0, "") }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: read ? /* @__PURE__ */ a3(Meter, { parts: [{ share: share4(totalCpu), kind: "cpu" }], label: `${cpuText(share4(totalCpu))} in use` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] }),
+        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antMem", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Memory" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: ram ? ramText(ram) : "" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
+            inUseText.replace(/ (\w+)$/, ""),
+            /* @__PURE__ */ a3("small", { children: inUseText.replace(/^[^ ]+/, "") }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "muted", children: "in use" })
+          ] }) : "—" }),
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(void 0, "") }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: read && ram ? /* @__PURE__ */ a3(Meter, { label: `${Math.round(inUse / ram * 100)}% of memory in use`, parts: [
+            { share: totalMem / ram * 100, kind: "mem", title: `Apps · ${formatMem(totalMem)}` },
+            { share: (inUse - totalMem) / ram * 100, kind: "other", title: `Everything else · ${formatMem(inUse - totalMem)}` }
+          ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] }),
+        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antDisk", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Drives" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: disk2?.total ? formatDisk(disk2.total) : "" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "antfig" + (diskTone ? " " + diskTone : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
+            formatDisk(disk2.free).replace(/ (\w+)$/, ""),
+            /* @__PURE__ */ a3("small", { children: formatDisk(disk2.free).replace(/^[^ ]+/, "") }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "muted", children: "free" })
+          ] }) : "—" }),
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: [
+            diskTone ? /* @__PURE__ */ a3("span", { class: diskTone + " diskfull", children: disk2?.low ? "Nearly full" : "Getting full" }) : null,
+            disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone ? " " + diskTone : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
+          ] }) }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone, label: `${Math.round(of(used))}% used`, parts: [
+            { share: of(Math.max(0, folders)), kind: "apps", title: `Apps · ${formatDisk(Math.max(0, folders))}` },
+            { share: of(photos), kind: "photos", title: `Photos · ${formatDisk(photos)}` },
+            { share: of(other), kind: "other", title: `Other · ${formatDisk(other)}` }
+          ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+        ] })
+      ] }),
+      pressure && pressure.total > 0 && /* @__PURE__ */ a3(Pressure, { m: pressure, stop: stop2 }),
+      totals3.cpu.length > 2 && /* @__PURE__ */ a3(Card, { kind: "antweek", id: "antTime", children: [
+        /* @__PURE__ */ a3("div", { class: "anthead", children: [
+          /* @__PURE__ */ a3("h2", { children: span }),
+          /* @__PURE__ */ a3("span", { class: "muted" })
+        ] }),
+        /* @__PURE__ */ a3(Chart, { values: totals3.cpu, at: totals3.at, kind: "cpu", label: "Processor", mark: (v3) => `${Math.round(cores ? v3 / cores : v3)}%` }),
+        /* @__PURE__ */ a3(Chart, { values: totals3.mem, at: totals3.at, kind: "mem", label: "Memory", mark: (v3) => formatMem(v3) })
+      ] }),
+      /* @__PURE__ */ a3(Card, { kind: "antapps", id: "antApps", children: [
+        /* @__PURE__ */ a3("div", { class: "anthead", children: [
+          /* @__PURE__ */ a3("h2", { children: "Apps" }),
+          /* @__PURE__ */ a3("span", { class: "antfilters", children: [
+            cats.length > 1 && /* @__PURE__ */ a3("select", { id: "antCat", "aria-label": "Category", value: cat, onChange: (e3) => setCat(e3.target.value), children: [
+              /* @__PURE__ */ a3("option", { value: "", children: "Category" }),
+              cats.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: catLabel(c4.id, c4.label) }, c4.id))
+            ] }),
+            stacks.length > 0 && /* @__PURE__ */ a3("select", { id: "antStack", "aria-label": "Stack", value: stack, onChange: (e3) => setStack(e3.target.value), children: [
+              /* @__PURE__ */ a3("option", { value: "", children: "Stack" }),
+              stacks.map((s3) => /* @__PURE__ */ a3("option", { value: s3.id, children: s3.name }, s3.id))
+            ] }),
+            /* @__PURE__ */ a3("input", { type: "search", id: "antFind", placeholder: "Search", "aria-label": "Search apps", value: find2, onInput: (e3) => setFind(e3.target.value) })
+          ] })
+        ] }),
+        filtered && /* @__PURE__ */ a3("p", { class: "antsub muted", id: "antSubtotal", children: [...what2, `${shown10.length} ${shown10.length === 1 ? "app" : "apps"}`, formatMem(sum(mem)), sum(disked) ? formatDisk(sum(disked)) : ""].filter(Boolean).join(" · ") }),
+        rows.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
+          /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+            head("app", "App", false),
+            head("mem", "Memory"),
+            head("cpu", "CPU"),
+            head("disk", "Disk"),
+            /* @__PURE__ */ a3("th", { class: "go", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Open" }) })
+          ] }) }),
+          /* @__PURE__ */ a3("tbody", { children: (many ? rows.slice(0, 10) : rows).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, "data-app": id2, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
+            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
+              /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
+              /* @__PURE__ */ a3("span", { class: "antappname", children: nameOf(id2) })
+            ] }) }),
+            /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
+              /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most2 * 100)) : 0}%` } }) }),
+              /* @__PURE__ */ a3("span", { class: "antmemfig", children: id2 in mem ? formatMem(mem[id2]) : "—" })
+            ] }) }),
+            /* @__PURE__ */ a3("td", { class: "num", children: id2 in cpu ? cpuText(share4(cpu[id2])) : "—" }),
+            /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" }),
+            /* @__PURE__ */ a3("td", { class: "go", children: byId[id2] && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `Open ${nameOf(id2)}`, onClick: (e3) => {
+              e3.stopPropagation();
+              page(byId[id2]);
+            }, children: "›" }) })
+          ] }, id2)) })
+        ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: read ? "No match" : "Not read yet" }),
+        !filtered && rows.length > 10 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show top 10" : "Show all" })
+      ] })
+    ] });
+  }
+  var mountAnalytics = (el3, props) => render(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
+
+  // web/src/status/state.ts
+  var statusById = {};
+  function setStatusById(byId) {
+    statusById = byId;
+  }
+  var state3 = {
+    // The apps the battery saver paused, and those stopped on purpose, from the last Status.
+    batteryPaused: /* @__PURE__ */ new Set(),
+    held: {},
+    savingsHistory: [],
+    // The app list from the status last loaded; opening or folding a category
+    // is the list's own (AppList.tsx), so it never asks the runtime.
+    lastStatus: null,
+    statusParts: [],
+    statusSide: [],
+    statusHere: "overview",
+    /** The computer's free space and power, on a phone (the machine card), for This machine; null until read, or from a computer that doesn't send it. */
+    phoneMachine: null,
+    boardStatus: null,
+    // its Status, once in
+    boardAnswers: null,
+    // its pages' answers, once in
+    // The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's
+    // week and outages, for its row.
+    lastWatch: null,
+    // What each person keeps in Immich, as the nightly backup last read it (Analytics' drives).
+    lastStorage: null,
+    // Each running app's processor and memory now (docker stats), read at most every 9 seconds, for Analytics.
+    usageAt: 0,
+    memory: void 0,
+    /** The latest stats, and the whole machine's since Status opened (Analytics). */
+    lastStats: [],
+    appList: null
+  };
+
+  // web/src/status/Usage.tsx
+  var keep = 30;
+  function record(history2, stats) {
+    const now2 = new Set(stats.map((s3) => s3.name));
+    for (const name of history2.keys()) if (!now2.has(name)) history2.delete(name);
+    for (const s3 of stats) {
+      const h3 = history2.get(s3.name) || [];
+      h3.push(s3.cpu);
+      if (h3.length > keep) h3.shift();
+      history2.set(s3.name, h3);
+    }
+  }
+
+  // web/src/status/appUsage.ts
+  async function loadUsage() {
+    if (Date.now() - state3.usageAt < 9e3) return;
+    state3.usageAt = Date.now();
+    let stats;
+    try {
+      stats = await go().Usage();
+    } catch {
+      if (Date.now() - statsAt < 6e4) return;
+      stats = [];
+    }
+    showUsage(stats);
+  }
+  function showUsage(stats) {
+    record(usageHistory, stats);
+    recordTotals(totals, stats, catalog);
+    if (stats.length) statsAt = Date.now();
+    state3.lastStats = stats;
+    if (state3.statusHere === "analytics") drawStatusPart();
+    state3.memory = memoryByApp(stats, catalog);
+    if (state3.appList) {
+      state3.appList = { ...state3.appList, memory: state3.memory };
+      redrawApps();
+    }
+    if (state3.lastStatus) renderTiles(state3.lastStatus);
+  }
+  var statsAt = 0;
+  var totals = { at: [], cpu: [], mem: [] };
+  var usageHistory = /* @__PURE__ */ new Map();
+  function wireUsage() {
+    setInterval(() => {
+      if (!document.hidden && $("status").classList.contains("active")) loadUsage();
+    }, 1e4);
+  }
+
+  // web/src/status/RowMenu.tsx
+  var wide = () => matchMedia("(min-width: 701px)").matches;
+  function RowMenu({ a: a4, x: x3, y: y3, up, native, busy: busy2, companion: companion2, on: on2, close: close3, said: said2 }) {
+    const box = _2(null);
+    const [sure, setSure] = s2(false);
+    const [later2, setLater] = s2(false);
+    const [sending, setSending] = s2(false);
+    const phones = on2.targets(a4);
+    const items = () => [...box.current?.querySelectorAll("[role^=menuitem]:not([disabled])") || []];
+    d2(() => {
+      if (box.current) putInside(box.current, x3, y3, up);
+    }, [x3, y3, up, later2, sending]);
+    d2(() => {
+      items()[0]?.focus();
+    }, []);
+    d2(() => {
+      const outside = (e3) => {
+        if (!box.current?.contains(e3.target)) close3();
+      };
+      const gone = () => close3();
+      document.addEventListener("mousedown", outside, true);
+      window.addEventListener("blur", gone);
+      window.addEventListener("resize", gone);
+      return () => {
+        document.removeEventListener("mousedown", outside, true);
+        window.removeEventListener("blur", gone);
+        window.removeEventListener("resize", gone);
+      };
+    }, []);
+    const showLater = (to) => {
+      setLater(to);
+      setSure(false);
+      requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector(".stoplater"))?.focus());
+    };
+    const showSend = (to) => {
+      setSending(to);
+      setSure(false);
+      requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector(".sendphone"))?.focus());
+    };
+    const pick = (fn) => () => {
+      close3(true);
+      fn();
+    };
+    const url = a4.address ? "https://" + a4.address : a4.url || "";
+    const running5 = a4.state === "running", stopped2 = a4.state === "stopped";
+    const item = (label, fn, opts = {}) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: opts.cls, disabled: opts.disabled, onClick: fn, children: label });
+    return /* @__PURE__ */ a3(
+      "div",
+      {
+        ref: box,
+        class: "menu rowmenu",
+        role: "menu",
+        "aria-label": later2 ? `Stop ${a4.name} for a while` : sending ? `Send ${a4.name} to a phone` : a4.name,
+        onKeyDown: (e3) => {
+          if (e3.key === "Escape") {
+            e3.preventDefault();
+            e3.stopPropagation();
+            if (later2) showLater(false);
+            else if (sending) showSend(false);
+            else close3(true);
+            return;
+          }
+          const all = items(), i3 = all.indexOf(document.activeElement);
+          const to = { ArrowDown: i3 + 1, ArrowUp: i3 - 1, Home: 0, End: all.length - 1 }[e3.key];
+          if (to === void 0 || !all.length) return;
+          e3.preventDefault();
+          all[(to + all.length) % all.length].focus();
+        },
+        children: sending ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("p", { class: "menuhead", children: [
+            "Send ",
+            a4.name,
+            " to"
+          ] }),
+          phones.map((t3) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", onClick: pick(() => {
+            on2.send(a4, t3).then(said2, (e3) => said2(String(e3?.message || e3)));
+          }), children: t3.name }, t3.id)),
+          item("‹ Back", () => showSend(false), { cls: "menuback" }),
+          /* @__PURE__ */ a3("p", { class: "menufoot muted", children: "It shows there with one tap to open." })
+        ] }) : later2 ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("p", { class: "menuhead", children: [
+            "Stop ",
+            a4.name,
+            " for a while"
+          ] }),
+          stopChoices().map((c4) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", disabled: busy2, onClick: pick(() => on2.stopFor(a4, c4.until)), children: c4.label }, c4.until)),
+          item("‹ Back", () => showLater(false), { cls: "menuback" }),
+          /* @__PURE__ */ a3("p", { class: "menufoot muted", children: "It starts again by itself then." })
+        ] }) : /* @__PURE__ */ a3($2, { children: [
+          running5 && url && item("Open", pick(() => on2.open(url))),
+          running5 && a4.address && (!companion2 || wide()) && item("Open on a phone", pick(() => on2.phone(a4))),
+          url && item("Copy address", pick(() => {
+            on2.copy(url).then(() => said2("Address copied"), () => said2("Could not copy the address"));
+          })),
+          !!phones.length && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "sendphone", "aria-haspopup": "menu", onClick: () => showSend(true), children: "Send to my phone ›" }),
+          !native && url && /* @__PURE__ */ a3("hr", {}),
+          !native && stopped2 && item("Start", pick(() => on2.act(a4, "start")), { disabled: busy2 }),
+          !native && running5 && item("Restart", pick(() => on2.act(a4, "restart")), { disabled: busy2 }),
+          !native && running5 && item(sure ? `Click again to stop ${a4.name}` : "Stop", () => {
+            if (!sure) {
+              setSure(true);
+              return;
+            }
+            close3(true);
+            on2.act(a4, "stop");
+          }, { cls: sure ? "danger" : void 0, disabled: busy2 }),
+          !native && running5 && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "stoplater", "aria-haspopup": "menu", disabled: busy2, onClick: () => showLater(true), children: "Stop for a while ›" }),
+          !native && /* @__PURE__ */ a3("hr", {}),
+          !native && item("Logs", pick(() => on2.logs(a4))),
+          item("Back up now", pick(() => on2.backupNow())),
+          !native && /* @__PURE__ */ a3("button", { type: "button", role: "menuitemcheckbox", "aria-checked": !a4.quiet, onClick: pick(() => on2.alerts(a4, !!a4.quiet)), children: [
+            "Tell me if it stops",
+            /* @__PURE__ */ a3("span", { class: "check", "aria-hidden": "true", children: a4.quiet ? "" : "✓" })
+          ] }),
+          /* @__PURE__ */ a3("button", { type: "button", role: "menuitemcheckbox", "aria-checked": !!a4.pinned, onClick: pick(() => on2.pin(a4, !a4.pinned)), children: [
+            "Pin",
+            /* @__PURE__ */ a3("span", { class: "check", "aria-hidden": "true", children: a4.pinned ? "✓" : "" })
+          ] })
+        ] })
+      }
+    );
+  }
+
+  // web/src/status/CategoryPage.tsx
+  var plainOf = (s3) => s3.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  var wordsOf = (x3) => plainOf([x3.name, x3.description, ...x3.aliases || [], ...x3.replaces || []].join(" "));
+  var doing2 = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
+  function upFor(since, now2 = Date.now()) {
+    const mins = Math.max(0, Math.round((now2 - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
+    return mins < 2 ? "Up a minute" : mins < 60 ? `Up ${mins} min` : hours < 48 ? `Up ${hours} ${hours === 1 ? "hour" : "hours"}` : `Up ${Math.round(hours / 24)} days`;
+  }
+  function tileLine(a4, p3, now2 = Date.now()) {
+    const pend = p3.pending[a4.id];
+    if (pend && !pend.failed) return ["warn", pend.note || doing2[pend.action] || "Working…"];
+    const [cls, words6] = stateOf(a4, p3.batteryPaused, p3.held);
+    if (pend?.failed) return ["bad", `Could not ${pend.action}`];
+    if (cls === "ok" && a4.health === "native" && !a4.since) return [cls, "Running"];
+    return [cls, cls === "ok" && a4.since ? upFor(a4.since, now2) : words6];
+  }
+  function Tile2({ a: a4, p: p3, menu: menu2, setMenu }) {
+    const [cls, line] = tileLine(a4, p3);
+    const [said2, say] = s2("");
+    const entry2 = p3.catalog?.apps.find((c4) => c4.id === a4.id);
+    const pend = p3.pending[a4.id];
+    const menuable = a4.state !== "missing" && a4.state !== "elsewhere" && (!p3.companion || document.documentElement.classList.contains("can-change"));
+    const close3 = (refocus) => {
+      const from2 = menu2?.from;
+      setMenu(null);
+      if (refocus && from2?.isConnected) from2.focus();
+    };
+    const openAt = (e3) => {
+      if (!menuable || e3.target.closest(".rowmenu")) return;
+      e3.preventDefault();
+      setMenu({ id: a4.id, x: e3.clientX, y: e3.clientY, from: e3.currentTarget });
+    };
+    const openByKey = (e3) => {
+      if (!menuable || !(e3.key === "ContextMenu" || e3.shiftKey && e3.key === "F10") || e3.target.closest(".rowmenu")) return;
+      e3.preventDefault();
+      const r3 = e3.currentTarget.querySelector(".catname").getBoundingClientRect();
+      setMenu({ id: a4.id, x: r3.left, y: r3.bottom + 4, up: r3.top - 4, from: document.activeElement });
+    };
+    return /* @__PURE__ */ a3(
+      "li",
+      {
+        class: "cattile" + (menu2?.id === a4.id ? " menued" : ""),
+        "data-app": a4.id,
+        onContextMenu: openAt,
+        onKeyDown: openByKey,
+        onClick: a4.state !== "missing" ? (e3) => {
+          if (!e3.target.closest("button, .rowmenu")) p3.on.page(a4);
+        } : void 0,
+        children: [
+          /* @__PURE__ */ a3("span", { class: "dot " + cls, role: "img", "aria-label": line }),
+          menuable && /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "iconbtn catmore",
+              "aria-label": `${a4.name}: more`,
+              "aria-haspopup": "menu",
+              onClick: (e3) => {
+                const r3 = e3.currentTarget.getBoundingClientRect();
+                setMenu({ id: a4.id, x: r3.right - 200, y: r3.bottom + 4, up: r3.top - 4, from: e3.currentTarget });
+              },
+              children: /* @__PURE__ */ a3(Icon, { name: "more" })
+            }
+          ),
+          /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: p3.icons?.[a4.id] || "" }),
+          /* @__PURE__ */ a3("strong", { class: "catname", children: a4.name }),
+          /* @__PURE__ */ a3("span", { class: "catline" + (cls === "bad" ? " bad" : ""), title: line, children: said2 || line }),
+          /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3(Actions2, { a: a4, entry: entry2, busy: p3.busy || !!pend && !pend.failed, os: p3.os, on: p3.on, marks: true }) }),
+          menu2?.id === a4.id && /* @__PURE__ */ a3(RowMenu, { a: a4, x: menu2.x, y: menu2.y, up: menu2.up, native: entry2?.kind === "native", busy: p3.busy, companion: p3.companion, on: p3.on.menu, close: close3, said: say })
+        ]
+      }
+    );
+  }
+  function Shelf({ app, icon, install, change }) {
+    return /* @__PURE__ */ a3("li", { class: "cattile toadd" + (change ? " opens" : ""), "data-app": app.id, onClick: change ? (e3) => {
+      if (!e3.target.closest("button")) install(app.id);
+    } : void 0, children: [
+      /* @__PURE__ */ a3(AppMark, { id: app.id, name: app.name, icon }),
+      /* @__PURE__ */ a3("strong", { class: "catname", children: app.name }),
+      /* @__PURE__ */ a3("span", { class: "catline", title: app.description, children: app.description }),
+      change && /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => install(app.id), children: [
+        /* @__PURE__ */ a3(Icon, { name: "update" }),
+        "Install"
+      ] }) })
+    ] });
+  }
+  function SetTile({ set: set2, catalog: catalog2, icons: icons4, install, change }) {
+    const first2 = catalog2?.apps.find((a4) => a4.id === set2.apps[0]);
+    return /* @__PURE__ */ a3("li", { class: "cattile toadd set" + (change ? " opens" : ""), "data-set": set2.id, onClick: change ? (e3) => {
+      if (!e3.target.closest("button")) install(set2.id);
+    } : void 0, children: [
+      /* @__PURE__ */ a3(AppMark, { id: first2?.id, name: set2.name, icon: first2 && icons4?.[first2.id] || "" }),
+      /* @__PURE__ */ a3("strong", { class: "catname", children: set2.name }),
+      /* @__PURE__ */ a3("span", { class: "catline", title: set2.description, children: set2.description || `${set2.apps.length} apps` }),
+      change && /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => install(set2.id), children: [
+        /* @__PURE__ */ a3(Icon, { name: "update" }),
+        "Install"
+      ] }) })
+    ] });
+  }
+  function CategoryPage({ label, apps: apps2, add, here: here3, list, install, sets = [], installSet, newStack, addOwn, addLabel, goes = [], find: typed2 = "" }) {
+    const [menu2, setMenu] = s2(null);
+    const [find2, setFind] = s2(typed2);
+    const running5 = apps2.filter((a4) => a4.state === "running").length;
+    const entryOf = (a4) => list.catalog?.apps.find((x3) => x3.id === a4.id);
+    const shown10 = find2 ? apps2.filter((a4) => {
+      const e3 = entryOf(a4);
+      return matches2(a4, find2) || !!e3 && wordsOf(e3).includes(plainOf(find2));
+    }) : apps2;
+    const plain4 = (s3) => s3.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const words6 = (x3) => plain4([x3.name, x3.description, ...x3.aliases || [], ...x3.replaces || []].join(" "));
+    const toAdd = find2 ? add.filter((x3) => words6(x3).includes(plain4(find2))) : add;
+    const setsShown = find2 ? sets.filter((x3) => plain4(x3.name + " " + (x3.description || "")).includes(plain4(find2))) : sets;
+    const change = !list.companion || document.documentElement.classList.contains("can-change") && !document.documentElement.classList.contains("kiosk");
+    const facts3 = [`${apps2.length} ${here3.replace(/^On /, "on ")}`, apps2.length ? `${running5} running` : "", add.length ? `${add.length} to add` : ""].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3("div", { class: "catpage", children: [
+      /* @__PURE__ */ a3("div", { class: "row header", children: [
+        /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("h1", { children: label }),
+          /* @__PURE__ */ a3("p", { class: "lead", children: facts3 })
+        ] }),
+        /* @__PURE__ */ a3("label", { class: "catfind", children: [
+          /* @__PURE__ */ a3(Icon, { name: "search" }),
+          /* @__PURE__ */ a3("input", { type: "search", placeholder: "Find an app", "aria-label": "Find an app", value: find2, autoFocus: !!typed2, onInput: (e3) => setFind(e3.currentTarget.value) })
+        ] })
+      ] }),
+      !find2 && goes.length > 0 && /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("h2", { class: "cathead", children: [
+          "Goes with your apps ",
+          /* @__PURE__ */ a3("span", { class: "n", children: goes.length })
+        ] }),
+        /* @__PURE__ */ a3("ul", { class: "cattiles", children: goes.map((x3) => /* @__PURE__ */ a3(Shelf, { app: x3, icon: list.icons?.[x3.id] || "", install, change }, x3.id)) })
+      ] }),
+      (setsShown.length > 0 || !find2 && newStack && change) && installSet && /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("h2", { class: "cathead", children: [
+          "Stacks ",
+          /* @__PURE__ */ a3("span", { class: "n", children: setsShown.length })
+        ] }),
+        /* @__PURE__ */ a3("ul", { class: "cattiles", children: [
+          !find2 && newStack && change && /* @__PURE__ */ a3("li", { class: "cattile toadd opens newstack", onClick: (e3) => {
+            if (!e3.target.closest("button")) newStack();
+          }, children: [
+            /* @__PURE__ */ a3("span", { class: "appmark ownmark", "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", children: [
+              /* @__PURE__ */ a3("rect", { x: "3", y: "3", width: "7", height: "7", rx: "1.5" }),
+              /* @__PURE__ */ a3("rect", { x: "14", y: "3", width: "7", height: "7", rx: "1.5" }),
+              /* @__PURE__ */ a3("rect", { x: "3", y: "14", width: "7", height: "7", rx: "1.5" }),
+              /* @__PURE__ */ a3("path", { d: "M17.5 14v7M14 17.5h7" })
+            ] }) }),
+            /* @__PURE__ */ a3("strong", { class: "catname", children: "New stack" }),
+            /* @__PURE__ */ a3("span", { class: "catline", children: "Apps that work together" }),
+            /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => newStack(), children: "New" }) })
+          ] }),
+          setsShown.map((x3) => /* @__PURE__ */ a3(SetTile, { set: x3, catalog: list.catalog, icons: list.icons, install: installSet, change }, x3.id))
+        ] })
+      ] }),
+      (!find2 || shown10.length > 0) && /* @__PURE__ */ a3("h2", { class: "cathead", children: [
+        here3,
+        " ",
+        /* @__PURE__ */ a3("span", { class: "n", children: apps2.length })
+      ] }),
+      shown10.length || addOwn && change ? /* @__PURE__ */ a3("ul", { class: "cattiles", children: [
+        shown10.map((a4) => /* @__PURE__ */ a3(Tile2, { a: a4, p: list, menu: menu2, setMenu }, a4.id)),
+        addOwn && change && /* @__PURE__ */ a3("li", { class: "cattile toadd opens addown", onClick: addOwn, children: [
+          /* @__PURE__ */ a3("span", { class: "appmark ownmark", "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" }) }) }),
+          /* @__PURE__ */ a3("strong", { class: "catname", children: "Add your own app" }),
+          /* @__PURE__ */ a3("span", { class: "catline", children: "Any container image" }),
+          /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: (e3) => {
+            e3.stopPropagation();
+            addOwn();
+          }, children: "Add" }) })
+        ] })
+      ] }) : !find2 && /* @__PURE__ */ a3("p", { class: "muted catnone", children: "None yet" }),
+      add.length > 0 && /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("h2", { class: "cathead", children: [
+          addLabel || `Add to ${label}`,
+          " ",
+          /* @__PURE__ */ a3("span", { class: "n", children: add.length })
+        ] }),
+        toAdd.length ? /* @__PURE__ */ a3("ul", { class: "cattiles", children: toAdd.map((x3) => /* @__PURE__ */ a3(Shelf, { app: x3, icon: list.icons?.[x3.id] || "", install, change }, x3.id)) }) : /* @__PURE__ */ a3("p", { class: "muted catnone", children: "None by that name" })
+      ] })
+    ] });
+  }
+  var mountCategoryPage = (el3, props) => render(props && /* @__PURE__ */ a3(CategoryPage, { ...props }, props.label), el3);
+
+  // web/src/status/subsMath.ts
+  var serviceOf = (o4) => o4.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
+  var isLibrary = (o4) => o4.kind === "Library";
+  function perService(list) {
+    const out = /* @__PURE__ */ new Map();
+    for (const o4 of list) {
+      const k3 = serviceOf(o4), had = out.get(k3);
+      if (!had) {
+        out.set(k3, { ...o4, apps: [...o4.apps] });
+        continue;
+      }
+      const apps2 = [...had.apps];
+      for (const id2 of o4.apps) if (!apps2.includes(id2)) apps2.push(id2);
+      out.set(k3, o4.counted && !had.counted ? { ...o4, apps: apps2 } : { ...had, apps: apps2 });
+    }
+    return [...out.values()];
+  }
+  var ownMedia = { id: "library", label: "Your own media", n: 0 };
+  var categoryOf = (o4, c4) => {
+    if (isLibrary(o4)) return ownMedia;
+    const id2 = c4?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
+    return { id: id2, label: c4?.categories.find((x3) => x3.id === id2)?.label || "Other" };
+  };
+  function priced2(list) {
+    return list.filter((o4) => Number.isFinite(o4.annual)).map((o4) => ({ ...o4, monthly: Number.isFinite(o4.monthly) && o4.monthly > 0 ? o4.monthly : o4.annual / 12 })).sort((a4, b) => b.annual - a4.annual);
+  }
+  function summarize(offers2, running5, catalog2, countOwn = false) {
+    const list = priced2(offers2 || []);
+    const runs2 = (o4) => o4.apps.every((id2) => running5.has(id2));
+    const now2 = perService(list.filter(runs2));
+    const replaced = new Set(now2.map(serviceOf));
+    const more2 = perService(list.filter((o4) => !runs2(o4) && !replaced.has(serviceOf(o4))));
+    const inTotal = (o4) => countOwn || !isLibrary(o4);
+    const counted2 = now2.filter(inTotal);
+    const year = counted2.reduce((t3, o4) => t3 + o4.annual, 0);
+    const byCat = /* @__PURE__ */ new Map();
+    for (const o4 of counted2) {
+      const c4 = categoryOf(o4, catalog2);
+      const p3 = byCat.get(c4.id) || { id: c4.id, label: c4.label, n: 0 };
+      p3.n += o4.annual;
+      byCat.set(c4.id, p3);
+    }
+    const couldList = more2.filter(inTotal);
+    return {
+      now: now2,
+      more: more2,
+      counted: counted2,
+      year,
+      month: year / 12,
+      parts: [...byCat.values()].sort((x3, y3) => y3.n - x3.n),
+      could: couldList.reduce((t3, o4) => t3 + o4.annual, 0),
+      couldList
+    };
+  }
+  var shortNames = {
+    "google home premium standard (formerly nest aware)": "Nest Aware / Google Home",
+    "google home premium standard": "Nest Aware / Google Home",
+    "changedetection.io (hosted)": "changedetection.io Cloud",
+    "changedetection.io": "changedetection.io Cloud"
+  };
+  var shortName = (replaces) => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, "");
+
+  // web/src/status/Subscriptions.tsx
+  var money3 = (n4) => "$" + (n4 >= 100 ? Math.round(n4).toLocaleString("en-US") : n4.toFixed(2));
+  var dollars = (n4) => "$" + Math.round(n4).toLocaleString("en-US");
+  var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
+  var kindWhy = (kind) => kind === "Direct" ? "The same thing, at home: replaces the service outright" : kind === "Library" ? "Your own files instead of a streaming catalogue" : "Does the same job its own way";
+  var kindClass = (kind) => "pill subkind " + (kind === "Direct" ? "direct" : kind === "Library" ? "own" : "equivalent");
+  var kinds3 = [["", "All"], ["Direct", "Direct"], ["Equivalent", "Equivalent"], ["Library", "Your own media"]];
+  var ownKey2 = "homelab.subscriptions.countOwn";
+  var readOwn = () => {
+    try {
+      return localStorage.getItem(ownKey2) === "yes";
+    } catch {
+      return false;
+    }
+  };
+  var periodKey = "homelab.subscriptions.period";
+  var readPeriod = () => {
+    try {
+      return localStorage.getItem(periodKey) === "month" ? "month" : "year";
+    } catch {
+      return "year";
+    }
+  };
+  var tones = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)", "var(--cat-7)", "var(--cat-8)", "var(--cyan)", "var(--sky)", "var(--slate)", "var(--yellow)"];
+  function Row3({ o: o4, p: p3, rate, could, outOfTotal }) {
+    const name = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
+    const service = shortName(o4.replaces);
+    const plans = `${money3(o4.monthly)} a month · ${dollars(o4.annual)} a year`;
+    return /* @__PURE__ */ a3("li", { class: "subrow" + (could ? " could" : "") + (outOfTotal ? " outoftotal" : ""), "data-kind": o4.kind, children: /* @__PURE__ */ a3("button", { type: "button", class: "subrowbtn", onClick: () => p3.open(o4.apps[0]), "aria-label": `${service}: ${could ? "add" : "open"} ${o4.apps.map(name).join(" and ")}`, children: [
+      /* @__PURE__ */ a3(Mark, { brand: brandOf(void 0, o4.replaces), name: service, size: "sm", auto: true, img: p3.logos?.[o4.replaces] }),
+      /* @__PURE__ */ a3("span", { class: "subsvcname", children: /* @__PURE__ */ a3("strong", { title: o4.replaces, children: service }) }),
+      /* @__PURE__ */ a3("span", { class: "subpills", onClick: (e3) => e3.stopPropagation(), children: /* @__PURE__ */ a3(Hover, { cls: kindClass(o4.kind), label: kindWords(o4.kind), tip: kindWhy(o4.kind) }) }),
+      /* @__PURE__ */ a3("span", { class: "subapps", children: o4.apps.map((id2) => /* @__PURE__ */ a3("span", { class: "subappname", children: [
+        /* @__PURE__ */ a3(AppMark, { id: id2, name: name(id2), icon: p3.icons?.[id2] || "", small: true }),
+        name(id2)
+      ] }, id2)) }),
+      /* @__PURE__ */ a3("span", { class: "subprice" + (outOfTotal ? " out" : ""), title: outOfTotal ? `Not in total: only with Include media · ${plans}` : plans, children: rate(o4) }),
+      /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
+    ] }) });
+  }
+  function Subscriptions(p3) {
+    const [countOwn, setCountOwn] = s2(readOwn);
+    const [period, setPeriodNow] = s2(readPeriod);
+    const [tab3, setTab] = s2("now");
+    const [kind, setKind] = s2("");
+    const [cat, setCat] = s2("");
+    const s3 = summarize(p3.offers, p3.running, p3.catalog, countOwn);
+    const appName3 = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
+    const tone = new Map(s3.parts.map((x3, i3) => [x3.id, tones[i3 % tones.length]]));
+    const label = (x3) => catLabel(x3.id, x3.label);
+    const catOf = (o4) => isLibrary(o4) ? ownMedia.id : p3.catalog?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
+    const own2 = s3.now.filter(isLibrary);
+    const shown10 = s3.now.filter((o4) => (!kind || o4.kind === kind) && (!cat || catOf(o4) === cat));
+    const picked = s3.parts.find((x3) => x3.id === cat);
+    const pickCat = (id2) => {
+      setTab("now");
+      setCat((c4) => c4 === id2 ? "" : id2);
+    };
+    const amount = (year) => period === "year" ? dollars(year) : money3(year / 12);
+    const unit2 = period === "year" ? "a year" : "a month";
+    const rate = (o4) => amount(o4.annual);
+    const setPeriod = (v3) => {
+      setPeriodNow(v3);
+      try {
+        localStorage.setItem(periodKey, v3);
+      } catch {
+      }
+    };
+    const toggleOwn = () => {
+      const next = !countOwn;
+      setCountOwn(next);
+      if (!next && cat === ownMedia.id) setCat("");
+      try {
+        localStorage.setItem(ownKey2, next ? "yes" : "no");
+      } catch {
+      }
+    };
+    const top = s3.couldList.slice(0, 3);
+    return /* @__PURE__ */ a3("div", { class: "subpage", children: [
+      /* @__PURE__ */ a3("div", { class: "row header", children: [
+        /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Subscriptions" }) }),
+        /* @__PURE__ */ a3("span", { id: "subPeriod", children: /* @__PURE__ */ a3(Segmented, { label: "Show each price", value: period, pick: (v3) => setPeriod(v3), options: [["year", "Yearly"], ["month", "Monthly"]] }) })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "subtop", children: [
+        /* @__PURE__ */ a3(Card, { kind: "subcard subhero", id: "subHero", children: p3.offers ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Saved" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: [
+              s3.counted.length,
+              " ",
+              s3.counted.length === 1 ? "app" : "apps"
+            ] })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "subherofig", children: [
+            /* @__PURE__ */ a3("span", { class: "subheroyear", children: amount(s3.year) }),
+            /* @__PURE__ */ a3("span", { class: "subherounit", children: [
+              " ",
+              unit2
+            ] })
+          ] }),
+          own2.length > 0 && /* @__PURE__ */ a3("label", { class: "subown", children: [
+            /* @__PURE__ */ a3("input", { type: "checkbox", checked: countOwn, onChange: toggleOwn }),
+            "Include media"
+          ] })
+        ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Reading the prices…" }) }),
+        /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subWhere", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "By category" }) }),
+          s3.year > 0 ? /* @__PURE__ */ a3($2, { children: [
+            /* @__PURE__ */ a3("div", { class: "subbar", role: "group", "aria-label": "Each category's share", children: s3.parts.map((x3) => /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "subseg" + (cat === x3.id ? " on" : ""),
+                "aria-pressed": cat === x3.id,
+                style: { width: `${100 * x3.n / s3.year}%`, background: tone.get(x3.id) },
+                "aria-label": `${label(x3)}: ${amount(x3.n)} ${unit2}`,
+                title: `${label(x3)}: ${amount(x3.n)} ${unit2}`,
+                onClick: () => pickCat(x3.id)
+              },
+              x3.id
+            )) }),
+            /* @__PURE__ */ a3("ul", { class: "sublegend", children: s3.parts.map((x3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "sublegendbtn" + (cat === x3.id ? " on" : ""), "aria-pressed": cat === x3.id, onClick: () => pickCat(x3.id), children: [
+              /* @__PURE__ */ a3("i", { style: { background: tone.get(x3.id) } }),
+              label(x3),
+              /* @__PURE__ */ a3("strong", { children: amount(x3.n) })
+            ] }) }, x3.id)) })
+          ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None yet" })
+        ] }),
+        s3.couldList.length > 0 && /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subCould", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Could save" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: [
+              amount(s3.could),
+              " ",
+              unit2
+            ] })
+          ] }),
+          /* @__PURE__ */ a3("ul", { class: "subnext", children: top.map((o4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "subapp", onClick: () => p3.open(o4.apps[0]), title: o4.replaces, children: [
+            /* @__PURE__ */ a3("span", { class: "sublogos", "aria-hidden": "true", children: /* @__PURE__ */ a3(AppMark, { id: o4.apps[0], name: appName3(o4.apps[0]), icon: p3.icons?.[o4.apps[0]] || "", small: true }) }),
+            /* @__PURE__ */ a3("span", { class: "subnames", children: [
+              /* @__PURE__ */ a3("strong", { children: o4.apps.map(appName3).join(" + ") }),
+              /* @__PURE__ */ a3("span", { class: "muted", children: shortName(o4.replaces) })
+            ] }),
+            /* @__PURE__ */ a3("span", { class: "subprice", children: /* @__PURE__ */ a3("strong", { children: rate(o4) }) }),
+            /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
+          ] }) }, o4.replaces + o4.apps.join())) }),
+          s3.more.length > top.length && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn subseeall", onClick: () => {
+            setTab("could");
+            document.getElementById("subNow")?.scrollIntoView({ block: "start", behavior: "smooth" });
+          }, children: [
+            "See all ",
+            s3.more.length,
+            " apps ›"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subNow", children: [
+        /* @__PURE__ */ a3("div", { class: "anthead", children: [
+          /* @__PURE__ */ a3("div", { class: "subtabs", role: "tablist", "aria-label": "Services", children: [
+            /* @__PURE__ */ a3("button", { type: "button", role: "tab", id: "subTabNow", "aria-selected": tab3 === "now", class: "subtab" + (tab3 === "now" ? " on" : ""), onClick: () => setTab("now"), children: [
+              "Replaced ",
+              /* @__PURE__ */ a3("span", { class: "n", children: s3.now.length })
+            ] }),
+            s3.more.length > 0 && /* @__PURE__ */ a3("button", { type: "button", role: "tab", id: "subTabCould", "aria-selected": tab3 === "could", class: "subtab" + (tab3 === "could" ? " on" : ""), onClick: () => setTab("could"), children: [
+              "Could replace ",
+              /* @__PURE__ */ a3("span", { class: "n", children: s3.more.length })
+            ] })
+          ] }),
+          tab3 === "now" && s3.now.length > 0 && /* @__PURE__ */ a3("div", { class: "subfilters", role: "group", "aria-label": "Show", children: [
+            kinds3.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, word]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
+              word,
+              /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
+            ] }, k3 || "all")),
+            picked && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${label(picked)} only: show all`, onClick: () => setCat(""), children: [
+              label(picked),
+              " ×"
+            ] })
+          ] })
+        ] }),
+        tab3 === "now" ? s3.now.length ? shown10.length ? /* @__PURE__ */ a3("ul", { class: "subrows", role: "tabpanel", "aria-labelledby": "subTabNow", children: shown10.map((o4) => /* @__PURE__ */ a3(Row3, { o: o4, p: p3, rate, outOfTotal: !countOwn && isLibrary(o4) }, o4.replaces + o4.apps.join())) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None" }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None yet" }) : /* @__PURE__ */ a3("ul", { class: "subrows", role: "tabpanel", "aria-labelledby": "subTabCould", children: s3.more.map((o4) => /* @__PURE__ */ a3(Row3, { o: o4, p: p3, rate, could: true }, o4.replaces + o4.apps.join())) })
+      ] })
+    ] });
+  }
+  var mountSubscriptions = (el3, p3) => render(p3 && /* @__PURE__ */ a3(Subscriptions, { ...p3 }), el3);
+
+  // web/src/status/subscriptionsData.ts
+  var offers = null;
+  var offersAsked2 = false;
+  var subLogos = {};
+  var subLogosTries = 0;
+  function askSubLogos(isOpen2, redraw) {
+    Promise.resolve(go().SubscriptionLogos?.()).then((l3) => {
+      if (!l3) return;
+      const had = Object.keys(subLogos).length;
+      subLogos = l3.logos || {};
+      if (Object.keys(subLogos).length !== had && isOpen2()) redraw();
+      if (l3.finding && subLogosTries++ < 24) setTimeout(() => {
+        if (isOpen2()) askSubLogos(isOpen2, redraw);
+        else subLogosTries = 0;
+      }, 5e3);
+    }, () => {
+    });
+  }
+  function subscriptionsNow(isOpen2, redraw) {
+    if (!offersAsked2) {
+      offersAsked2 = true;
+      Promise.resolve(go().SavingsRows?.()).then((o4) => {
+        offers = o4 || [];
+        if (isOpen2()) redraw();
+      }, () => {
+        offers = [];
+      });
+    }
+    if (!subLogosTries) {
+      subLogosTries = 1;
+      askSubLogos(isOpen2, redraw);
+    }
+    return { offers, logos: subLogos };
+  }
+
+  // web/src/status/side.ts
+  function redrawApps() {
+    if (state3.statusHere === "find" || state3.statusParts.some((p3) => p3.id === state3.statusHere)) drawStatusPart();
+    else if (state3.statusHere === "overview") drawPanel();
+  }
+  var backupProblems = 0;
+  function setBackupProblems(n4) {
+    if (n4 !== backupProblems) {
+      backupProblems = n4;
+      drawStatusSide();
+    }
+  }
+  function statusSideChanged() {
+    drawStatusSide();
+  }
+  var foldKey = "homelab.sideCategoriesShut";
+  var categoriesShut = (() => {
+    try {
+      return localStorage.getItem(foldKey) === "1";
+    } catch {
+      return false;
+    }
+  })();
+  function toggleCategories() {
+    categoriesShut = !categoriesShut;
+    try {
+      if (categoriesShut) localStorage.setItem(foldKey, "1");
+      else localStorage.removeItem(foldKey);
+    } catch {
+    }
+    drawStatusSide();
+  }
+  function drawStatusSide() {
+    const onBackups = $("backups").classList.contains("active");
+    const items = [
+      { key: "overview", label: "Overview", icon: sideIcons.overview },
+      { key: "find", label: "All apps", icon: sideIcons.apps },
+      { key: "analytics", label: "Analytics", icon: sideIcons.analytics },
+      { key: "subscriptions", label: "Subscriptions", icon: sideIcons.finance },
+      { key: "backups", label: "Backups", icon: sideIcons.backups, count: backupProblems || void 0 }
+    ];
+    const here3 = onBackups ? "backups" : state3.statusHere;
+    mountSideMenu($("statusSide"), {
+      label: "Home",
+      here: here3,
+      pick: pickStatusPart,
+      items,
+      fold: { label: "Categories", items: state3.statusSide, open: !categoriesShut, toggle: toggleCategories }
+    });
+    mountSideDropdown($("statusChips"), onPhone() ? {
+      label: "Home’s pages",
+      here: state3.statusHere.startsWith("add:") ? "" : state3.statusHere,
+      pick: pickStatusPart,
+      items: [...items, ...state3.statusSide]
+    } : null);
+  }
+  var storeFrom = "overview";
+  var partKind = "";
+  function usePart(kind) {
+    if (partKind && partKind !== kind) {
+      if (partKind === "analytics") mountAnalytics($("statusPart"), null);
+      else if (partKind === "subscriptions") mountSubscriptions($("statusPart"), null);
+      else mountCategoryPage($("statusPart"), null);
+    }
+    partKind = kind;
+  }
+  function drawStatusPart() {
+    const section = $("status");
+    if (state3.statusHere.startsWith("add:")) {
+      section.dataset.part = "add";
+      usePart("");
+      const fromLabel = storeFrom === "find" ? "All apps" : state3.statusParts.find((p3) => p3.id === storeFrom)?.label;
+      const trail2 = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
+      showStore(state3.statusHere.slice(4), trail2);
+      return;
+    }
+    leaveStore();
+    if (state3.statusHere === "analytics") {
+      section.dataset.part = "analytics";
+      usePart("analytics");
+      const disk2 = remote() ? state3.phoneMachine : machineNow()?.i.disks?.[0] || null;
+      mountAnalytics($("statusPart"), {
+        stats: state3.lastStats,
+        totals,
+        cores: remote() ? void 0 : navigator.hardwareConcurrency || void 0,
+        ram: remote() ? void 0 : state3.phoneMachine?.memory || void 0,
+        memUsed: remote() ? void 0 : state3.phoneMachine?.memoryUsed || void 0,
+        disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low, filling: "filling" in disk2 ? !!disk2.filling : false } : null,
+        storage: state3.lastStorage,
+        apps: state3.lastStatus?.apps || [],
+        catalog,
+        icons: icons2,
+        page: (a4) => pageOpener.open(a4.id),
+        // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
+        pressure: state3.lastWatch?.memory || null,
+        stop: (id2) => {
+          const a4 = state3.lastStatus?.apps.find((x3) => x3.id === id2);
+          if (a4) void runAppAction(a4, "stop");
+        }
+      });
+      return;
+    }
+    if (state3.statusHere === "subscriptions") {
+      section.dataset.part = "subscriptions";
+      usePart("subscriptions");
+      const { offers: offers2, logos } = subscriptionsNow(() => state3.statusHere === "subscriptions", drawStatusPart);
+      mountSubscriptions($("statusPart"), {
+        offers: offers2,
+        running: new Set((state3.lastStatus?.apps || []).filter((a4) => a4.state === "running").map((a4) => a4.id)),
+        catalog,
+        icons: icons2,
+        history: state3.savingsHistory,
+        open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2),
+        logos
+      });
+      return;
+    }
+    if (state3.statusHere === "find" && state3.appList && state3.lastStatus) {
+      section.dataset.part = "find";
+      usePart("category");
+      const installed2 = new Set(state3.lastStatus.apps.map((a4) => a4.id));
+      const sets = (catalog?.presets || []).filter((p3) => !p3.id.startsWith("stack:")).sort((x3, y3) => Number(!!y3.starter) - Number(!!x3.starter));
+      mountCategoryPage($("statusPart"), {
+        label: "All apps",
+        apps: state3.lastStatus.apps,
+        add: (catalog?.apps || []).filter((x3) => x3.kind !== "helper" && !installed2.has(x3.id)),
+        list: state3.appList,
+        goes: catalog ? catalog.apps.filter((x3) => x3.kind !== "helper" && suggested(x3, { catalog, status: statusById }).length) : [],
+        here: state3.appList.companion ? "On the server" : "On " + thisMachine.replace(/^This/, "this"),
+        addLabel: "Add apps",
+        sets,
+        find: findText,
+        install: (id2) => openInstall([id2]),
+        installSet: (id2) => {
+          const p3 = catalog?.presets.find((x3) => x3.id === id2);
+          if (p3) openInstall(p3.apps, { set: id2 });
+        },
+        newStack: () => openStack()
+      });
+      return;
+    }
+    const part = state3.statusHere === "overview" ? void 0 : state3.statusParts.find((p3) => p3.id === state3.statusHere);
+    if (part) section.dataset.part = part.id;
+    else delete section.dataset.part;
+    if (!part || !state3.appList) {
+      usePart("");
+      return;
+    }
+    wantIcons(part.apps.filter((a4) => a4.state !== "missing" && !shippedLogo(a4.id)).map((a4) => a4.id));
+    usePart("category");
+    mountCategoryPage($("statusPart"), {
+      label: part.label,
+      apps: part.apps,
+      add: part.add,
+      list: state3.appList,
+      here: state3.appList.companion ? "On the server" : "On " + thisMachine.replace(/^This/, "this"),
+      install: (id2) => openInstall([id2]),
+      addOwn: part.id === "own" ? openCustom : void 0
+    });
+  }
+  var findText = "";
+  function redrawStatusPart() {
+    drawStatusPart();
+  }
+  function pickStatusPart(key8, find2 = "") {
+    if (key8 === "backups") {
+      navigate("backups");
+      focusScreen("backups");
+      return;
+    }
+    findText = find2;
+    if (!$("status").classList.contains("active")) navigate("status");
+    if (key8 === state3.statusHere && key8 !== "find") {
+      goToPart("status", null);
+      return;
+    }
+    if (key8.startsWith("add:") && !state3.statusHere.startsWith("add:")) storeFrom = state3.statusHere;
+    state3.statusHere = key8;
+    drawStatusSide();
+    drawStatusPart();
+    shellNavChanged();
+    goToPart("status", null);
+    tabChanged();
+  }
+  function statusCrumb() {
+    if (state3.statusHere === "overview") return null;
+    const label = state3.statusHere === "analytics" ? "Analytics" : state3.statusHere === "find" ? "All apps" : state3.statusParts.find((p3) => p3.id === state3.statusHere)?.label;
+    return label ? { label, go: () => {
+      navigate("status");
+    } } : null;
+  }
+  function wireStatusSide() {
+    document.addEventListener("keydown", (e3) => {
+      const status = document.getElementById("status");
+      if (!status?.classList.contains("active") || e3.defaultPrevented) return;
+      const html2 = document.documentElement.classList;
+      if (html2.contains("sheet-open") || html2.contains("kiosk")) return;
+      if (e3.metaKey || e3.ctrlKey || e3.altKey || e3.key.length !== 1 || e3.key === " " || e3.key === "?") return;
+      const t3 = e3.target;
+      if (status.querySelector(".menu:not([hidden])") || t3.closest?.("input, textarea, select, [contenteditable], [role=menu], dialog, .sheet")) return;
+      const box = status.dataset.part ? status.querySelector("#statusPart .catfind input") : document.getElementById("statusFind");
+      box?.focus();
+    });
+    $("statusFind").addEventListener("input", (e3) => {
+      const box = e3.currentTarget, text3 = box.value;
+      box.value = "";
+      pickStatusPart("find", text3);
+      const page = document.querySelector("#statusPart .catfind input");
+      if (page) {
+        page.focus();
+        page.setSelectionRange(page.value.length, page.value.length);
+      }
+    });
+    keepsTabs("status", () => state3.statusHere, (key8) => {
+      state3.statusHere = key8;
+      drawStatusSide();
+      drawStatusPart();
+      shellNavChanged();
+    });
+  }
+
+  // web/src/status/actions.ts
+  var appListActions = {
+    act: (a4, action) => action === "update" ? showUpdate(a4) : runAppAction(a4, action),
+    openNative: (a4) => go().OpenNativeApp(a4.id).then(() => {
+      setTimeout(loadStatus, 3e3);
+    }, (err) => {
+      showError(err);
+      throw err;
+    }),
+    install: (a4) => openInstall([a4.id]),
+    adopt: (a4) => cliFlow(`Move ${a4.name} into the homelab`, "adopt", a4.id, "Move it"),
+    releaseNotes: (id2) => go().ReleaseNotes(id2),
+    open: (url) => go().Open(url),
+    page: (a4) => pageOpener.open(a4.id),
+    startAll: (apps2, progress2) => groupAct(apps2, "start", progress2),
+    groupAct: (apps2, action, progress2, until) => groupAct(apps2, action, progress2, until),
+    details: (a4) => showDetails(a4),
+    signIn: (a4) => showSignIn(a4),
+    // A row's own menu: what the app's page offers, from Status.
+    menu: {
+      open: (url) => go().Open(url),
+      phone: (a4) => showQR(a4),
+      // The app's clipboard, or the browser's on a phone.
+      copy: async (text3) => {
+        if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
+        else await navigator.clipboard.writeText(text3);
+      },
+      act: (a4, action) => runAppAction(a4, action),
+      stopFor: (a4, until) => runAppAction(a4, "stop", until),
+      // Its page, scrolled to its log once it is drawn.
+      logs: (a4) => {
+        pageOpener.open(a4.id);
+        requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
+      },
+      // Backups runs it, in its own panel with its progress.
+      backupNow: () => {
+        navigate("backups");
+        $("backupNow").click();
+      },
+      alerts: async (a4, on2) => {
+        try {
+          await inTurn(`${a4.name}'s alerts`, () => go().SetAppSetting(a4.id, "alerts", on2));
+        } catch (e3) {
+          showError(e3);
+        }
+        await loadStatus();
+      },
+      pin: async (a4, on2) => {
+        try {
+          await go().SetAppSetting(a4.id, "pinned", on2);
+        } catch (e3) {
+          showError(e3);
+        }
+        await loadStatus();
+      },
+      // Send to my phone: the phones its page can go to, and the send.
+      targets: (a4) => targetsFor("homelab://app/" + a4.id),
+      send: (a4, t3) => sendTo(t3, "homelab://app/" + a4.id, a4.name)
+    }
+  };
+  var rowActions = appListActions;
+  var batteryPausedNow = () => state3.batteryPaused;
+  async function groupAct(apps2, action, progress2, until) {
+    const done = [];
+    for (const a4 of apps2) setPending(a4.id, { action });
+    await inTurn(`${actionTitle[action]} ${apps2.length === 1 ? apps2[0].name : `${apps2.length} apps`}`, async () => {
+      for (const [i3, a4] of apps2.entries()) {
+        progress2(i3);
+        setPending(a4.id, { action });
+        try {
+          await (action === "stop" && until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
+        } catch (err) {
+          setPending(a4.id, { action, failed: errorText(err) });
+          break;
+        }
+        done.push(a4);
+      }
+    }, (behind) => {
+      for (const a4 of apps2) setPending(a4.id, { action, note: waitWords(behind) });
+    });
+    await loadStatus();
+    for (const a4 of apps2) if (!pending[a4.id]?.failed) setPending(a4.id, null);
+    if (action === "stop" && done.length) offerUndo(done, until);
+  }
+  var undoing = null;
+  function offerUndo(apps2, until) {
+    const catOf = (id2) => catalog?.apps.find((c4) => c4.id === id2)?.category;
+    const cats = new Set(apps2.map((a4) => catOf(a4.id)));
+    const label = cats.size === 1 ? catalog?.categories.find((c4) => c4.id === [...cats][0])?.label : "";
+    const what2 = apps2.length === 1 ? apps2[0].name : `${apps2.length} ${label ? label + " " : ""}apps`;
+    const words6 = `Stopped ${what2}` + (until ? " " + stoppedWords({ since: "", until }).replace(/^Stopped /, "") : "");
+    undoing = { apps: apps2 };
+    mountUndoNote($("undoNote"), { words: words6, undo: undoNow, close: dropUndo });
+  }
+  function dropUndo() {
+    undoing = null;
+    mountUndoNote($("undoNote"), null);
+  }
+  function undoNow() {
+    if (!undoing) return false;
+    const { apps: apps2 } = undoing;
+    dropUndo();
+    groupAct(apps2, "start", () => {
+    });
+    return true;
+  }
+  var pageOpener = { open: (_id) => {
+  } };
+  var dnsRelayer = { answer: () => {
+  } };
+  var appActions = { act: (a4, action) => appListActions.act(a4, action), stopFor: (a4, until) => runAppAction(a4, "stop", until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a4) => showDetails(a4) };
+  var heldNow = () => state3.held;
+  var pendingOf = (id2) => pending[id2];
+  var appsBusyNow = () => appsBusy;
+  var rowWatchers = [];
+  function watchRows(fn) {
+    rowWatchers.push(fn);
+  }
+  var appsBusy = false;
+  var pending = {};
+  function setPending(id2, p3) {
+    if (p3) pending[id2] = p3;
+    else delete pending[id2];
+    if (state3.appList) {
+      state3.appList = { ...state3.appList, pending: { ...pending } };
+      redrawApps();
+    }
+    rowWatchers.forEach((fn) => fn());
   }
 
   // web/src/page/words.ts
@@ -9764,1206 +11180,96 @@
       } }
     ]);
   }
-
-  // web/src/status/state.ts
-  var statusById = {};
-  function setStatusById(byId) {
-    statusById = byId;
-  }
-  var state3 = {
-    // The apps the battery saver paused, and those stopped on purpose, from the last Status.
-    batteryPaused: /* @__PURE__ */ new Set(),
-    held: {},
-    savingsHistory: [],
-    // The app list from the status last loaded; opening or folding a category
-    // is the list's own (AppList.tsx), so it never asks the runtime.
-    lastStatus: null,
-    statusParts: [],
-    statusSide: [],
-    statusHere: "overview",
-    /** The computer's free space and power, on a phone (the machine card), for This machine; null until read, or from a computer that doesn't send it. */
-    phoneMachine: null,
-    boardStatus: null,
-    // its Status, once in
-    boardAnswers: null,
-    // its pages' answers, once in
-    // The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's
-    // week and outages, for its row.
-    lastWatch: null,
-    // What each person keeps in Immich, as the nightly backup last read it (Analytics' drives).
-    lastStorage: null,
-    // Each running app's processor and memory now (docker stats), read at most every 9 seconds, for Analytics.
-    usageAt: 0,
-    memory: void 0,
-    /** The latest stats, and the whole machine's since Status opened (Analytics). */
-    lastStats: [],
-    appList: null
-  };
-
-  // web/src/status/Analytics.tsx
-  var keepTotals = 360;
-  function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
-    if (!stats.length) return;
-    const mem = Object.values(memoryByApp(stats, catalog2)).reduce((s3, n4) => s3 + n4, 0);
-    t3.at.push(now2);
-    t3.cpu.push(stats.reduce((s3, x3) => s3 + x3.cpu, 0));
-    t3.mem.push(mem);
-    for (const k3 of ["at", "cpu", "mem"]) if (t3[k3].length > keepTotals) t3[k3].shift();
-  }
-  var memText = (n4) => n4 >= 2 ** 30 ? `${(n4 / 2 ** 30).toFixed(1)} GB` : `${Math.round(n4 / 2 ** 20)} MB`;
-  function Pressure({ m: m3, stop: stop2 }) {
-    const share4 = m3.total ? Math.round(m3.used / m3.total * 100) : 0;
-    return /* @__PURE__ */ a3(Card, { kind: "antpressure", id: "memoryPressure", role: "status", children: [
-      /* @__PURE__ */ a3("div", { class: "anthead", children: [
-        /* @__PURE__ */ a3("h2", { class: "bad", children: "Memory nearly full" }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: m3.since ? `since ${ago(m3.since)}` : "" })
-      ] }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: [
-        share4,
-        "% of ",
-        memText(m3.total)
-      ] }),
-      /* @__PURE__ */ a3(Rows, { children: (m3.biggest || []).map((a4) => /* @__PURE__ */ a3(Row, { dot: "warn", title: a4.name, end: /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("span", { class: "muted", children: memText(a4.bytes) }),
-        a4.id && stop2 && /* @__PURE__ */ a3("button", { class: "small memstop", "aria-label": `Stop ${a4.name}`, onClick: () => stop2(a4.id), children: "Stop" })
-      ] }) }, a4.name)) })
-    ] });
-  }
-  var formatDisk = (b) => diskBytes(Math.max(0, b));
-  var ramText = (n4) => {
-    const g3 = n4 / 2 ** 30;
-    return `${g3 >= 10 ? Math.round(g3) : g3.toFixed(1).replace(/\.0$/, "")} GB`;
-  };
-  var usedText = (n4) => {
-    const g3 = n4 / 2 ** 30;
-    return `${g3 >= 100 ? Math.round(g3) : g3.toFixed(1)} GB`;
-  };
-  var cpuText = (n4) => `${(Math.round(n4 * 10) / 10).toFixed(1)}%`;
-  var minutesOf = (t3) => t3.at.length > 1 ? Math.max(1, Math.round((t3.at[t3.at.length - 1] - t3.at[0]) / 6e4)) : 0;
-  var clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  function Chart({ values, at: at2, kind, label, mark }) {
-    const [hover, setHover] = s2(-1);
-    const w2 = 600, h3 = 110;
-    const top = Math.max(...values, kind === "cpu" ? 10 : 1) * 1.15;
-    const x3 = (i3) => i3 / Math.max(1, values.length - 1) * w2, y3 = (v3) => h3 - v3 / top * h3;
-    const line = values.map((v3, i3) => `${x3(i3).toFixed(1)},${y3(v3).toFixed(1)}`).join(" ");
-    const move = (e3) => {
-      const r3 = e3.currentTarget.getBoundingClientRect();
-      setHover(Math.max(0, Math.min(values.length - 1, Math.round((e3.clientX - r3.left) / Math.max(1, r3.width) * (values.length - 1)))));
+  async function fixFlow() {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), details2 = $("cliDetails"), plan = $("cliPlan");
+    if (cliStop) cliStop();
+    clearJob("cli");
+    cliProgress(null);
+    panel.hidden = false;
+    plan.hidden = true;
+    log2.hidden = false;
+    log2.textContent = "";
+    details2.open = false;
+    $("cliTitle").textContent = "Fix it";
+    let open4 = true;
+    const close3 = () => {
+      open4 = false;
+      panel.hidden = true;
     };
-    const ticks2 = at2.length > 1 ? [at2[0], at2[Math.floor((at2.length - 1) / 2)], at2[at2.length - 1]] : [];
-    return /* @__PURE__ */ a3("figure", { class: "antimeline " + kind, children: [
-      /* @__PURE__ */ a3("figcaption", { children: [
-        label,
-        hover >= 0 && /* @__PURE__ */ a3("span", { class: "antread", children: [
-          clock(at2[hover]),
-          " · ",
-          mark(values[hover])
-        ] })
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "antplot", children: [
-        /* @__PURE__ */ a3(
-          "svg",
-          {
-            viewBox: `0 0 ${w2} ${h3}`,
-            preserveAspectRatio: "none",
-            role: "img",
-            "aria-label": `${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`,
-            onMouseMove: move,
-            onMouseLeave: () => setHover(-1),
-            children: [
-              [0.25, 0.5, 0.75].map((f4) => /* @__PURE__ */ a3("line", { class: "grid", x1: "0", x2: w2, y1: h3 * f4, y2: h3 * f4 }, f4)),
-              /* @__PURE__ */ a3("polygon", { class: "area", points: `0,${h3} ${line} ${w2},${h3}` }),
-              /* @__PURE__ */ a3("polyline", { class: "line", points: line, "vector-effect": "non-scaling-stroke" }),
-              hover >= 0 && /* @__PURE__ */ a3("line", { class: "cursor", x1: x3(hover), x2: x3(hover), y1: "0", y2: h3, "vector-effect": "non-scaling-stroke" })
-            ]
-          }
-        ),
-        /* @__PURE__ */ a3("span", { class: "antmarks", "aria-hidden": "true", children: [0.75, 0.5, 0.25].map((f4) => /* @__PURE__ */ a3("span", { children: mark(top * f4) }, f4)) })
-      ] }),
-      ticks2.length > 0 && /* @__PURE__ */ a3("div", { class: "antticks", "aria-hidden": "true", children: ticks2.map((t3, i3) => /* @__PURE__ */ a3("span", { children: i3 === 2 ? "Now" : clock(t3) }, i3)) })
-    ] });
-  }
-  function Meter({ parts: parts3, label, tone }) {
-    return /* @__PURE__ */ a3("div", { class: "antbar antmeter" + (tone ? " " + tone : ""), role: "img", "aria-label": label, children: parts3.filter((p3) => p3.share > 0).map((p3) => /* @__PURE__ */ a3("span", { class: p3.kind, title: p3.title, style: { width: `${Math.min(100, Math.max(1, p3.share))}%` } }, p3.kind)) });
-  }
-  var sortStore = "homelab.analyticsSort";
-  function keptSort() {
+    const logs = (id2) => {
+      close3();
+      pageOpener.open(id2);
+      requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
+    };
+    const draw8 = (rows2) => mountSheet($("cliApps"), k(FixRows, { rows: rows2, logs }));
+    plan.textContent = "Looking…";
+    plan.hidden = false;
+    cliButtons([{ label: "Cancel", onClick: close3 }]);
+    let rows;
     try {
-      const v3 = JSON.parse(localStorage.getItem(sortStore) || "null");
-      if (v3 && ["app", "mem", "cpu", "disk"].includes(v3.key)) return { key: v3.key, down: !!v3.down };
-    } catch {
-    }
-    return { key: "mem", down: true };
-  }
-  function sortRows(rows, value, down) {
-    return [...rows].sort((a4, b) => {
-      const x3 = value(a4), y3 = value(b);
-      if (x3 === null || y3 === null) return x3 === null && y3 === null ? 0 : x3 === null ? 1 : -1;
-      const c4 = typeof x3 === "string" ? x3.localeCompare(String(y3)) : x3 - y3;
-      return down ? -c4 : c4;
-    });
-  }
-  function diskByApp(storage, catalog2, helpers) {
-    const apps2 = catalog2?.apps || [];
-    const owner = (name) => {
-      if (apps2.some((a4) => a4.id === name)) return helpers[name] || name;
-      const stem = name.split("-")[0];
-      const main2 = apps2.find((a4) => a4.kind !== "helper" && a4.id.split("-")[0] === stem);
-      return main2 ? main2.id : name;
-    };
-    const out = {};
-    for (const f4 of [...storage?.apps || [], ...storage?.volumes || []]) out[owner(f4.app)] = (out[owner(f4.app)] || 0) + f4.bytes;
-    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
-    if (photos && apps2.some((a4) => a4.id === "immich-server")) out["immich-server"] = (out["immich-server"] || 0) + photos;
-    return out;
-  }
-  function Analytics({ stats, totals: totals3, cores, ram, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2, memUsed }) {
-    const [all, setAll] = s2(false);
-    const [sort, setSortNow] = s2(keptSort);
-    const held2 = _2(null);
-    d2(() => {
-      const h3 = held2.current;
-      held2.current = null;
-      const m3 = h3?.el.closest("main");
-      if (!h3 || !m3) return;
-      const keep3 = () => {
-        if (h3.el.isConnected) m3.scrollTop += h3.el.getBoundingClientRect().top - h3.top;
-      };
-      keep3();
-      const f4 = requestAnimationFrame(keep3);
-      return () => cancelAnimationFrame(f4);
-    }, [sort]);
-    const [cat, setCat] = s2("");
-    const [stack, setStack] = s2("");
-    const [find2, setFind] = s2("");
-    const byId = Object.fromEntries(apps2.map((a4) => [a4.id, a4]));
-    const info = (id2) => catalog2?.apps.find((a4) => a4.id === id2);
-    const nameOf = (id2) => byId[id2]?.name || info(id2)?.name || id2;
-    const mem = memoryByApp(stats, catalog2);
-    const helpers = helperOwners(catalog2);
-    const cpu = {};
-    for (const s3 of stats) {
-      const id2 = helpers[s3.name] || s3.name;
-      cpu[id2] = (cpu[id2] || 0) + s3.cpu;
-    }
-    const disked = diskByApp(storage, catalog2, helpers);
-    const ids = [.../* @__PURE__ */ new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id2) => byId[id2] || catalog2?.apps.some((a4) => a4.id === id2));
-    const totalCpu = stats.reduce((s3, x3) => s3 + x3.cpu, 0), totalMem = Object.values(mem).reduce((s3, n4) => s3 + n4, 0);
-    const inUse = memUsed && memUsed >= totalMem ? memUsed : totalMem;
-    const inUseText = inUse === memUsed ? usedText(inUse) : formatMem(inUse);
-    const share4 = (v3) => cores ? v3 / cores : v3;
-    const busiest = [...ids].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
-    const heaviest = [...ids].sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0))[0];
-    const read = stats.length > 0;
-    const mins = minutesOf(totals3);
-    const span = mins >= 59 ? "Last hour" : "Since launch";
-    const top = (id2, words6) => id2 ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
-      "Top app: ",
-      /* @__PURE__ */ a3("span", { class: "antname", children: nameOf(id2) }),
-      /* @__PURE__ */ a3("span", { class: "antfigs", children: [
-        " · ",
-        words6
-      ] })
-    ] }) : /* @__PURE__ */ a3("span", { class: "antwho", children: "Not read yet" });
-    const used = disk2 && disk2.total ? Math.max(0, disk2.total - disk2.free) : 0;
-    const folders = Object.values(disked).reduce((s3, n4) => s3 + n4, 0) - (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
-    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
-    const other = Math.max(0, used - folders - photos);
-    const of = (n4) => disk2?.total ? n4 / disk2.total * 100 : 0;
-    const diskTone = disk2?.low ? "bad" : disk2?.filling ? "warn" : "";
-    const cats = (catalog2?.categories || []).filter((c4) => ids.some((id2) => info(id2)?.category === c4.id));
-    const stacks = (catalog2?.presets || []).filter((p3) => p3.id.startsWith("stack:") && p3.apps.some((a4) => ids.includes(a4)));
-    const q = find2.trim().toLowerCase();
-    const shown10 = ids.filter((id2) => (!cat || info(id2)?.category === cat) && (!stack || stacks.find((s3) => s3.id === stack)?.apps.includes(id2)) && (!q || nameOf(id2).toLowerCase().includes(q)));
-    const value = (id2) => sort.key === "app" ? nameOf(id2).toLowerCase() : sort.key === "mem" ? id2 in mem ? mem[id2] : null : sort.key === "cpu" ? id2 in cpu ? cpu[id2] : null : disked[id2] || null;
-    const rows = sortRows(shown10, value, sort.key === "app" ? !sort.down : sort.down);
-    const filtered = !!(cat || stack || q);
-    const many = !filtered && !all && rows.length > 10;
-    const most2 = Math.max(1, ...ids.map((id2) => mem[id2] || 0));
-    const setSort = (key8, from2) => {
-      if (from2) held2.current = { el: from2, top: from2.getBoundingClientRect().top };
-      const next = { key: key8, down: sort.key === key8 ? !sort.down : key8 !== "app" };
-      setSortNow(next);
-      try {
-        localStorage.setItem(sortStore, JSON.stringify(next));
-      } catch {
-      }
-    };
-    const head = (key8, label, num3 = true) => /* @__PURE__ */ a3("th", { class: num3 ? "num" : void 0, "aria-sort": sort.key === key8 ? sort.down ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", class: "antsort", onClick: (e3) => setSort(key8, e3.currentTarget.closest("thead") || void 0), children: [
-      label,
-      sort.key === key8 ? sort.down ? " ↓" : " ↑" : ""
-    ] }) });
-    const sum = (xs) => shown10.reduce((s3, id2) => s3 + (xs[id2] || 0), 0);
-    const what2 = [cats.find((c4) => c4.id === cat), stacks.find((s3) => s3.id === stack)].filter(Boolean).map((x3) => "label" in x3 ? catLabel(x3.id, x3.label) : x3.name);
-    return /* @__PURE__ */ a3("div", { class: "antpage", children: [
-      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Analytics" }) }) }),
-      /* @__PURE__ */ a3("div", { class: "anttiles", children: [
-        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antCpu", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Processor" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? `${cores} cores` : "" })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
-            cpuText(share4(totalCpu)).replace("%", ""),
-            /* @__PURE__ */ a3("small", { children: "%" }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "muted", children: cores ? "in use" : "of a core" })
-          ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share4(cpu[busiest]))) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : top(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: read ? /* @__PURE__ */ a3(Meter, { parts: [{ share: share4(totalCpu), kind: "cpu" }], label: `${cpuText(share4(totalCpu))} in use` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
-        ] }),
-        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antMem", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Memory" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: ram ? ramText(ram) : "" })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
-            inUseText.replace(/ (\w+)$/, ""),
-            /* @__PURE__ */ a3("small", { children: inUseText.replace(/^[^ ]+/, "") }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "muted", children: "in use" })
-          ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: read && ram ? /* @__PURE__ */ a3(Meter, { label: `${Math.round(inUse / ram * 100)}% of memory in use`, parts: [
-            { share: totalMem / ram * 100, kind: "mem", title: `Apps · ${formatMem(totalMem)}` },
-            { share: (inUse - totalMem) / ram * 100, kind: "other", title: `Everything else · ${formatMem(inUse - totalMem)}` }
-          ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
-        ] }),
-        /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antDisk", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Drives" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: disk2?.total ? formatDisk(disk2.total) : "" })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig" + (diskTone ? " " + diskTone : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
-            formatDisk(disk2.free).replace(/ (\w+)$/, ""),
-            /* @__PURE__ */ a3("small", { children: formatDisk(disk2.free).replace(/^[^ ]+/, "") }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "muted", children: "free" })
-          ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: [
-            diskTone ? /* @__PURE__ */ a3("span", { class: diskTone + " diskfull", children: disk2?.low ? "Nearly full" : "Getting full" }) : null,
-            disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone ? " " + diskTone : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
-          ] }) }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone, label: `${Math.round(of(used))}% used`, parts: [
-            { share: of(Math.max(0, folders)), kind: "apps", title: `Apps · ${formatDisk(Math.max(0, folders))}` },
-            { share: of(photos), kind: "photos", title: `Photos · ${formatDisk(photos)}` },
-            { share: of(other), kind: "other", title: `Other · ${formatDisk(other)}` }
-          ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
-        ] })
-      ] }),
-      pressure && pressure.total > 0 && /* @__PURE__ */ a3(Pressure, { m: pressure, stop: stop2 }),
-      totals3.cpu.length > 2 && /* @__PURE__ */ a3(Card, { kind: "antweek", id: "antTime", children: [
-        /* @__PURE__ */ a3("div", { class: "anthead", children: [
-          /* @__PURE__ */ a3("h2", { children: span }),
-          /* @__PURE__ */ a3("span", { class: "muted" })
-        ] }),
-        /* @__PURE__ */ a3(Chart, { values: totals3.cpu, at: totals3.at, kind: "cpu", label: "Processor", mark: (v3) => `${Math.round(cores ? v3 / cores : v3)}%` }),
-        /* @__PURE__ */ a3(Chart, { values: totals3.mem, at: totals3.at, kind: "mem", label: "Memory", mark: (v3) => formatMem(v3) })
-      ] }),
-      /* @__PURE__ */ a3(Card, { kind: "antapps", id: "antApps", children: [
-        /* @__PURE__ */ a3("div", { class: "anthead", children: [
-          /* @__PURE__ */ a3("h2", { children: "Apps" }),
-          /* @__PURE__ */ a3("span", { class: "antfilters", children: [
-            cats.length > 1 && /* @__PURE__ */ a3("select", { id: "antCat", "aria-label": "Category", value: cat, onChange: (e3) => setCat(e3.target.value), children: [
-              /* @__PURE__ */ a3("option", { value: "", children: "Category" }),
-              cats.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: catLabel(c4.id, c4.label) }, c4.id))
-            ] }),
-            stacks.length > 0 && /* @__PURE__ */ a3("select", { id: "antStack", "aria-label": "Stack", value: stack, onChange: (e3) => setStack(e3.target.value), children: [
-              /* @__PURE__ */ a3("option", { value: "", children: "Stack" }),
-              stacks.map((s3) => /* @__PURE__ */ a3("option", { value: s3.id, children: s3.name }, s3.id))
-            ] }),
-            /* @__PURE__ */ a3("input", { type: "search", id: "antFind", placeholder: "Search", "aria-label": "Search apps", value: find2, onInput: (e3) => setFind(e3.target.value) })
-          ] })
-        ] }),
-        filtered && /* @__PURE__ */ a3("p", { class: "antsub muted", id: "antSubtotal", children: [...what2, `${shown10.length} ${shown10.length === 1 ? "app" : "apps"}`, formatMem(sum(mem)), sum(disked) ? formatDisk(sum(disked)) : ""].filter(Boolean).join(" · ") }),
-        rows.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
-          /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-            head("app", "App", false),
-            head("mem", "Memory"),
-            head("cpu", "CPU"),
-            head("disk", "Disk"),
-            /* @__PURE__ */ a3("th", { class: "go", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Open" }) })
-          ] }) }),
-          /* @__PURE__ */ a3("tbody", { children: (many ? rows.slice(0, 10) : rows).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, "data-app": id2, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
-            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
-              /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
-              /* @__PURE__ */ a3("span", { class: "antappname", children: nameOf(id2) })
-            ] }) }),
-            /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
-              /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most2 * 100)) : 0}%` } }) }),
-              /* @__PURE__ */ a3("span", { class: "antmemfig", children: id2 in mem ? formatMem(mem[id2]) : "—" })
-            ] }) }),
-            /* @__PURE__ */ a3("td", { class: "num", children: id2 in cpu ? cpuText(share4(cpu[id2])) : "—" }),
-            /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" }),
-            /* @__PURE__ */ a3("td", { class: "go", children: byId[id2] && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `Open ${nameOf(id2)}`, onClick: (e3) => {
-              e3.stopPropagation();
-              page(byId[id2]);
-            }, children: "›" }) })
-          ] }, id2)) })
-        ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: read ? "No match" : "Not read yet" }),
-        !filtered && rows.length > 10 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show top 10" : "Show all" })
-      ] })
-    ] });
-  }
-  var mountAnalytics = (el3, props) => J(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
-
-  // web/src/status/Usage.tsx
-  var keep = 30;
-  function record(history2, stats) {
-    const now2 = new Set(stats.map((s3) => s3.name));
-    for (const name of history2.keys()) if (!now2.has(name)) history2.delete(name);
-    for (const s3 of stats) {
-      const h3 = history2.get(s3.name) || [];
-      h3.push(s3.cpu);
-      if (h3.length > keep) h3.shift();
-      history2.set(s3.name, h3);
-    }
-  }
-
-  // web/src/status/appUsage.ts
-  async function loadUsage() {
-    if (Date.now() - state3.usageAt < 9e3) return;
-    state3.usageAt = Date.now();
-    let stats;
-    try {
-      stats = await go().Usage();
-    } catch {
-      if (Date.now() - statsAt < 6e4) return;
-      stats = [];
-    }
-    showUsage(stats);
-  }
-  function showUsage(stats) {
-    record(usageHistory, stats);
-    recordTotals(totals, stats, catalog);
-    if (stats.length) statsAt = Date.now();
-    state3.lastStats = stats;
-    if (state3.statusHere === "analytics") drawStatusPart();
-    state3.memory = memoryByApp(stats, catalog);
-    if (state3.appList) {
-      state3.appList = { ...state3.appList, memory: state3.memory };
-      redrawApps();
-    }
-    if (state3.lastStatus) renderTiles(state3.lastStatus);
-  }
-  var statsAt = 0;
-  var totals = { at: [], cpu: [], mem: [] };
-  var usageHistory = /* @__PURE__ */ new Map();
-  function wireUsage() {
-    setInterval(() => {
-      if (!document.hidden && $("status").classList.contains("active")) loadUsage();
-    }, 1e4);
-  }
-
-  // web/src/status/RowMenu.tsx
-  var wide = () => matchMedia("(min-width: 701px)").matches;
-  function RowMenu({ a: a4, x: x3, y: y3, up, native, busy: busy2, companion: companion2, on: on2, close: close3, said: said2 }) {
-    const box = _2(null);
-    const [sure, setSure] = s2(false);
-    const [later2, setLater] = s2(false);
-    const [sending, setSending] = s2(false);
-    const phones = on2.targets(a4);
-    const items = () => [...box.current?.querySelectorAll("[role^=menuitem]:not([disabled])") || []];
-    d2(() => {
-      if (box.current) putInside(box.current, x3, y3, up);
-    }, [x3, y3, up, later2, sending]);
-    d2(() => {
-      items()[0]?.focus();
-    }, []);
-    d2(() => {
-      const outside = (e3) => {
-        if (!box.current?.contains(e3.target)) close3();
-      };
-      const gone = () => close3();
-      document.addEventListener("mousedown", outside, true);
-      window.addEventListener("blur", gone);
-      window.addEventListener("resize", gone);
-      return () => {
-        document.removeEventListener("mousedown", outside, true);
-        window.removeEventListener("blur", gone);
-        window.removeEventListener("resize", gone);
-      };
-    }, []);
-    const showLater = (to) => {
-      setLater(to);
-      setSure(false);
-      requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector(".stoplater"))?.focus());
-    };
-    const showSend = (to) => {
-      setSending(to);
-      setSure(false);
-      requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector(".sendphone"))?.focus());
-    };
-    const pick = (fn) => () => {
-      close3(true);
-      fn();
-    };
-    const url = a4.address ? "https://" + a4.address : a4.url || "";
-    const running5 = a4.state === "running", stopped2 = a4.state === "stopped";
-    const item = (label, fn, opts = {}) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: opts.cls, disabled: opts.disabled, onClick: fn, children: label });
-    return /* @__PURE__ */ a3(
-      "div",
-      {
-        ref: box,
-        class: "menu rowmenu",
-        role: "menu",
-        "aria-label": later2 ? `Stop ${a4.name} for a while` : sending ? `Send ${a4.name} to a phone` : a4.name,
-        onKeyDown: (e3) => {
-          if (e3.key === "Escape") {
-            e3.preventDefault();
-            e3.stopPropagation();
-            if (later2) showLater(false);
-            else if (sending) showSend(false);
-            else close3(true);
-            return;
-          }
-          const all = items(), i3 = all.indexOf(document.activeElement);
-          const to = { ArrowDown: i3 + 1, ArrowUp: i3 - 1, Home: 0, End: all.length - 1 }[e3.key];
-          if (to === void 0 || !all.length) return;
-          e3.preventDefault();
-          all[(to + all.length) % all.length].focus();
-        },
-        children: sending ? /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("p", { class: "menuhead", children: [
-            "Send ",
-            a4.name,
-            " to"
-          ] }),
-          phones.map((t3) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", onClick: pick(() => {
-            on2.send(a4, t3).then(said2, (e3) => said2(String(e3?.message || e3)));
-          }), children: t3.name }, t3.id)),
-          item("‹ Back", () => showSend(false), { cls: "menuback" }),
-          /* @__PURE__ */ a3("p", { class: "menufoot muted", children: "It shows there with one tap to open." })
-        ] }) : later2 ? /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("p", { class: "menuhead", children: [
-            "Stop ",
-            a4.name,
-            " for a while"
-          ] }),
-          stopChoices().map((c4) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", disabled: busy2, onClick: pick(() => on2.stopFor(a4, c4.until)), children: c4.label }, c4.until)),
-          item("‹ Back", () => showLater(false), { cls: "menuback" }),
-          /* @__PURE__ */ a3("p", { class: "menufoot muted", children: "It starts again by itself then." })
-        ] }) : /* @__PURE__ */ a3($2, { children: [
-          running5 && url && item("Open", pick(() => on2.open(url))),
-          running5 && a4.address && (!companion2 || wide()) && item("Open on a phone", pick(() => on2.phone(a4))),
-          url && item("Copy address", pick(() => {
-            on2.copy(url).then(() => said2("Address copied"), () => said2("Could not copy the address"));
-          })),
-          !!phones.length && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "sendphone", "aria-haspopup": "menu", onClick: () => showSend(true), children: "Send to my phone ›" }),
-          !native && url && /* @__PURE__ */ a3("hr", {}),
-          !native && stopped2 && item("Start", pick(() => on2.act(a4, "start")), { disabled: busy2 }),
-          !native && running5 && item("Restart", pick(() => on2.act(a4, "restart")), { disabled: busy2 }),
-          !native && running5 && item(sure ? `Click again to stop ${a4.name}` : "Stop", () => {
-            if (!sure) {
-              setSure(true);
-              return;
-            }
-            close3(true);
-            on2.act(a4, "stop");
-          }, { cls: sure ? "danger" : void 0, disabled: busy2 }),
-          !native && running5 && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "stoplater", "aria-haspopup": "menu", disabled: busy2, onClick: () => showLater(true), children: "Stop for a while ›" }),
-          !native && /* @__PURE__ */ a3("hr", {}),
-          !native && item("Logs", pick(() => on2.logs(a4))),
-          item("Back up now", pick(() => on2.backupNow())),
-          !native && /* @__PURE__ */ a3("button", { type: "button", role: "menuitemcheckbox", "aria-checked": !a4.quiet, onClick: pick(() => on2.alerts(a4, !!a4.quiet)), children: [
-            "Tell me if it stops",
-            /* @__PURE__ */ a3("span", { class: "check", "aria-hidden": "true", children: a4.quiet ? "" : "✓" })
-          ] }),
-          /* @__PURE__ */ a3("button", { type: "button", role: "menuitemcheckbox", "aria-checked": !!a4.pinned, onClick: pick(() => on2.pin(a4, !a4.pinned)), children: [
-            "Pin",
-            /* @__PURE__ */ a3("span", { class: "check", "aria-hidden": "true", children: a4.pinned ? "✓" : "" })
-          ] })
-        ] })
-      }
-    );
-  }
-
-  // web/src/status/CategoryPage.tsx
-  var plainOf = (s3) => s3.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  var wordsOf = (x3) => plainOf([x3.name, x3.description, ...x3.aliases || [], ...x3.replaces || []].join(" "));
-  var doing2 = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
-  function upFor(since, now2 = Date.now()) {
-    const mins = Math.max(0, Math.round((now2 - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
-    return mins < 2 ? "Up a minute" : mins < 60 ? `Up ${mins} min` : hours < 48 ? `Up ${hours} ${hours === 1 ? "hour" : "hours"}` : `Up ${Math.round(hours / 24)} days`;
-  }
-  function tileLine(a4, p3, now2 = Date.now()) {
-    const pend = p3.pending[a4.id];
-    if (pend && !pend.failed) return ["warn", pend.note || doing2[pend.action] || "Working…"];
-    const [cls, words6] = stateOf(a4, p3.batteryPaused, p3.held);
-    if (pend?.failed) return ["bad", `Could not ${pend.action}`];
-    if (cls === "ok" && a4.health === "native" && !a4.since) return [cls, "Running"];
-    return [cls, cls === "ok" && a4.since ? upFor(a4.since, now2) : words6];
-  }
-  function Tile2({ a: a4, p: p3, menu: menu2, setMenu }) {
-    const [cls, line] = tileLine(a4, p3);
-    const [said2, say] = s2("");
-    const entry2 = p3.catalog?.apps.find((c4) => c4.id === a4.id);
-    const pend = p3.pending[a4.id];
-    const menuable = a4.state !== "missing" && a4.state !== "elsewhere" && (!p3.companion || document.documentElement.classList.contains("can-change"));
-    const close3 = (refocus) => {
-      const from2 = menu2?.from;
-      setMenu(null);
-      if (refocus && from2?.isConnected) from2.focus();
-    };
-    const openAt = (e3) => {
-      if (!menuable || e3.target.closest(".rowmenu")) return;
-      e3.preventDefault();
-      setMenu({ id: a4.id, x: e3.clientX, y: e3.clientY, from: e3.currentTarget });
-    };
-    const openByKey = (e3) => {
-      if (!menuable || !(e3.key === "ContextMenu" || e3.shiftKey && e3.key === "F10") || e3.target.closest(".rowmenu")) return;
-      e3.preventDefault();
-      const r3 = e3.currentTarget.querySelector(".catname").getBoundingClientRect();
-      setMenu({ id: a4.id, x: r3.left, y: r3.bottom + 4, up: r3.top - 4, from: document.activeElement });
-    };
-    return /* @__PURE__ */ a3(
-      "li",
-      {
-        class: "cattile" + (menu2?.id === a4.id ? " menued" : ""),
-        "data-app": a4.id,
-        onContextMenu: openAt,
-        onKeyDown: openByKey,
-        onClick: a4.state !== "missing" ? (e3) => {
-          if (!e3.target.closest("button, .rowmenu")) p3.on.page(a4);
-        } : void 0,
-        children: [
-          /* @__PURE__ */ a3("span", { class: "dot " + cls, role: "img", "aria-label": line }),
-          menuable && /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              class: "iconbtn catmore",
-              "aria-label": `${a4.name}: more`,
-              "aria-haspopup": "menu",
-              onClick: (e3) => {
-                const r3 = e3.currentTarget.getBoundingClientRect();
-                setMenu({ id: a4.id, x: r3.right - 200, y: r3.bottom + 4, up: r3.top - 4, from: e3.currentTarget });
-              },
-              children: /* @__PURE__ */ a3(Icon, { name: "more" })
-            }
-          ),
-          /* @__PURE__ */ a3(AppMark, { id: a4.id, name: a4.name, icon: p3.icons?.[a4.id] || "" }),
-          /* @__PURE__ */ a3("strong", { class: "catname", children: a4.name }),
-          /* @__PURE__ */ a3("span", { class: "catline" + (cls === "bad" ? " bad" : ""), title: line, children: said2 || line }),
-          /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3(Actions2, { a: a4, entry: entry2, busy: p3.busy || !!pend && !pend.failed, os: p3.os, on: p3.on, marks: true }) }),
-          menu2?.id === a4.id && /* @__PURE__ */ a3(RowMenu, { a: a4, x: menu2.x, y: menu2.y, up: menu2.up, native: entry2?.kind === "native", busy: p3.busy, companion: p3.companion, on: p3.on.menu, close: close3, said: say })
-        ]
-      }
-    );
-  }
-  function Shelf({ app, icon, install, change }) {
-    return /* @__PURE__ */ a3("li", { class: "cattile toadd" + (change ? " opens" : ""), "data-app": app.id, onClick: change ? (e3) => {
-      if (!e3.target.closest("button")) install(app.id);
-    } : void 0, children: [
-      /* @__PURE__ */ a3(AppMark, { id: app.id, name: app.name, icon }),
-      /* @__PURE__ */ a3("strong", { class: "catname", children: app.name }),
-      /* @__PURE__ */ a3("span", { class: "catline", title: app.description, children: app.description }),
-      change && /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => install(app.id), children: [
-        /* @__PURE__ */ a3(Icon, { name: "update" }),
-        "Install"
-      ] }) })
-    ] });
-  }
-  function SetTile({ set: set2, catalog: catalog2, icons: icons4, install, change }) {
-    const first2 = catalog2?.apps.find((a4) => a4.id === set2.apps[0]);
-    return /* @__PURE__ */ a3("li", { class: "cattile toadd set" + (change ? " opens" : ""), "data-set": set2.id, onClick: change ? (e3) => {
-      if (!e3.target.closest("button")) install(set2.id);
-    } : void 0, children: [
-      /* @__PURE__ */ a3(AppMark, { id: first2?.id, name: set2.name, icon: first2 && icons4?.[first2.id] || "" }),
-      /* @__PURE__ */ a3("strong", { class: "catname", children: set2.name }),
-      /* @__PURE__ */ a3("span", { class: "catline", title: set2.description, children: set2.description || `${set2.apps.length} apps` }),
-      change && /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => install(set2.id), children: [
-        /* @__PURE__ */ a3(Icon, { name: "update" }),
-        "Install"
-      ] }) })
-    ] });
-  }
-  function CategoryPage({ label, apps: apps2, add, here: here3, list, install, sets = [], installSet, newStack, addOwn, addLabel, goes = [], find: typed2 = "" }) {
-    const [menu2, setMenu] = s2(null);
-    const [find2, setFind] = s2(typed2);
-    const running5 = apps2.filter((a4) => a4.state === "running").length;
-    const entryOf = (a4) => list.catalog?.apps.find((x3) => x3.id === a4.id);
-    const shown10 = find2 ? apps2.filter((a4) => {
-      const e3 = entryOf(a4);
-      return matches2(a4, find2) || !!e3 && wordsOf(e3).includes(plainOf(find2));
-    }) : apps2;
-    const plain4 = (s3) => s3.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    const words6 = (x3) => plain4([x3.name, x3.description, ...x3.aliases || [], ...x3.replaces || []].join(" "));
-    const toAdd = find2 ? add.filter((x3) => words6(x3).includes(plain4(find2))) : add;
-    const setsShown = find2 ? sets.filter((x3) => plain4(x3.name + " " + (x3.description || "")).includes(plain4(find2))) : sets;
-    const change = !list.companion || document.documentElement.classList.contains("can-change") && !document.documentElement.classList.contains("kiosk");
-    const facts3 = [`${apps2.length} ${here3.replace(/^On /, "on ")}`, apps2.length ? `${running5} running` : "", add.length ? `${add.length} to add` : ""].filter(Boolean).join(" · ");
-    return /* @__PURE__ */ a3("div", { class: "catpage", children: [
-      /* @__PURE__ */ a3("div", { class: "row header", children: [
-        /* @__PURE__ */ a3("div", { children: [
-          /* @__PURE__ */ a3("h1", { children: label }),
-          /* @__PURE__ */ a3("p", { class: "lead", children: facts3 })
-        ] }),
-        /* @__PURE__ */ a3("label", { class: "catfind", children: [
-          /* @__PURE__ */ a3(Icon, { name: "search" }),
-          /* @__PURE__ */ a3("input", { type: "search", placeholder: "Find an app", "aria-label": "Find an app", value: find2, autoFocus: !!typed2, onInput: (e3) => setFind(e3.currentTarget.value) })
-        ] })
-      ] }),
-      !find2 && goes.length > 0 && /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("h2", { class: "cathead", children: [
-          "Goes with your apps ",
-          /* @__PURE__ */ a3("span", { class: "n", children: goes.length })
-        ] }),
-        /* @__PURE__ */ a3("ul", { class: "cattiles", children: goes.map((x3) => /* @__PURE__ */ a3(Shelf, { app: x3, icon: list.icons?.[x3.id] || "", install, change }, x3.id)) })
-      ] }),
-      (setsShown.length > 0 || !find2 && newStack && change) && installSet && /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("h2", { class: "cathead", children: [
-          "Stacks ",
-          /* @__PURE__ */ a3("span", { class: "n", children: setsShown.length })
-        ] }),
-        /* @__PURE__ */ a3("ul", { class: "cattiles", children: [
-          !find2 && newStack && change && /* @__PURE__ */ a3("li", { class: "cattile toadd opens newstack", onClick: (e3) => {
-            if (!e3.target.closest("button")) newStack();
-          }, children: [
-            /* @__PURE__ */ a3("span", { class: "appmark ownmark", "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", children: [
-              /* @__PURE__ */ a3("rect", { x: "3", y: "3", width: "7", height: "7", rx: "1.5" }),
-              /* @__PURE__ */ a3("rect", { x: "14", y: "3", width: "7", height: "7", rx: "1.5" }),
-              /* @__PURE__ */ a3("rect", { x: "3", y: "14", width: "7", height: "7", rx: "1.5" }),
-              /* @__PURE__ */ a3("path", { d: "M17.5 14v7M14 17.5h7" })
-            ] }) }),
-            /* @__PURE__ */ a3("strong", { class: "catname", children: "New stack" }),
-            /* @__PURE__ */ a3("span", { class: "catline", children: "Apps that work together" }),
-            /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => newStack(), children: "New" }) })
-          ] }),
-          setsShown.map((x3) => /* @__PURE__ */ a3(SetTile, { set: x3, catalog: list.catalog, icons: list.icons, install: installSet, change }, x3.id))
-        ] })
-      ] }),
-      (!find2 || shown10.length > 0) && /* @__PURE__ */ a3("h2", { class: "cathead", children: [
-        here3,
-        " ",
-        /* @__PURE__ */ a3("span", { class: "n", children: apps2.length })
-      ] }),
-      shown10.length || addOwn && change ? /* @__PURE__ */ a3("ul", { class: "cattiles", children: [
-        shown10.map((a4) => /* @__PURE__ */ a3(Tile2, { a: a4, p: list, menu: menu2, setMenu }, a4.id)),
-        addOwn && change && /* @__PURE__ */ a3("li", { class: "cattile toadd opens addown", onClick: addOwn, children: [
-          /* @__PURE__ */ a3("span", { class: "appmark ownmark", "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" }) }) }),
-          /* @__PURE__ */ a3("strong", { class: "catname", children: "Add your own app" }),
-          /* @__PURE__ */ a3("span", { class: "catline", children: "Any container image" }),
-          /* @__PURE__ */ a3("span", { class: "catbtn", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: (e3) => {
-            e3.stopPropagation();
-            addOwn();
-          }, children: "Add" }) })
-        ] })
-      ] }) : !find2 && /* @__PURE__ */ a3("p", { class: "muted catnone", children: "None yet" }),
-      add.length > 0 && /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("h2", { class: "cathead", children: [
-          addLabel || `Add to ${label}`,
-          " ",
-          /* @__PURE__ */ a3("span", { class: "n", children: add.length })
-        ] }),
-        toAdd.length ? /* @__PURE__ */ a3("ul", { class: "cattiles", children: toAdd.map((x3) => /* @__PURE__ */ a3(Shelf, { app: x3, icon: list.icons?.[x3.id] || "", install, change }, x3.id)) }) : /* @__PURE__ */ a3("p", { class: "muted catnone", children: "None by that name" })
-      ] })
-    ] });
-  }
-  var mountCategoryPage = (el3, props) => J(props && /* @__PURE__ */ a3(CategoryPage, { ...props }, props.label), el3);
-
-  // web/src/status/subsMath.ts
-  var serviceOf = (o4) => o4.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
-  var isLibrary = (o4) => o4.kind === "Library";
-  function perService(list) {
-    const out = /* @__PURE__ */ new Map();
-    for (const o4 of list) {
-      const k3 = serviceOf(o4), had = out.get(k3);
-      if (!had) {
-        out.set(k3, { ...o4, apps: [...o4.apps] });
-        continue;
-      }
-      const apps2 = [...had.apps];
-      for (const id2 of o4.apps) if (!apps2.includes(id2)) apps2.push(id2);
-      out.set(k3, o4.counted && !had.counted ? { ...o4, apps: apps2 } : { ...had, apps: apps2 });
-    }
-    return [...out.values()];
-  }
-  var ownMedia = { id: "library", label: "Your own media", n: 0 };
-  var categoryOf = (o4, c4) => {
-    if (isLibrary(o4)) return ownMedia;
-    const id2 = c4?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
-    return { id: id2, label: c4?.categories.find((x3) => x3.id === id2)?.label || "Other" };
-  };
-  function priced2(list) {
-    return list.filter((o4) => Number.isFinite(o4.annual)).map((o4) => ({ ...o4, monthly: Number.isFinite(o4.monthly) && o4.monthly > 0 ? o4.monthly : o4.annual / 12 })).sort((a4, b) => b.annual - a4.annual);
-  }
-  function summarize(offers2, running5, catalog2, countOwn = false) {
-    const list = priced2(offers2 || []);
-    const runs2 = (o4) => o4.apps.every((id2) => running5.has(id2));
-    const now2 = perService(list.filter(runs2));
-    const replaced = new Set(now2.map(serviceOf));
-    const more2 = perService(list.filter((o4) => !runs2(o4) && !replaced.has(serviceOf(o4))));
-    const inTotal = (o4) => countOwn || !isLibrary(o4);
-    const counted2 = now2.filter(inTotal);
-    const year = counted2.reduce((t3, o4) => t3 + o4.annual, 0);
-    const byCat = /* @__PURE__ */ new Map();
-    for (const o4 of counted2) {
-      const c4 = categoryOf(o4, catalog2);
-      const p3 = byCat.get(c4.id) || { id: c4.id, label: c4.label, n: 0 };
-      p3.n += o4.annual;
-      byCat.set(c4.id, p3);
-    }
-    const couldList = more2.filter(inTotal);
-    return {
-      now: now2,
-      more: more2,
-      counted: counted2,
-      year,
-      month: year / 12,
-      parts: [...byCat.values()].sort((x3, y3) => y3.n - x3.n),
-      could: couldList.reduce((t3, o4) => t3 + o4.annual, 0),
-      couldList
-    };
-  }
-  var shortNames = {
-    "google home premium standard (formerly nest aware)": "Nest Aware / Google Home",
-    "google home premium standard": "Nest Aware / Google Home",
-    "changedetection.io (hosted)": "changedetection.io Cloud",
-    "changedetection.io": "changedetection.io Cloud"
-  };
-  var shortName = (replaces) => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, "");
-
-  // web/src/status/Subscriptions.tsx
-  var money3 = (n4) => "$" + (n4 >= 100 ? Math.round(n4).toLocaleString("en-US") : n4.toFixed(2));
-  var dollars = (n4) => "$" + Math.round(n4).toLocaleString("en-US");
-  var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
-  var kindWhy = (kind) => kind === "Direct" ? "The same thing, at home: replaces the service outright" : kind === "Library" ? "Your own files instead of a streaming catalogue" : "Does the same job its own way";
-  var kindClass = (kind) => "pill subkind " + (kind === "Direct" ? "direct" : kind === "Library" ? "own" : "equivalent");
-  var kinds2 = [["", "All"], ["Direct", "Direct"], ["Equivalent", "Equivalent"], ["Library", "Your own media"]];
-  var ownKey2 = "homelab.subscriptions.countOwn";
-  var readOwn = () => {
-    try {
-      return localStorage.getItem(ownKey2) === "yes";
-    } catch {
-      return false;
-    }
-  };
-  var periodKey = "homelab.subscriptions.period";
-  var readPeriod = () => {
-    try {
-      return localStorage.getItem(periodKey) === "month" ? "month" : "year";
-    } catch {
-      return "year";
-    }
-  };
-  var tones = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)", "var(--cat-7)", "var(--cat-8)", "var(--cyan)", "var(--sky)", "var(--slate)", "var(--yellow)"];
-  function Row3({ o: o4, p: p3, rate, could, outOfTotal }) {
-    const name = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const service = shortName(o4.replaces);
-    const plans = `${money3(o4.monthly)} a month · ${dollars(o4.annual)} a year`;
-    return /* @__PURE__ */ a3("li", { class: "subrow" + (could ? " could" : "") + (outOfTotal ? " outoftotal" : ""), "data-kind": o4.kind, children: /* @__PURE__ */ a3("button", { type: "button", class: "subrowbtn", onClick: () => p3.open(o4.apps[0]), "aria-label": `${service}: ${could ? "add" : "open"} ${o4.apps.map(name).join(" and ")}`, children: [
-      /* @__PURE__ */ a3(Mark, { brand: brandOf(void 0, o4.replaces), name: service, size: "sm", auto: true, img: p3.logos?.[o4.replaces] }),
-      /* @__PURE__ */ a3("span", { class: "subsvcname", children: /* @__PURE__ */ a3("strong", { title: o4.replaces, children: service }) }),
-      /* @__PURE__ */ a3("span", { class: "subpills", onClick: (e3) => e3.stopPropagation(), children: /* @__PURE__ */ a3(Hover, { cls: kindClass(o4.kind), label: kindWords(o4.kind), tip: kindWhy(o4.kind) }) }),
-      /* @__PURE__ */ a3("span", { class: "subapps", children: o4.apps.map((id2) => /* @__PURE__ */ a3("span", { class: "subappname", children: [
-        /* @__PURE__ */ a3(AppMark, { id: id2, name: name(id2), icon: p3.icons?.[id2] || "", small: true }),
-        name(id2)
-      ] }, id2)) }),
-      /* @__PURE__ */ a3("span", { class: "subprice" + (outOfTotal ? " out" : ""), title: outOfTotal ? `Not in total: only with Include media · ${plans}` : plans, children: rate(o4) }),
-      /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
-    ] }) });
-  }
-  function Subscriptions(p3) {
-    const [countOwn, setCountOwn] = s2(readOwn);
-    const [period, setPeriodNow] = s2(readPeriod);
-    const [tab3, setTab] = s2("now");
-    const [kind, setKind] = s2("");
-    const [cat, setCat] = s2("");
-    const s3 = summarize(p3.offers, p3.running, p3.catalog, countOwn);
-    const appName3 = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const tone = new Map(s3.parts.map((x3, i3) => [x3.id, tones[i3 % tones.length]]));
-    const label = (x3) => catLabel(x3.id, x3.label);
-    const catOf = (o4) => isLibrary(o4) ? ownMedia.id : p3.catalog?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
-    const own2 = s3.now.filter(isLibrary);
-    const shown10 = s3.now.filter((o4) => (!kind || o4.kind === kind) && (!cat || catOf(o4) === cat));
-    const picked = s3.parts.find((x3) => x3.id === cat);
-    const pickCat = (id2) => {
-      setTab("now");
-      setCat((c4) => c4 === id2 ? "" : id2);
-    };
-    const amount = (year) => period === "year" ? dollars(year) : money3(year / 12);
-    const unit2 = period === "year" ? "a year" : "a month";
-    const rate = (o4) => amount(o4.annual);
-    const setPeriod = (v3) => {
-      setPeriodNow(v3);
-      try {
-        localStorage.setItem(periodKey, v3);
-      } catch {
-      }
-    };
-    const toggleOwn = () => {
-      const next = !countOwn;
-      setCountOwn(next);
-      if (!next && cat === ownMedia.id) setCat("");
-      try {
-        localStorage.setItem(ownKey2, next ? "yes" : "no");
-      } catch {
-      }
-    };
-    const top = s3.couldList.slice(0, 3);
-    return /* @__PURE__ */ a3("div", { class: "subpage", children: [
-      /* @__PURE__ */ a3("div", { class: "row header", children: [
-        /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Subscriptions" }) }),
-        /* @__PURE__ */ a3("span", { id: "subPeriod", children: /* @__PURE__ */ a3(Segmented, { label: "Show each price", value: period, pick: (v3) => setPeriod(v3), options: [["year", "Yearly"], ["month", "Monthly"]] }) })
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "subtop", children: [
-        /* @__PURE__ */ a3(Card, { kind: "subcard subhero", id: "subHero", children: p3.offers ? /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Saved" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: [
-              s3.counted.length,
-              " ",
-              s3.counted.length === 1 ? "app" : "apps"
-            ] })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "subherofig", children: [
-            /* @__PURE__ */ a3("span", { class: "subheroyear", children: amount(s3.year) }),
-            /* @__PURE__ */ a3("span", { class: "subherounit", children: [
-              " ",
-              unit2
-            ] })
-          ] }),
-          own2.length > 0 && /* @__PURE__ */ a3("label", { class: "subown", children: [
-            /* @__PURE__ */ a3("input", { type: "checkbox", checked: countOwn, onChange: toggleOwn }),
-            "Include media"
-          ] })
-        ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Reading the prices…" }) }),
-        /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subWhere", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "By category" }) }),
-          s3.year > 0 ? /* @__PURE__ */ a3($2, { children: [
-            /* @__PURE__ */ a3("div", { class: "subbar", role: "group", "aria-label": "Each category's share", children: s3.parts.map((x3) => /* @__PURE__ */ a3(
-              "button",
-              {
-                type: "button",
-                class: "subseg" + (cat === x3.id ? " on" : ""),
-                "aria-pressed": cat === x3.id,
-                style: { width: `${100 * x3.n / s3.year}%`, background: tone.get(x3.id) },
-                "aria-label": `${label(x3)}: ${amount(x3.n)} ${unit2}`,
-                title: `${label(x3)}: ${amount(x3.n)} ${unit2}`,
-                onClick: () => pickCat(x3.id)
-              },
-              x3.id
-            )) }),
-            /* @__PURE__ */ a3("ul", { class: "sublegend", children: s3.parts.map((x3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "sublegendbtn" + (cat === x3.id ? " on" : ""), "aria-pressed": cat === x3.id, onClick: () => pickCat(x3.id), children: [
-              /* @__PURE__ */ a3("i", { style: { background: tone.get(x3.id) } }),
-              label(x3),
-              /* @__PURE__ */ a3("strong", { children: amount(x3.n) })
-            ] }) }, x3.id)) })
-          ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None yet" })
-        ] }),
-        s3.couldList.length > 0 && /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subCould", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Could save" }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: [
-              amount(s3.could),
-              " ",
-              unit2
-            ] })
-          ] }),
-          /* @__PURE__ */ a3("ul", { class: "subnext", children: top.map((o4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "subapp", onClick: () => p3.open(o4.apps[0]), title: o4.replaces, children: [
-            /* @__PURE__ */ a3("span", { class: "sublogos", "aria-hidden": "true", children: /* @__PURE__ */ a3(AppMark, { id: o4.apps[0], name: appName3(o4.apps[0]), icon: p3.icons?.[o4.apps[0]] || "", small: true }) }),
-            /* @__PURE__ */ a3("span", { class: "subnames", children: [
-              /* @__PURE__ */ a3("strong", { children: o4.apps.map(appName3).join(" + ") }),
-              /* @__PURE__ */ a3("span", { class: "muted", children: shortName(o4.replaces) })
-            ] }),
-            /* @__PURE__ */ a3("span", { class: "subprice", children: /* @__PURE__ */ a3("strong", { children: rate(o4) }) }),
-            /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
-          ] }) }, o4.replaces + o4.apps.join())) }),
-          s3.more.length > top.length && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn subseeall", onClick: () => {
-            setTab("could");
-            document.getElementById("subNow")?.scrollIntoView({ block: "start", behavior: "smooth" });
-          }, children: [
-            "See all ",
-            s3.more.length,
-            " apps ›"
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subNow", children: [
-        /* @__PURE__ */ a3("div", { class: "anthead", children: [
-          /* @__PURE__ */ a3("div", { class: "subtabs", role: "tablist", "aria-label": "Services", children: [
-            /* @__PURE__ */ a3("button", { type: "button", role: "tab", id: "subTabNow", "aria-selected": tab3 === "now", class: "subtab" + (tab3 === "now" ? " on" : ""), onClick: () => setTab("now"), children: [
-              "Replaced ",
-              /* @__PURE__ */ a3("span", { class: "n", children: s3.now.length })
-            ] }),
-            s3.more.length > 0 && /* @__PURE__ */ a3("button", { type: "button", role: "tab", id: "subTabCould", "aria-selected": tab3 === "could", class: "subtab" + (tab3 === "could" ? " on" : ""), onClick: () => setTab("could"), children: [
-              "Could replace ",
-              /* @__PURE__ */ a3("span", { class: "n", children: s3.more.length })
-            ] })
-          ] }),
-          tab3 === "now" && s3.now.length > 0 && /* @__PURE__ */ a3("div", { class: "subfilters", role: "group", "aria-label": "Show", children: [
-            kinds2.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, word]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
-              word,
-              /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
-            ] }, k3 || "all")),
-            picked && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${label(picked)} only: show all`, onClick: () => setCat(""), children: [
-              label(picked),
-              " ×"
-            ] })
-          ] })
-        ] }),
-        tab3 === "now" ? s3.now.length ? shown10.length ? /* @__PURE__ */ a3("ul", { class: "subrows", role: "tabpanel", "aria-labelledby": "subTabNow", children: shown10.map((o4) => /* @__PURE__ */ a3(Row3, { o: o4, p: p3, rate, outOfTotal: !countOwn && isLibrary(o4) }, o4.replaces + o4.apps.join())) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None" }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None yet" }) : /* @__PURE__ */ a3("ul", { class: "subrows", role: "tabpanel", "aria-labelledby": "subTabCould", children: s3.more.map((o4) => /* @__PURE__ */ a3(Row3, { o: o4, p: p3, rate, could: true }, o4.replaces + o4.apps.join())) })
-      ] })
-    ] });
-  }
-  var mountSubscriptions = (el3, p3) => J(p3 && /* @__PURE__ */ a3(Subscriptions, { ...p3 }), el3);
-
-  // web/src/status/subscriptionsData.ts
-  var offers = null;
-  var offersAsked2 = false;
-  var subLogos = {};
-  var subLogosTries = 0;
-  function askSubLogos(isOpen2, redraw) {
-    Promise.resolve(go().SubscriptionLogos?.()).then((l3) => {
-      if (!l3) return;
-      const had = Object.keys(subLogos).length;
-      subLogos = l3.logos || {};
-      if (Object.keys(subLogos).length !== had && isOpen2()) redraw();
-      if (l3.finding && subLogosTries++ < 24) setTimeout(() => {
-        if (isOpen2()) askSubLogos(isOpen2, redraw);
-        else subLogosTries = 0;
-      }, 5e3);
-    }, () => {
-    });
-  }
-  function subscriptionsNow(isOpen2, redraw) {
-    if (!offersAsked2) {
-      offersAsked2 = true;
-      Promise.resolve(go().SavingsRows?.()).then((o4) => {
-        offers = o4 || [];
-        if (isOpen2()) redraw();
-      }, () => {
-        offers = [];
-      });
-    }
-    if (!subLogosTries) {
-      subLogosTries = 1;
-      askSubLogos(isOpen2, redraw);
-    }
-    return { offers, logos: subLogos };
-  }
-
-  // web/src/status/side.ts
-  function redrawApps() {
-    if (state3.statusHere === "find" || state3.statusParts.some((p3) => p3.id === state3.statusHere)) drawStatusPart();
-    else if (state3.statusHere === "overview") drawPanel();
-  }
-  var backupProblems = 0;
-  function setBackupProblems(n4) {
-    if (n4 !== backupProblems) {
-      backupProblems = n4;
-      drawStatusSide();
-    }
-  }
-  function statusSideChanged() {
-    drawStatusSide();
-  }
-  var foldKey = "homelab.sideCategoriesShut";
-  var categoriesShut = (() => {
-    try {
-      return localStorage.getItem(foldKey) === "1";
-    } catch {
-      return false;
-    }
-  })();
-  function toggleCategories() {
-    categoriesShut = !categoriesShut;
-    try {
-      if (categoriesShut) localStorage.setItem(foldKey, "1");
-      else localStorage.removeItem(foldKey);
-    } catch {
-    }
-    drawStatusSide();
-  }
-  function drawStatusSide() {
-    const onBackups = $("backups").classList.contains("active");
-    const items = [
-      { key: "overview", label: "Overview", icon: sideIcons.overview },
-      { key: "find", label: "All apps", icon: sideIcons.apps },
-      { key: "analytics", label: "Analytics", icon: sideIcons.analytics },
-      { key: "subscriptions", label: "Subscriptions", icon: sideIcons.finance },
-      { key: "backups", label: "Backups", icon: sideIcons.backups, count: backupProblems || void 0 }
-    ];
-    const here3 = onBackups ? "backups" : state3.statusHere;
-    mountSideMenu($("statusSide"), {
-      label: "Home",
-      here: here3,
-      pick: pickStatusPart,
-      items,
-      fold: { label: "Categories", items: state3.statusSide, open: !categoriesShut, toggle: toggleCategories }
-    });
-    mountSideDropdown($("statusChips"), onPhone() ? {
-      label: "Home’s pages",
-      here: state3.statusHere.startsWith("add:") ? "" : state3.statusHere,
-      pick: pickStatusPart,
-      items: [...items, ...state3.statusSide]
-    } : null);
-  }
-  var storeFrom = "overview";
-  var partKind = "";
-  function usePart(kind) {
-    if (partKind && partKind !== kind) {
-      if (partKind === "analytics") mountAnalytics($("statusPart"), null);
-      else if (partKind === "subscriptions") mountSubscriptions($("statusPart"), null);
-      else mountCategoryPage($("statusPart"), null);
-    }
-    partKind = kind;
-  }
-  function drawStatusPart() {
-    const section = $("status");
-    if (state3.statusHere.startsWith("add:")) {
-      section.dataset.part = "add";
-      usePart("");
-      const fromLabel = storeFrom === "find" ? "All apps" : state3.statusParts.find((p3) => p3.id === storeFrom)?.label;
-      const trail2 = [{ label: "Home", go: () => pickStatusPart("overview") }, ...fromLabel ? [{ label: fromLabel, go: () => pickStatusPart(storeFrom) }] : []];
-      showStore(state3.statusHere.slice(4), trail2);
+      rows = fixRows(await go().FixPlan());
+    } catch (e3) {
+      showError(e3);
+      close3();
       return;
     }
-    leaveStore();
-    if (state3.statusHere === "analytics") {
-      section.dataset.part = "analytics";
-      usePart("analytics");
-      const disk2 = remote() ? state3.phoneMachine : machineNow()?.i.disks?.[0] || null;
-      mountAnalytics($("statusPart"), {
-        stats: state3.lastStats,
-        totals,
-        cores: remote() ? void 0 : navigator.hardwareConcurrency || void 0,
-        ram: remote() ? void 0 : state3.phoneMachine?.memory || void 0,
-        memUsed: remote() ? void 0 : state3.phoneMachine?.memoryUsed || void 0,
-        disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low, filling: "filling" in disk2 ? !!disk2.filling : false } : null,
-        storage: state3.lastStorage,
-        apps: state3.lastStatus?.apps || [],
-        catalog,
-        icons: icons2,
-        page: (a4) => pageOpener.open(a4.id),
-        // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
-        pressure: state3.lastWatch?.memory || null,
-        stop: (id2) => {
-          const a4 = state3.lastStatus?.apps.find((x3) => x3.id === id2);
-          if (a4) void runAppAction(a4, "stop");
+    if (!open4) return;
+    plan.hidden = true;
+    if (!rows.length) {
+      $("cliTitle").textContent = "Nothing to fix";
+      draw8(rows);
+      cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
+      return;
+    }
+    const label = fixLabel(rows);
+    $("cliTitle").textContent = label;
+    draw8(rows);
+    cliButtons([
+      { label: "Cancel", onClick: close3 },
+      { label, primary: true, onClick: async () => {
+        const title = label;
+        draw8(rows.map((r3) => ({ ...r3, state: "working" })));
+        runInSheet(title);
+        cliButtons([hideButton]);
+        const off2 = window.runtime.EventsOn("cli:log", (line) => {
+          log2.textContent += line + "\n";
+          log2.scrollTop = log2.scrollHeight;
+        });
+        let failed = false;
+        try {
+          await inTurn(title, async () => {
+            try {
+              await go().Homelab("fix", "", true);
+            } catch (err) {
+              failed = true;
+              throw err;
+            } finally {
+              bgEnd(failed);
+            }
+          }, (behind) => {
+            log2.textContent += waitWords(behind) + "…\n";
+            bgProgress(0, waitWords(behind));
+          });
+        } catch (err) {
+          log2.textContent += errorText(err) + "\n";
         }
-      });
-      return;
-    }
-    if (state3.statusHere === "subscriptions") {
-      section.dataset.part = "subscriptions";
-      usePart("subscriptions");
-      const { offers: offers2, logos } = subscriptionsNow(() => state3.statusHere === "subscriptions", drawStatusPart);
-      mountSubscriptions($("statusPart"), {
-        offers: offers2,
-        running: new Set((state3.lastStatus?.apps || []).filter((a4) => a4.state === "running").map((a4) => a4.id)),
-        catalog,
-        icons: icons2,
-        history: state3.savingsHistory,
-        open: (id2) => statusById[id2] && statusById[id2].state !== "missing" ? pageOpener.open(id2) : pickStatusPart("add:" + id2),
-        logos
-      });
-      return;
-    }
-    if (state3.statusHere === "find" && state3.appList && state3.lastStatus) {
-      section.dataset.part = "find";
-      usePart("category");
-      const installed2 = new Set(state3.lastStatus.apps.map((a4) => a4.id));
-      const sets = (catalog?.presets || []).filter((p3) => !p3.id.startsWith("stack:")).sort((x3, y3) => Number(!!y3.starter) - Number(!!x3.starter));
-      mountCategoryPage($("statusPart"), {
-        label: "All apps",
-        apps: state3.lastStatus.apps,
-        add: (catalog?.apps || []).filter((x3) => x3.kind !== "helper" && !installed2.has(x3.id)),
-        list: state3.appList,
-        goes: catalog ? catalog.apps.filter((x3) => x3.kind !== "helper" && suggested(x3, { catalog, status: statusById }).length) : [],
-        here: state3.appList.companion ? "On the server" : "On " + thisMachine.replace(/^This/, "this"),
-        addLabel: "Add apps",
-        sets,
-        find: findText,
-        install: (id2) => openInstall([id2]),
-        installSet: (id2) => {
-          const p3 = catalog?.presets.find((x3) => x3.id === id2);
-          if (p3) openInstall(p3.apps, { set: id2 });
-        },
-        newStack: () => openStack()
-      });
-      return;
-    }
-    const part = state3.statusHere === "overview" ? void 0 : state3.statusParts.find((p3) => p3.id === state3.statusHere);
-    if (part) section.dataset.part = part.id;
-    else delete section.dataset.part;
-    if (!part || !state3.appList) {
-      usePart("");
-      return;
-    }
-    wantIcons(part.apps.filter((a4) => a4.state !== "missing" && !shippedLogo(a4.id)).map((a4) => a4.id));
-    usePart("category");
-    mountCategoryPage($("statusPart"), {
-      label: part.label,
-      apps: part.apps,
-      add: part.add,
-      list: state3.appList,
-      here: state3.appList.companion ? "On the server" : "On " + thisMachine.replace(/^This/, "this"),
-      install: (id2) => openInstall([id2]),
-      addOwn: part.id === "own" ? openCustom : void 0
-    });
-  }
-  var findText = "";
-  function redrawStatusPart() {
-    drawStatusPart();
-  }
-  function pickStatusPart(key8, find2 = "") {
-    if (key8 === "backups") {
-      navigate("backups");
-      focusScreen("backups");
-      return;
-    }
-    findText = find2;
-    if (!$("status").classList.contains("active")) navigate("status");
-    if (key8 === state3.statusHere && key8 !== "find") {
-      goToPart("status", null);
-      return;
-    }
-    if (key8.startsWith("add:") && !state3.statusHere.startsWith("add:")) storeFrom = state3.statusHere;
-    state3.statusHere = key8;
-    drawStatusSide();
-    drawStatusPart();
-    shellNavChanged();
-    goToPart("status", null);
-    tabChanged();
-  }
-  function statusCrumb() {
-    if (state3.statusHere === "overview") return null;
-    const label = state3.statusHere === "analytics" ? "Analytics" : state3.statusHere === "find" ? "All apps" : state3.statusParts.find((p3) => p3.id === state3.statusHere)?.label;
-    return label ? { label, go: () => {
-      navigate("status");
-    } } : null;
-  }
-  function wireStatusSide() {
-    document.addEventListener("keydown", (e3) => {
-      const status = document.getElementById("status");
-      if (!status?.classList.contains("active") || e3.defaultPrevented) return;
-      const html2 = document.documentElement.classList;
-      if (html2.contains("sheet-open") || html2.contains("kiosk")) return;
-      if (e3.metaKey || e3.ctrlKey || e3.altKey || e3.key.length !== 1 || e3.key === " " || e3.key === "?") return;
-      const t3 = e3.target;
-      if (status.querySelector(".menu:not([hidden])") || t3.closest?.("input, textarea, select, [contenteditable], [role=menu], dialog, .sheet")) return;
-      const box = status.dataset.part ? status.querySelector("#statusPart .catfind input") : document.getElementById("statusFind");
-      box?.focus();
-    });
-    $("statusFind").addEventListener("input", (e3) => {
-      const box = e3.currentTarget, text3 = box.value;
-      box.value = "";
-      pickStatusPart("find", text3);
-      const page = document.querySelector("#statusPart .catfind input");
-      if (page) {
-        page.focus();
-        page.setSelectionRange(page.value.length, page.value.length);
-      }
-    });
-    keepsTabs("status", () => state3.statusHere, (key8) => {
-      state3.statusHere = key8;
-      drawStatusSide();
-      drawStatusPart();
-      shellNavChanged();
-    });
+        if (typeof off2 === "function") off2();
+        let still = /* @__PURE__ */ new Set();
+        try {
+          still = new Set(fixRows(await go().FixPlan()).map((r3) => r3.key));
+        } catch {
+          still = new Set(rows.map((r3) => r3.key));
+        }
+        const done = rows.map((r3) => ({ ...r3, state: still.has(r3.key) ? "failed" : "fixed" }));
+        draw8(done);
+        const bad = done.some((r3) => r3.state === "failed");
+        cliButtons(bad ? [{ label: "Try again", onClick: () => {
+          void fixFlow();
+        } }, { label: "Done", primary: true, onClick: close3 }] : [{ label: "Done", primary: true, onClick: close3 }]);
+        loadStatus();
+      } }
+    ]);
   }
 
   // web/src/status/board.ts
@@ -11045,136 +11351,6 @@
   }
   function wireBoard() {
     window.runtime?.EventsOn?.("status:card", showCard);
-  }
-
-  // web/src/status/actions.ts
-  var appListActions = {
-    act: (a4, action) => action === "update" ? showUpdate(a4) : runAppAction(a4, action),
-    openNative: (a4) => go().OpenNativeApp(a4.id).then(() => {
-      setTimeout(loadStatus, 3e3);
-    }, (err) => {
-      showError(err);
-      throw err;
-    }),
-    install: (a4) => openInstall([a4.id]),
-    adopt: (a4) => cliFlow(`Move ${a4.name} into the homelab`, "adopt", a4.id, "Move it"),
-    releaseNotes: (id2) => go().ReleaseNotes(id2),
-    open: (url) => go().Open(url),
-    page: (a4) => pageOpener.open(a4.id),
-    startAll: (apps2, progress2) => groupAct(apps2, "start", progress2),
-    groupAct: (apps2, action, progress2, until) => groupAct(apps2, action, progress2, until),
-    details: (a4) => showDetails(a4),
-    signIn: (a4) => showSignIn(a4),
-    // A row's own menu: what the app's page offers, from Status.
-    menu: {
-      open: (url) => go().Open(url),
-      phone: (a4) => showQR(a4),
-      // The app's clipboard, or the browser's on a phone.
-      copy: async (text3) => {
-        if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
-        else await navigator.clipboard.writeText(text3);
-      },
-      act: (a4, action) => runAppAction(a4, action),
-      stopFor: (a4, until) => runAppAction(a4, "stop", until),
-      // Its page, scrolled to its log once it is drawn.
-      logs: (a4) => {
-        pageOpener.open(a4.id);
-        requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
-      },
-      // Backups runs it, in its own panel with its progress.
-      backupNow: () => {
-        navigate("backups");
-        $("backupNow").click();
-      },
-      alerts: async (a4, on2) => {
-        try {
-          await inTurn(`${a4.name}'s alerts`, () => go().SetAppSetting(a4.id, "alerts", on2));
-        } catch (e3) {
-          showError(e3);
-        }
-        await loadStatus();
-      },
-      pin: async (a4, on2) => {
-        try {
-          await go().SetAppSetting(a4.id, "pinned", on2);
-        } catch (e3) {
-          showError(e3);
-        }
-        await loadStatus();
-      },
-      // Send to my phone: the phones its page can go to, and the send.
-      targets: (a4) => targetsFor("homelab://app/" + a4.id),
-      send: (a4, t3) => sendTo(t3, "homelab://app/" + a4.id, a4.name)
-    }
-  };
-  var rowActions = appListActions;
-  var batteryPausedNow = () => state3.batteryPaused;
-  async function groupAct(apps2, action, progress2, until) {
-    const done = [];
-    for (const a4 of apps2) setPending(a4.id, { action });
-    await inTurn(`${actionTitle[action]} ${apps2.length === 1 ? apps2[0].name : `${apps2.length} apps`}`, async () => {
-      for (const [i3, a4] of apps2.entries()) {
-        progress2(i3);
-        setPending(a4.id, { action });
-        try {
-          await (action === "stop" && until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
-        } catch (err) {
-          setPending(a4.id, { action, failed: errorText(err) });
-          break;
-        }
-        done.push(a4);
-      }
-    }, (behind) => {
-      for (const a4 of apps2) setPending(a4.id, { action, note: waitWords(behind) });
-    });
-    await loadStatus();
-    for (const a4 of apps2) if (!pending[a4.id]?.failed) setPending(a4.id, null);
-    if (action === "stop" && done.length) offerUndo(done, until);
-  }
-  var undoing = null;
-  function offerUndo(apps2, until) {
-    const catOf = (id2) => catalog?.apps.find((c4) => c4.id === id2)?.category;
-    const cats = new Set(apps2.map((a4) => catOf(a4.id)));
-    const label = cats.size === 1 ? catalog?.categories.find((c4) => c4.id === [...cats][0])?.label : "";
-    const what2 = apps2.length === 1 ? apps2[0].name : `${apps2.length} ${label ? label + " " : ""}apps`;
-    const words6 = `Stopped ${what2}` + (until ? " " + stoppedWords({ since: "", until }).replace(/^Stopped /, "") : "");
-    undoing = { apps: apps2 };
-    mountUndoNote($("undoNote"), { words: words6, undo: undoNow, close: dropUndo });
-  }
-  function dropUndo() {
-    undoing = null;
-    mountUndoNote($("undoNote"), null);
-  }
-  function undoNow() {
-    if (!undoing) return false;
-    const { apps: apps2 } = undoing;
-    dropUndo();
-    groupAct(apps2, "start", () => {
-    });
-    return true;
-  }
-  var pageOpener = { open: (_id) => {
-  } };
-  var dnsRelayer = { answer: () => {
-  } };
-  var appActions = { act: (a4, action) => appListActions.act(a4, action), stopFor: (a4, until) => runAppAction(a4, "stop", until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a4) => showDetails(a4) };
-  var heldNow = () => state3.held;
-  var pendingOf = (id2) => pending[id2];
-  var appsBusyNow = () => appsBusy;
-  var rowWatchers = [];
-  function watchRows(fn) {
-    rowWatchers.push(fn);
-  }
-  var appsBusy = false;
-  var pending = {};
-  function setPending(id2, p3) {
-    if (p3) pending[id2] = p3;
-    else delete pending[id2];
-    if (state3.appList) {
-      state3.appList = { ...state3.appList, pending: { ...pending } };
-      redrawApps();
-    }
-    rowWatchers.forEach((fn) => fn());
   }
 
   // web/src/screens/status.ts
@@ -11555,7 +11731,7 @@
     closeMenu();
     cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   };
-  $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
+  $("fixIt").onclick = () => fixFlow();
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
   wireCheckNow();
   $("pauseUpdates").onclick = async () => {
@@ -12559,7 +12735,7 @@
     ] });
   }
   function mountAppPage(el3, props) {
-    J(props ? /* @__PURE__ */ a3(AppPage, { ...props }, props.a.id) : null, el3);
+    render(props ? /* @__PURE__ */ a3(AppPage, { ...props }, props.a.id) : null, el3);
   }
 
   // web/src/screens/apppage.ts
@@ -13065,9 +13241,9 @@
     const spent = spentList.reduce((t3, x3) => t3 + each(x3), 0);
     const saved = [...fromPay, ...fromOthers].filter((x3) => kept5(x3.to)).reduce((t3, x3) => t3 + each(x3), 0);
     const viaPay = people.reduce((t3, e3) => t3 + (e3.deductions || []).filter((d3) => kept5(d3.account)).reduce((u3, d3) => u3 + d3.amount, 0) * perMonth(e3.schedule), 0);
-    const kinds4 = {};
-    for (const x3 of spentList) kinds4[x3.kind || "other"] = (kinds4[x3.kind || "other"] || 0) + each(x3);
-    const byKind = Object.entries(kinds4).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
+    const kinds5 = {};
+    for (const x3 of spentList) kinds5[x3.kind || "other"] = (kinds5[x3.kind || "other"] || 0) + each(x3);
+    const byKind = Object.entries(kinds5).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
     const all = income + others2.reduce((t3, o4) => t3 + o4.amount, 0);
     return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others: others2 };
   }
@@ -16796,7 +16972,7 @@
     ] });
   }
   function mountFinanceSheet(el3, edit) {
-    J(/* @__PURE__ */ a3(FinanceSheet, { edit }), el3);
+    render(/* @__PURE__ */ a3(FinanceSheet, { edit }), el3);
   }
 
   // web/src/finances/ui/charts.tsx
@@ -17211,11 +17387,11 @@
       nodes.push(taxes);
       links.push({ from: "total", to: taxes.id, value: tax });
     }
-    const kinds4 = topOf(spend.filter((n4) => n4.value > 5e-3), top, "cat:other", 6);
+    const kinds5 = topOf(spend.filter((n4) => n4.value > 5e-3), top, "cat:other", 6);
     if (expenses > 5e-3) {
-      nodes.push({ id: "expenses", label: "Expenses", value: expenses, col: 2, hue: "out", items: kinds4.flatMap((n4) => n4.items) });
+      nodes.push({ id: "expenses", label: "Expenses", value: expenses, col: 2, hue: "out", items: kinds5.flatMap((n4) => n4.items) });
       links.push({ from: "total", to: "expenses", value: expenses });
-      for (const k3 of kinds4) {
+      for (const k3 of kinds5) {
         nodes.push(k3);
         links.push({ from: "expenses", to: k3.id, value: k3.value });
       }
@@ -20848,7 +21024,7 @@ ${pays}
     ] });
   }
   function mountBalances(el3, v3, go3, toggle2) {
-    J(v3 ? /* @__PURE__ */ a3(Balances, { v: v3, go: go3, toggle: toggle2 }) : null, el3);
+    render(v3 ? /* @__PURE__ */ a3(Balances, { v: v3, go: go3, toggle: toggle2 }) : null, el3);
   }
 
   // web/src/finances/Accounts.tsx
@@ -21733,11 +21909,11 @@ ${pays}
   }
 
   // web/src/finances/widgets/InvestSummary.tsx
-  var kinds3 = ["investment", "retirement"];
+  var kinds4 = ["investment", "retirement"];
   var share3 = (was, now2) => Math.abs(was) < 5e-3 ? "" : `${now2 >= was ? "+" : "−"}${Math.abs((now2 - was) / Math.abs(was) * 100).toFixed(1)}%`;
   function InvestSummaryWidget({ v: v3, open: open4, openAccount }) {
     const first2 = v3.today.slice(0, 8) + "01";
-    const accounts = (v3.plan.accounts || []).filter((a4) => kinds3.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x3, y3) => y3.now - x3.now);
+    const accounts = (v3.plan.accounts || []).filter((a4) => kinds4.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x3, y3) => y3.now - x3.now);
     if (!accounts.length) return null;
     const total = accounts.reduce((t3, x3) => t3 + x3.now, 0), before2 = accounts.reduce((t3, x3) => t3 + x3.was, 0);
     const month3 = share3(before2, total);
@@ -22514,11 +22690,11 @@ ${pays}
   function TopPeriod({ bar }) {
     y2(() => {
       const slot = document.getElementById("finTopPeriod");
-      if (slot) J(bar ? /* @__PURE__ */ a3(PeriodBar, { ...bar, bare: true }) : null, slot);
+      if (slot) render(bar ? /* @__PURE__ */ a3(PeriodBar, { ...bar, bare: true }) : null, slot);
     });
     y2(() => () => {
       const slot = document.getElementById("finTopPeriod");
-      if (slot) J(null, slot);
+      if (slot) render(null, slot);
     }, []);
     return null;
   }
@@ -22923,7 +23099,7 @@ ${pays}
     ] }) });
   }
   function mountFinances(el3, props) {
-    J(/* @__PURE__ */ a3(FinancesScreen, { ...props }), el3);
+    render(/* @__PURE__ */ a3(FinancesScreen, { ...props }), el3);
   }
   var menuIcons = {
     overview: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
@@ -22975,7 +23151,7 @@ ${pays}
     }) });
   }
   function mountFinMenu(el3, props) {
-    J(/* @__PURE__ */ a3(FinMenu, { ...props }), el3);
+    render(/* @__PURE__ */ a3(FinMenu, { ...props }), el3);
   }
 
   // web/src/finances/seal.ts
@@ -24031,7 +24207,7 @@ ${pays}
     return null;
   }
   function mountPrivate(el3) {
-    J(/* @__PURE__ */ a3(PrivateCard, {}), el3);
+    render(/* @__PURE__ */ a3(PrivateCard, {}), el3);
   }
 
   // web/src/finances/Shared.tsx
@@ -24075,7 +24251,7 @@ ${pays}
     ] });
   }
   function mountShared(el3, s3) {
-    J(s3 && (s3.bills?.length || s3.subscriptions?.length || s3.budgets?.length) ? /* @__PURE__ */ a3(Household, { s: s3 }) : null, el3);
+    render(s3 && (s3.bills?.length || s3.subscriptions?.length || s3.budgets?.length) ? /* @__PURE__ */ a3(Household, { s: s3 }) : null, el3);
   }
 
   // web/src/finances/logoService.ts
@@ -25292,14 +25468,14 @@ ${pays}
   var hues2 = [7, 1, 8, 2, 3, 5, 6, 4];
   function GenresWidget({ d: d3, job: job2, act, only, span = 1 }) {
     const all = genresOf(d3);
-    const kinds4 = only ? [only] : GENRED.filter((k4) => all[k4]);
-    const [picked, setPicked] = s2(kinds4[0] || "music");
-    const k3 = kinds4.includes(picked) ? picked : kinds4[0] || "music";
+    const kinds5 = only ? [only] : GENRED.filter((k4) => all[k4]);
+    const [picked, setPicked] = s2(kinds5[0] || "music");
+    const k3 = kinds5.includes(picked) ? picked : kinds5[0] || "music";
     const g3 = all[k3];
     const top = g3 ? g3.genres.slice(0, 6) : [];
     const rest = g3 ? g3.genres.slice(6).reduce((t3, [, v3]) => t3 + v3, 0) : 0;
     const slices = [...top.map(([label, value], i3) => ({ label, value, color: hues2[i3] })), ...rest ? [{ label: `${g3.genres.length - 6} more`, value: rest, color: "muted" }] : []];
-    const picker = kinds4.length > 1 && /* @__PURE__ */ a3(Segmented, { label: "Genres of", value: k3, pick: setPicked, options: kinds4.map((x3) => [x3, names3[x3]]) });
+    const picker = kinds5.length > 1 && /* @__PURE__ */ a3(Segmented, { label: "Genres of", value: k3, pick: setPicked, options: kinds5.map((x3) => [x3, names3[x3]]) });
     if (!g3) {
       const ask = only || GENRED.find((x3) => lib(d3, x3)?.found);
       if (!ask || !genreAsk[ask] || !lib(d3, ask)?.found) return null;
@@ -26122,13 +26298,13 @@ ${pays}
     ] });
   }
   function mountTidyMenu(el3, props) {
-    J(/* @__PURE__ */ a3(TidyMenu, { ...props }), el3);
+    render(/* @__PURE__ */ a3(TidyMenu, { ...props }), el3);
   }
   function mountTidy(el3, props) {
-    J(/* @__PURE__ */ a3(TidyScreen, { ...props }), el3);
+    render(/* @__PURE__ */ a3(TidyScreen, { ...props }), el3);
   }
   function mountTidySheet(el3, c4, close3) {
-    J(/* @__PURE__ */ a3(ConfirmSheet, { c: c4, close: close3 }), el3);
+    render(/* @__PURE__ */ a3(ConfirmSheet, { c: c4, close: close3 }), el3);
   }
 
   // web/src/screens/tidy.ts
@@ -26540,7 +26716,7 @@ ${pays}
     el ||= document.getElementById("keys");
     if (!el) return false;
     const screen = document.querySelector(".screen.active")?.id || "";
-    J(/* @__PURE__ */ a3(Shortcuts, { screen }), el);
+    render(/* @__PURE__ */ a3(Shortcuts, { screen }), el);
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     sheet().hidden = false;
     return true;
@@ -26788,7 +26964,7 @@ ${pays}
   var isOpen = () => !!el2?.firstChild;
   function shut(focus) {
     if (!el2) return;
-    J(null, el2);
+    render(null, el2);
     document.documentElement.classList.remove("palette-open");
     if (focus === "none") return;
     requestAnimationFrame(() => {
@@ -26812,7 +26988,7 @@ ${pays}
     before = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     html2.add("palette-open");
-    J(/* @__PURE__ */ a3(Palette, { list: commands, close: shut }), el2);
+    render(/* @__PURE__ */ a3(Palette, { list: commands, close: shut }), el2);
   }
 
   // web/src/place.ts
@@ -26952,11 +27128,11 @@ ${pays}
     const host3 = $("contextMenu");
     from = document.activeElement;
     const close3 = (refocus) => {
-      J(null, host3);
+      render(null, host3);
       if (refocus && from?.isConnected && from !== document.body) from.focus();
     };
-    J(null, host3);
-    J(/* @__PURE__ */ a3(ContextMenu, { label, x: x3, y: y3, items, close: close3 }), host3);
+    render(null, host3);
+    render(/* @__PURE__ */ a3(ContextMenu, { label, x: x3, y: y3, items, close: close3 }), host3);
   }
 
   // web/src/palette/navMenu.tsx
@@ -27084,7 +27260,7 @@ ${pays}
   }
   function mountSideGrip(box, side) {
     apply(keptSide());
-    J(/* @__PURE__ */ a3(SideGrip, { side }), box);
+    render(/* @__PURE__ */ a3(SideGrip, { side }), box);
   }
 
   // web/src/swipe.ts
@@ -27375,8 +27551,8 @@ ${pays}
     const box = document.getElementById("swipeHint");
     if (!box) return;
     window.clearTimeout(hintGone);
-    J(k("div", { key: Date.now(), class: "swipehint " + way }, way === "back" ? "‹" : "›"), box);
-    hintGone = window.setTimeout(() => J(null, box), 500);
+    render(k("div", { key: Date.now(), class: "swipehint " + way }, way === "back" ? "‹" : "›"), box);
+    hintGone = window.setTimeout(() => render(null, box), 500);
   }
   var swipe = new Swipe();
   function scrollsSideways(t3, dx) {

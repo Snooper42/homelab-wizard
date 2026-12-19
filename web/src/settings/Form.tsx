@@ -1,4 +1,5 @@
-import { render, type InputHTMLAttributes, type TargetedInputEvent } from 'preact';
+import { type InputHTMLAttributes, type TargetedInputEvent } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
 import { copiedFor } from '../page/controls';

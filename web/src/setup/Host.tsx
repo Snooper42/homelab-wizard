@@ -1,4 +1,5 @@
-import { render, type ComponentChildren } from 'preact';
+import { type ComponentChildren } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { systemOfHost, trayNote } from '../differs';

@@ -4055,6 +4055,23 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
   .storetips > div { grid-template-columns:minmax(0, 1fr); row-gap:2px; }
 }
 @container (max-width: 520px) { .storereplaces .how { display:none; } }
+/* A part that failed to draw (parts/guard.tsx): one line in its place, with Try again. */
+.guardnote { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0; font-size:13px; }
+.screen > div > .guardnote:only-child { margin:28px 0; font-size:14px; }
+.guardnote .bad { color:var(--bad); font-weight:600; }
+/* Fix it's rows (status/FixRows.tsx): the app, why, and what Fix it does or did. */
+.fixrows { list-style:none; margin:4px 0 0; padding:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.fixrows li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 12px; border-top:1px solid var(--line); font-size:13px; }
+.fixrows li:first-child { border-top:0; }
+.fixrows .fixname { display:flex; flex-direction:column; min-width:0; }
+.fixrows .fixname .muted { font-size:12px; }
+.fixrows .fixdo { font-size:12px; text-align:right; white-space:nowrap; }
+.fixrows .fixdo .ok, .fixrows .fixdo .bad { font-weight:600; }
+.fixclear { display:flex; align-items:center; gap:10px; font-size:14px; padding:6px 0 4px; }
+.fixclear .fixtick { width:22px; height:22px; border-radius:50%; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-weight:700; font-size:12px; }
+/* Fix it's buttons at the right, as the mock-up; its log under Show details only once something ran. */
+#cliPanel:has(.fixrows, .fixclear) #cliActions { justify-content:flex-end; }
+#cliPanel:has(.fixrows:not(.ran), .fixclear) #cliDetails { display:none; }
 /* Setup in three stages (DEV-12): Home's Worth doing once it is done, a row a step with its Set up. */
 #worthDoing .worthdoing { margin:0 0 14px; padding:16px 20px; }
 #worthDoing .worthdoing h2 { margin:0; font-size:15px; text-transform:none; letter-spacing:0; color:var(--text); }

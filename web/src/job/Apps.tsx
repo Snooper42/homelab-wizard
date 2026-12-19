@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
 
 /** How far along each stage is, for its bar when a download has no percent. */
