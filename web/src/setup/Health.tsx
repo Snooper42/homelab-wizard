@@ -1,7 +1,7 @@
 import { render } from '../parts/guard';
 import { diskTone, diskWord } from '../parts/diskState';
 import { useState } from 'preact/hooks';
-import { ago, never } from '../format';
+import { ago, clockText, never } from '../format';
 import { Tile } from '../status/Tiles';
 
 export interface HealthProps {
@@ -20,9 +20,11 @@ interface Fact { key: string; label: string; value: string; tone: Tone; sub: str
 
 /** The four facts, each with its tone, its words, and its words for one line. */
 export function facts({ h, i, machine }: Pick<HealthProps, 'h' | 'i' | 'machine'>): Fact[] {
-  const checked = never(h.lastCheck) ? 'no check yet' : `last check ${ago(h.lastCheck)}`;
+  // A status in a few words, what it does on hover, its time as the rest of the app writes one (the Settings handoff, PR 3).
+  const checked = never(h.lastCheck) ? 'No check yet' : `Checked ${ago(h.lastCheck)}`;
+  const nightly = clockText(new Date(2000, 0, 1, 3, 30));
   const agent: Fact = h.agent === 'running'
-    ? { key: 'agent', label: 'Looks after the homelab', value: 'Running', tone: 'ok', sub: `Backs up every night at 03:30 and checks every app every 15 minutes; ${checked}`, short: 'Backups and checks on' }
+    ? { key: 'agent', label: 'Looks after the homelab', value: 'Running', tone: 'ok', sub: checked, title: `Backs up every night at ${nightly} and checks every app every 15 minutes`, short: 'Backups and checks on' }
     : h.agent === 'quit'
       ? { key: 'agent', label: 'Looks after the homelab', value: 'Stopped by Quit', tone: 'warn', sub: 'No backup or check runs until it starts again', short: 'Backups and checks stopped by Quit' }
       : h.agent === 'stopped'
@@ -36,10 +38,10 @@ export function facts({ h, i, machine }: Pick<HealthProps, 'h' | 'i' | 'machine'
     ? { key: 'power', label: 'Power', value: 'On battery', tone: 'warn', sub: `The apps sleep when ${machine} does: plug it in`, short: 'On battery' }
     : h.power === 'plugged'
       ? h.keptAwake
-        ? { key: 'power', label: 'Power', value: 'Plugged in', tone: 'ok', sub: 'Kept awake while plugged in; the screen still sleeps', short: 'Plugged in' }
+        ? { key: 'power', label: 'Power', value: 'Plugged in', tone: 'ok', sub: 'Kept awake', title: 'Kept awake while plugged in; the screen still sleeps', short: 'Plugged in' }
         : { key: 'power', label: 'Power', value: 'Plugged in', tone: 'warn', sub: `${cap(machine)} may sleep: keeping it awake is off in Settings`, short: 'Plugged in, may sleep' }
       : h.keptAwake
-        ? { key: 'power', label: 'Sleep', value: 'Kept awake', tone: 'ok', sub: 'The screen still sleeps', short: 'Kept awake' }
+        ? { key: 'power', label: 'Sleep', value: 'Kept awake', tone: 'ok', sub: '', title: 'The screen still sleeps', short: 'Kept awake' }
         : { key: 'power', label: 'Sleep', value: 'May sleep', tone: 'warn', sub: 'Keeping it awake is off in Settings; the apps go away while it sleeps', short: 'May sleep' };
   const d = (i.disks || [])[0];
   const free = d ? d.space.replace(/\s*\(\d+%\)$/, '') : '';

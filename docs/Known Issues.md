@@ -74,6 +74,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
@@ -121,6 +122,14 @@ The owner's screenshot (Dec 19): Update apps listed every app's *is the newest r
 The Settings handoff, PR 3 (forms; Dec 19). Every field on a Settings page starts and ends in one column, with a slot after it for *Choose…*, *Copy* and *Test* that every row keeps once one has any. An app's own page drops the app's name from its settings (*Port*), Duplicati's passphrases are *Secrets backup passphrase* and *App data backup passphrase*, and a save says *✓ Saved*, with *Restart <app>* for an app that runs with the old value. Save still sends only what was changed, never an untouched secret. Proved against the preview only (`Settings › Storage: every field starts and ends in one column…` and the same for Access, Alerts and Duplicati; `An app's own settings page names its settings without the app's name…`; `Saving one setting sends it alone, says Saved…`).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Storage, Access, and Apps › Duplicati, in light and dark, wide and narrow: every field's left edge is on one line, the buttons after them. On Duplicati change *Port*, Save: *✓ Saved* and *Restart Duplicati* show; click it and Duplicati restarts; `grep DUPLICATI_ .env` shows the new port and the passphrases as they were.
+
+---
+
+## ISSUE-0070: Setup's Not needed and Access's tidier rows not yet tried on the real Mac
+
+The Settings handoff, PR 3 (Setup and Access; Dec 19). An optional step (stage 3) has *Not needed*; it is kept in `data/setup.json` (`skipped`), never `.env`, leaves the count and Home's *Worth doing* card, and waits under *Not needed* with *Undo*. A step that can run shows that one button, its settings as a link; the tunnel's step offers Cloudflare's page until `TUNNEL_TOKEN` is set, then *Start the tunnel*. An optional step's setting says no *To do* on Settings. Access: *Addresses* over *Domain* and *Add subdomain automatically*. Setup's tiles: *Checked … ago*, *Kept awake*, the rest on hover, the nightly time as the app writes times. `homelab setup` lists a step not needed as *(not needed)* and doesn't count it. The `--json` step adds `skipped`. Proved against fakes and the preview only (`TestSkipOptionalStep`, `TestTunnelOneThingAtATime`, `TestMirrorMethodsFlags`, `Setup: an optional step marked Not needed…`, `Setup: a step that can run has one button…`, `Settings › Access: no Domain over Domain…`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Setup open *Optional*, click *Not needed* on *Access away from home (Cloudflare Tunnel)*: it moves under *Not needed · 1* and the count drops. Quit and reopen the app: still there. `grep TUNNEL .env` is as it was, and `cat data/setup.json` shows `"skipped": {"tunnel": true}`. Settings › Access: no *To do* on the tunnel token. *Undo* brings the step back.
 
 ---
 

@@ -413,6 +413,61 @@ export const shellSmokes = [
     await page.click('#toggleDone');
     await page.waitForSelector('#checklist li.done:has(.title:text-is("Step C"))');
   } },
+  // The Settings handoff, PR 3: an optional step can be marked Not needed, kept outside .env, and Undo brings it back.
+  { name: 'Setup: an optional step marked Not needed leaves the count, and Undo brings it back', screen: 'setup', run: async (page) => {
+    await page.waitForSelector('#toggleLater', { timeout: 5000 });
+    const count = async () => page.textContent('#checkCount');
+    const before = await count();
+    const optional = Number((before.match(/· (\d+) optional/) || [])[1]);
+    if (!optional) throw new Error('no optional steps to mark: ' + before);
+    // Only an optional step offers it.
+    if (await page.locator('#checklist li.todo:not(.fold) a.notneeded').count()) throw new Error('Not needed before the optional steps show');
+    await page.click('#toggleLater');
+    const row = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("Alerts when this machine is down")') });
+    await row.locator('a.notneeded').click({ timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.skippedSteps?.heartbeat === true, null, { timeout: 3000 });
+    await page.waitForFunction((n) => document.getElementById('checkCount').textContent.includes(`· ${n} optional`), optional - 1, { timeout: 3000 });
+    if (await row.count()) throw new Error('the step stayed among the optional ones');
+    await page.waitForSelector('#checklist li.fold:has(.title:text-is("Not needed · 1"))', { timeout: 3000 });
+    await page.click('#toggleSkipped');
+    const skipped = page.locator('#checklist li.skipped', { has: page.locator('.title:text-is("Alerts when this machine is down")') });
+    await skipped.waitFor({ timeout: 3000 });
+    if (await skipped.locator('button').count()) throw new Error('a step not needed still offers its buttons');
+    await skipped.locator('a.notneeded:text-is("Undo")').click();
+    await page.waitForFunction(() => window.__MOCK.skippedSteps?.heartbeat === false, null, { timeout: 3000 });
+    await page.waitForFunction((t) => document.getElementById('checkCount').textContent === t, before, { timeout: 3000 });
+    if (await page.isVisible('#toggleSkipped')) throw new Error('Not needed stayed with nothing in it');
+    // Needed steps (the first two stages, above the Optional fold) never offer it.
+    const early = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#checklist > li')];
+      const fold = rows.findIndex((l) => l.querySelector('#toggleLater'));
+      return rows.slice(0, fold).filter((l) => l.querySelector('a.notneeded')).map((l) => l.querySelector('.title')?.textContent);
+    });
+    if (early.length) throw new Error('a needed step offers Not needed: ' + early.join(', '));
+  } },
+  { name: "Setup: a step that can run has one button, its settings a link beside it; one that can't yet, Fill in settings", screen: 'setup', mock: { setup: [
+    { id: 'tunnel', title: 'Access away from home (Cloudflare Tunnel)', why: 'x', state: 'todo', stage: 3, settings: ['TUNNEL_TOKEN'], run: [['up', '--apply']], runLabel: 'Start the tunnel' },
+    { id: 'heartbeat', title: 'Alerts when this machine is down', why: 'x', state: 'todo', stage: 3, settings: ['HEARTBEAT_URL'], open: 'https://healthchecks.io/' },
+    { id: 'a', title: 'Step A', why: 'x', state: 'todo', stage: 1 }] }, run: async (page) => {
+    await page.click('#toggleLater', { timeout: 5000 });
+    const tunnel = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("Access away from home (Cloudflare Tunnel)")') });
+    await tunnel.waitFor({ timeout: 3000 });
+    const buttons = await tunnel.locator('.actions button').allTextContents();
+    if (buttons.join('|') !== 'Start the tunnel') throw new Error('the tunnel row has buttons: ' + buttons.join(', '));
+    if (await tunnel.locator('.actions a:text-is("Settings")').count() !== 1) throw new Error('no Settings link beside Start the tunnel');
+    const heartbeat = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("Alerts when this machine is down")') });
+    if ((await heartbeat.locator('.actions button').allTextContents()).join('|') !== 'Fill in settings') throw new Error('a step with nothing to run lost Fill in settings');
+  } },
+  { name: "Setup's tiles say a few words, the rest on hover, the time as the app writes one", screen: 'setup', run: async (page) => {
+    await page.waitForSelector('#health-agent', { timeout: 5000 });
+    const sub = await page.textContent('#health-agent .sub');
+    if (!/^Checked |^No check yet/.test(sub.trim())) throw new Error('the agent says: ' + sub);
+    if (/every night|15 minutes|03:30/.test(sub)) throw new Error('what it does is still under it: ' + sub);
+    const hover = await page.getAttribute('#health-agent', 'title');
+    if (!/every night at 3:30\s?AM and checks every app every 15 minutes/.test(hover || '')) throw new Error('on hover: ' + hover);
+    const power = await page.textContent('#health-power .sub');
+    if (power.includes('the screen still sleeps')) throw new Error('Power still explains: ' + power);
+  } },
   { name: 'SteamOS: Set up Docker for me moves its bar through the download', screen: 'setup', mock: {
     host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde', runtimeOK: false },
     setup: [{ id: 'runtime', title: 'Docker', why: 'The apps run in Docker.', state: 'todo', run: [['runtime', 'install', '--apply']], runLabel: 'Set up Docker for me' }],

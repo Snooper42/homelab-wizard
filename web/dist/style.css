@@ -4182,3 +4182,8 @@ html #settings > .savebar > #settingsTools { display:flex; align-items:center; j
 html #settings .setbox > .setting > .quietpick { grid-column:2 / -1; grid-row:1; display:flex; align-items:center; gap:8px; justify-self:start; margin:0; min-width:0; }
 html #settings .setbox > .setting > .quietpick > select { width:auto; min-width:0; }
 html #settings .setbox > .setting > .quietpick > .switch { margin:0 4px 0 0; }
+/* Setup's Not needed and Undo: a quiet word after the step's own buttons, not one more button. */
+.checklist .actions a.notneeded { color:var(--muted); font-size:12px; }
+.checklist .actions a.notneeded:hover { color:var(--text); }
+.checklist li.skipped .title { color:var(--muted); }
+.checklist li.skipped .mark { color:var(--muted); }

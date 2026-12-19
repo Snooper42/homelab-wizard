@@ -417,7 +417,7 @@ const settingLabels = {
   DUPLICATI_SECRETS_PASSPHRASE: 'Duplicati Secrets backup passphrase', DUPLICATI_PASSPHRASE: 'Duplicati app data backup passphrase',
   // Storage protections (the owner, Dec 2): each with its own switch.
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
-  IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Give new apps their addresses',
+  IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Add subdomain automatically',
   CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
   HELPER_EMAIL: 'Backup contact email', HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
   VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
@@ -447,7 +447,8 @@ const settingBoxes: Record<string, string[]> = {
   Devices: ['PHONE_COMPANION', 'COMPANION_BIND_IP'],
   Network: ['BIND_IP', 'LAN_BIND_IP', 'ADGUARD_DNS_BIND_IP', 'ADGUARD_DNS_RELAY', 'NAMES_ON_TAILNET', 'HOST_GATEWAY'],
   'Container runtime': ['DOCKER_SOCKET', 'DOCKER_API'],
-  Domain: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
+  // Not "Domain" over a row named Domain (the Settings handoff, PR 3).
+  Addresses: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
   Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
   'Away from home': ['COMPANION_PROXY_KEY'],
   'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],

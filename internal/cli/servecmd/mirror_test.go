@@ -195,7 +195,7 @@ func TestHelloSaysOnlyTheName(t *testing.T) {
 // devices and its week only over https.
 func TestMirrorMethodsFlags(t *testing.T) {
 	m := newTestHomelab(t).mirrorMethods()
-	for _, name := range []string{"MarkSetupDone", "StartAgent"} {
+	for _, name := range []string{"MarkSetupDone", "SkipSetupStep", "StartAgent"} {
 		if !m[name].Change {
 			t.Errorf("%s changes something: only a device allowed to change things", name)
 		}
@@ -212,5 +212,12 @@ func TestMirrorMethodsFlags(t *testing.T) {
 	}
 	if _, _, err := m["MarkSetupDone"].Call(context.Background(), nil); err == nil {
 		t.Error("MarkSetupDone without a step")
+	}
+	if _, _, err := m["SkipSetupStep"].Call(context.Background(), nil); err == nil {
+		t.Error("SkipSetupStep without a step")
+	}
+	// A step Setup needs is never marked not needed, from another computer either.
+	if _, _, err := m["SkipSetupStep"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"runtime"`), json.RawMessage(`true`)}); err == nil {
+		t.Error("a needed step marked not needed")
 	}
 }
