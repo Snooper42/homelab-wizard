@@ -726,10 +726,12 @@
       /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { id: id2, class: "linkbtn small", "aria-expanded": shown10, onClick: toggle2, children: shown10 ? "Hide" : "Show" }) })
     ] });
   }
+  var FOCUS = 3;
   var stageNames = (machine) => ["", `Ready ${machine}`, "Connect your phone"];
   function Checklist({ steps, showDone, showLater, running: running5, failed = {}, on: on2, machine = "this machine" }) {
     const [opened3, setOpened] = s2({});
     const [shownNext, setShownNext] = s2(false);
+    const [shownRest, setShownRest] = s2(false);
     const toggle2 = (id2) => setOpened({ ...opened3, [id2]: !opened3[id2] });
     const now2 = steps.filter((s3) => !waits(s3) && s3.state !== "done");
     const later2 = steps.filter(waits);
@@ -772,11 +774,13 @@
         /* @__PURE__ */ a3("div", { class: "body", children: /* @__PURE__ */ a3("strong", { class: "title", children: "Setup is done" }) })
       ] }),
       first2 && /* @__PURE__ */ a3("li", { class: "grouphead", "data-stage": first2.n, children: `${names5[first2.n]} · ${first2.left.length}` }),
-      first2 && first2.left.map((s3, i3) => row(s3, i3 + 1)),
+      first2 && first2.left.slice(0, FOCUS).map((s3, i3) => row(s3, i3 + 1)),
+      first2 && first2.left.length > FOCUS && /* @__PURE__ */ a3(Fold, { id: "toggleStageRest", cls: "later stagefold", title: `${first2.left.length - FOCUS} more`, names: first2.left.slice(FOCUS).map((s3) => s3.title).join(", "), shown: shownRest, toggle: () => setShownRest(!shownRest) }),
+      first2 && shownRest && first2.left.slice(FOCUS).map((s3, i3) => row(s3, FOCUS + i3 + 1)),
       next && /* @__PURE__ */ a3(Fold, { id: "toggleNextStage", cls: "later stagefold", title: `${names5[next.n]} · ${next.left.length}`, names: next.left.map((s3) => s3.title).join(", "), shown: shownNext, toggle: () => setShownNext(!shownNext) }),
       next && shownNext && next.left.map((s3, i3) => row(s3, i3 + 1)),
       !!later2.length && /* @__PURE__ */ a3(Fold, { id: "toggleLater", cls: "later", title: `Optional · ${later2.length}`, names: later2.map((s3) => s3.title).join(", "), shown: showLater, toggle: on2.toggleLater }),
-      showLater && later2.map((s3, i3) => row(s3, now2.length + i3 + 1)),
+      showLater && later2.map((s3, i3) => row(s3, i3 + 1)),
       !!done.length && /* @__PURE__ */ a3(Fold, { id: "toggleDone", cls: "done", title: `Done · ${done.length}`, shown: showDone, toggle: on2.toggleDone }),
       showDone && done.map((s3, i3) => row(s3, i3 + 1))
     ] });

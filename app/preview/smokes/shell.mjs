@@ -334,6 +334,19 @@ export const shellSmokes = [
     // Setup is in Settings' list while the first two stages have steps left.
     await page.waitForSelector('#settingsNav .pagebtn[data-page="Setup"]', { state: 'attached', timeout: 5000 });
   } },
+  // A newcomer sees at most 3 steps: the stage at hand's first three, the rest folded under N more.
+  { name: 'Setup shows at most three steps at once, the rest under N more', screen: 'setup', mock: { setup: [
+    ...['jobs', 'started', 'tailnet', 'domain', 'adguard'].map((id, i) => ({ id, title: `Step ${i + 1}`, why: 'x', state: 'todo', stage: 1, manual: true })),
+    { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'todo', stage: 2, manual: true }] }, run: async (page) => {
+    await page.waitForSelector('#checklist li.grouphead[data-stage="1"]:text-is("Ready this Mac · 5")', { timeout: 5000 });
+    const shown = async () => page.$$eval('#checklist li.todo .title', (ts) => ts.filter((t) => t.offsetParent).map((t) => t.textContent).join());
+    if ((await shown()) !== 'Step 1,Step 2,Step 3') throw new Error('shown at once: ' + await shown());
+    for (const t of ['Step 4', 'Step 5']) if (await page.isVisible(`#checklist li.todo:has(.title:text-is("${t}"))`)) throw new Error(`${t} shows before N more is opened`);
+    await page.waitForSelector('#checklist li.stagefold:has(#toggleStageRest):has-text("2 more")');
+    await page.click('#toggleStageRest');
+    await page.waitForSelector('#checklist li.todo:has(.title:text-is("Step 5"))');
+    if (await page.isVisible('#checklist li.todo:has(.title:text-is("Tailscale on phones and computers"))')) throw new Error('the second stage opened with the first one’s rest');
+  } },
   // Once the first two stages are done, Setup leaves Settings' list and Home's Worth doing has what is worth it: the
   // alerts and the password manager, each opening Setup with the optional steps shown; × hides the card.
   { name: 'Setup done: it leaves Settings’ list, and Home’s Worth doing opens it at the optional steps', screen: 'status', mock: { statusOpen: '', setup: [

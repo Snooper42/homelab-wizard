@@ -74,6 +74,9 @@ function Fold({ id, cls, title, names, shown, toggle }: { id: string; cls: strin
   );
 }
 
+/** How many of the stage at hand's steps show at once (DEV-12: a newcomer sees at most 3). */
+const FOCUS = 3;
+
 /** The first two stages' names, as Setup heads them; the third is the Optional fold. */
 const stageNames = (machine: string) => ['', `Ready ${machine}`, 'Connect your phone'];
 
@@ -82,6 +85,8 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   // The stage after the one at hand, opened early by hand.
   const [shownNext, setShownNext] = useState(false);
+  // The stage at hand's steps past the first few, opened by hand.
+  const [shownRest, setShownRest] = useState(false);
   const toggle = (id: string) => setOpened({ ...opened, [id]: !opened[id] });
   const now = steps.filter((s) => !waits(s) && s.state !== 'done');
   const later = steps.filter(waits);
@@ -136,11 +141,13 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
         <div class="body"><strong class="title">Setup is done</strong></div>
       </li>}
       {first && <li class="grouphead" data-stage={first.n}>{`${names[first.n]} · ${first.left.length}`}</li>}
-      {first && first.left.map((s, i) => row(s, i + 1))}
+      {first && first.left.slice(0, FOCUS).map((s, i) => row(s, i + 1))}
+      {first && first.left.length > FOCUS && <Fold id="toggleStageRest" cls="later stagefold" title={`${first.left.length - FOCUS} more`} names={first.left.slice(FOCUS).map((s) => s.title).join(', ')} shown={shownRest} toggle={() => setShownRest(!shownRest)} />}
+      {first && shownRest && first.left.slice(FOCUS).map((s, i) => row(s, FOCUS + i + 1))}
       {next && <Fold id="toggleNextStage" cls="later stagefold" title={`${names[next.n]} · ${next.left.length}`} names={next.left.map((s) => s.title).join(', ')} shown={shownNext} toggle={() => setShownNext(!shownNext)} />}
       {next && shownNext && next.left.map((s, i) => row(s, i + 1))}
       {!!later.length && <Fold id="toggleLater" cls="later" title={`Optional · ${later.length}`} names={later.map((s) => s.title).join(', ')} shown={showLater} toggle={on.toggleLater} />}
-      {showLater && later.map((s, i) => row(s, now.length + i + 1))}
+      {showLater && later.map((s, i) => row(s, i + 1))}
       {!!done.length && <Fold id="toggleDone" cls="done" title={`Done · ${done.length}`} shown={showDone} toggle={on.toggleDone} />}
       {showDone && done.map((s, i) => row(s, i + 1))}
     </>
