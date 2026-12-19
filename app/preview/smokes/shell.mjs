@@ -12,6 +12,28 @@ import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
   ...mirrorSmokes,
+  // A part that throws while drawing shows one line with Try again, never a blank page that stays so (the owner, Dec 19:
+  // Library went black after a resize and wouldn't come back). Here Library's record has a broken entry; the rest of
+  // the app still works, and once the record reads well again, picking a section draws Library whole.
+  { name: 'A page that fails to draw says so, and comes back', screen: 'status', run: async (page) => {
+    await page.evaluate(() => { window.__good = window.__MOCK.tidy; window.__MOCK.tidy = { ...window.__good, needs: [null] }; });
+    await page.click('nav [data-screen="tidy"]', { timeout: 5000 });
+    const note = page.locator('#tidy .guardnote[role="alert"]');
+    await note.waitFor({ timeout: 5000 });
+    if (!/Couldn’t show this/.test(await note.textContent())) throw new Error('no words on the note: ' + await note.textContent());
+    if (!/TypeError/.test(await note.locator('.bad').getAttribute('title') || '')) throw new Error('the error not on hover');
+    if (await page.locator('#tidy .tidybody').count()) throw new Error('a half-drawn Library left beside the note');
+    await page.click('nav [data-screen="status"]');
+    await page.waitForSelector('#status.active #statusFind', { timeout: 5000 });
+    if (await page.locator('#status .guardnote').count()) throw new Error('Home caught Library\'s error');
+    // Back on Library with the record still broken: the note again, not a loop and not a blank page.
+    await page.click('nav [data-screen="tidy"]');
+    await note.waitFor({ timeout: 5000 });
+    // Check again (⌘R) once the record reads well: Library whole, no restart.
+    await page.evaluate(() => { window.__MOCK.tidy = window.__good; window.runtime.EventsEmit('refresh'); });
+    await page.waitForSelector('#tidy .tidybody', { timeout: 5000 });
+    if (await note.count()) throw new Error('the note stayed once Library could be drawn');
+  } },
   // On a device that only looks, and a wall screen, no Check now: it runs on the computer, as a change does.
   ...[['a device that only looks', ['companion']], ['a wall screen', ['companion', 'can-change', 'kiosk']]].map(([who, phone]) => ({ name: `Check now is not on ${who}`, screen: 'status', phone, run: async (page) => {
     await page.waitForSelector('#statusApps', { timeout: 8000 });

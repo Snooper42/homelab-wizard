@@ -1,4 +1,5 @@
-import { Fragment, render, type ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
+import { render } from '../parts/guard';
 import { thisMachine } from '../core';
 import { mirrored } from '../mirror';
 import { diskBytes, purgeableWords } from '../format';

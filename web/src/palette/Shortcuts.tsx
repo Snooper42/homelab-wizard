@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
 import { isMac, mod, onPhone } from '../core';
 

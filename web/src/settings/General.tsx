@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { ago, never } from '../format';
 import { Hover } from '../parts/Hover';
 import { Box, BoxRow } from './Box';

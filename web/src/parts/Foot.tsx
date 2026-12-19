@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from './guard';
 import { ActionLink } from '../ActionLink';
 
 export interface FootProps {

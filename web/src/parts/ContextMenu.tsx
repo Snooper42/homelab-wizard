@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from './guard';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { $ } from '../core';
 import { putInside } from './place';

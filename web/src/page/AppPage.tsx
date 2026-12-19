@@ -1,6 +1,7 @@
 import { AppMark } from '../parts/AppMark';
 import { Crumbs } from '../parts/Crumbs';
-import { render, type ComponentChildren } from 'preact';
+import { type ComponentChildren } from 'preact';
+import { render } from '../parts/guard';
 import { useEffect, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, dayText, never } from '../format';
