@@ -49,9 +49,13 @@ export function useHoverCard<T extends HTMLElement>(tip: ComponentChildren, { wi
   }, [open]);
   // Gone once the page moves or the window goes to the back: a card left open over the screen's heading otherwise
   // stayed there (the owner, Dec 18), its trigger scrolled away from under the pointer.
+  // Only a move of its trigger closes it: a tap first scrolls its button into view, and that scroll arrives after the card
+  // opened, with the button already where it stays (the phone's view-only page lost its card that way).
   useLayoutEffect(() => {
     if (!open) return;
-    const away = () => hide();
+    const t = at.current, from = t?.getBoundingClientRect();
+    const moved = () => { const r = t?.getBoundingClientRect(); return !r || !from || Math.abs(r.top - from.top) > 2 || Math.abs(r.left - from.left) > 2; };
+    const away = (e: Event) => { if (e.type !== 'scroll' || moved()) hide(); };
     addEventListener('scroll', away, true);
     addEventListener('blur', away);
     return () => { removeEventListener('scroll', away, true); removeEventListener('blur', away); };

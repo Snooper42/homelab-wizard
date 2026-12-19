@@ -300,3 +300,21 @@ func TestRegistryDigest(t *testing.T) {
 		}
 	}
 }
+
+// `docker system df -v` answers one object; its Volumes are read, and
+// anything else is an error, not an empty list.
+func TestParseVolumes(t *testing.T) {
+	vols, err := ParseVolumes([]byte(`{"Images":[],"Volumes":[{"Name":"immich_immich-pgdata","Links":"1","Size":"3.2GB"},{"Name":"x","Size":"0B"}]}` + "\n"))
+	if err != nil || len(vols) != 2 || vols[0].Name != "immich_immich-pgdata" || vols[0].Size != "3.2GB" {
+		t.Fatalf("got %+v, %v", vols, err)
+	}
+	if n := (Volume{Name: "homelab_budget_tracker_moneymatter-db", Labels: "com.docker.compose.project=homelab_budget_tracker,com.docker.compose.volume=moneymatter-db"}).ComposeName(); n != "moneymatter-db" {
+		t.Errorf("compose name %q", n)
+	}
+	if n := (Volume{Name: "loose"}).ComposeName(); n != "loose" {
+		t.Errorf("a volume compose didn't make: %q", n)
+	}
+	if _, err := ParseVolumes([]byte("Error response from daemon")); err == nil {
+		t.Fatal("no error for words that aren't JSON")
+	}
+}

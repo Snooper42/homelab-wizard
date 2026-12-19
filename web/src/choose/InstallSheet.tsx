@@ -56,7 +56,7 @@ export function StoreNotes(p: StoreHeadProps) { return <Store {...p} part="notes
 /** A dependency's state in a word: Running, Stopped, or what the install does with it. */
 const depState = (state: string | undefined) => state === 'running' ? 'Running' : state && state !== 'missing' ? 'Stopped' : 'Installs with it';
 /** A category's label as the sidebar has it: Media automation, in sentence case. */
-const catLabel = (id: string, label: string) => (id === 'media-automation' ? 'Media automation' : label);
+export const catLabel = (id: string, label: string) => (id === 'media-automation' ? 'Media automation' : label);
 
 function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, edit, states = {}, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
   const name = (id: string) => catalog.apps.find((a) => a.id === id)?.name || id;

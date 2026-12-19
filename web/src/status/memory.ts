@@ -15,18 +15,33 @@ export function formatMem(bytes: number): string {
   return bytes > 0 ? '<1 MB' : '0 MB';
 }
 
+/** Each helper's app: the first that depends on it, or else the one its name starts as (immich-machine-learning,
+ * which no app lists, to immich-server). A helper with neither is left out. */
+export function helperOwners(catalog: api.Catalog | null): Record<string, string> {
+  const apps = catalog?.apps || [];
+  const helper = new Set(apps.filter((a) => a.kind === 'helper').map((a) => a.id));
+  const out: Record<string, string> = {};
+  for (const a of apps) {
+    if (helper.has(a.id)) continue;
+    for (const d of a.dependsOn || []) if (helper.has(d) && !out[d]) out[d] = a.id;
+  }
+  for (const h of helper) {
+    if (out[h]) continue;
+    const stem = h.split('-')[0];
+    const main = apps.find((a) => !helper.has(a.id) && a.id.split('-')[0] === stem);
+    if (main) out[h] = main.id;
+  }
+  return out;
+}
+
 export function memoryByApp(stats: docker.Stat[], catalog: api.Catalog | null): Record<string, number> {
-  const bytes = new Map(stats.map((s) => [s.name, parseMem(s.mem)]));
-  const kind = new Map((catalog?.apps || []).map((a) => [a.id, a.kind]));
+  const owners = helperOwners(catalog);
+  const helper = new Set((catalog?.apps || []).filter((a) => a.kind === 'helper').map((a) => a.id));
+  const apps = new Set((catalog?.apps || []).filter((a) => a.kind !== 'helper').map((a) => a.id));
   const out: Record<string, number> = {};
-  const claimed = new Set<string>();
-  for (const a of catalog?.apps || []) {
-    if (a.kind === 'helper') continue;
-    let n = bytes.get(a.id) || 0;
-    for (const d of a.dependsOn || []) {
-      if (kind.get(d) === 'helper' && !claimed.has(d)) { n += bytes.get(d) || 0; claimed.add(d); }
-    }
-    if (bytes.has(a.id) || n) out[a.id] = n;
+  for (const s of stats) {
+    const id = helper.has(s.name) ? owners[s.name] : s.name;
+    if (id && apps.has(id)) out[id] = (out[id] || 0) + parseMem(s.mem);
   }
   return out;
 }

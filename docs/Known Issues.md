@@ -63,7 +63,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
+| ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0055: Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac
+
+UI PR 5 (Dec 19). The nightly backup now also reads each named volume's size with `docker system df -v` and keeps it in `data/storage.json` (`volumes`, added; `TestNamedVolumes`, `TestParseVolumes`, and `TestBackupWritesVerifiedFiles` against the fake docker). Analytics gives each volume to its app (by its helper, or its name's first word: `immich-pgdata` to Immich) and adds Immich's photos to Immich. Not yet seen: how long `docker system df -v` takes on the Mac's OrbStack with Immich's library, and that its sizes match OrbStack's own.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** after a night's backup, open Analytics and sort by Disk: Immich and MoneyMatter show a size, not a dash.
 
 ---
 

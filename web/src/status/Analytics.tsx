@@ -1,12 +1,11 @@
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
+import { catLabel } from '../choose/InstallSheet';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Row, Rows } from '../parts/Row';
 import { ago, bytes, diskBytes } from '../format';
-import { Spark } from '../Spark';
-import { formatMem, memoryByApp } from './memory';
-import type { History } from './Usage';
+import { formatMem, helperOwners, memoryByApp } from './memory';
 
 /** The whole machine's samples, oldest first: the apps' processor (percent of one core) and memory (bytes). */
 export interface Totals { at: number[]; cpu: number[]; mem: number[] }
@@ -23,15 +22,14 @@ export function recordTotals(t: Totals, stats: docker.Stat[], catalog: api.Catal
 }
 
 export interface AnalyticsProps {
-  /** Its breadcrumbs: Home, and back to it. */
   stats: docker.Stat[];
-  /** Each app's processor samples (Usage's), by compose service. */
-  history: History;
   totals: Totals;
   /** This computer's processor cores; none on a phone (the phone's own would mislead). */
   cores?: number;
   /** The drive the apps keep their data on: free and total bytes. */
-  disk: { free: number; total: number; low?: boolean } | null;
+  disk: { free: number; total: number; low?: boolean; filling?: boolean } | null;
+  /** This computer's memory in bytes; none on a phone. */
+  ram?: number;
   /** Each app's folder, as the nightly backup measured it. */
   storage: storage.Record | null;
   apps: api.AppStatus[];
@@ -53,7 +51,7 @@ function Pressure({ m, stop }: { m: health.Memory; stop?: (id: string) => void }
   return (
     <Card kind="antpressure" id="memoryPressure" role="status">
       <div class="anthead"><h2 class="bad">Memory nearly full</h2><span class="muted">{m.since ? `since ${ago(m.since)}` : ''}</span></div>
-      <p class="muted">The apps use {share}% of the {memText(m.total)} Docker has. Stop one you don't need now.</p>
+      <p class="muted">{share}% of {memText(m.total)}</p>
       <Rows>
         {(m.biggest || []).map((a) => (
           <Row key={a.name} dot="warn" title={a.name} end={<>
@@ -66,114 +64,214 @@ function Pressure({ m, stop }: { m: health.Memory; stop?: (id: string) => void }
   );
 }
 
-/** Bytes on a drive, short: "3.4 TB", "412 GB". */
 /** A drive's or a folder's size in 1024s, as This Mac, the sidebar and the CLI give it. */
 export const formatDisk = (b: number): string => diskBytes(Math.max(0, b));
 
-const pct = (n: number) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
-const minutesOf = (t: Totals) => (t.at.length > 1 ? Math.max(1, Math.round((t.at[t.at.length - 1] - t.at[0]) / 60000)) : 0);
+/** The machine's memory as its spec says it, in 1024s: 16 GB, 8 GB. */
+const ramText = (n: number) => { const g = n / 2 ** 30; return `${g >= 10 ? Math.round(g) : g.toFixed(1).replace(/\.0$/, '')} GB`; };
 
-/** A line over time with its area under it, scaled from 0 to its peak, with three marks on the right. */
-function Chart({ values, kind, label, mark }: { values: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string }) {
+/** A share of the processor, to a tenth: 0.0%, 1.5%, 12.3%. */
+const cpuText = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`;
+const minutesOf = (t: Totals) => (t.at.length > 1 ? Math.max(1, Math.round((t.at[t.at.length - 1] - t.at[0]) / 60000)) : 0);
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** A line over time with its area under it, scaled from 0 to its peak: three marks on the right, its start, middle and
+ * end below it, and the reading under the pointer on hover. */
+function Chart({ values, at, kind, label, mark }: { values: number[]; at: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string }) {
+  const [hover, setHover] = useState(-1);
   const w = 600, h = 110;
   const top = Math.max(...values, kind === 'cpu' ? 10 : 1) * 1.15;
   const x = (i: number) => (i / Math.max(1, values.length - 1)) * w, y = (v: number) => h - (v / top) * h;
   const line = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const move = (e: MouseEvent) => {
+    const r = (e.currentTarget as Element).getBoundingClientRect();
+    setHover(Math.max(0, Math.min(values.length - 1, Math.round(((e.clientX - r.left) / Math.max(1, r.width)) * (values.length - 1)))));
+  };
+  const ticks = at.length > 1 ? [at[0], at[Math.floor((at.length - 1) / 2)], at[at.length - 1]] : [];
   return (
     <figure class={'antimeline ' + kind}>
-      <figcaption>{label}</figcaption>
+      <figcaption>{label}{hover >= 0 && <span class="antread">{clock(at[hover])} · {mark(values[hover])}</span>}</figcaption>
       <div class="antplot">
-        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`}>
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`}
+          onMouseMove={move} onMouseLeave={() => setHover(-1)}>
           {[0.25, 0.5, 0.75].map((f) => <line key={f} class="grid" x1="0" x2={w} y1={h * f} y2={h * f} />)}
           <polygon class="area" points={`0,${h} ${line} ${w},${h}`} />
           <polyline class="line" points={line} vector-effect="non-scaling-stroke" />
+          {hover >= 0 && <line class="cursor" x1={x(hover)} x2={x(hover)} y1="0" y2={h} vector-effect="non-scaling-stroke" />}
         </svg>
         <span class="antmarks" aria-hidden="true">{[0.75, 0.5, 0.25].map((f) => <span key={f}>{mark(top * f)}</span>)}</span>
       </div>
+      {ticks.length > 0 && <div class="antticks" aria-hidden="true">{ticks.map((t, i) => <span key={i}>{i === 2 ? 'Now' : clock(t)}</span>)}</div>}
     </figure>
   );
 }
 
-export function Analytics({ stats, history, totals, cores, disk, storage, apps, catalog, icons, page, pressure, stop }: AnalyticsProps) {
+/** A bar of how much of something is used: one share, or several side by side. */
+function Meter({ parts, label, tone }: { parts: { share: number; kind: string; title?: string }[]; label: string; tone?: string }) {
+  return (
+    <div class={'antbar antmeter' + (tone ? ' ' + tone : '')} role="img" aria-label={label}>
+      {parts.filter((p) => p.share > 0).map((p) => <span key={p.kind} class={p.kind} title={p.title} style={{ width: `${Math.min(100, Math.max(1, p.share))}%` }} />)}
+    </div>
+  );
+}
+
+type SortKey = 'app' | 'mem' | 'cpu' | 'disk';
+const sortStore = 'homelab.analyticsSort';
+/** The table's order, as last picked in this window (never in .env): Memory, heaviest first, at first. */
+function keptSort(): { key: SortKey; down: boolean } {
+  try {
+    const v = JSON.parse(localStorage.getItem(sortStore) || 'null');
+    if (v && ['app', 'mem', 'cpu', 'disk'].includes(v.key)) return { key: v.key, down: !!v.down };
+  } catch { /* none kept */ }
+  return { key: 'mem', down: true };
+}
+
+/** Rows ordered by key, every one with no figure (—) after those with one, whichever way. */
+export function sortRows<T>(rows: T[], value: (r: T) => number | string | null, down: boolean): T[] {
+  return [...rows].sort((a, b) => {
+    const x = value(a), y = value(b);
+    if (x === null || y === null) return x === null && y === null ? 0 : x === null ? 1 : -1;
+    const c = typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number);
+    return down ? -c : c;
+  });
+}
+
+/** Each app's disk: its folder in data/appdata and its named volumes, each given to the app it belongs to (a helper's to
+ * the app it helps, "immich-pgdata" to Immich), and Immich's photos to Immich. */
+export function diskByApp(storage: storage.Record | null, catalog: api.Catalog | null, helpers: Record<string, string>): Record<string, number> {
+  const apps = catalog?.apps || [];
+  const owner = (name: string) => {
+    if (apps.some((a) => a.id === name)) return helpers[name] || name;
+    const stem = name.split('-')[0];
+    const main = apps.find((a) => a.kind !== 'helper' && a.id.split('-')[0] === stem);
+    return main ? main.id : name;
+  };
+  const out: Record<string, number> = {};
+  for (const f of [...(storage?.apps || []), ...(storage?.volumes || [])]) out[owner(f.app)] = (out[owner(f.app)] || 0) + f.bytes;
+  const photos = (storage?.photos || []).reduce((s, p) => s + p.bytes, 0);
+  if (photos && apps.some((a) => a.id === 'immich-server')) out['immich-server'] = (out['immich-server'] || 0) + photos;
+  return out;
+}
+
+export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop }: AnalyticsProps) {
   const [all, setAll] = useState(false);
+  const [sort, setSortNow] = useState(keptSort);
+  const [cat, setCat] = useState('');
+  const [stack, setStack] = useState('');
+  const [find, setFind] = useState('');
   const byId = Object.fromEntries(apps.map((a) => [a.id, a]));
-  const nameOf = (id: string) => byId[id]?.name || catalog?.apps.find((a) => a.id === id)?.name || id;
+  const info = (id: string) => catalog?.apps.find((a) => a.id === id);
+  const nameOf = (id: string) => byId[id]?.name || info(id)?.name || id;
   const mem = memoryByApp(stats, catalog);
   // An app's processor: its own and its helpers', as its memory is counted.
-  const helpers = Object.fromEntries((catalog?.apps || []).filter((a) => a.kind !== 'helper').flatMap((a) => (a.dependsOn || []).filter((d) => catalog?.apps.find((x) => x.id === d)?.kind === 'helper').map((d) => [d, a.id])));
+  const helpers = helperOwners(catalog);
   const cpu: Record<string, number> = {};
-  const past: Record<string, number[]> = {};
   for (const s of stats) {
     const id = helpers[s.name] || s.name;
     cpu[id] = (cpu[id] || 0) + s.cpu;
-    if (!helpers[s.name]) past[id] = history.get(s.name) || [];
   }
-  const disked = Object.fromEntries((storage?.apps || []).map((f) => [f.app, f.bytes]));
+  const disked = diskByApp(storage, catalog, helpers);
   const ids = [...new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id) => byId[id] || catalog?.apps.some((a) => a.id === id));
-  const rows = ids.sort((a, b) => (mem[b] || 0) - (mem[a] || 0) || (cpu[b] || 0) - (cpu[a] || 0));
-  // Recent, each app's line of its processor, once any has three readings: before that it was a column of nothing (Home audit A1).
-  const sparks = rows.some((id) => (past[id]?.length || 0) > 2);
-  const most = Math.max(1, ...rows.map((id) => mem[id] || 0));
   const totalCpu = stats.reduce((s, x) => s + x.cpu, 0), totalMem = Object.values(mem).reduce((s, n) => s + n, 0);
-  const busiest = [...rows].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
-  const heaviest = rows[0];
-  const read = stats.length > 0;
-  const mins = minutesOf(totals);
   // An app's processor as a share of the whole machine, as the card's figure and the chart are.
   const share = (v: number) => (cores ? v / cores : v);
-  const span = mins ? (mins === 1 ? 'The last minute' : `The last ${mins} minutes`) : 'Now';
-  const who = (id: string | undefined, words: string) => id
-    ? <span class="antwho"><AppMark id={id} name={nameOf(id)} icon={icons?.[id] || ''} small /><span class="antname">{nameOf(id)}</span><span class="antfigs">{words}</span></span>
+  const busiest = [...ids].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
+  const heaviest = [...ids].sort((a, b) => (mem[b] || 0) - (mem[a] || 0))[0];
+  const read = stats.length > 0;
+  const mins = minutesOf(totals);
+  // Totals keep an hour: a full hour is the last hour, less is everything since this window opened.
+  const span = mins >= 59 ? 'Last hour' : 'Since launch';
+  const top = (id: string | undefined, words: string) => id
+    ? <span class="antwho">Top app: <span class="antname">{nameOf(id)}</span><span class="antfigs"> · {words}</span></span>
     : <span class="antwho">Not read yet</span>;
-  const used = disk && disk.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - disk.free / disk.total)))) : 0;
-  const folders = (storage?.apps || []).reduce((s, f) => s + f.bytes, 0);
+  const used = disk && disk.total ? Math.max(0, disk.total - disk.free) : 0;
+  const folders = Object.values(disked).reduce((s, n) => s + n, 0) - (storage?.photos || []).reduce((s, p) => s + p.bytes, 0);
   const photos = (storage?.photos || []).reduce((s, p) => s + p.bytes, 0);
+  const other = Math.max(0, used - folders - photos);
+  const of = (n: number) => (disk?.total ? (n / disk.total) * 100 : 0);
+  const diskTone = disk?.low ? 'bad' : disk?.filling ? 'warn' : '';
+  // The table: by category, stack and name, then in the order picked; the top 10 until Show all, or every match.
+  const cats = (catalog?.categories || []).filter((c) => ids.some((id) => info(id)?.category === c.id));
+  const stacks = (catalog?.presets || []).filter((p) => p.id.startsWith('stack:') && p.apps.some((a) => ids.includes(a)));
+  const q = find.trim().toLowerCase();
+  const shown = ids.filter((id) => (!cat || info(id)?.category === cat) && (!stack || stacks.find((s) => s.id === stack)?.apps.includes(id)) && (!q || nameOf(id).toLowerCase().includes(q)));
+  const value = (id: string): number | string | null => sort.key === 'app' ? nameOf(id).toLowerCase() : sort.key === 'mem' ? (id in mem ? mem[id] : null) : sort.key === 'cpu' ? (id in cpu ? cpu[id] : null) : disked[id] || null;
+  const rows = sortRows(shown, value, sort.key === 'app' ? !sort.down : sort.down);
+  const filtered = !!(cat || stack || q);
+  const many = !filtered && !all && rows.length > 10;
+  const most = Math.max(1, ...ids.map((id) => mem[id] || 0));
+  const setSort = (key: SortKey) => {
+    const next = { key, down: sort.key === key ? !sort.down : key !== 'app' };
+    setSortNow(next);
+    try { localStorage.setItem(sortStore, JSON.stringify(next)); } catch { /* kept for now only */ }
+  };
+  const head = (key: SortKey, label: string, num = true) => (
+    <th class={num ? 'num' : undefined} aria-sort={sort.key === key ? (sort.down ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" class="antsort" onClick={() => setSort(key)}>{label}{sort.key === key ? (sort.down ? ' ↓' : ' ↑') : ''}</button>
+    </th>
+  );
+  const sum = (xs: Record<string, number>) => shown.reduce((s, id) => s + (xs[id] || 0), 0);
+  const what = [cats.find((c) => c.id === cat), stacks.find((s) => s.id === stack)].filter(Boolean).map((x) => ('label' in x! ? catLabel(x!.id, x!.label) : (x as api.Preset).name));
   return (
     <div class="antpage">
       <div class="row header"><div><h1>Analytics</h1></div></div>
       <div class="anttiles">
         <Card kind="anttile" id="antCpu">
           <div class="anthead"><h2>Processor</h2><span class="muted">{cores ? `${cores} cores` : ''}</span></div>
-          <div class="antfig">{read ? <>{cores ? pct(totalCpu / cores) : pct(totalCpu)}<small>%</small> <span class="muted">{cores ? 'in use' : 'of a core'}</span></> : '—'}</div>
-          <div class="antline muted">{read && busiest && cpu[busiest] >= 0.1 ? who(busiest, `· ${pct(share(cpu[busiest]))}%`) : read ? <span class="antwho">Every app idle</span> : who(undefined, '')}</div>
-          <div class="antfoot">{totals.cpu.length > 2 ? <Spark values={totals.cpu} w={240} h={36} title={`The apps' processor, ${span.toLowerCase()}`} /> : <span class="antempty" />}</div>
+          <div class="antfig">{read ? <>{cpuText(share(totalCpu)).replace('%', '')}<small>%</small> <span class="muted">{cores ? 'in use' : 'of a core'}</span></> : '—'}</div>
+          <div class="antline muted">{read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share(cpu[busiest]))) : read ? <span class="antwho">Every app idle</span> : top(undefined, '')}</div>
+          <div class="antfoot">{read ? <Meter parts={[{ share: share(totalCpu), kind: 'cpu' }]} label={`${cpuText(share(totalCpu))} in use`} /> : <span class="antempty" />}</div>
         </Card>
         <Card kind="anttile" id="antMem">
-          <div class="anthead"><h2>Memory</h2><span class="muted" /></div>
+          <div class="anthead"><h2>Memory</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>
           <div class="antfig">{read ? <>{formatMem(totalMem).replace(/ (\w+)$/, '')}<small>{formatMem(totalMem).replace(/^[^ ]+/, '')}</small> <span class="muted">in use</span></> : '—'}</div>
-          <div class="antline muted">{read && heaviest ? who(heaviest, `· ${formatMem(mem[heaviest] || 0)}`) : who(undefined, '')}</div>
-          <div class="antfoot">{totals.mem.length > 2 ? <Spark values={totals.mem} w={240} h={36} title={`The apps' memory, ${span.toLowerCase()}`} /> : <span class="antempty" />}</div>
+          <div class="antline muted">{read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(undefined, '')}</div>
+          <div class="antfoot">{read && ram ? <Meter parts={[{ share: (totalMem / ram) * 100, kind: 'mem' }]} label={`${Math.round((totalMem / ram) * 100)}% of memory in use`} /> : <span class="antempty" />}</div>
         </Card>
         <Card kind="anttile" id="antDisk">
           <div class="anthead"><h2>Drives</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>
-          <div class={'antfig' + (disk?.low ? ' bad' : '')}>{disk ? <>{formatDisk(disk.free).replace(/ (\w+)$/, '')}<small>{formatDisk(disk.free).replace(/^[^ ]+/, '')}</small> <span class="muted">free</span></> : '—'}</div>
-          <div class="antline muted"><span class="antwho">{folders ? `The apps' data ${formatDisk(folders)}${photos ? ` · photos ${formatDisk(photos)}` : ''}` : disk ? `${formatDisk(disk.total - disk.free)} used` : 'Not read yet'}</span></div>
-          <div class="antfoot">{disk?.total ? <div class="antbar" role="img" aria-label={`${used}% used`}><span style={{ width: `${used}%` }} /></div> : <span class="antempty" />}</div>
+          <div class={'antfig' + (diskTone ? ' ' + diskTone : '')}>{disk ? <>{formatDisk(disk.free).replace(/ (\w+)$/, '')}<small>{formatDisk(disk.free).replace(/^[^ ]+/, '')}</small> <span class="muted">free</span></> : '—'}</div>
+          <div class="antline muted"><span class="antwho">{diskTone ? <span class={diskTone + ' diskfull'}>{disk?.low ? 'Nearly full' : 'Getting full'}</span> : null}
+            {disk ? <span class={'antlegend' + (diskTone ? ' ' + diskTone : '')}>{[['apps', 'Apps', folders], ['photos', 'Photos', photos], ['other', 'Other', other]].filter(([, , n]) => (n as number) > 0).map(([k, l, n]) => <span key={k as string} class={'key ' + k} title={formatDisk(n as number)}>{l}</span>)}</span> : 'Not read yet'}</span></div>
+          <div class="antfoot">{disk?.total ? <Meter tone={diskTone} label={`${Math.round(of(used))}% used`} parts={[
+            { share: of(Math.max(0, folders)), kind: 'apps', title: `Apps · ${formatDisk(Math.max(0, folders))}` }, { share: of(photos), kind: 'photos', title: `Photos · ${formatDisk(photos)}` }, { share: of(other), kind: 'other', title: `Other · ${formatDisk(other)}` }]} /> : <span class="antempty" />}</div>
         </Card>
       </div>
       {pressure && pressure.total > 0 && <Pressure m={pressure} stop={stop} />}
       {totals.cpu.length > 2 && <Card kind="antweek" id="antTime">
         <div class="anthead"><h2>{span}</h2><span class="muted" /></div>
-        <Chart values={totals.cpu} kind="cpu" label="Processor" mark={(v) => `${Math.round(cores ? v / cores : v)}%`} />
-        <Chart values={totals.mem} kind="mem" label="Memory" mark={(v) => formatMem(v)} />
+        <Chart values={totals.cpu} at={totals.at} kind="cpu" label="Processor" mark={(v) => `${Math.round(cores ? v / cores : v)}%`} />
+        <Chart values={totals.mem} at={totals.at} kind="mem" label="Memory" mark={(v) => formatMem(v)} />
       </Card>}
       <Card kind="antapps" id="antApps">
-        <div class="anthead"><h2>What each app uses</h2><span class="muted" /></div>
+        <div class="anthead">
+          <h2>Apps</h2>
+          <span class="antfilters">
+            {cats.length > 1 && <select id="antCat" aria-label="Category" value={cat} onChange={(e) => setCat((e.target as HTMLSelectElement).value)}>
+              <option value="">Category</option>{cats.map((c) => <option key={c.id} value={c.id}>{catLabel(c.id, c.label)}</option>)}
+            </select>}
+            {stacks.length > 0 && <select id="antStack" aria-label="Stack" value={stack} onChange={(e) => setStack((e.target as HTMLSelectElement).value)}>
+              <option value="">Stack</option>{stacks.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>}
+            <input type="search" id="antFind" placeholder="Search" aria-label="Search apps" value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} />
+          </span>
+        </div>
+        {filtered && <p class="antsub muted" id="antSubtotal">{[...what, `${shown.length} ${shown.length === 1 ? 'app' : 'apps'}`, formatMem(sum(mem)), sum(disked) ? formatDisk(sum(disked)) : ''].filter(Boolean).join(' · ')}</p>}
         {rows.length ? <table class="anttable">
-          <thead><tr><th>App</th><th>Memory now</th>{sparks && <th class="antspark">Recent</th>}<th class="num">Processor</th><th class="num">On disk</th></tr></thead>
+          <thead><tr>{head('app', 'App', false)}{head('mem', 'Memory')}{head('cpu', 'CPU')}{head('disk', 'Disk')}<th class="go"><span class="sr">Open</span></th></tr></thead>
           <tbody>
-            {(all ? rows : rows.slice(0, 8)).map((id) => (
-              <tr key={id} class={byId[id] ? 'topage' : undefined} onClick={byId[id] ? () => page(byId[id]) : undefined}>
+            {(many ? rows.slice(0, 10) : rows).map((id) => (
+              <tr key={id} class={byId[id] ? 'topage' : undefined} data-app={id} onClick={byId[id] ? () => page(byId[id]) : undefined}>
                 <td><span class="antapp"><AppMark id={id} name={nameOf(id)} icon={icons?.[id] || ''} small />{nameOf(id)}</span></td>
-                <td><span class="antmem"><span class="antbar"><span style={{ width: `${mem[id] ? Math.max(2, Math.round((mem[id] / most) * 100)) : 0}%` }} /></span>{formatMem(mem[id] || 0)}</span></td>
-                {sparks && <td class="antspark">{(past[id]?.length || 0) > 2 ? <Spark values={past[id]} w={120} h={18} title={`${nameOf(id)}'s processor, ${span.toLowerCase()}`} /> : null}</td>}
-                <td class="num">{pct(share(cpu[id] || 0))}%</td>
+                <td class="num"><span class="antmem"><span class="antbar"><span style={{ width: `${mem[id] ? Math.max(2, Math.round((mem[id] / most) * 100)) : 0}%` }} /></span>{id in mem ? formatMem(mem[id]) : '—'}</span></td>
+                <td class="num">{id in cpu ? cpuText(share(cpu[id])) : '—'}</td>
                 <td class="num">{disked[id] ? formatDisk(disked[id]) : '—'}</td>
+                <td class="go">{byId[id] && <button type="button" class="iconbtn" aria-label={`Open ${nameOf(id)}`} onClick={(e) => { e.stopPropagation(); page(byId[id]); }}>›</button>}</td>
               </tr>
             ))}
           </tbody>
-        </table> : <p class="muted antwait">Not read yet</p>}
-        {rows.length > 8 && <button type="button" class="linkbtn antall" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button>}
+        </table> : <p class="muted antwait">{read ? 'No match' : 'Not read yet'}</p>}
+        {!filtered && rows.length > 10 && <button type="button" class="linkbtn antall" onClick={() => setAll(!all)}>{all ? 'Show top 10' : 'Show all'}</button>}
       </Card>
     </div>
   );

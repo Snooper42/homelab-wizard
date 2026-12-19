@@ -439,7 +439,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       }
       const transactions = l.transactions.map((t, i) => ({ ...t, id: t.id || `n${i + 1}` })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
       (M.ledgerSaved ??= []).push(l); M.ledger = { rev: 'r' + (M.ledgerSaved.length + 1), transactions }; return later(M.ledger); },
-    Storage: () => later(M.storage || { when: new Date(Date.now() - 5 * 3600e3).toISOString(), photos: [{ name: 'Anna Smith', email: 'anna@example.com', bytes: 412e9 }, { name: 'Ben Smith', email: 'ben@example.com', bytes: 168e9 }], apps: [{ app: 'paperless', bytes: 18.4e9 }, { app: 'navidrome', bytes: 2.1e9 }, { app: 'vaultwarden', bytes: 41e6 }] }),
+    Storage: () => later(M.storage || { when: new Date(Date.now() - 5 * 3600e3).toISOString(), photos: [{ name: 'Anna Smith', email: 'anna@example.com', bytes: 412e9 }, { name: 'Ben Smith', email: 'ben@example.com', bytes: 168e9 }], apps: [{ app: 'paperless', bytes: 18.4e9 }, { app: 'navidrome', bytes: 2.1e9 }, { app: 'vaultwarden', bytes: 41e6 }], volumes: [{ app: 'immich-pgdata', bytes: 3.2e9 }, { app: 'immich-model-cache', bytes: 1.1e9 }, { app: 'moneymatter-db', bytes: 212e6 }] }),
     SettingTests: () => later(['ADGUARD_PASSWORD', 'ADGUARD_USER', 'BACKUP_DESTINATION', 'CLOUDFLARE_API_TOKEN', 'DUPLICATI_PASSWORD', 'HEARTBEAT_URL', 'MEDIA_ROOT', 'NPM_API_EMAIL', 'NPM_API_PASSWORD', 'NTFY_PHONE_PASSWORD', 'NTFY_PUBLISH_TOKEN', 'NTFY_READ_TOKEN', 'TUNNEL_TOKEN']),
     CopySetting: (key) => { (M.copiedSettings ||= []).push(key); return later(null); },
     CopyAppKey: (id) => { (M.copiedKeys ||= []).push(id); return later(null); },

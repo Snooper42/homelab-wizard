@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
@@ -38,6 +39,36 @@ type Record struct {
 	Photos []Person  `json:"photos"` // Immich, largest first
 	// Apps are the apps' folders under data/appdata, largest first.
 	Apps []Folder `json:"apps"`
+	// Volumes are the apps' named volumes (a database, a cache), largest
+	// first, by their name in the compose file: "moneymatter-db".
+	Volumes []Folder `json:"volumes,omitempty"`
+}
+
+// NamedVolumes keeps the named volumes in names (each by its name in the
+// compose file) with their sizes in bytes, leaving out anonymous ones (a
+// 64-letter hash) and empty ones. Largest first.
+func NamedVolumes(names []string, sizes []float64) []Folder {
+	out := []Folder{}
+	for i, name := range names {
+		if anonymous(name) || i >= len(sizes) || sizes[i] <= 0 {
+			continue
+		}
+		out = append(out, Folder{App: name, Bytes: int64(sizes[i])})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Bytes > out[j].Bytes })
+	return out
+}
+
+func anonymous(name string) bool {
+	if len(name) != 64 {
+		return false
+	}
+	for _, r := range name {
+		if !strings.ContainsRune("0123456789abcdef", r) {
+			return false
+		}
+	}
+	return true
 }
 
 // AppFolders measures each folder in dirs (data/appdata), largest first.

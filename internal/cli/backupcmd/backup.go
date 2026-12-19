@@ -327,6 +327,17 @@ func (b *backupRun) nightly(ctx context.Context) {
 			rec.Photos = photos
 		}
 	}
+	// The apps' named volumes (MoneyMatter's and Immich's databases), which
+	// data/appdata doesn't hold.
+	if vols, err := client.Volumes(ctx); err != nil {
+		u.Warn("reading the volumes' sizes: %v", err)
+	} else {
+		names, sizes := make([]string, len(vols)), make([]float64, len(vols))
+		for i, v := range vols {
+			names[i], sizes[i] = v.ComposeName(), cli.ParseSize(v.Size)
+		}
+		rec.Volumes = storage.NamedVolumes(names, sizes)
+	}
 	if err := rec.Save(storage.Path(h.Root)); err != nil {
 		u.Warn("recording the storage: %v", err)
 	}

@@ -1573,6 +1573,7 @@ declare namespace storage {
     when: string;
     photos: storage.Person[];
     apps: storage.Folder[];
+    volumes?: storage.Folder[];
   }
 }
 
