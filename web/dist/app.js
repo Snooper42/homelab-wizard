@@ -2760,6 +2760,12 @@
     if (!toggle2) return words6;
     return words6.split(new RegExp("(?<=\\.)\\s+")).filter((t3) => !/^(true|false)\b/i.test(t3)).join(" ");
   }
+  function ownLabel(label, page2) {
+    const head = page2.name + " ";
+    if (page2.kind !== "app" || !label.toLowerCase().startsWith(head.toLowerCase()) || label.length === head.length) return label;
+    const rest = label.slice(head.length);
+    return rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
   function quietParts(v3) {
     const t3 = v3.trim().toLowerCase();
     if (t3 === "") return { on: true, from: 22, to: 7 };
@@ -2781,13 +2787,14 @@
     ] });
   }
   var namedByKey = (query3, key8) => query3.split(/\s+/).some((w2) => w2.length >= 2 && /[_A-Z]/.test(w2) && key8.toLowerCase().includes(w2.toLowerCase()));
-  function Row2({ s: s3, p: p3, value, hidden: hidden3, edit }) {
+  function Row2({ s: s3, page: page2, p: p3, value, hidden: hidden3, edit }) {
     const [result, setResult] = s2(null);
     const [testing, setTesting] = s2(false);
     const [kept5, setKept] = s2(void 0);
     const step3 = p3.checks[s3.key];
     const toggle2 = !s3.secret && /^(true|false)$/i.test(s3.value || "");
     const label = p3.label(s3.key);
+    const shown10 = ownLabel(label, page2);
     const choices2 = !s3.secret && p3.choices?.(s3.key);
     const current = value ?? kept5 ?? s3.value ?? "";
     const unit2 = !s3.secret && !toggle2 && !choices2 ? p3.unit?.(s3.key) || "" : "";
@@ -2832,15 +2839,13 @@
       // row only while the search names it (the Settings handoff, PR 1).
       /* @__PURE__ */ a3("div", { class: "setting" + (toggle2 ? " toggle" : "") + (p3.focus.includes(s3.key) ? " focus" : "") + (p3.wanted.has(s3.key) ? "" : " more"), id: "setting-" + s3.key, hidden: hidden3, children: [
         /* @__PURE__ */ a3("div", { class: "key", children: [
-          /* @__PURE__ */ a3("span", { class: "label", children: label }),
+          /* @__PURE__ */ a3("span", { class: "label", children: shown10 }),
           s3.help && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: plainHelp(s3.help, toggle2) }),
           step3 && step3.state !== "waiting" && step3.state !== "done" && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step3.title}: ${step3.detail || "to do"}` }),
           namedByKey(p3.view.query, s3.key) && /* @__PURE__ */ a3("code", { children: s3.key })
         ] }),
-        buttons.length ? /* @__PURE__ */ a3("div", { class: "inputrow", children: [
-          input7,
-          buttons
-        ] }) : input7,
+        input7,
+        buttons.length > 0 && /* @__PURE__ */ a3("span", { class: "rowbtns", children: buttons }),
         /* @__PURE__ */ a3("div", { class: "test" + (result ? " " + result.tone : ""), hidden: !result, children: result?.text })
       ] })
     );
@@ -2871,7 +2876,7 @@
       /* @__PURE__ */ a3("h2", { hidden: !searching, children: pg.name }),
       boxes(pg.items, p3.box).map(([head, items]) => /* @__PURE__ */ a3("div", { class: "setgroup", "data-box": head, hidden: !items.some((s3) => show3.keys.has(s3.key)), children: [
         head && /* @__PURE__ */ a3("h3", { class: "boxhead", children: head }),
-        /* @__PURE__ */ a3("div", { class: "setbox", children: items.map((s3) => /* @__PURE__ */ a3(Row2, { s: s3, p: p3, value: edits[s3.key], hidden: !show3.keys.has(s3.key), edit }, s3.key)) })
+        /* @__PURE__ */ a3("div", { class: "setbox", children: items.map((s3) => /* @__PURE__ */ a3(Row2, { s: s3, page: pg, p: p3, value: edits[s3.key], hidden: !show3.keys.has(s3.key), edit }, s3.key)) })
       ] }, "box:" + head))
     ] }, pg.name)) });
   }
@@ -3400,7 +3405,7 @@
   var field = "input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])";
   var openSheets = () => [...document.querySelectorAll(".panel.sheet:not([hidden])")];
   var stops = (sheet2) => [...sheet2.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter((e3) => e3.getClientRects().length > 0);
-  var closer = (sheet2) => sheet2.querySelector("button[data-closes]:not([disabled])") || [...sheet2.querySelectorAll("button:not([disabled])")].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent.trim()));
+  var closer = (sheet2) => sheet2.querySelector("button[data-closes]:not([disabled])") || [...sheet2.querySelectorAll("button:not([disabled])")].find((b) => /^(Close|Cancel|Hide|Done)$/.test(b.textContent.trim()));
   var listening = false;
   function keys() {
     if (listening) return;
@@ -7359,6 +7364,7 @@
     }
     if (onSetup()) show2("settings");
     settingsPage = name;
+    if (savedOn !== null && savedOn !== name) hideSaved();
     $("settingsSearch").value = "";
     filterSettings();
     document.querySelector("main").scrollTo({ top: 0 });
@@ -7425,7 +7431,19 @@
     "ROMM_IGDB_CLIENT_ID",
     "ROMM_IGDB_CLIENT_SECRET",
     "ROMM_SCREENSCRAPER_USER",
-    "ROMM_SCREENSCRAPER_PASSWORD"
+    "ROMM_SCREENSCRAPER_PASSWORD",
+    // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
+    // beets runs, Plex and the apps' keys stay under Show all.
+    "TIDY_UP",
+    "TIDY_INBOX",
+    "TIDY_INBOX_WHEN",
+    "TIDY_SCRUB",
+    "TIDY_SHRINK_LOSSLESS",
+    "TIDY_LYRICS",
+    "TIDY_KEEP_LANGUAGES",
+    "TIDY_VIDEO_CODEC",
+    "TIDY_TDARR_PACE",
+    "TIDY_ARR_REST"
   ]);
   var everydayCount = 0;
   var moreCount = 0;
@@ -7449,6 +7467,9 @@
     JELLYFIN_DATA_DIR: "Jellyfin data folder",
     FRIGATE_RECORDINGS: "Frigate recordings folder",
     SYNC_ROOT: "Syncthing folder",
+    // Two passphrases side by side: which backup each opens (the recovery kit names them the same way).
+    DUPLICATI_SECRETS_PASSPHRASE: "Duplicati Secrets backup passphrase",
+    DUPLICATI_PASSPHRASE: "Duplicati app data backup passphrase",
     // Storage protections (the owner, Dec 2): each with its own switch.
     DISK_WARN_PERCENT: "Low space warning",
     DISK_CLEANUP: "Weekly cleanup",
@@ -7507,6 +7528,26 @@
     COMICVINE_API_KEY: "Comic Vine API key",
     KOMGA_API_KEY: "Komga API key",
     KAVITA_API_KEY: "Kavita API key",
+    TIDY_UP: "Tidy Up in the background",
+    TIDY_INBOX: "File finished downloads",
+    TIDY_INBOX_FOLDERS: "Other folders to watch",
+    TIDY_INBOX_WHEN: "When to file",
+    TIDY_SCRUB: "Clear leftovers nightly",
+    TIDY_TDARR_REST: "Rest Tdarr when idle",
+    TIDY_ARR_REST: "Rest download apps when idle",
+    TIDY_TDARR_PACE: "Shrinking pace",
+    TIDY_KEEP_LANGUAGES: "Languages to keep",
+    TIDY_VIDEO_CODEC: "Shrink video to",
+    TIDY_SHRINK_LOSSLESS: "Shrink lossless music",
+    TIDY_LYRICS: "Lyrics",
+    TIDY_MUSIC_ENGINE: "Where beets runs",
+    PLEX_URL: "Plex address",
+    PLEX_TOKEN: "Plex token",
+    PLEX_PATH_MAP: "Plex folder map",
+    AUDIOBOOKSHELF_API_KEY: "Audiobookshelf API key",
+    TDARR_API_KEY: "Tdarr API key",
+    TDARR_USER: "Tdarr user name",
+    TDARR_PASSWORD: "Tdarr password",
     NTFY_PUBLISH_AUTH: "ntfy publish token",
     NTFY_READ_TOKEN: "ntfy read-only token",
     MONEYMATTER_FRONTEND_IMAGE: "MoneyMatter frontend image"
@@ -7525,7 +7566,12 @@
     "Push notifications": ["NTFY_PHONE_PASSWORD", "NTFY_PORT", "NTFY_PUBLISH_TOKEN", "NTFY_PUBLISH_AUTH", "NTFY_READ_TOKEN"],
     "When something breaks": ["HELPER_EMAIL", "HEARTBEAT_URL", "OLLAMA_MODEL"],
     Updates: ["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"],
-    "When an app breaks": ["AUTO_HEAL", "AUTO_ROLLBACK"]
+    "When an app breaks": ["AUTO_HEAL", "AUTO_ROLLBACK"],
+    Filing: ["TIDY_UP", "TIDY_INBOX", "TIDY_INBOX_WHEN", "TIDY_INBOX_FOLDERS", "TIDY_SCRUB"],
+    Video: ["TIDY_KEEP_LANGUAGES", "TIDY_VIDEO_CODEC", "TIDY_TDARR_PACE", "TIDY_TDARR_REST", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD"],
+    Downloads: ["STALL_RESCUE_HOURS", "TIDY_ARR_REST"],
+    Music: ["TIDY_SHRINK_LOSSLESS", "TIDY_LYRICS", "TIDY_MUSIC_ENGINE"],
+    "Connected apps": ["PLEX_URL", "PLEX_TOKEN", "PLEX_PATH_MAP", "AUDIOBOOKSHELF_API_KEY", "COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY"]
   };
   var boxOf = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys2]) => keys2.map((k3) => [k3, head])));
   var settingBox = (key8) => boxOf[key8] || "";
@@ -7534,7 +7580,12 @@
   var settingChoices = {
     MEDIA_QUALITY: [["save-space", "Save space"], ["hd", "HD"], ["4k", "4K"]],
     SEARCH_THROUGH_VPN: [["on", "On"], ["off", "Off"]],
-    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]]
+    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]],
+    TIDY_INBOX_WHEN: [["arrive", "As they arrive"], ["daily", "Once a day"], ["manual", "Only when asked"]],
+    TIDY_LYRICS: [["embed", "In the song file"], ["lrc", "Beside it (.lrc)"]],
+    TIDY_VIDEO_CODEC: [["hevc", "HEVC"], ["av1", "AV1"]],
+    TIDY_TDARR_PACE: [["gentle", "Gentle"], ["fast", "Fast"]],
+    TIDY_MUSIC_ENGINE: [["", "Automatic"], ["local", "Local"], ["container", "Container"]]
   };
   var settingChoice = (key8) => key8 === "TZ" ? zones("").map((z3) => [z3, zoneName(z3)]) : settingChoices[key8];
   var upper = /* @__PURE__ */ new Set(["API", "URL", "DNS", "IP", "HTTP", "HTTPS", "ID", "PDF", "AI", "IGDB", "SSL", "UI", "OCR", "JWT", "SSO", "VPN"]);
@@ -7549,7 +7600,7 @@
       for (const p3 of prefixes) {
         const sc = key8.startsWith(p3) ? p3.length * 2 + (a4.kind === "helper" ? 0 : 1) : 0;
         if (sc > score) {
-          best = [a4.name, key8.slice(p3.length)];
+          best = [a4.name, key8.slice(p3.length), a4.id];
           score = sc;
         }
       }
@@ -7568,6 +7619,26 @@
     const n4 = Object.keys(changed4).length;
     $("saveSettings").hidden = n4 === 0;
     $("saveSettings").textContent = n4 === 1 ? "Save 1 change" : `Save ${n4} changes`;
+    if (n4) hideSaved();
+  }
+  var savedOn = null;
+  function hideSaved() {
+    savedOn = null;
+    $("settingsSaved").hidden = true;
+    $("settingsRestart").hidden = true;
+  }
+  function saySaved(keys2) {
+    const ids = [...new Set(keys2.map((k3) => keyApp(k3)?.[2]).filter((id2) => !!id2))];
+    const apps2 = ids.map((id2) => statusById?.[id2]).filter((a4) => !!a4 && a4.state === "running");
+    savedOn = settingsPage;
+    $("settingsSaved").hidden = false;
+    const restart = $("settingsRestart");
+    restart.hidden = !apps2.length;
+    restart.textContent = apps2.length === 1 ? `Restart ${apps2[0].name}` : `Restart ${apps2.length} apps`;
+    restart.onclick = () => {
+      hideSaved();
+      for (const a4 of apps2) appActions.act(a4, "restart");
+    };
   }
   function filterSettings() {
     if (!form) return;
@@ -7622,6 +7693,7 @@
       await go().SaveSettings(values);
       if (!onPhone()) stepsData.set(await go().Setup());
       await loadSettings(Object.keys(values));
+      saySaved(Object.keys(values));
     } catch (e3) {
       showError(e3);
     }
@@ -9570,6 +9642,56 @@
     ] }, r3.key)) });
   }
 
+  // web/src/status/UpdateRows.tsx
+  function updateView(p3) {
+    const v3 = { rows: [], current: [], unknown: [], held: (p3.held || []).map((h3) => h3.name), total: (p3.apps || []).length };
+    for (const a4 of p3.apps || []) {
+      if (a4.news === "new" || a4.news === "newer") v3.rows.push({ id: a4.id, name: a4.name, from: a4.news === "new" ? a4.running : void 0, to: a4.newest || "", page: a4.page });
+      else if (a4.news === "current") v3.current.push(a4.name);
+      else v3.unknown.push(a4.name);
+    }
+    v3.rows.sort((a4, b) => Number(!a4.from) - Number(!b.from));
+    return v3;
+  }
+  function UpdateRows({ view: view2, open: open4, logs }) {
+    const ran = view2.rows.some((r3) => r3.state);
+    const rest = [view2.current.length ? `${view2.current.length} up to date` : "", view2.unknown.length ? `${view2.unknown.length} not known` : ""].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3("div", { class: "updrows", children: [
+      view2.rows.length ? /* @__PURE__ */ a3("ul", { class: "fixrows" + (ran ? " ran" : ""), children: view2.rows.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.id, children: [
+        /* @__PURE__ */ a3(AppMark, { id: r3.id, name: r3.name, icon: "", small: true }),
+        /* @__PURE__ */ a3("span", { class: "fixname", children: [
+          /* @__PURE__ */ a3("strong", { children: r3.name }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: r3.from ? `${r3.from} → ${r3.to}` : `Newest ${r3.to}` })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "updated" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Updated ✓" }) : r3.state === "same" ? r3.from ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Not updated" }),
+          " · ",
+          /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => logs(r3.id), children: "Logs" })
+        ] }) : /* @__PURE__ */ a3("span", { class: "muted", children: "No newer image" }) : r3.state === "working" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Updating…" }) : r3.page ? /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(r3.page), children: "What’s new" }) : null })
+      ] }, r3.id)) }) : /* @__PURE__ */ a3("div", { class: "fixclear", children: [
+        /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
+        "Every app on its newest release"
+      ] }),
+      rest && /* @__PURE__ */ a3("details", { class: "updrest", children: [
+        /* @__PURE__ */ a3("summary", { children: rest }),
+        view2.current.length > 0 && /* @__PURE__ */ a3("p", { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Up to date:" }),
+          " ",
+          view2.current.join(", ")
+        ] }),
+        view2.unknown.length > 0 && /* @__PURE__ */ a3("p", { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Not known:" }),
+          " ",
+          view2.unknown.join(", ")
+        ] })
+      ] }),
+      view2.held.length > 0 && /* @__PURE__ */ a3("p", { class: "updheld muted", children: [
+        "Held: ",
+        view2.held.join(", ")
+      ] })
+    ] });
+  }
+
   // web/src/status/Analytics.tsx
   var keepTotals = 360;
   function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
@@ -11364,6 +11486,99 @@
       } }
     ]);
   }
+  function updatedNames(log2) {
+    const line = log2.split("\n").map((l3) => l3.trim()).find((l3) => l3.startsWith("Updated: ") && !l3.includes("homelab rollback"));
+    if (!line) return [];
+    return line.slice("Updated: ".length).replace(/\.$/, "").split(", ").map((e3) => e3.replace(/ \(a newer build\)$/, "").replace(/ \S+ → \S+$/, ""));
+  }
+  async function updateFlow() {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), details2 = $("cliDetails"), plan = $("cliPlan");
+    if (cliStop) cliStop();
+    clearJob("cli");
+    cliProgress(null);
+    panel.hidden = false;
+    log2.hidden = false;
+    log2.textContent = "";
+    details2.open = false;
+    $("cliTitle").textContent = "Update apps";
+    let open4 = true;
+    const close3 = () => {
+      open4 = false;
+      panel.hidden = true;
+    };
+    const logs = (id2) => {
+      close3();
+      pageOpener.open(id2);
+      requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
+    };
+    const draw8 = (view3) => mountSheet($("cliApps"), k(UpdateRows, { view: view3, open: (url) => {
+      go().Open(url);
+    }, logs }));
+    mountSheet($("cliApps"), null);
+    plan.textContent = "Looking…";
+    plan.hidden = false;
+    cliButtons([{ label: "Cancel", onClick: close3 }]);
+    let view2;
+    try {
+      view2 = updateView(await go().UpdatePlan());
+    } catch (e3) {
+      showError(e3);
+      close3();
+      return;
+    }
+    if (!open4) return;
+    plan.hidden = true;
+    plan.textContent = "";
+    if (!view2.total) {
+      $("cliTitle").textContent = "Nothing to update";
+      draw8(view2);
+      cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
+      return;
+    }
+    const n4 = view2.rows.length;
+    draw8(view2);
+    const run2 = async () => {
+      const title = "Update all apps now";
+      clearJob("cli");
+      details2.open = true;
+      runInSheet(title);
+      cliButtons([hideButton]);
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+      });
+      let failed = false;
+      try {
+        await inTurn(title, async () => {
+          startJob("cli");
+          try {
+            await go().Homelab("update-all", "", true);
+          } catch (err) {
+            failed = true;
+            throw err;
+          } finally {
+            bgEnd(failed);
+          }
+        }, (behind) => {
+          log2.textContent += waitWords(behind) + "…\n";
+          bgProgress(0, waitWords(behind));
+        });
+      } catch (err) {
+        log2.textContent += errorText(err) + "\n";
+      }
+      if (typeof off2 === "function") off2();
+      details2.open = false;
+      cliProgress(failed ? "failed" : null);
+      const moved = updatedNames(log2.textContent || "");
+      const done = { ...view2, rows: view2.rows.map((r3) => ({ ...r3, state: moved.includes(r3.name) ? "updated" : "same" })) };
+      draw8(done);
+      $("cliTitle").textContent = moved.length ? `Updated ${moved.length} ${moved.length === 1 ? "app" : "apps"}` : "Nothing updated";
+      cliButtons([{ label: "Done", primary: true, onClick: close3 }]);
+      loadStatus();
+    };
+    cliButtons(n4 ? [{ label: "Cancel", onClick: close3 }, { label: "Update all", primary: true, onClick: run2 }] : [{ label: "Update all", onClick: run2 }, { label: "Close", primary: true, onClick: close3 }]);
+  }
 
   // web/src/status/board.ts
   var boardNo = 0;
@@ -11825,7 +12040,7 @@
     cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   };
   $("fixIt").onclick = () => fixFlow();
-  $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
+  $("updateAll").onclick = () => updateFlow();
   wireCheckNow();
   $("pauseUpdates").onclick = async () => {
     closeMenu();

@@ -8,11 +8,11 @@ const openSheets = () => [...document.querySelectorAll<HTMLElement>('.panel.shee
 const stops = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
   .filter((e) => e.getClientRects().length > 0);
 
-// The sheet's own Close or Cancel (or Hide, for a command that carries on
+// The sheet's own Close, Cancel or Done (or Hide, for a command that carries on
 // behind it), which Escape and the dimmed screen press.
 // A sheet whose way out has another word (Connect apps' Done) marks it data-closes.
 const closer = (sheet: HTMLElement) => sheet.querySelector<HTMLButtonElement>('button[data-closes]:not([disabled])')
-  || [...sheet.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent!.trim()));
+  || [...sheet.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find((b) => /^(Close|Cancel|Hide|Done)$/.test(b.textContent!.trim()));
 
 let listening = false;
 function keys() {

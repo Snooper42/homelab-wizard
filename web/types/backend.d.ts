@@ -145,6 +145,19 @@ declare namespace api {
     stopped?: Record<string, stopped.Stop>;
     checking?: boolean;
   }
+  interface UpdateApp {
+    id: string;
+    name: string;
+    news: string;
+    running?: string;
+    newest?: string;
+    releases?: number;
+    page?: string;
+  }
+  interface UpdatePlan {
+    apps: api.UpdateApp[];
+    held: api.FixApp[];
+  }
 }
 
 declare namespace app {
@@ -1850,6 +1863,7 @@ interface Backend {
     UninstallPlan(arg1: app.UninstallOptions): Promise<string>;
     Unkept(): Promise<Record<string, number>>;
     UpdateNow(): Promise<void>;
+    UpdatePlan(): Promise<api.UpdatePlan>;
     UpdateState(): Promise<app.UpdateState>;
     UpgradeCheck(arg1: boolean): Promise<app.UpgradeInfo>;
     Usage(): Promise<docker.Stat[]>;

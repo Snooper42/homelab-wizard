@@ -28,7 +28,7 @@ export const wiredLinks = [
 export const updateAllRunning = { cliSteps: { 'update-all': ['Updating navidrome', 'Updating ' + updateAllApps.join(', ')] }, jobApps: { 'update-all': updateAllApps }, homelabDelay: 60000 };
 export async function openUpdateAllRunning(page) {
   await page.click('#updateAll', { timeout: 5000 });
-  await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+  await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
   await page.waitForFunction(() => document.querySelectorAll('#cliApps li.done').length === 13, null, { timeout: 15000 });
 }
 
@@ -627,11 +627,11 @@ export const homeAddSmokes = [
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
     await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     const out = await page.evaluate(() => {
-      const r = document.getElementById('cliPanel').getBoundingClientRect(), b = [...document.querySelectorAll('#cliActions button')].find((e) => /Update them/.test(e.textContent)).getBoundingClientRect();
+      const r = document.getElementById('cliPanel').getBoundingClientRect(), b = [...document.querySelectorAll('#cliActions button')].find((e) => /Update all/.test(e.textContent)).getBoundingClientRect();
       return [r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 ? `the sheet is ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in a ${innerWidth}×${innerHeight} window` : '',
-        b.left < 0 || b.right > innerWidth ? 'Update them is out of the window' : ''].filter(Boolean);
+        b.left < 0 || b.right > innerWidth ? 'Update all is out of the window' : ''].filter(Boolean);
     });
     if (out.length) throw new Error(out.join('; '));
   } })),
@@ -700,15 +700,15 @@ export const homeAddSmokes = [
   } },
   { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
     await page.click('#updateAll');
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.click('#cliActions button:has-text("Cancel")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
     await page.click('#updateAll');
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
     const ran = await page.evaluate(() => (window.__MOCK.homelabRan || []).length);
-    if (ran !== 2) throw new Error(`expected two previews and no run, the CLI ran ${ran} times`);
+    if (ran !== 0 || (await page.evaluate(() => window.__MOCK.calls.UpdatePlan)) !== 2) throw new Error(`expected the plan read twice as data and no run, the CLI ran ${ran} times`);
   } },
   // A held click, as a hand gives one (the owner, Dec 19): the button down on an item, up a moment later. The menu
   // hid on the press, so WebKit dropped the click and none of the three did anything; each now does its job, and

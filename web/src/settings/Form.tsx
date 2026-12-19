@@ -101,13 +101,22 @@ export function plainHelp(help: string, toggle: boolean): string {
 
 interface RowProps {
   s: settings.Setting;
+  /** The page it is on: an app's own page names its settings without the app's name (Duplicati's *Port*). */
+  page: Page;
   p: FormProps;
   value: string | undefined;
   hidden: boolean;
   edit: (key: string, value: string | undefined) => void;
 }
 
-/** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
+/** A setting's name on its app's own page, the app's name taken off the front (*Duplicati port* → *Port*): the page says whose. */
+export function ownLabel(label: string, page: Pick<Page, 'name' | 'kind'>): string {
+  const head = page.name + ' ';
+  if (page.kind !== 'app' || !label.toLowerCase().startsWith(head.toLowerCase()) || label.length === head.length) return label;
+  const rest = label.slice(head.length);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** Quiet hours as .env keeps them ("22-7", or "off"): on or off, from and until which hour; the night it ships with
  * when it can't be read. */
 export function quietParts(v: string): { on: boolean; from: number; to: number } {
@@ -137,16 +146,19 @@ function QuietHours({ value, label, disabled, edit }: { value: string; label: st
   );
 }
 
+/** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
 export const namedByKey = (query: string, key: string) => query.split(/\s+/).some((w) => w.length >= 2 && /[_A-Z]/.test(w) && key.toLowerCase().includes(w.toLowerCase()));
 
-function Row({ s, p, value, hidden, edit }: RowProps) {
+function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const [result, setResult] = useState<Result | null>(null);
   const [testing, setTesting] = useState(false);
   // A value Test saved: shown until the form is read again.
   const [kept, setKept] = useState<string | undefined>(undefined);
   const step = p.checks[s.key];
   const toggle = !s.secret && /^(true|false)$/i.test(s.value || '');
+  // The full name for a screen reader (its page isn't read with it); the short one on the row.
   const label = p.label(s.key);
+  const shown = ownLabel(label, page);
   const choices = !s.secret && p.choices?.(s.key);
   const current = value ?? kept ?? s.value ?? '';
   const unit = !s.secret && !toggle && !choices ? p.unit?.(s.key) || '' : '';
@@ -185,9 +197,11 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
     <div class={'setting' + (toggle ? ' toggle' : '') + (p.focus.includes(s.key) ? ' focus' : '') + (p.wanted.has(s.key) ? '' : ' more')} id={'setting-' + s.key} hidden={hidden}>
       {/* A name and its control, as System Settings has (the owner, Dec 2): how it works is behind ⓘ, on hover or a tap,
           and a Setup step still to do is a word on the row, its why on hover. */}
-      <div class="key"><span class="label">{label}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
+      <div class="key"><span class="label">{shown}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
         {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
-      {buttons.length ? <div class="inputrow">{input}{buttons}</div> : input}
+      {/* The field in the page's one column, its buttons in a slot after it, so every field starts and ends where the
+          others do whatever buttons they have (the Settings handoff, PR 3). */}
+      {input}{buttons.length > 0 && <span class="rowbtns">{buttons}</span>}
       <div class={'test' + (result ? ' ' + result.tone : '')} hidden={!result}>{result?.text}</div>
     </div>
   );
@@ -226,7 +240,7 @@ export function Form(p: FormProps) {
             <div class="setgroup" key={'box:' + head} data-box={head} hidden={!items.some((s) => show.keys.has(s.key))}>
               {head && <h3 class="boxhead">{head}</h3>}
               <div class="setbox">
-                {items.map((s) => <Row key={s.key} s={s} p={p} value={edits[s.key]} hidden={!show.keys.has(s.key)} edit={edit} />)}
+                {items.map((s) => <Row key={s.key} s={s} page={pg} p={p} value={edits[s.key]} hidden={!show.keys.has(s.key)} edit={edit} />)}
               </div>
             </div>
           ))}

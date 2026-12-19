@@ -17,7 +17,7 @@ import { systemOfHost, trayNote } from '../differs';
 import { zoneName, zones } from '../settings/General';
 import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
-import { pageOpener, statusById } from './status';
+import { appActions, pageOpener, statusById } from './status';
 import { navigate, show } from '../app';
 import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
@@ -373,6 +373,7 @@ function pickSettingsPage(name) {
   if (name === setupPage) { show('setup'); return; }
   if (onSetup()) show('settings');
   settingsPage = name;
+  if (savedOn !== null && savedOn !== name) hideSaved();
   $('settingsSearch').value = '';
   filterSettings();
   document.querySelector('main').scrollTo({ top: 0 });
@@ -396,7 +397,11 @@ const everyday = new Set(['TZ', 'HOMELAB_DOMAIN', 'MEDIA_ROOT', 'DOWNLOADS_ROOT'
   'UPDATE_CHANNEL', 'VAULTWARDEN_SIGNUPS_ALLOWED', 'DUPLICATI_SECRETS_PASSPHRASE', 'NTFY_PHONE_PASSWORD', 'TAILSCALE_AUTHKEY',
   'PROTONVPN_WIREGUARD_PRIVATE_KEY', 'PROTONVPN_SERVER_COUNTRIES', 'SEARCH_THROUGH_VPN', 'MEDIA_QUALITY', 'STALL_RESCUE_HOURS', 'QBITTORRENT_PASSWORD', 'TORBOX_API_KEY', 'SOULSEEK_USER', 'SOULSEEK_PASSWORD',
   'USENET_HOST', 'USENET_PORT', 'USENET_USER', 'USENET_PASSWORD', 'USENET_CONNECTIONS', 'TORRENT_DELAY_MINUTES', 'CROWDSEC_ENROLL_KEY',
-  'ROMM_IGDB_CLIENT_ID', 'ROMM_IGDB_CLIENT_SECRET', 'ROMM_SCREENSCRAPER_USER', 'ROMM_SCREENSCRAPER_PASSWORD']);
+  'ROMM_IGDB_CLIENT_ID', 'ROMM_IGDB_CLIENT_SECRET', 'ROMM_SCREENSCRAPER_USER', 'ROMM_SCREENSCRAPER_PASSWORD',
+  // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
+  // beets runs, Plex and the apps' keys stay under Show all.
+  'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC',
+  'TIDY_TDARR_PACE', 'TIDY_ARR_REST']);
 let everydayCount = 0;
 let moreCount = 0;
 let settingsShowAll = false;
@@ -408,6 +413,8 @@ const settingLabels = {
   KEEP_AWAKE: 'Keep this machine awake', BATTERY_SAVER: 'Battery saver', MEDIA_ROOT: 'Media drive', DOWNLOADS_ROOT: 'Downloads folder',
   IMMICH_UPLOAD_LOCATION: 'Photos folder', BACKUP_DESTINATION: 'Backups go to', JELLYFIN_DATA_DIR: 'Jellyfin data folder', FRIGATE_RECORDINGS: 'Frigate recordings folder',
   SYNC_ROOT: 'Syncthing folder',
+  // Two passphrases side by side: which backup each opens (the recovery kit names them the same way).
+  DUPLICATI_SECRETS_PASSPHRASE: 'Duplicati Secrets backup passphrase', DUPLICATI_PASSPHRASE: 'Duplicati app data backup passphrase',
   // Storage protections (the owner, Dec 2): each with its own switch.
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
   IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Give new apps their addresses',
@@ -424,6 +431,11 @@ const settingLabels = {
   // Whichever Jellyfin runs, the Mac's own or the container: not named after the container's catalog entry.
   JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port', COMICVINE_API_KEY: 'Comic Vine API key',
   KOMGA_API_KEY: 'Komga API key', KAVITA_API_KEY: 'Kavita API key',
+  TIDY_UP: 'Tidy Up in the background', TIDY_INBOX: 'File finished downloads', TIDY_INBOX_FOLDERS: 'Other folders to watch', TIDY_INBOX_WHEN: 'When to file',
+  TIDY_SCRUB: 'Clear leftovers nightly', TIDY_TDARR_REST: 'Rest Tdarr when idle', TIDY_ARR_REST: 'Rest download apps when idle',
+  TIDY_TDARR_PACE: 'Shrinking pace', TIDY_KEEP_LANGUAGES: 'Languages to keep', TIDY_VIDEO_CODEC: 'Shrink video to', TIDY_SHRINK_LOSSLESS: 'Shrink lossless music',
+  TIDY_LYRICS: 'Lyrics', TIDY_MUSIC_ENGINE: 'Where beets runs', PLEX_URL: 'Plex address', PLEX_TOKEN: 'Plex token', PLEX_PATH_MAP: 'Plex folder map',
+  AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
   NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
 // The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
@@ -443,6 +455,11 @@ const settingBoxes: Record<string, string[]> = {
   'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
   Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],
   'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],
+  Filing: ['TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_INBOX_FOLDERS', 'TIDY_SCRUB'],
+  Video: ['TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_TDARR_PACE', 'TIDY_TDARR_REST', 'TDARR_API_KEY', 'TDARR_USER', 'TDARR_PASSWORD'],
+  Downloads: ['STALL_RESCUE_HOURS', 'TIDY_ARR_REST'],
+  Music: ['TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE'],
+  'Connected apps': ['PLEX_URL', 'PLEX_TOKEN', 'PLEX_PATH_MAP', 'AUDIOBOOKSHELF_API_KEY', 'COMICVINE_API_KEY', 'KOMGA_API_KEY', 'KAVITA_API_KEY'],
 };
 const boxOf: Record<string, string> = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys]) => keys.map((k) => [k, head])));
 export const settingBox = (key: string) => boxOf[key] || '';
@@ -454,21 +471,27 @@ const settingChoices: Record<string, [string, string][]> = {
   MEDIA_QUALITY: [['save-space', 'Save space'], ['hd', 'HD'], ['4k', '4K']],
   SEARCH_THROUGH_VPN: [['on', 'On'], ['off', 'Off']],
   UPDATE_CHANNEL: [['testing', 'Every release'], ['stable', 'Stable only']],
+  TIDY_INBOX_WHEN: [['arrive', 'As they arrive'], ['daily', 'Once a day'], ['manual', 'Only when asked']],
+  TIDY_LYRICS: [['embed', 'In the song file'], ['lrc', 'Beside it (.lrc)']],
+  TIDY_VIDEO_CODEC: [['hevc', 'HEVC'], ['av1', 'AV1']],
+  TIDY_TDARR_PACE: [['gentle', 'Gentle'], ['fast', 'Fast']],
+  TIDY_MUSIC_ENGINE: [['', 'Automatic'], ['local', 'Local'], ['container', 'Container']],
 };
 // The time zone: every one the system knows, as General's pop-up has them.
 export const settingChoice = (key: string): [string, string][] | undefined => (key === 'TZ' ? zones('').map((z) => [z, zoneName(z)]) : settingChoices[key]);
 const upper = new Set(['API', 'URL', 'DNS', 'IP', 'HTTP', 'HTTPS', 'ID', 'PDF', 'AI', 'IGDB', 'SSL', 'UI', 'OCR', 'JWT', 'SSO', 'VPN']);
 const wordLabels = { DB: 'database', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
 const envPrefix = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
-function keyApp(key): [string, string] | null {
-  let best: [string, string] | null = null, score = 0;
+/** The app a setting is for: its name, the rest of the key after its prefix, and its id. */
+function keyApp(key): [string, string, string] | null {
+  let best: [string, string, string] | null = null, score = 0;
   for (const a of catalog?.apps || []) {
     const first = envPrefix(a.id.split('-')[0]);
     const prefixes = [envPrefix(a.id), envPrefix(a.name)];
     if (a.kind !== 'helper' && envPrefix(a.name).startsWith(first)) prefixes.push(first);
     for (const p of prefixes) {
       const sc = key.startsWith(p) ? p.length * 2 + (a.kind === 'helper' ? 0 : 1) : 0;
-      if (sc > score) { best = [a.name, key.slice(p.length)]; score = sc; }
+      if (sc > score) { best = [a.name, key.slice(p.length), a.id]; score = sc; }
     }
   }
   return best;
@@ -487,6 +510,26 @@ function markChanged() {
   const n = Object.keys(changed).length;
   $('saveSettings').hidden = n === 0;
   $('saveSettings').textContent = n === 1 ? 'Save 1 change' : `Save ${n} changes`;
+  if (n) hideSaved();
+}
+
+// Saved, said where Save was. An app running with what changed is offered Restart: it reads its settings
+// when it starts, so until then it runs with the old ones. Both go at the next change or on another page.
+let savedOn: string | null = null;
+function hideSaved() {
+  savedOn = null;
+  $('settingsSaved').hidden = true;
+  $('settingsRestart').hidden = true;
+}
+function saySaved(keys: string[]) {
+  const ids = [...new Set(keys.map((k) => keyApp(k)?.[2]).filter((id): id is string => !!id))];
+  const apps = ids.map((id) => statusById?.[id]).filter((a): a is api.AppStatus => !!a && a.state === 'running');
+  savedOn = settingsPage;
+  $('settingsSaved').hidden = false;
+  const restart = $('settingsRestart') as HTMLButtonElement;
+  restart.hidden = !apps.length;
+  restart.textContent = apps.length === 1 ? `Restart ${apps[0].name}` : `Restart ${apps.length} apps`;
+  restart.onclick = () => { hideSaved(); for (const a of apps) appActions.act(a, 'restart'); };
 }
 
 function filterSettings() {
@@ -552,5 +595,6 @@ $('saveSettings').onclick = async () => {
     await go().SaveSettings(values);
     if (!onPhone()) stepsData.set(await go().Setup()); // check the new values (Setup is the computer's)
     await loadSettings(Object.keys(values));
+    saySaved(Object.keys(values));
   } catch (e) { showError(e); }
 };

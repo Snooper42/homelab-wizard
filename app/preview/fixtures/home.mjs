@@ -66,7 +66,8 @@ for (const line of readFileSync(join(root, '.env.example'), 'utf8').split('\n'))
   if (line.startsWith('#')) { help.push(line.replace(/^#\s?/, '')); continue; }
   const kv = line.match(/^([A-Z0-9_]+)=(.*)$/);
   if (kv && section) {
-    const secret = /(TOKEN|PASSWORD|SECRET|_KEY|_AUTH)$|AUTHKEY$|HEARTBEAT_URL/.test(kv[1]);
+    // As internal/settings judges it (IsSecret): by its name, or a placeholder for its value.
+    const secret = /(TOKEN|PASSWORD|PASSPHRASE|SECRET|_KEY|_AUTH)$|AUTHKEY$|PRIVATE_KEY|HEARTBEAT_URL/.test(kv[1]) || /^(__REPLACE_ME__|replace-me[\w-]*|change-?me[\w-]*)$/.test(kv[2]);
     // An app to add's own login or key is not in .env until its install asks for it (the VPN key, TorBox's, Soulseek's).
     const asked = /^(PROTONVPN_WIREGUARD_PRIVATE_KEY|TORBOX_API_KEY|SOULSEEK_USER|SOULSEEK_PASSWORD)$/.test(kv[1]);
     settings.push({ key: kv[1], section, help: help.join(' '), secret, set: asked ? false : secret ? !/TUNNEL|HEARTBEAT|TAILSCALE|ENROLL/.test(kv[1]) : true, value: secret || asked ? '' : kv[2] });
