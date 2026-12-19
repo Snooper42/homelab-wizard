@@ -3724,8 +3724,9 @@
       { title: "Settings written", items: p3.envChanges.map((c4) => c4.secret ? `${c4.key} (hidden)` : `${c4.key} = ${c4.value}`) }
     ].filter((d3) => d3.items.length);
     return /* @__PURE__ */ a3($2, { children: [
+      picked.length === 1 && !helpers.length && !needs.length && !outside.length && /* @__PURE__ */ a3("span", { class: "plansimple", hidden: true }),
       lead2 && /* @__PURE__ */ a3("p", { class: "planLead", children: lead2 }),
-      (picked.length > 1 || helpers.length > 0) && /* @__PURE__ */ a3("ul", { class: "ok planApps", children: picked.map((id2) => /* @__PURE__ */ a3("li", { children: [
+      !!picked.length && /* @__PURE__ */ a3("ul", { class: "ok planApps", children: picked.map((id2) => /* @__PURE__ */ a3("li", { children: [
         /* @__PURE__ */ a3(AppMark, { id: id2, name: appName3(id2), icon: "", small: true }),
         appName3(id2)
       ] }, id2)) }),
@@ -4530,65 +4531,76 @@
     const cat = catFound ? catLabel(catFound.id, catFound.label) : "Your own";
     const goes = Object.entries(app.goesWith || {});
     const needs = (app.dependsOn || []).filter((d3) => catalog2.apps.find((a4) => a4.id === d3)?.kind !== "helper");
+    const mine = offers2.filter((o4) => o4.apps.includes(app.id));
+    const g3 = guide || {};
     if (part === "head") return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(Crumbs, { trail: trail2, here: app.name }),
-      /* @__PURE__ */ a3("div", { class: "pagehead storehead", children: /* @__PURE__ */ a3("div", { class: "who", children: [
+      /* @__PURE__ */ a3("div", { class: "pagehead storehead storeapphead", children: /* @__PURE__ */ a3("div", { class: "who", children: [
         /* @__PURE__ */ a3(AppMark, { id: app.id, name: app.name, icon: icons4?.[app.id] || "" }),
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("div", { class: "titlerow", children: [
             /* @__PURE__ */ a3("h1", { children: app.name }),
-            /* @__PURE__ */ a3("span", { class: "pill", children: app.kind === "native" ? "Runs natively" : "Not installed" }),
-            /* @__PURE__ */ a3("span", { class: "pill storecat", children: cat })
+            /* @__PURE__ */ a3("span", { class: "pill storecat", children: cat }),
+            app.kind === "native" && /* @__PURE__ */ a3("span", { class: "pill", children: "Runs natively" })
           ] }),
           /* @__PURE__ */ a3("p", { class: "lead", children: app.description })
         ] })
-      ] }) })
+      ] }) }),
+      mine.map((o4) => /* @__PURE__ */ a3("div", { class: "storereplaces", title: [priced(o4.monthly) ? `${money(o4.monthly)} a month` : "", o4.condition].filter(Boolean).join(" · ") || void 0, children: [
+        /* @__PURE__ */ a3("span", { class: "muted", children: "Replaces" }),
+        /* @__PURE__ */ a3("strong", { children: o4.replaces }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: [
+          "· ",
+          o4.kind === "Direct" ? "the same thing, at home" : o4.kind === "Library" ? "your own media instead" : "does the same job"
+        ] }),
+        priced(o4.annual) && /* @__PURE__ */ a3("span", { class: "price", children: [
+          /* @__PURE__ */ a3("b", { children: money(o4.annual) }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: " a year" })
+        ] })
+      ] }, o4.replaces + o4.kind))
     ] });
-    if (part === "facts") return /* @__PURE__ */ a3($2, { children: (needs.length > 0 || goes.length > 0) && /* @__PURE__ */ a3("div", { class: "tiles facts storefacts", children: needs.length > 0 ? /* @__PURE__ */ a3(Tile, { label: "Needs", value: name(needs[0]), sub: /* @__PURE__ */ a3("span", { class: states2[needs[0]] === "running" ? "ok" : "", id: "storeDep", children: depState(states2[needs[0]]) }) }) : goes.length > 0 && /* @__PURE__ */ a3(Tile, { label: "Goes with", value: name(goes[0][0]), sub: goes[0][1] }) }) });
-    const mine = offers2.filter((o4) => o4.apps.includes(app.id));
-    const g3 = guide || {};
+    if (part === "facts") {
+      const rows = [];
+      if (app.warning) rows.push(["Before you install", app.warning, "warn"]);
+      for (const d3 of needs) rows.push(["Needs", /* @__PURE__ */ a3($2, { children: [
+        name(d3),
+        /* @__PURE__ */ a3("span", { class: "muted", children: " · " }),
+        /* @__PURE__ */ a3("span", { id: d3 === needs[0] ? "storeDep" : void 0, class: states2[d3] === "running" ? "ok" : "muted", children: depState(states2[d3]) })
+      ] })]);
+      for (const [id2, why] of goes) rows.push(["Goes with", /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(id2), children: name(id2) }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: [
+          " · ",
+          why
+        ] })
+      ] })]);
+      if (g3.updates) rows.push(["Updates", /* @__PURE__ */ a3(Rich, { text: g3.updates }), "guidefact"]);
+      if (g3.memory) rows.push(["Memory", `About ${g3.memory >= 1e3 ? (g3.memory / 1e3).toFixed(1).replace(/\.0$/, "") + " GB" : g3.memory + " MB"} when busy`, "guidefact"]);
+      notes.forEach((n4, i3) => rows.push([i3 ? "" : "To know", n4, "aboutnote"]));
+      if (!rows.length) return null;
+      return /* @__PURE__ */ a3("dl", { class: "storefactlist", children: rows.map(([k3, v3, tone], i3) => /* @__PURE__ */ a3("div", { class: "storefact" + (tone ? " " + tone : ""), children: [
+        k3 && /* @__PURE__ */ a3("dt", { children: k3 }),
+        /* @__PURE__ */ a3("dd", { children: v3 })
+      ] }, i3)) });
+    }
     const purpose = (g3.purpose || []).map((p3) => mine.length ? p3.replace(/\s*It replaces [^.]+\.\s*$/, "") : p3).filter(Boolean);
-    const facts3 = [
-      g3.memory ? `Uses about ${g3.memory >= 1e3 ? (g3.memory / 1e3).toFixed(1).replace(/\.0$/, "") + " GB" : g3.memory + " MB"} of memory when busy.` : "",
-      g3.updates ? `Updates: ${g3.updates}` : ""
-    ].filter(Boolean);
+    const tip = (t3) => {
+      const m3 = t3.match(/^\*\*(.+?):?\*\*:?\s*(.*)$/);
+      return m3 ? { k: m3[1].replace(/:$/, ""), v: m3[2].charAt(0).toUpperCase() + m3[2].slice(1) } : { k: "", v: t3 };
+    };
     return /* @__PURE__ */ a3($2, { children: [
-      purpose.length > 0 && /* @__PURE__ */ a3(Card, { kind: "storenotes storeabout", children: [
+      purpose.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeabout", children: [
         /* @__PURE__ */ a3("h2", { children: "What it does" }),
         purpose.length > 1 ? /* @__PURE__ */ a3("ul", { children: purpose.map((p3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(Rich, { text: p3 }) }, p3)) }) : purpose.map((p3) => /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3(Rich, { text: p3 }) }, p3))
       ] }),
-      mine.length > 0 && /* @__PURE__ */ a3(Card, { kind: "storenotes storesaves", children: [
-        /* @__PURE__ */ a3("h2", { children: "What it can replace" }),
-        /* @__PURE__ */ a3("ul", { class: "saves", children: mine.map((o4) => /* @__PURE__ */ a3("li", { title: [priced(o4.monthly) ? `${money(o4.monthly)} a month` : "", o4.condition].filter(Boolean).join(" · ") || void 0, children: [
-          /* @__PURE__ */ a3("span", { class: "what", children: [
-            /* @__PURE__ */ a3("strong", { children: o4.replaces }),
-            /* @__PURE__ */ a3("span", { class: "pill subkind", children: o4.kind === "Library" ? "Your own media" : o4.kind })
-          ] }),
-          priced(o4.annual) && /* @__PURE__ */ a3("span", { class: "price ok", children: [
-            money(o4.annual),
-            /* @__PURE__ */ a3("span", { class: "muted", children: " a year" })
-          ] })
-        ] }, o4.replaces + o4.kind)) })
+      g3.everyday && g3.everyday.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeuse", children: [
+        /* @__PURE__ */ a3("h2", { children: "Day to day" }),
+        /* @__PURE__ */ a3("dl", { class: "storetips", children: g3.everyday.map(tip).map((t3) => /* @__PURE__ */ a3("div", { class: t3.k ? "" : "plain", children: [
+          t3.k && /* @__PURE__ */ a3("dt", { children: t3.k }),
+          /* @__PURE__ */ a3("dd", { children: /* @__PURE__ */ a3(Rich, { text: t3.v }) })
+        ] }, t3.k + t3.v)) })
       ] }),
-      (notes.length > 0 || app.warning || goes.length > 1 || facts3.length > 0) && /* @__PURE__ */ a3(Card, { kind: "storenotes", children: [
-        /* @__PURE__ */ a3("h2", { children: "To know" }),
-        /* @__PURE__ */ a3("ul", { class: (app.warning ? 1 : 0) + notes.length + goes.slice(1).length + facts3.length === 1 ? "one" : void 0, children: [
-          app.warning && /* @__PURE__ */ a3("li", { class: "warn", children: app.warning }),
-          notes.map((n4) => /* @__PURE__ */ a3("li", { class: "aboutnote", children: n4 }, n4)),
-          goes.slice(1).map(([id2, why]) => /* @__PURE__ */ a3("li", { children: [
-            "Goes with ",
-            /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(id2), children: name(id2) }),
-            ": ",
-            why
-          ] }, id2)),
-          facts3.map((f4) => /* @__PURE__ */ a3("li", { class: "guidefact", children: /* @__PURE__ */ a3(Rich, { text: f4 }) }, f4))
-        ] })
-      ] }),
-      g3.everyday && g3.everyday.length > 0 && /* @__PURE__ */ a3(Card, { kind: "storenotes storeuse storedocs", children: /* @__PURE__ */ a3("details", { children: [
-        /* @__PURE__ */ a3("summary", { children: /* @__PURE__ */ a3("h2", { children: "Day to day" }) }),
-        /* @__PURE__ */ a3("ul", { children: g3.everyday.map((t3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(Rich, { text: t3 }) }, t3)) })
-      ] }) }),
-      g3.connects && g3.connects.length > 0 && /* @__PURE__ */ a3(Card, { kind: "storenotes storeworks", children: [
+      g3.connects && g3.connects.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeworks", children: [
         /* @__PURE__ */ a3("h2", { children: "Works with" }),
         /* @__PURE__ */ a3("ul", { class: "storeapps", children: g3.connects.map((l3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", onClick: () => open4(l3.id), children: [
           /* @__PURE__ */ a3(AppMark, { id: l3.id, name: l3.label, icon: icons4?.[l3.id] || "", small: true }),
@@ -4598,7 +4610,7 @@
           ] })
         ] }) }, l3.id)) })
       ] }),
-      (g3.setup && g3.setup.length > 0 || g3.ideas && g3.ideas.length > 0) && /* @__PURE__ */ a3(Card, { kind: "storenotes storedocs", children: [
+      (g3.setup && g3.setup.length > 0 || g3.ideas && g3.ideas.length > 0) && /* @__PURE__ */ a3("section", { class: "storesection storedocs", children: [
         g3.setup && g3.setup.length > 0 && /* @__PURE__ */ a3("details", { children: [
           /* @__PURE__ */ a3("summary", { children: /* @__PURE__ */ a3("h2", { children: "Setting it up" }) }),
           /* @__PURE__ */ a3("ol", { children: g3.setup.map((t3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(Rich, { text: t3 }) }, t3)) })

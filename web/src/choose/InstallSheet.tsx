@@ -1,9 +1,7 @@
-import { render } from 'preact';
+import { type ComponentChildren, render } from 'preact';
 import { AppMark } from '../parts/AppMark';
-import { Card, CardHead } from '../parts/Card';
 import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { Sheet } from '../parts/Sheet';
-import { Tile } from '../status/Tiles';
 
 export function CustomSheet({ close }: { close: () => void }) {
   return (
@@ -92,84 +90,75 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
   const cat = catFound ? catLabel(catFound.id, catFound.label) : 'Your own';
   const goes = Object.entries(app.goesWith || {});
   const needs = (app.dependsOn || []).filter((d) => catalog.apps.find((a) => a.id === d)?.kind !== 'helper');
+  const mine = offers.filter((o) => o.apps.includes(app.id));
+  const g = guide || {};
   if (part === 'head') return (
     <>
       <Crumbs trail={trail} here={app.name} />
-      <div class="pagehead storehead">
+      <div class="pagehead storehead storeapphead">
         <div class="who">
           <AppMark id={app.id} name={app.name} icon={icons?.[app.id] || ''} />
           <div>
-            <div class="titlerow"><h1>{app.name}</h1><span class="pill">{app.kind === 'native' ? 'Runs natively' : 'Not installed'}</span><span class="pill storecat">{cat}</span></div>
+            <div class="titlerow"><h1>{app.name}</h1><span class="pill storecat">{cat}</span>{app.kind === 'native' && <span class="pill">Runs natively</span>}</div>
             <p class="lead">{app.description}</p>
           </div>
         </div>
       </div>
+      {/* What it replaces, once, under its name: a strip a service, with one price, the year's; its monthly plan and
+          what it takes on hover (the owner, Dec 19). */}
+      {mine.map((o) => (
+        <div key={o.replaces + o.kind} class="storereplaces" title={[priced(o.monthly) ? `${money(o.monthly)} a month` : '', o.condition].filter(Boolean).join(' · ') || undefined}>
+          <span class="muted">Replaces</span><strong>{o.replaces}</strong>
+          <span class="muted">· {o.kind === 'Direct' ? 'the same thing, at home' : o.kind === 'Library' ? 'your own media instead' : 'does the same job'}</span>
+          {priced(o.annual) && <span class="price"><b>{money(o.annual)}</b><span class="muted"> a year</span></span>}
+        </div>
+      ))}
     </>
   );
-  if (part === 'facts') return (
-    <>
-      {/* Its kind is a pill by its name and what it replaces is its own card: here only what it needs or goes with. */}
-      {(needs.length > 0 || goes.length > 0) && <div class="tiles facts storefacts">
-        {needs.length > 0
-          ? <Tile label="Needs" value={name(needs[0])} sub={<span class={states[needs[0]] === 'running' ? 'ok' : ''} id="storeDep">{depState(states[needs[0]])}</span>} />
-          : goes.length > 0 && <Tile label="Goes with" value={name(goes[0][0])} sub={goes[0][1]} />}
-      </div>}
-    </>
-  );
-  const mine = offers.filter((o) => o.apps.includes(app.id));
-  const g = guide || {};
-  // What it does without its closing "It replaces Todoist.": the card under it says what it replaces, with the price.
+  // The side column: short facts, each a name and its value (what it needs and its state now, what it goes with, its
+  // updates, its memory, what to know), in place of the To know card.
+  if (part === 'facts') {
+    const rows: [string, ComponentChildren, string?][] = [];
+    if (app.warning) rows.push(['Before you install', app.warning, 'warn']);
+    for (const d of needs) rows.push(['Needs', <>{name(d)}<span class="muted"> · </span><span id={d === needs[0] ? 'storeDep' : undefined} class={states[d] === 'running' ? 'ok' : 'muted'}>{depState(states[d])}</span></>]);
+    for (const [id, why] of goes) rows.push(['Goes with', <><button type="button" class="linkbtn" onClick={() => open(id)}>{name(id)}</button><span class="muted"> · {why}</span></>]);
+    if (g.updates) rows.push(['Updates', <Rich text={g.updates} />, 'guidefact']);
+    if (g.memory) rows.push(['Memory', `About ${g.memory >= 1000 ? (g.memory / 1000).toFixed(1).replace(/\.0$/, '') + ' GB' : g.memory + ' MB'} when busy`, 'guidefact']);
+    notes.forEach((n, i) => rows.push([i ? '' : 'To know', n, 'aboutnote']));
+    if (!rows.length) return null;
+    return (
+      <dl class="storefactlist">
+        {rows.map(([k, v, tone], i) => <div key={i} class={'storefact' + (tone ? ' ' + tone : '')}>{k && <dt>{k}</dt>}<dd>{v}</dd></div>)}
+      </dl>
+    );
+  }
+  // What it does without its closing "It replaces Todoist.": the strip under its name says it, with the price.
   const purpose = (g.purpose || []).map((p) => (mine.length ? p.replace(/\s*It replaces [^.]+\.\s*$/, '') : p)).filter(Boolean);
-  const facts = [
-    g.memory ? `Uses about ${g.memory >= 1000 ? (g.memory / 1000).toFixed(1).replace(/\.0$/, '') + ' GB' : g.memory + ' MB'} of memory when busy.` : '',
-    g.updates ? `Updates: ${g.updates}` : '',
-  ].filter(Boolean);
+  // Day to day's tips as rows: "**Views:** each project has…" a name on the left, its words on the right.
+  const tip = (t: string) => {
+    const m = t.match(/^\*\*(.+?):?\*\*:?\s*(.*)$/);
+    return m ? { k: m[1].replace(/:$/, ''), v: m[2].charAt(0).toUpperCase() + m[2].slice(1) } : { k: '', v: t };
+  };
   return (
     <>
       {purpose.length > 0 && (
-        <Card kind="storenotes storeabout">
+        <section class="storesection storeabout">
           <h2>What it does</h2>
           {purpose.length > 1
             ? <ul>{purpose.map((p) => <li key={p}><Rich text={p} /></li>)}</ul>
             : purpose.map((p) => <p key={p}><Rich text={p} /></p>)}
-        </Card>
-      )}
-      {mine.length > 0 && (
-        <Card kind="storenotes storesaves">
-          <h2>What it can replace</h2>
-          {/* One price a service, a year's, as Subscriptions says it by default; its monthly plan and what it takes on hover. */}
-          <ul class="saves">
-            {mine.map((o) => (
-              <li key={o.replaces + o.kind} title={[priced(o.monthly) ? `${money(o.monthly)} a month` : '', o.condition].filter(Boolean).join(' · ') || undefined}>
-                <span class="what"><strong>{o.replaces}</strong><span class="pill subkind">{o.kind === 'Library' ? 'Your own media' : o.kind}</span></span>
-                {priced(o.annual) && <span class="price ok">{money(o.annual)}<span class="muted"> a year</span></span>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      {(notes.length > 0 || app.warning || goes.length > 1 || facts.length > 0) && (
-        <Card kind="storenotes">
-          <h2>To know</h2>
-          {/* One thing to know is a line, not a list of one. */}
-          <ul class={(app.warning ? 1 : 0) + notes.length + goes.slice(1).length + facts.length === 1 ? 'one' : undefined}>
-            {app.warning && <li class="warn">{app.warning}</li>}
-            {notes.map((n) => <li key={n} class="aboutnote">{n}</li>)}
-            {goes.slice(1).map(([id, why]) => <li key={id}>Goes with <button type="button" class="linkbtn" onClick={() => open(id)}>{name(id)}</button>: {why}</li>)}
-            {facts.map((f) => <li key={f} class="guidefact"><Rich text={f} /></li>)}
-          </ul>
-        </Card>
+        </section>
       )}
       {g.everyday && g.everyday.length > 0 && (
-        <Card kind="storenotes storeuse storedocs">
-          <details>
-            <summary><h2>Day to day</h2></summary>
-            <ul>{g.everyday.map((t) => <li key={t}><Rich text={t} /></li>)}</ul>
-          </details>
-        </Card>
+        <section class="storesection storeuse">
+          <h2>Day to day</h2>
+          <dl class="storetips">{g.everyday.map(tip).map((t) => (
+            <div key={t.k + t.v} class={t.k ? '' : 'plain'}>{t.k && <dt>{t.k}</dt>}<dd><Rich text={t.v} /></dd></div>
+          ))}</dl>
+        </section>
       )}
       {g.connects && g.connects.length > 0 && (
-        <Card kind="storenotes storeworks">
+        <section class="storesection storeworks">
           <h2>Works with</h2>
           <ul class="storeapps">
             {g.connects.map((l) => (
@@ -179,10 +168,10 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
               </button></li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
       {((g.setup && g.setup.length > 0) || (g.ideas && g.ideas.length > 0)) && (
-        <Card kind="storenotes storedocs">
+        <section class="storesection storedocs">
           {g.setup && g.setup.length > 0 && (
             <details>
               <summary><h2>Setting it up</h2></summary>
@@ -195,7 +184,7 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
               <ul>{g.ideas.map((t) => <li key={t}><Rich text={t} /></li>)}</ul>
             </details>
           )}
-        </Card>
+        </section>
       )}
       {g.learn && g.learn.length > 0 && (
         <div class="storelearn">

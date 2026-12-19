@@ -192,9 +192,11 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   ].filter((d) => d.items.length);
   return (
     <>
+      {/* Just this app and nothing waiting: the page's Install moves up beside its name (the owner, Dec 19), its Details
+          a click away there; a plan with more to say keeps its card. */}
+      {picked.length === 1 && !helpers.length && !needs.length && !outside.length && <span class="plansimple" hidden />}
       {lead && <p class="planLead">{lead}</p>}
-      {/* One app and nothing with it: the page is that app, so no list of one. */}
-      {(picked.length > 1 || helpers.length > 0) && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
+      {!!picked.length && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
       {/* A wait for a setting is the settings' own count below; the plan names only what waits on another app. */}
       <List title="Waiting" cls="warn" items={needs.filter((s) => !forSetting(s.reason)).map((s) => <span><strong>{appName(s.app)}</strong> · {waitWord(s.reason, appName, reason)}</span>)} />
       <List title="Runs outside the homelab" items={outside.map((s) => <span><strong>{appName(s.app)}</strong> {reason(s.reason)}</span>)} />
