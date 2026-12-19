@@ -259,6 +259,29 @@ export const financesReportsSmokes = [
     ];
     const withCards = { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, pokemon], collection } } };
     return [
+      // The owner (Dec 19): sort the cards; and "15 cards, prices from Dec 13" never strands the 13.
+      { name: 'Finances › Collection: cards sort by value, change, paid, name or set, the same with amounts hidden', screen: 'finances', mock: withCards, run: async (page) => {
+        await finTab(page, 'Collection', { timeout: 5000 });
+        await page.waitForSelector('.fx-cards .fx-cardsort', { timeout: 5000 });
+        const names = () => page.$$eval('.fx-cards .fx-rows li', (ls) => ls.map((l) => l.querySelector('.title, strong')?.textContent.trim()));
+        const want = { added: 'Ember Fox|Moon Moth|Tide Turtle|Leaf Lizard|Volt Mouse', value: 'Ember Fox|Moon Moth|Tide Turtle|Leaf Lizard|Volt Mouse', change: 'Ember Fox|Tide Turtle|Leaf Lizard|Moon Moth|Volt Mouse',
+          paid: 'Moon Moth|Ember Fox|Tide Turtle|Volt Mouse|Leaf Lizard', name: 'Ember Fox|Leaf Lizard|Moon Moth|Tide Turtle|Volt Mouse', set: 'Volt Mouse|Tide Turtle|Ember Fox|Leaf Lizard|Moon Moth' };
+        if ((await names()).join('|') !== want.added) throw new Error('as added: ' + (await names()).join(', '));
+        for (const k of ['value', 'change', 'paid', 'name', 'set']) {
+          await page.selectOption('.fx-cards .fx-cardsort', k);
+          if ((await names()).join('|') !== want[k]) throw new Error(`by ${k}: ${(await names()).join(', ')}`);
+        }
+        // Amounts hidden: the order is the plan's, not the page's words.
+        await page.selectOption('.fx-cards .fx-cardsort', 'value');
+        await page.click('button[aria-label="Hide amounts"]', { timeout: 5000 });
+        await page.waitForFunction(() => /•••/.test(document.querySelector('.fx-cards .fx-cardworth')?.textContent || ''), null, { timeout: 3000 });
+        if ((await names()).join('|') !== want.value) throw new Error('hidden, by value: ' + (await names()).join(', '));
+        // The title in a narrow window: "5 cards," and "prices from Oct 29" each whole, the date never alone on a line.
+        await page.setViewportSize({ width: 780, height: 800 });
+        await page.waitForTimeout(300);
+        const parts = await page.$$eval('.fx-collcount > span', (ss) => ss.map((x) => x.getClientRects().length));
+        if (parts.length !== 2 || parts.some((n) => n !== 1)) throw new Error('the title broke inside a part: ' + parts.join(','));
+      } },
       { name: 'Finances: the Collection lists your cards, and a card opens large', screen: 'finances', mock: withCards, run: async (page) => {
         await finTab(page, 'Collection', { timeout: 5000 });
         await page.waitForSelector('#finRoot .fx-collection .fx-figure, #finRoot .fx-collection .fx-stat', { timeout: 5000 });

@@ -4181,3 +4181,8 @@ html #settings > .savebar > #settingsTools { display:flex; align-items:center; j
 .checklist .actions a.notneeded:hover { color:var(--text); }
 .checklist li.skipped .title { color:var(--muted); }
 .checklist li.skipped .mark { color:var(--muted); }
+
+/* Finances › Collection: "15 cards," and "prices from Dec 13" each kept whole, so a narrow title wraps between them, never
+ * a date's number alone (the owner, Dec 19). */
+.fx-collcount > span { white-space:nowrap; }
+.fx-cardsort { font-size:13px; }

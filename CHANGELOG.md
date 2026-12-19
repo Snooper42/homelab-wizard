@@ -68,6 +68,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### Improved
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Collection sorts its cards:** by value, change, what you paid, name, or set and grade; the title keeps *prices from Dec 13* whole in a narrow window.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Library's settings up front:** Settings › Library shows eleven everyday settings in *Filing*, *Video*, *Downloads* and *Music*, named for people (*When to file*, *Shrink video to*, *Lyrics*), where it showed one and hid 23. Plex, the apps' keys and where beets runs stay under *Show all settings*. No value changes.
