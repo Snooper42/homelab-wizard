@@ -1,4 +1,5 @@
 import { render } from '../parts/guard';
+import { DeviceIcon } from '../parts/DeviceIcon';
 import { CardBody } from './Box';
 import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
@@ -86,7 +87,7 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
       {!!phones.length && (
         <Rows>
           {phones.map((p) => (
-            <Row key={p.id} dot="ok" title={p.name}
+            <Row key={p.id} lead={<DeviceIcon name={p.name} />} title={p.name}
               sub={<>{p.canChange ? 'Can make changes' : p.unencrypted ? 'Looks only (paired over the home Wi-Fi)' : 'Looks only'}{p.finances === 'edit' ? ' · changes Finances' : p.finances === 'view' ? ' · sees Finances' : p.finances === 'card' ? ' · shows the money card' : ''}{p.until && more(p) ? <span class="phoneuntil">, until {untilText(p.until)}, then it only looks</span> : ''} · last seen {ago(p.lastSeen)}</>} end={<>
               {/* The same controls on every phone, in the same places: what it may do, Finances, for how long, Remove. */}
               {!p.unencrypted && (

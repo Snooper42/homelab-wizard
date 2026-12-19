@@ -1,4 +1,5 @@
 import { render } from '../parts/guard';
+import { diskTone as toneOfDisk, diskWord } from '../parts/diskState';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { catLabel } from '../choose/InstallSheet';
 import { AppMark } from '../parts/AppMark';
@@ -210,7 +211,7 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   const photos = (storage?.photos || []).reduce((s, p) => s + p.bytes, 0);
   const other = Math.max(0, used - folders - photos);
   const of = (n: number) => (disk?.total ? (n / disk.total) * 100 : 0);
-  const diskTone = disk?.low ? 'bad' : disk?.filling ? 'warn' : '';
+  const diskTone = toneOfDisk(disk);
   // The table: by category, stack and name, then in the order picked; the top 10 until Show all, or every match.
   const cats = (catalog?.categories || []).filter((c) => ids.some((id) => info(id)?.category === c.id));
   const stacks = (catalog?.presets || []).filter((p) => p.id.startsWith('stack:') && p.apps.some((a) => ids.includes(a)));
@@ -257,7 +258,7 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
         <Card kind="anttile" id="antDisk">
           <div class="anthead"><h2>Drives</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>
           <div class={'antfig' + (diskTone ? ' ' + diskTone : '')}>{disk ? <>{formatDisk(disk.free).replace(/ (\w+)$/, '')}<small>{formatDisk(disk.free).replace(/^[^ ]+/, '')}</small> <span class="muted">free</span></> : '—'}</div>
-          <div class="antline muted"><span class="antwho">{diskTone ? <span class={diskTone + ' diskfull'}>{disk?.low ? 'Nearly full' : 'Getting full'}</span> : null}
+          <div class="antline muted"><span class="antwho">{diskTone ? <span class={diskTone + ' diskfull'}>{diskWord(disk)}</span> : null}
             {disk ? <span class={'antlegend' + (diskTone ? ' ' + diskTone : '')}>{[['apps', 'Apps', folders], ['photos', 'Photos', photos], ['other', 'Other', other]].filter(([, , n]) => (n as number) > 0).map(([k, l, n]) => <span key={k as string} class={'key ' + k} title={formatDisk(n as number)}>{l}</span>)}</span> : 'Not read yet'}</span></div>
           <div class="antfoot">{disk?.total ? <Meter tone={diskTone} label={`${Math.round(of(used))}% used`} parts={[
             { share: of(Math.max(0, folders)), kind: 'apps', title: `Apps · ${formatDisk(Math.max(0, folders))}` }, { share: of(photos), kind: 'photos', title: `Photos · ${formatDisk(photos)}` }, { share: of(other), kind: 'other', title: `Other · ${formatDisk(other)}` }]} /> : <span class="antempty" />}</div>

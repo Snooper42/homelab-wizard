@@ -4108,3 +4108,32 @@ html nav #settingsNav .pagebtn[data-page="Apps"] { margin-top:10px; }
 .appslistall { display:flex; align-items:center; gap:10px; margin-left:auto; font-size:13px; white-space:nowrap; }
 #appsListCard .boxrow .brandicon { margin-right:2px; }
 #settings #appsListCard .appspagehead { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:0 4px; font-size:20px; font-weight:600; letter-spacing:-.01em; text-transform:none; color:var(--text); }
+
+/* Settings handoff, PR 2. One disk, one colour everywhere (parts/diskState.ts): yellow when getting full, red when
+ * nearly full, on Setup's tile and Settings › Storage as on Home and Analytics. */
+.tile.warn .storagebar span, .disk.warn .storagebar span { background:var(--warn); }
+.tile.bad .storagebar span, .disk.bad .storagebar span { background:var(--bad); }
+/* Settings › Appearance: its rows as every page's, the chosen choice plain to see in light and dark. */
+#appearanceCard .seg button.on { background:var(--accent); color:var(--accent-text); box-shadow:none; }
+#appearanceCard .seg button.on:hover { color:var(--accent-text); }
+#appearanceCard .swatches { justify-content:flex-end; }
+/* This Mac: Remove homelab on a row of its own at the page's foot, under every setting, apart from Help. */
+#uninstallGroup { margin-top:8px; }
+button.dangerbtn, html button.small.dangerbtn:not(.primary), html button.small.dangerbtn:not(.primary):hover, html #upgradeBack.danger, html #upgradeBack.danger:hover { color:var(--bad); }
+/* General's time zone: a pop-up as the form's are, as wide as its zone needs, never the row. */
+#genTimeZone { max-width:240px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+html.os-mac #genTimeZone { padding:5px 8px; border:0; border-radius:6px; background:var(--panel); box-shadow:inset 0 0 0 .5px var(--shade-2), 0 .5px 1px var(--shade-05); font-size:13px; }
+@media (prefers-color-scheme: dark) { html.os-mac #genTimeZone { background:var(--glow-06); box-shadow:inset 0 0 0 .5px var(--glow-18); } }
+/* Background jobs: the count, its ⓘ and Show on one line. */
+#bgState + .helptip { margin-right:4px; }
+/* Settings › Devices: each device's kind as an icon in a round well (parts/DeviceIcon.tsx), not the same letter for all. */
+.deviceicon { display:inline-flex; align-items:center; justify-content:center; flex:none; width:28px; height:28px; margin-right:10px; border-radius:50%; background:var(--accent-soft); color:var(--accent); }
+.deviceicon .icon { width:15px; height:15px; vertical-align:0; }
+/* The Updates card: the version and Roll back over Check for updates, all rows of one box. */
+html #settings #versionRows > .alertlist > li { align-items:center; padding:7px 14px; min-height:44px; box-sizing:border-box; border-top:.5px solid var(--line); }
+html #settings #versionRows > .alertlist > li:first-child { border-top:0; }
+html #settings #versionRows > .alertlist strong { font-weight:400; }
+html #settings #versionRows:not(:empty) + #updatesSettings > .alertlist > li:first-child { border-top:.5px solid var(--line); }
+html #settings #versionRows .alertlist > li > button + button, html #settings #versionRows .alertlist > li > button { margin-left:6px; }
+/* A device's icon in place of the dot: its name keeps the first line beside it. */
+html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-basis:calc(100% - 48px); }

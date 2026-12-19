@@ -722,7 +722,13 @@
     folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
     more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
-    open: '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'
+    open: '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
+    // Devices (Settings › Devices): what each one is, at a glance.
+    tablet: '<rect x="2.5" y="3" width="19" height="18" rx="2" ry="2"/><line x1="12" y1="17.5" x2="12.01" y2="17.5"/>',
+    laptop: '<rect x="4" y="4" width="16" height="11" rx="1.5" ry="1.5"/><line x1="2" y1="19" x2="22" y2="19"/>',
+    monitor: '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    tv: '<rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>'
   };
 
   // web/src/Icon.tsx
@@ -904,552 +910,6 @@
   }
   var CardBody = ({ children }) => /* @__PURE__ */ a3("div", { class: "setbox cardbody", children });
 
-  // web/src/parts/Card.tsx
-  function CardHead({ title, id: id2, children }) {
-    if (children === void 0) return /* @__PURE__ */ a3("h2", { id: id2, children: title });
-    return /* @__PURE__ */ a3("div", { class: "row", children: [
-      /* @__PURE__ */ a3("h2", { id: id2, children: title }),
-      children
-    ] });
-  }
-  function Card({ kind, id: id2, title, role, children }) {
-    return /* @__PURE__ */ a3("div", { id: id2, title, role, class: "card" + (kind ? " " + kind : ""), children });
-  }
-  function Chip({ dir, good, value, words: words6 }) {
-    const tone = good === null ? "flat" : good ? "good" : "bad";
-    const arrow = dir === "up" ? "M7 17 17 7M8 7h9v9" : dir === "down" ? "M7 7l10 10M17 8v9H8" : "M5 12h14";
-    return /* @__PURE__ */ a3("span", { class: "chip-cmp", children: [
-      /* @__PURE__ */ a3("span", { class: "chip-pill " + tone, children: [
-        /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: arrow }) }),
-        value
-      ] }),
-      words6 && /* @__PURE__ */ a3("span", { class: "chip-words", children: words6 })
-    ] });
-  }
-  function CardFigure({ figure, label, chip }) {
-    return /* @__PURE__ */ a3("div", { class: "card-figure", children: [
-      /* @__PURE__ */ a3("div", { class: "card-figuremain", children: [
-        /* @__PURE__ */ a3("div", { class: "card-figurevalue", children: figure }),
-        label && /* @__PURE__ */ a3("div", { class: "card-figurelabel", children: label })
-      ] }),
-      chip && /* @__PURE__ */ a3("div", { class: "card-figurechip", children: chip })
-    ] });
-  }
-
-  // web/src/parts/Segmented.tsx
-  function Segmented({ label, value, options, pick }) {
-    return /* @__PURE__ */ a3("div", { class: "seg", role: "radiogroup", "aria-label": label, children: options.map(([v3, text3]) => /* @__PURE__ */ a3("button", { type: "button", role: "radio", "aria-checked": value === v3, class: value === v3 ? "on" : "", onClick: () => pick(v3), children: text3 }, v3)) });
-  }
-
-  // web/src/settings/Appearance.tsx
-  var swatches = [
-    ["Blue", "#2563eb"],
-    ["Purple", "#7c3aed"],
-    ["Pink", "#db2777"],
-    ["Red", "#dc2626"],
-    ["Orange", "#ea580c"],
-    ["Yellow", "#ca8a04"],
-    ["Green", "#16a34a"],
-    ["Teal", "#0d9488"],
-    ["Graphite", "#52525b"]
-  ];
-  function Choice({ label, value, options, pick }) {
-    return /* @__PURE__ */ a3("div", { class: "look-row", children: [
-      /* @__PURE__ */ a3("span", { class: "look-label", children: label }),
-      /* @__PURE__ */ a3(Segmented, { label, value, options, pick })
-    ] });
-  }
-  function Colours({ label, value, system, systemLabel, pick }) {
-    const custom = !!value && value.startsWith("#") && !swatches.some(([, c4]) => c4 === value);
-    return /* @__PURE__ */ a3("div", { class: "look-row", role: "radiogroup", "aria-label": label, children: [
-      /* @__PURE__ */ a3("span", { class: "look-label", children: label }),
-      /* @__PURE__ */ a3("div", { class: "swatches", children: [
-        /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            role: "radio",
-            "aria-checked": !value,
-            title: systemLabel,
-            class: "swatch system" + (!value ? " on" : ""),
-            style: system ? { "--c": system } : void 0,
-            onClick: () => pick(""),
-            children: /* @__PURE__ */ a3("span", { class: "sr", children: systemLabel })
-          }
-        ),
-        swatches.map(([name, c4]) => /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            role: "radio",
-            "aria-checked": value === c4,
-            title: name,
-            class: "swatch" + (value === c4 ? " on" : ""),
-            style: { "--c": c4 },
-            onClick: () => pick(c4),
-            children: /* @__PURE__ */ a3("span", { class: "sr", children: name })
-          },
-          c4
-        )),
-        /* @__PURE__ */ a3("label", { class: "swatch any" + (custom ? " on" : ""), title: "Any colour…", style: custom ? { "--c": value } : void 0, children: /* @__PURE__ */ a3(
-          "input",
-          {
-            type: "color",
-            "aria-label": label + ": any colour",
-            value: value.startsWith("#") ? value : "#2563eb",
-            onInput: (e3) => pick(e3.currentTarget.value)
-          }
-        ) })
-      ] })
-    ] });
-  }
-  function Appearance({ look: look4, system, noAccent, set: set2 }) {
-    const put = (k3) => (v3) => set2({ ...look4, [k3]: v3 });
-    const iconMode = !look4.icon ? "" : look4.icon === "accent" ? "accent" : "own";
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Appearance", children: /* @__PURE__ */ a3("span", { class: "muted", children: "on this computer" }) }),
-      /* @__PURE__ */ a3(CardBody, { children: [
-        /* @__PURE__ */ a3(Choice, { label: "Theme", value: look4.theme, options: [["system", "Like the system"], ["light", "Light"], ["dark", "Dark"]], pick: put("theme") }),
-        /* @__PURE__ */ a3(Colours, { label: "Accent", value: look4.accent, system: system?.light, systemLabel: system ? "The system’s accent" : "The usual blue", pick: put("accent") }),
-        !system && !!noAccent && /* @__PURE__ */ a3("p", { id: "noAccent", class: "muted look-help", children: noAccent }),
-        /* @__PURE__ */ a3(Choice, { label: "Contrast", value: look4.contrast, options: [["system", "Like the system"], ["more", "More"]], pick: put("contrast") }),
-        /* @__PURE__ */ a3(Choice, { label: "Layout", value: look4.layout, options: [["classic", "Classic"], ["islands", "Islands"]], pick: put("layout") }),
-        /* @__PURE__ */ a3(Choice, { label: "Motion", value: look4.motion, options: [["system", "Like the system"], ["less", "Less"], ["none", "None"]], pick: put("motion") }),
-        /* @__PURE__ */ a3(Choice, { label: "Transparency", value: look4.transparency, options: [["system", "Like the system"], ["off", "Off"]], pick: put("transparency") }),
-        /* @__PURE__ */ a3(
-          Choice,
-          {
-            label: "Tray icon",
-            value: iconMode,
-            options: [["", "Usual"], ["accent", "Accent"], ["own", "Its own colour"]],
-            pick: (v3) => set2({ ...look4, icon: v3 === "own" ? look4.icon.startsWith("#") ? look4.icon : look4.accent || "#2563eb" : v3 })
-          }
-        ),
-        iconMode === "own" && /* @__PURE__ */ a3(Colours, { label: "Icon colour", value: look4.icon, systemLabel: "The usual icon", pick: (v3) => set2({ ...look4, icon: v3 }) })
-      ] })
-    ] });
-  }
-  function mountAppearance(el3, props) {
-    render(/* @__PURE__ */ a3(Appearance, { ...props }), el3);
-  }
-
-  // web/src/job/done.ts
-  function jobStarted(details2, done) {
-    if (details2) details2.open = true;
-    done.hidden = true;
-  }
-  function jobFinished(details2, done, ok) {
-    if (details2) details2.open = !ok;
-    done.hidden = false;
-  }
-
-  // web/src/differs.ts
-  var systemOf = (osName2, hostOS2) => osName2 === "mac" ? "mac" : osName2 === "windows" ? "windows" : hostOS2.includes("SteamOS") ? "steamos" : "linux";
-  var systemOfHost = (os) => os.startsWith("macOS") ? "mac" : os.startsWith("Windows") ? "windows" : os.includes("SteamOS") ? "steamos" : "linux";
-  function appNote(id2, system) {
-    if (id2 === "beszel" || id2 === "beszel-agent") {
-      if (system === "mac") return "On a Mac it sees OrbStack's Linux VM, not the Mac's own processor, memory, and sensors.";
-      if (system === "windows") return "On Windows it sees Docker Desktop's WSL VM, not the PC's own processor, memory, and sensors.";
-    }
-    if (id2 === "frigate") {
-      if (system === "mac") return "On a Mac it detects on the processor: containers reach no Coral and no Apple graphics.";
-      if (system === "windows") return "It detects on the processor until an NVIDIA card is added by hand through WSL 2 (Frigate's note); a USB Coral can't be passed through.";
-      if (system === "linux") return "It detects on the processor until a Coral or the graphics are added by hand (Frigate's note).";
-      if (system === "steamos") return "It detects on the processor until the AMD graphics are added by hand (Frigate's note).";
-    }
-    return "";
-  }
-  function trayNote(system, desktop) {
-    if (system === "windows") return "Something that needs a look shows as an orange dot on the tray icon: Windows has no count on the taskbar for this kind of app.";
-    if (system === "linux" && desktop !== "kde") return "The tray icon shows on GNOME only with the AppIndicator extension (Ubuntu's is on). Something that needs a look shows as a count on Ubuntu's dock, or as a dot on the tray icon.";
-    return "";
-  }
-  function noAccentNote(system) {
-    return system === "linux" ? "This desktop gives no accent colour: KDE does, and GNOME from version 47." : "";
-  }
-
-  // web/src/appearance.ts
-  var written = /* @__PURE__ */ new WeakMap();
-  function mediaRules() {
-    const out = [];
-    for (const sheet2 of document.styleSheets) {
-      let rules;
-      try {
-        rules = sheet2.cssRules;
-      } catch {
-        continue;
-      }
-      for (const r3 of rules) if (r3 instanceof CSSMediaRule) out.push(r3);
-    }
-    return out;
-  }
-  function force(theme, contrast2) {
-    for (const r3 of mediaRules()) {
-      if (!written.has(r3)) written.set(r3, r3.media.mediaText);
-      const was = written.get(r3);
-      let now2 = was;
-      if (/prefers-color-scheme:\s*dark/.test(was) && theme !== "system") now2 = theme === "dark" ? "all" : "not all";
-      if (/prefers-contrast:\s*more/.test(was) && contrast2 === "more") now2 = "all";
-      if (r3.media.mediaText !== now2) r3.media.mediaText = now2;
-    }
-  }
-  var rgb = (hex) => [1, 3, 5].map((i3) => parseInt(hex.slice(i3, i3 + 2), 16));
-  var toHex = (c4) => "#" + c4.map((v3) => Math.round(v3).toString(16).padStart(2, "0")).join("");
-  var mix = (a4, b, share4) => toHex(rgb(a4).map((v3, i3) => v3 + (rgb(b)[i3] - v3) * share4));
-  function luminance(hex) {
-    const [r3, g3, b] = rgb(hex).map((v3) => {
-      const c4 = v3 / 255;
-      return c4 <= 0.03928 ? c4 / 12.92 : ((c4 + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r3 + 0.7152 * g3 + 0.0722 * b;
-  }
-  var textOn = (hex) => luminance(hex) > 0.4 ? "#0b0f19" : "#ffffff";
-  function contrast(a4, b) {
-    const [hi, lo] = [luminance(a4), luminance(b)].sort((x3, y3) => y3 - x3);
-    return (hi + 0.05) / (lo + 0.05);
-  }
-  function linkOn(hex, dark) {
-    const page = dark ? mix("#36363a", hex, 0.15) : mix("#e6e6ea", hex, 0.1);
-    let c4 = hex;
-    for (let i3 = 1; contrast(c4, page) < 4.5 && i3 <= 20; i3++) c4 = mix(hex, dark ? "#ffffff" : "#000000", i3 * 0.05);
-    return c4;
-  }
-  function primaryOn(hex, text3) {
-    if (luminance(hex) > 0.4) return [hex, text3 || "#0b0f19"];
-    let c4 = hex;
-    for (let i3 = 1; contrast(c4, "#ffffff") < 4.5 && i3 <= 20; i3++) c4 = mix(hex, "#000000", i3 * 0.05);
-    return [c4, "#ffffff"];
-  }
-  var setPrimary = (root2, name, hex, text3) => {
-    const [bg2, fg] = primaryOn(hex, text3);
-    root2.style.setProperty(`--${name}`, bg2);
-    root2.style.setProperty(`--${name}-text`, fg);
-  };
-  var query = (q) => typeof matchMedia === "function" ? matchMedia(q) : null;
-  var reduceMotion = query("(prefers-reduced-motion: reduce)");
-  var reduceTransparency = query("(prefers-reduced-transparency: reduce)");
-  var lastLook = null;
-  var follow = () => {
-    if (lastLook) applyMotion(lastLook);
-  };
-  reduceMotion?.addEventListener?.("change", follow);
-  reduceTransparency?.addEventListener?.("change", follow);
-  function applyMotion(look4) {
-    lastLook = look4;
-    const root2 = document.documentElement;
-    const motion = look4.motion === "none" ? "none" : look4.motion === "less" || reduceMotion?.matches ? "less" : "full";
-    root2.classList.toggle("motion-less", motion !== "full");
-    root2.classList.toggle("motion-none", motion === "none");
-    root2.classList.toggle("no-blur", look4.transparency === "off" || !!reduceTransparency?.matches);
-  }
-  function applyAppearance(look4, sys) {
-    const root2 = document.documentElement;
-    force(look4.theme, look4.contrast);
-    applyMotion(look4);
-    root2.classList.toggle("islands", look4.layout === "islands");
-    root2.classList.toggle("user-accent", !!look4.accent);
-    root2.classList.toggle("sys-accent", !!sys && !look4.accent);
-    if (sys && !look4.accent) {
-      root2.style.setProperty("--sys-accent-light", sys.light);
-      root2.style.setProperty("--sys-accent-dark", sys.dark);
-      root2.style.setProperty("--sys-link-light", linkOn(sys.light, false));
-      root2.style.setProperty("--sys-link-dark", linkOn(sys.dark, true));
-      setPrimary(root2, "sys-primary-light", sys.light, sys.text);
-      setPrimary(root2, "sys-primary-dark", sys.dark, sys.text);
-    }
-    if (sys?.text && !look4.accent) root2.style.setProperty("--accent-text", sys.text);
-    else root2.style.removeProperty("--accent-text");
-    if (look4.accent) {
-      const dark = mix(look4.accent, "#ffffff", 0.3);
-      root2.style.setProperty("--user-accent-light", look4.accent);
-      root2.style.setProperty("--user-accent-dark", dark);
-      root2.style.setProperty("--user-accent-text-light", textOn(look4.accent));
-      root2.style.setProperty("--user-accent-text-dark", textOn(dark));
-      root2.style.setProperty("--user-link-light", linkOn(look4.accent, false));
-      root2.style.setProperty("--user-link-dark", linkOn(dark, true));
-      setPrimary(root2, "user-primary-light", look4.accent);
-      setPrimary(root2, "user-primary-dark", dark);
-    }
-  }
-
-  // web/src/parts/Row.tsx
-  function Rows({ kind, children }) {
-    return /* @__PURE__ */ a3("ul", { class: "alertlist" + (kind ? " " + kind : ""), children });
-  }
-  function Row({ dot, lead: lead2, title, sub, subTone, children, end, when: when3, whenTitle, whenPlain, onOpen, openLabel, pressed }) {
-    const Box3 = onOpen ? "span" : "div";
-    const body = /* @__PURE__ */ a3($2, { children: [
-      dot !== void 0 && /* @__PURE__ */ a3("span", { class: "dot " + dot }),
-      lead2,
-      /* @__PURE__ */ a3(Box3, { class: "grow", children: [
-        title !== void 0 && /* @__PURE__ */ a3("strong", { children: title }),
-        !!sub && /* @__PURE__ */ a3(Box3, { class: (subTone || "muted") + (onOpen ? " line" : ""), children: sub }),
-        children
-      ] }),
-      end,
-      when3 !== void 0 && /* @__PURE__ */ a3("span", { class: whenPlain ? "when" : "when muted", title: whenTitle, children: when3 })
-    ] });
-    if (!onOpen) return /* @__PURE__ */ a3("li", { children: body });
-    return /* @__PURE__ */ a3("li", { class: "opens" + (pressed ? " on" : ""), children: /* @__PURE__ */ a3("button", { type: "button", class: "rowopen", "aria-pressed": pressed, onClick: onOpen, children: [
-      body,
-      openLabel && /* @__PURE__ */ a3("span", { class: "sr", children: [
-        ", ",
-        openLabel
-      ] })
-    ] }) });
-  }
-
-  // web/src/setup/Host.tsx
-  function Fact({ k: k3, children }) {
-    return /* @__PURE__ */ a3("div", { children: [
-      /* @__PURE__ */ a3("dt", { children: k3 }),
-      /* @__PURE__ */ a3("dd", { children })
-    ] });
-  }
-  function Background({ on: on2 }) {
-    const [jobs, setJobs] = s2(null);
-    const toggle2 = async () => {
-      if (jobs) {
-        setJobs(null);
-        return;
-      }
-      try {
-        setJobs(await on2.background());
-      } catch {
-      }
-    };
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("span", { children: "the scheduled jobs " }),
-      /* @__PURE__ */ a3(ActionLink, { id: "bgToggle", cls: "small", onClick: toggle2, children: jobs ? "Hide" : "What are these?" }),
-      /* @__PURE__ */ a3("div", { id: "bgList", class: "bglist", hidden: !jobs, children: jobs && /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3(Rows, { children: jobs.map((j2) => /* @__PURE__ */ a3(Row, { dot: j2.installed ? "ok" : "", title: j2.name, sub: j2.what, when: j2.installed ? j2.when : "not installed", whenTitle: j2.label }, j2.label)) }),
-        /* @__PURE__ */ a3("p", { class: "muted small", children: [
-          on2.whereBackground(),
-          " They only work on the homelab, and only use power while they run. Uninstalling (homelab uninstall) removes every one."
-        ] }),
-        jobs.some((j2) => j2.installed && j2.label !== "tray") && /* @__PURE__ */ a3("button", { id: "bgOff", class: "small", title: "The apps keep running, but nothing starts them after a restart, backs them up at night, or watches them. Setup offers to put the jobs back.", onClick: on2.jobsOff, children: "Turn the scheduled jobs off" })
-      ] }) })
-    ] });
-  }
-  function Flip({ id: id2, on: on2, yes, no, turnOn: turnOn3, turnOff: turnOff2, set: set2 }) {
-    const [busy2, setBusy] = s2(false);
-    return /* @__PURE__ */ a3($2, { children: [
-      on2 ? /* @__PURE__ */ a3("span", { class: "ok", children: yes }) : /* @__PURE__ */ a3("span", { class: "muted", children: no }),
-      " ",
-      /* @__PURE__ */ a3("button", { class: "small", id: id2, disabled: busy2, onClick: async () => {
-        setBusy(true);
-        await set2(!on2);
-        setBusy(false);
-      }, children: on2 ? turnOff2 : turnOn3 })
-    ] });
-  }
-  function DiskBar({ d: d3 }) {
-    const used = d3.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d3.free / d3.total)))) : 0;
-    return /* @__PURE__ */ a3("div", { class: "disk" + (d3.low ? " low" : ""), title: [d3.hint, purgeableWords(d3.purgeable)].filter(Boolean).join(". "), children: [
-      /* @__PURE__ */ a3("div", { class: "dhead", children: [
-        /* @__PURE__ */ a3("strong", { children: d3.name || "Internal disk" }),
-        /* @__PURE__ */ a3("span", { class: d3.low ? "bad" : "muted", children: d3.space.replace(/\s*\(\d+%\)$/, "") })
-      ] }),
-      !!d3.total && /* @__PURE__ */ a3("div", { class: "storagebar", role: "meter", "aria-valuenow": used, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: `width:${used}%` }) }),
-      /* @__PURE__ */ a3("div", { class: "muted small", children: d3.label }),
-      d3.low && /* @__PURE__ */ a3("div", { class: "muted small", children: d3.hint })
-    ] });
-  }
-  function GoBack({ p: p3, go: go3 }) {
-    const [sure, setSure] = s2(false);
-    const click = () => {
-      if (!sure) {
-        setSure(true);
-        return;
-      }
-      setSure(false);
-      go3();
-    };
-    return /* @__PURE__ */ a3(ActionLink, { id: "upgradeBack", title: `The homelab files as they were before the update of ${dateTimeText(new Date(p3.when))}; settings and data stay`, onClick: click, children: sure ? `click again to go back to ${p3.version}` : `go back to ${p3.version} (${p3.commit.slice(0, 7)})` });
-  }
-  function UpgradeState({ u: u3, on: on2 }) {
-    if (!u3) return /* @__PURE__ */ a3("span", { id: "upgradeState" });
-    if (u3.error) return /* @__PURE__ */ a3("span", { id: "upgradeState", children: /* @__PURE__ */ a3("span", { class: "muted", title: u3.error, children: " · no update check" }) });
-    return /* @__PURE__ */ a3("span", { id: "upgradeState", children: [
-      u3.behind ? /* @__PURE__ */ a3("span", { class: "warn", children: ` · ${u3.behind} new change${u3.behind === 1 ? "" : "s"}` }) : /* @__PURE__ */ a3("span", { class: "ok", children: " · ✓ up to date" }),
-      u3.appCommit && /* @__PURE__ */ a3("span", { class: "muted", title: "The commit this app was built from", children: ` · build ${u3.appCommit.slice(0, 7)}` }),
-      u3.previous && /* @__PURE__ */ a3($2, { children: [
-        " · ",
-        /* @__PURE__ */ a3(GoBack, { p: u3.previous, go: on2.goBack })
-      ] })
-    ] });
-  }
-  function Host({ i: i3, atLogin, menu: menu2, upgrade, on: on2, remote: remote2 }) {
-    const disks = i3.disks || [];
-    const tray = trayNote(systemOfHost(i3.os || ""), i3.desktop || "");
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(Fact, { k: "Machine", children: [
-        i3.supported ? i3.osVersion || i3.os : `${i3.osVersion || i3.os} (not supported)`,
-        (i3.model || i3.machine) && /* @__PURE__ */ a3("span", { class: "muted", children: " · " + (i3.model || i3.machine) })
-      ] }),
-      /* @__PURE__ */ a3(Fact, { k: "Container runtime", children: i3.runtimeOK ? /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("span", { class: "dot ok" }),
-        i3.runtimeFound
-      ] }) : /* @__PURE__ */ a3("span", { class: "bad", children: `${i3.runtime} is not ready: ${i3.runtimeHint}` }) }),
-      !remote2 && /* @__PURE__ */ a3(Fact, { k: "Runs in the background", children: /* @__PURE__ */ a3(Background, { on: on2 }) }),
-      atLogin !== null && /* @__PURE__ */ a3(Fact, { k: i3.os.startsWith("macOS") ? "Menu bar item" : "Tray icon", children: [
-        /* @__PURE__ */ a3(Flip, { id: "trayAtLogin", on: atLogin, yes: `✓ starts at ${signIn(i3.os)}`, no: "only while the app is open", turnOn: `Start at ${signIn(i3.os)}`, turnOff: "Turn off", set: on2.setTrayAtLogin }),
-        !!tray && /* @__PURE__ */ a3("div", { id: "trayNote", class: "muted", children: tray })
-      ] }),
-      menu2?.available && /* @__PURE__ */ a3(Fact, { k: "App menu", children: /* @__PURE__ */ a3(Flip, { id: "menuEntry", on: menu2.added, yes: "✓ in the app menu", no: "opened from its file", turnOn: "Add to the app menu", turnOff: "Remove", set: on2.setMenuEntry }) }),
-      /* @__PURE__ */ a3(Fact, { k: "Homelab folder", children: [
-        i3.rootOK ? i3.root : /* @__PURE__ */ a3("span", { class: "bad", children: i3.kit ? "not set up yet" : "not found" }),
-        " ",
-        !remote2 && /* @__PURE__ */ a3(ActionLink, { cls: "small", title: "Choose the folder with compose.yaml", onClick: on2.chooseRoot, children: i3.rootOK ? "Change…" : "Choose…" })
-      ] }),
-      !!disks.length && /* @__PURE__ */ a3("div", { class: "diskrow", children: [
-        /* @__PURE__ */ a3("dt", { children: "Storage" }),
-        /* @__PURE__ */ a3("dd", { children: /* @__PURE__ */ a3("div", { id: "diskSpace", class: "disks", children: disks.map((d3) => /* @__PURE__ */ a3(DiskBar, { d: d3 }, d3.label + d3.name)) }) })
-      ] }),
-      /* @__PURE__ */ a3("div", { children: [
-        /* @__PURE__ */ a3("dt", { children: "Version" }),
-        /* @__PURE__ */ a3("dd", { id: "versionInfo", children: [
-          i3.version,
-          /* @__PURE__ */ a3(UpgradeState, { u: upgrade, on: on2 })
-        ] })
-      ] })
-    ] });
-  }
-  var signIn = (os) => os.startsWith("Windows") ? "sign-in" : "login";
-  function Runtime({ i: i3, start: start2, open: open4, install }) {
-    const [installing2, setInstalling] = s2(false);
-    const oneClick = async () => {
-      setInstalling(true);
-      try {
-        await install();
-      } finally {
-        setInstalling(false);
-      }
-    };
-    const service = (i3.os || "").startsWith("Linux");
-    const steamos = i3.os === "SteamOS";
-    const moves = "This screen moves on by itself once it is running.";
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(CardHead, { title: i3.runtimeInstalled ? `Start ${i3.runtime}` : `Install ${i3.runtime}` }),
-      i3.runtimeInstalled ? /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("p", { children: service ? `${i3.runtime} is installed but not running. Start it now and at every boot; your password is asked for once.` : `${i3.runtime} is installed but not running. Open it, accept what it asks the first time, and turn on starting at ${signIn(i3.os)} in its settings.` }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: [
-          /* @__PURE__ */ a3("button", { id: "startRuntime", class: "primary", onClick: start2, children: `${service ? "Start" : "Open"} ${i3.runtime}` }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: moves })
-        ] })
-      ] }) : steamos ? /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("p", { children: `SteamOS's own folders take no install, so the homelab sets up ${i3.runtime} in your home folder, run as you, and it stays across SteamOS updates.` }),
-        /* @__PURE__ */ a3("ol", { children: [
-          /* @__PURE__ */ a3("li", { children: "Start your homelab below." }),
-          /* @__PURE__ */ a3("li", { children: [
-            "Then press ",
-            /* @__PURE__ */ a3("strong", { children: "Set up Docker for me" }),
-            " in the steps that follow; it asks for your password once."
-          ] })
-        ] }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("span", { class: "muted", children: moves }) })
-      ] }) : service ? /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("ol", { children: [
-          /* @__PURE__ */ a3("li", { children: `Install ${i3.runtime} and its compose plugin from your system's packages (the guide has the commands).` }),
-          /* @__PURE__ */ a3("li", { children: "Add yourself to the docker group, then log out and back in." })
-        ] }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: [
-          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: "Open the install guide" }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: moves })
-        ] })
-      ] }) : i3.brew && install ? /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("p", { children: `The engine every app runs in. Installs with Homebrew.` }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: [
-          /* @__PURE__ */ a3("button", { id: "installRuntime", class: "primary", disabled: installing2, onClick: oneClick, children: installing2 ? "Installing…" : `Install ${i3.runtime}` }),
-          i3.runtimeDownload && /* @__PURE__ */ a3(ActionLink, { id: "getRuntime", onClick: () => open4(i3.runtimeDownload), children: "Download instead" })
-        ] })
-      ] }) : /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("ol", { children: [
-          /* @__PURE__ */ a3("li", { children: `Download ${i3.runtime}, the engine every app runs in.` }),
-          /* @__PURE__ */ a3("li", { children: (i3.os || "").startsWith("macOS") ? "Open the downloaded file and drag it to Applications." : "Run the downloaded installer." }),
-          /* @__PURE__ */ a3("li", { children: "Open it once and accept what it asks." })
-        ] }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: [
-          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: `Download ${i3.runtime}` }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: `Or in Terminal: ${i3.runtimeHint}. ${moves}` })
-        ] })
-      ] })
-    ] });
-  }
-  function NewHomelab({ i: i3, create, choose, other }) {
-    const [busy2, setBusy] = s2(false);
-    const go3 = async () => {
-      setBusy(true);
-      try {
-        await create();
-      } catch {
-        setBusy(false);
-      }
-    };
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Start your homelab" }),
-      /* @__PURE__ */ a3("p", { children: `Homelab Wizard makes the folder everything lives in, at ${i3.newRoot}, with the apps' settings and guides. Your photos, media, and backups can live elsewhere; Settings says where.` }),
-      /* @__PURE__ */ a3("div", { class: "actions", children: [
-        /* @__PURE__ */ a3("button", { id: "createHomelab", class: "primary", disabled: busy2, onClick: go3, children: busy2 ? "Setting it up…" : "Set it up for me" }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: [
-          "Already have one? ",
-          /* @__PURE__ */ a3(ActionLink, { onClick: choose, children: "Choose it" }),
-          other && /* @__PURE__ */ a3($2, { children: [
-            " · ",
-            /* @__PURE__ */ a3(ActionLink, { id: "openMirror", onClick: other, children: "On another computer…" })
-          ] })
-        ] })
-      ] })
-    ] });
-  }
-  var mountHost = (el3, props) => render(/* @__PURE__ */ a3(Host, { ...props }), el3);
-  var mountRuntime = (el3, props) => render(/* @__PURE__ */ a3(Runtime, { ...props }), el3);
-  var mountNewHomelab = (el3, props) => render(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
-
-  // web/src/setup/OnStatus.tsx
-  function SetupOnStatus({ steps, open: open4 }) {
-    const p3 = progress(steps);
-    if (!p3.left) return null;
-    const next = steps.filter((s3) => s3.state !== "done" && !waits(s3)).slice(0, 3);
-    return /* @__PURE__ */ a3(Card, { kind: "setuponstatus", id: "setupOnStatusCard", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Finish setting up", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open4, children: "Continue" }) }),
-      /* @__PURE__ */ a3("p", { class: "muted", children: [
-        p3.left,
-        " left"
-      ] }),
-      /* @__PURE__ */ a3("ul", { class: "setupnext", children: next.map((s3) => /* @__PURE__ */ a3("li", { children: s3.title }, s3.id)) })
-    ] });
-  }
-  var mountSetupOnStatus = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
-  var hiddenKey = "homelab.worthDoingHidden";
-  function WorthDoing({ steps, open: open4 }) {
-    const items = steps.filter((s3) => s3.home && s3.state !== "done");
-    const ids = items.map((s3) => s3.id).sort().join(",");
-    const [hidden3, setHidden2] = s2(() => {
-      try {
-        return localStorage.getItem(hiddenKey) || "";
-      } catch {
-        return "";
-      }
-    });
-    if (progress(steps).left || !items.length || hidden3 === ids) return null;
-    const hide = () => {
-      setHidden2(ids);
-      try {
-        localStorage.setItem(hiddenKey, ids);
-      } catch {
-      }
-    };
-    return /* @__PURE__ */ a3(Card, { kind: "worthdoing", id: "worthDoingCard", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Worth doing", children: /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": "Hide", title: "Hide until something new", onClick: hide, children: /* @__PURE__ */ a3(Icon, { name: "x" }) }) }),
-      /* @__PURE__ */ a3("ul", { class: "worthlist", children: items.map((s3) => /* @__PURE__ */ a3("li", { "data-step": s3.id, children: [
-        /* @__PURE__ */ a3("span", { class: "worthname", children: s3.title }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(s3.id), children: "Set up" })
-      ] }, s3.id)) })
-    ] });
-  }
-  var mountWorthDoing = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(WorthDoing, { steps: props.steps, open: props.open }) : null, el3);
-
   // web/src/parts/place.ts
   function putAt(el3, left, top) {
     el3.style.left = "0px";
@@ -1593,6 +1053,563 @@
       card
     ] });
   }
+
+  // web/src/parts/Segmented.tsx
+  function Segmented({ label, value, options, pick }) {
+    return /* @__PURE__ */ a3("div", { class: "seg", role: "radiogroup", "aria-label": label, children: options.map(([v3, text3]) => /* @__PURE__ */ a3("button", { type: "button", role: "radio", "aria-checked": value === v3, class: value === v3 ? "on" : "", onClick: () => pick(v3), children: text3 }, v3)) });
+  }
+
+  // web/src/settings/Appearance.tsx
+  var swatches = [
+    ["Blue", "#2563eb"],
+    ["Purple", "#7c3aed"],
+    ["Pink", "#db2777"],
+    ["Red", "#dc2626"],
+    ["Orange", "#ea580c"],
+    ["Yellow", "#ca8a04"],
+    ["Green", "#16a34a"],
+    ["Teal", "#0d9488"],
+    ["Graphite", "#52525b"]
+  ];
+  function Choice({ label, value, options, pick }) {
+    return /* @__PURE__ */ a3(BoxRow, { name: label, end: /* @__PURE__ */ a3(Segmented, { label, value, options, pick }) });
+  }
+  function Colours({ label, name, value, system, systemLabel, pick }) {
+    const custom = !!value && value.startsWith("#") && !swatches.some(([, c4]) => c4 === value);
+    return /* @__PURE__ */ a3(BoxRow, { name: name || label, end: /* @__PURE__ */ a3("div", { class: "swatches", role: "radiogroup", "aria-label": label, children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          role: "radio",
+          "aria-checked": !value,
+          title: systemLabel,
+          class: "swatch system" + (!value ? " on" : ""),
+          style: system ? { "--c": system } : void 0,
+          onClick: () => pick(""),
+          children: /* @__PURE__ */ a3("span", { class: "sr", children: systemLabel })
+        }
+      ),
+      swatches.map(([n4, c4]) => /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          role: "radio",
+          "aria-checked": value === c4,
+          title: n4,
+          class: "swatch" + (value === c4 ? " on" : ""),
+          style: { "--c": c4 },
+          onClick: () => pick(c4),
+          children: /* @__PURE__ */ a3("span", { class: "sr", children: n4 })
+        },
+        c4
+      )),
+      /* @__PURE__ */ a3("label", { class: "swatch any" + (custom ? " on" : ""), title: "Any color…", style: custom ? { "--c": value } : void 0, children: /* @__PURE__ */ a3(
+        "input",
+        {
+          type: "color",
+          "aria-label": label + ": any color",
+          value: value.startsWith("#") ? value : "#2563eb",
+          onInput: (e3) => pick(e3.currentTarget.value)
+        }
+      ) })
+    ] }) });
+  }
+  function Appearance({ look: look4, system, noAccent, set: set2 }) {
+    const put = (k3) => (v3) => set2({ ...look4, [k3]: v3 });
+    const iconMode = !look4.icon ? "" : look4.icon === "accent" ? "accent" : "own";
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3(Box, { id: "lookBox", children: [
+        /* @__PURE__ */ a3(Choice, { label: "Theme", value: look4.theme, options: [["system", "System"], ["light", "Light"], ["dark", "Dark"]], pick: put("theme") }),
+        /* @__PURE__ */ a3(Colours, { label: "Accent", name: /* @__PURE__ */ a3($2, { children: [
+          "Accent",
+          !system && !!noAccent && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: noAccent })
+        ] }), value: look4.accent, system: system?.light, systemLabel: system ? "The system’s accent" : "The usual blue", pick: put("accent") }),
+        /* @__PURE__ */ a3(Choice, { label: "Contrast", value: look4.contrast, options: [["system", "System"], ["more", "More"]], pick: put("contrast") }),
+        /* @__PURE__ */ a3(Choice, { label: "Layout", value: look4.layout, options: [["classic", "Classic"], ["islands", "Islands"]], pick: put("layout") }),
+        /* @__PURE__ */ a3(Choice, { label: "Motion", value: look4.motion, options: [["system", "System"], ["less", "Less"], ["none", "None"]], pick: put("motion") }),
+        /* @__PURE__ */ a3(Choice, { label: "Transparency", value: look4.transparency, options: [["system", "System"], ["off", "Off"]], pick: put("transparency") })
+      ] }),
+      /* @__PURE__ */ a3(Box, { id: "trayLookBox", children: [
+        /* @__PURE__ */ a3(
+          Choice,
+          {
+            label: "Tray icon",
+            value: iconMode,
+            options: [["", "Monochrome"], ["accent", "Accent"], ["own", "Color"]],
+            pick: (v3) => set2({ ...look4, icon: v3 === "own" ? look4.icon.startsWith("#") ? look4.icon : look4.accent || "#2563eb" : v3 })
+          }
+        ),
+        iconMode === "own" && /* @__PURE__ */ a3(Colours, { label: "Icon color", value: look4.icon, systemLabel: "The usual icon", pick: (v3) => set2({ ...look4, icon: v3 }) })
+      ] })
+    ] });
+  }
+  function mountAppearance(el3, props) {
+    render(/* @__PURE__ */ a3(Appearance, { ...props }), el3);
+  }
+
+  // web/src/job/done.ts
+  function jobStarted(details2, done) {
+    if (details2) details2.open = true;
+    done.hidden = true;
+  }
+  function jobFinished(details2, done, ok) {
+    if (details2) details2.open = !ok;
+    done.hidden = false;
+  }
+
+  // web/src/differs.ts
+  var systemOf = (osName2, hostOS2) => osName2 === "mac" ? "mac" : osName2 === "windows" ? "windows" : hostOS2.includes("SteamOS") ? "steamos" : "linux";
+  var systemOfHost = (os) => os.startsWith("macOS") ? "mac" : os.startsWith("Windows") ? "windows" : os.includes("SteamOS") ? "steamos" : "linux";
+  function appNote(id2, system) {
+    if (id2 === "beszel" || id2 === "beszel-agent") {
+      if (system === "mac") return "On a Mac it sees OrbStack's Linux VM, not the Mac's own processor, memory, and sensors.";
+      if (system === "windows") return "On Windows it sees Docker Desktop's WSL VM, not the PC's own processor, memory, and sensors.";
+    }
+    if (id2 === "frigate") {
+      if (system === "mac") return "On a Mac it detects on the processor: containers reach no Coral and no Apple graphics.";
+      if (system === "windows") return "It detects on the processor until an NVIDIA card is added by hand through WSL 2 (Frigate's note); a USB Coral can't be passed through.";
+      if (system === "linux") return "It detects on the processor until a Coral or the graphics are added by hand (Frigate's note).";
+      if (system === "steamos") return "It detects on the processor until the AMD graphics are added by hand (Frigate's note).";
+    }
+    return "";
+  }
+  function trayNote(system, desktop) {
+    if (system === "windows") return "Something that needs a look shows as an orange dot on the tray icon: Windows has no count on the taskbar for this kind of app.";
+    if (system === "linux" && desktop !== "kde") return "The tray icon shows on GNOME only with the AppIndicator extension (Ubuntu's is on). Something that needs a look shows as a count on Ubuntu's dock, or as a dot on the tray icon.";
+    return "";
+  }
+  function noAccentNote(system) {
+    return system === "linux" ? "This desktop gives no accent color: KDE does, and GNOME from version 47." : "";
+  }
+
+  // web/src/appearance.ts
+  var written = /* @__PURE__ */ new WeakMap();
+  function mediaRules() {
+    const out = [];
+    for (const sheet2 of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet2.cssRules;
+      } catch {
+        continue;
+      }
+      for (const r3 of rules) if (r3 instanceof CSSMediaRule) out.push(r3);
+    }
+    return out;
+  }
+  function force(theme, contrast2) {
+    for (const r3 of mediaRules()) {
+      if (!written.has(r3)) written.set(r3, r3.media.mediaText);
+      const was = written.get(r3);
+      let now2 = was;
+      if (/prefers-color-scheme:\s*dark/.test(was) && theme !== "system") now2 = theme === "dark" ? "all" : "not all";
+      if (/prefers-contrast:\s*more/.test(was) && contrast2 === "more") now2 = "all";
+      if (r3.media.mediaText !== now2) r3.media.mediaText = now2;
+    }
+  }
+  var rgb = (hex) => [1, 3, 5].map((i3) => parseInt(hex.slice(i3, i3 + 2), 16));
+  var toHex = (c4) => "#" + c4.map((v3) => Math.round(v3).toString(16).padStart(2, "0")).join("");
+  var mix = (a4, b, share4) => toHex(rgb(a4).map((v3, i3) => v3 + (rgb(b)[i3] - v3) * share4));
+  function luminance(hex) {
+    const [r3, g3, b] = rgb(hex).map((v3) => {
+      const c4 = v3 / 255;
+      return c4 <= 0.03928 ? c4 / 12.92 : ((c4 + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r3 + 0.7152 * g3 + 0.0722 * b;
+  }
+  var textOn = (hex) => luminance(hex) > 0.4 ? "#0b0f19" : "#ffffff";
+  function contrast(a4, b) {
+    const [hi, lo] = [luminance(a4), luminance(b)].sort((x3, y3) => y3 - x3);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function linkOn(hex, dark) {
+    const page = dark ? mix("#36363a", hex, 0.15) : mix("#e6e6ea", hex, 0.1);
+    let c4 = hex;
+    for (let i3 = 1; contrast(c4, page) < 4.5 && i3 <= 20; i3++) c4 = mix(hex, dark ? "#ffffff" : "#000000", i3 * 0.05);
+    return c4;
+  }
+  function primaryOn(hex, text3) {
+    if (luminance(hex) > 0.4) return [hex, text3 || "#0b0f19"];
+    let c4 = hex;
+    for (let i3 = 1; contrast(c4, "#ffffff") < 4.5 && i3 <= 20; i3++) c4 = mix(hex, "#000000", i3 * 0.05);
+    return [c4, "#ffffff"];
+  }
+  var setPrimary = (root2, name, hex, text3) => {
+    const [bg2, fg] = primaryOn(hex, text3);
+    root2.style.setProperty(`--${name}`, bg2);
+    root2.style.setProperty(`--${name}-text`, fg);
+  };
+  var query = (q) => typeof matchMedia === "function" ? matchMedia(q) : null;
+  var reduceMotion = query("(prefers-reduced-motion: reduce)");
+  var reduceTransparency = query("(prefers-reduced-transparency: reduce)");
+  var lastLook = null;
+  var follow = () => {
+    if (lastLook) applyMotion(lastLook);
+  };
+  reduceMotion?.addEventListener?.("change", follow);
+  reduceTransparency?.addEventListener?.("change", follow);
+  function applyMotion(look4) {
+    lastLook = look4;
+    const root2 = document.documentElement;
+    const motion = look4.motion === "none" ? "none" : look4.motion === "less" || reduceMotion?.matches ? "less" : "full";
+    root2.classList.toggle("motion-less", motion !== "full");
+    root2.classList.toggle("motion-none", motion === "none");
+    root2.classList.toggle("no-blur", look4.transparency === "off" || !!reduceTransparency?.matches);
+  }
+  function applyAppearance(look4, sys) {
+    const root2 = document.documentElement;
+    force(look4.theme, look4.contrast);
+    applyMotion(look4);
+    root2.classList.toggle("islands", look4.layout === "islands");
+    root2.classList.toggle("user-accent", !!look4.accent);
+    root2.classList.toggle("sys-accent", !!sys && !look4.accent);
+    if (sys && !look4.accent) {
+      root2.style.setProperty("--sys-accent-light", sys.light);
+      root2.style.setProperty("--sys-accent-dark", sys.dark);
+      root2.style.setProperty("--sys-link-light", linkOn(sys.light, false));
+      root2.style.setProperty("--sys-link-dark", linkOn(sys.dark, true));
+      setPrimary(root2, "sys-primary-light", sys.light, sys.text);
+      setPrimary(root2, "sys-primary-dark", sys.dark, sys.text);
+    }
+    if (sys?.text && !look4.accent) root2.style.setProperty("--accent-text", sys.text);
+    else root2.style.removeProperty("--accent-text");
+    if (look4.accent) {
+      const dark = mix(look4.accent, "#ffffff", 0.3);
+      root2.style.setProperty("--user-accent-light", look4.accent);
+      root2.style.setProperty("--user-accent-dark", dark);
+      root2.style.setProperty("--user-accent-text-light", textOn(look4.accent));
+      root2.style.setProperty("--user-accent-text-dark", textOn(dark));
+      root2.style.setProperty("--user-link-light", linkOn(look4.accent, false));
+      root2.style.setProperty("--user-link-dark", linkOn(dark, true));
+      setPrimary(root2, "user-primary-light", look4.accent);
+      setPrimary(root2, "user-primary-dark", dark);
+    }
+  }
+
+  // web/src/parts/Card.tsx
+  function CardHead({ title, id: id2, children }) {
+    if (children === void 0) return /* @__PURE__ */ a3("h2", { id: id2, children: title });
+    return /* @__PURE__ */ a3("div", { class: "row", children: [
+      /* @__PURE__ */ a3("h2", { id: id2, children: title }),
+      children
+    ] });
+  }
+  function Card({ kind, id: id2, title, role, children }) {
+    return /* @__PURE__ */ a3("div", { id: id2, title, role, class: "card" + (kind ? " " + kind : ""), children });
+  }
+  function Chip({ dir, good, value, words: words6 }) {
+    const tone = good === null ? "flat" : good ? "good" : "bad";
+    const arrow = dir === "up" ? "M7 17 17 7M8 7h9v9" : dir === "down" ? "M7 7l10 10M17 8v9H8" : "M5 12h14";
+    return /* @__PURE__ */ a3("span", { class: "chip-cmp", children: [
+      /* @__PURE__ */ a3("span", { class: "chip-pill " + tone, children: [
+        /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: arrow }) }),
+        value
+      ] }),
+      words6 && /* @__PURE__ */ a3("span", { class: "chip-words", children: words6 })
+    ] });
+  }
+  function CardFigure({ figure, label, chip }) {
+    return /* @__PURE__ */ a3("div", { class: "card-figure", children: [
+      /* @__PURE__ */ a3("div", { class: "card-figuremain", children: [
+        /* @__PURE__ */ a3("div", { class: "card-figurevalue", children: figure }),
+        label && /* @__PURE__ */ a3("div", { class: "card-figurelabel", children: label })
+      ] }),
+      chip && /* @__PURE__ */ a3("div", { class: "card-figurechip", children: chip })
+    ] });
+  }
+
+  // web/src/parts/Row.tsx
+  function Rows({ kind, children }) {
+    return /* @__PURE__ */ a3("ul", { class: "alertlist" + (kind ? " " + kind : ""), children });
+  }
+  function Row({ dot, lead: lead2, title, sub, subTone, children, end, when: when3, whenTitle, whenPlain, onOpen, openLabel, pressed }) {
+    const Box3 = onOpen ? "span" : "div";
+    const body = /* @__PURE__ */ a3($2, { children: [
+      dot !== void 0 && /* @__PURE__ */ a3("span", { class: "dot " + dot }),
+      lead2,
+      /* @__PURE__ */ a3(Box3, { class: "grow", children: [
+        title !== void 0 && /* @__PURE__ */ a3("strong", { children: title }),
+        !!sub && /* @__PURE__ */ a3(Box3, { class: (subTone || "muted") + (onOpen ? " line" : ""), children: sub }),
+        children
+      ] }),
+      end,
+      when3 !== void 0 && /* @__PURE__ */ a3("span", { class: whenPlain ? "when" : "when muted", title: whenTitle, children: when3 })
+    ] });
+    if (!onOpen) return /* @__PURE__ */ a3("li", { children: body });
+    return /* @__PURE__ */ a3("li", { class: "opens" + (pressed ? " on" : ""), children: /* @__PURE__ */ a3("button", { type: "button", class: "rowopen", "aria-pressed": pressed, onClick: onOpen, children: [
+      body,
+      openLabel && /* @__PURE__ */ a3("span", { class: "sr", children: [
+        ", ",
+        openLabel
+      ] })
+    ] }) });
+  }
+
+  // web/src/setup/Host.tsx
+  function Fact({ k: k3, children }) {
+    return /* @__PURE__ */ a3("div", { children: [
+      /* @__PURE__ */ a3("dt", { children: k3 }),
+      /* @__PURE__ */ a3("dd", { children })
+    ] });
+  }
+  function Background({ on: on2 }) {
+    const [jobs, setJobs] = s2(null);
+    const [open4, setOpen] = s2(false);
+    y2(() => {
+      on2.background().then(setJobs, () => setJobs([]));
+    }, []);
+    const n4 = (jobs || []).filter((j2) => j2.installed && j2.label !== "tray").length;
+    const tip = `They start the apps after a restart, back them up at night, and check on them. ${on2.whereBackground()}`;
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("span", { id: "bgState", class: jobs && !n4 ? "warn" : "", children: !jobs ? "…" : n4 ? `Running · ${n4} ${n4 === 1 ? "job" : "jobs"}` : "Off" }),
+      /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip }),
+      !!jobs?.length && /* @__PURE__ */ a3($2, { children: [
+        " ",
+        /* @__PURE__ */ a3(ActionLink, { id: "bgToggle", cls: "small", onClick: () => setOpen(!open4), children: open4 ? "Hide" : "Show" })
+      ] }),
+      /* @__PURE__ */ a3("div", { id: "bgList", class: "bglist", hidden: !open4, children: open4 && jobs && /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3(Rows, { children: jobs.map((j2) => /* @__PURE__ */ a3(Row, { dot: j2.installed ? "ok" : "", title: j2.name, sub: j2.what, when: j2.installed ? j2.when : "not installed", whenTitle: j2.label }, j2.label)) }),
+        n4 > 0 && /* @__PURE__ */ a3("button", { id: "bgOff", class: "small", title: "The apps keep running, but nothing starts them after a restart, backs them up at night, or watches them. Setup offers to put the jobs back.", onClick: on2.jobsOff, children: "Turn the scheduled jobs off" })
+      ] }) })
+    ] });
+  }
+  function Flip({ id: id2, on: on2, yes, no, turnOn: turnOn3, turnOff: turnOff2, set: set2 }) {
+    const [busy2, setBusy] = s2(false);
+    return /* @__PURE__ */ a3($2, { children: [
+      on2 ? /* @__PURE__ */ a3("span", { class: "ok", children: yes }) : /* @__PURE__ */ a3("span", { class: "muted", children: no }),
+      " ",
+      /* @__PURE__ */ a3("button", { class: "small", id: id2, disabled: busy2, onClick: async () => {
+        setBusy(true);
+        await set2(!on2);
+        setBusy(false);
+      }, children: on2 ? turnOff2 : turnOn3 })
+    ] });
+  }
+  function RollBack({ p: p3, go: go3 }) {
+    const [sure, setSure] = s2(false);
+    const click = () => {
+      if (!sure) {
+        setSure(true);
+        return;
+      }
+      setSure(false);
+      go3();
+    };
+    return /* @__PURE__ */ a3($2, { children: [
+      sure && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setSure(false), children: "Cancel" }),
+      /* @__PURE__ */ a3("button", { type: "button", id: "upgradeBack", class: "small" + (sure ? " danger" : ""), onClick: click, children: sure ? `Roll back to ${p3.version}` : "Roll back…" })
+    ] });
+  }
+  function Version({ i: i3, upgrade: u3, goBack: goBack2 }) {
+    const state5 = !u3 ? null : u3.error ? /* @__PURE__ */ a3("span", { class: "muted", title: u3.error, children: "Couldn’t check" }) : u3.behind ? /* @__PURE__ */ a3("span", { class: "warn", children: `${u3.behind} new change${u3.behind === 1 ? "" : "s"}` }) : /* @__PURE__ */ a3("span", { class: "ok", children: "Up to date" });
+    const p3 = u3?.previous;
+    return /* @__PURE__ */ a3(Rows, { children: [
+      /* @__PURE__ */ a3(
+        Row,
+        {
+          title: /* @__PURE__ */ a3($2, { children: [
+            "Version",
+            u3?.appCommit && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: `Build ${u3.appCommit.slice(0, 7)}` })
+          ] }),
+          end: /* @__PURE__ */ a3("span", { id: "versionInfo", children: [
+            /* @__PURE__ */ a3("span", { id: "versionNumber", children: i3.version }),
+            state5 && /* @__PURE__ */ a3("span", { id: "upgradeState", children: [
+              " · ",
+              state5
+            ] })
+          ] })
+        }
+      ),
+      p3 && /* @__PURE__ */ a3(
+        Row,
+        {
+          title: /* @__PURE__ */ a3($2, { children: [
+            "Roll back",
+            /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: `To ${p3.version} (${p3.commit.slice(0, 7)}): the homelab files as they were before the update of ${dateTimeText(new Date(p3.when))}. Settings and data stay.` })
+          ] }),
+          end: /* @__PURE__ */ a3(RollBack, { p: p3, go: goBack2 })
+        }
+      )
+    ] });
+  }
+  function Host({ i: i3, menu: menu2, on: on2, remote: remote2 }) {
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3(Fact, { k: "Machine", children: [
+        i3.supported ? i3.osVersion || i3.os : `${i3.osVersion || i3.os} (not supported)`,
+        (i3.model || i3.machine) && /* @__PURE__ */ a3("span", { class: "muted", children: " · " + (i3.model || i3.machine) })
+      ] }),
+      /* @__PURE__ */ a3(Fact, { k: "Container runtime", children: i3.runtimeOK ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "dot ok" }),
+        i3.runtimeFound
+      ] }) : /* @__PURE__ */ a3("span", { class: "bad", children: `${i3.runtime} is not ready: ${i3.runtimeHint}` }) }),
+      !remote2 && /* @__PURE__ */ a3(Fact, { k: "Background jobs", children: /* @__PURE__ */ a3(Background, { on: on2 }) }),
+      menu2?.available && /* @__PURE__ */ a3(Fact, { k: "App menu", children: /* @__PURE__ */ a3(Flip, { id: "menuEntry", on: menu2.added, yes: "✓ in the app menu", no: "opened from its file", turnOn: "Add to the app menu", turnOff: "Remove", set: on2.setMenuEntry }) }),
+      /* @__PURE__ */ a3(Fact, { k: "Homelab folder", children: [
+        i3.rootOK ? i3.root : /* @__PURE__ */ a3("span", { class: "bad", children: i3.kit ? "not set up yet" : "not found" }),
+        " ",
+        !remote2 && /* @__PURE__ */ a3(ActionLink, { cls: "small", title: "Choose the folder with compose.yaml", onClick: on2.chooseRoot, children: i3.rootOK ? "Change…" : "Choose…" })
+      ] })
+    ] });
+  }
+  var signIn = (os) => os.startsWith("Windows") ? "sign-in" : "login";
+  function Runtime({ i: i3, start: start2, open: open4, install }) {
+    const [installing2, setInstalling] = s2(false);
+    const oneClick = async () => {
+      setInstalling(true);
+      try {
+        await install();
+      } finally {
+        setInstalling(false);
+      }
+    };
+    const service = (i3.os || "").startsWith("Linux");
+    const steamos = i3.os === "SteamOS";
+    const moves = "This screen moves on by itself once it is running.";
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3(CardHead, { title: i3.runtimeInstalled ? `Start ${i3.runtime}` : `Install ${i3.runtime}` }),
+      i3.runtimeInstalled ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("p", { children: service ? `${i3.runtime} is installed but not running. Start it now and at every boot; your password is asked for once.` : `${i3.runtime} is installed but not running. Open it, accept what it asks the first time, and turn on starting at ${signIn(i3.os)} in its settings.` }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          /* @__PURE__ */ a3("button", { id: "startRuntime", class: "primary", onClick: start2, children: `${service ? "Start" : "Open"} ${i3.runtime}` }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: moves })
+        ] })
+      ] }) : steamos ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("p", { children: `SteamOS's own folders take no install, so the homelab sets up ${i3.runtime} in your home folder, run as you, and it stays across SteamOS updates.` }),
+        /* @__PURE__ */ a3("ol", { children: [
+          /* @__PURE__ */ a3("li", { children: "Start your homelab below." }),
+          /* @__PURE__ */ a3("li", { children: [
+            "Then press ",
+            /* @__PURE__ */ a3("strong", { children: "Set up Docker for me" }),
+            " in the steps that follow; it asks for your password once."
+          ] })
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("span", { class: "muted", children: moves }) })
+      ] }) : service ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("ol", { children: [
+          /* @__PURE__ */ a3("li", { children: `Install ${i3.runtime} and its compose plugin from your system's packages (the guide has the commands).` }),
+          /* @__PURE__ */ a3("li", { children: "Add yourself to the docker group, then log out and back in." })
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: "Open the install guide" }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: moves })
+        ] })
+      ] }) : i3.brew && install ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("p", { children: `The engine every app runs in. Installs with Homebrew.` }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          /* @__PURE__ */ a3("button", { id: "installRuntime", class: "primary", disabled: installing2, onClick: oneClick, children: installing2 ? "Installing…" : `Install ${i3.runtime}` }),
+          i3.runtimeDownload && /* @__PURE__ */ a3(ActionLink, { id: "getRuntime", onClick: () => open4(i3.runtimeDownload), children: "Download instead" })
+        ] })
+      ] }) : /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("ol", { children: [
+          /* @__PURE__ */ a3("li", { children: `Download ${i3.runtime}, the engine every app runs in.` }),
+          /* @__PURE__ */ a3("li", { children: (i3.os || "").startsWith("macOS") ? "Open the downloaded file and drag it to Applications." : "Run the downloaded installer." }),
+          /* @__PURE__ */ a3("li", { children: "Open it once and accept what it asks." })
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          i3.runtimeDownload && /* @__PURE__ */ a3("button", { id: "getRuntime", class: "primary", onClick: () => open4(i3.runtimeDownload), children: `Download ${i3.runtime}` }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: `Or in Terminal: ${i3.runtimeHint}. ${moves}` })
+        ] })
+      ] })
+    ] });
+  }
+  function NewHomelab({ i: i3, create, choose, other }) {
+    const [busy2, setBusy] = s2(false);
+    const go3 = async () => {
+      setBusy(true);
+      try {
+        await create();
+      } catch {
+        setBusy(false);
+      }
+    };
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Start your homelab" }),
+      /* @__PURE__ */ a3("p", { children: `Homelab Wizard makes the folder everything lives in, at ${i3.newRoot}, with the apps' settings and guides. Your photos, media, and backups can live elsewhere; Settings says where.` }),
+      /* @__PURE__ */ a3("div", { class: "actions", children: [
+        /* @__PURE__ */ a3("button", { id: "createHomelab", class: "primary", disabled: busy2, onClick: go3, children: busy2 ? "Setting it up…" : "Set it up for me" }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: [
+          "Already have one? ",
+          /* @__PURE__ */ a3(ActionLink, { onClick: choose, children: "Choose it" }),
+          other && /* @__PURE__ */ a3($2, { children: [
+            " · ",
+            /* @__PURE__ */ a3(ActionLink, { id: "openMirror", onClick: other, children: "On another computer…" })
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+  var mountHost = (el3, props) => render(/* @__PURE__ */ a3(Host, { ...props }), el3);
+  var mountVersion = (el3, props) => render(props && /* @__PURE__ */ a3(Version, { ...props }), el3);
+  var mountRuntime = (el3, props) => render(/* @__PURE__ */ a3(Runtime, { ...props }), el3);
+  var mountNewHomelab = (el3, props) => render(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
+
+  // web/src/parts/diskState.ts
+  var diskTone = (d3) => d3?.low ? "bad" : d3?.filling ? "warn" : "";
+  var diskWord = (d3) => d3?.low ? "Nearly full" : d3?.filling ? "Getting full" : "";
+
+  // web/src/settings/Disks.tsx
+  function DiskBar({ d: d3 }) {
+    const used = d3.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d3.free / d3.total)))) : 0;
+    const tone = diskTone(d3);
+    return /* @__PURE__ */ a3("div", { class: "disk" + (tone ? " " + tone : ""), title: [d3.hint, purgeableWords(d3.purgeable)].filter(Boolean).join(". "), children: [
+      /* @__PURE__ */ a3("div", { class: "dhead", children: [
+        /* @__PURE__ */ a3("strong", { children: d3.name || "Internal disk" }),
+        /* @__PURE__ */ a3("span", { class: tone || "muted", children: [diskWord(d3), d3.space.replace(/\s*\(\d+%\)$/, "")].filter(Boolean).join(" · ") })
+      ] }),
+      !!d3.total && /* @__PURE__ */ a3("div", { class: "storagebar", role: "meter", "aria-valuenow": used, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: `width:${used}%` }) }),
+      /* @__PURE__ */ a3("div", { class: "muted small", children: d3.label })
+    ] });
+  }
+  function Disks({ disks }) {
+    if (!disks.length) return null;
+    return /* @__PURE__ */ a3("section", { class: "setgroup", children: /* @__PURE__ */ a3("div", { class: "setbox", children: /* @__PURE__ */ a3("div", { id: "diskSpace", class: "disks", children: disks.map((d3) => /* @__PURE__ */ a3(DiskBar, { d: d3 }, d3.label + d3.name)) }) }) });
+  }
+  var mountDisks = (el3, disks) => render(/* @__PURE__ */ a3(Disks, { disks }), el3);
+
+  // web/src/setup/OnStatus.tsx
+  function SetupOnStatus({ steps, open: open4 }) {
+    const p3 = progress(steps);
+    if (!p3.left) return null;
+    const next = steps.filter((s3) => s3.state !== "done" && !waits(s3)).slice(0, 3);
+    return /* @__PURE__ */ a3(Card, { kind: "setuponstatus", id: "setupOnStatusCard", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Finish setting up", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: open4, children: "Continue" }) }),
+      /* @__PURE__ */ a3("p", { class: "muted", children: [
+        p3.left,
+        " left"
+      ] }),
+      /* @__PURE__ */ a3("ul", { class: "setupnext", children: next.map((s3) => /* @__PURE__ */ a3("li", { children: s3.title }, s3.id)) })
+    ] });
+  }
+  var mountSetupOnStatus = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
+  var hiddenKey = "homelab.worthDoingHidden";
+  function WorthDoing({ steps, open: open4 }) {
+    const items = steps.filter((s3) => s3.home && s3.state !== "done");
+    const ids = items.map((s3) => s3.id).sort().join(",");
+    const [hidden3, setHidden2] = s2(() => {
+      try {
+        return localStorage.getItem(hiddenKey) || "";
+      } catch {
+        return "";
+      }
+    });
+    if (progress(steps).left || !items.length || hidden3 === ids) return null;
+    const hide = () => {
+      setHidden2(ids);
+      try {
+        localStorage.setItem(hiddenKey, ids);
+      } catch {
+      }
+    };
+    return /* @__PURE__ */ a3(Card, { kind: "worthdoing", id: "worthDoingCard", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Worth doing", children: /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": "Hide", title: "Hide until something new", onClick: hide, children: /* @__PURE__ */ a3(Icon, { name: "x" }) }) }),
+      /* @__PURE__ */ a3("ul", { class: "worthlist", children: items.map((s3) => /* @__PURE__ */ a3("li", { "data-step": s3.id, children: [
+        /* @__PURE__ */ a3("span", { class: "worthname", children: s3.title }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(s3.id), children: "Set up" })
+      ] }, s3.id)) })
+    ] });
+  }
+  var mountWorthDoing = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(WorthDoing, { steps: props.steps, open: props.open }) : null, el3);
 
   // web/src/status/stopFor.ts
   var iso = (d3) => d3.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -2387,7 +2404,7 @@
     const wrong2 = all.filter((f4) => f4.tone !== "ok" && f4.key !== "disk" && !(stopped2 && f4.key === "agent"));
     const d3 = (mac.i.disks || [])[0];
     const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
-    const filling = (mac.i.disks || []).filter((x3) => x3.filling && !x3.low);
+    const filling = (mac.i.disks || []).filter((x3) => diskTone(x3));
     const hover = (x3) => [x3.space, x3.grew && `Grew this week: ${x3.grew}`].filter(Boolean).join(". ");
     return /* @__PURE__ */ a3(
       Machine,
@@ -2401,7 +2418,7 @@
         filling: !!d3?.filling,
         u: u3,
         line: /* @__PURE__ */ a3($2, { children: [
-          ...filling.map((x3) => /* @__PURE__ */ a3("span", { class: "warn diskfull", title: hover(x3), children: x3 === d3 ? "Getting full" : `${x3.name || "Drive"} getting full` }, x3.label)),
+          ...filling.map((x3) => /* @__PURE__ */ a3("span", { class: diskTone(x3) + " diskfull", title: hover(x3), children: x3 === d3 ? diskWord(x3) : `${x3.name || "Drive"} ${diskWord(x3).toLowerCase()}` }, x3.label)),
           ...wrong2.map((f4) => /* @__PURE__ */ a3("span", { class: f4.tone, children: f4.short }, f4.key))
         ].map((el3, i3) => /* @__PURE__ */ a3($2, { children: [
           i3 ? " · " : "",
@@ -2423,7 +2440,7 @@
         /* @__PURE__ */ a3("h2", { children: name }),
         u3?.paused ? /* @__PURE__ */ a3("span", { class: "warn", children: "Updates paused" }) : null
       ] }),
-      /* @__PURE__ */ a3("div", { class: "antfig" + (low ? " bad" : filling ? " warn" : ""), title: purgeableWords(purgeable) || void 0, children: total ? /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("div", { class: "antfig" + (diskTone({ low, filling }) ? " " + diskTone({ low, filling }) : ""), title: purgeableWords(purgeable) || void 0, children: total ? /* @__PURE__ */ a3($2, { children: [
         diskBytes(free).replace(/ \S+$/, ""),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           " ",
@@ -2436,7 +2453,7 @@
         extra
       ] }),
       /* @__PURE__ */ a3("div", { class: "antfoot ovmachine", children: [
-        total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline" + (low ? " bad" : filling ? " warn" : ""), children: [
+        total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline" + (diskTone({ low, filling }) ? " " + diskTone({ low, filling }) : ""), children: [
           /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Storage" }),
           /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: [
@@ -2473,9 +2490,10 @@
       key: "disk",
       label: `Room on ${machine}`,
       value: `${freeWords} free`,
-      tone: d3.low ? "bad" : "ok",
-      sub: d3.low ? d3.hint || "" : ofWords ? `of ${ofWords}` : "",
+      tone: diskTone(d3) || "ok",
+      sub: diskWord(d3) || (ofWords ? `of ${ofWords}` : ""),
       short: `${freeWords} free`,
+      title: d3.low ? d3.hint : void 0,
       used: d3.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d3.free / d3.total)))) : void 0
     } : null;
     return [agent, runtime, power, ...disk2 ? [disk2] : []];
@@ -2510,6 +2528,7 @@
         id: "health-" + f4.key,
         label: f4.label,
         tone: f4.tone === "ok" ? "" : f4.tone,
+        title: f4.title,
         value: /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3("span", { class: "dot " + f4.tone }),
           f4.value
@@ -2844,66 +2863,39 @@
   }
 
   // web/src/settings/General.tsx
-  var onUnlessFalse = (v3) => !/^false$/i.test(v3 || "");
-  function quietWords(v3) {
-    const m3 = /^(\d{1,2})-(\d{1,2})$/.exec((v3 || "").trim());
-    if (!m3) return v3?.trim() ? v3.trim() : "Off";
-    const h3 = (n4) => (n4 % 12 || 12) + (n4 < 12 ? " AM" : " PM");
-    return `${h3(+m3[1])} – ${h3(+m3[2])}`;
+  function zones(current) {
+    const known3 = Intl.supportedValuesOf?.("timeZone") || [];
+    return current && !known3.includes(current) ? [current, ...known3] : known3;
   }
-  function Switch2({ label, on: on2, set: set2, locked }) {
-    return /* @__PURE__ */ a3("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": label, checked: on2, disabled: locked, onChange: (e3) => set2(e3.currentTarget.checked) });
-  }
+  var zoneName = (z3) => z3.replace(/_/g, " ");
   var Named = ({ name, tip }) => /* @__PURE__ */ a3($2, { children: [
     name,
     /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip })
   ] });
-  var Letter = ({ name }) => /* @__PURE__ */ a3("span", { class: "genletter", "aria-hidden": "true", children: name.slice(0, 1).toUpperCase() });
   function General(p3) {
-    const v3 = p3.values;
-    const people = (p3.people || []).filter((x3) => never(x3.removed));
-    const phones = p3.phones || [];
-    const domain = (v3.HOMELAB_DOMAIN || "").trim();
+    const tz = (p3.values.TZ || "").trim();
+    const loginWord = `Start at ${p3.signIn}`;
     return /* @__PURE__ */ a3("div", { class: "genboard", children: [
       p3.mirror && /* @__PURE__ */ a3(Box, { head: "This computer", id: "genMirror", children: /* @__PURE__ */ a3(BoxRow, { name: p3.mirror.host, sub: "Mirrored here", end: /* @__PURE__ */ a3("button", { type: "button", id: "mirrorForget", class: "small", onClick: p3.mirror.forget, children: "Disconnect" }) }) }),
-      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "People", id: "genPeople", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("People"), children: "Add a person" }), children: people.length ? people.slice(0, 4).map((x3) => /* @__PURE__ */ a3(
-        BoxRow,
-        {
-          lead: /* @__PURE__ */ a3(Letter, { name: x3.name }),
-          name: x3.name,
-          sub: x3.apps?.length ? `${x3.apps.length} ${x3.apps.length === 1 ? "app" : "apps"}` : "Signs in with Pocket ID",
-          onOpen: () => p3.open("People")
-        },
-        x3.username
-      )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "Nobody yet" }) }) }),
-      !p3.readOnly && /* @__PURE__ */ a3(Box, { head: "Devices", id: "genPhones", foot: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Devices"), children: "Pair a phone" }), children: phones.length ? phones.slice(0, 4).map((x3) => /* @__PURE__ */ a3(
-        BoxRow,
-        {
-          lead: /* @__PURE__ */ a3(Letter, { name: x3.name }),
-          name: x3.name,
-          sub: [x3.canChange ? "Can make changes" : "Looks only", x3.personName ? `${x3.personName}'s` : "", never(x3.lastSeen) ? "not seen yet" : `seen ${ago(x3.lastSeen)}`].filter(Boolean).join(" · "),
-          onOpen: () => p3.open("Devices")
-        },
-        x3.id
-      )) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "None paired" }) }) }),
-      /* @__PURE__ */ a3(Box, { head: "Automatic care", id: "genCare", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Update apps every night", tip: "At 4:00 AM, each app backed up first" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: "Update apps every night", on: !/^true$/i.test(v3.UPDATES_PAUSED || ""), set: (on2) => p3.pauseUpdates(!on2) }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Restart an app that stops answering", tip: "Checked every 15 minutes" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: "Restart an app that stops answering", on: onUnlessFalse(v3.AUTO_HEAL), set: (on2) => p3.set("AUTO_HEAL", on2 ? "true" : "false") }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Undo an update that breaks an app", tip: "Puts the version before back by itself" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: "Undo an update that breaks an app", on: onUnlessFalse(v3.AUTO_ROLLBACK), set: (on2) => p3.set("AUTO_ROLLBACK", on2 ? "true" : "false") }) })
-      ] }),
-      /* @__PURE__ */ a3(Box, { head: "Alerts", id: "genAlerts", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: `On ${p3.machine}'s screen`, tip: "A notification in the corner, as well as on your phones" }), end: /* @__PURE__ */ a3(Switch2, { locked: p3.readOnly, label: `Alerts on ${p3.machine}'s screen`, on: onUnlessFalse(v3.DESKTOP_ALERTS), set: (on2) => p3.set("DESKTOP_ALERTS", on2 ? "true" : "false") }) }),
-        /* @__PURE__ */ a3(BoxRow, { name: "Quiet hours", end: /* @__PURE__ */ a3("span", { class: "muted", children: quietWords(v3.QUIET_HOURS) }), onOpen: () => p3.open("Alerts") })
-      ] }),
-      /* @__PURE__ */ a3(Box, { head: "Access", id: "genReach", children: [
-        domain ? /* @__PURE__ */ a3(BoxRow, { name: "Your own domain", end: /* @__PURE__ */ a3("span", { class: "muted", children: domain }), onOpen: () => p3.open("Access") }) : /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Home only", tip: "Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." }) }),
-        !domain && !p3.readOnly && /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3(Named, { name: "Use your own domain", tip: "Addresses like photos.yourname.com" }), end: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => p3.open("Access"), children: "Set it up…" }) })
-      ] }),
-      /* @__PURE__ */ a3(Box, { head: p3.machine, id: "genMac", children: [
-        /* @__PURE__ */ a3(BoxRow, { name: "Storage", end: p3.storage && /* @__PURE__ */ a3("span", { class: "muted", children: p3.storage }), onOpen: () => p3.open(p3.machine) }),
-        /* @__PURE__ */ a3(BoxRow, { name: "Power", end: p3.power && /* @__PURE__ */ a3("span", { class: "muted", children: p3.power }), onOpen: () => p3.open(p3.machine) }),
-        p3.appearance !== false && /* @__PURE__ */ a3(BoxRow, { name: "Appearance", onOpen: () => p3.open("Appearance") }),
-        /* @__PURE__ */ a3(BoxRow, { name: "Advanced", onOpen: () => p3.open(p3.machine) })
+      /* @__PURE__ */ a3(Box, { id: "genBasics", children: [
+        /* @__PURE__ */ a3(
+          BoxRow,
+          {
+            name: /* @__PURE__ */ a3(Named, { name: "Time zone", tip: "The apps' clocks, the nightly jobs and the quiet hours. Apps pick it up when they next start." }),
+            end: /* @__PURE__ */ a3("select", { id: "genTimeZone", "aria-label": "Time zone", value: tz, disabled: p3.readOnly, onChange: (e3) => p3.set("TZ", e3.currentTarget.value), children: [
+              !tz && /* @__PURE__ */ a3("option", { value: "", children: "Not set" }),
+              zones(tz).map((z3) => /* @__PURE__ */ a3("option", { value: z3, children: zoneName(z3) }, z3))
+            ] })
+          }
+        ),
+        p3.atLogin !== null && /* @__PURE__ */ a3(
+          BoxRow,
+          {
+            name: /* @__PURE__ */ a3(Named, { name: loginWord, tip: `Opens the ${p3.tray} at ${p3.signIn}, with alerts and the homelab's state, before the window is.${p3.trayNote ? " " + p3.trayNote : ""}` }),
+            end: /* @__PURE__ */ a3("input", { id: "trayAtLogin", type: "checkbox", class: "switch", role: "switch", "aria-label": loginWord, checked: p3.atLogin, disabled: p3.readOnly, onChange: (e3) => p3.setAtLogin(e3.currentTarget.checked) })
+          }
+        ),
+        p3.appearance !== false && /* @__PURE__ */ a3(BoxRow, { name: "Appearance", onOpen: () => p3.open("Appearance") })
       ] })
     ] });
   }
@@ -3066,6 +3058,19 @@
   }
   var mountPeople = (el3, props) => render(/* @__PURE__ */ a3(People, { ...props }), el3);
 
+  // web/src/parts/DeviceIcon.tsx
+  function deviceKind(name, os = "") {
+    const n4 = `${name} ${os}`.toLowerCase();
+    if (/wall|screen|\btv\b|kiosk/.test(n4)) return "tv";
+    if (/ipad|tablet|galaxy tab|kindle/.test(n4)) return "tablet";
+    if (/safari|chrome|firefox|edge|browser|web page/.test(n4)) return "globe";
+    if (/iphone|android|pixel|phone|ios\b/.test(n4)) return "phone";
+    if (/macbook|laptop|notebook|thinkpad/.test(n4)) return "laptop";
+    if (/\bpc\b|desktop|imac|mac mini|mac studio|windows|linux|macos|\bmac\b/.test(n4)) return "monitor";
+    return "phone";
+  }
+  var DeviceIcon = ({ name, os }) => /* @__PURE__ */ a3("span", { class: "deviceicon kind-" + deviceKind(name, os), "aria-hidden": "true", children: /* @__PURE__ */ a3(Icon, { name: deviceKind(name, os) }) });
+
   // web/src/settings/Phones.tsx
   var financesChoices = [["", "No Finances"], ["view", "Sees Finances"], ["edit", "Changes Finances"]];
   var pairedChoices = [["", "No Finances"], ["card", "Money card only"], ["view", "Sees Finances"], ["edit", "Changes Finances"]];
@@ -3153,7 +3158,7 @@
         !!phones.length && /* @__PURE__ */ a3(Rows, { children: phones.map((p3) => /* @__PURE__ */ a3(
           Row,
           {
-            dot: "ok",
+            lead: /* @__PURE__ */ a3(DeviceIcon, { name: p3.name }),
             title: p3.name,
             sub: /* @__PURE__ */ a3($2, { children: [
               p3.canChange ? "Can make changes" : p3.unencrypted ? "Looks only (paired over the home Wi-Fi)" : "Looks only",
@@ -3231,6 +3236,7 @@
         Row,
         {
           dot: d3.online ? "ok" : away(d3) ? "warn" : "",
+          lead: /* @__PURE__ */ a3(DeviceIcon, { name: d3.name, os: d3.os }),
           title: d3.name,
           sub: [systems[d3.os || ""] || d3.os, d3.self ? "this machine" : d3.online ? "online now" : never(d3.lastSeen) ? "not seen yet" : `last seen ${ago(d3.lastSeen)}`].filter(Boolean).join(" · ") + (away(d3) ? ". Not seen for a month: if it is lost, remove it" : ""),
           subTone: away(d3) ? "warn" : void 0,
@@ -3473,13 +3479,13 @@
         setResult("");
       }
     };
-    const title = `Take the homelab off ${inSentence(machine)}`;
+    const title = `Remove homelab from ${inSentence(machine)}`;
     const tip = "Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched.";
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(BoxRow, { name: /* @__PURE__ */ a3($2, { children: [
-        title,
+        "Remove homelab",
         /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip })
-      ] }), end: hostOnly ? /* @__PURE__ */ a3("span", { id: "uninstallHostOnly", class: "muted", children: "Only on the Mac" }) : /* @__PURE__ */ a3("button", { id: "uninstallOpen", class: "small", onClick: open4, children: "Take off…" }) }),
+      ] }), end: hostOnly ? /* @__PURE__ */ a3("span", { id: "uninstallHostOnly", class: "muted", children: "Only on the Mac" }) : /* @__PURE__ */ a3("button", { id: "uninstallOpen", class: "small dangerbtn", onClick: open4, children: "Remove…" }) }),
       /* @__PURE__ */ a3("div", { ref: sheet2, children: /* @__PURE__ */ a3(Sheet, { id: "uninstallSheet", titleId: "uninstallTitle", children: /* @__PURE__ */ a3("div", { id: "uninstall", class: "uninstall", children: [
         /* @__PURE__ */ a3("h2", { id: "uninstallTitle", children: title }),
         choices(machine).map((c4) => /* @__PURE__ */ a3("label", { class: "check" + (c4.danger ? " danger" : ""), title: c4.note, children: [
@@ -6817,8 +6823,6 @@
   // web/src/screens/settings.ts
   var changed4 = {};
   var testable = null;
-  var lastPhones = null;
-  var lastPeople = null;
   function renderGeneral() {
     const el3 = document.getElementById("generalCard");
     if (!el3) return;
@@ -6826,19 +6830,19 @@
     const showing2 = !searching && settingsPage === "General";
     el3.classList.toggle("offpage", !showing2);
     const values = Object.fromEntries((settingsData.value || []).map((x3) => [x3.key, x3.value]));
+    const h3 = hostData.value, os = h3?.i.os || "";
     mountGeneral(el3, showing2 ? {
-      people: lastPeople,
-      phones: lastPhones,
       values,
-      machine: thisMachine,
       appearance: !onPhone(),
+      atLogin: onPhone() ? null : h3?.atLogin ?? null,
+      signIn: signIn(os),
+      tray: os.startsWith("macOS") ? "menu bar item" : "tray icon",
+      trayNote: trayNote(systemOfHost(os), h3?.i.desktop || ""),
       mirror: mirrored() ? { host: mirrorHost(), forget: () => {
         go().MirrorForget().catch(showError);
       } } : null,
       readOnly: onPhone() && !document.documentElement.classList.contains("can-change"),
-      open: (page) => {
-        pickSettingsPage(page === "Advanced" ? appsPage : page);
-      },
+      open: (page) => pickSettingsPage(page),
       set: async (key8, value) => {
         try {
           await go().SaveSettings({ [key8]: value });
@@ -6847,14 +6851,7 @@
         }
         settingsData.load();
       },
-      pauseUpdates: async (paused) => {
-        try {
-          await go().SetUpdatesPaused(paused);
-        } catch (e3) {
-          showError(e3);
-        }
-        settingsData.load();
-      }
+      setAtLogin: (on2) => setTrayAtLogin(on2)
     } : null);
   }
   async function loadPhones() {
@@ -6866,7 +6863,6 @@
       card.hidden = true;
       return;
     }
-    lastPhones = phones || [];
     renderGeneral();
     card.hidden = false;
     mountPhones(card, { phones: phones || [], on: phonesActions });
@@ -6967,7 +6963,6 @@
       card.hidden = true;
       return;
     }
-    lastPeople = list || [];
     renderGeneral();
     const privateFinances = await go().PrivateFinances().catch(() => ({}));
     card.hidden = false;
@@ -7047,7 +7042,10 @@
       }
     }
   };
-  if (!onPhone()) mountUninstall($("uninstallCard"), { machine: thisMachine, on: uninstallActions, hostOnly: mirrored() });
+  if (!onPhone()) {
+    $("uninstallGroup").hidden = false;
+    mountUninstall($("uninstallCard"), { machine: thisMachine, on: uninstallActions, hostOnly: mirrored() });
+  }
   var settingsFocus = [];
   var settingsData = store(async () => {
     if (onPhone()) {
@@ -7181,7 +7179,7 @@
   };
   var settingsPage = "";
   var extraPages = ["General", "Appearance", "People", "Devices"];
-  var keyPage = Object.fromEntries(["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "AUTO_ROLLBACK", "AUTO_HEAL", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"].map((k3) => [k3, "Automatic care"]));
+  var keyPage = { ...Object.fromEntries(["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "AUTO_ROLLBACK", "AUTO_HEAL", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"].map((k3) => [k3, "Automatic care"])), TZ: "General" };
   var renamedSections = { Notifications: "Alerts", Domain: "Access", "Tidy Up": "Library" };
   function settingsPages(list) {
     const norm = (t3) => t3.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_";
@@ -7374,7 +7372,7 @@
     AUTO_DOMAIN: "Give new apps their addresses",
     CLOUDFLARE_API_TOKEN: "Cloudflare API token",
     TUNNEL_TOKEN: "Cloudflare Tunnel token",
-    DESKTOP_ALERTS: "Alerts on this screen",
+    DESKTOP_ALERTS: "Desktop notifications",
     QUIET_HOURS: "Quiet hours",
     HELPER_EMAIL: "Your helper's email",
     HEARTBEAT_URL: "Heartbeat ping URL",
@@ -7451,7 +7449,7 @@
     SEARCH_THROUGH_VPN: [["on", "On"], ["off", "Off"]],
     UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]]
   };
-  var settingChoice = (key8) => settingChoices[key8];
+  var settingChoice = (key8) => key8 === "TZ" ? zones("").map((z3) => [z3, zoneName(z3)]) : settingChoices[key8];
   var upper = /* @__PURE__ */ new Set(["API", "URL", "DNS", "IP", "HTTP", "HTTPS", "ID", "PDF", "AI", "IGDB", "SSL", "UI", "OCR", "JWT", "SSO", "VPN"]);
   var wordLabels = { DB: "database", NEXTAUTH: "NextAuth", MEILI: "Meilisearch", SCREENSCRAPER: "ScreenScraper", NPM: "Nginx Proxy Manager" };
   var envPrefix = (t3) => t3.toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_";
@@ -7487,13 +7485,14 @@
   function filterSettings() {
     if (!form) return;
     form = { ...form, view: settingsView() };
-    mountForm($("settingsForm"), form, formVersion);
     const searching = !!form.view.query.trim();
+    const board = !searching && settingsPage === "General";
+    mountForm($("settingsForm"), board ? { ...form, pages: form.pages.map((pg) => pg.name === "General" ? { ...pg, items: [] } : pg) } : form, formVersion);
     const sh = shown2(form.pages, form.view, form.wanted, form.label, form.checks);
     const appShown = appNavPages.find((p3) => p3.name === settingsPage) || null;
     $("appsListCard").classList.toggle("offpage", searching || settingsPage !== appsPage && !appShown);
     mountAppsList($("appsListCard"), { pages: settingsPage === appsPage ? appNavPages : [], pick: pickSettingsPage, app: appShown });
-    for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Devices"], ["tailnetCard", "Devices"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
+    for (const [id2, name] of [["thisMacCard", thisMachine], ["uninstallGroup", thisMachine], ["storageDisks", "Storage"], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Devices"], ["tailnetCard", "Devices"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
     if ($("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
     renderSettingsNav(form.pages);
@@ -7757,12 +7756,12 @@
         Row,
         {
           title: /* @__PURE__ */ a3($2, { children: [
-            "Look for updates",
+            "Check for updates",
             /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Every 15 minutes, and when you bring the window forward" })
           ] }),
           end: /* @__PURE__ */ a3($2, { children: [
-            /* @__PURE__ */ a3("span", { class: "muted small", children: looking2 ? "Looking…" : never(s3.looked) ? "Not yet" : `Last looked ${ago(s3.looked)}` }),
-            /* @__PURE__ */ a3("button", { id: "lookNow", class: "small", disabled: looking2, onClick: look4, children: "Look now" })
+            /* @__PURE__ */ a3("span", { id: "lookedWhen", class: "muted small", children: looking2 ? "Checking…" : never(s3.looked) ? "Not yet" : `Checked ${ago(s3.looked)}` }),
+            /* @__PURE__ */ a3("button", { id: "lookNow", class: "small", disabled: looking2, onClick: look4, children: "Check now" })
           ] })
         }
       ),
@@ -8301,8 +8300,15 @@
   };
   var host2 = null;
   var renderHost = () => {
-    if (host2) mountHost($("hostInfo"), { ...host2, remote: remote() });
+    if (!host2) return;
+    mountHost($("hostInfo"), { ...host2, remote: remote() });
+    mountVersion($("versionRows"), { i: host2.i, upgrade: host2.upgrade, goBack: hostActions.goBack });
+    mountDisks($("storageDisks"), host2.i.disks || []);
+    renderGeneral();
   };
+  async function setTrayAtLogin(on2) {
+    await hostActions.setTrayAtLogin(on2);
+  }
   var hostActions = {
     background: async () => {
       try {
@@ -9648,7 +9654,7 @@
     const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
     const other = Math.max(0, used - folders - photos);
     const of = (n4) => disk2?.total ? n4 / disk2.total * 100 : 0;
-    const diskTone = disk2?.low ? "bad" : disk2?.filling ? "warn" : "";
+    const diskTone2 = diskTone(disk2);
     const cats = (catalog2?.categories || []).filter((c4) => ids.some((id2) => info(id2)?.category === c4.id));
     const stacks = (catalog2?.presets || []).filter((p3) => p3.id.startsWith("stack:") && p3.apps.some((a4) => ids.includes(a4)));
     const q = find2.trim().toLowerCase();
@@ -9712,17 +9718,17 @@
             /* @__PURE__ */ a3("h2", { children: "Drives" }),
             /* @__PURE__ */ a3("span", { class: "muted", children: disk2?.total ? formatDisk(disk2.total) : "" })
           ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig" + (diskTone ? " " + diskTone : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("div", { class: "antfig" + (diskTone2 ? " " + diskTone2 : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
             formatDisk(disk2.free).replace(/ (\w+)$/, ""),
             /* @__PURE__ */ a3("small", { children: formatDisk(disk2.free).replace(/^[^ ]+/, "") }),
             " ",
             /* @__PURE__ */ a3("span", { class: "muted", children: "free" })
           ] }) : "—" }),
           /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: [
-            diskTone ? /* @__PURE__ */ a3("span", { class: diskTone + " diskfull", children: disk2?.low ? "Nearly full" : "Getting full" }) : null,
-            disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone ? " " + diskTone : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
+            diskTone2 ? /* @__PURE__ */ a3("span", { class: diskTone2 + " diskfull", children: diskWord(disk2) }) : null,
+            disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone2 ? " " + diskTone2 : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
           ] }) }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone, label: `${Math.round(of(used))}% used`, parts: [
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone2, label: `${Math.round(of(used))}% used`, parts: [
             { share: of(Math.max(0, folders)), kind: "apps", title: `Apps · ${formatDisk(Math.max(0, folders))}` },
             { share: of(photos), kind: "photos", title: `Photos · ${formatDisk(photos)}` },
             { share: of(other), kind: "other", title: `Other · ${formatDisk(other)}` }

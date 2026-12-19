@@ -1,7 +1,7 @@
 // Home's smokes: the app's own updates and Update apps.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { host, update, upgrade } from '../fixtures/home.mjs';
-import { homeRows, openAppPage, thisMachinePage } from '../fixtures/steps.mjs';
+import { homeRows, openAppPage, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const homeUpdatesSmokes = [
   { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {
@@ -37,17 +37,23 @@ export const homeUpdatesSmokes = [
     await page.click('nav button[data-screen="settings"]');
     // The version is on the machine's own page of Settings, which General opens before (as #hostInfo's case).
     await thisMachinePage(page);
-    await page.waitForSelector('#versionInfo:has-text("build 0123456")');
+    // The build on the version's ⓘ (the Settings handoff), not after it.
+    await page.waitForSelector('#versionRows .helptip .hovercard:has-text("Build 0123456")', { state: 'attached', timeout: 5000 });
+    if ((await page.textContent('#versionInfo')).includes('0123456')) throw new Error('the build is on the line: ' + await page.textContent('#versionInfo'));
   } },
   { name: 'A copy that cannot replace itself offers its download', screen: 'status', mock: { host: { ...host, os: 'Windows 11', machine: 'this machine' }, update: { state: 'blocked', version: '0.15.0', app: true, files: 0, blocked: 'This copy of the app cannot replace itself: download the new one', page: 'https://github.com/o/r/releases/tag/v0.15.0' } }, run: async (page) => {
     await page.click('#updateDownload', { timeout: 5000 });
     const opened = await page.evaluate(() => window.__MOCK.opened || '');
     if (!opened.includes('/releases/tag/v0.15.0')) throw new Error(`opened ${opened}`);
     await page.click('nav button[data-screen="settings"]');
-    // The machine's facts are on its own page of Settings (General opens first since #935): there, a copy on Windows says
-    // Tray icon. Without opening it the case passed only while the card had not yet been put off the page.
+    // Start at login lives in General (Settings handoff, PR 2): there, a copy on Windows says tray icon in its ⓘ, and
+    // This Mac's facts no longer carry the tray row.
+    await settingsPage(page, 'General');
+    await page.waitForSelector('#genBasics .boxrow:has(#trayAtLogin) .hovercard', { state: 'attached', timeout: 5000 });
+    const tip = await page.$eval('#genBasics .boxrow:has(#trayAtLogin) .hovercard', (e) => e.textContent);
+    if (!tip.includes('tray icon') || tip.includes('menu bar item')) throw new Error(`Start at login's ⓘ on Windows says: ${tip}`);
     await thisMachinePage(page);
-    await page.waitForSelector('#hostInfo:has-text("Tray icon")');
+    if (await page.locator('#hostInfo:has-text("Tray icon")').count()) throw new Error('This Mac still has a Tray icon row');
   } },
   // On the Mac, where it was asked to try again before the new build was found again: the line is red, as a failure,
   // and Try again runs Update now (which reads the newest build itself), so it is not a line that only says what to do.

@@ -112,14 +112,14 @@ export interface UpdateSettingsProps {
   setInstallOnQuit: (on: boolean) => void;
 }
 
-/** Settings › This Mac › Updates: when it last looked, Look now, and installing when the app quits. */
+/** Settings › This Mac › Updates, under the version: when it last checked, Check now, and installing when the app quits. */
 export function UpdateSettings({ s, looking, look, setInstallOnQuit }: UpdateSettingsProps) {
   return (
     <Rows>
-      <Row title={<>Look for updates<Hover label="i" cls="helptip" tip="Every 15 minutes, and when you bring the window forward" /></>}
+      <Row title={<>Check for updates<Hover label="i" cls="helptip" tip="Every 15 minutes, and when you bring the window forward" /></>}
         end={<>
-          <span class="muted small">{looking ? 'Looking…' : never(s.looked) ? 'Not yet' : `Last looked ${ago(s.looked)}`}</span>
-          <button id="lookNow" class="small" disabled={looking} onClick={look}>Look now</button>
+          <span id="lookedWhen" class="muted small">{looking ? 'Checking…' : never(s.looked) ? 'Not yet' : `Checked ${ago(s.looked)}`}</span>
+          <button id="lookNow" class="small" disabled={looking} onClick={look}>Check now</button>
         </>} />
       {s.canInstallOnQuit && (
         <Row title={<>Install updates when I quit the app<Hover label="i" cls="helptip" tip="A downloaded update goes in place as the app quits; the next open is the new version" /></>}

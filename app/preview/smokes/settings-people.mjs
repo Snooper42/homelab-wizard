@@ -18,9 +18,11 @@ export const settingsPeopleSmokes = [
     if (/\bPhones\b/.test(await page.textContent('#phonesCard'))) throw new Error('the card still says Phones: ' + await page.textContent('#phonesCard'));
     await page.click('nav button[data-screen="status"]');
     await page.click('nav button[data-screen="settings"]');
+    // General repeats no other page (the owner, Dec 19): Devices are on their own page only.
     if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'General');
     else await page.click('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
-    await page.locator('#genPhones .boxhead:text-is("Devices")').waitFor({ timeout: 5000 });
+    await page.locator('#genBasics').waitFor({ timeout: 5000 });
+    if (await page.locator('#genPhones').count()) throw new Error('General repeats Devices');
   } })),
   { name: 'The web page has Settings › People and Phones, and pairs a phone', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -59,12 +61,14 @@ export const settingsPeopleSmokes = [
     // over it either way (the owner, Dec 18: a page of the sidebar has none).
     if (wide ? seen.marked !== 'General' : seen.picked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
     if (seen.bar) throw new Error('a bar over Settings: ' + JSON.stringify(seen));
-    if (await page.locator('#genPeople, #genPhones, #genCare').count() !== 3) throw new Error('General lacks People, Phones or Automatic care');
-    if (await page.locator('#generalCard :text-is("Appearance")').count()) throw new Error('General lists Appearance, which is the computer window’s own');
+    // General: the time zone, and none of the computer's own (Start at login, Appearance) nor another page's.
+    if (!(await page.locator('#genBasics #genTimeZone').count())) throw new Error('General lacks the time zone');
+    if (await page.locator('#genPeople, #genPhones, #genCare').count()) throw new Error('General repeats People, Devices or Automatic care');
+    if (await page.locator('#generalCard :text-is("Appearance"), #generalCard #trayAtLogin').count()) throw new Error('General lists Appearance or Start at login, which are the computer window’s own');
     // This Mac's page: what the Mac alone does is not on it.
     if (wide) await settingsPage(page, 'This Mac'); else await page.selectOption('#settingsPick select', 'This Mac');
     await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
-    for (const sel of ['#updatesSettings', '#bgToggle', '#hostInfo :text-is("Change…")']) {
+    for (const sel of ['#updatesSettings', '#versionRows', '#bgToggle', '#hostInfo :text-is("Change…")', '#uninstallGroup']) {
       if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(`${sel} shows on the web page's This Mac`);
     }
     if (await page.locator('#thisMacCard .boxhead:text-is("Updates")').filter({ visible: true }).count()) throw new Error('an empty Updates box on the web page');
@@ -85,9 +89,12 @@ export const settingsPeopleSmokes = [
     await page.setViewportSize({ width: 820, height: 1180 });
     if ((await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) !== touch) throw new Error('pointer: coarse is not ' + touch);
     await page.waitForSelector('#settingsSide #settingsNav .pagebtn', { timeout: 8000 });
+    // A page's buttons: Devices' (General has none now, the owner, Dec 19).
+    await page.evaluate(() => document.querySelector('#settingsNav .pagebtn[data-page="Devices"]').click());
+    await page.waitForSelector('#phonesCard:not(.offpage) #pairPhone', { timeout: 5000 });
     const h = await page.evaluate(() => ({
       row: document.querySelector('#settingsNav .pagebtn').getBoundingClientRect().height,
-      button: Math.min(...[...document.querySelectorAll('#generalCard button.small')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().height)),
+      button: Math.min(...[...document.querySelectorAll('#phonesCard button.small')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().height)),
     }));
     // The bar's ‹ shows on a page reached from another (the owner, Dec 18): an app's page.
     // Opened by the page's own click: the emulated touch turns the mouse's clicks into taps this harness can't aim.

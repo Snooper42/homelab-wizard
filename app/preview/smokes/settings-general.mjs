@@ -10,8 +10,9 @@ export const settingsGeneralSmokes = [
   // row or a heading are gone from what shows, and those a person may need are behind the ⓘ beside it.
   { name: 'Settings says little: every page without its old sentences, the ones kept behind ⓘ', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
     const pages = {
-      General: { gone: ['Nobody added yet', 'At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner', 'Alerts arrive without a sound', 'reach the apps through Tailscale', 'Addresses like photos', 'Its disks and drives', 'Keep awake, battery saver', 'Light, dark, or as', 'keys and tokens'],
-        kept: ['At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner, as well as on your phones', 'reach the apps through Tailscale', 'Addresses like photos.yourname.com'] },
+      // General is the basics only (the owner, Dec 19): the other pages' ⓘ went with their rows.
+      General: { gone: ['Nobody added yet', 'At 4:00 AM, each app backed up first', 'Checked every 15 minutes', 'Puts the version before back by itself', 'A notification in the corner', 'Alerts arrive without a sound', 'reach the apps through Tailscale', 'Addresses like photos', 'Its disks and drives', 'Keep awake, battery saver', 'Light, dark, or as', 'keys and tokens', 'The apps\' clocks', 'Opens the menu bar item'],
+        kept: ["The apps' clocks, the nightly jobs and the quiet hours", 'Opens the menu bar item at login'] },
       'This Mac': { gone: ['Leaves out every password and token', 'Every 15 minutes, and when you bring the window forward', 'A downloaded update goes in place', 'Stops and removes every app', 'Their volumes and data folders', 'With .env: every app', 'A backup folder in a cloud drive always stays', 'Its settings and downloads too', 'Every other container, image, and volume', 'Keep this machine from sleeping'],
         kept: ['Every 15 minutes, and when you bring the window forward', 'Stops and removes every app', 'Keep this machine from sleeping'] },
       Storage: { gone: ['The media drive. Apps that use it wait', 'Backups leave this machine', 'Once a week the homelab clears'], kept: ['Once a week the homelab clears', 'Backups leave this machine'] },
@@ -124,21 +125,30 @@ export const settingsGeneralSmokes = [
   } },
   { name: 'Appearance on Linux with no system accent says why', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 22.04', machine: 'this machine', desktop: 'gnome', accent: undefined } }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
-    await page.waitForSelector('#noAccent:has-text("GNOME from version 47")', { timeout: 5000 });
+    // Why, in Accent's ⓘ rather than a line under it.
+    await page.waitForSelector('#lookBox .boxrow:has-text("Accent") .helptip .hovercard:has-text("GNOME from version 47")', { state: 'attached', timeout: 5000 });
   } },
-  // Settings opens on General (redesign-loop R8): a card for each part. Automatic care's switches save at once, Update
-  // apps every night pausing through the same call as Status' Pause; a card's › opens its page.
-  { name: 'Settings opens on General: its switches save at once, and a card opens its page', screen: 'settings', run: async (page) => {
-    await page.waitForSelector('#generalCard #genCare', { timeout: 5000 });
+  // Settings opens on General, the app-wide basics only (the owner, Dec 19): Time zone, Start at login and Appearance,
+  // and none of People, Devices, Automatic care, Alerts or Access, which keep their own pages.
+  { name: 'Settings opens on General: Time zone, Start at login and Appearance, and nothing another page has', screen: 'settings', run: async (page) => {
+    await page.waitForSelector('#generalCard #genBasics', { timeout: 5000 });
     if (await page.isVisible('#thisMacCard')) throw new Error('This Mac shows under General');
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"][aria-current="page"], #settingsNav .pagebtn[data-page="General"].on, #settingsNav .pagebtn[data-page="General"].active', { timeout: 5000 });
-    await page.click('#genCare input[aria-label="Restart an app that stops answering"]');
-    await page.waitForFunction(() => window.__MOCK.saved?.AUTO_HEAL === 'false', null, { timeout: 5000 });
-    await page.click('#genCare input[aria-label="Update apps every night"]');
-    await page.waitForFunction(() => window.__MOCK.calls.SetUpdatesPaused >= 1, null, { timeout: 5000 });
-    await page.click('#genPhones button:text-is("Pair a phone")');
-    await page.waitForSelector('#phonesCard:not(.offpage)', { timeout: 5000 });
-    if (await page.isVisible('#generalCard #genCare')) throw new Error('General stayed beside Phones');
+    const rows = await page.$$eval('#genBasics .boxrow .boxname', (r) => r.map((x) => x.firstChild.textContent.trim()));
+    if (rows.join('|') !== 'Time zone|Start at login|Appearance') throw new Error(`General's rows: ${rows.join('|')}`);
+    if (await page.locator('#genPeople, #genPhones, #genCare, #genAlerts, #genReach, #genMac').count()) throw new Error('General still repeats another page');
+    if (await page.locator('#generalCard :text-is("Add a person"), #generalCard :text-is("Pair a phone")').count()) throw new Error('General still has Add a person or Pair a phone');
+    // The time zone saves at once, and is not a second row in the form under it.
+    await page.selectOption('#genTimeZone', 'Europe/Madrid');
+    await page.waitForFunction(() => window.__MOCK.saved?.TZ === 'Europe/Madrid', null, { timeout: 5000 });
+    if (await page.locator('#settingsForm #setting-TZ:visible').count()) throw new Error('the time zone twice on General');
+    // Search still finds it, as a pop-up of zones.
+    await page.fill('#settingsSearch', 'time zone');
+    await page.waitForSelector('#settingsForm #setting-TZ:visible select', { timeout: 5000 });
+    await page.fill('#settingsSearch', '');
+    await page.click('#genBasics button.boxrow:has-text("Appearance")');
+    await page.waitForSelector('#appearanceCard:not(.offpage) #lookBox', { timeout: 5000 });
+    if (await page.isVisible('#generalCard #genBasics')) throw new Error('General stayed beside Appearance');
   } },
   // Settings looks like a Mac's System Settings (the owner's pick, Dec 3, direction A): squares in the list with the
   // search at its top, the page's name in the bar beside ‹ › and no Settings title over the page, every row in a
@@ -180,14 +190,13 @@ export const settingsGeneralSmokes = [
     // General: boxes of rows, no cards of tiles.
     await settingsPage(page, 'General');
     if (await page.locator('#generalCard .gentile, #generalCard .card').count()) throw new Error('General still has its cards');
-    const genHeads = await page.$$eval('#generalCard .boxhead', (h) => h.map((x) => x.textContent));
-    if (genHeads.join('|') !== 'People|Devices|Automatic care|Alerts|Access|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
-    // This Mac: Take off… opens the sheet, Close puts it away again.
+    if (await page.locator('#generalCard .boxhead').count()) throw new Error(`General's boxes have heads: ${await page.textContent('#generalCard')}`);
+    // This Mac: Remove… opens the sheet, Close puts it away again.
     await thisMachinePage(page);
     await page.waitForSelector('#settingsNav .pagebtn.active[data-page="This Mac"]', { timeout: 5000 });
     if (await page.isVisible('#uninstallReview')) throw new Error('Review what goes… shows on the page');
     await page.click('#uninstallOpen');
-    await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Take the homelab off this Mac")', { timeout: 5000 });
+    await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstallTitle:has-text("Remove homelab from this Mac")', { timeout: 5000 });
     await page.click('#uninstallClose');
     await page.waitForSelector('#uninstallSheet', { state: 'hidden', timeout: 5000 });
     // The quirks the owner asked fixed (Dec 3): People's, Phones' and
@@ -239,14 +248,16 @@ export const settingsGeneralSmokes = [
     await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); 
     await page.waitForSelector('#setting-MEDIA_ROOT', { state: 'visible', timeout: 5000 });
     await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 }); 
-    await page.waitForSelector('#setting-TZ', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector('#setting-KEEP_AWAKE', { state: 'visible', timeout: 5000 });
     if (await page.isVisible('#setting-PUID')) throw new Error('PUID shows among the everyday settings');
+    // The time zone is General's now (the owner, Dec 19), not This Mac's.
+    if (await page.isVisible('#setting-TZ')) throw new Error('the time zone is still on This Mac');
     await page.click('#settingsAll');
     await page.waitForSelector('#setting-PUID', { state: 'visible' });
     await page.click('#settingsAll');
     // An app's page, from Apps.
     await settingsPage(page, 'AdGuard Home');
-    if (await page.isVisible('#setting-TZ')) throw new Error('another page still shows');
+    if (await page.isVisible('#setting-KEEP_AWAKE')) throw new Error('another page still shows');
     await page.fill('#setting-ADGUARD_PASSWORD input', 'typed-not-saved');
     await page.click('#setting-ADGUARD_PASSWORD button:has-text("Test")');
     await page.waitForSelector('#setting-ADGUARD_PASSWORD .test.ok', { timeout: 5000 });
@@ -268,14 +279,14 @@ export const settingsGeneralSmokes = [
     if (await page.evaluate(() => window.__MOCK.saved?.HOMELAB_DOMAIN) !== 'example.org') throw new Error('Test did not save the typed Domain first');
   } },
   { name: 'Save typed settings, a switch too; a search keeps what was typed', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
-    await page.fill('#setting-TZ input', 'Europe/Berlin');
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
+    await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync');
     await page.waitForSelector('#saveSettings:text-is("Save 1 change")');
     // Searching and coming back keeps the typed value.
     await page.fill('#settingsSearch', 'zzzz-nothing');
     await page.waitForSelector('#settingsNone:not([hidden])');
     await page.fill('#settingsSearch', '');
-    if (await page.inputValue('#setting-TZ input') !== 'Europe/Berlin') throw new Error('the typed value was lost');
+    if (await page.inputValue('#setting-SYNC_ROOT input') !== '/Volumes/Media/sync') throw new Error('the typed value was lost');
     // The first switch on the page shown (a page's switches are in the form while it's hidden too).
     const sw = await page.$('#settingsForm input.switch >> visible=true');
     if (sw) {
@@ -285,7 +296,7 @@ export const settingsGeneralSmokes = [
     await page.click('#saveSettings');
     await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.saved || {});
-    if (saved.TZ !== 'Europe/Berlin') throw new Error('not saved: ' + JSON.stringify(saved));
+    if (saved.SYNC_ROOT !== '/Volumes/Media/sync') throw new Error('not saved: ' + JSON.stringify(saved));
   } },
   { name: 'Search settings', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); 
@@ -338,8 +349,8 @@ export const settingsGeneralSmokes = [
   // the search names it.
   { name: "Settings: plain names, the .env name only when searched by it, no true/false in a switch's help", screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector('#setting-TZ .label:text-is("Time zone")', { timeout: 5000 });
-    if (await page.isVisible('#setting-TZ .key code')) throw new Error('the .env name shows beside every setting');
+    await page.waitForSelector('#setting-KEEP_AWAKE .label:text-is("Keep this machine awake")', { timeout: 5000 });
+    if (await page.isVisible('#setting-KEEP_AWAKE .key code')) throw new Error('the .env name shows beside every setting');
     const titled = await page.$$eval('#settingsForm .setting [title]', (es) => es.map((e) => e.getAttribute('title')).filter((t) => /^[A-Z][A-Z0-9_]{1,}$/.test(t)));
     if (titled.length) throw new Error('an .env name on hover: ' + titled.slice(0, 3).join(', '));
     // Its help behind ⓘ (the owner, Dec 2), not under the row.
@@ -404,6 +415,44 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settingsNav .pagebtn[data-page="Apps"] .n:not(:empty)');
     if (await page.isVisible('#appsListCard')) throw new Error('the Apps list shows while searching');
   } },
+  // Appearance (the Settings handoff): every control at its row's end as on every other page, System for following the
+  // system, US spelling and Monochrome / Accent / Color for the tray icon, no "on this computer", and the chosen choice
+  // in the accent, plain to see in light and dark.
+  { name: 'Settings › Appearance: controls at the end, System, Color, and the chosen choice plain to see', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Appearance');
+    await page.waitForSelector('#appearanceCard #lookBox .boxrow', { timeout: 5000 });
+    const text = await page.textContent('#appearanceCard');
+    for (const old of ['Like the system', 'colour', 'Usual', 'on this computer']) if (text.includes(old)) throw new Error(`Appearance still says ${old}`);
+    const tray = await page.$$eval('#trayLookBox .seg button', (b) => b.map((x) => x.textContent));
+    if (tray.join('|') !== 'Monochrome|Accent|Color') throw new Error('the tray icon choices: ' + tray.join('|'));
+    if (!(await page.locator('#lookBox .seg button.on:text-is("System")').count())) throw new Error('Theme does not say System');
+    // Each control ends at its row's end, as the other pages' do.
+    const gaps = await page.$$eval('#lookBox .boxrow', (rows) => rows.map((r) => Math.round(r.getBoundingClientRect().right - r.querySelector(':is(.seg, .swatches)').getBoundingClientRect().right)));
+    if (Math.max(...gaps) - Math.min(...gaps) > 2) throw new Error('the controls do not line up at the right: ' + gaps.join(', '));
+    const on = await page.$eval('#lookBox .seg button.on', (b) => getComputedStyle(b).backgroundColor);
+    const accent = await page.evaluate(() => { const t = document.createElement('span'); t.style.color = 'var(--accent)'; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; });
+    if (on !== accent) throw new Error(`the chosen choice is ${on}, not the accent ${accent}`);
+    await page.click('#trayLookBox .seg button:text-is("Color")');
+    await page.waitForSelector('#trayLookBox .boxrow:has-text("Icon color") .swatches', { timeout: 5000 });
+  } },
+  // Devices (the Settings handoff): each device's kind as its own icon, not one letter for all.
+  { name: 'Settings › Devices: an icon for each kind of device', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Devices');
+    await page.waitForSelector('#phonesCard .alertlist li .deviceicon', { timeout: 5000 });
+    const kinds = await page.$$eval('#phonesCard .alertlist li', (l) => l.map((x) => `${x.querySelector('strong')?.textContent}:${[...(x.querySelector('.deviceicon')?.classList || [])].find((c) => c.startsWith('kind-'))}`));
+    if (kinds.join('|') !== 'Anna’s iPhone:kind-phone|Kitchen iPad:kind-tablet') throw new Error('the icons: ' + kinds.join('|'));
+    if (await page.locator('#phonesCard .genletter, #phonesCard .alertlist li > .dot').count()) throw new Error('a letter or a dot in place of the icon');
+  } },
+  // The disks are Storage's (the Settings handoff), over its settings, and no longer on This Mac.
+  { name: 'Settings › Storage shows the disks; This Mac no longer does', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    await page.waitForSelector('#storageDisks:not(.offpage) #diskSpace .disk', { timeout: 5000 });
+    const [disks, form] = await page.$$eval('#storageDisks, #settingsForm .group:not([hidden])', (els) => els.map((e) => e.getBoundingClientRect().top));
+    if (!(disks < form)) throw new Error('the disks are not over the settings');
+    await settingsPage(page, 'This Mac');
+    await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
+    if (await page.locator('#diskSpace').filter({ visible: true }).count()) throw new Error('the disks still show on This Mac');
+  } },
   { name: 'Copy a secret', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 }); 
     await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Copy")');
@@ -411,12 +460,12 @@ export const settingsGeneralSmokes = [
     // For 2 seconds (DEV-07), not a sentence that stays.
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { state: 'detached', timeout: 2600 });
   } },
-  // "This Mac" in a sentence keeps its capital: "Take the homelab off this Mac", not "this mac"; "this PC" on Windows.
+  // "This Mac" in a sentence keeps its capital: "Remove homelab from this Mac", not "this mac"; "this PC" on Windows.
   ...[['MacIntel', 'this Mac'], ['Win32', 'this PC']].map(([platform, words]) => ({ name: `Settings says ${words} in a sentence`, screen: 'settings', mock: { platform }, run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector(`#uninstallCard .boxname:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
+    await page.waitForSelector('#uninstallCard .boxname:text-is("Remove homelab")', { timeout: 5000 });
     await page.click('#uninstallOpen');
-    await page.waitForSelector(`#uninstallTitle:text-is("Take the homelab off ${words}")`, { timeout: 5000 });
+    await page.waitForSelector(`#uninstallTitle:text-is("Remove homelab from ${words}")`, { timeout: 5000 });
     await page.waitForSelector(`label:has-text("Delete the backups on ${words}")`);
   } })),
   { name: 'Settings kept: what was typed stays after another screen', screen: 'settings', run: async (page) => {
@@ -480,11 +529,11 @@ export const settingsGeneralSmokes = [
       }
     }
   } },
-  { name: 'Transparency Like the system keeps the save bar\'s blur', screen: 'settings', run: async (page) => {
+  { name: 'Transparency System keeps the save bar\'s blur', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
     await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.savebar')).backdropFilter);
-    if (!blur || blur === 'none') throw new Error('no blur with Transparency Like the system: ' + blur);
+    if (!blur || blur === 'none') throw new Error('no blur with Transparency System: ' + blur);
   } },
 ];

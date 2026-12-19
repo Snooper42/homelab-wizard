@@ -1,11 +1,11 @@
 import { type ComponentChildren } from 'preact';
 import { render } from '../parts/guard';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
-import { systemOfHost, trayNote } from '../differs';
 import { CardHead } from '../parts/Card';
+import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
-import { dateTimeText, purgeableWords } from '../format';
+import { dateTimeText } from '../format';
 
 /** What the update check says beside the version; error when it could not check. */
 export interface UpgradeLine {
@@ -43,24 +43,24 @@ function Fact({ k, children }: { k: string; children: ComponentChildren }) {
   return <div><dt>{k}</dt><dd>{children}</dd></div>;
 }
 
-/** What the homelab runs in the background, in plain words, behind What are these?. */
+/** The scheduled jobs: how many run, in two or three words; each one, and turning them off, a click away (Show). */
 function Background({ on }: { on: HostActions }) {
   const [jobs, setJobs] = useState<app.BackgroundJob[] | null>(null);
-  const toggle = async () => {
-    if (jobs) { setJobs(null); return; }
-    try { setJobs(await on.background()); } catch { /* shown by app.ts */ }
-  };
+  const [open, setOpen] = useState(false);
+  useEffect(() => { on.background().then(setJobs, () => setJobs([])); }, []);
+  const n = (jobs || []).filter((j) => j.installed && j.label !== 'tray').length;
+  const tip = `They start the apps after a restart, back them up at night, and check on them. ${on.whereBackground()}`;
   return (
     <>
-      <span>the scheduled jobs </span>
-      <ActionLink id="bgToggle" cls="small" onClick={toggle}>{jobs ? 'Hide' : 'What are these?'}</ActionLink>
-      <div id="bgList" class="bglist" hidden={!jobs}>
-        {jobs && <>
+      <span id="bgState" class={jobs && !n ? 'warn' : ''}>{!jobs ? '…' : n ? `Running · ${n} ${n === 1 ? 'job' : 'jobs'}` : 'Off'}</span>
+      <Hover label="i" cls="helptip" tip={tip} />
+      {!!jobs?.length && <>{' '}<ActionLink id="bgToggle" cls="small" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</ActionLink></>}
+      <div id="bgList" class="bglist" hidden={!open}>
+        {open && jobs && <>
           <Rows>
             {jobs.map((j) => <Row key={j.label} dot={j.installed ? 'ok' : ''} title={j.name} sub={j.what} when={j.installed ? j.when : 'not installed'} whenTitle={j.label} />)}
           </Rows>
-          <p class="muted small">{on.whereBackground()} They only work on the homelab, and only use power while they run. Uninstalling (homelab uninstall) removes every one.</p>
-          {jobs.some((j) => j.installed && j.label !== 'tray') && (
+          {n > 0 && (
             <button id="bgOff" class="small" title="The apps keep running, but nothing starts them after a restart, backs them up at night, or watches them. Setup offers to put the jobs back." onClick={on.jobsOff}>Turn the scheduled jobs off</button>
           )}
         </>}
@@ -80,46 +80,42 @@ function Flip({ id, on, yes, no, turnOn, turnOff, set }: { id: string; on: boole
   );
 }
 
-/** One disk as a storage bar, as in System Settings: its name and what is free, the used part filled (red when low), and what lives on it. */
-function DiskBar({ d }: { d: app.Disk }) {
-  const used = d.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d.free / d.total)))) : 0;
-  return (
-    <div class={'disk' + (d.low ? ' low' : '')} title={[d.hint, purgeableWords(d.purgeable)].filter(Boolean).join('. ')}>
-      <div class="dhead"><strong>{d.name || 'Internal disk'}</strong><span class={d.low ? 'bad' : 'muted'}>{d.space.replace(/\s*\(\d+%\)$/, '')}</span></div>
-      {!!d.total && <div class="storagebar" role="meter" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} aria-label={`${used}% used`}><span style={`width:${used}%`} /></div>}
-      <div class="muted small">{d.label}</div>
-      {d.low && <div class="muted small">{d.hint}</div>}
-    </div>
-  );
-}
-
-/** Back to the version before the last update: the first click asks, the second goes. */
-function GoBack({ p, go }: { p: upgrade.Point; go: () => Promise<void> }) {
+/** Roll back: the homelab files as they were before the last update. The first click asks, the second goes. */
+function RollBack({ p, go }: { p: upgrade.Point; go: () => Promise<void> }) {
   const [sure, setSure] = useState(false);
   const click = () => { if (!sure) { setSure(true); return; } setSure(false); go(); };
   return (
-    <ActionLink id="upgradeBack" title={`The homelab files as they were before the update of ${dateTimeText(new Date(p.when))}; settings and data stay`} onClick={click}>
-      {sure ? `click again to go back to ${p.version}` : `go back to ${p.version} (${p.commit.slice(0, 7)})`}
-    </ActionLink>
+    <>
+      {sure && <button type="button" class="small" onClick={() => setSure(false)}>Cancel</button>}
+      <button type="button" id="upgradeBack" class={'small' + (sure ? ' danger' : '')} onClick={click}>{sure ? `Roll back to ${p.version}` : 'Roll back…'}</button>
+    </>
   );
 }
 
-function UpgradeState({ u, on }: { u: UpgradeLine | null; on: HostActions }) {
-  if (!u) return <span id="upgradeState" />;
-  if (u.error) return <span id="upgradeState"><span class="muted" title={u.error}> · no update check</span></span>;
+export interface VersionProps {
+  i: app.HostInfo;
+  upgrade: UpgradeLine | null;
+  goBack: () => Promise<void>;
+}
+
+/** Settings › This Mac › Updates, its first rows: the version, whether it is up to date, and Roll back (the Settings
+ * handoff: one Updates card in place of Version and Updates apart; the build on hover). */
+export function Version({ i, upgrade: u, goBack }: VersionProps) {
+  const state = !u ? null : u.error ? <span class="muted" title={u.error}>Couldn’t check</span>
+    : u.behind ? <span class="warn">{`${u.behind} new change${u.behind === 1 ? '' : 's'}`}</span> : <span class="ok">Up to date</span>;
+  const p = u?.previous;
   return (
-    <span id="upgradeState">
-      {u.behind ? <span class="warn">{` · ${u.behind} new change${u.behind === 1 ? '' : 's'}`}</span> : <span class="ok"> · ✓ up to date</span>}
-      {u.appCommit && <span class="muted" title="The commit this app was built from">{` · build ${u.appCommit.slice(0, 7)}`}</span>}
-      {u.previous && <> · <GoBack p={u.previous} go={on.goBack} /></>}
-    </span>
+    <Rows>
+      <Row title={<>Version{u?.appCommit && <Hover label="i" cls="helptip" tip={`Build ${u.appCommit.slice(0, 7)}`} />}</>}
+        end={<span id="versionInfo"><span id="versionNumber">{i.version}</span>{state && <span id="upgradeState"> · {state}</span>}</span>} />
+      {p && <Row title={<>Roll back<Hover label="i" cls="helptip" tip={`To ${p.version} (${p.commit.slice(0, 7)}): the homelab files as they were before the update of ${dateTimeText(new Date(p.when))}. Settings and data stay.`} /></>}
+        end={<RollBack p={p} go={goBack} />} />}
+    </Rows>
   );
 }
 
 /** The machine card. */
-export function Host({ i, atLogin, menu, upgrade, on, remote }: HostProps) {
-  const disks = i.disks || [];
-  const tray = trayNote(systemOfHost(i.os || ''), i.desktop || '');
+export function Host({ i, menu, on, remote }: HostProps) {
   return (
     <>
       <Fact k="Machine">
@@ -129,13 +125,7 @@ export function Host({ i, atLogin, menu, upgrade, on, remote }: HostProps) {
       <Fact k="Container runtime">
         {i.runtimeOK ? <><span class="dot ok" />{i.runtimeFound}</> : <span class="bad">{`${i.runtime} is not ready: ${i.runtimeHint}`}</span>}
       </Fact>
-      {!remote && <Fact k="Runs in the background"><Background on={on} /></Fact>}
-      {atLogin !== null && (
-        <Fact k={i.os.startsWith('macOS') ? 'Menu bar item' : 'Tray icon'}>
-          <Flip id="trayAtLogin" on={atLogin} yes={`✓ starts at ${signIn(i.os)}`} no="only while the app is open" turnOn={`Start at ${signIn(i.os)}`} turnOff="Turn off" set={on.setTrayAtLogin} />
-          {!!tray && <div id="trayNote" class="muted">{tray}</div>}
-        </Fact>
-      )}
+      {!remote && <Fact k="Background jobs"><Background on={on} /></Fact>}
       {menu?.available && (
         <Fact k="App menu">
           <Flip id="menuEntry" on={menu.added} yes="✓ in the app menu" no="opened from its file" turnOn="Add to the app menu" turnOff="Remove" set={on.setMenuEntry} />
@@ -145,10 +135,6 @@ export function Host({ i, atLogin, menu, upgrade, on, remote }: HostProps) {
         {i.rootOK ? i.root : <span class="bad">{i.kit ? 'not set up yet' : 'not found'}</span>}{' '}
         {!remote && <ActionLink cls="small" title="Choose the folder with compose.yaml" onClick={on.chooseRoot}>{i.rootOK ? 'Change…' : 'Choose…'}</ActionLink>}
       </Fact>
-      {!!disks.length && (
-        <div class="diskrow"><dt>Storage</dt><dd><div id="diskSpace" class="disks">{disks.map((d) => <DiskBar key={d.label + d.name} d={d} />)}</div></dd></div>
-      )}
-      <div><dt>Version</dt><dd id="versionInfo">{i.version}<UpgradeState u={upgrade} on={on} /></dd></div>
     </>
   );
 }
@@ -162,7 +148,7 @@ export interface RuntimeProps {
 }
 
 /** When an account starts its session, in the system's own word: Windows signs in, the others log in. */
-const signIn = (os: string) => (os.startsWith('Windows') ? 'sign-in' : 'login');
+export const signIn = (os: string) => (os.startsWith('Windows') ? 'sign-in' : 'login');
 
 /** The container runtime, walked through: download it, open it, and this screen notices on its own once it answers. */
 export function Runtime({ i, start, open, install }: RuntimeProps) {
@@ -220,5 +206,6 @@ export function NewHomelab({ i, create, choose, other }: { i: app.HostInfo; crea
 }
 
 export const mountHost = (el: Element, props: HostProps) => render(<Host {...props} />, el);
+export const mountVersion = (el: Element, props: VersionProps | null) => render(props && <Version {...props} />, el);
 export const mountRuntime = (el: Element, props: RuntimeProps) => render(<Runtime {...props} />, el);
 export const mountNewHomelab = (el: Element, props: { i: app.HostInfo; create: () => Promise<void>; choose: () => void; other?: () => void }) => render(<NewHomelab {...props} />, el);

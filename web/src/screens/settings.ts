@@ -11,7 +11,10 @@ import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
 import { appsPage, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
 import { type AppsListPage, mountAppsList } from '../settings/AppsList';
-import { lastSteps, renderAppearance, stepsData } from './setup';
+import { hostData, lastSteps, renderAppearance, setTrayAtLogin, stepsData } from './setup';
+import { signIn } from '../setup/Host';
+import { systemOfHost, trayNote } from '../differs';
+import { zoneName, zones } from '../settings/General';
 import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { statusById } from './status';
@@ -22,25 +25,22 @@ import { mirrorHost, mirrored } from '../mirror';
 export const changed: Record<string, string> = {};
 let testable: Set<string> | null = null;
 
-// The General page's lists (settings/General.tsx), as Phones and People last read them.
-let lastPhones: companion.Phone[] | null = null;
-let lastPeople: people.Person[] | null = null;
-function renderGeneral() {
+// Settings › General (settings/General.tsx): the app-wide basics; drawn again when the machine is read (setup.ts).
+export function renderGeneral() {
   const el = document.getElementById('generalCard');
   if (!el) return;
   const searching = !!($('settingsSearch') as HTMLInputElement).value.trim();
   const showing = !searching && settingsPage === 'General';
   el.classList.toggle('offpage', !showing);
   const values = Object.fromEntries((settingsData.value || []).map((x) => [x.key, x.value]));
+  const h = hostData.value, os = h?.i.os || '';
   mountGeneral(el, showing ? {
-    people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(),
+    values, appearance: !onPhone(), atLogin: onPhone() ? null : h?.atLogin ?? null,
+    signIn: signIn(os), tray: os.startsWith('macOS') ? 'menu bar item' : 'tray icon', trayNote: trayNote(systemOfHost(os), h?.i.desktop || ''),
     mirror: mirrored() ? { host: mirrorHost(), forget: () => { go().MirrorForget().catch(showError); } } : null, readOnly: onPhone() && !document.documentElement.classList.contains('can-change'),
-    open: (page) => {
-      // Advanced: each app's own settings, on the Apps page.
-      pickSettingsPage(page === 'Advanced' ? appsPage : page);
-    },
+    open: (page) => pickSettingsPage(page),
     set: async (key, value) => { try { await go().SaveSettings({ [key]: value }); } catch (e) { showError(e); } settingsData.load(); },
-    pauseUpdates: async (paused) => { try { await go().SetUpdatesPaused(paused); } catch (e) { showError(e); } settingsData.load(); },
+    setAtLogin: (on) => setTrayAtLogin(on),
   } : null);
 }
 
@@ -50,7 +50,6 @@ async function loadPhones() {
   const card = $('phonesCard');
   let phones: companion.Phone[];
   try { phones = await go().Phones(); } catch { card.hidden = true; return; }
-  lastPhones = phones || [];
   renderGeneral();
   card.hidden = false;
   mountPhones(card, { phones: phones || [], on: phonesActions });
@@ -106,7 +105,6 @@ async function loadPeople() {
   const card = $('peopleCard');
   let list: people.Person[], st: api.Status;
   try { [list, st] = await Promise.all([go().People(), go().Status()]); } catch { card.hidden = true; return; }
-  lastPeople = list || [];
   renderGeneral();
   // Who keeps their Finances private: the fact and the day, nothing more (a computer from before: none).
   const privateFinances = await go().PrivateFinances().catch(() => ({}));
@@ -157,7 +155,10 @@ const uninstallActions: UninstallActions = {
 };
 // On the computer only: a phone or the web page never takes the homelab off, nor deletes its data or backups
 // (the owner, Nov 27, 2026), and the web page has no such method to call.
-if (!onPhone()) mountUninstall($('uninstallCard'), { machine: thisMachine, on: uninstallActions, hostOnly: mirrored() });
+if (!onPhone()) {
+  $('uninstallGroup').hidden = false;
+  mountUninstall($('uninstallCard'), { machine: thisMachine, on: uninstallActions, hostOnly: mirrored() });
+}
 
 // Settings as last read (store.ts), with Phones and People beside them.
 // The settings marked (focus) are a Setup step's, asked for from there.
@@ -275,8 +276,8 @@ const formActions: FormActions = {
 let settingsPage = '';
 const extraPages = ['General', 'Appearance', 'People', 'Devices'];
 
-const keyPage: Record<string, string> = Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
-  .map((k) => [k, 'Automatic care']));
+const keyPage: Record<string, string> = { ...Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
+  .map((k) => [k, 'Automatic care'])), TZ: 'General' }; // the time zone is General's (the owner, Dec 19)
 // Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
 const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Access', 'Tidy Up': 'Library' };
 
@@ -400,7 +401,7 @@ const settingLabels = {
   // Storage protections (the owner, Dec 2): each with its own switch.
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
   IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Give new apps their addresses',
-  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Alerts on this screen', QUIET_HOURS: 'Quiet hours',
+  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
   HELPER_EMAIL: "Your helper's email", HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
   VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
   PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'Film quality', STALL_RESCUE_HOURS: 'Replace a stuck download after', TORBOX_API_KEY: 'TorBox API key', DECYPHARR_API_TOKEN: 'Decypharr sign-in token', SOULSEEK_USER: 'Soulseek user name', SOULSEEK_PASSWORD: 'Soulseek password', SLSKD_USER: 'slskd user name', SLSKD_PASSWORD: 'slskd password', SLSKD_API_KEY: 'slskd API key', DROPPEDNEEDLE_USER: 'DroppedNeedle user name', DROPPEDNEEDLE_PASSWORD: 'DroppedNeedle password',
@@ -444,7 +445,8 @@ const settingChoices: Record<string, [string, string][]> = {
   SEARCH_THROUGH_VPN: [['on', 'On'], ['off', 'Off']],
   UPDATE_CHANNEL: [['testing', 'Every release'], ['stable', 'Stable only']],
 };
-export const settingChoice = (key: string) => settingChoices[key];
+// The time zone: every one the system knows, as General's pop-up has them.
+export const settingChoice = (key: string): [string, string][] | undefined => (key === 'TZ' ? zones('').map((z) => [z, zoneName(z)]) : settingChoices[key]);
 const upper = new Set(['API', 'URL', 'DNS', 'IP', 'HTTP', 'HTTPS', 'ID', 'PDF', 'AI', 'IGDB', 'SSL', 'UI', 'OCR', 'JWT', 'SSO', 'VPN']);
 const wordLabels = { DB: 'database', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
 const envPrefix = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
@@ -480,14 +482,16 @@ function markChanged() {
 function filterSettings() {
   if (!form) return;
   form = { ...form, view: settingsView() };
-  mountForm($('settingsForm'), form, formVersion);
   const searching = !!form.view.query.trim();
+  // General draws its own rows (General.tsx); a search still finds them, as form rows.
+  const board = !searching && settingsPage === 'General';
+  mountForm($('settingsForm'), board ? { ...form, pages: form.pages.map((pg) => (pg.name === 'General' ? { ...pg, items: [] } : pg)) } : form, formVersion);
   const sh = shownSettings(form.pages, form.view, form.wanted, form.label, form.checks);
   // Apps' list on its page; an app's own page has its logo and name over its settings.
   const appShown = appNavPages.find((p) => p.name === settingsPage) || null;
   $('appsListCard').classList.toggle('offpage', searching || (settingsPage !== appsPage && !appShown));
   mountAppsList($('appsListCard'), { pages: settingsPage === appsPage ? appNavPages : [], pick: pickSettingsPage, app: appShown });
-  for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
+  for (const [id, name] of [['thisMacCard', thisMachine], ['uninstallGroup', thisMachine], ['storageDisks', 'Storage'], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
   if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
   renderSettingsNav(form.pages); // Setup in the list or not (DEV-12), as Setup shows now

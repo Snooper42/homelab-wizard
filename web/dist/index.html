@@ -181,22 +181,23 @@
         <div id="appsListCard" class="appslist offpage"></div>
         <div id="thisMacCard" class="thismac">
           <section class="setgroup"><div class="setbox"><dl id="hostInfo" class="hostcard"></dl></div></section>
-          <section class="setgroup"><h3 class="boxhead">Updates</h3><div id="updatesSettings" class="setbox"></div></section>
+          <section class="setgroup"><h3 class="boxhead">Updates</h3><div class="setbox"><div id="versionRows"></div><div id="updatesSettings"></div></div></section>
           <section class="setgroup"><div class="setbox">
             <div class="boxrow reportrow"><span class="boxname">Help</span><span class="boxend">
               <button id="report" class="small" title="Writes a file with doctor, status, and logs, with every password and token removed, to share when asking for help">Make a diagnostics report</button></span></div>
             <pre id="reportLog" role="log" hidden></pre>
             <div id="reportActions"></div>
-            <div id="uninstallCard"></div>
           </div></section>
         </div>
-        <div id="appearanceCard" class="card alerts appearance"></div>
+        <div id="storageDisks" class="offpage"></div>
+        <div id="appearanceCard" class="appearance"></div>
         <div id="peopleCard" class="card alerts people" hidden></div>
         <div id="phonesCard" class="card alerts phones"></div>
         <div id="tailnetCard" class="card alerts tailnet" hidden></div>
         <p id="settingsNone" class="muted" hidden>No setting matches.</p>
         <div id="settingsForm"></div>
         <button id="settingsAll" class="linkbtn" hidden>Show all settings</button>
+        <section id="uninstallGroup" class="setgroup dangergroup offpage" hidden><div id="uninstallCard" class="setbox"></div></section>
         <div id="alertHistoryCard" class="card alerts alerthistory"></div>
       </div>
     </div>

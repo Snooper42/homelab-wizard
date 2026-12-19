@@ -1,4 +1,5 @@
 import { render } from '../parts/guard';
+import { DeviceIcon } from '../parts/DeviceIcon';
 import { CardBody } from './Box';
 import { ago, never } from '../format';
 import { CardHead } from '../parts/Card';
@@ -19,7 +20,7 @@ export function TailnetDevices({ devices, open }: { devices: tailnet.Device[]; o
       <CardBody>
       <Rows>
         {devices.map((d) => (
-          <Row key={d.ip || d.name} dot={d.online ? 'ok' : away(d) ? 'warn' : ''} title={d.name}
+          <Row key={d.ip || d.name} dot={d.online ? 'ok' : away(d) ? 'warn' : ''} lead={<DeviceIcon name={d.name} os={d.os} />} title={d.name}
             sub={[systems[d.os || ''] || d.os, d.self ? 'this machine' : d.online ? 'online now' : never(d.lastSeen) ? 'not seen yet' : `last seen ${ago(d.lastSeen)}`].filter(Boolean).join(' · ')
               + (away(d) ? '. Not seen for a month: if it is lost, remove it' : '')}
             subTone={away(d) ? 'warn' : undefined}

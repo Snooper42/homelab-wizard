@@ -38,10 +38,21 @@ export const homeChecksSmokes = [
     if (await page.locator('#statusMac .antfig.warn, #statusMac .antfig.bad').count()) throw new Error('the free space coloured with room');
     if ((await page.textContent('#tiles')).includes('getting full')) throw new Error('getting full said with room');
   } },
-  { name: 'Home keeps the red for a disk under 5%, without the yellow', screen: 'status', mock: { host: { ...host, disks: [{ ...fillingDisks[0], space: '6.0 GB free of 460 GB (1%)', free: 6e9, filling: false, low: true }, host.disks[1]] } }, run: async (page) => {
+  // Its word as Analytics and Settings › Storage say it (one disk, one colour and one word everywhere: the Settings handoff).
+  { name: 'Home keeps the red for a disk under 5%, without the yellow, and says Nearly full as everywhere', screen: 'status', mock: { host: { ...host, disks: [{ ...fillingDisks[0], space: '6.0 GB free of 460 GB (1%)', free: 6e9, filling: false, low: true }, host.disks[1]] } }, run: async (page) => {
     await toStatusPart(page, 'overview');
     await page.waitForSelector('#statusMac .antfig.bad', { timeout: 5000 });
-    if (await page.locator('#statusMac .diskfull').count()) throw new Error('the yellow beside the red');
+    if (await page.locator('#statusMac .diskfull.warn, #statusMac .warn:text("Getting full")').count()) throw new Error('the yellow beside the red');
+    await page.waitForSelector('#statusMac .diskfull.bad:text-is("Nearly full")', { timeout: 5000 });
+  } },
+  // The same disk getting full is yellow on Setup's tile too, its bar included, not a green dot and a blue bar.
+  { name: 'Setup says a disk getting full in yellow, as Home does', screen: 'setup', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
+    await page.waitForSelector('#health-disk.warn', { timeout: 5000 });
+    if (await page.locator('#health-disk .dot.ok').count()) throw new Error('a green dot on a disk getting full');
+    await page.waitForSelector('#health-disk .sub:has-text("Getting full")');
+    const bar = await page.$eval('#health-disk .storagebar span', (s) => getComputedStyle(s).backgroundImage === 'none' ? getComputedStyle(s).backgroundColor : getComputedStyle(s).backgroundImage);
+    const warn = await page.evaluate(() => { const t = document.createElement('span'); t.style.color = 'var(--warn)'; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; });
+    if (bar !== warn) throw new Error(`the bar is ${bar}, not the warning's ${warn}`);
   } },
   // Check now (the owner, Dec 2: "why isn't there like a global refresh button to help sync the app"): every check at
   // once, and Home read again, so a warning fixed since the last run goes in seconds, not 15 minutes. A small icon

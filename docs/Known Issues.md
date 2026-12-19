@@ -68,12 +68,21 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
 | ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0065: Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac
+
+The Settings handoff, PR 2 (Dec 19). General holds only the time zone, *Start at login* and Appearance (the owner's pick). This Mac: one *Updates* card (version with the build on ⓘ, *Roll back…*, *Check for updates*, *Checked … ago*, *Check now*), *Background jobs* as *Running · N jobs*, no disks (they're on Storage), and *Remove homelab…* on its own row below Help, mounted on the computer only. Appearance's rows end in their controls, the chosen choice in the accent. One helper (`web/src/parts/diskState.ts`) colours a disk on Setup, Storage, Home and Analytics. Proved against the preview only (`Settings opens on General…`, `Start at login, a switch in General`, `Version says up to date once, in the Updates card`, `Roll back, from Settings › This Mac`, `Settings › Appearance…`, `Setup says a disk getting full in yellow, as Home does`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › General: three rows, nothing else. Turn *Start at login* on, quit and log out and in: the menu bar item opens. Settings › This Mac: the version in the Updates card, *Check now* says *Checked just now*, and *Remove homelab…* is on a row of its own at the foot. Open the web page from the phone: no *Remove homelab*. Appearance in light and dark: the chosen choice is filled with the accent.
 
 ---
 

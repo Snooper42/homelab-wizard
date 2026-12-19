@@ -127,9 +127,9 @@ export const homePhoneSmokes = [
     if (await page.isVisible('#statusPart .cattile:has(.catname:text-is("Mealie")) .catbtn button:has-text("Start")')) throw new Error('Start shows on a read-only phone');
     // Settings only to read (#596's gap 6): every field locked, no Save.
     await page.click('nav button[data-screen="settings"]');
-    // General, where Settings opens (Dec 3): its switches locked, no button, no People or Phones.
+    // General, where Settings opens (Dec 3): its time zone locked, no button, no People or Phones.
     await page.waitForSelector('#generalCard .genboard', { timeout: 5000 });
-    if (await page.$$eval('#generalCard input', (l) => !l.length || l.some((i) => !i.disabled))) throw new Error("a switch to change in General on a read-only phone");
+    if (await page.$$eval('#generalCard :is(input, select)', (l) => !l.length || l.some((i) => !i.disabled))) throw new Error("a control to change in General on a read-only phone");
     if (await page.locator('#generalCard button.small, #genPeople, #genPhones').filter({ visible: true }).count()) throw new Error('a button, People or Phones in General on a read-only phone');
     await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
