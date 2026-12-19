@@ -4137,3 +4137,8 @@ html #settings #versionRows:not(:empty) + #updatesSettings > .alertlist > li:fir
 html #settings #versionRows .alertlist > li > button + button, html #settings #versionRows .alertlist > li > button { margin-left:6px; }
 /* A device's icon in place of the dot: its name keeps the first line beside it. */
 html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-basis:calc(100% - 48px); }
+/* Setup's Not needed and Undo: a quiet word after the step's own buttons, not one more button. */
+.checklist .actions a.notneeded { color:var(--muted); font-size:12px; }
+.checklist .actions a.notneeded:hover { color:var(--text); }
+.checklist li.skipped .title { color:var(--muted); }
+.checklist li.skipped .mark { color:var(--muted); }

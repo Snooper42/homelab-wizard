@@ -2,9 +2,13 @@ package setup
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 )
 
@@ -54,7 +58,7 @@ func TestStages(t *testing.T) {
 // A step no one placed counts as readying this machine, so it is never
 // left out of what must be done.
 func TestStagedDefault(t *testing.T) {
-	s := staged([]Step{{ID: "something-new", State: "todo"}, {ID: "kopia", State: "done"}, {ID: "password-manager", State: "todo"}}, false)
+	s := staged([]Step{{ID: "something-new", State: "todo"}, {ID: "kopia", State: "done"}, {ID: "password-manager", State: "todo"}}, false, nil)
 	if s[0].Stage != StageMachine || s[0].Home {
 		t.Errorf("a new step: %+v", s[0])
 	}
@@ -63,5 +67,79 @@ func TestStagedDefault(t *testing.T) {
 	}
 	if s[2].Stage != StageMore || !s[2].Home {
 		t.Errorf("the password manager goes to Home's card, optional: %+v", s[2])
+	}
+}
+
+// An optional step marked not needed: kept in data/setup.json, never .env; not counted, off Home's card; a step Setup
+// needs can't be, and a done one isn't shown as skipped.
+func TestSkipOptionalStep(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("TUNNEL_TOKEN=\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Skip(root, "runtime", true); !errors.Is(err, ErrNotOptional) {
+		t.Fatalf("a needed step skipped: %v", err)
+	}
+	if err := Skip(root, "unknown-step", true); !errors.Is(err, ErrNotOptional) {
+		t.Fatalf("an unknown step skipped: %v", err)
+	}
+	for _, id := range []string{"tunnel", "alerts", "backups"} {
+		if err := Skip(root, id, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Skip(root, "backups", false); err != nil {
+		t.Fatal(err)
+	}
+	got := LoadSkipped(root)
+	if !got["tunnel"] || !got["alerts"] || got["backups"] || len(got) != 2 {
+		t.Fatalf("skipped = %v", got)
+	}
+	if env, _ := os.ReadFile(filepath.Join(root, ".env")); string(env) != "TUNNEL_TOKEN=\n" {
+		t.Fatalf(".env changed: %q", env)
+	}
+	if fi, err := os.Stat(filepath.Join(root, "data", "setup.json")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("data/setup.json: %v %v", fi, err)
+	}
+	steps := staged([]Step{{ID: "tunnel", State: "todo"}, {ID: "alerts", State: "todo"}, {ID: "kopia", State: "done"}, {ID: "runtime", State: "todo"}}, false,
+		map[string]bool{"tunnel": true, "alerts": true, "kopia": true, "runtime": true})
+	want := map[string]bool{"tunnel": true, "alerts": true}
+	for _, s := range steps {
+		if s.Skipped != want[s.ID] {
+			t.Errorf("%s skipped = %v", s.ID, s.Skipped)
+		}
+		if s.ID == "alerts" && s.Home {
+			t.Error("a step marked not needed is still on Home's card")
+		}
+		if s.ID == "tunnel" && s.State != "todo" {
+			t.Errorf("skipping changed the tunnel's state to %s", s.State)
+		}
+	}
+}
+
+// The tunnel's step asks one thing at a time: Cloudflare's dashboard while there is no token, then Start the tunnel.
+func TestTunnelOneThingAtATime(t *testing.T) {
+	st := &api.Status{Apps: []api.AppStatus{{ID: "vaultwarden", State: "running"}}}
+	for _, token := range []string{"", "eyJhIjoiYWNjdCJ9"} {
+		env := map[string]string{"HOMELAB_DOMAIN": "example.com", "TUNNEL_TOKEN": token}
+		var got *Step
+		steps := Steps(context.Background(), Inputs{Env: env, Host: host.For("darwin"), Probe: fakeProbe{}, Status: st, Done: map[string]bool{"vaultwarden": true}})
+		for i := range steps {
+			if steps[i].ID == "tunnel" {
+				got = &steps[i]
+			}
+		}
+		if got == nil {
+			t.Fatal("no tunnel step")
+		}
+		if token == "" && (got.Open == "" || len(got.Run) > 0) {
+			t.Errorf("no token: open %q, run %v", got.Open, got.Run)
+		}
+		if token != "" && (got.Open != "" || got.RunLabel != "Start the tunnel") {
+			t.Errorf("a token: open %q, run %q", got.Open, got.RunLabel)
+		}
+		if len(got.Settings) != 1 || got.Settings[0] != "TUNNEL_TOKEN" {
+			t.Errorf("settings %v", got.Settings)
+		}
 	}
 }

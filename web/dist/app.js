@@ -739,17 +739,20 @@
   // web/src/setup/Checklist.tsx
   var failedLine = (f4) => `Did not work: ${f4.why.replace(/^✗\s*/, "").replace(/[.\s]+$/, "")}. Once that is put right, press ${f4.again} again.`;
   function Actions({ s: s3, running: running5, on: on2 }) {
+    if (s3.skipped) return /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3(ActionLink, { cls: "notneeded", onClick: () => on2.skip(s3, false), children: "Undo" }) });
     const open4 = s3.state !== "waiting" && s3.state !== "done";
+    const runs2 = open4 && !!s3.run?.length;
     const items = [
-      open4 && !!s3.settings?.length && /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.fill(s3.settings), children: "Fill in settings" }),
-      open4 && !!s3.run?.length && /* @__PURE__ */ a3("button", { class: "small", disabled: running5, onClick: () => on2.run(s3), children: s3.runLabel || "Run" }),
+      open4 && !!s3.settings?.length && (runs2 ? /* @__PURE__ */ a3(ActionLink, { onClick: () => on2.fill(s3.settings), children: "Settings" }) : /* @__PURE__ */ a3("button", { class: "small", onClick: () => on2.fill(s3.settings), children: "Fill in settings" })),
+      runs2 && /* @__PURE__ */ a3("button", { class: "small", disabled: running5, onClick: () => on2.run(s3), children: s3.runLabel || "Run" }),
       ...open4 ? (s3.choices || []).map((c4, ci) => /* @__PURE__ */ a3("button", { class: "small choice", disabled: running5, onClick: () => on2.run(s3, ci), children: c4.label })) : [],
       open4 && s3.open && /* @__PURE__ */ a3(ActionLink, { onClick: () => on2.open(s3.open), children: "Open " + s3.open.replace(/^https?:\/\//, "").replace(/\/$/, "") }),
       open4 && s3.id === "vaultwarden" && /* @__PURE__ */ a3("button", { class: "small", onClick: on2.closeSignups, children: "Close sign-ups now" }),
       s3.manual && s3.state !== "waiting" && /* @__PURE__ */ a3("label", { class: "small", children: [
         /* @__PURE__ */ a3("input", { type: "checkbox", checked: s3.state === "done", onChange: (e3) => on2.markDone(s3, e3.currentTarget.checked) }),
         " Done"
-      ] })
+      ] }),
+      open4 && stageOf(s3) >= 3 && /* @__PURE__ */ a3(ActionLink, { cls: "notneeded", onClick: () => on2.skip(s3, true), children: "Not needed" })
     ].filter(Boolean);
     return items.length ? /* @__PURE__ */ a3("div", { class: "actions", children: items }) : null;
   }
@@ -758,7 +761,7 @@
   function progress(steps) {
     const counted2 = steps.filter((s3) => !waits(s3));
     const done = counted2.filter((s3) => s3.state === "done").length;
-    return { done, total: counted2.length, left: counted2.length - done, wait: steps.length - counted2.length };
+    return { done, total: counted2.length, left: counted2.length - done, wait: steps.filter((s3) => waits(s3) && !s3.skipped).length };
   }
   function Fold({ id: id2, cls, title, names: names5, shown: shown10, toggle: toggle2 }) {
     return /* @__PURE__ */ a3("li", { class: "fold " + cls, children: [
@@ -776,18 +779,20 @@
     const [opened3, setOpened] = s2({});
     const [shownNext, setShownNext] = s2(false);
     const [shownRest, setShownRest] = s2(false);
+    const [shownSkipped, setShownSkipped] = s2(false);
     const toggle2 = (id2) => setOpened({ ...opened3, [id2]: !opened3[id2] });
     const now2 = steps.filter((s3) => !waits(s3) && s3.state !== "done");
-    const later2 = steps.filter(waits);
+    const later2 = steps.filter((s3) => waits(s3) && !s3.skipped);
+    const skipped = steps.filter((s3) => waits(s3) && s3.skipped);
     const done = steps.filter((s3) => s3.state === "done");
     const row = (s3, n4) => {
       const open4 = !!opened3[s3.id];
-      const more2 = s3.state !== "done" && !!s3.detail;
+      const more2 = s3.state !== "done" && !s3.skipped && !!s3.detail;
       return (
         // A row: the step's number, what it gives you, its buttons, and the
         // chevron that opens what else to know now (when there is any).
-        /* @__PURE__ */ a3("li", { class: s3.state + (open4 ? " open" : ""), children: [
-          /* @__PURE__ */ a3("span", { class: "mark", children: s3.state === "done" ? /* @__PURE__ */ a3(Icon, { name: "check" }) : String(n4) }),
+        /* @__PURE__ */ a3("li", { class: (s3.skipped ? "skipped" : s3.state) + (open4 ? " open" : ""), children: [
+          /* @__PURE__ */ a3("span", { class: "mark", children: s3.state === "done" ? /* @__PURE__ */ a3(Icon, { name: "check" }) : s3.skipped ? "–" : String(n4) }),
           /* @__PURE__ */ a3("div", { class: "body", children: [
             /* @__PURE__ */ a3("strong", { class: "title", children: s3.title }),
             /* @__PURE__ */ a3("div", { class: "sub muted", children: s3.why }),
@@ -799,7 +804,7 @@
         ] }, s3.id)
       );
     };
-    if (!now2.length && !later2.length) {
+    if (!now2.length && !later2.length && !skipped.length) {
       return /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("li", { class: "alldone", children: [
           /* @__PURE__ */ a3("span", { class: "mark", children: /* @__PURE__ */ a3(Icon, { name: "check" }) }),
@@ -825,6 +830,8 @@
       next && shownNext && next.left.map((s3, i3) => row(s3, i3 + 1)),
       !!later2.length && /* @__PURE__ */ a3(Fold, { id: "toggleLater", cls: "later", title: `Optional · ${later2.length}`, names: later2.map((s3) => s3.title).join(", "), shown: showLater, toggle: on2.toggleLater }),
       showLater && later2.map((s3, i3) => row(s3, i3 + 1)),
+      !!skipped.length && /* @__PURE__ */ a3(Fold, { id: "toggleSkipped", cls: "later skippedfold", title: `Not needed · ${skipped.length}`, names: skipped.map((s3) => s3.title).join(", "), shown: shownSkipped, toggle: () => setShownSkipped(!shownSkipped) }),
+      shownSkipped && skipped.map((s3, i3) => row(s3, i3 + 1)),
       !!done.length && /* @__PURE__ */ a3(Fold, { id: "toggleDone", cls: "done", title: `Done · ${done.length}`, shown: showDone, toggle: on2.toggleDone }),
       showDone && done.map((s3, i3) => row(s3, i3 + 1))
     ] });
@@ -2478,11 +2485,12 @@
 
   // web/src/setup/Health.tsx
   function facts({ h: h3, i: i3, machine }) {
-    const checked = never(h3.lastCheck) ? "no check yet" : `last check ${ago(h3.lastCheck)}`;
-    const agent = h3.agent === "running" ? { key: "agent", label: "Looks after the homelab", value: "Running", tone: "ok", sub: `Backs up every night at 03:30 and checks every app every 15 minutes; ${checked}`, short: "Backups and checks on" } : h3.agent === "quit" ? { key: "agent", label: "Looks after the homelab", value: "Stopped by Quit", tone: "warn", sub: "No backup or check runs until it starts again", short: "Backups and checks stopped by Quit" } : h3.agent === "stopped" ? { key: "agent", label: "Looks after the homelab", value: "Stopped", tone: "bad", sub: "No nightly backup, check, or update runs until it starts again", short: "Backups and checks stopped" } : { key: "agent", label: "Looks after the homelab", value: "Not set up", tone: "warn", sub: "Finish setting up adds it (Scheduled jobs)", short: "Backups and checks not set up" };
+    const checked = never(h3.lastCheck) ? "No check yet" : `Checked ${ago(h3.lastCheck)}`;
+    const nightly = clockText(new Date(2e3, 0, 1, 3, 30));
+    const agent = h3.agent === "running" ? { key: "agent", label: "Looks after the homelab", value: "Running", tone: "ok", sub: checked, title: `Backs up every night at ${nightly} and checks every app every 15 minutes`, short: "Backups and checks on" } : h3.agent === "quit" ? { key: "agent", label: "Looks after the homelab", value: "Stopped by Quit", tone: "warn", sub: "No backup or check runs until it starts again", short: "Backups and checks stopped by Quit" } : h3.agent === "stopped" ? { key: "agent", label: "Looks after the homelab", value: "Stopped", tone: "bad", sub: "No nightly backup, check, or update runs until it starts again", short: "Backups and checks stopped" } : { key: "agent", label: "Looks after the homelab", value: "Not set up", tone: "warn", sub: "Finish setting up adds it (Scheduled jobs)", short: "Backups and checks not set up" };
     const name = (i3.runtimeFound || i3.runtime || "The runtime").split(",")[0];
     const runtime = i3.runtimeOK ? { key: "runtime", label: "Runs the apps", value: name, tone: "ok", sub: (i3.runtimeFound || "").split(",").slice(1).join(",").trim() || "Running", short: name } : { key: "runtime", label: "Runs the apps", value: `${i3.runtime} is not running`, tone: "bad", sub: i3.runtimeHint || "", short: `${i3.runtime} is not running` };
-    const power = h3.power === "battery" ? { key: "power", label: "Power", value: "On battery", tone: "warn", sub: `The apps sleep when ${machine} does: plug it in`, short: "On battery" } : h3.power === "plugged" ? h3.keptAwake ? { key: "power", label: "Power", value: "Plugged in", tone: "ok", sub: "Kept awake while plugged in; the screen still sleeps", short: "Plugged in" } : { key: "power", label: "Power", value: "Plugged in", tone: "warn", sub: `${cap(machine)} may sleep: keeping it awake is off in Settings`, short: "Plugged in, may sleep" } : h3.keptAwake ? { key: "power", label: "Sleep", value: "Kept awake", tone: "ok", sub: "The screen still sleeps", short: "Kept awake" } : { key: "power", label: "Sleep", value: "May sleep", tone: "warn", sub: "Keeping it awake is off in Settings; the apps go away while it sleeps", short: "May sleep" };
+    const power = h3.power === "battery" ? { key: "power", label: "Power", value: "On battery", tone: "warn", sub: `The apps sleep when ${machine} does: plug it in`, short: "On battery" } : h3.power === "plugged" ? h3.keptAwake ? { key: "power", label: "Power", value: "Plugged in", tone: "ok", sub: "Kept awake", title: "Kept awake while plugged in; the screen still sleeps", short: "Plugged in" } : { key: "power", label: "Power", value: "Plugged in", tone: "warn", sub: `${cap(machine)} may sleep: keeping it awake is off in Settings`, short: "Plugged in, may sleep" } : h3.keptAwake ? { key: "power", label: "Sleep", value: "Kept awake", tone: "ok", sub: "", title: "The screen still sleeps", short: "Kept awake" } : { key: "power", label: "Sleep", value: "May sleep", tone: "warn", sub: "Keeping it awake is off in Settings; the apps go away while it sleeps", short: "May sleep" };
     const d3 = (i3.disks || [])[0];
     const free = d3 ? d3.space.replace(/\s*\(\d+%\)$/, "") : "";
     const [freeWords, ofWords] = free.includes(" free of ") ? free.split(" free of ") : [free, ""];
@@ -2814,7 +2822,7 @@
         /* @__PURE__ */ a3("div", { class: "key", children: [
           /* @__PURE__ */ a3("span", { class: "label", children: label }),
           s3.help && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: plainHelp(s3.help, toggle2) }),
-          step3 && step3.state !== "waiting" && step3.state !== "done" && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step3.title}: ${step3.detail || "to do"}` }),
+          step3 && step3.state !== "waiting" && step3.state !== "done" && (step3.stage || 1) < 3 && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step3.title}: ${step3.detail || "to do"}` }),
           namedByKey(p3.view.query, s3.key) && /* @__PURE__ */ a3("code", { children: s3.key })
         ] }),
         buttons.length ? /* @__PURE__ */ a3("div", { class: "inputrow", children: [
@@ -7366,7 +7374,7 @@
     DIGEST_GROWTH: "Growth in the weekly summary",
     HOMELAB_DOMAIN: "Domain",
     HOMELAB_BASELINE: "Apps that always start",
-    AUTO_DOMAIN: "Give new apps their addresses",
+    AUTO_DOMAIN: "Add subdomain automatically",
     CLOUDFLARE_API_TOKEN: "Cloudflare API token",
     TUNNEL_TOKEN: "Cloudflare Tunnel token",
     DESKTOP_ALERTS: "Desktop notifications",
@@ -7428,7 +7436,8 @@
     Devices: ["PHONE_COMPANION", "COMPANION_BIND_IP"],
     Network: ["BIND_IP", "LAN_BIND_IP", "ADGUARD_DNS_BIND_IP", "ADGUARD_DNS_RELAY", "NAMES_ON_TAILNET", "HOST_GATEWAY"],
     "Container runtime": ["DOCKER_SOCKET", "DOCKER_API"],
-    Domain: ["HOMELAB_DOMAIN", "AUTO_DOMAIN"],
+    // Not "Domain" over a row named Domain (the Settings handoff, PR 3).
+    Addresses: ["HOMELAB_DOMAIN", "AUTO_DOMAIN"],
     Cloudflare: ["CLOUDFLARE_API_TOKEN", "TUNNEL_TOKEN"],
     "Away from home": ["COMPANION_PROXY_KEY"],
     "On this screen": ["DESKTOP_ALERTS", "QUIET_HOURS"],
@@ -8593,6 +8602,13 @@
     markDone: async (s3, done) => {
       try {
         stepsData.set(await go().MarkSetupDone(s3.id, done));
+      } catch (err) {
+        showError(err);
+      }
+    },
+    skip: async (s3, skip2) => {
+      try {
+        stepsData.set(await go().SkipSetupStep(s3.id, skip2));
       } catch (err) {
         showError(err);
       }

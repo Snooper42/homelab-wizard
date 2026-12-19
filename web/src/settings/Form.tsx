@@ -154,7 +154,8 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
       {/* A name and its control, as System Settings has (the owner, Dec 2): how it works is behind ⓘ, on hover or a tap,
           and a Setup step still to do is a word on the row, its why on hover. */}
       <div class="key"><span class="label">{label}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
-        {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
+        {/* An optional step's setting (the tunnel's token, the heartbeat) is no warning: To do only for what Setup needs. */}
+        {step && step.state !== 'waiting' && step.state !== 'done' && (step.stage || 1) < 3 && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
       {buttons.length ? <div class="inputrow">{input}{buttons}</div> : input}
       <div class={'test' + (result ? ' ' + result.tone : '')} hidden={!result}>{result?.text}</div>
     </div>
