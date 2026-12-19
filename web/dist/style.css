@@ -4065,3 +4065,29 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
 #worthDoing .worthname { min-width:0; overflow-wrap:anywhere; }
 #worthDoing .worthlist button { flex:none; }
 #checklist li.alldone.setupready .title { font-weight:600; }
+
+/* The window's corner and Settings' search (the Settings handoff, PR 1). The app's name is the window's own: no logo and
+ * name over the sidebar on the computer (the web page keeps them). It keeps its row of the grid, at no height, so the
+ * rows under it keep their places. */
+html:not(.companion) nav > .brand { height:0; min-height:0; margin:0; padding:0; overflow:hidden; visibility:hidden; }
+/* A Mac's window buttons sit in the sidebar's top corner: a strip of their own, empty and draggable, above the three. */
+html.os-mac:not(.companion) nav[aria-label="Screens"] { padding-top:52px; }
+/* The search over Settings' list: a row of its own between the three and the list, so the list scrolls under it and
+ * nothing scrolls under the window buttons. Its row stays, at no height, while another screen shows. */
+nav:not(:has(> button[data-screen="settings"].active)) #sideSearch > * { display:none !important; }
+@container window (min-width: 701px) {
+  html:not(.companion) nav[aria-label="Screens"] { grid-template-rows:auto auto auto minmax(0, 1fr) auto auto auto; }
+}
+@container window (max-width: 700px) { html #sideSearch { display:none; } }
+html.companion #sideSearch { display:none; }
+#sideSearch > #settingsSearch { display:block; width:100%; margin:0 0 8px; }
+html.os-mac #sideSearch > #settingsSearch { padding:5px 8px 5px 28px; background-color:var(--shade-05); background-position:8px center; background-size:14px; border:0; border-radius:7px; box-shadow:none; font-size:13px; }
+html.os-mac #sideSearch > #settingsSearch:focus { outline:3px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset:0; }
+/* Settings › Apps: one row for every app's settings, a little apart from the machine's pages; its page a filter, the
+ * switch for the apps not installed, and a row per app with its logo. */
+html nav #settingsNav .pagebtn[data-page="Apps"] { margin-top:10px; }
+.appslisttools { display:flex; align-items:center; gap:16px; margin:0 0 10px; }
+.appslisttools .search.compact { flex:1 1 auto; width:auto; max-width:320px; }
+.appslistall { display:flex; align-items:center; gap:10px; margin-left:auto; font-size:13px; white-space:nowrap; }
+#appsListCard .boxrow .brandicon { margin-right:2px; }
+#settings #appsListCard .appspagehead { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:0 4px; font-size:20px; font-weight:600; letter-spacing:-.01em; text-transform:none; color:var(--text); }

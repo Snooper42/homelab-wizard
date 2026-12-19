@@ -105,6 +105,9 @@ interface RowProps {
   edit: (key: string, value: string | undefined) => void;
 }
 
+/** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
+export const namedByKey = (query: string, key: string) => query.split(/\s+/).some((w) => w.length >= 2 && /[_A-Z]/.test(w) && key.toLowerCase().includes(w.toLowerCase()));
+
 function Row({ s, p, value, hidden, edit }: RowProps) {
   const [result, setResult] = useState<Result | null>(null);
   const [testing, setTesting] = useState(false);
@@ -144,12 +147,13 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
     p.testable.has(s.key) && <button class="small" title="Check the saved value with the service it is for" disabled={testing} onClick={test}>Test</button>,
   ].filter(Boolean);
   return (
-    // Its .env name shows on hover, and under it while searching.
+    // Its .env name never on hover (WebKit left a native tooltip of it stuck over the bar once the row redrew); under the
+    // row only while the search names it (the Settings handoff, PR 1).
     <div class={'setting' + (toggle ? ' toggle' : '') + (p.focus.includes(s.key) ? ' focus' : '') + (p.wanted.has(s.key) ? '' : ' more')} id={'setting-' + s.key} hidden={hidden}>
       {/* A name and its control, as System Settings has (the owner, Dec 2): how it works is behind ⓘ, on hover or a tap,
           and a Setup step still to do is a word on the row, its why on hover. */}
-      <div class="key" title={s.key}><span class="label">{label}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
-        {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}<code>{s.key}</code></div>
+      <div class="key"><span class="label">{label}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
+        {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
       {buttons.length ? <div class="inputrow">{input}{buttons}</div> : input}
       <div class={'test' + (result ? ' ' + result.tone : '')} hidden={!result}>{result?.text}</div>
     </div>

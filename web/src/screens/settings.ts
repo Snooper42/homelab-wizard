@@ -9,7 +9,8 @@ import { mountTailnetDevices } from '../settings/TailnetDevices';
 import { mountAlertHistory } from '../settings/AlertHistory';
 import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
-import { mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
+import { appsPage, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
+import { type AppsListPage, mountAppsList } from '../settings/AppsList';
 import { lastSteps, renderAppearance, stepsData } from './setup';
 import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
@@ -35,10 +36,8 @@ function renderGeneral() {
     people: lastPeople, phones: lastPhones, values, machine: thisMachine, appearance: !onPhone(),
     mirror: mirrored() ? { host: mirrorHost(), forget: () => { go().MirrorForget().catch(showError); } } : null, readOnly: onPhone() && !document.documentElement.classList.contains('can-change'),
     open: (page) => {
-      // Advanced: each app's own settings, the first of them in the list on the left.
-      const apps = navGroups.find((g) => g.head === 'Advanced')?.items || [];
-      const first = (x: (typeof apps)[number] | undefined): string => (!x ? thisMachine : typeof x === 'string' ? x : x.pages[0] || thisMachine);
-      pickSettingsPage(page === 'Advanced' ? first(apps[0]) : page);
+      // Advanced: each app's own settings, on the Apps page.
+      pickSettingsPage(page === 'Advanced' ? appsPage : page);
     },
     set: async (key, value) => { try { await go().SaveSettings({ [key]: value }); } catch (e) { showError(e); } settingsData.load(); },
     pauseUpdates: async (paused) => { try { await go().SetUpdatesPaused(paused); } catch (e) { showError(e); } settingsData.load(); },
@@ -214,7 +213,7 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   moreCount = list.length - everydayCount;
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;
   if (!settingsPage) settingsPage = 'General';
-  if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage)) settingsPage = pages[0]?.name || '';
+  if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage) && settingsPage !== appsPage) settingsPage = pages[0]?.name || '';
   form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: settingBox, view: settingsView(), on: formActions,
     phone: remote(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
   renderSettingsNav(pages);
@@ -279,7 +278,7 @@ const extraPages = ['General', 'Appearance', 'People', 'Devices'];
 const keyPage: Record<string, string> = Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
   .map((k) => [k, 'Automatic care']));
 // Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
-const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Reaching the apps', 'Tidy Up': 'Library' };
+const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Access', 'Tidy Up': 'Library' };
 
 function settingsPages(list) {
   const norm = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
@@ -326,9 +325,12 @@ function settingsPages(list) {
 }
 
 const pageGroups: [string, string[]][] = [
-  ['', ['Setup', 'General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Reaching the apps']],
-  [thisMachine, [thisMachine, 'Storage', 'Appearance', 'Library']],
+  ['', ['Setup', 'General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Access']],
+  // Machine, not the machine's own name again over its page (the Settings handoff).
+  ['Machine', [thisMachine, 'Storage', 'Appearance', 'Library']],
 ];
+// Every app's own page, under the one Apps row: installed first, then the rest, Other apps last.
+let appNavPages: AppsListPage[] = [];
 let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
@@ -341,16 +343,13 @@ function renderSettingsNav(pages) {
   const groups: NavGroup[] = pageGroups.map(([head, names]) => ({ head, items: names.filter((n) => general.includes(n)) }));
   const named = new Set(pageGroups.flatMap(([, names]) => names));
   groups[1].items.push(...general.filter((n) => !named.has(n)));
-  // An app page's category: its app's (a page named for an app, or for an
-  // app and its helpers, as "Nginx Proxy Manager and CrowdSec").
-  const cats = catalog?.categories || [];
-  const catOf = (name) => (catalog?.apps || []).find((a) => a.kind !== 'helper' && (name === a.name || name.startsWith(a.name + ' ')))?.category || '';
-  const folds = cats.map((c) => ({ label: c.label, pages: mine.filter((p) => p.name !== 'Other apps' && catOf(p.name) === c.id).map((p) => p.name) }))
-    .filter((f) => f.pages.length);
-  const loose = mine.filter((p) => p.name !== 'Other apps' && !cats.some((c) => c.id === catOf(p.name))).map((p) => p.name);
-  const other = mine.some((p) => p.name === 'Other apps') ? ['Other apps'] : [];
-  navGroups = [...groups,
-    { head: 'Advanced', items: [...loose, ...folds, ...other, ...(others.length ? [{ label: "Apps you don't have", pages: others.map((p) => p.name) }] : [])] }];
+  // Each app's page goes under Apps (the Settings handoff, PR 1): one row, its page a list to filter, the apps not
+  // installed a switch away; Search settings still finds every app's settings, their matches counted on that row.
+  const idOf = (name) => (catalog?.apps || []).find((a) => a.kind !== 'helper' && (name === a.name || name.startsWith(a.name + ' ')))?.id;
+  const byName = (a, b) => Number(a.name === 'Other apps') - Number(b.name === 'Other apps') || a.name.localeCompare(b.name);
+  appNavPages = [...mine.sort(byName).map((p) => ({ name: p.name, id: idOf(p.name), installed: true })),
+    ...others.sort(byName).map((p) => ({ name: p.name, id: idOf(p.name), installed: false }))];
+  navGroups = [...groups, ...(apps.length ? [{ head: '', items: [appsPage] }] : [])];
 }
 // Setup is a page of Settings on the computer (the owner, Nov 28): its own screen still, with Settings lit in the
 // sidebar and Setup in Settings' list while it shows, as Backups is part of Home.
@@ -370,7 +369,8 @@ function pickSettingsPage(name) {
 }
 // No page to go back to (Settings left before it was read once) keeps the one it has: an empty one showed nothing.
 // Phones was renamed Devices (the owner, Dec 3): a page kept under the old name opens the new one.
-keepsTabs('settings', () => settingsPage, (page) => { if (!page) return; settingsPage = page === 'Phones' ? 'Devices' : page; $('settingsSearch').value = ''; filterSettings(); });
+// Reaching the apps was renamed Access (the Settings handoff, PR 1).
+keepsTabs('settings', () => settingsPage, (page) => { if (!page) return; settingsPage = ({ Phones: 'Devices', 'Reaching the apps': 'Access' } as Record<string, string>)[page] || page; $('settingsSearch').value = ''; filterSettings(); });
 // A page in a folded category has no button until its fold opens: picked
 // directly, its fold opens with it.
 export function showSettingsPage(name) {
@@ -483,11 +483,15 @@ function filterSettings() {
   mountForm($('settingsForm'), form, formVersion);
   const searching = !!form.view.query.trim();
   const sh = shownSettings(form.pages, form.view, form.wanted, form.label, form.checks);
+  // Apps' list on its page; an app's own page has its logo and name over its settings.
+  const appShown = appNavPages.find((p) => p.name === settingsPage) || null;
+  $('appsListCard').classList.toggle('offpage', searching || (settingsPage !== appsPage && !appShown));
+  mountAppsList($('appsListCard'), { pages: settingsPage === appsPage ? appNavPages : [], pick: pickSettingsPage, app: appShown });
   for (const [id, name] of [['thisMacCard', thisMachine], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
   loadAlertHistory();
   if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
   renderSettingsNav(form.pages); // Setup in the list or not (DEV-12), as Setup shows now
-  const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
+  const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage, apps: appNavPages.map((p) => p.name) };
   mountNav($('settingsNav'), nav);
   mountPagePicker($('settingsPick'), nav);
   placeSearch();
@@ -500,12 +504,15 @@ function filterSettings() {
 $('settingsSearch').oninput = filterSettings;
 // The search sits at the top of the list on the left, as System Settings' does; over the page where the list is
 // folded away (a narrow window, the phone's page), so it is always there.
+// The search over Settings' list, in a row of the sidebar of its own (#sideSearch) that stays put while the list scrolls
+// under it (the Settings handoff, PR 1); over the page when the list isn't in the sidebar (a narrow window, the web page).
 function placeSearch() {
-  const search = $('settingsSearch'), side = $('settingsSide');
-  if (!$('settings').classList.contains('active')) return;
+  // The web page's sidebar is its own (an iPad, a browser): the search at the top of the list, as it was.
+  const search = $('settingsSearch'), side = $('settingsSide'), row = onPhone() ? side : $('sideSearch');
+  if (!$('settings').classList.contains('active') && !onSetup()) return;
   const inList = getComputedStyle(side).display !== 'none';
-  if (inList && search.parentElement !== side) side.insertBefore(search, side.firstChild);
-  else if (!inList && search.parentElement === side) $('settingsTools').insertBefore(search, $('saveSettings'));
+  if (inList && search.parentElement !== row) row.insertBefore(search, row.firstChild);
+  else if (!inList && search.parentElement === row) $('settingsTools').insertBefore(search, $('saveSettings'));
 }
 new ResizeObserver(() => placeSearch()).observe(document.body);
 new MutationObserver(() => placeSearch()).observe($('settings'), { attributes: true, attributeFilter: ['class'] });

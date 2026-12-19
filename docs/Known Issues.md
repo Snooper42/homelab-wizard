@@ -66,10 +66,19 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0064: Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac
+
+The Settings handoff, PR 1 (Dec 19). The sidebar has no logo and name over it on the computer; on a Mac its top 52px is an empty strip for the window buttons, and in Settings *Search settings* is a row of the sidebar's own over the list, so the list scrolls under it. The ten categories and the apps not installed are gone from the list: one *Apps* row opens a page of the installed apps with a filter and *Show uninstalled*; an app's page has its logo and name, and *‹ Apps* in the bar. A setting's `.env` name is no longer a native tooltip (WebKit could leave it stuck over the bar). Proved against the preview only (`Settings: Apps, one row for every app…`, `Settings looks like System Settings…`, layout entries *Settings › Apps*, *Settings, the list scrolled*).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings in light and dark, wide and narrow: the red, yellow and green buttons sit in an empty strip above Home, Library and Finances; scroll the list to its end and *Search settings* stays put, nothing passes under the buttons, and *Settings* at the foot is whole. Hover a row on Storage: no *IMPORT_MIN_FREE_GB* tooltip. Open *Apps*, type *dup*, open Duplicati, then *‹ Apps*.
 
 ---
 

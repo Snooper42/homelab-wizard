@@ -16,7 +16,7 @@ export const settingsGeneralSmokes = [
         kept: ['Every 15 minutes, and when you bring the window forward', 'Stops and removes every app', 'Keep this machine from sleeping'] },
       Storage: { gone: ['The media drive. Apps that use it wait', 'Backups leave this machine', 'Once a week the homelab clears'], kept: ['Once a week the homelab clears', 'Backups leave this machine'] },
       Alerts: { gone: ['When one is sent, it', 'no sound at night', 'The night: alerts between these hours'], kept: ['The night: alerts between these hours'] },
-      'Reaching the apps': { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
+      Access: { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
       'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
       Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
       People: { gone: ['Adding people needs', '(the Pocket ID app)'], kept: [] },
@@ -149,7 +149,14 @@ export const settingsGeneralSmokes = [
       if (!(await page.locator(`#settingsNav .pagebtn[data-page="${name}"] .sq.${tint}`).count())) throw new Error(`${name} has no ${tint} square`);
     }
     // The search at the top of the list, gone from over the page; no title over the page.
-    if (!(await page.locator('#settingsSide > #settingsSearch:visible').count())) throw new Error('the search is not at the top of the list');
+    // Pinned in a row of its own over the list (the Settings handoff, PR 1): the list scrolls under it, not it with the list.
+    if (!(await page.locator('#sideSearch > #settingsSearch:visible').count())) throw new Error('the search is not at the top of the list');
+    if (await page.locator('#settingsSide #settingsSearch').count()) throw new Error('the search scrolls with the list');
+    const pinned = async () => page.evaluate(() => Math.round(document.getElementById('settingsSearch').getBoundingClientRect().top));
+    const before = await pinned();
+    await page.evaluate(() => { const b = document.querySelector('nav .navbody'); b.scrollTop = b.scrollHeight; });
+    if ((await pinned()) !== before) throw new Error(`the search moved with the list: ${before} → ${await pinned()}`);
+    await page.evaluate(() => { document.querySelector('nav .navbody').scrollTop = 0; });
     if (await page.locator('#settings .savebar #settingsSearch').count()) throw new Error('the search is still over the page');
     if (await page.locator('#settings h1:visible').count()) throw new Error('a title over the page');
     if (await page.locator('#settings .savebar:visible').count()) throw new Error('an empty bar over the page');
@@ -174,7 +181,7 @@ export const settingsGeneralSmokes = [
     await settingsPage(page, 'General');
     if (await page.locator('#generalCard .gentile, #generalCard .card').count()) throw new Error('General still has its cards');
     const genHeads = await page.$$eval('#generalCard .boxhead', (h) => h.map((x) => x.textContent));
-    if (genHeads.join('|') !== 'People|Devices|Automatic care|Alerts|Reaching the apps|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
+    if (genHeads.join('|') !== 'People|Devices|Automatic care|Alerts|Access|This Mac') throw new Error(`General's boxes: ${genHeads.join('|')}`);
     // This Mac: Take off… opens the sheet, Close puts it away again.
     await thisMachinePage(page);
     await page.waitForSelector('#settingsNav .pagebtn.active[data-page="This Mac"]', { timeout: 5000 });
@@ -198,14 +205,10 @@ export const settingsGeneralSmokes = [
     await settingsPage(page, 'Devices');
     const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
     if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
-    const nav = await page.evaluate(() => {
-      const textLeft = (el) => { const t = [...el.querySelectorAll('*'), el].flatMap((n) => [...n.childNodes]).find((n) => n.nodeType === 3 && n.textContent.trim()); const r = document.createRange(); r.selectNodeContents(t); return Math.round(r.getBoundingClientRect().left); };
-      const folds = [...document.querySelectorAll('#settingsNav .navfold')];
-      const other = document.querySelector('#settingsNav .pagebtn[data-page="Other apps"]');
-      return { heights: [...new Set(folds.map((f) => Math.round(f.getBoundingClientRect().height)))], fold: textLeft(folds[0].firstElementChild), other: other && textLeft(other) };
-    });
-    if (nav.heights.length !== 1) throw new Error(`a fold's name wraps: heights ${nav.heights}`);
-    if (nav.other !== null && Math.abs(nav.other - nav.fold) > 1) throw new Error(`Other apps starts at ${nav.other}, the folds' names at ${nav.fold}`);
+    // Every page's name on one line in the list (Apps among them), and the names in one column.
+    const nav = await page.$$eval('#settingsNav .pagebtn', (bs) => bs.map((b) => ({ h: Math.round(b.getBoundingClientRect().height), left: Math.round(b.querySelector('.pagename > span:last-child').getBoundingClientRect().left) })));
+    if (new Set(nav.map((x) => x.h)).size !== 1) throw new Error(`a page's name wraps: heights ${[...new Set(nav.map((x) => x.h))]}`);
+    if (new Set(nav.map((x) => x.left)).size !== 1) throw new Error(`the names start at ${[...new Set(nav.map((x) => x.left))]}`);
     // A narrow window folds the list away: the search comes back over the page.
     await page.setViewportSize({ width: 640, height: 720 });
     await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
@@ -241,9 +244,8 @@ export const settingsGeneralSmokes = [
     await page.click('#settingsAll');
     await page.waitForSelector('#setting-PUID', { state: 'visible' });
     await page.click('#settingsAll');
-    // An app's page is in its category's fold.
-    await page.click('#settingsNav .navfold:has-text("Network")', { timeout: 5000 });
-    await page.click('#settingsNav .pagebtn[data-page="AdGuard Home"]', { timeout: 5000 }); 
+    // An app's page, from Apps.
+    await settingsPage(page, 'AdGuard Home');
     if (await page.isVisible('#setting-TZ')) throw new Error('another page still shows');
     await page.fill('#setting-ADGUARD_PASSWORD input', 'typed-not-saved');
     await page.click('#setting-ADGUARD_PASSWORD button:has-text("Test")');
@@ -259,7 +261,7 @@ export const settingsGeneralSmokes = [
     if ((await row.locator('input').inputValue()) !== '22-7') throw new Error(`its value: ${await row.locator('input').inputValue()}`);
   } },
   { name: 'Testing the Cloudflare token saves the Domain typed above it', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'example.org');
     await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Test")');
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test.ok', { timeout: 5000 });
@@ -332,15 +334,21 @@ export const settingsGeneralSmokes = [
     const mark = await page.$eval('nav > button.active', (e) => { const a = getComputedStyle(e, '::before'); return a.display !== 'none' && parseFloat(a.width) >= 3 && a.forcedColorAdjust === 'none'; });
     if (!mark) throw new Error('the current screen has no bar of its own');
   } })),
-  { name: "Settings: plain names, the .env name on hover and while searching, no true/false in a switch's help", screen: 'settings', run: async (page) => {
+  // The .env name never on hover (the Settings handoff, PR 1: WebKit left it stuck over the bar); under the row only when
+  // the search names it.
+  { name: "Settings: plain names, the .env name only when searched by it, no true/false in a switch's help", screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
     await page.waitForSelector('#setting-TZ .label:text-is("Time zone")', { timeout: 5000 });
     if (await page.isVisible('#setting-TZ .key code')) throw new Error('the .env name shows beside every setting');
-    if ((await page.getAttribute('#setting-TZ .key', 'title')) !== 'TZ') throw new Error('no .env name on hover');
+    const titled = await page.$$eval('#settingsForm .setting [title]', (es) => es.map((e) => e.getAttribute('title')).filter((t) => /^[A-Z][A-Z0-9_]{1,}$/.test(t)));
+    if (titled.length) throw new Error('an .env name on hover: ' + titled.slice(0, 3).join(', '));
     // Its help behind ⓘ (the owner, Dec 2), not under the row.
     if (await page.locator('#setting-KEEP_AWAKE .help').count()) throw new Error('the help still under the row');
     const help = await page.textContent('#setting-KEEP_AWAKE .helptip .hovercard');
     if (/\b(true|false)\b/.test(help)) throw new Error(`a switch's help spells out a value: ${help}`);
+    await page.fill('#settingsSearch', 'time zone');
+    await page.waitForSelector('#setting-TZ', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#setting-TZ .key code')) throw new Error('the .env name shows for a search in words');
     await page.fill('#settingsSearch', 'TZ');
     await page.waitForSelector('#setting-TZ .key code', { state: 'visible', timeout: 5000 });
   } },
@@ -350,7 +358,7 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
     // Setup first, a page of Settings (the owner, Nov 28).
     const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 7));
-    if (order.join() !== 'Setup,General,People,Devices,Automatic care,Alerts,Reaching the apps') throw new Error(`the list: ${order}`);
+    if (order.join() !== 'Setup,General,People,Devices,Automatic care,Alerts,Access') throw new Error(`the list: ${order}`);
     await page.click('#settingsNav .pagebtn[data-page="Automatic care"]');
     await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
     await page.waitForSelector('#setting-AUTO_ROLLBACK');
@@ -358,21 +366,46 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
     if (await page.isVisible('#setting-AUTO_HEAL')) throw new Error('Automatic care shows on Alerts');
   } },
-  { name: 'Settings: a page per app, with its port', screen: 'settings', run: async (page) => {
-    // Each app's own settings under Advanced (redesign-loop R8).
-    await page.waitForSelector('#settingsNav .navhead:text-is("Advanced")', { timeout: 5000 });
-    // Folded by category, as on Status; a search opens the folds with matches.
-    if (await page.isVisible('#settingsNav .pagebtn[data-page="Immich"]')) throw new Error('the apps are not folded');
-    await page.click('#settingsNav .navfold:has-text("Cloud & Files")');
-    await page.click('#settingsNav .pagebtn[data-page="Immich"]');
+  // Every app's own settings from one Apps row (the Settings handoff, PR 1): no categories or apps not installed in the
+  // list; its page a filter over the installed apps, the rest a switch away; Search settings still finds an app's.
+  { name: 'Settings: Apps, one row for every app, a filter and Show uninstalled', screen: 'settings', run: async (page) => {
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Apps"]', { timeout: 5000 });
+    for (const gone of ['.navfold', '.navhead:text-is("Advanced")', '.pagebtn[data-page="Immich"]', '.pagebtn[data-page="Other apps"]']) {
+      if (await page.locator(`#settingsNav ${gone}`).count()) throw new Error(`the list still has ${gone}`);
+    }
+    if (await page.locator('#settingsNav .navhead:text-is("This Mac")').count()) throw new Error('This Mac heads its own page');
+    await page.waitForSelector('#settingsNav .navhead:text-is("Machine")');
+    await page.click('#settingsNav .pagebtn[data-page="Apps"]');
+    await page.waitForSelector('#appsListCard:not(.offpage) .boxrow.open', { timeout: 5000 });
+    const names = async () => page.$$eval('#appsListCard .boxrow .boxname', (n) => n.map((x) => x.textContent));
+    const installed = await names();
+    if (!installed.includes('Immich')) throw new Error('Apps lists ' + installed.join(', '));
+    if (await page.locator('#appsListCard .boxend:has-text("Not installed")').count()) throw new Error('an app not installed shows before Show uninstalled');
+    if (installed.at(-1) !== 'Other apps') throw new Error('Other apps is not last: ' + installed.join(', '));
+    await page.fill('#appsListCard input[type=search]', 'imm');
+    if ((await names()).join() !== 'Immich') throw new Error('the filter shows ' + (await names()).join(', '));
+    await page.fill('#appsListCard input[type=search]', '');
+    await page.locator('#appsListCard .appslistall input').check();
+    await page.waitForSelector('#appsListCard .boxrow .boxend:has-text("Not installed")');
+    if ((await names()).length <= installed.length) throw new Error('Show uninstalled adds no app');
+    await page.locator('#appsListCard .appslistall input').uncheck();
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');
     await page.waitForSelector('#setting-IMMICH_PORT', { state: 'visible' });
-    await page.click('#settingsNav .navfold:has-text("Cloud & Files")');
-    await page.waitForSelector('#settingsNav .pagebtn[data-page="Immich"]', { state: 'detached' });
+    // The app's page: its name over its settings, the list gone.
+    await page.waitForSelector('#appsListCard .appspagehead > span:last-child:text-is("Immich")');
+    // The bar goes back to Apps.
+    await page.click('#shellNav .back:has-text("Apps")', { timeout: 5000 });
+    await page.waitForSelector('#appsListCard .boxrow.open', { timeout: 5000 });
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');
+    await page.waitForSelector('#setting-IMMICH_PORT', { state: 'visible' });
+    if (await page.locator('#appsListCard .boxrow, #appsListCard input[type=search]').count()) throw new Error('the Apps list stays over an app’s page');
+    await page.waitForSelector('#settingsNav .pagebtn.active[data-page="Apps"]');
     await page.fill('#settingsSearch', 'immich');
-    await page.waitForSelector('#settingsNav .pagebtn[data-page="Immich"] .n:not(:empty)');
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Apps"] .n:not(:empty)');
+    if (await page.isVisible('#appsListCard')) throw new Error('the Apps list shows while searching');
   } },
   { name: 'Copy a secret', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 }); 
+    await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 }); 
     await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Copy")');
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:text-is("✓ Copied")', { timeout: 5000 });
     // For 2 seconds (DEV-07), not a sentence that stays.
@@ -387,7 +420,7 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector(`label:has-text("Delete the backups on ${words}")`);
   } })),
   { name: 'Settings kept: what was typed stays after another screen', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
     await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
     await page.click('nav button[data-screen="status"]');
@@ -431,7 +464,7 @@ export const settingsGeneralSmokes = [
     await page.waitForFunction(() => document.documentElement.classList.contains('no-blur') && window.__MOCK.look?.transparency === 'off', null, { timeout: 2000 });
   } },
   { name: 'Transparency Off: no blur on any screen, the save bar, the phone bar, and the error included', screen: 'settings', mock: { look: { transparency: 'off' } }, run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
     await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
     await page.evaluate(() => { const e = document.getElementById('error'); e.textContent = 'Something went wrong'; e.hidden = false; });
@@ -448,7 +481,7 @@ export const settingsGeneralSmokes = [
     }
   } },
   { name: 'Transparency Like the system keeps the save bar\'s blur', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Reaching the apps"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
     await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.savebar')).backdropFilter);

@@ -15,6 +15,8 @@ export interface NavProps {
   /** While searching: the matches on each page. */
   counts: Record<string, number> | null;
   pick: (page: string) => void;
+  /** The apps' own pages, under Apps: Apps is lit while one shows, and holds their matches while searching. */
+  apps?: string[];
 }
 
 /** Feather's icons (feathericons.com, MIT) for Settings' own pages, as every screen's menu in the sidebar has; an app's
@@ -25,36 +27,46 @@ const pageIcons: Record<string, string> = {
   Devices: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
   'Automatic care': 'M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
   Alerts: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
-  'Reaching the apps': 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  Access: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
   Storage: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
   Appearance: 'M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10z',
   Library: 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z', // an open book (the owner, Nov 29)
   Setup: 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3',
+  Apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
 };
 const machineIcon = 'M2 3h20v14H2zM8 21h8M12 17v4';
 /** Each page's square, in a Mac's own colours (style.css --tint-*), as System Settings' list has (the owner's pick, Dec 3). */
 const pageTints: Record<string, string> = {
   Setup: 'green', General: 'grey', People: 'blue', Devices: 'green', 'Automatic care': 'orange', Alerts: 'red',
-  'Reaching the apps': 'blue', Storage: 'grey', Appearance: 'indigo', Library: 'purple',
+  Access: 'blue', Apps: 'blue', Storage: 'grey', Appearance: 'indigo', Library: 'purple',
 };
 
-function PageButton({ name, active, counts, pick, inFold }: { name: string; active: string; counts: Record<string, number> | null; pick: (p: string) => void; inFold?: boolean }) {
+/** A page's matches while searching; Apps holds its apps' pages' matches. */
+const matchesOf = (name: string, counts: Record<string, number> | null, apps: string[] = []) =>
+  !counts ? 0 : name === appsPage ? apps.reduce((sum, p) => sum + (counts[p] || 0), 0) : counts[name] || 0;
+
+/** The one row in the list for every app's settings. */
+export const appsPage = 'Apps';
+
+function PageButton({ name, active, counts, pick, inFold, apps }: { name: string; active: string; counts: Record<string, number> | null; pick: (p: string) => void; inFold?: boolean; apps?: string[] }) {
   const icon = inFold ? '' : pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
+  const lit = name === active || (name === appsPage && !!apps?.includes(active));
+  const n = matchesOf(name, counts, apps);
   return (
-    <button key={name} class={'pagebtn' + (inFold ? ' infold' : '') + (!counts && name === active ? ' active' : '') + (counts && !counts[name] ? ' nomatch' : '')} data-page={name} onClick={() => pick(name)}>
-      <span class="pagename">{icon && <span class={'sq ' + (pageTints[name] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={icon} /></svg></span>}<span>{name}</span></span><span class="n">{counts && counts[name] ? String(counts[name]) : ''}</span>
+    <button key={name} class={'pagebtn' + (inFold ? ' infold' : '') + (!counts && lit ? ' active' : '') + (counts && !n ? ' nomatch' : '')} data-page={name} onClick={() => pick(name)}>
+      <span class="pagename">{icon && <span class={'sq ' + (pageTints[name] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={icon} /></svg></span>}<span>{name}</span></span><span class="n">{n ? String(n) : ''}</span>
     </button>
   );
 }
 
 /** The same pages as one drop-down, for a screen too narrow for the list
  * (big text in a small window): each group and fold its own heading. */
-function PagePicker({ groups, active, counts, pick }: NavProps) {
-  const option = (name: string) => <option key={name} value={name}>{counts && counts[name] ? `${name} (${counts[name]})` : name}</option>;
+function PagePicker({ groups, active, counts, pick, apps }: NavProps) {
+  const option = (name: string) => { const n = matchesOf(name, counts, apps); return <option key={name} value={name}>{n ? `${name} (${n})` : name}</option>; };
   return (
     <label class="pagepick">
       <span>Page</span>
-      <select value={counts ? '' : active} onChange={(e) => pick(e.currentTarget.value)}>
+      <select value={counts ? '' : apps?.includes(active) ? appsPage : active} onChange={(e) => pick(e.currentTarget.value)}>
         {counts && <option value="" disabled>Matches on…</option>}
         {groups.filter((g) => g.items.length).flatMap((g) => {
           const pages = g.items.filter((i): i is string => typeof i === 'string');
@@ -69,18 +81,18 @@ function PagePicker({ groups, active, counts, pick }: NavProps) {
   );
 }
 
-export function Nav({ groups, active, counts, pick }: NavProps) {
+export function Nav({ groups, active, counts, pick, apps }: NavProps) {
   // The folds opened or closed by hand; the others follow the page shown.
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const matches = (f: NavFold) => !!counts && f.pages.some((p) => counts[p]);
   const isOpen = (f: NavFold) => (counts ? matches(f) : picked[f.label] ?? f.pages.includes(active));
   return (
     <>
-      <PagePicker groups={groups} active={active} counts={counts} pick={pick} />
+      <PagePicker groups={groups} active={active} counts={counts} pick={pick} apps={apps} />
       {groups.filter((g) => g.items.length).map((g) => [
         g.head && <div class="navhead" key={'h:' + g.head}>{g.head}</div>,
         ...g.items.map((item) => {
-          if (typeof item === 'string') return <PageButton key={item} name={item} active={active} counts={counts} pick={pick} />;
+          if (typeof item === 'string') return <PageButton key={item} name={item} active={active} counts={counts} pick={pick} apps={apps} />;
           const f = item, open = isOpen(f);
           const n = counts ? f.pages.reduce((sum, p) => sum + (counts[p] || 0), 0) : f.pages.length;
           return [
