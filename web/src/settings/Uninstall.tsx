@@ -81,12 +81,13 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
     if (el) el.hidden = true;
     if (result !== 'done') { setO(none); setPlan(''); setTyped(''); setLog(''); setResult(''); }
   };
-  const title = `Take the homelab off ${inSentence(machine)}`;
+  const title = `Remove homelab from ${inSentence(machine)}`;
   const tip = 'Stops and removes every app, the images it pulled, the scheduled jobs, and the tray icon at login. For when another machine runs the homelab now, or to start again. The media drive is never touched.';
   return (
     <>
-      {/* One row on the page, the ticks in a sheet behind it, as System Settings keeps Transfer or Reset (the owner's pick, Dec 3). */}
-      <BoxRow name={<>{title}<Hover label="i" cls="helptip" tip={tip} /></>} end={hostOnly ? <span id="uninstallHostOnly" class="muted">Only on the Mac</span> : <button id="uninstallOpen" class="small" onClick={open}>Take off…</button>} />
+      {/* One row of its own at the page's foot, apart from Help (the Settings handoff), the ticks in a sheet behind it, as
+          System Settings keeps Transfer or Reset (the owner's pick, Dec 3). */}
+      <BoxRow name={<>Remove homelab<Hover label="i" cls="helptip" tip={tip} /></>} end={hostOnly ? <span id="uninstallHostOnly" class="muted">Only on the Mac</span> : <button id="uninstallOpen" class="small dangerbtn" onClick={open}>Remove…</button>} />
       <div ref={sheet}>
     <Sheet id="uninstallSheet" titleId="uninstallTitle">
     <div id="uninstall" class="uninstall">

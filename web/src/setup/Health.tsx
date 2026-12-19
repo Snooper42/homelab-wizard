@@ -1,4 +1,5 @@
 import { render } from '../parts/guard';
+import { diskTone, diskWord } from '../parts/diskState';
 import { useState } from 'preact/hooks';
 import { ago, never } from '../format';
 import { Tile } from '../status/Tiles';
@@ -15,7 +16,7 @@ export interface HealthProps {
 }
 
 type Tone = 'ok' | 'warn' | 'bad' | '';
-interface Fact { key: string; label: string; value: string; tone: Tone; sub: string; short: string; used?: number }
+interface Fact { key: string; label: string; value: string; tone: Tone; sub: string; short: string; used?: number; title?: string }
 
 /** The four facts, each with its tone, its words, and its words for one line. */
 export function facts({ h, i, machine }: Pick<HealthProps, 'h' | 'i' | 'machine'>): Fact[] {
@@ -44,7 +45,7 @@ export function facts({ h, i, machine }: Pick<HealthProps, 'h' | 'i' | 'machine'
   const free = d ? d.space.replace(/\s*\(\d+%\)$/, '') : '';
   const [freeWords, ofWords] = free.includes(' free of ') ? free.split(' free of ') : [free, ''];
   const disk: Fact | null = d
-    ? { key: 'disk', label: `Room on ${machine}`, value: `${freeWords} free`, tone: d.low ? 'bad' : 'ok', sub: d.low ? d.hint || '' : ofWords ? `of ${ofWords}` : '', short: `${freeWords} free`,
+    ? { key: 'disk', label: `Room on ${machine}`, value: `${freeWords} free`, tone: diskTone(d) || 'ok', sub: diskWord(d) || (ofWords ? `of ${ofWords}` : ''), short: `${freeWords} free`, title: d.low ? d.hint : undefined,
       used: d.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d.free / d.total)))) : undefined }
     : null;
   return [agent, runtime, power, ...(disk ? [disk] : [])];
@@ -74,7 +75,7 @@ export function HealthTiles(p: HealthProps) {
   return (
     <>
       {facts(p).map((f) => (
-        <Tile key={f.key} id={'health-' + f.key} label={f.label} tone={f.tone === 'ok' ? '' : f.tone}
+        <Tile key={f.key} id={'health-' + f.key} label={f.label} tone={f.tone === 'ok' ? '' : f.tone} title={f.title}
           value={<><span class={'dot ' + f.tone} />{f.value}</>}
           sub={<>
             {f.used !== undefined && <span class="storagebar" role="meter" aria-valuenow={f.used} aria-valuemin={0} aria-valuemax={100} aria-label={`${f.used}% used`}><span style={`width:${f.used}%`} /></span>}

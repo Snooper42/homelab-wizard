@@ -1,4 +1,5 @@
 import { Fragment, type ComponentChildren } from 'preact';
+import { diskTone, diskWord } from '../parts/diskState';
 import { render } from '../parts/guard';
 import { thisMachine } from '../core';
 import { mirrored } from '../mirror';
@@ -271,11 +272,11 @@ function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; 
   const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
   // A disk down to DISK_WARN_PERCENT free: a few words in yellow, the details on hover (the owner, Dec 2: say little,
   // as System Settings does). Its own disk is the yellow figure above; a drive is named.
-  const filling = (mac.i.disks || []).filter((x) => x.filling && !x.low);
+  const filling = (mac.i.disks || []).filter((x) => diskTone(x));
   const hover = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
   return (
     <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u}
-      line={<>{[...filling.map((x) => <span key={x.label} class="warn diskfull" title={hover(x)}>{x === d ? 'Getting full' : `${x.name || 'Drive'} getting full`}</span>),
+      line={<>{[...filling.map((x) => <span key={x.label} class={diskTone(x) + ' diskfull'} title={hover(x)}>{x === d ? diskWord(x) : `${x.name || 'Drive'} ${diskWord(x).toLowerCase()}`}</span>),
         ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
       memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} />
   );
@@ -291,13 +292,13 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
   return (
     <Card kind="tile ovcard" id={id}>
       <div class="anthead"><h2>{name}</h2>{u?.paused ? <span class="warn">Updates paused</span> : null}</div>
-      <div class={'antfig' + (low ? ' bad' : filling ? ' warn' : '')} title={purgeableWords(purgeable) || undefined}>{total ? <>{diskBytes(free).replace(/ \S+$/, '')}<span class="muted"> {diskBytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
+      <div class={'antfig' + (diskTone({ low, filling }) ? ' ' + diskTone({ low, filling }) : '')} title={purgeableWords(purgeable) || undefined}>{total ? <>{diskBytes(free).replace(/ \S+$/, '')}<span class="muted"> {diskBytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted">{line}{extra}</div>
       <div class="antfoot ovmachine">
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
             (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
             apps, in More…, on every screen that can change things (a phone's page included). */}
-        {total ? <span class={'ovbar diskline' + (low ? ' bad' : filling ? ' warn' : '')}><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
+        {total ? <span class={'ovbar diskline' + (diskTone({ low, filling }) ? ' ' + diskTone({ low, filling }) : '')}><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
         {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label={inUse === appsMemory ? 'Memory the apps use' : 'Memory in use'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title={appsMemory && inUse !== appsMemory ? `Apps: ${gb(appsMemory)} GB` : undefined}><span style={{ width: `${Math.max(inUse ? 2 : 0, pct)}%` }} /></span><small class="muted">{inUse ? `${gb(inUse)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
         {!total && !memory && <span class="antempty" />}
       </div>

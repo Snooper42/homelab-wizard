@@ -675,7 +675,7 @@ export const homeLooksSmokes = [
     const fade = await page.evaluate(() => getComputedStyle(document.querySelector('#statusPanelCard .ovrow')).transitionProperty);
     if (!/opacity/.test(fade)) throw new Error("the categories' rows no longer fade: " + fade);
   } },
-  { name: 'Motion Like the system follows the system turning on reduce motion', screen: 'status', run: async (page) => {
+  { name: 'Motion System follows the system turning on reduce motion', screen: 'status', run: async (page) => {
     if (await page.evaluate(() => document.documentElement.classList.contains('motion-less'))) throw new Error('reduced before the system asked');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => document.documentElement.classList.contains('motion-less'), null, { timeout: 2000 });

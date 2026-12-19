@@ -2,7 +2,8 @@ import { mountAppearance } from '../settings/Appearance';
 import { jobFinished, jobStarted } from '../job/done';
 import { noAccentNote, systemOf } from '../differs';
 import { applyAppearance, applyMotion } from '../appearance';
-import { type HostActions, type HostProps, mountHost, mountNewHomelab, mountRuntime } from '../setup/Host';
+import { type HostActions, type HostProps, mountHost, mountNewHomelab, mountRuntime, mountVersion } from '../setup/Host';
+import { mountDisks } from '../settings/Disks';
 import { type ChecklistActions, mountChecklist, progress, waits } from '../setup/Checklist';
 import { mountSetupOnStatus, mountWorthDoing } from '../setup/OnStatus';
 import { machineLine, mountHealthTiles } from '../setup/Health';
@@ -11,7 +12,7 @@ import { store } from '../store';
 import { type FootProps, mountFoot } from '../parts/Foot';
 import { mountReportActions } from '../parts/Notes';
 import { cliFlow, pickStatusPart, statusData } from './status';
-import { drawSettings, form, setSetupListed, settingsNavChanged, showSettings } from './settings';
+import { drawSettings, form, renderGeneral, setSetupListed, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
 import { showWelcome } from './welcome';
 import { endJob, startJob } from '../jobs';
@@ -130,7 +131,15 @@ $('setupClear').onclick = () => {
 
 // The machine card as last read; the update check fills in its version line.
 let host: HostProps | null = null;
-const renderHost = () => { if (host) mountHost($('hostInfo'), { ...host, remote: remote() }); };
+const renderHost = () => {
+  if (!host) return;
+  mountHost($('hostInfo'), { ...host, remote: remote() });
+  mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack });
+  mountDisks($('storageDisks'), host.i.disks || []);
+  renderGeneral(); // Start at login is General's
+};
+/** Start at login (Settings › General): the menu bar item, or the tray icon. */
+export async function setTrayAtLogin(on: boolean) { await hostActions.setTrayAtLogin(on); }
 const hostActions: HostActions = {
   background: async () => { try { return (await go().Background()) || []; } catch (e) { showError(e); throw e; } },
   whereBackground: () => whereBackgroundIs(),

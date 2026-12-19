@@ -34,5 +34,5 @@ export function trayNote(system: System, desktop: string): string {
 
 /** Under Accent in Appearance, when the system gives none. */
 export function noAccentNote(system: System): string {
-  return system === 'linux' ? 'This desktop gives no accent colour: KDE does, and GNOME from version 47.' : '';
+  return system === 'linux' ? 'This desktop gives no accent color: KDE does, and GNOME from version 47.' : '';
 }
