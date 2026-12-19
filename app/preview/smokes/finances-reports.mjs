@@ -279,7 +279,7 @@ export const financesReportsSmokes = [
         // The title in a narrow window: "5 cards," and "prices from Oct 29" each whole, the date never alone on a line.
         await page.setViewportSize({ width: 780, height: 800 });
         await page.waitForTimeout(300);
-        const parts = await page.$$eval('.fx-collcount > span', (ss) => ss.map((x) => x.getClientRects().length));
+        const parts = await page.$$eval('.fx-collcount > span', (ss) => ss.map((x) => new Set([...x.getClientRects()].map((r) => Math.round(r.top))).size));
         if (parts.length !== 2 || parts.some((n) => n !== 1)) throw new Error('the title broke inside a part: ' + parts.join(','));
       } },
       { name: 'Finances: the Collection lists your cards, and a card opens large', screen: 'finances', mock: withCards, run: async (page) => {
