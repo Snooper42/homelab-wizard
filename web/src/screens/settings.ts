@@ -17,7 +17,7 @@ import { systemOfHost, trayNote } from '../differs';
 import { zoneName, zones } from '../settings/General';
 import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
-import { appActions, statusById } from './status';
+import { appActions, pageOpener, statusById } from './status';
 import { navigate, show } from '../app';
 import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
@@ -67,6 +67,14 @@ async function loadTailnet() {
 // Alerts sent (Alerts' page): every alert the computer kept, with Snooze… on one whose check still fails, by
 // the watchdog's last run. Read when the page opens, and again after a snooze.
 let alertsRead = 0;
+// An alert's app, at its log: its page, scrolled to the log once it's drawn.
+function openAppLog(id: string) {
+  pageOpener.open(id);
+  const at = Date.now();
+  const look = () => { const log = document.getElementById('appLog'); if (log) log.scrollIntoView({ block: 'start' }); else if (Date.now() - at < 3000) setTimeout(look, 100); };
+  setTimeout(look, 50);
+}
+
 async function loadAlertHistory(force = false) {
   if (settingsPage !== 'Alerts' || (!force && Date.now() - alertsRead < 30000)) return;
   alertsRead = Date.now();
@@ -78,6 +86,8 @@ async function loadAlertHistory(force = false) {
   mountAlertHistory(card, {
     alerts: log.a, problem: log.err, watch,
     snooze: async (check, hours) => { try { await go().SnoozeCheck(check, hours); } catch (e) { showError(e); } loadAlertHistory(true); },
+    name: (id) => (catalog?.apps || []).find((a) => a.id === id)?.name || '',
+    logs: (id) => openAppLog(id),
   });
 }
 
@@ -409,7 +419,7 @@ const settingLabels = {
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
   IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Add subdomain automatically',
   CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
-  HELPER_EMAIL: "Your helper's email", HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
+  HELPER_EMAIL: 'Backup contact email', HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
   VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
   PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'Film quality', STALL_RESCUE_HOURS: 'Replace a stuck download after', TORBOX_API_KEY: 'TorBox API key', DECYPHARR_API_TOKEN: 'Decypharr sign-in token', SOULSEEK_USER: 'Soulseek user name', SOULSEEK_PASSWORD: 'Soulseek password', SLSKD_USER: 'slskd user name', SLSKD_PASSWORD: 'slskd password', SLSKD_API_KEY: 'slskd API key', DROPPEDNEEDLE_USER: 'DroppedNeedle user name', DROPPEDNEEDLE_PASSWORD: 'DroppedNeedle password',
   USENET_HOST: 'Usenet server', USENET_PORT: 'Usenet server port', USENET_USER: 'Usenet user name', USENET_PASSWORD: 'Usenet password',
@@ -442,7 +452,7 @@ const settingBoxes: Record<string, string[]> = {
   Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
   'Away from home': ['COMPANION_PROXY_KEY'],
   'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],
-  'On your phones': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN'],
+  'Push notifications': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN'],
   'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
   Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],
   'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],

@@ -76,6 +76,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
@@ -116,6 +117,14 @@ The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash fl
 The Settings handoff, PR 3: Library's page shows its everyday settings in four boxes, with pop-ups for the ones that take a few known words (`TIDY_INBOX_WHEN`, `TIDY_LYRICS`, `TIDY_VIDEO_CODEC`, `TIDY_TDARR_PACE`, `TIDY_MUSIC_ENGINE`). A value the pop-up doesn't know stays shown as it is. No default changed. Proved against the preview's `.env.example` only.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Library. Each pop-up shows what `grep -E 'TIDY_(INBOX_WHEN|LYRICS|VIDEO_CODEC|TDARR_PACE)' .env` says, and *Clear leftovers nightly* matches `TIDY_SCRUB`. Opening the page shows no *Save* button.
+
+---
+
+## ISSUE-0071: Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac
+
+The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers writing what `.env` has always held (`22-7`, or `off`; a value the watchdog can't read shows as off). *Alerts sent* lost its *Homelab:* prefixes and its `homelab logs …` lines, marks a down alert red even once it cleared, names each app as a link to its log, folds crash output and long update lists, and filters by kind. Proved against the preview only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Alerts. Set Quiet hours from 11 PM to 6 AM, Save, and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
 
 ---
 

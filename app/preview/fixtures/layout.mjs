@@ -1,6 +1,6 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -247,6 +247,7 @@ const layoutScreens = [
   // Every Library setting: Komga's and Kavita's optional keys beside Comic Vine's.
   ['Settings › Library, every setting', 'settings', async (page) => { await settingsPage(page, 'Library'); await page.click('#settingsAll'); await page.waitForSelector('#setting-KAVITA_API_KEY', { state: 'visible', timeout: 5000 }); await page.waitForSelector('#setting-KOMGA_API_KEY', { state: 'visible', timeout: 3000 }); }],
   // A disk getting full (the Settings handoff, PR 2): the same yellow on Storage's bars as on Setup's tile and Home.
+  ['Settings › Alerts, a crash and many updates opened', 'settings', async (page) => { await settingsPage(page, 'Alerts'); await page.locator('#alertHistoryCard li').nth(7).waitFor({ timeout: 5000 }); for (const d of await page.$$('#alertHistoryCard details')) await d.evaluate((e) => { e.open = true; }); }, { mock: { alertLog: alertLogRich } }],
   ['Settings › Storage, a disk getting full', 'settings', async (page) => { await settingsPage(page, 'Storage'); await page.waitForSelector('#storageDisks .disk.warn', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ['Settings › Appearance, the tray icon in its own color', 'settings', async (page) => { await settingsPage(page, 'Appearance'); await page.click('#trayLookBox .seg button:text-is("Color")'); }],
   ['Settings › This Mac, a version to roll back to', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#upgradeBack', { timeout: 5000 }); await page.click('#upgradeBack'); }, { mock: { upgrade: { ...upgrade, previous: { commit: 'abc1234', version: '0.13.0', when: new Date(Date.now() - 864e5).toISOString() } } } }],
