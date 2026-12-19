@@ -69,6 +69,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
+| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
@@ -76,6 +77,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0069: Settings' fields in one column, Saved and Restart, not yet seen on the real Mac
+
+The Settings handoff, PR 3 (forms; Dec 19). Every field on a Settings page starts and ends in one column, with a slot after it for *Choose…*, *Copy* and *Test* that every row keeps once one has any. An app's own page drops the app's name from its settings (*Port*), Duplicati's passphrases are *Secrets backup passphrase* and *App data backup passphrase*, and a save says *✓ Saved*, with *Restart <app>* for an app that runs with the old value. Save still sends only what was changed, never an untouched secret. Proved against the preview only (`Settings › Storage: every field starts and ends in one column…` and the same for Access, Alerts and Duplicati; `An app's own settings page names its settings without the app's name…`; `Saving one setting sends it alone, says Saved…`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Storage, Access, and Apps › Duplicati, in light and dark, wide and narrow: every field's left edge is on one line, the buttons after them. On Duplicati change *Port*, Save: *✓ Saved* and *Restart Duplicati* show; click it and Duplicati restarts; `grep DUPLICATI_ .env` shows the new port and the passphrases as they were.
 
 ---
 

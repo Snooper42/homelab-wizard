@@ -4137,3 +4137,32 @@ html #settings #versionRows:not(:empty) + #updatesSettings > .alertlist > li:fir
 html #settings #versionRows .alertlist > li > button + button, html #settings #versionRows .alertlist > li > button { margin-left:6px; }
 /* A device's icon in place of the dot: its name keeps the first line beside it. */
 html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-basis:calc(100% - 48px); }
+/* Settings' forms in one column (the Settings handoff, PR 3): a name, then every field at the same place and width,
+   then a slot for its buttons (Choose…, Copy, Test) that every row on the page keeps once one row has any, so a field
+   with buttons starts and ends where one without them does, box after box. A number with its unit starts there too. */
+html #settings .setbox { --field:240px; --slot:0px; }
+html #settings #settingsForm:has(.group:not([hidden]) .setting:not([hidden]) .rowbtns > button) .setbox { --slot:150px; }
+html #settings .setbox > .setting, html #settingsForm .setbox > .setting.toggle { display:grid; grid-template-columns:minmax(0,1fr) var(--field) var(--slot); align-items:center; column-gap:0; row-gap:4px; }
+html #settings .setbox > .setting .key { grid-column:1; grid-row:1; padding-right:14px; }
+html #settings .setbox > .setting > :is(input:not(.switch), select, .unitfield) { grid-column:2; grid-row:1; width:100%; max-width:none; margin:0; justify-self:stretch; }
+html #settings .setbox > .setting > .unitfield { width:auto; justify-self:start; }
+html #settings .setbox > .setting > input.switch { grid-column:2 / -1; grid-row:1; justify-self:end; align-self:center; margin:0; }
+html #settings .setbox > .setting > .rowbtns { grid-column:3; grid-row:1; display:flex; gap:6px; padding-left:8px; min-width:0; }
+html #settings .setbox > .setting > .test { grid-column:2 / -1; grid-row:2; text-align:left; }
+html #settings .setbox > .setting.toggle > .test { grid-column:1 / -1; }
+/* Saved, where Save was; Restart beside it for an app running with the old values. */
+#settings > .savebar:has(#settingsSaved:not([hidden])) { display:flex; }
+#settings .savedword { align-self:center; font-size:13px; color:var(--ok); white-space:nowrap; }
+#settings .savedword::before { content:'✓ '; }
+/* The bar's buttons end where the page's column ends. */
+html #settings > .savebar > #settingsTools { display:flex; align-items:center; justify-content:flex-end; gap:8px; width:100%; max-width:700px; margin:0 auto; padding:0; border-radius:0; background:none; box-shadow:none; }
+/* A narrow page (a phone, a small window's rail): the name over its field, the buttons after the field. */
+@container (max-width: 560px) {
+  html #settings .setbox > .setting, html #settingsForm .setbox > .setting.toggle { grid-template-columns:minmax(0,1fr) auto; }
+  html #settings .setbox > .setting .key { grid-column:1 / -1; padding-right:0; }
+  html #settings .setbox > .setting > :is(input:not(.switch), select, .unitfield) { grid-column:1; grid-row:2; }
+  html #settings .setbox > .setting > .rowbtns { grid-column:2; grid-row:2; }
+  html #settings .setbox > .setting > .test { grid-column:1 / -1; grid-row:3; }
+  html #settings .setbox > .setting.toggle .key { grid-column:1; }
+  html #settings .setbox > .setting.toggle > input.switch { grid-column:2; grid-row:1; }
+}

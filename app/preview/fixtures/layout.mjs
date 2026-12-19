@@ -225,6 +225,8 @@ const layoutScreens = [
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   // Settings › Apps (the Settings handoff, PR 1): the installed apps, then every app with Show uninstalled.
+  ['Settings › Duplicati', 'settings', async (page) => { await settingsPage(page, 'Duplicati'); await page.waitForSelector('#setting-DUPLICATI_PORT', { state: 'visible', timeout: 5000 }); }],
+  ['Settings › Duplicati, saved', 'settings', async (page) => { await settingsPage(page, 'Duplicati'); await page.fill('#setting-DUPLICATI_PORT input', '8201'); await page.click('#saveSettings'); await page.waitForSelector('#settingsRestart:not([hidden])', { timeout: 3000 }); }],
   ['Settings › Apps', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.waitForSelector('#appsListCard .boxrow.open', { timeout: 5000 }); }],
   ['Settings › Apps, uninstalled shown', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.locator('#appsListCard .appslistall input').check(); }],
   // The sidebar scrolled to its end in Settings: the search stays put over the list.

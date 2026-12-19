@@ -17,7 +17,7 @@ import { systemOfHost, trayNote } from '../differs';
 import { zoneName, zones } from '../settings/General';
 import { catalog, openInstall } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
-import { statusById } from './status';
+import { appActions, statusById } from './status';
 import { navigate, show } from '../app';
 import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
@@ -363,6 +363,7 @@ function pickSettingsPage(name) {
   if (name === setupPage) { show('setup'); return; }
   if (onSetup()) show('settings');
   settingsPage = name;
+  if (savedOn !== null && savedOn !== name) hideSaved();
   $('settingsSearch').value = '';
   filterSettings();
   document.querySelector('main').scrollTo({ top: 0 });
@@ -398,6 +399,8 @@ const settingLabels = {
   KEEP_AWAKE: 'Keep this machine awake', BATTERY_SAVER: 'Battery saver', MEDIA_ROOT: 'Media drive', DOWNLOADS_ROOT: 'Downloads folder',
   IMMICH_UPLOAD_LOCATION: 'Photos folder', BACKUP_DESTINATION: 'Backups go to', JELLYFIN_DATA_DIR: 'Jellyfin data folder', FRIGATE_RECORDINGS: 'Frigate recordings folder',
   SYNC_ROOT: 'Syncthing folder',
+  // Two passphrases side by side: which backup each opens (the recovery kit names them the same way).
+  DUPLICATI_SECRETS_PASSPHRASE: 'Duplicati Secrets backup passphrase', DUPLICATI_PASSPHRASE: 'Duplicati app data backup passphrase',
   // Storage protections (the owner, Dec 2): each with its own switch.
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
   IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Give new apps their addresses',
@@ -450,15 +453,16 @@ export const settingChoice = (key: string): [string, string][] | undefined => (k
 const upper = new Set(['API', 'URL', 'DNS', 'IP', 'HTTP', 'HTTPS', 'ID', 'PDF', 'AI', 'IGDB', 'SSL', 'UI', 'OCR', 'JWT', 'SSO', 'VPN']);
 const wordLabels = { DB: 'database', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
 const envPrefix = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
-function keyApp(key): [string, string] | null {
-  let best: [string, string] | null = null, score = 0;
+/** The app a setting is for: its name, the rest of the key after its prefix, and its id. */
+function keyApp(key): [string, string, string] | null {
+  let best: [string, string, string] | null = null, score = 0;
   for (const a of catalog?.apps || []) {
     const first = envPrefix(a.id.split('-')[0]);
     const prefixes = [envPrefix(a.id), envPrefix(a.name)];
     if (a.kind !== 'helper' && envPrefix(a.name).startsWith(first)) prefixes.push(first);
     for (const p of prefixes) {
       const sc = key.startsWith(p) ? p.length * 2 + (a.kind === 'helper' ? 0 : 1) : 0;
-      if (sc > score) { best = [a.name, key.slice(p.length)]; score = sc; }
+      if (sc > score) { best = [a.name, key.slice(p.length), a.id]; score = sc; }
     }
   }
   return best;
@@ -477,6 +481,26 @@ function markChanged() {
   const n = Object.keys(changed).length;
   $('saveSettings').hidden = n === 0;
   $('saveSettings').textContent = n === 1 ? 'Save 1 change' : `Save ${n} changes`;
+  if (n) hideSaved();
+}
+
+// Saved, said where Save was. An app running with what changed is offered Restart: it reads its settings
+// when it starts, so until then it runs with the old ones. Both go at the next change or on another page.
+let savedOn: string | null = null;
+function hideSaved() {
+  savedOn = null;
+  $('settingsSaved').hidden = true;
+  $('settingsRestart').hidden = true;
+}
+function saySaved(keys: string[]) {
+  const ids = [...new Set(keys.map((k) => keyApp(k)?.[2]).filter((id): id is string => !!id))];
+  const apps = ids.map((id) => statusById?.[id]).filter((a): a is api.AppStatus => !!a && a.state === 'running');
+  savedOn = settingsPage;
+  $('settingsSaved').hidden = false;
+  const restart = $('settingsRestart') as HTMLButtonElement;
+  restart.hidden = !apps.length;
+  restart.textContent = apps.length === 1 ? `Restart ${apps[0].name}` : `Restart ${apps.length} apps`;
+  restart.onclick = () => { hideSaved(); for (const a of apps) appActions.act(a, 'restart'); };
 }
 
 function filterSettings() {
@@ -542,5 +566,6 @@ $('saveSettings').onclick = async () => {
     await go().SaveSettings(values);
     if (!onPhone()) stepsData.set(await go().Setup()); // check the new values (Setup is the computer's)
     await loadSettings(Object.keys(values));
+    saySaved(Object.keys(values));
   } catch (e) { showError(e); }
 };

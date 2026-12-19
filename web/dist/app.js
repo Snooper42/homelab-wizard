@@ -2760,14 +2760,21 @@
     if (!toggle2) return words6;
     return words6.split(new RegExp("(?<=\\.)\\s+")).filter((t3) => !/^(true|false)\b/i.test(t3)).join(" ");
   }
+  function ownLabel(label, page) {
+    const head = page.name + " ";
+    if (page.kind !== "app" || !label.toLowerCase().startsWith(head.toLowerCase()) || label.length === head.length) return label;
+    const rest = label.slice(head.length);
+    return rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
   var namedByKey = (query3, key8) => query3.split(/\s+/).some((w2) => w2.length >= 2 && /[_A-Z]/.test(w2) && key8.toLowerCase().includes(w2.toLowerCase()));
-  function Row2({ s: s3, p: p3, value, hidden: hidden3, edit }) {
+  function Row2({ s: s3, page, p: p3, value, hidden: hidden3, edit }) {
     const [result, setResult] = s2(null);
     const [testing, setTesting] = s2(false);
     const [kept5, setKept] = s2(void 0);
     const step3 = p3.checks[s3.key];
     const toggle2 = !s3.secret && /^(true|false)$/i.test(s3.value || "");
     const label = p3.label(s3.key);
+    const shown10 = ownLabel(label, page);
     const choices2 = !s3.secret && p3.choices?.(s3.key);
     const current = value ?? kept5 ?? s3.value ?? "";
     const unit2 = !s3.secret && !toggle2 && !choices2 ? p3.unit?.(s3.key) || "" : "";
@@ -2812,15 +2819,13 @@
       // row only while the search names it (the Settings handoff, PR 1).
       /* @__PURE__ */ a3("div", { class: "setting" + (toggle2 ? " toggle" : "") + (p3.focus.includes(s3.key) ? " focus" : "") + (p3.wanted.has(s3.key) ? "" : " more"), id: "setting-" + s3.key, hidden: hidden3, children: [
         /* @__PURE__ */ a3("div", { class: "key", children: [
-          /* @__PURE__ */ a3("span", { class: "label", children: label }),
+          /* @__PURE__ */ a3("span", { class: "label", children: shown10 }),
           s3.help && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: plainHelp(s3.help, toggle2) }),
           step3 && step3.state !== "waiting" && step3.state !== "done" && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step3.title}: ${step3.detail || "to do"}` }),
           namedByKey(p3.view.query, s3.key) && /* @__PURE__ */ a3("code", { children: s3.key })
         ] }),
-        buttons.length ? /* @__PURE__ */ a3("div", { class: "inputrow", children: [
-          input7,
-          buttons
-        ] }) : input7,
+        input7,
+        buttons.length > 0 && /* @__PURE__ */ a3("span", { class: "rowbtns", children: buttons }),
         /* @__PURE__ */ a3("div", { class: "test" + (result ? " " + result.tone : ""), hidden: !result, children: result?.text })
       ] })
     );
@@ -2851,7 +2856,7 @@
       /* @__PURE__ */ a3("h2", { hidden: !searching, children: pg.name }),
       boxes(pg.items, p3.box).map(([head, items]) => /* @__PURE__ */ a3("div", { class: "setgroup", "data-box": head, hidden: !items.some((s3) => show3.keys.has(s3.key)), children: [
         head && /* @__PURE__ */ a3("h3", { class: "boxhead", children: head }),
-        /* @__PURE__ */ a3("div", { class: "setbox", children: items.map((s3) => /* @__PURE__ */ a3(Row2, { s: s3, p: p3, value: edits[s3.key], hidden: !show3.keys.has(s3.key), edit }, s3.key)) })
+        /* @__PURE__ */ a3("div", { class: "setbox", children: items.map((s3) => /* @__PURE__ */ a3(Row2, { s: s3, page: pg, p: p3, value: edits[s3.key], hidden: !show3.keys.has(s3.key), edit }, s3.key)) })
       ] }, "box:" + head))
     ] }, pg.name)) });
   }
@@ -7269,6 +7274,7 @@
     }
     if (onSetup()) show2("settings");
     settingsPage = name;
+    if (savedOn !== null && savedOn !== name) hideSaved();
     $("settingsSearch").value = "";
     filterSettings();
     document.querySelector("main").scrollTo({ top: 0 });
@@ -7359,6 +7365,9 @@
     JELLYFIN_DATA_DIR: "Jellyfin data folder",
     FRIGATE_RECORDINGS: "Frigate recordings folder",
     SYNC_ROOT: "Syncthing folder",
+    // Two passphrases side by side: which backup each opens (the recovery kit names them the same way).
+    DUPLICATI_SECRETS_PASSPHRASE: "Duplicati Secrets backup passphrase",
+    DUPLICATI_PASSPHRASE: "Duplicati app data backup passphrase",
     // Storage protections (the owner, Dec 2): each with its own switch.
     DISK_WARN_PERCENT: "Low space warning",
     DISK_CLEANUP: "Weekly cleanup",
@@ -7459,7 +7468,7 @@
       for (const p3 of prefixes) {
         const sc = key8.startsWith(p3) ? p3.length * 2 + (a4.kind === "helper" ? 0 : 1) : 0;
         if (sc > score) {
-          best = [a4.name, key8.slice(p3.length)];
+          best = [a4.name, key8.slice(p3.length), a4.id];
           score = sc;
         }
       }
@@ -7478,6 +7487,26 @@
     const n4 = Object.keys(changed4).length;
     $("saveSettings").hidden = n4 === 0;
     $("saveSettings").textContent = n4 === 1 ? "Save 1 change" : `Save ${n4} changes`;
+    if (n4) hideSaved();
+  }
+  var savedOn = null;
+  function hideSaved() {
+    savedOn = null;
+    $("settingsSaved").hidden = true;
+    $("settingsRestart").hidden = true;
+  }
+  function saySaved(keys2) {
+    const ids = [...new Set(keys2.map((k3) => keyApp(k3)?.[2]).filter((id2) => !!id2))];
+    const apps2 = ids.map((id2) => statusById?.[id2]).filter((a4) => !!a4 && a4.state === "running");
+    savedOn = settingsPage;
+    $("settingsSaved").hidden = false;
+    const restart = $("settingsRestart");
+    restart.hidden = !apps2.length;
+    restart.textContent = apps2.length === 1 ? `Restart ${apps2[0].name}` : `Restart ${apps2.length} apps`;
+    restart.onclick = () => {
+      hideSaved();
+      for (const a4 of apps2) appActions.act(a4, "restart");
+    };
   }
   function filterSettings() {
     if (!form) return;
@@ -7532,6 +7561,7 @@
       await go().SaveSettings(values);
       if (!onPhone()) stepsData.set(await go().Setup());
       await loadSettings(Object.keys(values));
+      saySaved(Object.keys(values));
     } catch (e3) {
       showError(e3);
     }
