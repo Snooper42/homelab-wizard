@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
@@ -81,6 +82,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0073: Finances' third-wide cards in a split window not yet seen on the real Mac
+
+The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash flow picked a third wide on the Dashboard, a split window kept them three across, merchant names a letter a line. The board's narrow rule lost to the third's own; now a third (or a half) takes half the row below 860px of page and the whole row below 620px.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with those three cards a third wide, drag the window to half the screen, in light and dark: the three stack one under the other, every name on whole words; at about 1000px wide, two share a row.
 
 ---
 
