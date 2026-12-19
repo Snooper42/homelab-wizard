@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
@@ -82,6 +83,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0076: Remove old containers' rows not yet seen against the real Mac's old containers
+
+The owner's screenshot (Dec 19): *Clean up old containers* showed `homelab cleanup`'s terminal words. It now reads `homelab cleanup --json` (`cleanup-plan`, new and add-only; the web page reads it as `CleanupPlan`) and draws a row per container, *Volumes and folders stay* with the why behind ⓘ, *Remove N*; after, the plan is read again and each row says *Removed ✓* or *Not removed*. Volumes still go only from the CLI on the computer (`--volumes`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab --json cleanup` and expect a line like `{"schema":1,"type":"cleanup-plan","data":{"containers":[{"name":"decypharr","image":"cy01/blackhole:latest","app":"decypharr","appName":"Decypharr"}]}}`. Then on Home open *More… › Clean up old containers*: Decypharr's row with its logo and `cy01/blackhole:latest`; *Remove 1* turns it to *Removed ✓*; opened again it says *Nothing to remove*.
 
 ---
 

@@ -4,6 +4,45 @@ import { host, update, upgrade } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const homeUpdatesSmokes = [
+  // Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container, not the command's words.
+  { name: 'Remove old containers: a row per container, Remove 1, then Removed; the log only under Show details', screen: 'status', run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#cleanup');
+    const row = page.locator('#cliApps .cleanrows li[data-key="decypharr"]');
+    await row.waitFor({ timeout: 5000 });
+    if ((await page.textContent('#cliTitle')) !== 'Remove old containers') throw new Error('title: ' + await page.textContent('#cliTitle'));
+    const words = await row.innerText();
+    if (!/Decypharr/.test(words) || !/cy01\/blackhole:latest/.test(words) || !/Stopped/.test(words)) throw new Error('its row: ' + words);
+    if (!(await page.isVisible('#cliApps .cleanrows .updheld:has-text("Volumes and folders stay")'))) throw new Error('no word that volumes and folders stay');
+    // The command's words are gone from the sheet's face: no $ homelab cleanup, no --volumes advice, Show details folded.
+    if (await page.locator('#cliPanel :text("--volumes")').evaluateAll((es) => es.some((e) => e.checkVisibility()))) throw new Error('the --volumes advice still shows');
+    if (await page.evaluate(() => document.getElementById('cliDetails').open)) throw new Error('the log is open');
+    if (await page.locator('#cliActions button:text-is("Remove them")').count()) throw new Error('the old Remove them button');
+    const buttons = await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent + (b.classList.contains('primary') ? '*' : '')));
+    if (buttons.join(',') !== 'Cancel,Remove 1*') throw new Error('buttons: ' + buttons.join(','));
+    await page.click('#cliActions button:text-is("Remove 1")');
+    await page.waitForSelector('#cliApps .cleanrows li[data-key="decypharr"] .fixdo:has-text("Removed ✓")', { timeout: 8000 });
+    if ((await page.textContent('#cliTitle')) !== 'Removed 1 container') throw new Error('after: ' + await page.textContent('#cliTitle'));
+    if (await page.isVisible('#cliApps .updheld')) throw new Error('Volumes and folders stay still shows after');
+    if (!(await page.evaluate(() => (window.__MOCK.homelabRan || []).includes('cleanup')))) throw new Error('cleanup never ran');
+    await page.click('#cliActions button:text-is("Done")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
+    // Opened again: nothing left.
+    await page.click('#statusMore');
+    await page.click('#cleanup');
+    await page.waitForSelector('#cliApps .fixclear:has-text("No old containers left behind")', { timeout: 5000 });
+    if ((await page.textContent('#cliTitle')) !== 'Nothing to remove') throw new Error('empty title: ' + await page.textContent('#cliTitle'));
+    if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent))).join(',') !== 'Close') throw new Error('an empty sheet offers more than Close');
+  } },
+  { name: 'Remove old containers: a removal that fails says Not removed, its log a click away', screen: 'status', mock: { cleanupFails: 'Error response from daemon: conflict', cleanupAfter: undefined }, run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#cleanup');
+    await page.click('#cliActions button:text-is("Remove 1")', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .cleanrows li .fixdo:has-text("Not removed")', { timeout: 8000 });
+    if ((await page.textContent('#cliTitle')) !== 'Nothing removed') throw new Error('title: ' + await page.textContent('#cliTitle'));
+    await page.click('#cliApps .cleanrows li button:text-is("Details")');
+    if (!(await page.evaluate(() => document.getElementById('cliDetails').open))) throw new Error('Details did not open the log');
+  } },
   { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {
     await page.waitForSelector('#updateLine:not([hidden]) .head:text-is("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
     await page.click('#updateNow');

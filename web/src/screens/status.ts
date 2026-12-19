@@ -22,7 +22,7 @@ import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
-import { cliFlow, fixFlow, updateFlow } from '../status/commandSheet';
+import { cleanupFlow, cliFlow, fixFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, osName, remote, showError, thisMachine } from '../core';
@@ -386,7 +386,7 @@ export function leftStatus() {
 }
 
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
-$('cleanup').onclick = () => { closeMenu(); cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them'); };
+$('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
 $('updateAll').onclick = () => updateFlow();
 // Check now (status/checkNow.ts).

@@ -459,6 +459,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
       { id: 'mealie', name: 'Mealie', news: 'current', running: 'v2.8.0' },
     ], held: [] }, 150),
+    // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
+    // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
+    CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),
     async Homelab(action, target, apply) {
       (M.homelabRan ||= []).push(action);
       emit('cli:log', `$ homelab ${action}`);
@@ -480,6 +483,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (action === 'dns-names-tailnet' && M.homeDNS) M.homeDNS = { ...M.homeDNS, names: 'tailnet' };
       // Remove from an app's page: its container goes (missing on Status).
       // Fix it once run: what it would still do (fixPlanAfter), nothing by default.
+      if (apply && action === 'cleanup') {
+        if (M.cleanupFails) throw new Error(M.cleanupFails);
+        M.cleanupPlan = M.cleanupAfter || { containers: [] };
+      }
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },
