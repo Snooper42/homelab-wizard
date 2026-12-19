@@ -302,6 +302,30 @@ export const homeAnalyticsSmokes = [
       await pill.blur();
     }
   } },
+  // A sort leaves the table where it was (the owner, Dec 19: it jumped to the middle of the page): the header stays put on
+  // the screen even when the page scrolls during the reorder (WebKit has no scroll anchoring; here a scroll to the top as
+  // the rows move stands in for it), and no column moves sideways with the rows shown.
+  { name: 'Analytics: a sort keeps the table where it was', screen: 'status', mock: { usageSeries, machine: { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30 } }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await page.clock.install();
+    await page.reload();
+    await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 });
+    await page.clock.runFor(65000);
+    await page.waitForSelector('#antApps .anttable tbody tr', { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('#antApps .anttable').scrollIntoView({ block: 'center' }));
+    if (await page.evaluate(() => document.querySelector('main').scrollTop) < 100) throw new Error('the table not below the fold: the check proves nothing');
+    if (await page.evaluate(() => getComputedStyle(document.querySelector('#antApps .anttable')).tableLayout) !== 'fixed') throw new Error('columns sized by the rows shown');
+    const where = () => page.evaluate(() => ({ top: Math.round(document.querySelector('#antApps thead').getBoundingClientRect().top), cols: [...document.querySelectorAll('#antApps thead th')].map((t) => Math.round(t.getBoundingClientRect().left)).join(',') }));
+    const was = await where();
+    for (const k of [3, 3, 2, 1, 4]) {
+      await page.evaluate(() => { const m = document.querySelector('main'); const o = new MutationObserver(() => { o.disconnect(); m.scrollTop = 0; }); o.observe(document.querySelector('#antApps tbody'), { childList: true, subtree: true }); });
+      await page.click(`#antApps th:nth-child(${k}) .antsort`);
+      await page.waitForTimeout(150);
+      const now = await where();
+      if (Math.abs(now.top - was.top) > 1) throw new Error(`the table moved on a sort: header at ${now.top}px, was ${was.top}px`);
+      if (now.cols !== was.cols) throw new Error(`a column moved on a sort: ${now.cols}, was ${was.cols}`);
+    }
+  } },
   // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
   // has its line. An app using no memory has no sliver of a bar (A3).
   // UI PR 5 (the owner, Dec 18): no unlabelled Recent line in the table, at first or after readings; no memory is no bar.

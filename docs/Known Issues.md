@@ -65,8 +65,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
+| ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0060: Analytics' sort keeping its place not yet tried in the real Mac app
+
+The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped the page to its middle, and the columns moved sideways. Chromium in the preview never jumped, so the cause in the Mac's WebKit is not seen; the fix keeps the table's header where it was on the screen after the rows reorder and again on the next frame, whatever scrolled, and fixes the columns' widths (`Analytics: a sort keeps the table where it was`, which scrolls the page to the top as the rows move and fails without the fix).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Analytics, scroll so the Apps table is halfway down the window, click Memory, then CPU, then App: the table stays where it is and its columns don't move.
 
 ---
 
