@@ -9781,6 +9781,19 @@
   function Analytics({ stats, totals: totals3, cores, ram, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
     const [all, setAll] = s2(false);
     const [sort, setSortNow] = s2(keptSort);
+    const held2 = _2(null);
+    d2(() => {
+      const h3 = held2.current;
+      held2.current = null;
+      const m3 = h3?.el.closest("main");
+      if (!h3 || !m3) return;
+      const keep3 = () => {
+        if (h3.el.isConnected) m3.scrollTop += h3.el.getBoundingClientRect().top - h3.top;
+      };
+      keep3();
+      const f4 = requestAnimationFrame(keep3);
+      return () => cancelAnimationFrame(f4);
+    }, [sort]);
     const [cat, setCat] = s2("");
     const [stack, setStack] = s2("");
     const [find2, setFind] = s2("");
@@ -9826,7 +9839,8 @@
     const filtered = !!(cat || stack || q);
     const many = !filtered && !all && rows.length > 10;
     const most2 = Math.max(1, ...ids.map((id2) => mem[id2] || 0));
-    const setSort = (key8) => {
+    const setSort = (key8, from2) => {
+      if (from2) held2.current = { el: from2, top: from2.getBoundingClientRect().top };
       const next = { key: key8, down: sort.key === key8 ? !sort.down : key8 !== "app" };
       setSortNow(next);
       try {
@@ -9834,7 +9848,7 @@
       } catch {
       }
     };
-    const head = (key8, label, num3 = true) => /* @__PURE__ */ a3("th", { class: num3 ? "num" : void 0, "aria-sort": sort.key === key8 ? sort.down ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", class: "antsort", onClick: () => setSort(key8), children: [
+    const head = (key8, label, num3 = true) => /* @__PURE__ */ a3("th", { class: num3 ? "num" : void 0, "aria-sort": sort.key === key8 ? sort.down ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", class: "antsort", onClick: (e3) => setSort(key8, e3.currentTarget.closest("thead") || void 0), children: [
       label,
       sort.key === key8 ? sort.down ? " ↓" : " ↑" : ""
     ] }) });
@@ -9929,11 +9943,11 @@
           /* @__PURE__ */ a3("tbody", { children: (many ? rows.slice(0, 10) : rows).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, "data-app": id2, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
             /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
               /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
-              nameOf(id2)
+              /* @__PURE__ */ a3("span", { class: "antappname", children: nameOf(id2) })
             ] }) }),
             /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
               /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most2 * 100)) : 0}%` } }) }),
-              id2 in mem ? formatMem(mem[id2]) : "—"
+              /* @__PURE__ */ a3("span", { class: "antmemfig", children: id2 in mem ? formatMem(mem[id2]) : "—" })
             ] }) }),
             /* @__PURE__ */ a3("td", { class: "num", children: id2 in cpu ? cpuText(share4(cpu[id2])) : "—" }),
             /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" }),
