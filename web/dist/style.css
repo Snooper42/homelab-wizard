@@ -3997,3 +3997,10 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
   #copiesCard #backupRows > tr > :is(th, td).go { width:20px; min-width:20px; padding:0; }
   #copiesCard #backupRows > tr.copy > td.when { padding-right:8px; white-space:normal; }
 }
+/* An app to add, said once (the owner, Dec 19): its kind a pill by its name; what it replaces a row a service, the
+ * kind a pill and one price, the year's; one thing to know a line, not a list of one; Day to day folded. */
+.storehead .titlerow .pill.storecat { background:var(--sunken); color:var(--muted); }
+.storesaves ul.saves li { align-items:center; }
+.storesaves ul.saves li .what { display:flex; flex-direction:row; justify-content:flex-start; justify-self:start; align-items:center; gap:8px; min-width:0; flex-wrap:wrap; }
+.storesaves ul.saves li .price { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.storenotes ul.one { list-style:none; padding-left:0; }

@@ -184,7 +184,7 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   // Apps that run on the computer itself (Jellyfin): installed by hand, or there already.
   const outside = p.skips.filter((s) => /^(runs natively|is installed on)/.test(s.reason));
   const needs = p.skips.filter((s) => !running.includes(s) && !quiet.includes(s) && !outside.includes(s));
-  const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} they need` : '') + '.' : '';
+  const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} they need` : '') : '';
   const details = [
     { title: 'Also started, as they need them', items: helpers.map((id) => `${appName(id)} (for ${appName(p.added[id])})`) },
     { title: 'Port changes', items: p.portChanges.map((c) => `${c.var}: ${c.from} → ${c.to} (${c.reason})`) },
@@ -193,7 +193,8 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   return (
     <>
       {lead && <p class="planLead">{lead}</p>}
-      {!!picked.length && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
+      {/* One app and nothing with it: the page is that app, so no list of one. */}
+      {(picked.length > 1 || helpers.length > 0) && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
       {/* A wait for a setting is the settings' own count below; the plan names only what waits on another app. */}
       <List title="Waiting" cls="warn" items={needs.filter((s) => !forSetting(s.reason)).map((s) => <span><strong>{appName(s.app)}</strong> · {waitWord(s.reason, appName, reason)}</span>)} />
       <List title="Runs outside the homelab" items={outside.map((s) => <span><strong>{appName(s.app)}</strong> {reason(s.reason)}</span>)} />
