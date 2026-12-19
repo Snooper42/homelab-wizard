@@ -4173,3 +4173,8 @@ html #settings > .savebar > #settingsTools { display:flex; align-items:center; j
   html #settings .setbox > .setting.toggle .key { grid-column:1; }
   html #settings .setbox > .setting.toggle > input.switch { grid-column:2; grid-row:1; }
 }
+/* Setup's Not needed and Undo: a quiet word after the step's own buttons, not one more button. */
+.checklist .actions a.notneeded { color:var(--muted); font-size:12px; }
+.checklist .actions a.notneeded:hover { color:var(--text); }
+.checklist li.skipped .title { color:var(--muted); }
+.checklist li.skipped .mark { color:var(--muted); }

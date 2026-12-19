@@ -574,6 +574,37 @@ export const settingsGeneralSmokes = [
     await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync2');
     if (await page.isVisible('#settingsSaved')) throw new Error('Saved stayed once something else changed');
   } },
+  // The Settings handoff, PR 3: Access heads its domain box Addresses, not Domain over a row named Domain; and an
+  // optional step's setting (the tunnel's token, the heartbeat) is no warning, so it says no To do.
+  // Backups are optional (DEV-12) but keep the household's data: their setting still says To do, until marked Not needed.
+  { name: 'Settings › Storage: Backups go to says To do though optional, none once marked Not needed', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    const word = page.locator('#setting-BACKUP_DESTINATION .rowword');
+    await word.waitFor({ timeout: 5000 });
+    if ((await word.innerText()) !== 'To do') throw new Error(`Backups go to: ${await word.innerText()}`);
+    await page.click('#settingsNav .pagebtn[data-page="Setup"]', { timeout: 5000 });
+    await page.click('#toggleLater', { timeout: 5000 });
+    await page.locator('#checklist li.todo', { has: page.locator('.title:text-is("Backups leave this machine")') }).locator('a.notneeded').click({ timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.skippedSteps?.backups === true, null, { timeout: 3000 });
+    await settingsPage(page, 'Storage');
+    await page.waitForFunction(() => !document.querySelector('#setting-BACKUP_DESTINATION .rowword'), null, { timeout: 5000 });
+  } },
+  { name: 'Settings › Access: no Domain over Domain, Add subdomain automatically, no To do for the optional tunnel', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Access');
+    await page.waitForSelector('#setting-HOMELAB_DOMAIN:not([hidden])', { timeout: 5000 });
+    const heads = await page.$$eval('#settingsForm .setgroup:not([hidden]) .boxhead', (hs) => hs.map((h) => h.textContent));
+    if (heads.includes('Domain')) throw new Error('a box headed Domain over a row named Domain: ' + heads.join(', '));
+    if (!heads.includes('Addresses')) throw new Error('no Addresses box: ' + heads.join(', '));
+    if ((await page.textContent('#setting-AUTO_DOMAIN .label')) !== 'Add subdomain automatically') throw new Error('the switch says ' + await page.textContent('#setting-AUTO_DOMAIN .label'));
+    if (await page.locator('#setting-TUNNEL_TOKEN .rowword').count()) throw new Error('the optional tunnel token says To do');
+    await settingsPage(page, 'Alerts');
+    await page.waitForSelector('#setting-HEARTBEAT_URL:not([hidden])', { timeout: 5000 });
+    if (await page.locator('#setting-HEARTBEAT_URL .rowword').count()) throw new Error('the optional heartbeat says To do');
+  } },
+  { name: "Settings: a setting a needed Setup step waits on still says To do", screen: 'settings', mock: { setup: [{ id: 'backupdest', title: 'Where backups go', why: 'x', state: 'todo', stage: 1, settings: ['BACKUP_DESTINATION'] }] }, run: async (page) => {
+    await settingsPage(page, 'Storage');
+    await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword:text-is("To do")', { timeout: 5000 });
+  } },
   { name: 'Settings: a field keeps its room at big text in a big window', screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));

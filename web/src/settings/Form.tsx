@@ -108,7 +108,6 @@ interface RowProps {
   edit: (key: string, value: string | undefined) => void;
 }
 
-/** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
 /** A setting's name on its app's own page, the app's name taken off the front (*Duplicati port* → *Port*): the page says whose. */
 export function ownLabel(label: string, page: Pick<Page, 'name' | 'kind'>): string {
   const head = page.name + ' ';
@@ -117,6 +116,10 @@ export function ownLabel(label: string, page: Pick<Page, 'name' | 'kind'>): stri
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
+// Setup's backup steps: optional (DEV-12, Stage 3), yet their settings still say To do until a backup leaves the machine.
+const keepsData = new Set(['backups', 'duplicati', 'kopia']);
+
+/** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
 export const namedByKey = (query: string, key: string) => query.split(/\s+/).some((w) => w.length >= 2 && /[_A-Z]/.test(w) && key.toLowerCase().includes(w.toLowerCase()));
 
 function Row({ s, page, p, value, hidden, edit }: RowProps) {
@@ -166,7 +169,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
       {/* A name and its control, as System Settings has (the owner, Dec 2): how it works is behind ⓘ, on hover or a tap,
           and a Setup step still to do is a word on the row, its why on hover. */}
       <div class="key"><span class="label">{shown}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
-        {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
+        {step && step.state !== 'waiting' && step.state !== 'done' && !step.skipped && ((step.stage || 1) < 3 || keepsData.has(step.id)) && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
       {/* The field in the page's one column, its buttons in a slot after it, so every field starts and ends where the
           others do whatever buttons they have (the Settings handoff, PR 3). */}
       {input}{buttons.length > 0 && <span class="rowbtns">{buttons}</span>}

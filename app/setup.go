@@ -29,6 +29,15 @@ func (a *App) MarkSetupDone(id string, done bool) ([]setup.Step, error) {
 	return a.Setup(), nil
 }
 
+// SkipSetupStep marks an optional step not needed (or needed again), in
+// data/setup.json: .env is not touched.
+func (a *App) SkipSetupStep(id string, skip bool) ([]setup.Step, error) {
+	if err := setup.Skip(a.root, id, skip); err != nil {
+		return nil, err
+	}
+	return a.Setup(), nil
+}
+
 // RunSetup runs a step's homelab commands, sending each output line as a
 // "setup:log" event, then returns the checklist checked again.
 func (a *App) RunSetup(id string) ([]setup.Step, error) {

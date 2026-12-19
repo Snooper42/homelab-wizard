@@ -137,7 +137,7 @@ func SetUpdatesPaused(ctx context.Context, root string, paused bool) (updates.St
 func Setup(ctx context.Context, root string) []setup.Step {
 	p := host.Current()
 	env := Env(root)
-	in := setup.Inputs{Env: env, Host: p, Done: setup.LoadDone(root), Since: setup.FirstSeen(root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
+	in := setup.Inputs{Env: env, Host: p, Done: setup.LoadDone(root), Skipped: setup.LoadSkipped(root), Since: setup.FirstSeen(root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
 	in.Brew, in.HostTailscale = host.BrewHere(), func() bool { return tailnet.HostConnected(ctx) }

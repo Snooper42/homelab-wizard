@@ -11,6 +11,8 @@ export interface ChecklistActions {
   open: (url: string) => void;
   closeSignups: () => void;
   markDone: (s: setup.Step, done: boolean) => void;
+  /** An optional step marked not needed, or needed after all. */
+  skip: (s: setup.Step, skip: boolean) => void;
   toggleDone: () => void;
   toggleLater: () => void;
 }
@@ -35,16 +37,22 @@ export const failedLine = (f: { why: string; again: string }) =>
   `Did not work: ${f.why.replace(/^✗\s*/, '').replace(/[.\s]+$/, '')}. Once that is put right, press ${f.again} again.`;
 
 function Actions({ s, running, on }: { s: setup.Step; running: boolean; on: ChecklistActions }) {
+  if (s.skipped) return <div class="actions"><ActionLink cls="notneeded" onClick={() => on.skip(s, false)}>Undo</ActionLink></div>;
   const open = s.state !== 'waiting' && s.state !== 'done';
+  // One button to press (the Settings handoff, PR 3): what the step does when it can, its settings then a link.
+  const runs = open && !!s.run?.length;
   const items = [
-    open && !!s.settings?.length && <button class="small" onClick={() => on.fill(s.settings!)}>Fill in settings</button>,
-    open && !!s.run?.length && <button class="small" disabled={running} onClick={() => on.run(s)}>{s.runLabel || 'Run'}</button>,
+    open && !!s.settings?.length && (runs
+      ? <ActionLink onClick={() => on.fill(s.settings!)}>Settings</ActionLink>
+      : <button class="small" onClick={() => on.fill(s.settings!)}>Fill in settings</button>),
+    runs && <button class="small" disabled={running} onClick={() => on.run(s)}>{s.runLabel || 'Run'}</button>,
     ...(open ? (s.choices || []).map((c, ci) => <button class="small choice" disabled={running} onClick={() => on.run(s, ci)}>{c.label}</button>) : []),
     open && s.open && <ActionLink onClick={() => on.open(s.open!)}>{'Open ' + s.open.replace(/^https?:\/\//, '').replace(/\/$/, '')}</ActionLink>,
     open && s.id === 'vaultwarden' && <button class="small" onClick={on.closeSignups}>Close sign-ups now</button>,
     s.manual && s.state !== 'waiting' && (
       <label class="small"><input type="checkbox" checked={s.state === 'done'} onChange={(e) => on.markDone(s, e.currentTarget.checked)} /> Done</label>
     ),
+    open && stageOf(s) >= 3 && <ActionLink cls="notneeded" onClick={() => on.skip(s, true)}>Not needed</ActionLink>,
   ].filter(Boolean);
   return items.length ? <div class="actions">{items}</div> : null;
 }
@@ -60,7 +68,8 @@ export const waits = (s: setup.Step) => (!!s.later || stageOf(s) >= 3) && s.stat
 export function progress(steps: setup.Step[]) {
   const counted = steps.filter((s) => !waits(s));
   const done = counted.filter((s) => s.state === 'done').length;
-  return { done, total: counted.length, left: counted.length - done, wait: steps.length - counted.length };
+  // An optional step marked not needed is neither left to do nor optional still to do.
+  return { done, total: counted.length, left: counted.length - done, wait: steps.filter((s) => waits(s) && !s.skipped).length };
 }
 
 /** A group's folded line: its name and count, what is in it, and Show. */
@@ -87,19 +96,22 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
   const [shownNext, setShownNext] = useState(false);
   // The stage at hand's steps past the first few, opened by hand.
   const [shownRest, setShownRest] = useState(false);
+  // The optional steps marked not needed, opened by hand.
+  const [shownSkipped, setShownSkipped] = useState(false);
   const toggle = (id: string) => setOpened({ ...opened, [id]: !opened[id] });
   const now = steps.filter((s) => !waits(s) && s.state !== 'done');
-  const later = steps.filter(waits);
+  const later = steps.filter((s) => waits(s) && !s.skipped);
+  const skipped = steps.filter((s) => waits(s) && s.skipped);
   const done = steps.filter((s) => s.state === 'done');
   const row = (s: setup.Step, n: number) => {
     const open = !!opened[s.id];
     // What it gives you is read in full; the chevron opens what else to know now.
-    const more = s.state !== 'done' && !!s.detail;
+    const more = s.state !== 'done' && !s.skipped && !!s.detail;
     return (
       // A row: the step's number, what it gives you, its buttons, and the
       // chevron that opens what else to know now (when there is any).
-      <li key={s.id} class={s.state + (open ? ' open' : '')}>
-        <span class="mark">{s.state === 'done' ? <Icon name="check" /> : String(n)}</span>
+      <li key={s.id} class={(s.skipped ? 'skipped' : s.state) + (open ? ' open' : '')}>
+        <span class="mark">{s.state === 'done' ? <Icon name="check" /> : s.skipped ? '–' : String(n)}</span>
         <div class="body">
           <strong class="title">{s.title}</strong>
           <div class="sub muted">{s.why}</div>
@@ -115,7 +127,7 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
       </li>
     );
   };
-  if (!now.length && !later.length) {
+  if (!now.length && !later.length && !skipped.length) {
     return (
       <>
         <li class="alldone">
@@ -148,6 +160,8 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
       {next && shownNext && next.left.map((s, i) => row(s, i + 1))}
       {!!later.length && <Fold id="toggleLater" cls="later" title={`Optional · ${later.length}`} names={later.map((s) => s.title).join(', ')} shown={showLater} toggle={on.toggleLater} />}
       {showLater && later.map((s, i) => row(s, i + 1))}
+      {!!skipped.length && <Fold id="toggleSkipped" cls="later skippedfold" title={`Not needed · ${skipped.length}`} names={skipped.map((s) => s.title).join(', ')} shown={shownSkipped} toggle={() => setShownSkipped(!shownSkipped)} />}
+      {shownSkipped && skipped.map((s, i) => row(s, i + 1))}
       {!!done.length && <Fold id="toggleDone" cls="done" title={`Done · ${done.length}`} shown={showDone} toggle={on.toggleDone} />}
       {showDone && done.map((s, i) => row(s, i + 1))}
     </>
