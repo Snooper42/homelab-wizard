@@ -243,6 +243,7 @@ func (h *homelab) appsCmd() *appscmd.Cmd {
 		Serve:       h.serveCmd,
 		ExplainLogs: h.explainLogs,
 		WhatsNew:    h.whatsNew,
+		Previews:    h.previews,
 	}
 }
 

@@ -22,7 +22,7 @@ import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
-import { cliFlow, fixFlow } from '../status/commandSheet';
+import { cliFlow, fixFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, osName, remote, showError, thisMachine } from '../core';
@@ -388,7 +388,7 @@ export function leftStatus() {
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
 $('cleanup').onclick = () => { closeMenu(); cliFlow('Remove old containers whose apps now run in the homelab', 'cleanup', '', 'Remove them'); };
 $('fixIt').onclick = () => fixFlow();
-$('updateAll').onclick = () => cliFlow('Update all apps now', 'update-all', '', 'Update them', true);
+$('updateAll').onclick = () => updateFlow();
 // Check now (status/checkNow.ts).
 wireCheckNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.

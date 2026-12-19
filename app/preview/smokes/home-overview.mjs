@@ -401,13 +401,13 @@ export const homeOverviewSmokes = [
   // and a form with something typed asks first (its Cancel's own question).
   { name: 'A click on the dimmed screen closes a sheet', screen: 'status', run: async (page) => {
     await page.click('#updateAll');
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.click('#cliPanel h2, #cliPanel .title, #cliPanel', { position: { x: 12, y: 12 } });
     if (!(await page.isVisible('#cliPanel'))) throw new Error('a click inside the sheet closed it');
     await page.mouse.click(8, 600);
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
     const ran = await page.evaluate(() => (window.__MOCK.homelabRan || []).length);
-    if (ran !== 1) throw new Error(`expected one preview and no run, the CLI ran ${ran} times`);
+    if (ran !== 0) throw new Error(`expected the plan read as data and no run, the CLI ran ${ran} times`);
     await page.click('nav button[data-screen="finances"]');
     await finAdd(page, 'Add a payment', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Name") input', 'Gym');

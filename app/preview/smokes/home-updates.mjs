@@ -132,45 +132,54 @@ export const homeUpdatesSmokes = [
     await page.click('#appUpdates button:text-is("Roll back")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Vikunja")', { timeout: 5000 });
   } },
-  { name: 'Update all apps now', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
-    await page.click('#updateAll');
-    await page.waitForSelector('#cliPlan:has-text("These 3 apps have updates")', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update them")');
-    if (await page.isVisible('#cliPlan')) throw new Error('the plan stayed once it ran');
-    await page.waitForSelector('#cliLog:has-text("Updated: Navidrome")', { state: 'attached', timeout: 5000 });
-    // A row per app, each finished, with Docker's lines folded away.
-    await page.waitForSelector('#cliApps li.done:has-text("Mealie")', { timeout: 8000 });
-    if (await page.$$eval('#cliApps li.done', (l) => l.length) !== 3) throw new Error('not a finished row per app');
-    if (await page.isVisible('#cliLog')) throw new Error('Show details stayed open under the rows');
-    // The steps came as a bar, filled at the end.
-    await page.waitForSelector('#cliProgress:not([hidden]) .step:text-is("Done")', { timeout: 5000 });
-  } },
-  // Usability task 4, item 11: before Update them, the sheet says what will happen in plain words, the apps by
-  // their names and whose data is copied first, with the command and a terminal's marks folded under Show details.
-  { name: 'Update apps says its plan in plain words before anything runs', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+  // Update apps as Fix it is (the owner, Dec 19: the command's words were "hideous"): read as data (homelab update --all
+  // --json), a row per app with a newer release, its versions and What's new; the rest folded in a count; nothing run.
+  { name: 'Update apps: a row per app with a newer release, the rest folded, nothing run yet', screen: 'status', mock: { updatePlan: { apps: [
+    { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
+    { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7', page: 'https://github.com/tailscale/tailscale/releases' },
+    { id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' },
+    { id: 'mealie', name: 'Mealie', news: 'current' }, { id: 'couchdb', name: 'CouchDB', news: '' },
+  ], held: [{ id: 'sonarr', name: 'Sonarr' }] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
-    const plan = await page.textContent('#cliPlan');
-    if (!plan.includes('Navidrome, Vikunja, Mealie') || !/copied first.*Mealie/.test(plan)) throw new Error(`the plan: ${plan}`);
-    if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details is open before anything ran');
+    await page.waitForSelector('#cliApps .updrows .fixrows li', { timeout: 5000 });
+    if ((await page.textContent('#cliTitle')).trim() !== 'Update apps') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
+    // A known newer release first, then one whose running version isn't labelled.
+    const rows = await page.$$eval('#cliApps .fixrows li', (l) => l.map((li) => li.querySelector('.fixname').innerText.replace(/\s+/g, ' ').trim()));
+    if (rows.join(' | ') !== 'Navidrome 0.53.3 → 0.54.0 | Tailscale Newest v1.106.7') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (await page.locator('#cliApps .fixrows li .appmark').count() !== 2) throw new Error('a row without its logo');
+    if ((await page.textContent('.updrest summary')).trim() !== '2 up to date · 1 not known') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    if (await page.isVisible('.updrest p')) throw new Error('the up-to-date apps are listed before the fold is opened');
+    if ((await page.textContent('.updheld')).trim() !== 'Held: Sonarr') throw new Error(`held: ${await page.textContent('.updheld')}`);
+    // The command's words are gone (negative): no "is the newest release", no "These 3 apps", no Show details yet.
     const shown = await page.$eval('#cliPanel', (p) => p.innerText);
-    for (const mark of ['✓', '$ homelab', '→', 'navidrome,']) if (shown.includes(mark)) throw new Error(`the sheet says "${mark}" before Update them: ${shown}`);
-    await page.click('#cliDetails > summary');
-    if (!(await page.textContent('#cliLog')).includes('$ homelab update-all')) throw new Error('the command is not under Show details');
+    for (const old of ['is the newest release', 'These ', 'What’s new:', '$ homelab', 'Update them']) if (shown.includes(old)) throw new Error(`the sheet still says "${old}"`);
+    if (await page.isVisible('#cliDetails') || await page.isVisible('#cliPlan')) throw new Error('Show details or the plan text shows before anything ran');
+    await page.click('#cliApps li[data-key="navidrome"] button:text-is("What’s new")');
+    if (!(await page.evaluate(() => window.__MOCK.opened || '')).includes('navidrome/navidrome/releases')) throw new Error('What’s new did not open the releases page');
+    if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).length) throw new Error('something ran before Update all');
+    const buttons = await page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')));
+    if (buttons.join() !== 'Cancel,Update all*') throw new Error(`buttons: ${buttons}`);
   } },
-  // Usability task 4, item 12: once Update apps is done, the sheet says what changed in words, above the rows:
-  // which app went from which version to which, and which were already up to date.
-  { name: 'Update apps, once done, says what changed and what was already up to date', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
+  // Once run: the job's rows while it runs, then each row says what happened, by the log's Updated line.
+  { name: 'Update apps, once done, says Updated on each row it moved', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:text-is("Close")', { timeout: 8000 });
-    await page.waitForSelector('#cliPlan:not([hidden])', { timeout: 3000 });
-    const said = await page.textContent('#cliPlan');
-    if (!said.includes('Updated: Navidrome 0.53.3 → 0.54.0.') || !said.includes('Already up to date: Vikunja, Mealie.')) throw new Error(`the sheet says: ${said}`);
-    if (/These 3 apps|→ dumping/.test(said)) throw new Error(`the plan's or a terminal's words stayed: ${said}`);
-    await page.$eval('#cliDetails', (d) => { d.open = false; });
-    const fold = await page.$eval('#cliDetails > summary', (s) => getComputedStyle(s, '::after').content);
-    if (/Docker/.test(fold) || !/as it ran/.test(fold)) throw new Error(`Show details reads ${fold}`);
+    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 10000 });
+    await page.waitForSelector('#cliApps li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 3000 });
+    if ((await page.textContent('#cliTitle')).trim() !== 'Updated 1 app') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
+    if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).join() !== 'update-all') throw new Error('Update all did not run once');
+    if (await page.isVisible('#cliProgress')) throw new Error('the bar stayed once done');
+    if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details stayed open under the rows');
+    if (!(await page.textContent('#cliLog')).includes('Updated: Navidrome 0.53.3 → 0.54.0.')) throw new Error('the log is not under Show details');
+  } },
+  // Nothing with a newer release: one line says so, Close leads, Update all is still there (a rebuilt image keeps its
+  // version, and Update all pulls every image).
+  { name: 'Update apps with every app on its newest release', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .fixclear:has-text("Every app on its newest release")', { timeout: 5000 });
+    if (await page.locator('#cliApps .fixrows').count()) throw new Error('rows with nothing to show');
+    const buttons = await page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')));
+    if (buttons.join() !== 'Update all,Close*') throw new Error(`buttons: ${buttons}`);
   } },
   // An image that names no releases' page (Nginx Proxy Manager's, the owner's picture, Dec 18): the version it runs, from
   // its image, and Newest image; why, on hover, not a sentence.
