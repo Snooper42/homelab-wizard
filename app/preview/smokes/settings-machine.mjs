@@ -53,6 +53,8 @@ export const settingsMachineSmokes = [
     if (await page.locator('#thisMacCard .setbox:has(.reportrow) #uninstallOpen').count()) throw new Error('Remove homelab is still in the Help box');
     const [formEnd, dangerTop] = await page.evaluate(() => [document.getElementById('settingsForm').getBoundingClientRect().bottom, document.getElementById('uninstallGroup').getBoundingClientRect().top]);
     if (dangerTop < formEnd) throw new Error(`Remove homelab is not at the page's foot: ${dangerTop} over the settings ending at ${formEnd}`);
+    const [removeInk, badInk] = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(document.getElementById('uninstallOpen')).color, bad]; });
+    if (removeInk !== badInk) throw new Error(`Remove… is not in red: ${removeInk}, red is ${badInk}`);
     if (await page.isVisible('#uninstall-data')) throw new Error('the ticks show on the page before Remove…');
     await page.click('#uninstallOpen');
     await page.waitForSelector('#uninstallSheet:not([hidden]) #uninstall', { timeout: 5000 });
@@ -223,6 +225,8 @@ export const settingsMachineSmokes = [
     // A real button, in the Updates card; the first click asks, the second goes.
     await page.click('#versionRows #upgradeBack:text-is("Roll back…")', { timeout: 5000 });
     await page.waitForSelector('#upgradeBack.danger:text-is("Roll back to 0.13.0")');
+    const [backInk, redInk] = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(document.getElementById('upgradeBack')).color, bad]; });
+    if (backInk !== redInk) throw new Error(`Roll back to 0.13.0 is not in red: ${backInk}, red is ${redInk}`);
     await page.click('#upgradeBack');
     await page.waitForSelector('#setupLog:not([hidden])');
   } },
