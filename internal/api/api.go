@@ -314,6 +314,11 @@ type AppStatus struct {
 	// update (one noticed then, by whoever made it); or docker (its restart
 	// policy, after it stopped on its own); "" when nothing says.
 	StartedBy string `json:"startedBy,omitempty"`
+	// Image is what its container was made from ("lscr.io/linuxserver/sonarr:4.0.15"), and ImageID the
+	// image it runs, short ("3f2a91c0d8e4"): the version an app's page shows, the tag alone saying little
+	// when it is "latest".
+	Image   string `json:"image,omitempty"`
+	ImageID string `json:"imageId,omitempty"`
 	// UpdatedAt is when its last update was noticed, while the image it ran
 	// before is kept to go back to (homelab rollback); RFC 3339.
 	UpdatedAt string `json:"updatedAt,omitempty"`

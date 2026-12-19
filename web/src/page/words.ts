@@ -96,3 +96,14 @@ export function weekdaysText(days: string[]): string {
   const w = days.map((d) => dayWords[d] || d);
   return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
 }
+
+/** The version an app runs, from its image: its tag, with the image's short ID when the tag says little ("latest"). */
+export function versionOf(image?: string, id?: string): string {
+  if (!image) return '';
+  const tail = image.slice(image.lastIndexOf('/') + 1);
+  const at = tail.indexOf('@');
+  const tag = at >= 0 ? '' : tail.includes(':') ? tail.slice(tail.lastIndexOf(':') + 1) : 'latest';
+  const loose = !tag || /^(latest|stable|release|main|develop|nightly|\d+)$/.test(tag);
+  return [tag, loose && id ? id : ''].filter(Boolean).join(' · ');
+}
+

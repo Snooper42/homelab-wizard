@@ -60,7 +60,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | MERGED |
 | ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | MERGED |
+| ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0052: An app's page: the version from its image and the Updates schedule not yet tried on the real Mac
+
+UI PR 3 (Dec 18). Status now says each running or stopped app's image and its short ID (`image`, `imageId`, added to `homelab status --json`; `TestStatusSaysWhatImageAnAppRuns`). An app's page shows its tag as the version, with the ID beside a tag like `latest`. The *Nightly · Sundays only · Off* choice sets the same `updates` and `sundays` settings the two switches did. Checked against the fake backend only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Nginx Proxy Manager's page: *Version* shows its tag. Pick *Sundays only*, then run `cd ~/Homelab && ./homelab updates days` and see it listed for Sundays; pick *Nightly* again.
 
 ---
 

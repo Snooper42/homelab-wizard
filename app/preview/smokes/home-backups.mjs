@@ -238,11 +238,9 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#restoreTile .value:text-is("Never")');
     if (await page.isVisible('#restoreTile:has-text("Proven")')) throw new Error('a restore test that never ran is called proven');
   } },
-  // An app's week says when it was last down, for how long, and why (the watchdog's outages), not "Missed checks on
-  // Thursday": with two, how many times; with misses but no outage, that each passed the next time; from an older agent
-  // with no outages, how many checks it didn't answer.
+  // An app's week: its share on the tile; when it was last down and how often on the tile's hover; what a day missed,
+  // and why it was last down, on that day's own bar (the owner, Dec 18: no line of words under the bars).
   ...[
-    // The owner, Dec 1, "way less words": when, on the tile; why (the raw error), on hover.
     ['its last outage, and why', { vikunja: [{ from: dayAt(5, 14, 0), to: dayAt(5, 14, 30), problem: 'nothing answers on its port' }, { from: dayAt(3, 3, 10), to: dayAt(3, 3, 55), problem: 'HTTP 502' }] },
       (d) => `Down ${d} at 3:10 AM for 45 minutes · 2 outages`, 'HTTP 502'],
     // Misses that each passed the next time: nothing to say under Up 99%.
@@ -253,10 +251,15 @@ export const homeBackupsSmokes = [
     const words = want(d.toLocaleDateString('en-US', { weekday: 'short' }), d.toLocaleDateString('en-US', { weekday: 'long' }));
     const tile = '.tile:has-text("This week")';
     await page.waitForSelector(`${tile} .value:has-text("Up")`, { timeout: 5000 });
-    if (words) await page.waitForSelector(`${tile}:has-text("${words}")`, { timeout: 5000 });
     const text = await page.textContent(tile);
-    for (const w of ['Last down', 'Each check it missed passed the next time', 'HTTP 502', 'Every check passed']) if (text.includes(w)) throw new Error(`the tile still says "${w}": ${text}`);
-    if (why && !(await page.locator(`${tile} [title*="${why}"]`).count())) throw new Error(`"${why}" is not on hover`);
+    // Under the bars, nothing but the bars' letters.
+    for (const w of ['Last down', 'Each check it missed passed the next time', 'HTTP 502', 'Every check passed', "didn't answer", 'Down ']) if (text.includes(w)) throw new Error(`the tile still says "${w}": ${text}`);
+    if (words && !(await page.locator(`${tile}[title="${words}"]`).count())) throw new Error(`"${words}" is not on the tile's hover: ${await page.getAttribute(tile, 'title')}`);
+    // The day it missed checks: its bar says how many, on hover.
+    const long = d.toLocaleDateString('en-US', { weekday: 'long' });
+    const missed = await page.$$eval('#app .weekbars .day', (ds) => ds.map((x) => x.getAttribute('title') || '').filter((t) => / missed /.test(t)));
+    if (!missed.length || !missed.some((t) => t.startsWith(long))) throw new Error(`no bar says what ${long} missed: ${missed.join(' | ')}`);
+    if (why && !missed.some((t) => t.includes(why))) throw new Error(`"${why}" is not on its day's bar: ${missed.join(' | ')}`);
   } })),
   // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
   // hatched outline saying so; a night that failed after it is still red.

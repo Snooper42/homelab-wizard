@@ -11,6 +11,7 @@ import { settingLabel } from '../screens/settings';
 import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../screens/status';
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
 import { ReleaseNotes } from './ReleaseNotes';
+import { versionOf } from '../page/words';
 
 // Open on a phone: the app's address as a QR code for the phone's camera.
 export async function showQR(a) {
@@ -175,6 +176,7 @@ export function showUpdate(a) {
   mountSheet($('cliActions'), vnode(ReleaseNotes, {
     key: a.id,
     name: a.name,
+    version: versionOf(a.image, a.imageId),
     load: () => go().ReleaseNotes(a.id),
     onUpdate: () => runAppAction(a, 'update'),
     onCancel: closeCli,

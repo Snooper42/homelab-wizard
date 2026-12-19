@@ -139,9 +139,11 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 					s.Since = m.Container.StartedAt.UTC().Format(time.RFC3339)
 				}
 				s.Restarts = m.Container.Restarts
+				s.Image, s.ImageID = m.Container.Image, shortImageID(m.Container.ImageID)
 				s.StartedBy = startedBy(why, hist, a.ID, m.Container)
 			case detect.Stopped:
 				s.State = "stopped"
+				s.Image, s.ImageID = m.Container.Image, shortImageID(m.Container.ImageID)
 				s.WaitingFor = diskspace.MissingDrive(m.Container.Binds)
 				if !m.Container.FinishedAt.IsZero() {
 					s.StoppedAt = m.Container.FinishedAt.UTC().Format(time.RFC3339)
@@ -251,4 +253,13 @@ func NotSetUp(a *catalog.App, env map[string]string) bool {
 		}
 	}
 	return false
+}
+
+// shortImageID is an image's ID as Docker shows it: 12 hex digits, without "sha256:".
+func shortImageID(id string) string {
+	id = strings.TrimPrefix(id, "sha256:")
+	if len(id) > 12 {
+		id = id[:12]
+	}
+	return id
 }
