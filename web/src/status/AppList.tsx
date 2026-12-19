@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { keptRestarting, stoppedByItself, stoppedWords } from './stopFor';
+import { busy } from '../job/busy';
 import { type RowMenuActions } from './RowMenu';
 import { type Seen } from './changed';
 import { hostOnlyWords, mirrored } from '../mirror';
@@ -84,6 +85,8 @@ export interface AppListProps {
 
 /** One dot class and a few words for an app's state and health. */
 export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Record<string, stopped.Stop> = {}): [string, string] {
+  // Being updated by a running job (job/busy.ts): a plain dot, whatever its container says for the moment.
+  if (busy(a.id)) return ['', 'Updating'];
   // Stopped on purpose is no trouble: a plain dot. Stopped by the watchdog for restarting over and over is.
   if (a.state === 'stopped' && held[a.id]) return [keptRestarting(held[a.id]) ? 'bad' : '', stoppedWords(held[a.id])];
   if (a.state !== 'running' && batteryPaused.has(a.id)) return ['warn', 'Paused on battery'];
