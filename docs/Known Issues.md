@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
+| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
@@ -104,6 +105,14 @@ Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Tran
 The owner's screenshot (Dec 19): Update apps listed every app's *is the newest release* line. Its sheet now reads `homelab update --all --json` (`api.UpdatePlan`, add-only) and draws a row per app with a newer release, the rest folded, the held in a line; after *Update all*, each row says *Updated ✓* or *No newer image* (from the run's *Updated:* line). The web page reads it through `homelab serve` (`UpdatePlan`). Proved against fakes only (`TestUpdatePlanJSON` with a fake GitHub, the preview's `Update apps: a row per app…`, `Update apps, once done…`, layout entries *Update apps, …*).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps*: Immich's row (or whichever has a newer release) shows its versions and *What’s new* opens its releases page; *N up to date* opens to the list. Click *Update all*: the per-app bars while it runs, then *Updated N apps* and *Updated ✓* on each row it moved.
+
+---
+
+## ISSUE-0069: Settings' fields in one column, Saved and Restart, not yet seen on the real Mac
+
+The Settings handoff, PR 3 (forms; Dec 19). Every field on a Settings page starts and ends in one column, with a slot after it for *Choose…*, *Copy* and *Test* that every row keeps once one has any. An app's own page drops the app's name from its settings (*Port*), Duplicati's passphrases are *Secrets backup passphrase* and *App data backup passphrase*, and a save says *✓ Saved*, with *Restart <app>* for an app that runs with the old value. Save still sends only what was changed, never an untouched secret. Proved against the preview only (`Settings › Storage: every field starts and ends in one column…` and the same for Access, Alerts and Duplicati; `An app's own settings page names its settings without the app's name…`; `Saving one setting sends it alone, says Saved…`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Storage, Access, and Apps › Duplicati, in light and dark, wide and narrow: every field's left edge is on one line, the buttons after them. On Duplicati change *Port*, Save: *✓ Saved* and *Restart Duplicati* show; click it and Duplicati restarts; `grep DUPLICATI_ .env` shows the new port and the passphrases as they were.
 
 ---
 
