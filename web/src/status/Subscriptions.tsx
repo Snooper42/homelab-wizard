@@ -6,7 +6,7 @@ import { Card } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
 import { brandOf, Mark } from '../finances/Mark';
 import { catLabel } from '../choose/InstallSheet';
-import { isLibrary, type Offer, ownMedia, shortName, summarize } from './subsMath';
+import { isLibrary, markName, type Offer, ownMedia, shortName, summarize } from './subsMath';
 
 export type { Offer } from './subsMath';
 
@@ -60,7 +60,7 @@ function Row({ o, p, rate, could, outOfTotal }: { o: Offer; p: SubscriptionsProp
   return (
     <li class={'subrow' + (could ? ' could' : '') + (outOfTotal ? ' outoftotal' : '')} data-kind={o.kind}>
       <button type="button" class="subrowbtn" onClick={() => p.open(o.apps[0])} aria-label={`${service}: ${could ? 'add' : 'open'} ${o.apps.map(name).join(' and ')}`}>
-        <Mark brand={brandOf(undefined, o.replaces)} name={service} size="sm" auto img={p.logos?.[o.replaces]} />
+        <Mark brand={brandOf(undefined, o.replaces)} name={markName(o.replaces)} size="sm" auto img={p.logos?.[o.replaces]} />
         <span class="subsvcname"><strong title={o.replaces}>{service}</strong></span>
         <span class="subpills" onClick={(e) => e.stopPropagation()}><Hover cls={kindClass(o.kind)} label={kindWords(o.kind)} tip={kindWhy(o.kind)} /></span>
         <span class="subapps">{o.apps.map((id) => <span key={id} class="subappname"><AppMark id={id} name={name(id)} icon={p.icons?.[id] || ''} small />{name(id)}</span>)}</span>
