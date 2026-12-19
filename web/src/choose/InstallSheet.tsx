@@ -106,13 +106,17 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
       </div>
       {/* What it replaces, once, under its name: a strip a service, with one price, the year's; its monthly plan and
           what it takes on hover (the owner, Dec 19). */}
-      {mine.map((o) => (
-        <div key={o.replaces + o.kind} class="storereplaces" title={[priced(o.monthly) ? `${money(o.monthly)} a month` : '', o.condition].filter(Boolean).join(' · ') || undefined}>
+      {mine.map((o) => {
+        const how = o.kind === 'Direct' ? 'the same thing, at home' : o.kind === 'Library' ? 'your own media instead' : 'does the same job';
+        return (
+        <div key={o.replaces + o.kind} class="storereplaces" title={[priced(o.monthly) ? `${money(o.monthly)} a month` : '', o.condition, how].filter(Boolean).join(' · ') || undefined}>
           <span class="muted">Replaces</span><strong>{o.replaces}</strong>
-          <span class="muted">· {o.kind === 'Direct' ? 'the same thing, at home' : o.kind === 'Library' ? 'your own media instead' : 'does the same job'}</span>
+          {/* On a phone's width it would wrap to a line of its own starting "·": there it is on hover only. */}
+          <span class="muted how">· {how}</span>
           {priced(o.annual) && <span class="price"><b>{money(o.annual)}</b><span class="muted"> a year</span></span>}
         </div>
-      ))}
+        );
+      })}
     </>
   );
   // The side column: short facts, each a name and its value (what it needs and its state now, what it goes with, its

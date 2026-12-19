@@ -3365,7 +3365,7 @@ html.companion #phoneReport { order:1; }
 .storesaves .what { display:flex; flex-direction:column; } .storesaves .what strong { color:var(--text); } .storesaves .what .muted, .storesaves .cond { font-size:13px; }
 .storesaves .price { color:var(--text); font-variant-numeric:tabular-nums; text-align:right; } .storesaves .price .muted { font-size:13px; }
 .storesaves .cond { grid-column:1 / -1; }
-.storeworks .storeapps { padding:0; margin:0 -12px; } .storeworks .storeapp .muted { white-space:normal; }
+.storeworks .storeapps { padding:0; margin:0 -12px; } .storeworks .storeapp .muted { white-space:normal; } .storeworks .storeapp { align-items:flex-start; } .storeworks .storeapp > :first-child { margin-top:2px; }
 .storedocs { display:grid; gap:10px; }
 .storedocs summary { list-style:none; display:flex; align-items:center; gap:8px; cursor:default; } .storedocs summary::-webkit-details-marker { display:none; }
 .storedocs summary::before { content:'›'; display:inline-block; width:10px; color:var(--muted); transition:transform .15s; } .storedocs details[open] > summary::before { transform:rotate(90deg); }
@@ -4047,3 +4047,4 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
   #storeFacts { margin-bottom:22px; }
   .storetips > div { grid-template-columns:minmax(0, 1fr); row-gap:2px; }
 }
+@container (max-width: 520px) { .storereplaces .how { display:none; } }

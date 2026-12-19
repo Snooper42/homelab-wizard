@@ -271,6 +271,8 @@ export const homeAddSmokes = [
   ] } } }, run: async (page) => {
     await findApp(page, 'kopia');
     await installSheet(page, 'kopia');
+    // Its note is read after the page opens: wait for its tips before reading them.
+    await page.waitForSelector('#storeNotes .storetips > div', { timeout: 5000 });
     const tips = await page.$$eval('#storeNotes .storetips > div', (ds) => ds.map((d) => [d.querySelector('dt')?.textContent || '', d.querySelector('dd')?.textContent || d.textContent]));
     const want = [['Snapshots', 'Each one is a whole copy you can browse.'], ['Phone app', 'None; the web page works on a phone.'], ['', 'Policies (on the left) say how long copies are kept.'], ['', 'When a snapshot fails to finish: open its log from the list.']];
     if (JSON.stringify(tips.map(([k, v]) => [k, v.trim()])) !== JSON.stringify(want)) throw new Error('tips read ' + JSON.stringify(tips));
@@ -304,6 +306,19 @@ export const homeAddSmokes = [
     if (await page.locator('#storeNotes .storesaves, #storeNotes .storereplaces').count()) throw new Error('what it replaces is said twice');
     await closeSheet(page);
   } },
+  // On a phone, the strip keeps Replaces, the service and its price on one line: how it replaces it, which would wrap
+  // to a line of its own starting "·", is on hover only there, and still shown at the desktop's width.
+  ...[[undefined, true], [['companion', 'can-change'], false]].map(([phone, shown]) => ({ name: `An app to add: what it replaces fits its strip${phone ? ', on the phone' : ''}`, screen: 'status', phone, run: async (page) => {
+    await findApp(page, 'tandoor');
+    await installSheet(page, 'tandoor');
+    const strip = '#storeHead .storereplaces:has(strong:text-is("Plan to Eat"))';
+    await page.waitForSelector(strip, { timeout: 5000 });
+    if ((await page.isVisible(strip + ' .how')) !== shown) throw new Error(`how it replaces it is ${shown ? 'hidden' : 'shown'}`);
+    if (!/does the same job|the same thing, at home|your own media instead/.test(await page.getAttribute(strip, 'title') || '')) throw new Error('how it replaces it is not on hover');
+    // Its parts' tops within a few pixels of each other (baseline-aligned, of different sizes): one line.
+    const spread = await page.$eval(strip, (e) => { const tops = [...e.children].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect().top); return Math.max(...tops) - Math.min(...tops); });
+    if (spread > 8) throw new Error(`the strip wraps: its parts' tops ${Math.round(spread)}px apart`);
+  } })),
   // Two apps that do the same job: an app's page says which one you already run and why one might keep one or both,
   // from whichever side the pair is written; an app you run is a tile of its own, not one to add.
   { name: 'Find an app: an app that does what one you run does says so', screen: 'status', run: async (page) => {

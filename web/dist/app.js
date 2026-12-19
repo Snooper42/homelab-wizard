@@ -4546,18 +4546,21 @@
           /* @__PURE__ */ a3("p", { class: "lead", children: app.description })
         ] })
       ] }) }),
-      mine.map((o4) => /* @__PURE__ */ a3("div", { class: "storereplaces", title: [priced(o4.monthly) ? `${money(o4.monthly)} a month` : "", o4.condition].filter(Boolean).join(" · ") || void 0, children: [
-        /* @__PURE__ */ a3("span", { class: "muted", children: "Replaces" }),
-        /* @__PURE__ */ a3("strong", { children: o4.replaces }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: [
-          "· ",
-          o4.kind === "Direct" ? "the same thing, at home" : o4.kind === "Library" ? "your own media instead" : "does the same job"
-        ] }),
-        priced(o4.annual) && /* @__PURE__ */ a3("span", { class: "price", children: [
-          /* @__PURE__ */ a3("b", { children: money(o4.annual) }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: " a year" })
-        ] })
-      ] }, o4.replaces + o4.kind))
+      mine.map((o4) => {
+        const how = o4.kind === "Direct" ? "the same thing, at home" : o4.kind === "Library" ? "your own media instead" : "does the same job";
+        return /* @__PURE__ */ a3("div", { class: "storereplaces", title: [priced(o4.monthly) ? `${money(o4.monthly)} a month` : "", o4.condition, how].filter(Boolean).join(" · ") || void 0, children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Replaces" }),
+          /* @__PURE__ */ a3("strong", { children: o4.replaces }),
+          /* @__PURE__ */ a3("span", { class: "muted how", children: [
+            "· ",
+            how
+          ] }),
+          priced(o4.annual) && /* @__PURE__ */ a3("span", { class: "price", children: [
+            /* @__PURE__ */ a3("b", { children: money(o4.annual) }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: " a year" })
+          ] })
+        ] }, o4.replaces + o4.kind);
+      })
     ] });
     if (part === "facts") {
       const rows = [];
