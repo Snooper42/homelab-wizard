@@ -5960,7 +5960,7 @@
     const next = jobsWaiting();
     const words6 = b.state === "done" ? "Done" : b.state === "failed" ? "Stopped with a problem" : b.step || "Working…";
     return /* @__PURE__ */ a3("div", { class: "bgjob " + b.state, children: [
-      /* @__PURE__ */ a3("button", { class: "bgopen", onClick: open, title: "Show it", children: [
+      /* @__PURE__ */ a3("button", { class: "bgopen", onClick: open, "aria-label": `Show ${b.title}`, children: [
         /* @__PURE__ */ a3("span", { class: "bgtitle", children: b.title }),
         /* @__PURE__ */ a3("span", { class: "bgtrack" + (b.state === "running" && !b.pct ? " working" : ""), "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { class: "bgfill", style: { width: `${b.state === "running" ? b.pct : 100}%` } }) }),
         /* @__PURE__ */ a3("span", { class: "bgstep", role: "status", "aria-live": "polite", children: words6 }),

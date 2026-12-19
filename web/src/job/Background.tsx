@@ -66,7 +66,7 @@ function Chip({ b }: { b: Bg }) {
   const words = b.state === 'done' ? 'Done' : b.state === 'failed' ? 'Stopped with a problem' : b.step || 'Working…';
   return (
     <div class={'bgjob ' + b.state}>
-      <button class="bgopen" onClick={open} title="Show it">
+      <button class="bgopen" onClick={open} aria-label={`Show ${b.title}`}>
         <span class="bgtitle">{b.title}</span>
         <span class={'bgtrack' + (b.state === 'running' && !b.pct ? ' working' : '')} aria-hidden="true">
           <span class="bgfill" style={{ width: `${b.state === 'running' ? b.pct : 100}%` }}></span>
