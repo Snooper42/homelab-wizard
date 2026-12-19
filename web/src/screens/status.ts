@@ -34,6 +34,7 @@ import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusS
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 import { readStatus, wireBoard } from '../status/board';
 import { wireUsage } from '../status/appUsage';
+import { steady } from '../job/busy';
 import { appActions, appListActions, appsBusy, dnsRelayer, groupAct, pageOpener, pending } from '../status/actions';
 // The rows' actions (status/actions.ts): the other screens take these from here, as before.
 export { appActions, appsBusyNow, batteryPausedNow, dnsRelayer, heldNow, offerUndo, pageOpener, pending, pendingOf, rowActions, setPending, undoNow, watchRows } from '../status/actions';
@@ -316,7 +317,8 @@ function drawStatus() {
     mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: remote() ? undefined : startRuntime });
     return;
   }
-  const st = statusData.value!;
+  // An app a running job is updating counts as running on Home (job/busy.ts): its restart doesn't flash stopped.
+  const st = steady(statusData.value!);
   setStatusById(Object.fromEntries(st.apps.map((a) => [a.id, a])));
   if (catalog) renderApps(); // Choose apps ticks what runs
   state.batteryPaused = new Set(st.batteryPaused || []);

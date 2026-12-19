@@ -67,7 +67,8 @@ export const financesDashboardSmokes = [
   // The owner's split window (Dec 19): three cards picked a third wide stayed three across at ~570px of page, each name a
   // letter a line. Now a third takes half the row in a middling window and the whole row in a narrow one.
   { name: 'Finances: cards picked a third wide go two across, then one, as the window narrows; no name a letter a line', screen: 'finances', run: async (page) => {
-    await page.evaluate(() => localStorage.setItem('homelab.finances.layout', JSON.stringify({ order: ['now', 'networth', 'latest', 'cashflow'], hidden: [], widths: { networth: 'third', latest: 'third', cashflow: 'third' } })));
+    // Kept before the page loads: a reload of a file:// page can start with empty storage on a busy machine.
+    await page.addInitScript(() => localStorage.setItem('homelab.finances.layout', JSON.stringify({ order: ['now', 'networth', 'latest', 'cashflow'], hidden: [], widths: { networth: 'third', latest: 'third', cashflow: 'third' } })));
     await page.reload();
     for (const [w, across] of [[1440, 3], [1024, 2], [780, 1]]) {
       await page.setViewportSize({ width: w, height: 800 });

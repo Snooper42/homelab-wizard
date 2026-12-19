@@ -1382,11 +1382,11 @@
     ] });
   }
   function Flip({ id: id2, on: on2, yes, no, turnOn: turnOn3, turnOff: turnOff2, set: set2 }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     return /* @__PURE__ */ a3($2, { children: [
       on2 ? /* @__PURE__ */ a3("span", { class: "ok", children: yes }) : /* @__PURE__ */ a3("span", { class: "muted", children: no }),
       " ",
-      /* @__PURE__ */ a3("button", { class: "small", id: id2, disabled: busy2, onClick: async () => {
+      /* @__PURE__ */ a3("button", { class: "small", id: id2, disabled: busy3, onClick: async () => {
         setBusy(true);
         await set2(!on2);
         setBusy(false);
@@ -1521,7 +1521,7 @@
     ] });
   }
   function NewHomelab({ i: i3, create, choose, other }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const go3 = async () => {
       setBusy(true);
       try {
@@ -1534,7 +1534,7 @@
       /* @__PURE__ */ a3(CardHead, { title: "Start your homelab" }),
       /* @__PURE__ */ a3("p", { children: `Homelab Wizard makes the folder everything lives in, at ${i3.newRoot}, with the apps' settings and guides. Your photos, media, and backups can live elsewhere; Settings says where.` }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
-        /* @__PURE__ */ a3("button", { id: "createHomelab", class: "primary", disabled: busy2, onClick: go3, children: busy2 ? "Setting it up…" : "Set it up for me" }),
+        /* @__PURE__ */ a3("button", { id: "createHomelab", class: "primary", disabled: busy3, onClick: go3, children: busy3 ? "Setting it up…" : "Set it up for me" }),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
           "Already have one? ",
           /* @__PURE__ */ a3(ActionLink, { onClick: choose, children: "Choose it" }),
@@ -2518,7 +2518,7 @@
     return { words: words6, tone };
   }
   function StartAgent({ id: id2, start: start2, label = "Start it", cls = "small" }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const go3 = async () => {
       setBusy(true);
       try {
@@ -2527,7 +2527,7 @@
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ a3("button", { id: id2, class: cls, disabled: busy2, onClick: go3, children: busy2 ? "Starting…" : label });
+    return /* @__PURE__ */ a3("button", { id: id2, class: cls, disabled: busy3, onClick: go3, children: busy3 ? "Starting…" : label });
   }
   function HealthTiles(p3) {
     return /* @__PURE__ */ a3($2, { children: facts(p3).map((f4) => /* @__PURE__ */ a3(
@@ -2642,7 +2642,7 @@
 
   // web/src/parts/Notes.tsx
   function StatusNote({ text: text3, down, runtime, start: start2 }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [failed, setFailed] = s2("");
     if (!down) return /* @__PURE__ */ a3($2, { children: text3 });
     const off2 = /not running/.test(down);
@@ -2662,7 +2662,7 @@
       /* @__PURE__ */ a3("strong", { children: off2 ? `${name} isn’t running` : "Home can’t read the apps right now" }),
       !(off2 && start2) && /* @__PURE__ */ a3("div", { class: "muted", children: down }),
       /* @__PURE__ */ a3("div", { class: "muted", children: "Every app is paused until it starts." }),
-      off2 && start2 && /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { type: "button", class: "primary small", disabled: busy2, onClick: click, children: busy2 ? "Starting…" : `Start ${runtime || "it"}` }) }),
+      off2 && start2 && /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { type: "button", class: "primary small", disabled: busy3, onClick: click, children: busy3 ? "Starting…" : `Start ${runtime || "it"}` }) }),
       failed && /* @__PURE__ */ a3("div", { class: "bad", children: failed })
     ] });
   }
@@ -2923,7 +2923,7 @@
     return `Keeps their Finances private${isNaN(d3.getTime()) ? "" : ` (last saved ${d3.toLocaleDateString("en-US", { month: "short", day: "numeric" })})`}`;
   }
   function Person({ p: p3, on: on2, sealed }) {
-    const [busy2, setBusy] = s2("");
+    const [busy3, setBusy] = s2("");
     const [sure, setSure] = s2(false);
     const run2 = async (action) => {
       setBusy(action);
@@ -2939,7 +2939,7 @@
         {
           class: "small",
           title: "Their sign-in link works once: if they never used it, or it ran out, this makes a new one on a fresh welcome page (the old link stops working)",
-          disabled: busy2 === "welcome",
+          disabled: busy3 === "welcome",
           onClick: async () => {
             if (await run2("welcome")) on2.openWelcome(p3.username);
           },
@@ -2951,7 +2951,7 @@
         {
           class: "small",
           title: "A new password for their films and music apps (Jellyfin and Navidrome), on a fresh welcome page",
-          disabled: busy2 === "password",
+          disabled: busy3 === "password",
           onClick: async () => {
             if (await run2("password")) on2.openWelcome(p3.username);
           },
@@ -2963,7 +2963,7 @@
         {
           class: "small danger",
           title: "Turn their sign-in off; their photos, documents, and the rest stay" + (sealed !== void 0 ? ". Their private Finances stay too: you can delete them, but never open them" : ""),
-          disabled: busy2 === "remove",
+          disabled: busy3 === "remove",
           onClick: async () => {
             if (!sure) {
               setSure(true);
@@ -2995,7 +2995,7 @@
     const [email, setEmail] = s2("");
     const [picked, setPicked] = s2(/* @__PURE__ */ new Set());
     const [only, setOnly] = s2(false);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const toggle2 = (id2, on3) => {
       if (on3) setOnly(true);
       setPicked((s3) => {
@@ -3042,7 +3042,7 @@
           a4.name
         ] }, a4.id))
       ] }),
-      /* @__PURE__ */ a3("button", { class: "small primary", id: "addPerson", disabled: busy2, onClick: add, children: "Add them" })
+      /* @__PURE__ */ a3("button", { class: "small primary", id: "addPerson", disabled: busy3, onClick: add, children: "Add them" })
     ] });
   }
   function People({ people, pocket, apps: apps2, log: log2, on: on2, privateFinances, justAdded: justAdded2 }) {
@@ -3434,7 +3434,7 @@
     const [o4, setO] = s2(none);
     const [plan, setPlan] = s2("");
     const [typed2, setTyped] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [log2, setLog] = s2("");
     const [result, setResult] = s2("");
     const logRef = _2(null);
@@ -3503,11 +3503,11 @@
       /* @__PURE__ */ a3("div", { ref: sheet2, children: /* @__PURE__ */ a3(Sheet, { id: "uninstallSheet", titleId: "uninstallTitle", children: /* @__PURE__ */ a3("div", { id: "uninstall", class: "uninstall", children: [
         /* @__PURE__ */ a3("h2", { id: "uninstallTitle", children: title }),
         choices(machine).map((c4) => /* @__PURE__ */ a3("label", { class: "check" + (c4.danger ? " danger" : ""), title: c4.note, children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", id: "uninstall-" + c4.key, checked: o4[c4.key], disabled: busy2 || c4.key === "data" && o4.folder, onChange: (e3) => set2(c4.key, e3.currentTarget.checked) }),
+          /* @__PURE__ */ a3("input", { type: "checkbox", id: "uninstall-" + c4.key, checked: o4[c4.key], disabled: busy3 || c4.key === "data" && o4.folder, onChange: (e3) => set2(c4.key, e3.currentTarget.checked) }),
           " ",
           /* @__PURE__ */ a3("strong", { children: c4.label })
         ] }, c4.key)),
-        !plan && /* @__PURE__ */ a3("button", { id: "uninstallReview", class: "btn", disabled: busy2, onClick: review2, children: "Review what goes…" }),
+        !plan && /* @__PURE__ */ a3("button", { id: "uninstallReview", class: "btn", disabled: busy3, onClick: review2, children: "Review what goes…" }),
         plan && /* @__PURE__ */ a3("div", { class: "uninstallconfirm", children: [
           /* @__PURE__ */ a3("pre", { id: "uninstallPlan", children: plan }),
           o4.everythingElse && /* @__PURE__ */ a3("p", { class: "bad", children: "Everything else in the container runtime goes too, the homelab’s or not, and cannot be brought back." }),
@@ -3516,11 +3516,11 @@
             /* @__PURE__ */ a3("code", { children: phrase }),
             " to go ahead:",
             " ",
-            /* @__PURE__ */ a3("input", { id: "uninstallTyped", type: "text", autocomplete: "off", spellcheck: false, value: typed2, disabled: busy2, onInput: (e3) => setTyped(e3.currentTarget.value) })
+            /* @__PURE__ */ a3("input", { id: "uninstallTyped", type: "text", autocomplete: "off", spellcheck: false, value: typed2, disabled: busy3, onInput: (e3) => setTyped(e3.currentTarget.value) })
           ] }),
           /* @__PURE__ */ a3("div", { class: "actions", children: [
-            /* @__PURE__ */ a3("button", { id: "uninstallGo", class: "btn danger", disabled: busy2 || typed2.trim().toLowerCase() !== phrase, onClick: go3, children: "Uninstall" }),
-            /* @__PURE__ */ a3("button", { class: "btn", disabled: busy2, onClick: () => {
+            /* @__PURE__ */ a3("button", { id: "uninstallGo", class: "btn danger", disabled: busy3 || typed2.trim().toLowerCase() !== phrase, onClick: go3, children: "Uninstall" }),
+            /* @__PURE__ */ a3("button", { class: "btn", disabled: busy3, onClick: () => {
               setPlan("");
               setTyped("");
             }, children: "Cancel" })
@@ -3529,7 +3529,7 @@
         log2 && /* @__PURE__ */ a3("pre", { id: "uninstallLog", role: "log", ref: logRef, children: log2 }),
         result === "done" && /* @__PURE__ */ a3("p", { id: "uninstallDone", class: "ok", children: o4.app ? "Done. Homelab Wizard quits now." : "Done: the log’s last lines say what is left for you." }),
         result === "failed" && /* @__PURE__ */ a3("p", { id: "uninstallFailed", class: "bad", children: "Some of it could not be removed: the log says which." }),
-        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { id: "uninstallClose", class: "small", disabled: busy2, onClick: close3, children: "Close" }) })
+        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { id: "uninstallClose", class: "small", disabled: busy3, onClick: close3, children: "Close" }) })
       ] }) }) })
     ] });
   }
@@ -3780,8 +3780,8 @@
     const keeps = (x3) => /[A-Za-z]/.test(x3.replace(leading, "")) ? x3 : s3;
     const cols = s3.split(/\s{2,}/);
     if (cols.length > 1) {
-      const last2 = cols[cols.length - 1], two = last2.match(/^(.+)\s(\S+)$/);
-      if (isState(last2)) {
+      const last3 = cols[cols.length - 1], two = last3.match(/^(.+)\s(\S+)$/);
+      if (isState(last3)) {
         const town = cols.length > 2 && townColumn.test(cols[cols.length - 2]);
         const shop = cols.slice(0, town ? -2 : -1).join(" ");
         return keeps(town ? shop : unglued(shop));
@@ -4026,7 +4026,7 @@
   function csvRows(text3) {
     const first2 = text3.split(/\r?\n/, 1)[0] || "";
     const sep = (first2.match(/;/g) || []).length > (first2.match(/,/g) || []).length ? ";" : first2.includes("	") && !first2.includes(",") ? "	" : ",";
-    const rows = [];
+    const rows2 = [];
     let row = [], cell3 = "", quoted = false;
     for (let i3 = 0; i3 < text3.length; i3++) {
       const c4 = text3[i3];
@@ -4044,33 +4044,33 @@
         if (c4 === "\r" && text3[i3 + 1] === "\n") i3++;
         row.push(cell3);
         cell3 = "";
-        if (row.some((x3) => x3.trim())) rows.push(row);
+        if (row.some((x3) => x3.trim())) rows2.push(row);
         row = [];
       } else cell3 += c4;
     }
     row.push(cell3);
-    if (row.some((x3) => x3.trim())) rows.push(row);
-    return rows.map((r3) => r3.map((x3) => x3.trim()));
+    if (row.some((x3) => x3.trim())) rows2.push(row);
+    return rows2.map((r3) => r3.map((x3) => x3.trim()));
   }
   function csvTable(text3) {
-    const rows = csvRows(text3);
-    const at2 = rows.slice(0, 30).findIndex((r3) => {
+    const rows2 = csvRows(text3);
+    const at2 = rows2.slice(0, 30).findIndex((r3) => {
       const c4 = guessColumns(r3);
       return c4.date >= 0 && (c4.amount >= 0 || c4.debit >= 0 || c4.credit >= 0);
     });
-    if (at2 > 0) return rows.slice(at2);
-    if (at2 < 0 && rows.length && isRow(rows[0])) {
-      const width = Math.max(...rows.map((r3) => r3.length));
-      const body = rows.slice(0, 30);
+    if (at2 > 0) return rows2.slice(at2);
+    if (at2 < 0 && rows2.length && isRow(rows2[0])) {
+      const width = Math.max(...rows2.map((r3) => r3.length));
+      const body = rows2.slice(0, 30);
       const all = (i3, ok) => {
         const cells = cellsOf(body, i3);
         return cells.length > 0 && cells.length === body.length && cells.every(ok);
       };
       const date = [...Array(width).keys()].find((i3) => all(i3, (c4) => !!readDay(c4)));
       const amount = [...Array(width).keys()].find((i3) => i3 !== date && all(i3, isAmount));
-      if (date !== void 0 && amount !== void 0) return [[...Array(width).keys()].map((i3) => i3 === date ? "Date" : i3 === amount ? "Amount" : ""), ...rows];
+      if (date !== void 0 && amount !== void 0) return [[...Array(width).keys()].map((i3) => i3 === date ? "Date" : i3 === amount ? "Amount" : ""), ...rows2];
     }
-    return rows;
+    return rows2;
   }
   var isAmount = (c4) => /^[-+(]?[$€£]?\d[\d,.]*[.,]\d{2}\)?-?$/.test(c4.trim());
   var isRow = (r3) => r3.some((c4) => !!readDay(c4)) && r3.some((c4) => isAmount(c4));
@@ -4121,8 +4121,8 @@
   function daysFirst(cells) {
     return cells.some((c4) => /^\d{1,2}\./.test(c4) || /^(\d{1,2})\//.exec(c4) && +/^(\d{1,2})\//.exec(c4)[1] > 12);
   }
-  function fromCsv(rows, col) {
-    const body = rows.slice(1);
+  function fromCsv(rows2, col) {
+    const body = rows2.slice(1);
     const dayFirst = daysFirst(body.map((r3) => r3[col.date] || ""));
     const money4 = (s3) => {
       const n4 = parseAmount((s3 || "").replace(/[()]/g, (p3) => p3 === "(" ? "-" : ""));
@@ -4137,9 +4137,9 @@
     }
     return out;
   }
-  function chargesPlus(rows) {
-    const n4 = rows.filter((t3) => t3.amount).length;
-    return n4 >= 3 && rows.filter((t3) => t3.amount > 0).length > n4 / 2;
+  function chargesPlus(rows2) {
+    const n4 = rows2.filter((t3) => t3.amount).length;
+    return n4 >= 3 && rows2.filter((t3) => t3.amount > 0).length > n4 / 2;
   }
   function fromOfx(text3) {
     const out = [];
@@ -4208,7 +4208,7 @@
   var isOfx = (text3) => /<OFX>|OFXHEADER/i.test(text3.slice(0, 2e3));
   var byBank = (t3, account, q) => !!t3.id && (q.account === account && q.bank === t3.id || q.to === account && q.toBank === t3.id);
   var sameAs = (t3, account, q) => (q.account === account || q.to === account) && (q.date === t3.date || q.to === account && Math.abs(dayNo(q.date) - dayNo(t3.date)) <= pairDays) && Math.abs((q.to === account ? -q.amount : q.amount) - t3.amount) < 5e-3 && (!q.payee || !t3.payee || alike(q.payee, t3.payee) || q.to === account && !!q.toBank);
-  function alreadyIn(rows, account, ledger) {
+  function alreadyIn(rows2, account, ledger) {
     const used = /* @__PURE__ */ new Set(), out = /* @__PURE__ */ new Set();
     const take = (i3, ok) => {
       if (out.has(i3)) return;
@@ -4218,9 +4218,9 @@
         out.add(i3);
       }
     };
-    rows.forEach((t3, i3) => take(i3, (q) => byBank(t3, account, q)));
-    rows.forEach((t3, i3) => take(i3, (q) => sameAs(t3, account, q) || !!t3.raw && sameAs({ ...t3, payee: t3.raw }, account, q)));
-    rows.forEach((t3, i3) => take(i3, (q) => notedAs(t3, account, q)));
+    rows2.forEach((t3, i3) => take(i3, (q) => byBank(t3, account, q)));
+    rows2.forEach((t3, i3) => take(i3, (q) => sameAs(t3, account, q) || !!t3.raw && sameAs({ ...t3, payee: t3.raw }, account, q)));
+    rows2.forEach((t3, i3) => take(i3, (q) => notedAs(t3, account, q)));
     return out;
   }
   var pairDays = 3;
@@ -5903,6 +5903,32 @@
     if (el3) render(hidden2 && bg ? /* @__PURE__ */ a3(Chip2, { b: bg }) : null, el3);
   }
 
+  // web/src/job/busy.ts
+  var building = /* @__PURE__ */ new Set(["waiting", "downloading", "downloaded", "building", "setting-up", "replacing", "starting", "running"]);
+  var busyFor = 2 * 60 * 1e3;
+  var rows = {};
+  function noteBusy(u3, now2 = Date.now()) {
+    rows[u3.app] = { stage: u3.stage, failed: !!u3.failed, at: now2 };
+  }
+  function resetBusy() {
+    rows = {};
+  }
+  function busy(id2, now2 = Date.now()) {
+    const r3 = rows[id2];
+    return !!r3 && !r3.failed && building.has(r3.stage) && now2 - r3.at < busyFor;
+  }
+  function steady(st, now2 = Date.now()) {
+    const ids = st.apps.filter((a4) => busy(a4.id, now2) && unsteady(a4)).map((a4) => a4.id);
+    if (!ids.length) return st;
+    const key8 = ids.join(" ");
+    if (last && last.from === st && last.key === key8) return last.to;
+    const to = { ...st, apps: st.apps.map((a4) => ids.includes(a4.id) ? { ...a4, state: "running", health: "", notAnswering: "" } : a4) };
+    last = { from: st, key: key8, to };
+    return to;
+  }
+  var last = null;
+  var unsteady = (a4) => a4.state !== "running" || a4.health === "restarting" || a4.health === "unhealthy" || !!a4.notAnswering;
+
   // web/src/jobs.ts
   var jobBox = "cli";
   function endJob() {
@@ -5913,6 +5939,7 @@
   function startJob(box) {
     jobBox = box;
     jobRows = {};
+    resetBusy();
     jobSteps = false;
     clearJob(box);
   }
@@ -5929,18 +5956,19 @@
   function jobApp(u3) {
     const fresh = !jobRows[u3.app];
     jobRows[u3.app] = u3;
-    const rows = Object.values(jobRows);
-    mountJobApps($(jobBox + "Apps"), rows);
+    noteBusy(u3);
+    const rows2 = Object.values(jobRows);
+    mountJobApps($(jobBox + "Apps"), rows2);
     const d3 = $(jobBox + "Details");
     if (d3 && fresh && !d3.dataset.touched) d3.open = false;
     if (jobSteps) return;
     const box = $(jobBox + "Progress");
     if (!box) return;
-    const ready2 = rows.filter((r3) => r3.done && !r3.failed).length;
+    const ready2 = rows2.filter((r3) => r3.done && !r3.failed).length;
     box.hidden = false;
     box.classList.remove("failed");
-    box.querySelector(".fill").style.width = `${Math.round(overall(rows) * 100)}%`;
-    box.querySelector(".step").textContent = rows.length === 1 ? rows[0].words : `${ready2} of ${rows.length} apps ready`;
+    box.querySelector(".fill").style.width = `${Math.round(overall(rows2) * 100)}%`;
+    box.querySelector(".step").textContent = rows2.length === 1 ? rows2[0].words : `${ready2} of ${rows2.length} apps ready`;
     mirror();
   }
   document.addEventListener("click", (e3) => {
@@ -6078,25 +6106,25 @@
       })
     ] });
     if (part === "facts") {
-      const rows = [];
-      if (app.warning) rows.push(["Before you install", app.warning, "warn"]);
-      for (const d3 of needs) rows.push(["Needs", /* @__PURE__ */ a3($2, { children: [
+      const rows2 = [];
+      if (app.warning) rows2.push(["Before you install", app.warning, "warn"]);
+      for (const d3 of needs) rows2.push(["Needs", /* @__PURE__ */ a3($2, { children: [
         name(d3),
         /* @__PURE__ */ a3("span", { class: "muted", children: " · " }),
         /* @__PURE__ */ a3("span", { id: d3 === needs[0] ? "storeDep" : void 0, class: states2[d3] === "running" ? "ok" : "muted", children: depState(states2[d3]) })
       ] })]);
-      if (goes.length) rows.push(["Goes with", /* @__PURE__ */ a3($2, { children: goes.map(([id2, why]) => /* @__PURE__ */ a3("span", { class: "goes", "data-app": id2, title: why, children: [
+      if (goes.length) rows2.push(["Goes with", /* @__PURE__ */ a3($2, { children: goes.map(([id2, why]) => /* @__PURE__ */ a3("span", { class: "goes", "data-app": id2, title: why, children: [
         /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(id2), children: name(id2) }),
         states2[id2] && states2[id2] !== "missing" && /* @__PURE__ */ a3("span", { class: states2[id2] === "running" ? "ok" : "muted", children: [
           " · ",
           depState(states2[id2])
         ] })
       ] }, id2)) })]);
-      if (g3.updates) rows.push(["Updates", /* @__PURE__ */ a3(Rich, { text: g3.updates }), "guidefact"]);
-      if (g3.memory) rows.push(["Memory", `About ${g3.memory >= 1e3 ? (g3.memory / 1e3).toFixed(1).replace(/\.0$/, "") + " GB" : g3.memory + " MB"} when busy`, "guidefact"]);
-      notes.forEach((n4, i3) => rows.push([i3 ? "" : "To know", n4, "aboutnote"]));
-      if (!rows.length) return null;
-      return /* @__PURE__ */ a3("dl", { class: "storefactlist", children: rows.map(([k3, v3, tone], i3) => /* @__PURE__ */ a3("div", { class: "storefact" + (tone ? " " + tone : ""), children: [
+      if (g3.updates) rows2.push(["Updates", /* @__PURE__ */ a3(Rich, { text: g3.updates }), "guidefact"]);
+      if (g3.memory) rows2.push(["Memory", `About ${g3.memory >= 1e3 ? (g3.memory / 1e3).toFixed(1).replace(/\.0$/, "") + " GB" : g3.memory + " MB"} when busy`, "guidefact"]);
+      notes.forEach((n4, i3) => rows2.push([i3 ? "" : "To know", n4, "aboutnote"]));
+      if (!rows2.length) return null;
+      return /* @__PURE__ */ a3("dl", { class: "storefactlist", children: rows2.map(([k3, v3, tone], i3) => /* @__PURE__ */ a3("div", { class: "storefact" + (tone ? " " + tone : ""), children: [
         k3 && /* @__PURE__ */ a3("dt", { children: k3 }),
         /* @__PURE__ */ a3("dd", { children: v3 })
       ] }, i3)) });
@@ -6167,7 +6195,7 @@
     const [category, setCategory] = s2("cloud");
     const [pasted, setPasted] = s2(null);
     const [problem, setProblem] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const shown10 = find2 ? order2.filter((a4) => plain(a4.name + " " + a4.description).includes(plain(find2))) : order2;
     const tick4 = (id2, on2) => setTicked((t3) => on2 ? [...t3, id2] : t3.filter((x3) => x3 !== id2));
     const doRead = async () => {
@@ -6252,7 +6280,7 @@
               setPasted(null);
             }, children: catalog2.categories.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) })
           ] }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "btn", id: "stackRead", disabled: busy2 || !text3.trim(), onClick: doRead, children: "Read" })
+          /* @__PURE__ */ a3("button", { type: "button", class: "btn", id: "stackRead", disabled: busy3 || !text3.trim(), onClick: doRead, children: "Read" })
         ] }),
         pasted && /* @__PURE__ */ a3("ul", { class: "stackadd", "aria-label": "To add", children: pasted.apps.map((s3) => /* @__PURE__ */ a3("li", { children: [
           /* @__PURE__ */ a3(AppMark, { name: s3.name, icon: "", small: true }),
@@ -6265,10 +6293,10 @@
       ] }),
       problem && /* @__PURE__ */ a3("p", { class: "bad", role: "alert", children: problem }),
       /* @__PURE__ */ a3("div", { class: "row stackfoot", children: [
-        editing2 && remove && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn bad", id: "stackRemove", disabled: busy2, onClick: doRemove, children: "Remove stack" }),
+        editing2 && remove && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn bad", id: "stackRemove", disabled: busy3, onClick: doRemove, children: "Remove stack" }),
         /* @__PURE__ */ a3("span", { class: "grow" }),
         /* @__PURE__ */ a3("button", { type: "button", class: "btn", onClick: close3, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "primary small", id: "stackSave", disabled: busy2 || !name.trim() || !(ticked.length || pasted?.apps.length), onClick: doSave, children: editing2 ? "Save" : "Make stack" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "primary small", id: "stackSave", disabled: busy3 || !name.trim() || !(ticked.length || pasted?.apps.length), onClick: doSave, children: editing2 ? "Save" : "Make stack" })
       ] })
     ] });
   }
@@ -8017,7 +8045,7 @@
     const [picked, setPicked] = s2(null);
     const [code2, setCode] = s2("");
     const [address, setAddress] = s2(null);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [error, setError] = s2("");
     const close3 = () => {
       const el3 = document.getElementById("mirrorSheet");
@@ -8044,7 +8072,7 @@
       setCode("");
       setError("");
     };
-    const ready2 = code2.trim().length >= 8 && !busy2;
+    const ready2 = code2.trim().length >= 8 && !busy3;
     if (picked) {
       return /* @__PURE__ */ a3("div", { class: "mirroropen", "data-step": "code", children: [
         /* @__PURE__ */ a3("div", { class: "row sheethead", children: [
@@ -8074,11 +8102,11 @@
         ] }),
         error && /* @__PURE__ */ a3("p", { class: "bad", id: "mirrorError", role: "alert", children: error }),
         /* @__PURE__ */ a3("div", { class: "actions mirroractions", children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "btn", disabled: busy2, onClick: () => {
+          /* @__PURE__ */ a3("button", { type: "button", class: "btn", disabled: busy3, onClick: () => {
             setPicked(null);
             setError("");
           }, children: "Cancel" }),
-          /* @__PURE__ */ a3("button", { type: "button", id: "mirrorConnect", class: "primary", disabled: !ready2, onClick: connect, children: busy2 ? "Connecting…" : "Connect" })
+          /* @__PURE__ */ a3("button", { type: "button", id: "mirrorConnect", class: "primary", disabled: !ready2, onClick: connect, children: busy3 ? "Connecting…" : "Connect" })
         ] })
       ] });
     }
@@ -8839,6 +8867,7 @@
 
   // web/src/status/AppList.tsx
   function stateOf(a4, batteryPaused, held2 = {}) {
+    if (busy(a4.id)) return ["", "Updating"];
     if (a4.state === "stopped" && held2[a4.id]) return [keptRestarting(held2[a4.id]) ? "bad" : "", stoppedWords(held2[a4.id])];
     if (a4.state !== "running" && batteryPaused.has(a4.id)) return ["warn", "Paused on battery"];
     if (a4.state === "stopped" && a4.waitingFor) return ["warn", `Waiting for the ${a4.waitingFor.replace(/^\/Volumes\//, "")} drive`];
@@ -8866,13 +8895,13 @@
     return mins < 60 ? mins === 1 ? "a minute" : `${mins} minutes` : hours < 48 ? hours === 1 ? "an hour" : `${hours} hours` : `${Math.round(hours / 24)} days`;
   }
   function NativeButton({ a: a4, title, label, open: open4 }) {
-    const [busy2, setBusy] = s2(false);
-    return /* @__PURE__ */ a3("button", { class: "small", title, disabled: busy2, onClick: () => {
+    const [busy3, setBusy] = s2(false);
+    return /* @__PURE__ */ a3("button", { class: "small", title, disabled: busy3, onClick: () => {
       setBusy(true);
       open4().catch(() => setBusy(false));
     }, children: label });
   }
-  function Actions2({ a: a4, entry: entry2, busy: busy2, os, on: on2, marks: marks2 }) {
+  function Actions2({ a: a4, entry: entry2, busy: busy3, os, on: on2, marks: marks2 }) {
     const mark = (name) => marks2 ? /* @__PURE__ */ a3(Icon, { name }) : null;
     if (entry2?.kind === "native") {
       const title = os === "mac" ? `Open ${a4.name}; it then keeps running in the menu bar` : os === "windows" ? `Start ${a4.name} (Windows asks for approval)` : `Start ${a4.name}'s service (asks for your password)`;
@@ -8890,7 +8919,7 @@
       "Install"
     ] });
     if (a4.state !== "running") return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("button", { class: "small rowmain change" + (marks2 ? " primary" : ""), title: `Start ${a4.name}`, disabled: busy2, onClick: () => on2.act(a4, "start"), children: [
+      /* @__PURE__ */ a3("button", { class: "small rowmain change" + (marks2 ? " primary" : ""), title: `Start ${a4.name}`, disabled: busy3, onClick: () => on2.act(a4, "start"), children: [
         mark("start"),
         "Start"
       ] }),
@@ -8940,10 +8969,10 @@
 
   // web/src/status/CategoryPanel.tsx
   var lineFits = 18;
-  function CategoryPanel({ rows, icons: icons4, open: open4, fix, still }) {
+  function CategoryPanel({ rows: rows2, icons: icons4, open: open4, fix, still }) {
     const act = fix;
-    if (!rows.length) return null;
-    return /* @__PURE__ */ a3(Card, { kind: "ovpanel", id: "statusPanelCard", children: /* @__PURE__ */ a3("ul", { class: "ovrows", children: rows.map((r3) => {
+    if (!rows2.length) return null;
+    return /* @__PURE__ */ a3(Card, { kind: "ovpanel", id: "statusPanelCard", children: /* @__PURE__ */ a3("ul", { class: "ovrows", children: rows2.map((r3) => {
       const running5 = r3.apps.filter((a4) => a4.state === "running").length;
       const names5 = r3.apps.map((a4) => a4.name);
       const lead2 = r3.stopped.length ? [`${r3.stopped.join(", ")} stopped`, ...names5.filter((n4) => !r3.stopped.includes(n4))] : names5;
@@ -9337,19 +9366,19 @@
     }
     mountJobs(card, { jobs: jobsData.value, place: place2, create });
   }
-  async function backupTask(action, busy2, done, failed) {
+  async function backupTask(action, busy3, done, failed) {
     const panel = $("backupPanel"), log2 = $("backupLog");
     const btns = () => [$("backupNow"), document.getElementById("restoreTest")].filter(Boolean);
     panel.hidden = false;
     jobStarted($("backupDetails"), $("backupDone"));
-    $("backupTitle").textContent = busy2;
+    $("backupTitle").textContent = busy3;
     log2.textContent = "";
     btns().forEach((b) => {
       b.disabled = true;
     });
     let ok = true;
-    await inTurn(busy2.replace(/…$/, ""), async () => {
-      $("backupTitle").textContent = busy2;
+    await inTurn(busy3.replace(/…$/, ""), async () => {
+      $("backupTitle").textContent = busy3;
       startJob("backup");
       const off2 = window.runtime.EventsOn("cli:log", (line) => {
         log2.textContent += line + "\n";
@@ -9366,7 +9395,7 @@
         if (typeof off2 === "function") off2();
       }
     }, (behind) => {
-      $("backupTitle").textContent = `${waitWords(behind)}, then: ${busy2}`;
+      $("backupTitle").textContent = `${waitWords(behind)}, then: ${busy3}`;
     });
     $("backupTitle").textContent = ok ? done : failed;
     jobFinished($("backupDetails"), $("backupDone"), ok);
@@ -9387,10 +9416,10 @@
     jobStarted($("backupDetails"), $("backupDone"));
     $("backupTitle").textContent = direction === "out" ? "Moving out (a backup first, then packing)…" : "Moving in…";
     log2.textContent = "";
-    const busy2 = $("backupTitle").textContent;
+    const busy3 = $("backupTitle").textContent;
     let file = "", ok = true;
     await inTurn(direction === "out" ? "Moving out" : "Moving in", async () => {
-      $("backupTitle").textContent = busy2;
+      $("backupTitle").textContent = busy3;
       const off2 = window.runtime.EventsOn("cli:log", (line) => {
         log2.textContent += line + "\n";
         log2.scrollTop = log2.scrollHeight;
@@ -9404,7 +9433,7 @@
         if (typeof off2 === "function") off2();
       }
     }, (behind) => {
-      $("backupTitle").textContent = `${waitWords(behind)}, then: ${busy2}`;
+      $("backupTitle").textContent = `${waitWords(behind)}, then: ${busy3}`;
     });
     button.disabled = false;
     delete button.dataset.sure;
@@ -9532,28 +9561,28 @@
   };
   function fixRows(p3) {
     if (!p3.runtime) return [{ key: "runtime", name: "Containers", why: "Not running", what: "Start them" }];
-    const rows = [];
+    const rows2 = [];
     for (const it of p3.items || []) {
       const k3 = kinds2[it.kind];
-      if (k3) for (const a4 of it.apps || []) rows.push({ key: `${it.kind}:${a4.id}`, id: a4.id, name: a4.name, ...k3 });
-      else if (it.kind === "bouncer") rows.push({ key: "bouncer", name: "CrowdSec", why: "Bans not enforced", what: "Reconnect the proxy" });
-      else if (it.kind === "space") rows.push({ key: "space", name: "Disk space", why: "Getting full", what: "Remove unused images" });
-      else if (it.kind === "jobs") rows.push({ key: "jobs", name: "Scheduled jobs", why: `${(it.jobs || []).length} missing`, what: "Install" });
+      if (k3) for (const a4 of it.apps || []) rows2.push({ key: `${it.kind}:${a4.id}`, id: a4.id, name: a4.name, ...k3 });
+      else if (it.kind === "bouncer") rows2.push({ key: "bouncer", name: "CrowdSec", why: "Bans not enforced", what: "Reconnect the proxy" });
+      else if (it.kind === "space") rows2.push({ key: "space", name: "Disk space", why: "Getting full", what: "Remove unused images" });
+      else if (it.kind === "jobs") rows2.push({ key: "jobs", name: "Scheduled jobs", why: `${(it.jobs || []).length} missing`, what: "Install" });
     }
-    return rows;
+    return rows2;
   }
-  function fixLabel(rows) {
-    const n4 = rows.length, apps2 = rows.every((r3) => r3.id);
+  function fixLabel(rows2) {
+    const n4 = rows2.length, apps2 = rows2.every((r3) => r3.id);
     return `Fix ${n4} ${apps2 ? n4 === 1 ? "app" : "apps" : n4 === 1 ? "thing" : "things"}`;
   }
-  function FixRows({ rows, logs }) {
-    if (!rows.length) {
+  function FixRows({ rows: rows2, logs }) {
+    if (!rows2.length) {
       return /* @__PURE__ */ a3("div", { class: "fixclear", children: [
         /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
         "All apps running"
       ] });
     }
-    return /* @__PURE__ */ a3("ul", { class: "fixrows" + (rows.some((r3) => r3.state) ? " ran" : ""), children: rows.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.key, children: [
+    return /* @__PURE__ */ a3("ul", { class: "fixrows" + (rows2.some((r3) => r3.state) ? " ran" : ""), children: rows2.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.key, children: [
       r3.id ? /* @__PURE__ */ a3(AppMark, { id: r3.id, name: r3.name, icon: "", small: true }) : /* @__PURE__ */ a3("span", { class: "appmark mini", "aria-hidden": "true", children: r3.name.slice(0, 1) }),
       /* @__PURE__ */ a3("span", { class: "fixname", children: [
         /* @__PURE__ */ a3("strong", { children: r3.name }),
@@ -9623,14 +9652,14 @@
   function cleanupRows(p3) {
     return (p3.containers || []).map((c4) => ({ name: c4.name, app: c4.app, appName: c4.appName || c4.name, image: c4.image }));
   }
-  function afterCleanup(rows, again) {
+  function afterCleanup(rows2, again) {
     const left = new Set((again?.containers || []).map((c4) => c4.name));
-    return rows.map((r3) => ({ ...r3, state: again && !left.has(r3.name) ? "removed" : "kept" }));
+    return rows2.map((r3) => ({ ...r3, state: again && !left.has(r3.name) ? "removed" : "kept" }));
   }
-  function CleanupRows({ rows, logs }) {
-    const ran = rows.some((r3) => r3.state);
+  function CleanupRows({ rows: rows2, logs }) {
+    const ran = rows2.some((r3) => r3.state);
     return /* @__PURE__ */ a3("div", { class: "updrows cleanrows", children: [
-      rows.length ? /* @__PURE__ */ a3("ul", { class: "fixrows" + (ran ? " ran" : ""), children: rows.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.name, children: [
+      rows2.length ? /* @__PURE__ */ a3("ul", { class: "fixrows" + (ran ? " ran" : ""), children: rows2.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.name, children: [
         /* @__PURE__ */ a3(AppMark, { id: r3.app, name: r3.appName, icon: "", small: true }),
         /* @__PURE__ */ a3("span", { class: "fixname", children: [
           /* @__PURE__ */ a3("strong", { children: r3.appName }),
@@ -9645,7 +9674,7 @@
         /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
         "No old containers left behind"
       ] }),
-      rows.length > 0 && !ran && /* @__PURE__ */ a3("p", { class: "updheld muted", children: [
+      rows2.length > 0 && !ran && /* @__PURE__ */ a3("p", { class: "updheld muted", children: [
         "Volumes and folders stay ",
         /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Only the stopped containers go. Their volumes stay unless you run homelab cleanup --volumes on this computer; the folders they used are never touched." })
       ] })
@@ -9748,8 +9777,8 @@
     }
     return { key: "mem", down: true };
   }
-  function sortRows(rows, value, down) {
-    return [...rows].sort((a4, b) => {
+  function sortRows(rows2, value, down) {
+    return [...rows2].sort((a4, b) => {
       const x3 = value(a4), y3 = value(b);
       if (x3 === null || y3 === null) return x3 === null && y3 === null ? 0 : x3 === null ? 1 : -1;
       const c4 = typeof x3 === "string" ? x3.localeCompare(String(y3)) : x3 - y3;
@@ -9829,9 +9858,9 @@
     const q = find2.trim().toLowerCase();
     const shown10 = ids.filter((id2) => (!cat || info(id2)?.category === cat) && (!stack || stacks.find((s3) => s3.id === stack)?.apps.includes(id2)) && (!q || nameOf(id2).toLowerCase().includes(q)));
     const value = (id2) => sort.key === "app" ? nameOf(id2).toLowerCase() : sort.key === "mem" ? id2 in mem ? mem[id2] : null : sort.key === "cpu" ? id2 in cpu ? cpu[id2] : null : disked[id2] || null;
-    const rows = sortRows(shown10, value, sort.key === "app" ? !sort.down : sort.down);
+    const rows2 = sortRows(shown10, value, sort.key === "app" ? !sort.down : sort.down);
     const filtered = !!(cat || stack || q);
-    const many = !filtered && !all && rows.length > 10;
+    const many = !filtered && !all && rows2.length > 10;
     const most2 = Math.max(1, ...ids.map((id2) => mem[id2] || 0));
     const setSort = (key8, from2) => {
       if (from2) held2.current = { el: from2, top: from2.getBoundingClientRect().top };
@@ -9929,7 +9958,7 @@
           ] })
         ] }),
         filtered && /* @__PURE__ */ a3("p", { class: "antsub muted", id: "antSubtotal", children: [...what2, `${shown10.length} ${shown10.length === 1 ? "app" : "apps"}`, formatMem(sum(mem)), sum(disked) ? formatDisk(sum(disked)) : ""].filter(Boolean).join(" · ") }),
-        rows.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
+        rows2.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
           /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
             head("app", "App", false),
             head("mem", "Memory"),
@@ -9937,7 +9966,7 @@
             head("disk", "Disk"),
             /* @__PURE__ */ a3("th", { class: "go", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Open" }) })
           ] }) }),
-          /* @__PURE__ */ a3("tbody", { children: (many ? rows.slice(0, 10) : rows).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, "data-app": id2, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
+          /* @__PURE__ */ a3("tbody", { children: (many ? rows2.slice(0, 10) : rows2).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, "data-app": id2, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
             /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
               /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
               /* @__PURE__ */ a3("span", { class: "antappname", children: nameOf(id2) })
@@ -9954,7 +9983,7 @@
             }, children: "›" }) })
           ] }, id2)) })
         ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: read ? "No match" : "Not read yet" }),
-        !filtered && rows.length > 10 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show top 10" : "Show all" })
+        !filtered && rows2.length > 10 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show top 10" : "Show all" })
       ] })
     ] });
   }
@@ -10045,7 +10074,7 @@
 
   // web/src/status/RowMenu.tsx
   var wide = () => matchMedia("(min-width: 701px)").matches;
-  function RowMenu({ a: a4, x: x3, y: y3, up, native, busy: busy2, companion: companion2, on: on2, close: close3, said: said2 }) {
+  function RowMenu({ a: a4, x: x3, y: y3, up, native, busy: busy3, companion: companion2, on: on2, close: close3, said: said2 }) {
     const box = _2(null);
     const [sure, setSure] = s2(false);
     const [later2, setLater] = s2(false);
@@ -10128,7 +10157,7 @@
             a4.name,
             " for a while"
           ] }),
-          stopChoices().map((c4) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", disabled: busy2, onClick: pick(() => on2.stopFor(a4, c4.until)), children: c4.label }, c4.until)),
+          stopChoices().map((c4) => /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", disabled: busy3, onClick: pick(() => on2.stopFor(a4, c4.until)), children: c4.label }, c4.until)),
           item("‹ Back", () => showLater(false), { cls: "menuback" }),
           /* @__PURE__ */ a3("p", { class: "menufoot muted", children: "It starts again by itself then." })
         ] }) : /* @__PURE__ */ a3($2, { children: [
@@ -10139,8 +10168,8 @@
           })),
           !!phones.length && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "sendphone", "aria-haspopup": "menu", onClick: () => showSend(true), children: "Send to my phone ›" }),
           !native && url && /* @__PURE__ */ a3("hr", {}),
-          !native && stopped2 && item("Start", pick(() => on2.act(a4, "start")), { disabled: busy2 }),
-          !native && running5 && item("Restart", pick(() => on2.act(a4, "restart")), { disabled: busy2 }),
+          !native && stopped2 && item("Start", pick(() => on2.act(a4, "start")), { disabled: busy3 }),
+          !native && running5 && item("Restart", pick(() => on2.act(a4, "restart")), { disabled: busy3 }),
           !native && running5 && item(sure ? `Click again to stop ${a4.name}` : "Stop", () => {
             if (!sure) {
               setSure(true);
@@ -10148,8 +10177,8 @@
             }
             close3(true);
             on2.act(a4, "stop");
-          }, { cls: sure ? "danger" : void 0, disabled: busy2 }),
-          !native && running5 && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "stoplater", "aria-haspopup": "menu", disabled: busy2, onClick: () => showLater(true), children: "Stop for a while ›" }),
+          }, { cls: sure ? "danger" : void 0, disabled: busy3 }),
+          !native && running5 && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "stoplater", "aria-haspopup": "menu", disabled: busy3, onClick: () => showLater(true), children: "Stop for a while ›" }),
           !native && /* @__PURE__ */ a3("hr", {}),
           !native && item("Logs", pick(() => on2.logs(a4))),
           item("Back up now", pick(() => on2.backupNow())),
@@ -11377,13 +11406,13 @@
       pageOpener.open(id2);
       requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
     };
-    const draw8 = (rows2) => mountSheet($("cliApps"), k(FixRows, { rows: rows2, logs }));
+    const draw8 = (rows3) => mountSheet($("cliApps"), k(FixRows, { rows: rows3, logs }));
     plan.textContent = "Looking…";
     plan.hidden = false;
     cliButtons([{ label: "Cancel", onClick: close3 }]);
-    let rows;
+    let rows2;
     try {
-      rows = fixRows(await go().FixPlan());
+      rows2 = fixRows(await go().FixPlan());
     } catch (e3) {
       showError(e3);
       close3();
@@ -11391,20 +11420,20 @@
     }
     if (!open4) return;
     plan.hidden = true;
-    if (!rows.length) {
+    if (!rows2.length) {
       $("cliTitle").textContent = "Nothing to fix";
-      draw8(rows);
+      draw8(rows2);
       cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
       return;
     }
-    const label = fixLabel(rows);
+    const label = fixLabel(rows2);
     $("cliTitle").textContent = label;
-    draw8(rows);
+    draw8(rows2);
     cliButtons([
       { label: "Cancel", onClick: close3 },
       { label, primary: true, onClick: async () => {
         const title = label;
-        draw8(rows.map((r3) => ({ ...r3, state: "working" })));
+        draw8(rows2.map((r3) => ({ ...r3, state: "working" })));
         runInSheet(title);
         cliButtons([hideButton]);
         const off2 = window.runtime.EventsOn("cli:log", (line) => {
@@ -11434,9 +11463,9 @@
         try {
           still = new Set(fixRows(await go().FixPlan()).map((r3) => r3.key));
         } catch {
-          still = new Set(rows.map((r3) => r3.key));
+          still = new Set(rows2.map((r3) => r3.key));
         }
-        const done = rows.map((r3) => ({ ...r3, state: still.has(r3.key) ? "failed" : "fixed" }));
+        const done = rows2.map((r3) => ({ ...r3, state: still.has(r3.key) ? "failed" : "fixed" }));
         draw8(done);
         const bad = done.some((r3) => r3.state === "failed");
         cliButtons(bad ? [{ label: "Try again", onClick: () => {
@@ -11555,16 +11584,16 @@
       open4 = false;
       panel.hidden = true;
     };
-    const draw8 = (rows2) => mountSheet($("cliApps"), k(CleanupRows, { rows: rows2, logs: () => {
+    const draw8 = (rows3) => mountSheet($("cliApps"), k(CleanupRows, { rows: rows3, logs: () => {
       details2.open = true;
     } }));
     mountSheet($("cliApps"), null);
     plan.textContent = "Looking…";
     plan.hidden = false;
     cliButtons([{ label: "Cancel", onClick: close3 }]);
-    let rows;
+    let rows2;
     try {
-      rows = cleanupRows(await go().CleanupPlan());
+      rows2 = cleanupRows(await go().CleanupPlan());
     } catch (e3) {
       showError(e3);
       close3();
@@ -11573,8 +11602,8 @@
     if (!open4) return;
     plan.hidden = true;
     plan.textContent = "";
-    draw8(rows);
-    if (!rows.length) {
+    draw8(rows2);
+    if (!rows2.length) {
       $("cliTitle").textContent = "Nothing to remove";
       cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
       return;
@@ -11615,14 +11644,14 @@
         again = await go().CleanupPlan();
       } catch {
       }
-      const done = afterCleanup(rows, again);
+      const done = afterCleanup(rows2, again);
       draw8(done);
       const gone = done.filter((r3) => r3.state === "removed").length;
       $("cliTitle").textContent = gone ? `Removed ${gone} ${gone === 1 ? "container" : "containers"}` : "Nothing removed";
       cliButtons([{ label: "Done", primary: true, onClick: close3 }]);
       loadStatus();
     };
-    cliButtons([{ label: "Cancel", onClick: close3 }, { label: `Remove ${rows.length}`, primary: true, onClick: run2 }]);
+    cliButtons([{ label: "Cancel", onClick: close3 }, { label: `Remove ${rows2.length}`, primary: true, onClick: run2 }]);
   }
 
   // web/src/status/board.ts
@@ -11871,10 +11900,10 @@
     drawPanel();
   }
   function drawPanel() {
-    const rows = state3.statusParts.filter((p3) => p3.id !== "pinned" && p3.apps.length);
-    $("statusAppsHead").hidden = !rows.length;
-    mountCategoryPanel($("statusPanel"), !rows.length ? null : {
-      rows: rows.map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => state3.lastStatus && troubled(a4, state3.lastStatus.stopped)).map((a4) => a4.name), summary: summaries[p3.id] })),
+    const rows2 = state3.statusParts.filter((p3) => p3.id !== "pinned" && p3.apps.length);
+    $("statusAppsHead").hidden = !rows2.length;
+    mountCategoryPanel($("statusPanel"), !rows2.length ? null : {
+      rows: rows2.map((p3) => ({ id: p3.id, label: p3.label, apps: p3.apps, stopped: p3.apps.filter((a4) => state3.lastStatus && troubled(a4, state3.lastStatus.stopped)).map((a4) => a4.name), summary: summaries[p3.id] })),
       icons: icons2,
       open: (id2) => pickStatusPart(id2),
       fix: fixGroup,
@@ -11968,10 +11997,10 @@
   }
   var statusData = store(() => readStatus());
   var remembered = null;
-  async function drawRemembered(last2) {
+  async function drawRemembered(last3) {
     let r3 = null;
     try {
-      r3 = await last2;
+      r3 = await last3;
     } catch {
       return;
     }
@@ -12008,7 +12037,7 @@
       mountStatusNote($("statusNote"), { text: "", down: String(e3 && e3.message || e3), runtime: hostData.value?.i.runtime, start: remote() ? void 0 : startRuntime });
       return;
     }
-    const st = statusData.value;
+    const st = steady(statusData.value);
     setStatusById(Object.fromEntries(st.apps.map((a4) => [a4.id, a4])));
     if (catalog) renderApps();
     state3.batteryPaused = new Set(st.batteryPaused || []);
@@ -12685,7 +12714,7 @@
       ] })
     ] });
   }
-  function Private({ privacy: privacy2, connect, busy: busy2 }) {
+  function Private({ privacy: privacy2, connect, busy: busy3 }) {
     const reading3 = privacy2 === "reading", v3 = reading3 ? null : privacy2;
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appPrivate", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Downloads are private", children: null }),
@@ -12698,7 +12727,7 @@
             dot: v3.private ? "ok" : "bad",
             title: v3.private ? "Yes: only through the VPN" : "Not yet",
             sub: v3.said,
-            end: v3.fix === "wire" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, onClick: connect, children: "Connect apps" })
+            end: v3.fix === "wire" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy3, onClick: connect, children: "Connect apps" })
           }
         ),
         v3.search && /* @__PURE__ */ a3(Row, { dot: /through ProtonVPN/.test(v3.search) ? "ok" : "warn", title: /through ProtonVPN/.test(v3.search) ? "Searching: through the VPN too" : "Searching: from your home connection", sub: v3.search })
@@ -12777,22 +12806,22 @@
     return `${d3.name}: missed ${d3.all - d3.ok} of ${d3.all} checks` + (why ? ` · ${why}` : "");
   }
   function Week({ days, outages: outages2 }) {
-    const last2 = outages2?.length ? outages2.reduce((x3, y3) => new Date(y3.from) > new Date(x3.from) ? y3 : x3) : void 0;
-    const lastDay = last2 ? new Date(last2.from).toDateString() : "";
-    const said2 = days.map((d3) => dayWords2(d3, d3.date && d3.date.toDateString() === lastDay ? last2.problem : ""));
+    const last3 = outages2?.length ? outages2.reduce((x3, y3) => new Date(y3.from) > new Date(x3.from) ? y3 : x3) : void 0;
+    const lastDay = last3 ? new Date(last3.from).toDateString() : "";
+    const said2 = days.map((d3) => dayWords2(d3, d3.date && d3.date.toDateString() === lastDay ? last3.problem : ""));
     return /* @__PURE__ */ a3("div", { class: "weekbars", role: "img", "aria-label": said2.join("; "), children: days.map((d3, i3) => /* @__PURE__ */ a3("span", { class: "day" + (d3.today ? " today" : ""), title: said2[i3], children: [
       /* @__PURE__ */ a3("span", { class: "bar " + dayTone(d3) }),
       d3.letter
     ] }, d3.name)) });
   }
   function Header({ p: p3 }) {
-    const { a: a4, entry: entry2, pending: pending2, busy: busy2, on: on2 } = p3;
+    const { a: a4, entry: entry2, pending: pending2, busy: busy3, on: on2 } = p3;
     const newSettings = a4.state === "running" && !pending2 && reason(a4) === "settings";
     const [closed, setClosed] = s2(() => isDismissed(a4));
     const [tone, words6] = pending2 && !pending2.failed ? ["warn", pending2.note || doing3[pending2.action] || "Working…"] : newSettings ? closed ? ["ok", "Running"] : ["warn", "New settings"] : p3.state;
     const up = tone === "ok" && a4.state === "running" && !pending2 ? uptime(a4.since) : "";
     const url = a4.address ? "https://" + a4.address : a4.url || "";
-    const run2 = (action, label, title, danger = false) => /* @__PURE__ */ a3("button", { class: "btn change" + (danger ? " danger" : ""), title, disabled: busy2, onClick: () => on2.act(action), children: label });
+    const run2 = (action, label, title, danger = false) => /* @__PURE__ */ a3("button", { class: "btn change" + (danger ? " danger" : ""), title, disabled: busy3, onClick: () => on2.act(action), children: label });
     const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
     const [sure, setSure] = s2(false);
     y2(() => {
@@ -12805,7 +12834,7 @@
       {
         class: "btn change" + (sure ? " danger confirm" : ""),
         title: "Stop it; its data is kept, and nothing starts it again by itself until you do",
-        disabled: busy2,
+        disabled: busy3,
         onBlur: () => setSure(false),
         onClick: () => {
           if (!sure) {
@@ -12825,7 +12854,7 @@
           /* @__PURE__ */ a3("div", { class: "titlerow", children: [
             /* @__PURE__ */ a3("h1", { children: a4.name }),
             newSettings && !closed ? /* @__PURE__ */ a3("span", { class: "pill warn", children: [
-              /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy2, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply new settings" }),
+              /* @__PURE__ */ a3("button", { type: "button", class: "pillact", disabled: busy3, title: "Restart it with its new settings", onClick: () => on2.act("restart"), children: "Apply new settings" }),
               /* @__PURE__ */ a3("button", { type: "button", class: "pillx", "aria-label": "Hide this warning", title: "Hide this warning until something new goes wrong", onClick: () => {
                 dismiss([a4]);
                 setClosed(true);
@@ -12866,14 +12895,14 @@
               label: /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" }),
               title: "Stop for a while",
               menuLabel: `Stop ${a4.name} for a while`,
-              disabled: busy2,
+              disabled: busy3,
               cls: "btn change caret",
               items: stopChoices().map((c4) => ({ label: c4.label, onClick: () => on2.stopFor(c4.until) })),
               foot: "It starts again by itself then."
             }
           )
         ] }) }) : run2("start", "Start", "Start it")),
-        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy2, onClick: on2.phone, children: [
+        a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy3, onClick: on2.phone, children: [
           /* @__PURE__ */ a3(Icon, { name: "phone" }),
           /* @__PURE__ */ a3("span", { class: "sr", children: "Open on a phone" })
         ] }),
@@ -12890,8 +12919,8 @@
     const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
     const ids = [a4.id, ...entry2?.dependsOn || []];
     const copy = o4?.copies?.find((c4) => ids.includes(c4.id) && !c4.volume && !never(c4.newest));
-    const last2 = copy ? copy.newest : o4?.lastRun || "";
-    const late = !!o4 && !never(last2) && Date.now() - new Date(last2).getTime() > (o4.staleAfterHours || 30) * 36e5;
+    const last3 = copy ? copy.newest : o4?.lastRun || "";
+    const late = !!o4 && !never(last3) && Date.now() - new Date(last3).getTime() > (o4.staleAfterHours || 30) * 36e5;
     return /* @__PURE__ */ a3("div", { class: "tiles facts", children: [
       /* @__PURE__ */ a3(
         Tile,
@@ -12922,8 +12951,8 @@
           label: "Last backup",
           tone: late ? "warn" : "",
           id: "appBackup",
-          value: !container ? /* @__PURE__ */ a3("span", { class: "muted", children: "Outside the homelab" }) : !o4 ? /* @__PURE__ */ a3("span", { class: "muted", children: "…" }) : never(last2) ? /* @__PURE__ */ a3("span", { class: "muted", children: "Not yet" }) : /* @__PURE__ */ a3($2, { children: [
-            when(last2),
+          value: !container ? /* @__PURE__ */ a3("span", { class: "muted", children: "Outside the homelab" }) : !o4 ? /* @__PURE__ */ a3("span", { class: "muted", children: "…" }) : never(last3) ? /* @__PURE__ */ a3("span", { class: "muted", children: "Not yet" }) : /* @__PURE__ */ a3($2, { children: [
+            when(last3),
             !late && /* @__PURE__ */ a3("span", { class: "ok", children: [
               " ",
               /* @__PURE__ */ a3(Icon, { name: "check" })
@@ -12938,7 +12967,7 @@
     ] });
   }
   function Updates({ p: p3 }) {
-    const { a: a4, entry: entry2, busy: busy2, switching: switching2, on: on2 } = p3;
+    const { a: a4, entry: entry2, busy: busy3, switching: switching2, on: on2 } = p3;
     const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
     const updates = switching2.updates ?? !a4.held;
     const days = a4.updateDays || [], ownDays = switching2.sundays ?? days.length > 0;
@@ -12954,29 +12983,29 @@
       if (v3 === "days" !== ownDays) on2.setting("sundays", v3 === "days");
     };
     const version = versionOf(a4.image, a4.imageId);
-    const rows = [];
-    if (version) rows.push(/* @__PURE__ */ a3(Row, { title: "Version", end: /* @__PURE__ */ a3("span", { class: "version", title: a4.image, children: version }) }, "version"));
+    const rows2 = [];
+    if (version) rows2.push(/* @__PURE__ */ a3(Row, { title: "Version", end: /* @__PURE__ */ a3("span", { class: "version", title: a4.image, children: version }) }, "version"));
     if (container) {
-      rows.push(/* @__PURE__ */ a3(Row, { title: "Schedule", end: /* @__PURE__ */ a3("span", { class: "updwhen" + (busy2 || "updates" in switching2 || "sundays" in switching2 ? " busy" : ""), children: /* @__PURE__ */ a3(Segmented, { label: "When it updates", value: when3, pick, options: [["nightly", "Nightly"], ["days", `${daysText} only`], ["off", "Off"]] }) }) }, "when"));
+      rows2.push(/* @__PURE__ */ a3(Row, { title: "Schedule", end: /* @__PURE__ */ a3("span", { class: "updwhen" + (busy3 || "updates" in switching2 || "sundays" in switching2 ? " busy" : ""), children: /* @__PURE__ */ a3(Segmented, { label: "When it updates", value: when3, pick, options: [["nightly", "Nightly"], ["days", `${daysText} only`], ["off", "Off"]] }) }) }, "when"));
     }
     if (a4.updatedAt) {
-      rows.push(/* @__PURE__ */ a3(
+      rows2.push(/* @__PURE__ */ a3(
         Row,
         {
           title: "Last update",
           sub: ago(a4.updatedAt),
-          end: /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Go back to the version it ran before, and hold its updates", onClick: () => on2.act("rollback"), children: "Roll back" })
+          end: /* @__PURE__ */ a3("button", { class: "small change", disabled: busy3, title: "Go back to the version it ran before, and hold its updates", onClick: () => on2.act("rollback"), children: "Roll back" })
         },
         "now"
       ));
     }
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appUpdates", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Updates", children: a4.state === "running" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Shows what it brings first: its newer releases' notes", onClick: on2.update, children: "Check for an update" }) }),
-      rows.length ? /* @__PURE__ */ a3(Rows, { children: rows }) : /* @__PURE__ */ a3(Empty, { children: "No update since it last started." })
+      /* @__PURE__ */ a3(CardHead, { title: "Updates", children: a4.state === "running" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy3, title: "Shows what it brings first: its newer releases' notes", onClick: on2.update, children: "Check for an update" }) }),
+      rows2.length ? /* @__PURE__ */ a3(Rows, { children: rows2 }) : /* @__PURE__ */ a3(Empty, { children: "No update since it last started." })
     ] });
   }
   function Done({ on: on2 }) {
-    const [rows, setRows] = s2(null);
+    const [rows2, setRows] = s2(null);
     const [problem, setProblem] = s2("");
     const [all, setAll] = s2(null);
     const [q, setQ] = s2("");
@@ -12997,10 +13026,10 @@
       const s3 = document.getElementById("doneSheet");
       if (s3) s3.hidden = true;
     };
-    const shown10 = (rows || []).slice(0, 6);
+    const shown10 = (rows2 || []).slice(0, 6);
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDone", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Activity", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open4, children: "All activity…" }) }),
-      problem ? /* @__PURE__ */ a3(Empty, { children: problem }) : rows === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : shown10.length ? /* @__PURE__ */ a3(Rows, { children: shown10.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing yet." }),
+      problem ? /* @__PURE__ */ a3(Empty, { children: problem }) : rows2 === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : shown10.length ? /* @__PURE__ */ a3(Rows, { children: shown10.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing yet." }),
       /* @__PURE__ */ a3(Sheet, { id: "doneSheet", titleId: "doneTitle", children: [
         /* @__PURE__ */ a3("h2", { id: "doneTitle", children: "All activity" }),
         /* @__PURE__ */ a3("input", { type: "search", class: "donesearch", value: q, onInput: (e3) => setQ(e3.target.value), placeholder: "Search: an app, a phone, restarted…", "aria-label": "Search what was done", autocomplete: "off", spellcheck: false }),
@@ -13022,7 +13051,7 @@
     ] });
   }
   function Settings({ p: p3 }) {
-    const { a: a4, busy: busy2, switching: switching2, on: on2 } = p3;
+    const { a: a4, busy: busy3, switching: switching2, on: on2 } = p3;
     const alerts = switching2.alerts ?? !a4.quiet;
     const away2 = switching2.away ?? a4.reach === "away";
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appSettings", children: [
@@ -13032,7 +13061,7 @@
           Switch,
           {
             label: "Tell me if it stops",
-            disabled: busy2 || "alerts" in switching2,
+            disabled: busy3 || "alerts" in switching2,
             on: alerts,
             set: (v3) => on2.setting("alerts", v3),
             sub: alerts ? void 0 : "Shown on Home only"
@@ -13042,7 +13071,7 @@
           Switch,
           {
             label: "Reach it away from home",
-            disabled: busy2 || "away" in switching2,
+            disabled: busy3 || "away" in switching2,
             on: away2,
             set: (v3) => on2.setting("away", v3),
             sub: away2 ? "Through Cloudflare, which can see what passes" : "Home Wi-Fi only"
@@ -13448,7 +13477,7 @@
   }
   function dueOn(first2, k3) {
     const y3 = +first2.slice(0, 4), m3 = +first2.slice(5, 7) - 1 + k3, d3 = +first2.slice(8, 10);
-    const last2 = new Date(y3, m3 + 1, 0).getDate(), at2 = new Date(y3, m3, Math.min(d3, last2));
+    const last3 = new Date(y3, m3 + 1, 0).getDate(), at2 = new Date(y3, m3, Math.min(d3, last3));
     return `${at2.getFullYear()}-${String(at2.getMonth() + 1).padStart(2, "0")}-${String(at2.getDate()).padStart(2, "0")}`;
   }
   var c3 = (x3) => Math.round(x3 * 100) / 100;
@@ -13470,11 +13499,11 @@
     }
     return out;
   }
-  var interestOf = (rows) => c3(rows.reduce((t3, x3) => t3 + x3.interest, 0));
+  var interestOf = (rows2) => c3(rows2.reduce((t3, x3) => t3 + x3.interest, 0));
   function oddDays(first2, original, rate, monthly, charge) {
     const of = (odd) => {
-      const rows = installments(first2, original, rate, monthly, odd);
-      return rows ? interestOf(rows) : Infinity;
+      const rows2 = installments(first2, original, rate, monthly, odd);
+      return rows2 ? interestOf(rows2) : Infinity;
     };
     if (rate <= 0 || charge <= of(0) + 5e-3) return 0;
     let lo = 0, hi = Math.max(0, Math.min(charge, monthly - original * rate / 1200 - 0.01));
@@ -13489,11 +13518,11 @@
   function papers(a4, monthly, today) {
     if (!(a4.original > 0) || !/^\d{4}-\d\d-\d\d$/.test(a4.firstDue || "") || !(monthly > 0)) return null;
     const odd = a4.term && a4.charge ? oddDays(a4.firstDue, a4.original, a4.rate || 0, monthly, a4.charge) : 0;
-    const rows = installments(a4.firstDue, a4.original, a4.rate || 0, monthly, odd);
-    if (!rows) return null;
+    const rows2 = installments(a4.firstDue, a4.original, a4.rate || 0, monthly, odd);
+    if (!rows2) return null;
     let made3 = 0;
-    while (made3 < rows.length && rows[made3].date < today) made3++;
-    return { rows, made: made3, owed: made3 ? rows[made3 - 1].after : c3(a4.original) };
+    while (made3 < rows2.length && rows2[made3].date < today) made3++;
+    return { rows: rows2, made: made3, owed: made3 ? rows2[made3 - 1].after : c3(a4.original) };
   }
 
   // web/src/finances/sites.ts
@@ -13727,8 +13756,8 @@
       const first2 = new Date(today.getFullYear(), today.getMonth() + k3, 1);
       const start2 = isoDay(first2);
       if (k3 > 0 && start2 > reach) break;
-      const last2 = isoDay(new Date(first2.getFullYear(), first2.getMonth() + 1, 0));
-      months2.push({ start: start2, last: last2, when: k3 < 0 ? "past" : k3 === 0 ? "now" : "ahead" });
+      const last3 = isoDay(new Date(first2.getFullYear(), first2.getMonth() + 1, 0));
+      months2.push({ start: start2, last: last3, when: k3 < 0 ? "past" : k3 === 0 ? "now" : "ahead" });
     }
     return { months: months2, now: monthsBack };
   }
@@ -13760,7 +13789,7 @@
   var categories = [["home", "Home"], ["utilities", "Utilities"], ["car", "Car"], ["subscriptions", "Subscriptions"], ["loans", "Loans"], ["cards", "Cards"], ["spending", "Spending"], ["savings", "Saving"], ["other", "Other"]];
   var named4 = (kind, b) => ({ checking: `${b} Checking`, savings: `${b} Savings`, investment: `${b} brokerage`, retirement: `${b} retirement`, loan: `${b} loan` })[kind] || b;
   var held = (kind) => kind === "home" || kind === "car" || kind === "collectible";
-  function Actions3({ busy: busy2, exists, remove, close: close3, problem, touched: touched2, uses, removeAll }) {
+  function Actions3({ busy: busy3, exists, remove, close: close3, problem, touched: touched2, uses, removeAll }) {
     const [sure, setSure] = s2(false);
     const [leaving, setLeaving] = s2(false);
     const cancel = () => {
@@ -13773,15 +13802,15 @@
       said2 && /* @__PURE__ */ a3("p", { class: "formerr " + (leaving || asking ? "warn" : "bad"), role: "alert", children: said2 }),
       /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
         exists && (asking ? /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy2, onClick: removeAll, children: "Delete it and them" }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy2, onClick: remove, children: "Delete it, keep them" })
-        ] }) : /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy2, onClick: () => {
+          /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy3, onClick: removeAll, children: "Delete it and them" }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy3, onClick: remove, children: "Delete it, keep them" })
+        ] }) : /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy3, onClick: () => {
           if (sure) remove();
           else setSure(true);
         }, children: sure ? "Click again to delete" : "Delete" })),
         /* @__PURE__ */ a3("span", { class: "grow" }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: cancel, disabled: busy2, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2, onClick: () => {
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: cancel, disabled: busy3, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy3, onClick: () => {
           setLeaving(false);
           setSure(false);
         }, children: "Save" })
@@ -13789,7 +13818,7 @@
     ] });
   }
   function useSaving(props) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [touched2, setTouched] = s2(false);
     const watch3 = {
       onInput: (e3) => {
@@ -13808,7 +13837,7 @@
       setBusy(false);
       if (ok) props.close();
     };
-    return { busy: busy2, keep: keep3, touched: touched2, watch: watch3 };
+    return { busy: busy3, keep: keep3, touched: touched2, watch: watch3 };
   }
   async function shrink(f4) {
     const bmp = await createImageBitmap(f4);
@@ -14094,7 +14123,7 @@
     };
     const sign = foreign && /^[A-Z]{3}$/.test(code2) ? signOf(code2) : void 0;
     const payer = (plan.payments || []).find((x3) => a4 && x3.card === a4.id);
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [problem, setProblem] = s2("");
     const loans = (plan.accounts || []).filter((q) => q.kind === "loan");
     const submit = (e3) => {
@@ -14252,16 +14281,16 @@
         /* @__PURE__ */ a3("datalist", { id: "finCurrencies", children: ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "SEK", "NOK", "DKK", "MXN", "INR"].filter((c4) => c4 !== home2).map((c4) => /* @__PURE__ */ a3("option", { value: c4 }, c4)) })
       ] }),
       a4 && /* @__PURE__ */ a3(BalancesLately, { a: a4 }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: !!a4, remove, close: props.close, problem, touched: touched2, uses, removeAll: () => without(true) })
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: !!a4, remove, close: props.close, problem, touched: touched2, uses, removeAll: () => without(true) })
     ] });
   }
   function BalancesLately({ a: a4 }) {
     const points = (a4.history || []).slice(-7);
     if (points.length < 2) return null;
-    const rows = points.slice(1).map((p3, i3) => ({ ...p3, moved: p3.amount - points[i3].amount })).reverse();
+    const rows2 = points.slice(1).map((p3, i3) => ({ ...p3, moved: p3.amount - points[i3].amount })).reverse();
     return /* @__PURE__ */ a3("section", { class: "paidlately", "aria-label": "Balances lately", children: [
       /* @__PURE__ */ a3("h3", { children: "Balances lately" }),
-      /* @__PURE__ */ a3("ul", { children: rows.map((p3) => {
+      /* @__PURE__ */ a3("ul", { children: rows2.map((p3) => {
         const good = owed(a4.kind) ? p3.moved < 0 : p3.moved > 0;
         return /* @__PURE__ */ a3("li", { children: [
           /* @__PURE__ */ a3("span", { class: "grow", children: dayLong(p3.date) }),
@@ -14298,7 +14327,7 @@
     const now2 = (a4) => start2?.[a4.id] !== void 0 ? Math.round(start2[a4.id] / rateOf(plan, a4) * 100) / 100 : void 0;
     const est = (a4) => owed(a4.kind) ? Math.max(0, Math.round(((now2(a4) ?? a4.balance + (a4.pending || 0)) - (a4.pending || 0)) * 100) / 100) : now2(a4) ?? a4.balance;
     const [typed2, setTyped] = s2(() => ({ cushion: String(plan.cushion || 0), ...Object.fromEntries(accounts.flatMap((a4) => [[a4.id, cents(est(a4))], ...a4.kind === "card" ? [[a4.id + ":p", cents(a4.pending || 0)]] : []])) }));
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [problem, setProblem] = s2("");
     const first2 = _2(null);
     d2(() => {
@@ -14413,7 +14442,7 @@
           /* @__PURE__ */ a3("input", { inputmode: "decimal", value: typed2.cushion, onInput: type("cushion") })
         ] })
       ] }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: false, remove: () => {
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: false, remove: () => {
       }, close: props.close, problem, touched: touched2 })
     ] });
   }
@@ -14423,11 +14452,11 @@
     const { plan } = props;
     const names5 = (props.categories || []).map((c4) => c4.name);
     const groupOf2 = (name) => (props.categories || []).find((c4) => c4.name.toLowerCase() === name.toLowerCase())?.parent?.toLowerCase() || "";
-    const [rows, setRows] = s2(() => (plan.budgets || []).map((b) => ({ category: b.category, amount: money22(b.amount), per: b.per || "month", rollover: !!b.rollover, since: b.since || "" })));
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const [rows2, setRows] = s2(() => (plan.budgets || []).map((b) => ({ category: b.category, amount: money22(b.amount), per: b.per || "month", rollover: !!b.rollover, since: b.since || "" })));
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [problem, setProblem] = s2("");
-    const set2 = (i3, k3, val) => setRows(rows.map((r3, j2) => j2 === i3 ? { ...r3, [k3]: val, ...k3 === "category" ? { since: "" } : {} } : r3));
-    const ideas = (props.budgetIdeas || []).filter((b) => !rows.some((r3) => r3.category && (r3.category.toLowerCase() === b.category.toLowerCase() || groupOf2(r3.category) === b.category.toLowerCase())));
+    const set2 = (i3, k3, val) => setRows(rows2.map((r3, j2) => j2 === i3 ? { ...r3, [k3]: val, ...k3 === "category" ? { since: "" } : {} } : r3));
+    const ideas = (props.budgetIdeas || []).filter((b) => !rows2.some((r3) => r3.category && (r3.category.toLowerCase() === b.category.toLowerCase() || groupOf2(r3.category) === b.category.toLowerCase())));
     const sinceOf = (r3) => {
       if (!r3.rollover) return void 0;
       if (r3.since) return r3.since;
@@ -14437,7 +14466,7 @@
     };
     const submit = (e3) => {
       e3.preventDefault();
-      const used = rows.filter((r3) => r3.category || r3.amount.trim());
+      const used = rows2.filter((r3) => r3.category || r3.amount.trim());
       const cats = used.map((r3) => r3.category.toLowerCase());
       const twice = cats.find((c4, i3) => cats.indexOf(c4) !== i3);
       const wrong2 = used.some((r3) => !r3.category) ? "Pick each budget's category." : used.some((r3) => !(num(r3.amount) > 0)) ? "Type how much each budget may take." : twice ? `${used.find((r3) => r3.category.toLowerCase() === twice).category} has two budgets.` : "";
@@ -14447,7 +14476,7 @@
     };
     return /* @__PURE__ */ a3("form", { class: "finform", onSubmit: submit, ...watch3, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Budgets" }) }),
-      /* @__PURE__ */ a3("ul", { class: "catlist budgetlist", children: rows.map((r3, i3) => /* @__PURE__ */ a3("li", { children: [
+      /* @__PURE__ */ a3("ul", { class: "catlist budgetlist", children: rows2.map((r3, i3) => /* @__PURE__ */ a3("li", { children: [
         /* @__PURE__ */ a3("select", { "aria-label": `Budget ${i3 + 1} category`, value: r3.category, onChange: (ev) => set2(i3, "category", ev.target.value), children: [
           /* @__PURE__ */ a3("option", { value: "", children: "Pick a category" }),
           [...new Set([...names5, r3.category].filter(Boolean))].map((n4) => /* @__PURE__ */ a3("option", { value: n4, children: n4 }, n4))
@@ -14464,22 +14493,22 @@
           /* @__PURE__ */ a3("input", { type: "checkbox", checked: r3.rollover, onClick: (ev) => set2(i3, "rollover", ev.currentTarget.checked) }),
           " Rolls over"
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Remove budget ${i3 + 1}`, onClick: () => setRows(rows.filter((_3, j2) => j2 !== i3)), children: "Remove" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Remove budget ${i3 + 1}`, onClick: () => setRows(rows2.filter((_3, j2) => j2 !== i3)), children: "Remove" })
       ] }, i3)) }),
       /* @__PURE__ */ a3("p", { class: "budgetadd", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: () => setRows([...rows, { category: "", amount: "", per: "month", rollover: false, since: "" }]), children: "Add a budget" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: () => setRows([...rows2, { category: "", amount: "", per: "month", rollover: false, since: "" }]), children: "Add a budget" }),
         !!ideas.length && /* @__PURE__ */ a3(
           "button",
           {
             type: "button",
             class: "small",
             title: ideas.map((b) => `${b.category}: ${money(b.amount)}`).join("\n"),
-            onClick: () => setRows([...rows.filter((r3) => r3.category || r3.amount.trim()), ...ideas.map((b) => ({ category: b.category, amount: money22(b.amount), per: "month", rollover: false, since: "" }))]),
+            onClick: () => setRows([...rows2.filter((r3) => r3.category || r3.amount.trim()), ...ideas.map((b) => ({ category: b.category, amount: money22(b.amount), per: "month", rollover: false, since: "" }))]),
             children: "From what was spent"
           }
         )
       ] }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: false, remove: () => {
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: false, remove: () => {
       }, close: props.close, problem, touched: touched2 })
     ] });
   }
@@ -14521,7 +14550,7 @@
     const [picture, setPicture] = s2(c4?.picture || "");
     const [shown10, setShown] = s2("");
     const [reading3, setReading] = s2("");
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [problem, setProblem] = s2("");
     y2(() => {
       if (!picture || !props.cardPictures) {
@@ -14609,7 +14638,7 @@
         picture && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setPicture(""), children: "No photo" }),
         reading3 && /* @__PURE__ */ a3("span", { class: "muted", role: "status", children: reading3 })
       ] }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: !!c4, remove, close: props.close, problem, touched: touched2 })
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: !!c4, remove, close: props.close, problem, touched: touched2 })
     ] });
   }
 
@@ -14642,24 +14671,24 @@
   ];
   function CategoriesForm(props) {
     const { plan, ledger } = props;
-    const [rows, setRows] = s2(() => (props.categories || []).map((c4) => ({ was: c4.name, name: c4.name, parent: c4.parent || "", icon: c4.icon || "", income: !!c4.income })));
-    const [busy2, setBusy] = s2(false);
+    const [rows2, setRows] = s2(() => (props.categories || []).map((c4) => ({ was: c4.name, name: c4.name, parent: c4.parent || "", icon: c4.icon || "", income: !!c4.income })));
+    const [busy3, setBusy] = s2(false);
     const [touched2, setTouched] = s2(false);
     const [problem, setProblem] = s2("");
     const set2 = (i3, k3, val) => {
       setTouched(true);
-      setRows(rows.map((r3, j2) => j2 === i3 ? { ...r3, [k3]: val } : r3));
+      setRows(rows2.map((r3, j2) => j2 === i3 ? { ...r3, [k3]: val } : r3));
     };
-    const groups4 = rows.filter((r3) => !r3.parent && r3.name.trim());
-    const ordered2 = groups4.flatMap((g3) => [g3, ...rows.filter((r3) => r3.parent === g3.name)]).concat(rows.filter((r3) => r3.parent && !groups4.some((g3) => g3.name === r3.parent) || !r3.parent && !r3.name.trim()));
+    const groups4 = rows2.filter((r3) => !r3.parent && r3.name.trim());
+    const ordered2 = groups4.flatMap((g3) => [g3, ...rows2.filter((r3) => r3.parent === g3.name)]).concat(rows2.filter((r3) => r3.parent && !groups4.some((g3) => g3.name === r3.parent) || !r3.parent && !r3.name.trim()));
     const submit = async (e3) => {
       e3.preventDefault();
-      const names5 = rows.map((r3) => r3.name.trim().toLowerCase());
+      const names5 = rows2.map((r3) => r3.name.trim().toLowerCase());
       const twice = names5.find((n4, i3) => n4 && names5.indexOf(n4) !== i3);
-      const wrong2 = names5.some((n4) => !n4) ? "Give each category a name, or delete it." : twice ? `Two categories are called “${rows.find((r3) => r3.name.trim().toLowerCase() === twice).name.trim()}”.` : "";
+      const wrong2 = names5.some((n4) => !n4) ? "Give each category a name, or delete it." : twice ? `Two categories are called “${rows2.find((r3) => r3.name.trim().toLowerCase() === twice).name.trim()}”.` : "";
       setProblem(wrong2);
       if (wrong2) return;
-      const renamed = new Map(rows.filter((r3) => r3.was).map((r3) => [r3.was, r3.name.trim()]));
+      const renamed = new Map(rows2.filter((r3) => r3.was).map((r3) => [r3.was, r3.name.trim()]));
       const now2 = (old) => {
         if (!old) return old;
         if (renamed.has(old)) return renamed.get(old);
@@ -14667,7 +14696,7 @@
         if (!gone) return old;
         return gone.parent ? now2(gone.parent) : void 0;
       };
-      const categories3 = rows.map((r3) => ({ name: r3.name.trim(), parent: r3.parent && renamed.get(r3.parent) || r3.parent || void 0, icon: r3.icon || void 0, income: r3.income || void 0 }));
+      const categories3 = rows2.map((r3) => ({ name: r3.name.trim(), parent: r3.parent && renamed.get(r3.parent) || r3.parent || void 0, icon: r3.icon || void 0, income: r3.income || void 0 }));
       let changed5 = false;
       const transactions = (ledger?.transactions || []).map((t3) => {
         const cat = now2(t3.category), splits = t3.splits?.map((sp) => ({ ...sp, category: now2(sp.category) || "Other" }));
@@ -14683,28 +14712,28 @@
     };
     const add = () => {
       setTouched(true);
-      setRows([...rows, { was: "", name: "", parent: "", icon: "", income: false }]);
+      setRows([...rows2, { was: "", name: "", parent: "", icon: "", income: false }]);
     };
     return /* @__PURE__ */ a3("form", { class: "finform fincats", onSubmit: submit, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: "Categories" }) }),
       /* @__PURE__ */ a3("p", { class: "formsub muted", children: "Renaming changes every transaction." }),
       /* @__PURE__ */ a3("ul", { class: "catlist", children: ordered2.map((r3) => {
-        const i3 = rows.indexOf(r3);
+        const i3 = rows2.indexOf(r3);
         return /* @__PURE__ */ a3("li", { class: r3.parent ? "sub" : "", "data-was": r3.was || void 0, children: [
           /* @__PURE__ */ a3(
             Mark,
             {
-              kind: r3.icon || rows.find((g3) => g3.name === r3.parent)?.icon || void 0,
-              type: r3.icon || rows.find((g3) => g3.name === r3.parent)?.icon || void 0,
+              kind: r3.icon || rows2.find((g3) => g3.name === r3.parent)?.icon || void 0,
+              type: r3.icon || rows2.find((g3) => g3.name === r3.parent)?.icon || void 0,
               name: r3.name || "?",
               size: "sm",
-              hue: r3.income ? void 0 : categoryHue(r3.parent || r3.name, rows.map((q) => ({ name: q.name, parent: q.parent || void 0, income: q.income })))
+              hue: r3.income ? void 0 : categoryHue(r3.parent || r3.name, rows2.map((q) => ({ name: q.name, parent: q.parent || void 0, income: q.income })))
             }
           ),
           /* @__PURE__ */ a3("input", { "aria-label": "Name", value: r3.name, onInput: (ev) => set2(i3, "name", ev.target.value) }),
           /* @__PURE__ */ a3("select", { "aria-label": `${r3.name || "Category"}'s group`, value: r3.parent, onChange: (ev) => set2(i3, "parent", ev.target.value), children: [
             /* @__PURE__ */ a3("option", { value: "", children: "No group" }),
-            groups4.filter((g3) => g3 !== r3 && !rows.some((c4) => c4.parent === r3.name && r3.name)).map((g3) => /* @__PURE__ */ a3("option", { value: g3.name, children: [
+            groups4.filter((g3) => g3 !== r3 && !rows2.some((c4) => c4.parent === r3.name && r3.name)).map((g3) => /* @__PURE__ */ a3("option", { value: g3.name, children: [
               "Under ",
               g3.name
             ] }, g3.name))
@@ -14712,12 +14741,12 @@
           /* @__PURE__ */ a3("select", { "aria-label": `${r3.name || "Category"}'s icon`, value: r3.icon, onChange: (ev) => set2(i3, "icon", ev.target.value), children: categoryIcons.map(([k3, label]) => /* @__PURE__ */ a3("option", { value: k3, children: label }, k3)) }),
           /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Delete ${r3.name || "this category"}`, onClick: () => {
             setTouched(true);
-            setRows(rows.filter((_3, j2) => j2 !== i3).map((c4) => c4.parent === r3.name ? { ...c4, parent: r3.parent } : c4));
+            setRows(rows2.filter((_3, j2) => j2 !== i3).map((c4) => c4.parent === r3.name ? { ...c4, parent: r3.parent } : c4));
           }, children: "Delete" })
         ] }, i3);
       }) }),
       /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small addded", onClick: add, children: "Add a category" }) }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: false, remove: () => {
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: false, remove: () => {
       }, close: props.close, problem, touched: touched2 })
     ] });
   }
@@ -14734,7 +14763,7 @@
     const [target, setTarget] = s2(money22(g3?.target));
     const [date, setDate] = s2(g3?.date || "");
     const [shares2, setShares] = s2(() => Object.fromEntries((g3?.shares || []).map((s3) => [s3.account, String(s3.percent)])));
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [problem, setProblem] = s2("");
     const toggle2 = (acct) => (on2) => setShares((s3) => {
       const next = { ...s3 };
@@ -14785,7 +14814,7 @@
           ] })
         ] }, a4.id);
       }) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "No account holds money yet: add a savings account first." }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: !!g3, remove, close: props.close, problem, touched: touched2 })
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: !!g3, remove, close: props.close, problem, touched: touched2 })
     ] });
   }
 
@@ -14883,7 +14912,7 @@
     const named10 = others2.filter((a4) => a4.kind !== "card" && a4.kind !== "loan" && flat2(a4.name) === p3);
     return named10.length === 1 ? named10[0].id : void 0;
   }
-  function guessFor(t3, into2, plan, categories3, last2, pays) {
+  function guessFor(t3, into2, plan, categories3, last3, pays) {
     const payee = t3.payee || "";
     const moved = payee && ownAccount(payee, into2, plan.accounts || [], t3.amount < 0 ? t3.raw : void 0);
     if (moved) return { account: moved };
@@ -14895,7 +14924,7 @@
       }
       return void 0;
     };
-    if (last2 && have.has(last2.toLowerCase())) return { category: categories3.find((c4) => c4.name.toLowerCase() === last2.toLowerCase()).name };
+    if (last3 && have.has(last3.toLowerCase())) return { category: categories3.find((c4) => c4.name.toLowerCase() === last3.toLowerCase()).name };
     const words6 = " " + flat2(payee) + " ";
     const fromWords = t3.amount > 0 ? / (payroll|salary|direct dep|dir dep|paycheck) /.test(words6) ? "Paycheck" : / interest /.test(words6) ? "Interest" : / (refund|return) /.test(words6) ? "Refunds" : void 0 : / (fee|fees|overdraft) /.test(words6) ? "Fees and interest" : void 0;
     const brand = payee ? brandOf(void 0, payee) : void 0;
@@ -14937,7 +14966,7 @@
     const [text3, setText] = s2("");
     const [account, setAccount] = s2(checking || accounts[0]?.id || "");
     const [cols, setCols] = s2(null);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
     const [picked, setPicked] = s2({});
     const [flip, setFlip] = s2(null);
@@ -14976,8 +15005,8 @@
     }, []);
     const bankAcc = bankRead?.accounts.find((b) => b.id === src);
     const ofx = !!text3 && isOfx(text3);
-    const rows = text3 && !ofx ? csvTable(text3) : [];
-    const header = rows[0] || [];
+    const rows2 = text3 && !ofx ? csvTable(text3) : [];
+    const header = rows2[0] || [];
     const read = async (f4) => {
       if (!f4) return;
       const t3 = await f4.text();
@@ -14989,7 +15018,7 @@
       const all = isOfx(t3) ? [] : csvTable(t3);
       setCols(isOfx(t3) ? null : guessColumns(all[0] || [], all.slice(1)));
     };
-    const asRead = fromBank ? (bankAcc?.transactions || []).map((t3) => ({ date: t3.date, amount: t3.amount, payee: t3.payee, memo: t3.memo, id: t3.id })) : !text3 ? [] : ofx ? fromOfx(text3) : cols && cols.date >= 0 && (cols.amount >= 0 || cols.debit >= 0 || cols.credit >= 0) ? fromCsv(rows, cols) : [];
+    const asRead = fromBank ? (bankAcc?.transactions || []).map((t3) => ({ date: t3.date, amount: t3.amount, payee: t3.payee, memo: t3.memo, id: t3.id })) : !text3 ? [] : ofx ? fromOfx(text3) : cols && cols.date >= 0 && (cols.amount >= 0 || cols.debit >= 0 || cols.credit >= 0) ? fromCsv(rows2, cols) : [];
     const card = accounts.find((a4) => a4.id === account)?.kind === "card";
     const signed2 = !ofx && !!cols && cols.amount >= 0;
     const guessFlip = signed2 && card && chargesPlus(asRead);
@@ -15110,8 +15139,8 @@
       problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
       /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
         /* @__PURE__ */ a3("span", { class: "grow" }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || !code2.trim(), children: busy2 ? "Connecting…" : "Connect" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy3, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy3 || !code2.trim(), children: busy3 ? "Connecting…" : "Connect" })
       ] })
     ] });
     const colPick = (label, k3) => /* @__PURE__ */ a3(Field, { label, children: /* @__PURE__ */ a3("select", { value: cols?.[k3] ?? -1, onChange: (e3) => setCols({ ...cols, [k3]: Number(e3.target.value) }), children: [
@@ -15121,7 +15150,7 @@
     return /* @__PURE__ */ a3("form", { class: "finform finimport", onSubmit: bring, children: [
       /* @__PURE__ */ a3("div", { class: "formhead", children: /* @__PURE__ */ a3("h2", { id: "finSheetTitle", children: fromBank ? "From the bank" : "Import a bank's file" }) }),
       !fromBank && /* @__PURE__ */ a3("p", { class: "formsub muted", children: "A CSV or OFX/QFX file from your bank. Read on this device only." }),
-      fromBank && !bankRead && /* @__PURE__ */ a3("p", { class: "formsub muted", role: "status", children: busy2 || bankOn === null ? "Reading…" : "" }),
+      fromBank && !bankRead && /* @__PURE__ */ a3("p", { class: "formsub muted", role: "status", children: busy3 || bankOn === null ? "Reading…" : "" }),
       fromBank && bankRead && !bankRead.accounts.length && /* @__PURE__ */ a3("p", { class: "formsub muted", children: "No accounts at SimpleFIN yet." }),
       fromBank && !!bankRead?.problems?.length && /* @__PURE__ */ a3("p", { class: "formsub muted importnote", title: bankRead.problems.join("\n"), children: bankRead.problems.length === 1 ? "A bank needs a look at simplefin.org" : `${bankRead.problems.length} banks need a look at simplefin.org` }),
       fromBank && bankRead && !!bankRead.accounts.length && /* @__PURE__ */ a3("div", { class: "formgrid", children: [
@@ -15240,10 +15269,10 @@
       ] }),
       problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
       /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
-        fromBank && bankOn && /* @__PURE__ */ a3("button", { type: "button", id: "bankOff", class: "small", onClick: turnOff2, disabled: busy2, children: "Turn off" }),
+        fromBank && bankOn && /* @__PURE__ */ a3("button", { type: "button", id: "bankOff", class: "small", onClick: turnOff2, disabled: busy3, children: "Turn off" }),
         /* @__PURE__ */ a3("span", { class: "grow" }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: fromBank && done.length ? "Done" : "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy2 || fromBank && !account || !fresh.length && !fixes3.size && !renames.size && !recat.size, children: [fresh.length ? `Bring in ${fresh.length}` : "", fixes3.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size ? `${fresh.length ? "fix" : "Fix"} ${fixes3.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size}` : ""].filter(Boolean).join(", ") || "Bring in" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy3, children: fromBank && done.length ? "Done" : "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: busy3 || fromBank && !account || !fresh.length && !fixes3.size && !renames.size && !recat.size, children: [fresh.length ? `Bring in ${fresh.length}` : "", fixes3.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size ? `${fresh.length ? "fix" : "Fix"} ${fixes3.size + (/* @__PURE__ */ new Set([...renames.values(), ...recat.keys()])).size}` : ""].filter(Boolean).join(", ") || "Bring in" })
       ] })
     ] });
   }
@@ -15251,8 +15280,8 @@
   // web/src/finances/forms/Logos.tsx
   function LogosForm(props) {
     const { plan, ledger, fetchLogo: fetchLogo2 } = props;
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
-    const rows = (() => {
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const rows2 = (() => {
       const seen2 = /* @__PURE__ */ new Map();
       const add = (brand, name, always) => {
         const k3 = ownKey(brand, name), b = brand ? brands[brand] : void 0;
@@ -15283,9 +15312,9 @@
       setGetting((g3) => g3.filter((k3) => k3 !== r3.key));
     };
     const getAll = async () => {
-      for (const r3 of rows) if (siteOf(r3).trim() && !got[r3.key]) await get(r3);
+      for (const r3 of rows2) if (siteOf(r3).trim() && !got[r3.key]) await get(r3);
     };
-    const ready2 = rows.filter((r3) => siteOf(r3).trim() && !got[r3.key]).length;
+    const ready2 = rows2.filter((r3) => siteOf(r3).trim() && !got[r3.key]).length;
     const submit = (e3) => {
       e3.preventDefault();
       const add = Object.fromEntries(Object.entries(got).map(([k3, v3]) => [k3, v3.img]));
@@ -15302,7 +15331,7 @@
         " asks that company's website for its icon, only when you click."
       ] }),
       fetchLogo2 && ready2 > 1 && /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: getting.length > 0, onClick: getAll, children: getting.length ? "Getting the logos…" : `Get them all (${ready2})` }) }),
-      /* @__PURE__ */ a3("ul", { class: "logolist", children: rows.map((r3) => {
+      /* @__PURE__ */ a3("ul", { class: "logolist", children: rows2.map((r3) => {
         const g3 = got[r3.key], busyRow = getting.includes(r3.key);
         return /* @__PURE__ */ a3("li", { children: [
           /* @__PURE__ */ a3(Mark, { brand: r3.brand, name: r3.name, img: g3?.img, auto: !r3.brand }),
@@ -15317,8 +15346,8 @@
           fetchLogo2 && (g3 ? /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setGot(({ [r3.key]: _3, ...rest }) => rest), children: "Undo" }) : /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busyRow || !siteOf(r3).trim(), "aria-label": `Get ${r3.name}'s real logo`, onClick: () => get(r3), children: busyRow ? "Getting…" : "Get" }))
         ] }, r3.key);
       }) }),
-      !rows.length && /* @__PURE__ */ a3("p", { class: "muted", children: "Every payee and account has a logo already." }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: false, remove: () => {
+      !rows2.length && /* @__PURE__ */ a3("p", { class: "muted", children: "Every payee and account has a logo already." }),
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: false, remove: () => {
       }, close: props.close, touched: touched2 || Object.keys(got).length > 0 })
     ] });
   }
@@ -15362,7 +15391,7 @@
     const had = plan.logos?.[opened3];
     const [img, setImg] = s2(had);
     const suggested2 = suggestType(brand, name);
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [problem, setProblem] = s2("");
     const accounts = plan.accounts || [];
     const submit = (e3) => {
@@ -15428,7 +15457,7 @@
         ] })
       ] }),
       x3 && /* @__PURE__ */ a3(PaidLately, { x: x3, ledger: props.ledger }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: !!x3, remove, close: props.close, problem, touched: touched2 })
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: !!x3, remove, close: props.close, problem, touched: touched2 })
     ] });
   }
   function PaidLately({ x: x3, ledger }) {
@@ -15476,7 +15505,7 @@
     const [account, setAccount] = s2(e3?.account || checking || "");
     const [deds, setDeds] = s2((e3?.deductions || []).map((d3) => ({ name: d3.name, amount: money22(d3.amount), account: d3.account || "" })));
     const [changes, setChanges] = s2((e3?.changes || []).map((c4) => ({ from: c4.from, net: money22(c4.net), gross: money22(c4.gross) })));
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const accounts = (plan.accounts || []).filter((a4) => !owed(a4.kind) && !held(a4.kind));
     const [problem, setProblem] = s2("");
     const setDed = (i3, k3, v3) => setDeds(deds.map((d3, j2) => j2 === i3 ? { ...d3, [k3]: v3 } : d3));
@@ -15554,14 +15583,14 @@
         /* @__PURE__ */ a3("button", { type: "button", class: "small", "aria-label": `Remove the pay change${c4.from ? " from " + c4.from : ""}`, onClick: () => setChanges(changes.filter((_3, j2) => j2 !== i3)), children: "Remove" })
       ] }, i3)),
       /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small addded addchange", onClick: () => setChanges([...changes, { from: "", net: "", gross: "" }]), children: "Add a raise or pay change" }) }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: !!e3, remove, close: props.close, problem, touched: touched2 })
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: !!e3, remove, close: props.close, problem, touched: touched2 })
     ] });
   }
 
   // web/src/finances/forms/Rules.tsx
   function RulesForm(props) {
     const { plan } = props;
-    const { busy: busy2, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, keep: keep3, touched: touched2, watch: watch3 } = useSaving(props);
     const [rules, setRulesState] = s2(plan.rules || []);
     const latest2 = _2(rules);
     const setRules = (next) => {
@@ -15598,7 +15627,7 @@
       ] }, i3)) }),
       !rules.length && /* @__PURE__ */ a3("p", { class: "muted", children: "No rules yet." }),
       problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2, exists: false, remove: () => {
+      /* @__PURE__ */ a3(Actions3, { busy: busy3, exists: false, remove: () => {
       }, close: props.close, touched: touched2 || JSON.stringify(rules) !== JSON.stringify(plan.rules || []) })
     ] });
   }
@@ -15946,13 +15975,13 @@
     return /[",\r\n;]/.test(s3) ? `"${s3.replace(/"/g, '""')}"` : s3;
   }
   function toCsv(txs, r3, account, currency) {
-    const rows = [["Date", "Account", "Payee", "Category", "Amount", "Note", "Tags", "Transfer to", ...currency ? ["Currency"] : []]];
+    const rows2 = [["Date", "Account", "Payee", "Category", "Amount", "Note", "Tags", "Transfer to", ...currency ? ["Currency"] : []]];
     for (const t3 of txs) {
       if (!inRange(t3, r3)) continue;
       const parts3 = t3.splits?.length ? t3.splits : [{ category: t3.category || "", amount: t3.amount }];
-      for (const p3 of parts3) rows.push([t3.date, account(t3.account), t3.payee || "", p3.category, p3.amount.toFixed(2), t3.note || "", (t3.tags || []).join(", "), t3.to ? account(t3.to) : "", ...currency ? [currency(t3.account)] : []]);
+      for (const p3 of parts3) rows2.push([t3.date, account(t3.account), t3.payee || "", p3.category, p3.amount.toFixed(2), t3.note || "", (t3.tags || []).join(", "), t3.to ? account(t3.to) : "", ...currency ? [currency(t3.account)] : []]);
     }
-    return rows.map((row) => row.map((c4, i3) => i3 === 4 ? c4 : cell(c4)).join(",")).join("\r\n") + "\r\n";
+    return rows2.map((row) => row.map((c4, i3) => i3 === 4 ? c4 : cell(c4)).join(",")).join("\r\n") + "\r\n";
   }
   var csvName = (r3, tag = "") => `finances-${r3.from}-to-${r3.to}${tag ? "-" + tag.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() : ""}.csv`;
   function categoryTrend(txs, cats, group2, today, n4 = 12) {
@@ -16108,17 +16137,17 @@
   }
   var firstRows = 8;
   function ReviewWidget({ v: v3, L: L2, ledger, save: save4, keep: keep3, few, all }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [more2, setMore] = s2(false);
     const [fixed, setFixed] = s2(/* @__PURE__ */ new Set());
     const latest2 = _2(ledger);
     latest2.current = ledger;
-    const rows = toReview(ledger, fixed);
-    const list = rows.filter((t3) => t3.review);
-    if (!rows.length) return null;
-    const shown10 = rows.slice(0, few || (more2 ? rows.length : firstRows));
+    const rows2 = toReview(ledger, fixed);
+    const list = rows2.filter((t3) => t3.review);
+    if (!rows2.length) return null;
+    const shown10 = rows2.slice(0, few || (more2 ? rows2.length : firstRows));
     const change = async (words6, ids, to) => {
-      if (busy2) return false;
+      if (busy3) return false;
       setBusy(true);
       const was = ledger.transactions.filter((t3) => ids.has(t3.id));
       const ok = await save4({ ...ledger, transactions: ledger.transactions.map((t3) => ids.has(t3.id) ? to(t3) : t3) });
@@ -16140,8 +16169,8 @@
       );
     };
     const always = async (t3, category) => {
-      if (!keep3 || !t3.payee || busy2) return;
-      const same3 = rows.filter((x3) => !x3.to && !x3.splits?.length && x3.payee?.trim().toLowerCase() === t3.payee.trim().toLowerCase());
+      if (!keep3 || !t3.payee || busy3) return;
+      const same3 = rows2.filter((x3) => !x3.to && !x3.splits?.length && x3.payee?.trim().toLowerCase() === t3.payee.trim().toLowerCase());
       if (!await change(`${t3.payee} always in ${category}`, new Set(same3.map((x3) => x3.id)), (x3) => ({ ...x3, category, review: void 0 }))) return;
       setBusy(true);
       await keep3({ ...v3.plan, rules: withRule(v3.plan.rules, t3.payee, category) });
@@ -16160,7 +16189,7 @@
         kind: "fx-review",
         open: all,
         openLabel: "Review them on Transactions",
-        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => change(`${plural(list.length, "transaction")} reviewed`, new Set(list.map((t3) => t3.id)), (x3) => ({ ...x3, review: void 0 })), children: "All look right" }),
+        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => change(`${plural(list.length, "transaction")} reviewed`, new Set(list.map((t3) => t3.id)), (x3) => ({ ...x3, review: void 0 })), children: "All look right" }),
         children: [
           /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: shown10.map((t3) => {
             const a4 = L2.account[t3.account];
@@ -16183,19 +16212,19 @@
                       categories: v3.categories,
                       label: `Category for ${txTitle(t3, L2)} on ${dayShort(t3.date)}`,
                       always: keep3 && t3.payee ? t3.payee : void 0,
-                      disabled: busy2,
+                      disabled: busy3,
                       pick: (c4, rule) => rule ? always(t3, c4) : done(t3, c4)
                     }
                   ),
-                  waits2 ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-reviewok", disabled: busy2, "aria-label": `${txTitle(t3, L2)} on ${dayShort(t3.date)} looks right`, title: "Looks right", onClick: () => done(t3), children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) }) : /* @__PURE__ */ a3("span", { class: "fx-reviewed", role: "img", "aria-label": "Reviewed", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) })
+                  waits2 ? /* @__PURE__ */ a3("button", { type: "button", class: "fx-reviewok", disabled: busy3, "aria-label": `${txTitle(t3, L2)} on ${dayShort(t3.date)} looks right`, title: "Looks right", onClick: () => done(t3), children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) }) : /* @__PURE__ */ a3("span", { class: "fx-reviewed", role: "img", "aria-label": "Reviewed", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M3.5 8.5l3 3 6-7" }) }) })
                 ] })
               },
               t3.id
             );
           }) }),
-          !few && rows.length > shown10.length && /* @__PURE__ */ a3("p", { class: "fx-txmore", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setMore(true), children: [
+          !few && rows2.length > shown10.length && /* @__PURE__ */ a3("p", { class: "fx-txmore", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setMore(true), children: [
             "Show ",
-            rows.length - shown10.length,
+            rows2.length - shown10.length,
             " more"
           ] }) })
         ]
@@ -16205,12 +16234,12 @@
 
   // web/src/finances/Transactions.tsx
   function LinksWidget({ v: v3, L: L2, ledger, save: save4 }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const found2 = suggestLinks(ledger.transactions, allPayments(v3.plan).filter((x3) => !x3.card), v3.dues || {}, v3.checking, withLearned(paysBill, ledger.transactions));
     if (!found2.size) return null;
     const list = ledger.transactions.filter((t3) => found2.has(t3.id)).reverse();
     const keep3 = async (change) => {
-      if (busy2) return;
+      if (busy3) return;
       setBusy(true);
       await save4({ ...ledger, transactions: ledger.transactions.map(change) });
       setBusy(false);
@@ -16223,7 +16252,7 @@
         title: "These look like planned payments",
         span: "all",
         kind: "fx-links",
-        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => link(list.map((t3) => t3.id)), children: [
+        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => link(list.map((t3) => t3.id)), children: [
           "Link all ",
           list.length
         ] }),
@@ -16238,8 +16267,8 @@
               when: /* @__PURE__ */ a3(Amount, { value: t3.amount, sign: t3.amount > 0, tone: t3.amount > 0 ? "in" : "", form: "full" }),
               whenPlain: true,
               end: /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
-                /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, "aria-label": `Link ${t3.payee || "it"} on ${dayLong(t3.date)} to ${x3?.name}`, onClick: () => link([t3.id]), children: "Link" }),
-                /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, "aria-label": `${t3.payee || "It"} on ${dayLong(t3.date)} is not ${x3?.name}`, onClick: () => notIt(t3.id), children: "Not it" })
+                /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, "aria-label": `Link ${t3.payee || "it"} on ${dayLong(t3.date)} to ${x3?.name}`, onClick: () => link([t3.id]), children: "Link" }),
+                /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, "aria-label": `${t3.payee || "It"} on ${dayLong(t3.date)} is not ${x3?.name}`, onClick: () => notIt(t3.id), children: "Not it" })
               ] })
             },
             t3.id
@@ -16275,11 +16304,11 @@
     dayShort(t3.date)
   ].filter(Boolean).join(" ").toLowerCase();
   function PairsWidget({ L: L2, ledger, save: save4 }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const list = pairs(ledger.transactions);
     if (!list.length) return null;
     const keep3 = async (change) => {
-      if (busy2) return;
+      if (busy3) return;
       setBusy(true);
       await save4({ ...ledger, transactions: change(ledger.transactions) });
       setBusy(false);
@@ -16296,7 +16325,7 @@
         title: "These look like transfers",
         span: "all",
         kind: "fx-pairs",
-        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => join(list), children: [
+        actions: list.length > 1 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => join(list), children: [
           "Join all ",
           list.length
         ] }),
@@ -16309,8 +16338,8 @@
             when: /* @__PURE__ */ a3(Amount, { value: -p3.out.amount, form: "full" }),
             whenPlain: true,
             end: /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
-              /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, "aria-label": `Join ${money(-p3.out.amount)} from ${name(p3.out.account)} to ${name(p3.in.account)}`, onClick: () => join([p3]), children: "Join" }),
-              /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, "aria-label": `${money(-p3.out.amount)} from ${name(p3.out.account)} to ${name(p3.in.account)} is not one transfer`, onClick: () => apart(p3), children: "Not one transfer" })
+              /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, "aria-label": `Join ${money(-p3.out.amount)} from ${name(p3.out.account)} to ${name(p3.in.account)}`, onClick: () => join([p3]), children: "Join" }),
+              /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, "aria-label": `${money(-p3.out.amount)} from ${name(p3.out.account)} to ${name(p3.in.account)} is not one transfer`, onClick: () => apart(p3), children: "Not one transfer" })
             ] })
           },
           p3.out.id + p3.in.id
@@ -16389,7 +16418,7 @@
     const [picked, setPicked] = s2(/* @__PURE__ */ new Set());
     const [catFor, setCatFor] = s2("");
     const [sure, setSure] = s2(false);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
     const [sort, setSortState] = s2(readSort);
     const setSort = (x3) => {
@@ -16482,7 +16511,7 @@
     const pickAll = () => pick(/* @__PURE__ */ new Set([...picked, ...shown10.map((t3) => t3.id)]));
     keyed.current = { all: pickAll, stop: stopPicking };
     const change = async (txs) => {
-      if (busy2 || !saveLedger2) return false;
+      if (busy3 || !saveLedger2) return false;
       setBusy(true);
       const ok = await saveLedger2({ ...ledger, transactions: txs });
       setBusy(false);
@@ -16680,23 +16709,23 @@
               ] }),
               picking && /* @__PURE__ */ a3("div", { class: "fx-txpick", role: "group", "aria-label": "The selected transactions", children: [
                 /* @__PURE__ */ a3("span", { class: "fx-txpicked", role: "status", children: chosen.length ? `${plural(chosen.length, "transaction")} selected` : "None selected: click a row to select it" }),
-                chosen.length < shown10.length ? /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: pickAll, children: [
+                chosen.length < shown10.length ? /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: pickAll, children: [
                   "Select all ",
                   shown10.length
-                ] }) : /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => pick(/* @__PURE__ */ new Set()), children: "Select none" }),
+                ] }) : /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => pick(/* @__PURE__ */ new Set()), children: "Select none" }),
                 !!chosen.length && /* @__PURE__ */ a3($2, { children: [
                   /* @__PURE__ */ a3("span", { class: "fx-txpickcat", children: [
                     /* @__PURE__ */ a3("input", { value: catFor, onInput: (e3) => setCatFor(e3.target.value), list: "fxPickCategories", placeholder: "Category", "aria-label": "Category for the selected" }),
-                    /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: categorize, children: catFor.trim() ? "Set category" : "Clear category" })
+                    /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: categorize, children: catFor.trim() ? "Set category" : "Clear category" })
                   ] }),
-                  into2.length > 1 && /* @__PURE__ */ a3("select", { class: "fx-txpickmove", "aria-label": "Move the selected to an account", value: "", disabled: busy2, onChange: (e3) => {
+                  into2.length > 1 && /* @__PURE__ */ a3("select", { class: "fx-txpickmove", "aria-label": "Move the selected to an account", value: "", disabled: busy3, onChange: (e3) => {
                     const a4 = e3.target.value;
                     if (a4) moveTo(a4);
                   }, children: [
                     /* @__PURE__ */ a3("option", { value: "", children: "Move to…" }),
                     into2.map((a4) => /* @__PURE__ */ a3("option", { value: a4.id, children: a4.name }, a4.id))
                   ] }),
-                  /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy2, onClick: removePicked, children: sure ? `Click again to delete ${plural(chosen.length, "transaction")}` : `Delete ${chosen.length}` })
+                  /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy3, onClick: removePicked, children: sure ? `Click again to delete ${plural(chosen.length, "transaction")}` : `Delete ${chosen.length}` })
                 ] }),
                 problem && /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: problem }),
                 /* @__PURE__ */ a3("datalist", { id: "fxPickCategories", children: [.../* @__PURE__ */ new Set([...(v3.categories || []).map((c4) => c4.name), ...cats])].map((c4) => /* @__PURE__ */ a3("option", { value: c4 }, c4)) })
@@ -16824,7 +16853,7 @@
     const file = _2(null);
     const [shown10, setShown] = s2(null);
     const [problem, setProblem] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     y2(() => {
       if (!name || shown10?.name === name) return;
       let live = true;
@@ -16859,8 +16888,8 @@
       } }),
       name && url && /* @__PURE__ */ a3(ReceiptView, { url }),
       /* @__PURE__ */ a3("div", { class: "receiptbuttons", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => file.current?.click(), children: busy2 ? "Keeping the receipt…" : name ? "Use another receipt" : "Add a receipt" }),
-        name && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => {
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => file.current?.click(), children: busy3 ? "Keeping the receipt…" : name ? "Use another receipt" : "Add a receipt" }),
+        name && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => {
           set2(void 0);
           setProblem("");
         }, children: "Remove the receipt" })
@@ -16891,7 +16920,7 @@
     const setPart = (i3, k3, val) => setParts(parts3.map((sp, j2) => j2 === i3 ? { ...sp, [k3]: val } : sp));
     const placed3 = parts3.reduce((sum, sp) => sum + num(sp.amount), 0);
     const split2 = () => setParts(parts3.length ? [...parts3, { category: "", amount: "", note: "" }] : [{ category: category.trim(), amount: amount.trim(), note: "" }, { category: "", amount: "", note: "" }]);
-    const { busy: busy2, touched: touched2, watch: watch3 } = useSaving(props);
+    const { busy: busy3, touched: touched2, watch: watch3 } = useSaving(props);
     const [saving2, setSaving] = s2(false);
     const [problem, setProblem] = s2("");
     const past = (f4) => [...new Set((ledger?.transactions || []).map(f4).filter(Boolean))].sort();
@@ -17116,7 +17145,7 @@
       ] }),
       /* @__PURE__ */ a3("datalist", { id: "finPayees", children: past((q) => q.payee).map((x3) => /* @__PURE__ */ a3("option", { value: x3 }, x3)) }),
       /* @__PURE__ */ a3("datalist", { id: "finCategories", children: categoryList.map((x3) => /* @__PURE__ */ a3("option", { value: x3 }, x3)) }),
-      /* @__PURE__ */ a3(Actions3, { busy: busy2 || saving2, exists: !!t3, remove, close: props.close, problem, touched: touched2 })
+      /* @__PURE__ */ a3(Actions3, { busy: busy3 || saving2, exists: !!t3, remove, close: props.close, problem, touched: touched2 })
     ] });
   }
 
@@ -17167,7 +17196,7 @@
     const [day22, setDay2] = s2("15");
     const [tried, setTried] = s2(null);
     const [problem, setProblem] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const changed5 = (() => {
       const n4 = num(amount);
       if (!from2) return "Pick the day it starts.";
@@ -17222,10 +17251,10 @@
     const pairs2 = months2.map((m3) => ({ m: m3, a: after2.find((x3) => x3.month === m3.month) })).filter((p3) => p3.a);
     const low = (list) => list.reduce((l3, m3) => !l3 || m3.low < l3.low ? m3 : l3, null);
     const lowWas = low(months2), lowNow = low(after2);
-    const last2 = pairs2.at(-1);
+    const last3 = pairs2.at(-1);
     const cushion = plan.cushion || 0;
     const keep3 = async () => {
-      if (typeof changed5 === "string" || busy2) return;
+      if (typeof changed5 === "string" || busy3) return;
       setBusy(true);
       const ok = await props.save(changed5);
       setBusy(false);
@@ -17261,15 +17290,15 @@
           kind === "bill" ? /* @__PURE__ */ a3(ScheduleFields, { every, setEvery, start: from2, setStart: setFrom, day2: day22, setDay2, startLabel: "First one" }) : /* @__PURE__ */ a3(Field, { label: "On", children: /* @__PURE__ */ a3("input", { type: "date", value: from2, onInput: input(setFrom), required: true }) })
         ] })
       ] }),
-      typeof changed5 !== "string" && last2 && lowWas && lowNow ? /* @__PURE__ */ a3("div", { class: "fx-whatifsays", "aria-live": "polite", children: [
+      typeof changed5 !== "string" && last3 && lowWas && lowNow ? /* @__PURE__ */ a3("div", { class: "fx-whatifsays", "aria-live": "polite", children: [
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("span", { class: "fx-caption", children: [
             "Checking at the end of ",
-            monthWord(last2.m.month)
+            monthWord(last3.m.month)
           ] }),
           /* @__PURE__ */ a3("span", { class: "fx-whatiffig", children: [
-            /* @__PURE__ */ a3(Amount, { value: last2.a.end, form: "full" }),
-            /* @__PURE__ */ a3("span", { class: "fx-sub", children: signedMoney(last2.a.end - last2.m.end) })
+            /* @__PURE__ */ a3(Amount, { value: last3.a.end, form: "full" }),
+            /* @__PURE__ */ a3("span", { class: "fx-sub", children: signedMoney(last3.a.end - last3.m.end) })
           ] })
         ] }),
         /* @__PURE__ */ a3("div", { children: [
@@ -17298,8 +17327,8 @@
       ] }) : /* @__PURE__ */ a3("p", { class: "fx-sub fx-whatifwait", children: problem || (typeof changed5 === "string" ? changed5 : "Reading the year ahead…") }),
       /* @__PURE__ */ a3("div", { class: "actions finactions", children: [
         /* @__PURE__ */ a3("span", { class: "grow" }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy2, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: typeof changed5 === "string" || busy2 || !tried, children: "Keep it" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: props.close, disabled: busy3, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "primary small", disabled: typeof changed5 === "string" || busy3 || !tried, children: "Keep it" })
       ] })
     ] });
   }
@@ -17408,9 +17437,9 @@
     ] });
   }
   function StackedBars({ columns: columns2, height = 260, format: format2, tip, label, lineless, onPick }) {
-    const last2 = columns2.map((c4) => !c4.ahead).lastIndexOf(true);
+    const last3 = columns2.map((c4) => !c4.ahead).lastIndexOf(true);
     const [at2, setAt] = s2(-1);
-    const shown10 = at2 >= 0 ? at2 : last2;
+    const shown10 = at2 >= 0 ? at2 : last3;
     const lines = lineless ? [] : columns2.map((c4) => c4.line);
     const top = Math.max(...columns2.map((c4) => c4.up.reduce((t3, p3) => t3 + p3.value, 0)), ...lines, 1);
     const bottom = Math.min(0, ...columns2.map((c4) => -c4.down.reduce((t3, p3) => t3 + p3.value, 0)), ...lines);
@@ -17444,8 +17473,8 @@
             ] }, i3);
           }),
           !lineless && /* @__PURE__ */ a3("svg", { viewBox: `0 0 1000 ${height}`, preserveAspectRatio: "none", "aria-hidden": "true", children: [
-            /* @__PURE__ */ a3("polyline", { class: "fx-netline", points: line(0, last2), "vector-effect": "non-scaling-stroke" }),
-            last2 < n4 - 1 && /* @__PURE__ */ a3("polyline", { class: "fx-netline ahead", points: line(last2, n4 - 1), "vector-effect": "non-scaling-stroke" })
+            /* @__PURE__ */ a3("polyline", { class: "fx-netline", points: line(0, last3), "vector-effect": "non-scaling-stroke" }),
+            last3 < n4 - 1 && /* @__PURE__ */ a3("polyline", { class: "fx-netline ahead", points: line(last3, n4 - 1), "vector-effect": "non-scaling-stroke" })
           ] }),
           !lineless && columns2.map((c4, i3) => /* @__PURE__ */ a3("span", { class: "fx-netdot" + (i3 === shown10 ? " on" : ""), style: { left: `${(i3 + 0.5) / n4 * 100}%`, top: `${y3(c4.line)}px` } }, i3)),
           at2 >= 0 && /* @__PURE__ */ a3("div", { class: "fx-tip wide", style: tipSide((at2 + 0.5) / n4 * 100), children: tip(at2) })
@@ -17600,8 +17629,8 @@
     const ls = links.filter((l3) => l3.value > 5e-3 && ids.has(l3.from) && ids.has(l3.to));
     const cols = [...new Set(shown10.map((n4) => n4.col))].sort((a4, b) => a4 - b);
     const labelW = drop === 2 ? 120 : narrow ? 170 : 230;
-    const last2 = Math.max(0, w2 - labelW - nodeW);
-    const xOf = (c4) => cols.length < 2 ? 0 : cols.indexOf(c4) / (cols.length - 1) * last2;
+    const last3 = Math.max(0, w2 - labelW - nodeW);
+    const xOf = (c4) => cols.length < 2 ? 0 : cols.indexOf(c4) / (cols.length - 1) * last3;
     const k3 = Math.min(...cols.map((c4) => {
       const ns = shown10.filter((n4) => n4.col === c4);
       return (H2 - gap * Math.max(0, ns.length - 1)) / Math.max(ns.reduce((t3, n4) => t3 + n4.value, 0), 1);
@@ -17672,7 +17701,7 @@
           ] }),
           placed3.map((p3) => {
             const end = p3.col === lastCol, small = !end && p3.h < 34, mid = p3.col !== cols[0] && !end;
-            const style = mid && !small ? { left: `${Math.min(Math.max(p3.x + nodeW / 2, 60), w2 - 60)}px`, top: `${p3.y + p3.h / 2}px` } : { left: `${p3.x + nodeW + 8}px`, top: `${end ? wordsAt.get(p3.id) : p3.y + p3.h / 2}px`, maxWidth: `${(end ? labelW : last2 / Math.max(1, cols.length - 1)) - 12}px` };
+            const style = mid && !small ? { left: `${Math.min(Math.max(p3.x + nodeW / 2, 60), w2 - 60)}px`, top: `${p3.y + p3.h / 2}px` } : { left: `${p3.x + nodeW + 8}px`, top: `${end ? wordsAt.get(p3.id) : p3.y + p3.h / 2}px`, maxWidth: `${(end ? labelW : last3 / Math.max(1, cols.length - 1)) - 12}px` };
             return /* @__PURE__ */ a3(
               "button",
               {
@@ -18109,7 +18138,7 @@
     const i3 = Math.min(sel2, v3.periods.length - 1);
     const p3 = v3.periods[i3];
     if (!p3) return null;
-    const rows = all ? p3.rows : p3.rows.slice(0, shown6);
+    const rows2 = all ? p3.rows : p3.rows.slice(0, shown6);
     const cushion = v3.plan.cushion || 0;
     const row = tiles(v3, L2, i3);
     return /* @__PURE__ */ a3(Widget, { title: p3.now ? "Until the next paycheck" : "This paycheck", kind: "fx-paycheck", span: "all", open: open4, openLabel: "Open Paychecks", children: [
@@ -18171,7 +18200,7 @@
             whenPlain: true
           }
         ),
-        rows.map((r3, k3) => {
+        rows2.map((r3, k3) => {
           const x3 = L2.payment[r3.payment];
           const src = L2.account[x3?.from];
           const via = x3?.payer ? "from " + x3.payer : r3.outside || r3.into ? (src?.kind === "card" ? "on " : "from ") + (src?.name || "another account") : kindName(x3?.kind || "other");
@@ -18201,11 +18230,11 @@
   // web/src/finances/widgets/Subscriptions.tsx
   var justPaid = 3;
   function dueOf(v3, id2) {
-    const next = v3.next?.[id2], last2 = v3.last?.[id2];
+    const next = v3.next?.[id2], last3 = v3.last?.[id2];
     const d3 = next ? daysBetween(v3.today, next) : -1;
     if (d3 === 0) return { text: "Due today", tone: "warn", days: 0 };
     if (d3 === 1) return { text: "Due tomorrow", tone: "warn", days: 1 };
-    if (last2 && daysBetween(last2, v3.today) <= justPaid) return { text: "Just paid", tone: "in", days: d3 };
+    if (last3 && daysBetween(last3, v3.today) <= justPaid) return { text: "Just paid", tone: "in", days: d3 };
     if (d3 > 1 && d3 <= 30) return { text: `In ${plural(d3, "day")}`, tone: d3 <= 7 ? "muted" : "", days: d3 };
     if (d3 > 30) return { text: dayLong(next) + (next.slice(0, 4) !== v3.today.slice(0, 4) ? ", " + next.slice(0, 4) : ""), tone: "", days: d3 };
     return { text: "Nothing ahead", tone: "", days: -1 };
@@ -18316,8 +18345,8 @@
     return g3.date ? `Wanted by ${byDay(g3.date)}` : g3.paced && g3.pace > 0 ? `There by ${monthOf(g3.reaches)} at this pace` : "No day set";
   }
   function paydaysAMonth(v3) {
-    const last2 = v3.paydays.at(-1)?.date;
-    const days = last2 ? daysBetween(v3.today, last2) : 0;
+    const last3 = v3.paydays.at(-1)?.date;
+    const days = last3 ? daysBetween(v3.today, last3) : 0;
     return days > 0 ? v3.paydays.length / (days / 30.44) : 0;
   }
   var monthsOn = (day4, n4) => {
@@ -18466,17 +18495,17 @@
     ] });
   }
   function Papers({ v: v3, L: L2, p: p3 }) {
-    const a4 = L2.account[p3.account], rows = p3.rows, made3 = p3.made || 0;
-    const original = rows.reduce((t3, x3) => t3 + x3.principal, 0);
+    const a4 = L2.account[p3.account], rows2 = p3.rows, made3 = p3.made || 0;
+    const original = rows2.reduce((t3, x3) => t3 + x3.principal, 0);
     const down = Math.max(0, original - p3.balance), share4 = original ? down / original : 0;
-    const next = rows[made3];
-    const half = rows.findIndex((x3) => x3.after <= original / 2 + 5e-3);
-    const last2 = rows[rows.length - 1];
-    const paidIn = rows.slice(0, made3).reduce((t3, x3) => t3 + x3.interest, 0);
+    const next = rows2[made3];
+    const half = rows2.findIndex((x3) => x3.after <= original / 2 + 5e-3);
+    const last3 = rows2[rows2.length - 1];
+    const paidIn = rows2.slice(0, made3).reduce((t3, x3) => t3 + x3.interest, 0);
     const into2 = (v3.plan.payments || []).filter((x3) => x3.to === p3.account).map((x3) => ({ name: x3.name, amount: x3.amount * perMonth(x3.schedule, v3.plan.people, v3.checking) }));
     const planned2 = into2.reduce((t3, x3) => t3 + x3.amount, 0), rest = p3.monthly - planned2;
     return /* @__PURE__ */ a3("div", { class: "fx-papers", children: [
-      /* @__PURE__ */ a3(Ring, { made: made3, of: rows.length }),
+      /* @__PURE__ */ a3(Ring, { made: made3, of: rows2.length }),
       /* @__PURE__ */ a3("div", { class: "fx-papersfacts", children: [
         /* @__PURE__ */ a3("p", { class: "fx-papersdown", children: [
           /* @__PURE__ */ a3("strong", { children: money(down) }),
@@ -18515,13 +18544,13 @@
           half > 0 && /* @__PURE__ */ a3($2, { children: [
             half < made3 ? "Half paid off" : "Half paid off on",
             " ",
-            dayYear(rows[half].date),
+            dayYear(rows2[half].date),
             ". "
           ] }),
           "Paid off ",
-          dayYear(last2.date),
+          dayYear(last3.date),
           ", after ",
-          plural(rows.length - made3, "more payment"),
+          plural(rows2.length - made3, "more payment"),
           p3.interest ? `, ${money(p3.interest)} of interest still to pay` : "",
           paidIn > 5e-3 ? ` (${money(paidIn)} paid so far)` : "",
           "."
@@ -18541,7 +18570,7 @@
               /* @__PURE__ */ a3("th", { scope: "col", children: "Interest" }),
               /* @__PURE__ */ a3("th", { scope: "col", children: "Owed after" })
             ] }) }),
-            /* @__PURE__ */ a3("tbody", { children: rows.map((x3, i3) => /* @__PURE__ */ a3("tr", { class: i3 < made3 ? "fx-made" : i3 === made3 ? "fx-nextrow" : void 0, children: [
+            /* @__PURE__ */ a3("tbody", { children: rows2.map((x3, i3) => /* @__PURE__ */ a3("tr", { class: i3 < made3 ? "fx-made" : i3 === made3 ? "fx-nextrow" : void 0, children: [
               /* @__PURE__ */ a3("td", { children: i3 + 1 }),
               /* @__PURE__ */ a3("th", { scope: "row", children: dayYear(x3.date) }),
               /* @__PURE__ */ a3("td", { children: money(x3.payment) }),
@@ -18913,10 +18942,10 @@
   }
   function TrackFrom({ v: v3, L: L2, keep: keep3 }) {
     const [day4, setDay] = s2(v3.plan.trackFrom || "");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const first2 = firstKept(v3);
     const save4 = async (to) => {
-      if (!keep3 || busy2) return;
+      if (!keep3 || busy3) return;
       setBusy(true);
       await keep3({ ...v3.plan, trackFrom: to || void 0 });
       setBusy(false);
@@ -18946,8 +18975,8 @@
           "Track from ",
           /* @__PURE__ */ a3("input", { type: "date", name: "trackFrom", value: day4, max: v3.today, onInput: (e3) => setDay(e3.target.value) })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || day4 === (v3.plan.trackFrom || "") || !!day4 && day4 > v3.today, onClick: () => save4(day4), children: "Track from then" }),
-        v3.plan.trackFrom && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => {
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3 || day4 === (v3.plan.trackFrom || "") || !!day4 && day4 > v3.today, onClick: () => save4(day4), children: "Track from then" }),
+        v3.plan.trackFrom && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => {
           setDay("");
           save4("");
         }, children: "Count everything" })
@@ -19102,9 +19131,9 @@
   function Calendar({ v: v3, L: L2, ledger, edit }) {
     const days = daysOf(v3, ledger);
     const dates = Object.keys(days).sort();
-    const first2 = dates[0] || v3.today, last2 = dates[dates.length - 1] || v3.today;
+    const first2 = dates[0] || v3.today, last3 = dates[dates.length - 1] || v3.today;
     const from2 = (v3.days || [])[0]?.date || first2;
-    const read = (v3.days || []).at(-1)?.date || last2;
+    const read = (v3.days || []).at(-1)?.date || last3;
     const [opened3] = s2(() => {
       const d3 = opening2;
       opening2 = "";
@@ -19122,7 +19151,7 @@
     const cushion = v3.plan.cushion || 0;
     if (!dates.length) return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3(Widget, { title: "Calendar", span: "all", children: /* @__PURE__ */ a3(Empty, { children: "Nothing to show yet." }) }) });
     const go3 = (day4, focus = false) => {
-      const d3 = day4 < first2 ? first2 : day4 > last2 ? last2 : day4;
+      const d3 = day4 < first2 ? first2 : day4 > last3 ? last3 : day4;
       setSel(d3);
       setMonth(monthOf3(d3));
       if (focus) focusing.current = d3;
@@ -19131,7 +19160,7 @@
       const m3 = addMonths(month3, n4);
       setMonth(m3);
       const want = m3 + sel2.slice(7);
-      setSel(want < first2 ? first2 : want > last2 ? last2 : days[want] ? want : last2);
+      setSel(want < first2 ? first2 : want > last3 ? last3 : days[want] ? want : last3);
     };
     const keys2 = (e3) => {
       const day4 = sel2;
@@ -19139,7 +19168,7 @@
       if (step3[e3.key]) go3(addDays(day4, step3[e3.key]), true);
       else if (e3.key === "PageUp" || e3.key === "PageDown") {
         const m3 = addMonths(monthOf3(day4), e3.key === "PageUp" ? -1 : 1);
-        go3(m3 + day4.slice(7) > last2 ? last2 : m3 + day4.slice(7), true);
+        go3(m3 + day4.slice(7) > last3 ? last3 : m3 + day4.slice(7), true);
       } else if (e3.key === "Home") go3(addDays(day4, -col(day4)), true);
       else if (e3.key === "End") go3(addDays(day4, 6 - col(day4)), true);
       else if ((e3.key === "t" || e3.key === "T") && !e3.metaKey && !e3.ctrlKey && !e3.altKey) go3(days[v3.today] ? v3.today : from2, true);
@@ -19168,10 +19197,10 @@
           actions: /* @__PURE__ */ a3($2, { children: [
             /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: monthOf3(v3.today) === month3 && sel2 === (days[v3.today] ? v3.today : from2), onClick: () => go3(days[v3.today] ? v3.today : from2), children: "Today" }),
             /* @__PURE__ */ a3(IconButton, { icon: "prev", label: "The month before", onClick: () => turn(-1), disabled: month3 <= monthOf3(first2) }),
-            /* @__PURE__ */ a3(IconButton, { icon: "next", label: "The month after", onClick: () => turn(1), disabled: month3 >= monthOf3(last2) })
+            /* @__PURE__ */ a3(IconButton, { icon: "next", label: "The month after", onClick: () => turn(1), disabled: month3 >= monthOf3(last3) })
           ] }),
           children: [
-            /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead", children: month3 < monthOf3(from2) ? pastLead(inMonth.map((d3) => days[d3]).filter(Boolean)) : lowCount ? `Checking falls under your ${compact2(cushion)} cushion on ${lowCount === 1 ? "1 day" : `${lowCount} days`} this month.` : month3 > monthOf3(read) ? `What is planned this month. Checking is read ahead to ${dayShort(read)}, so no balance shows.` : last2 > read ? `Checking each day to ${dayShort(read)}; after it, what is planned, to ${dayShort(last2)}${last2.slice(0, 4) !== v3.today.slice(0, 4) ? `, ${last2.slice(0, 4)}` : ""}.` : `From today to ${dayShort(last2)}, as far as Finances reads ahead.` }),
+            /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead", children: month3 < monthOf3(from2) ? pastLead(inMonth.map((d3) => days[d3]).filter(Boolean)) : lowCount ? `Checking falls under your ${compact2(cushion)} cushion on ${lowCount === 1 ? "1 day" : `${lowCount} days`} this month.` : month3 > monthOf3(read) ? `What is planned this month. Checking is read ahead to ${dayShort(read)}, so no balance shows.` : last3 > read ? `Checking each day to ${dayShort(read)}; after it, what is planned, to ${dayShort(last3)}${last3.slice(0, 4) !== v3.today.slice(0, 4) ? `, ${last3.slice(0, 4)}` : ""}.` : `From today to ${dayShort(last3)}, as far as Finances reads ahead.` }),
             /* @__PURE__ */ a3("table", { class: "fx-month", ref: grid, "aria-label": `${monthTitle(month3)}: paydays, payments, and checking each day`, children: [
               /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: heads.map((d3) => /* @__PURE__ */ a3("th", { scope: "col", abbr: weekday(d3, "long"), children: weekday(d3, "short") }, d3)) }) }),
               /* @__PURE__ */ a3("tbody", { children: weeks.map((w2, i3) => /* @__PURE__ */ a3("tr", { children: w2.map((d3, k3) => {
@@ -19428,10 +19457,10 @@
     ] });
   }
   function WeekList({ v: v3, L: L2, days, inMonth, col, cushion, edit }) {
-    const busy2 = inMonth.filter((d3) => days[d3] && (days[d3].events.length || days[d3].charges.length || days[d3].spent.length || days[d3].holiday || days[d3].low));
+    const busy3 = inMonth.filter((d3) => days[d3] && (days[d3].events.length || days[d3].charges.length || days[d3].spent.length || days[d3].holiday || days[d3].low));
     const weeks = [];
     let from2 = "";
-    for (const d3 of busy2) {
+    for (const d3 of busy3) {
       const w2 = addDays(d3, -col(d3));
       if (w2 !== from2) {
         weeks.push([]);
@@ -19468,7 +19497,7 @@
           !!info.spent.length && /* @__PURE__ */ a3(TxRows, { v: v3, L: L2, d: info, edit })
         ] }, d3);
       }) }, w2[0])),
-      !busy2.length && /* @__PURE__ */ a3(Empty, { children: "Nothing comes or goes this month." })
+      !busy3.length && /* @__PURE__ */ a3(Empty, { children: "Nothing comes or goes this month." })
     ] });
   }
 
@@ -19557,7 +19586,7 @@
   }
   var overOf = (t3, x3) => x3 ? Math.max(0, Math.round((Math.abs(t3.amount) - x3.amount) * 100) / 100) : 0;
   function LoanSection({ v: v3, L: L2, ledger, a: a4, saveLedger: saveLedger2, keepPlan }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [picking, setPicking] = s2(false);
     const p3 = (v3.loans || []).find((x3) => x3.account === a4.id);
     const into2 = allPayments(v3.plan).filter((x3) => x3.to === a4.id && !x3.card);
@@ -19570,7 +19599,7 @@
     const offers2 = into2.length ? free.filter((t3) => payees.some((n4) => alike(n4, t3.payee || ""))).slice(0, 6) : [];
     const pick = free.filter((t3) => !offers2.includes(t3)).slice(0, 12);
     const keep3 = async (change) => {
-      if (!saveLedger2 || !ledger || busy2) return;
+      if (!saveLedger2 || !ledger || busy3) return;
       setBusy(true);
       await saveLedger2({ ...ledger, transactions: ledger.transactions.map(change) });
       setBusy(false);
@@ -19633,7 +19662,7 @@
             !into2.length && keepPlan && (() => {
               const maybe = mayPay(v3.plan, a4, ledger);
               const pays = async (id2) => {
-                if (busy2) return;
+                if (busy3) return;
                 setBusy(true);
                 await keepPlan({ ...v3.plan, payments: (v3.plan.payments || []).map((x3) => x3.id === id2 ? { ...x3, to: a4.id } : x3) });
                 setBusy(false);
@@ -19648,7 +19677,7 @@
                   {
                     title: x3.name,
                     sub: `${money(x3.amount)} · ${scheduleText(x3.schedule, L2)}`,
-                    end: /* @__PURE__ */ a3("button", { type: "button", class: "small fx-primary", disabled: busy2, onClick: () => pays(x3.id), children: "It pays this loan" })
+                    end: /* @__PURE__ */ a3("button", { type: "button", class: "small fx-primary", disabled: busy3, onClick: () => pays(x3.id), children: "It pays this loan" })
                   },
                   x3.id
                 )) })
@@ -19656,7 +19685,7 @@
             })(),
             picking && /* @__PURE__ */ a3("div", { class: "fx-loanpick", children: [
               /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Money out not linked to anything yet, newest first:" }),
-              pick.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: pick.map((t3) => /* @__PURE__ */ a3(TxRow, { t: t3, v: v3, L: L2, end: /* @__PURE__ */ a3("button", { class: "small", disabled: busy2, onClick: () => link(t3.id), children: "Link" }) }, t3.id)) }) : /* @__PURE__ */ a3("p", { class: "fx-say", children: "Nothing to link." })
+              pick.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: pick.map((t3) => /* @__PURE__ */ a3(TxRow, { t: t3, v: v3, L: L2, end: /* @__PURE__ */ a3("button", { class: "small", disabled: busy3, onClick: () => link(t3.id), children: "Link" }) }, t3.id)) }) : /* @__PURE__ */ a3("p", { class: "fx-say", children: "Nothing to link." })
             ] }),
             !!offers2.length && /* @__PURE__ */ a3("div", { class: "fx-loanoffer", children: [
               /* @__PURE__ */ a3("p", { class: "fx-sub", children: [
@@ -19664,8 +19693,8 @@
                 " the same payee as the ones linked."
               ] }),
               /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: offers2.map((t3) => /* @__PURE__ */ a3(TxRow, { t: t3, v: v3, L: L2, end: saveLedger2 && /* @__PURE__ */ a3("span", { class: "actions", children: [
-                /* @__PURE__ */ a3("button", { class: "small", disabled: busy2, onClick: () => unlink(t3.id), children: "Not this one" }),
-                /* @__PURE__ */ a3("button", { class: "small fx-primary", disabled: busy2, onClick: () => link(t3.id), children: "Link" })
+                /* @__PURE__ */ a3("button", { class: "small", disabled: busy3, onClick: () => unlink(t3.id), children: "Not this one" }),
+                /* @__PURE__ */ a3("button", { class: "small fx-primary", disabled: busy3, onClick: () => link(t3.id), children: "Link" })
               ] }) }, t3.id)) })
             ] }),
             linked.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: linked.map((t3) => {
@@ -19678,8 +19707,8 @@
                   ": count all of it?"
                 ] }),
                 saveLedger2 && /* @__PURE__ */ a3($2, { children: [
-                  /* @__PURE__ */ a3("button", { class: "small", disabled: busy2, onClick: () => unlink(t3.id), children: "Not this one" }),
-                  /* @__PURE__ */ a3("button", { class: "small fx-primary", disabled: busy2, onClick: () => count3(t3.id), children: "Count it" })
+                  /* @__PURE__ */ a3("button", { class: "small", disabled: busy3, onClick: () => unlink(t3.id), children: "Not this one" }),
+                  /* @__PURE__ */ a3("button", { class: "small fx-primary", disabled: busy3, onClick: () => count3(t3.id), children: "Count it" })
                 ] })
               ] }) : /* @__PURE__ */ a3("span", { class: "pill ok", children: t3.extra ? "Counted in full" : "Counted" }) }, t3.id);
             }) }) : /* @__PURE__ */ a3("p", { class: "fx-say", children: "None linked yet." })
@@ -19875,8 +19904,8 @@
     const [, words6, days] = spans.find(([k3]) => k3 === span);
     const { steps, values, runs: runs2 } = balanceSeries(v3, a4, ledger?.transactions || [], days);
     const low = values.reduce((m3, x3, i3) => x3 < values[m3] ? i3 : m3, 0);
-    const last2 = values[values.length - 1];
-    const change = last2 - values[0];
+    const last3 = values[values.length - 1];
+    const change = last3 - values[0];
     const when3 = days === 365 ? "last year" : `last ${words6}`;
     return /* @__PURE__ */ a3(
       Widget,
@@ -19894,7 +19923,7 @@
           /* @__PURE__ */ a3(
             Stat,
             {
-              value: /* @__PURE__ */ a3(Amount, { value: last2 }),
+              value: /* @__PURE__ */ a3(Amount, { value: last3 }),
               caption: "Today",
               aside: /* @__PURE__ */ a3("div", { class: "fx-right", children: [
                 /* @__PURE__ */ a3(Amount, { value: change, sign: true, tone: "auto", form: "full" }),
@@ -19914,7 +19943,7 @@
               height: 200,
               format: tick,
               onPick: openDay && ((i3) => openDay(steps[i3])),
-              label: `${a4.name} at the end of each day over the ${when3}: lowest ${money(values[low])} on ${dayShort(steps[low])}${openDay ? ". A day clicked opens it on the calendar" : ""}, ${money(last2)} today`,
+              label: `${a4.name} at the end of each day over the ${when3}: lowest ${money(values[low])} on ${dayShort(steps[low])}${openDay ? ". A day clicked opens it on the calendar" : ""}, ${money(last3)} today`,
               tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                 /* @__PURE__ */ a3("strong", { children: dayShort(steps[i3]) }),
                 /* @__PURE__ */ a3("br", {}),
@@ -19931,13 +19960,13 @@
   // web/src/finances/widgets/Ledger.tsx
   var typedBill = (s3) => !!s3.payment && !!s3.typed;
   function SinceWidget({ v: v3, L: L2, set: set2 }) {
-    const [busy2, setBusy] = s2("");
+    const [busy3, setBusy] = s2("");
     const [all, setAll] = s2(false);
     const list = v3.since || [];
     const stateOf3 = (s3) => s3.waiting ? "waiting" : s3.inBalance ? "inBalance" : "counted";
     const pick = async (s3, choice) => {
       const want = choice === "not" ? "waiting" : choice === "held" ? "inBalance" : "counted";
-      if (want === stateOf3(s3) || busy2) return;
+      if (want === stateOf3(s3) || busy3) return;
       setBusy(s3.key);
       await set2(s3.key, want);
       setBusy("");
@@ -20372,7 +20401,7 @@
     const [adding2, setAdding] = s2(false);
     const [q, setQ] = s2("");
     const [found2, setFound] = s2(null);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
     const can = !!(follow3 && find2);
     if (!list.length && !can) return null;
@@ -20422,14 +20451,14 @@
             }
           }, spellcheck: false, autocapitalize: "characters" })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || !q.trim(), onClick: look4, children: busy2 && !found2 ? "Looking…" : "Look it up" }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3 || !q.trim(), onClick: look4, children: busy3 && !found2 ? "Looking…" : "Look it up" }),
         found2 && (found2.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: found2.map((sym) => /* @__PURE__ */ a3(
           Row,
           {
             lead: /* @__PURE__ */ a3(Mark, { brand: tickerBrand(sym.symbol), name: sym.symbol, auto: true, size: "sm" }),
             title: sym.symbol,
             sub: sym.name,
-            end: /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || list.some((w2) => w2.symbol === sym.symbol), onClick: () => pick(sym), children: list.some((w2) => w2.symbol === sym.symbol) ? "Followed" : "Follow" })
+            end: /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3 || list.some((w2) => w2.symbol === sym.symbol), onClick: () => pick(sym), children: list.some((w2) => w2.symbol === sym.symbol) ? "Followed" : "Follow" })
           },
           sym.symbol + sym.dataSource
         )) }) : /* @__PURE__ */ a3("p", { class: "fx-say", children: "Ghostfolio found nothing by that." }))
@@ -20576,7 +20605,7 @@
     const [problem, setProblem] = s2("");
     const [editing2, setEditing] = s2("");
     const [asking, setAsking] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const live = _2(true);
     const why = (e3) => String(e3?.message || e3);
     const load2 = async () => {
@@ -20642,15 +20671,15 @@
         asking === t3.id ? /* @__PURE__ */ a3("span", { class: "fx-tradeask", role: "group", "aria-label": `Delete the ${what2(t3)}?`, children: [
           /* @__PURE__ */ a3("span", { children: "Delete it from Ghostfolio?" }),
           /* @__PURE__ */ a3("span", { class: "fx-tradeacts", children: [
-            /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy2, onClick: () => drop(t3), children: busy2 ? "Deleting…" : "Delete" }),
-            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => setAsking(""), children: "Keep it" })
+            /* @__PURE__ */ a3("button", { type: "button", class: "small danger", disabled: busy3, onClick: () => drop(t3), children: busy3 ? "Deleting…" : "Delete" }),
+            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => setAsking(""), children: "Keep it" })
           ] })
         ] }) : /* @__PURE__ */ a3("span", { class: "fx-tradeacts", children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || !!editing2, "aria-label": `Change the ${what2(t3)}`, onClick: () => {
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3 || !!editing2, "aria-label": `Change the ${what2(t3)}`, onClick: () => {
             setProblem("");
             setEditing(t3.id);
           }, children: "Change" }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2 || !!editing2, "aria-label": `Delete the ${what2(t3)}`, onClick: () => {
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3 || !!editing2, "aria-label": `Delete the ${what2(t3)}`, onClick: () => {
             setProblem("");
             setAsking(t3.id);
           }, children: "Delete" })
@@ -20679,7 +20708,7 @@
     const [count3, setCount] = s2(String(t3.shares));
     const [total, setTotal] = s2(t3.total.toFixed(2));
     const [day4, setDay] = s2(t3.date);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
     const sold = way === "sold";
     const id2 = "trade-" + t3.id.replace(/[^A-Za-z0-9]+/g, "-");
@@ -20728,8 +20757,8 @@
       /* @__PURE__ */ a3(EachShare, { shares: count3, total, currency: t3.currency, sold }),
       problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
       /* @__PURE__ */ a3("div", { class: "fx-investaddactions", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => done(false), children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "small primary", disabled: busy2, children: busy2 ? "Saving…" : "Save in Ghostfolio" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => done(false), children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "small primary", disabled: busy3, children: busy3 ? "Saving…" : "Save in Ghostfolio" })
       ] })
     ] });
   }
@@ -20772,7 +20801,7 @@
     const [shares2, setShares] = s2("");
     const [total, setTotal] = s2("");
     const [day4, setDay] = s2(todayISO());
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
     const timer = _2(0);
     const asked3 = _2(0);
@@ -20891,8 +20920,8 @@
       ] }),
       problem && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: problem }),
       /* @__PURE__ */ a3("div", { class: "fx-investaddactions", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: close3, children: "Cancel" }),
-        /* @__PURE__ */ a3("button", { type: "submit", class: "small primary", disabled: busy2, children: busy2 ? "Adding…" : "Add to Ghostfolio" })
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: close3, children: "Cancel" }),
+        /* @__PURE__ */ a3("button", { type: "submit", class: "small primary", disabled: busy3, children: busy3 ? "Adding…" : "Add to Ghostfolio" })
       ] })
     ] });
   }
@@ -20958,7 +20987,7 @@
   }
   function CollectionPage({ v: v3, open: open4, edit, read, update }) {
     const [said2, setSaid] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const run2 = async () => {
       setBusy(true);
       setSaid("Reading prices from TCGdex…");
@@ -20992,7 +21021,7 @@
           span: "all",
           kind: "fx-collection",
           actions: /* @__PURE__ */ a3($2, { children: [
-            update && cards.length > 0 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: run2, children: "Update prices" }),
+            update && cards.length > 0 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: run2, children: "Update prices" }),
             edit && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => edit(), children: "Add a card" })
           ] }),
           children: [
@@ -21171,7 +21200,7 @@
   }
   var accountName = (plan, id2) => id2 ? plan.accounts?.find((a4) => a4.id === id2)?.name || id2 : "";
   function aheadCsv(v3) {
-    const rows = [["Date", "What", "Kind", "Amount", "Account", "Checking after"]];
+    const rows2 = [["Date", "What", "Kind", "Amount", "Account", "Checking after"]];
     const days = [...v3.days || [], ...v3.later || []].filter((d3) => d3.date >= v3.today);
     for (const d3 of days) {
       const balance = (v3.days || []).includes(d3) ? d3.balance.toFixed(2) : "";
@@ -21179,14 +21208,14 @@
         const [name, kind] = what(v3.plan, e3);
         const pay = e3.payment ? v3.plan.payments?.find((x3) => x3.id === e3.payment) : void 0;
         const acct = e3.card || (e3.amount >= 0 ? pay?.to : pay?.from) || v3.checking;
-        rows.push([d3.date, name, kind, e3.amount.toFixed(2), accountName(v3.plan, acct), balance]);
+        rows2.push([d3.date, name, kind, e3.amount.toFixed(2), accountName(v3.plan, acct), balance]);
       }
       for (const e3 of d3.charges || []) {
         const [name] = what(v3.plan, e3);
-        rows.push([d3.date, name, "Card charge", e3.amount.toFixed(2), accountName(v3.plan, e3.card), ""]);
+        rows2.push([d3.date, name, "Card charge", e3.amount.toFixed(2), accountName(v3.plan, e3.card), ""]);
       }
     }
-    return rows.map((row) => row.map((c4, i3) => i3 === 3 || i3 === 5 ? c4 : cell2(c4)).join(",")).join("\r\n") + "\r\n";
+    return rows2.map((row) => row.map((c4, i3) => i3 === 3 || i3 === 5 ? c4 : cell2(c4)).join(",")).join("\r\n") + "\r\n";
   }
   var planName = (today) => `finances-plan-${today}.json`;
   var aheadName = (today) => `finances-ahead-${today}.csv`;
@@ -21864,7 +21893,7 @@ ${pays}
   // web/src/finances/Lists.tsx
   var currencies = ["USD", "CAD", "EUR", "GBP", "AUD", "NZD", "CHF", "SEK", "NOK", "DKK", "JPY", "MXN", "INR", "ZAR"];
   var newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
-  function CalendarFeed({ v: v3, calendar, busy: busy2, set: set2 }) {
+  function CalendarFeed({ v: v3, calendar, busy: busy3, set: set2 }) {
     const key8 = v3.plan.calendarKey, amounts = !!v3.plan.calendarAmounts;
     const [link, setLink] = s2({});
     const [said2, setSaid] = s2("");
@@ -21890,7 +21919,7 @@ ${pays}
           /* @__PURE__ */ a3("input", { type: "checkbox", checked: withAmounts, onClick: (e3) => setWithAmounts(e3.currentTarget.checked) }),
           " With amounts"
         ] }),
-        /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => set2(newKey(), withAmounts), children: "Make a calendar link" }) })
+        /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => set2(newKey(), withAmounts), children: "Make a calendar link" }) })
       ] }) : /* @__PURE__ */ a3($2, { children: [
         link.key === key8 && link.url && /* @__PURE__ */ a3("div", { class: "fincalendarlink", children: [
           /* @__PURE__ */ a3("input", { readOnly: true, value: link.url, "aria-label": "Calendar link", onFocus: (e3) => e3.target.select() }),
@@ -21899,15 +21928,15 @@ ${pays}
         link.key === key8 && link.problem && /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: link.problem }),
         /* @__PURE__ */ a3("p", { class: "fx-sub", role: "status", children: said2 || "Subscribe to it in your phone's calendar (on an iPhone: Settings › Calendar › Accounts › Add Account › Other › Add Subscribed Calendar). Anyone with the link sees what it shows." }),
         /* @__PURE__ */ a3("label", { class: "fcheckbox", children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", disabled: busy2, checked: amounts, onClick: (e3) => set2(key8, e3.currentTarget.checked) }),
+          /* @__PURE__ */ a3("input", { type: "checkbox", disabled: busy3, checked: amounts, onClick: (e3) => set2(key8, e3.currentTarget.checked) }),
           " With amounts"
         ] }),
         /* @__PURE__ */ a3("p", { class: "fincalendarbuttons", children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => {
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => {
             setSaid("");
             set2(newKey(), amounts);
           }, children: "Make a new link (the old one stops working)" }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy2, onClick: () => {
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: busy3, onClick: () => {
             setSaid("");
             set2(void 0, false);
           }, children: "Turn it off" })
@@ -21918,7 +21947,7 @@ ${pays}
   var reminders = [["due", "A bill or card due tomorrow"], ["cushion", "Three days before a paycheck leaves checking under the cushion"], ["renewal", "A week before a yearly payment renews"], ["balances", "Each week the balances go without an update"]];
   var calendars = [["us", "US bank holidays"], ["uk", "UK bank holidays (England and Wales)"], ["none", "Weekends only"]];
   function Settings2({ v: v3, save: save4, calendar }) {
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
     const currency = v3.plan.currency || "USD", holidays = v3.plan.holidays || "us", rates = v3.plan.rates || {};
     const keep3 = async (s3) => {
@@ -21945,12 +21974,12 @@ ${pays}
       /* @__PURE__ */ a3("div", { class: "finsettings", children: [
         /* @__PURE__ */ a3("label", { class: "field", children: [
           "A payday on a weekend or ",
-          /* @__PURE__ */ a3("select", { disabled: busy2, value: holidays, onChange: (e3) => keep3({ currency, holidays: e3.target.value }), children: calendars.map(([k3, t3]) => /* @__PURE__ */ a3("option", { value: k3, children: t3 }, k3)) }),
+          /* @__PURE__ */ a3("select", { disabled: busy3, value: holidays, onChange: (e3) => keep3({ currency, holidays: e3.target.value }), children: calendars.map(([k3, t3]) => /* @__PURE__ */ a3("option", { value: k3, children: t3 }, k3)) }),
           " comes the business day before"
         ] }),
         /* @__PURE__ */ a3("label", { class: "field", children: [
           "Amounts in ",
-          /* @__PURE__ */ a3("select", { disabled: busy2, value: currency, onChange: (e3) => keep3({ currency: e3.target.value, holidays }), children: (currencies.includes(currency) ? currencies : [currency, ...currencies]).map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4)) })
+          /* @__PURE__ */ a3("select", { disabled: busy3, value: currency, onChange: (e3) => keep3({ currency: e3.target.value, holidays }), children: (currencies.includes(currency) ? currencies : [currency, ...currencies]).map((c4) => /* @__PURE__ */ a3("option", { value: c4, children: c4 }, c4)) })
         ] })
       ] }),
       !!others2.length && /* @__PURE__ */ a3("div", { class: "finrates", children: [
@@ -21961,7 +21990,7 @@ ${pays}
           " is ",
           /* @__PURE__ */ a3("span", { class: "moneyfield", children: [
             /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: currencySign() }),
-            /* @__PURE__ */ a3("input", { inputmode: "decimal", disabled: busy2, value: rates[code2] ?? "", "aria-label": `1 ${code2} in ${currency}`, onChange: (e3) => setRate(code2, e3.target.value) })
+            /* @__PURE__ */ a3("input", { inputmode: "decimal", disabled: busy3, value: rates[code2] ?? "", "aria-label": `1 ${code2} in ${currency}`, onChange: (e3) => setRate(code2, e3.target.value) })
           ] }),
           /* @__PURE__ */ a3("small", { class: "muted", children: (v3.plan.accounts || []).filter((a4) => a4.currency === code2).map((a4) => a4.name).join(", ") })
         ] }, code2)),
@@ -21970,12 +21999,12 @@ ${pays}
       /* @__PURE__ */ a3("fieldset", { class: "finreminders", children: [
         /* @__PURE__ */ a3("legend", { children: "Reminders through the homelab's ntfy" }),
         reminders.map(([kind, words6]) => /* @__PURE__ */ a3("label", { class: "fcheckbox", children: [
-          /* @__PURE__ */ a3("input", { type: "checkbox", disabled: busy2, checked: !quiet2.includes(kind), onClick: remind(kind) }),
+          /* @__PURE__ */ a3("input", { type: "checkbox", disabled: busy3, checked: !quiet2.includes(kind), onClick: remind(kind) }),
           " ",
           words6
         ] }, kind))
       ] }),
-      calendar && /* @__PURE__ */ a3(CalendarFeed, { v: v3, calendar, busy: busy2, set: (key8, amounts) => keep3({ currency, holidays, calendarKey: key8, calendarAmounts: amounts }) })
+      calendar && /* @__PURE__ */ a3(CalendarFeed, { v: v3, calendar, busy: busy3, set: (key8, amounts) => keep3({ currency, holidays, calendarKey: key8, calendarAmounts: amounts }) })
     ] });
   }
   var groups2 = {
@@ -22493,12 +22522,12 @@ ${pays}
     }
   };
   function PricesWidget({ v: v3, L: L2, keep: keep3 }) {
-    const [busy2, setBusy] = s2("");
+    const [busy3, setBusy] = s2("");
     const [, redraw] = s2(0);
     const list = newPrices(v3).filter((p3) => !kept(p3) && L2.payment[p3.payment]);
     if (!list.length) return null;
     const update = async (p3) => {
-      if (!keep3 || busy2) return;
+      if (!keep3 || busy3) return;
       setBusy(p3.payment);
       await keep3({ ...v3.plan, payments: (v3.plan.payments || []).map((x3) => x3.id === p3.payment ? { ...x3, amount: p3.now } : x3) });
       setBusy("");
@@ -22519,11 +22548,11 @@ ${pays}
           title: `${x3.name} is now ${money(p3.now)}, was ${money(p3.was)}`,
           sub: `Charged ${money(p3.now)} on ${dayShort(p3.last)} and the time before.${keep3 ? " Update the plan?" : ""}`,
           end: keep3 && /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
-            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy2, onClick: () => update(p3), children: [
+            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy3, onClick: () => update(p3), children: [
               "Update to ",
               money(p3.now)
             ] }),
-            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy2, onClick: () => leave(p3), children: [
+            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy3, onClick: () => leave(p3), children: [
               "Keep ",
               money(p3.was)
             ] })
@@ -22607,12 +22636,12 @@ ${pays}
     }
   };
   function AveragesWidget({ v: v3, L: L2, keep: keep3 }) {
-    const [busy2, setBusy] = s2("");
+    const [busy3, setBusy] = s2("");
     const [, redraw] = s2(0);
     const list = averages(v3).filter((a4) => !kept2(a4) && L2.payment[a4.payment]);
     if (!list.length) return null;
     const use = async (a4) => {
-      if (!keep3 || busy2) return;
+      if (!keep3 || busy3) return;
       setBusy(a4.payment);
       await keep3({ ...v3.plan, payments: (v3.plan.payments || []).map((x3) => x3.id === a4.payment ? { ...x3, amount: a4.average } : x3) });
       setBusy("");
@@ -22633,11 +22662,11 @@ ${pays}
           title: `${x3.name} has averaged ${money(a4.average)} over ${a4.months === 1 ? "a month" : `${a4.months} months`}`,
           sub: `Paid ${a4.times} times; the plan says ${money(a4.planned)}.${keep3 ? ` Use ${money(a4.average)} instead?` : ""}`,
           end: keep3 && /* @__PURE__ */ a3("span", { class: "fx-linkbtns", children: [
-            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy2, onClick: () => use(a4), children: [
+            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy3, onClick: () => use(a4), children: [
               "Use ",
               money(a4.average)
             ] }),
-            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy2, onClick: () => leave(a4), children: [
+            /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !!busy3, onClick: () => leave(a4), children: [
               "Keep ",
               money(a4.planned)
             ] })
@@ -22710,22 +22739,22 @@ ${pays}
 
   // web/src/finances/widgets/Planned.tsx
   var shown9 = 6;
-  function PlannedWidget({ v: v3, L: L2, title, start: start2, last: last2, edit }) {
+  function PlannedWidget({ v: v3, L: L2, title, start: start2, last: last3, edit }) {
     const [all, setAll] = s2(false);
-    const days = (v3.days || []).filter((d3) => d3.date >= start2 && d3.date <= last2);
-    const rows = days.flatMap((d3) => (d3.events || []).map((e3) => ({ day: d3.date, e: e3 })));
-    const cameIn = rows.filter((r3) => r3.e.amount > 0).reduce((t3, r3) => t3 + r3.e.amount, 0);
-    const goesOut = -rows.filter((r3) => r3.e.amount < 0).reduce((t3, r3) => t3 + r3.e.amount, 0);
+    const days = (v3.days || []).filter((d3) => d3.date >= start2 && d3.date <= last3);
+    const rows2 = days.flatMap((d3) => (d3.events || []).map((e3) => ({ day: d3.date, e: e3 })));
+    const cameIn = rows2.filter((r3) => r3.e.amount > 0).reduce((t3, r3) => t3 + r3.e.amount, 0);
+    const goesOut = -rows2.filter((r3) => r3.e.amount < 0).reduce((t3, r3) => t3 + r3.e.amount, 0);
     const end = days.at(-1);
     const cushion = v3.plan.cushion || 0;
-    const list = all ? rows : rows.slice(0, shown9);
+    const list = all ? rows2 : rows2.slice(0, shown9);
     return /* @__PURE__ */ a3(Widget, { title, kind: "fx-planned", span: "all", children: [
       /* @__PURE__ */ a3("p", { class: "fx-sub fx-lead fx-dates", children: [
         dayShort(start2),
         " – ",
-        dayShort(last2)
+        dayShort(last3)
       ] }),
-      rows.length ? /* @__PURE__ */ a3($2, { children: [
+      rows2.length ? /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("div", { class: "fx-pastsums", children: [
           /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: cameIn, tone: "in" }), caption: "Comes in" }),
           /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3(Amount, { value: goesOut }), caption: "Goes out" }),
@@ -22748,7 +22777,7 @@ ${pays}
             k3
           );
         }) }),
-        rows.length > shown9 && /* @__PURE__ */ a3("p", { class: "actions fx-more", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${rows.length}` }) })
+        rows2.length > shown9 && /* @__PURE__ */ a3("p", { class: "actions fx-more", children: /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${rows2.length}` }) })
       ] }) : /* @__PURE__ */ a3(Empty, { children: "Nothing planned for these days." })
     ] });
   }
@@ -22835,11 +22864,11 @@ ${pays}
       const since = day3(new Date(parseDay(t3.date).getTime() - back2 * 864e5));
       const was = spends.filter((u3) => u3 !== t3 && u3.date <= t3.date && u3.date >= since && nameOf(u3.payee).toLowerCase() === key8).map((u3) => -u3.amount);
       if (was.length < earlier) continue;
-      const now2 = -t3.amount, last2 = was.slice(0, earlier);
-      if (last2.every((a4) => Math.abs(a4 - last2[0]) < 5e-3)) {
-        if (now2 > last2[0] + 0.5 && now2 < last2[0] * 1.5) {
-          out.push({ kind: "rise", name, amount: round(now2), usual: last2[0], date: t3.date, category: t3.category });
-          flag(t3, now2 - last2[0]);
+      const now2 = -t3.amount, last3 = was.slice(0, earlier);
+      if (last3.every((a4) => Math.abs(a4 - last3[0]) < 5e-3)) {
+        if (now2 > last3[0] + 0.5 && now2 < last3[0] * 1.5) {
+          out.push({ kind: "rise", name, amount: round(now2), usual: last3[0], date: t3.date, category: t3.category });
+          flag(t3, now2 - last3[0]);
         }
         continue;
       }
@@ -24337,7 +24366,7 @@ ${pays}
     });
     const [typed2, setTyped] = s2(["", ""]);
     const [pass, setPass] = s2(["", ""]);
-    const [busy2, setBusy] = s2("");
+    const [busy3, setBusy] = s2("");
     const [said2, setSaid] = s2("");
     const words6 = codeWords(code2);
     const run2 = async (what2, fn) => {
@@ -24407,8 +24436,8 @@ ${pays}
           } })
         ] })),
         /* @__PURE__ */ a3("div", { class: "fx-privatebtns", children: [
-          /* @__PURE__ */ a3("button", { class: "primary small", disabled: !checked || !!busy2, onClick: withPasskey, children: "Make them private with Face ID" }),
-          /* @__PURE__ */ a3("button", { class: "linkbtn", disabled: !checked || !!busy2, onClick: () => {
+          /* @__PURE__ */ a3("button", { class: "primary small", disabled: !checked || !!busy3, onClick: withPasskey, children: "Make them private with Face ID" }),
+          /* @__PURE__ */ a3("button", { class: "linkbtn", disabled: !checked || !!busy3, onClick: () => {
             setSaid("");
             setStep("passphrase");
           }, children: "Use a passphrase instead" }),
@@ -24430,11 +24459,11 @@ ${pays}
           /* @__PURE__ */ a3("input", { type: "password", autocomplete: "new-password", value: pass[1], onInput: (e3) => setPass([pass[0], e3.currentTarget.value]) })
         ] }),
         /* @__PURE__ */ a3("div", { class: "fx-privatebtns", children: [
-          /* @__PURE__ */ a3("button", { class: "primary small", disabled: !!busy2, onClick: withPassphrase, children: "Make them private" }),
+          /* @__PURE__ */ a3("button", { class: "primary small", disabled: !!busy3, onClick: withPassphrase, children: "Make them private" }),
           /* @__PURE__ */ a3("button", { class: "linkbtn", onClick: () => setStep("idle"), children: "Cancel" })
         ] })
       ] }),
-      busy2 && /* @__PURE__ */ a3("p", { class: "muted", role: "status", children: busy2 }),
+      busy3 && /* @__PURE__ */ a3("p", { class: "muted", role: "status", children: busy3 }),
       said2 && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: said2 })
     ] });
   }
@@ -24451,7 +24480,7 @@ ${pays}
   function Unlock() {
     const [how, setHow] = s2("main");
     const [text3, setText] = s2("");
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [said2, setSaid] = s2("");
     const run2 = async (fn) => {
       setBusy(true);
@@ -24471,7 +24500,7 @@ ${pays}
         " or your recovery code."
       ] }),
       !!offlineSince() && /* @__PURE__ */ a3("p", { class: "muted", children: /* @__PURE__ */ a3(Away, {}) }),
-      how === "main" && (byPasskey() ? /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy2, onClick: () => run2(unlockWithPasskey2), children: "Unlock with Face ID" }) : /* @__PURE__ */ a3("form", { onSubmit: (e3) => {
+      how === "main" && (byPasskey() ? /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy3, onClick: () => run2(unlockWithPasskey2), children: "Unlock with Face ID" }) : /* @__PURE__ */ a3("form", { onSubmit: (e3) => {
         e3.preventDefault();
         run2(() => unlockWithPassphrase2(text3));
       }, children: [
@@ -24479,7 +24508,7 @@ ${pays}
           "Passphrase ",
           /* @__PURE__ */ a3("input", { type: "password", autocomplete: "current-password", value: text3, onInput: (e3) => setText(e3.currentTarget.value) })
         ] }),
-        /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy2 || !text3, children: "Unlock" })
+        /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy3 || !text3, children: "Unlock" })
       ] })),
       how === "code" && /* @__PURE__ */ a3("form", { onSubmit: (e3) => {
         e3.preventDefault();
@@ -24489,7 +24518,7 @@ ${pays}
           "Your recovery code, its 16 words ",
           /* @__PURE__ */ a3("textarea", { id: "finPrivateWords", rows: 3, autocapitalize: "none", autocomplete: "off", spellcheck: false, value: text3, onInput: (e3) => setText(e3.currentTarget.value) })
         ] }),
-        /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy2 || !text3.trim(), children: "Unlock" })
+        /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy3 || !text3.trim(), children: "Unlock" })
       ] }),
       /* @__PURE__ */ a3("div", { class: "fx-privatebtns", children: how === "main" ? /* @__PURE__ */ a3("button", { class: "linkbtn", onClick: () => {
         setHow("code");
@@ -24500,13 +24529,13 @@ ${pays}
         setText("");
         setSaid("");
       }, children: byPasskey() ? "Use Face ID instead" : "Use your passphrase instead" }) }),
-      busy2 && /* @__PURE__ */ a3("p", { class: "muted", role: "status", children: "Opening…" }),
+      busy3 && /* @__PURE__ */ a3("p", { class: "muted", role: "status", children: "Opening…" }),
       said2 && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: said2 })
     ] });
   }
   function Opened() {
     const [asking, setAsking] = s2(false);
-    const [busy2, setBusy] = s2(false);
+    const [busy3, setBusy] = s2(false);
     const [said2, setSaid] = s2("");
     if (!asking) {
       const n4 = waitingChanges();
@@ -24535,13 +24564,13 @@ ${pays}
       /* @__PURE__ */ a3("h2", { children: "Turn privacy off?" }),
       /* @__PURE__ */ a3("p", { children: "Your Finances go back to the homelab as they are now, kept plain again, where the person who runs it can read them. Your recovery code and passkey won’t be needed any more." }),
       /* @__PURE__ */ a3("div", { class: "fx-privatebtns", children: [
-        /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy2, onClick: off2, children: "Turn privacy off" }),
-        /* @__PURE__ */ a3("button", { class: "linkbtn", disabled: busy2, onClick: () => {
+        /* @__PURE__ */ a3("button", { class: "primary small", disabled: busy3, onClick: off2, children: "Turn privacy off" }),
+        /* @__PURE__ */ a3("button", { class: "linkbtn", disabled: busy3, onClick: () => {
           setAsking(false);
           setSaid("");
         }, children: "Cancel" })
       ] }),
-      busy2 && /* @__PURE__ */ a3("p", { class: "muted", role: "status", children: "Turning privacy off…" }),
+      busy3 && /* @__PURE__ */ a3("p", { class: "muted", role: "status", children: "Turning privacy off…" }),
       said2 && /* @__PURE__ */ a3("p", { class: "formerr bad", role: "alert", children: said2 })
     ] });
   }
@@ -25027,10 +25056,10 @@ ${pays}
   var n3 = (v3) => typeof v3 === "number" ? v3 : Number(v3) || 0;
   var count = (v3, one, many = one + "s") => `${v3.toLocaleString()} ${v3 === 1 ? one : many}`;
   var lib = (d3, kind) => d3.libraries.find((l3) => l3.kind === kind);
-  var last = (l3, action) => l3.last?.[action];
-  var busy = (job2) => !!job2 && !job2.ended;
+  var last2 = (l3, action) => l3.last?.[action];
+  var busy2 = (job2) => !!job2 && !job2.ended;
   function reviewApplied(l3) {
-    const rv = last(l3, "review"), ap = last(l3, "apply"), un = last(l3, "undo");
+    const rv = last2(l3, "review"), ap = last2(l3, "apply"), un = last2(l3, "undo");
     return !!(rv && ap?.ok && ap.at > rv.at && (!un || un.at < ap.at));
   }
   var languageNames = { eng: "English", en: "English", spa: "Spanish", es: "Spanish", fra: "French", fre: "French", fr: "French", deu: "German", ger: "German", de: "German", ita: "Italian", it: "Italian", por: "Portuguese", pt: "Portuguese", nld: "Dutch", dut: "Dutch", nl: "Dutch", swe: "Swedish", sv: "Swedish", nor: "Norwegian", dan: "Danish", fin: "Finnish", pol: "Polish", rus: "Russian", ukr: "Ukrainian", jpn: "Japanese", ja: "Japanese", kor: "Korean", ko: "Korean", zho: "Chinese", chi: "Chinese", zh: "Chinese", hin: "Hindi", ara: "Arabic", heb: "Hebrew", tur: "Turkish", gre: "Greek", ell: "Greek" };
@@ -25051,7 +25080,7 @@ ${pays}
   var things = (kind, v3) => count(v3, unit[kind][0], unit[kind][1]);
   var lead = (s3) => s3[0].toUpperCase() + s3.slice(1);
   function tdarrAway(l3) {
-    const looked = last(l3, "collect");
+    const looked = last2(l3, "collect");
     return !!looked && !looked.ok && /answering|reach/i.test(looked.why || "");
   }
   function about(secs) {
@@ -25062,7 +25091,7 @@ ${pays}
   }
   function meterOf(l3) {
     if (l3.kind === "music") {
-      const ly = last(l3, "lyrics")?.result;
+      const ly = last2(l3, "lyrics")?.result;
       if (!ly) return void 0;
       const has = n3(ly.synced) + n3(ly.plain), all = has + n3(ly.none) + n3(ly.not_found);
       return all ? { share: has / all, words: "with lyrics" } : void 0;
@@ -25075,7 +25104,7 @@ ${pays}
   }
   function factsOf(l3) {
     const c4 = l3.counts || {};
-    const many = l3.kind === "music" ? n3(last(l3, "run")?.result?.in_library) || n3(last(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n3(c4.lean) + n3(c4.bloated) + n3(c4.queued) + n3(l3.waiting) : l3.kind === "books" ? n3(last(l3, "review")?.result?.books) : l3.kind === "comics" ? n3(last(l3, "scan")?.result?.files) : 0;
+    const many = l3.kind === "music" ? n3(last2(l3, "run")?.result?.in_library) || n3(last2(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n3(c4.lean) + n3(c4.bloated) + n3(c4.queued) + n3(l3.waiting) : l3.kind === "books" ? n3(last2(l3, "review")?.result?.books) : l3.kind === "comics" ? n3(last2(l3, "scan")?.result?.files) : 0;
     return [many ? things(l3.kind, many) : "", l3.size ? size(l3.size) : ""].filter(Boolean).map((f4) => f4.replace(/ /g, " ")).join(" · ");
   }
   var tabNow = (t3) => t3 === "inbox" ? "overview" : t3 === "lyrics" ? "music" : ["overview", ...LIBRARIES].includes(t3) ? t3 : "overview";
@@ -25174,8 +25203,8 @@ ${pays}
   var OnHost = ({ what: what2 }) => /* @__PURE__ */ a3("span", { class: "muted hostonly", children: what2 ? `${what2} · ${hostOnlyWords}` : hostOnlyWords });
   function Go({ label, primary: asked3, job: job2, title, onClick }) {
     const gone = T2(FolderGone), other = T2(Elsewhere), primary = asked3 && !T2(Demoted);
-    const why = gone ? "Its folder isn't there: plug in its drive" : other ? `Waits for ${other.charAt(0).toLowerCase() + other.slice(1)} to finish` : busy(job2) ? "Waits for the job above to finish" : title;
-    return /* @__PURE__ */ a3("button", { class: primary ? "primary small" : "small", disabled: busy(job2) || gone || !!other, title: why, onClick, children: label });
+    const why = gone ? "Its folder isn't there: plug in its drive" : other ? `Waits for ${other.charAt(0).toLowerCase() + other.slice(1)} to finish` : busy2(job2) ? "Waits for the job above to finish" : title;
+    return /* @__PURE__ */ a3("button", { class: primary ? "primary small" : "small", disabled: busy2(job2) || gone || !!other, title: why, onClick, children: label });
   }
   var looks = {
     music: { hue: 8, icon: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
@@ -25532,9 +25561,9 @@ ${pays}
   function todosFor(l3, d3, act, review2, pick) {
     if (!l3.found) return [];
     const k3 = l3.kind, out = [];
-    const scan = last(l3, "scan")?.result;
+    const scan = last2(l3, "scan")?.result;
     if (k3 === "music") {
-      const run2 = last(l3, "run")?.result, files = n3(scan?.files), songs = n3(run2?.in_library);
+      const run2 = last2(l3, "run")?.result, files = n3(scan?.files), songs = n3(run2?.in_library);
       const swap = () => act.ask({
         title: "Swap in your tidy library?",
         action: "Swap in",
@@ -25557,7 +25586,7 @@ ${pays}
         swapped: { kind: k3, title: "Check nothing went missing", sub: "", hint: "Every song in the old library is looked for in the new one", go: { label: "Check", run: () => act.run("music", "verify") } },
         verified: { kind: k3, title: "Free the old music library", sub: "Every song made it", hint: n3(run2?.set_aside) ? `${lead(count(n3(run2?.set_aside), "copy", "copies"))} set aside go with it, to ${d3.trash}` : void 0, go: { label: "Free it…", run: free, risky: true, onHost: hostOnlyJob("music", "free-space") } }
       };
-      const ver = last(l3, "verify");
+      const ver = last2(l3, "verify");
       if (l3.stage === "swapped" && ver && !ver.ok && n3(ver.result?.missing) > 0) {
         const short = ver.result?.artists_with_fewer || [];
         const who = short.slice(0, 3).map((a4) => a4.folder_missing ? `${a4.artist} (all of it)` : `${a4.artist} (${a4.fewer} fewer)`).join(", ") + (short.length > 3 ? `, and ${short.length - 3} more` : "");
@@ -25570,7 +25599,7 @@ ${pays}
         });
         out.push({ kind: k3, title: "Check again", sub: "", hint: "Every song in the old library is looked for in the new one", go: { label: "Check", run: () => act.run("music", "verify"), quiet: true } });
       } else if (step3[l3.stage]) out.push(step3[l3.stage]);
-      const lyr = last(l3, "lyrics")?.result;
+      const lyr = last2(l3, "lyrics")?.result;
       const none2 = n3(lyr?.none), apart = n3(lyr?.to_clean);
       const notOn = n3(lyr?.not_found) ? ` · ${count(n3(lyr.not_found), "song")} without online lyrics yet` : "";
       if (lyr && apart > 0) out.push({ kind: "lyrics", title: `${count(apart, "song")} show two languages on one line`, sub: "", go: { label: "Tidy lyrics", run: () => act.run("music", "lyrics", ["--tidy"]) } });
@@ -25583,7 +25612,7 @@ ${pays}
       if (!scan) out.push({ kind: k3, title: `Look at your ${k3 === "tv" ? "TV" : "films"} first`, sub: "", go: { label: "Scan", run: () => act.run(k3, "scan") } });
       else if (bloated && !d3.tdarr?.[k3]) out.push({ kind: k3, title: `Set up Tdarr to shrink ${things(k3, bloated)}`, sub: "", gain: n3(scan.saving), go: { label: "Set up Tdarr", run: () => act.run("tdarr", "setup", ["--apply"]) } });
       else if (bloated) out.push({ kind: k3, title: `Shrink ${things(k3, bloated)}`, sub: reasons ? lead(reasons) : "", gain: n3(scan.saving), go: { label: "Shrink", run: () => act.run(k3, "run") } });
-      const dupes = n3(scan?.duplicates), dd = last(l3, "dedupe"), scanned = last(l3, "scan");
+      const dupes = n3(scan?.duplicates), dd = last2(l3, "dedupe"), scanned = last2(l3, "scan");
       if (dupes && !(dd?.ok && scanned && dd.at > scanned.at)) {
         const list = scan?.duplicate_list || [];
         const extras = list.reduce((t3, x3) => t3 + x3.extra.length, 0) || dupes;
@@ -25602,7 +25631,7 @@ ${pays}
           }) }
         });
       }
-      const bare = n3(scan?.posterless), asked3 = last(l3, "posters");
+      const bare = n3(scan?.posterless), asked3 = last2(l3, "posters");
       if (bare && !(asked3?.ok && scanned && asked3.at > scanned.at)) {
         const names5 = scan?.posterless_list || [];
         out.push({
@@ -25622,7 +25651,7 @@ ${pays}
         go: { label: "Apply smaller files", run: () => act.run(k3, "collect"), quiet: true }
       });
     } else if (k3 === "books") {
-      const rv = last(l3, "review");
+      const rv = last2(l3, "review");
       const changing = review2 ? review2.filter((b) => !b.held).map((b) => b.title) : [];
       const many = review2 ? changing.length : Math.max(0, n3(rv?.result?.changes) - (rv?.result?.held || []).length);
       if (l3.noCalibre) {
@@ -25648,7 +25677,7 @@ ${pays}
       if (!scan) out.push({ kind: k3, title: "Look at your audiobooks first", sub: "", go: { label: "Scan", run: () => act.run("audiobooks", "scan") } });
       else if (n3(scan.books)) out.push({ kind: k3, title: `Merge ${things(k3, n3(scan.books))}`, sub: `${count(n3(scan.files), "file")} into one .m4b each, with chapters and one cover`, gain: n3(scan.saving), go: { label: "Merge", run: () => act.run("audiobooks", "run") } });
       else if (n3(scan.whole)) out.push({ kind: k3, title: `All ${things(k3, n3(scan.whole))} are one file each`, sub: "Nothing to merge" });
-      const m3 = last(l3, "match")?.result, waiting2 = n3(m3?.waiting);
+      const m3 = last2(l3, "match")?.result, waiting2 = n3(m3?.waiting);
       if (d3.podcasts && !m3) out.push({ kind: k3, title: "Match titles, authors and covers", sub: "", hint: "Through Audiobookshelf. Undo puts them back.", go: { label: "Match", run: () => act.run("audiobooks", "match") } });
       else if (waiting2) {
         const list = m3?.needs || [];
@@ -25662,8 +25691,8 @@ ${pays}
       }
     } else if (k3 === "comics") {
       const check = () => act.run("comics", "scan");
-      const filed = last(l3, "file");
-      const sinceFiled = !!(scan && filed?.ok && n3(filed.result?.filed) > 0 && Date.parse(filed.at) > Date.parse(last(l3, "scan").at));
+      const filed = last2(l3, "file");
+      const sinceFiled = !!(scan && filed?.ok && n3(filed.result?.filed) > 0 && Date.parse(filed.at) > Date.parse(last2(l3, "scan").at));
       if (!l3.comicVineKey) {
         out.push({ kind: k3, title: "Add a Comic Vine key", sub: "", hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: { label: "Add key…", run: () => act.settings(["COMICVINE_API_KEY"]) } });
         return out;
@@ -25812,7 +25841,7 @@ ${pays}
   function genresOf(d3) {
     const out = {};
     for (const k3 of GENRED) {
-      const r3 = last(lib(d3, k3), "genre-counts")?.result;
+      const r3 = last2(lib(d3, k3), "genre-counts")?.result;
       const g3 = Object.entries(r3?.genres || {}).sort((a4, b) => b[1] - a4[1]);
       if (g3.length) out[k3] = { total: g3.reduce((t3, [, v3]) => t3 + v3, 0), genres: g3, source: String(r3?.source || "") };
     }
@@ -25832,7 +25861,7 @@ ${pays}
     if (!g3) {
       const ask = only || GENRED.find((x3) => lib(d3, x3)?.found);
       if (!ask || !genreAsk[ask] || !lib(d3, ask)?.found) return null;
-      const tried = last(lib(d3, ask), "genre-counts")?.result;
+      const tried = last2(lib(d3, ask), "genre-counts")?.result;
       const none2 = tried && n3(tried.items) > 0 ? `Counted ${count(n3(tried.items), genreUnit[ask].replace(/s$/, ""), genreUnit[ask])}: none has a genre yet.${tried.why ? " " + String(tried.why).charAt(0).toUpperCase() + String(tried.why).slice(1) + "." : ""}` : "";
       return /* @__PURE__ */ a3(Widget, { title: "Genres", span, kind: "fx-spend tidygenres", children: [
         /* @__PURE__ */ a3(Empty, { children: none2 || /* @__PURE__ */ a3($2, { children: [
@@ -25955,14 +25984,14 @@ ${pays}
         const run2 = d3.activity[i3].undo;
         return () => act.ask({ title: "Put it all back?", action: "Put it back", lead: `What this put in ${d3.trash} goes back where it was. Anything since moved, replaced, or emptied from ${d3.trash} stays as it is.`, go: () => act.run("trash", "restore", [run2], true) });
       }
-      const ab = lib(d3, "audiobooks"), abUndo = last(ab, "undo");
+      const ab = lib(d3, "audiobooks"), abUndo = last2(ab, "undo");
       if (i3 === matchIdx && (!abUndo || Date.parse(abUndo.at) < Date.parse(d3.activity[i3].at))) {
         return () => act.ask({ title: "Undo the last match?", action: "Undo", lead: "Puts back the titles, authors, narrators, series, and covers it changed.", go: () => act.run("audiobooks", "undo", [], true) });
       }
       if (i3 === comicsIdx && lib(d3, "comics")?.stage === "filed") {
         return () => act.ask({ title: "Put the comics back?", action: "Put them back", lead: `Every comic filed goes back where it was, and the copies go to ${d3.trash}. The apps that read your comics are paused meanwhile.`, go: () => act.run("comics", "undo", ["--apply"], true) });
       }
-      const ap = last(books, "apply"), un = last(books, "undo");
+      const ap = last2(books, "apply"), un = last2(books, "undo");
       if (i3 === applyIdx && ap?.ok && (!un || un.at < ap.at)) {
         return () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) });
       }
@@ -26004,7 +26033,7 @@ ${pays}
       if (p3 && !folders.includes(p3)) act.inbox([...folders, p3], when3);
     };
     const other = T2(Elsewhere);
-    const waits2 = busy(job2) || !!other;
+    const waits2 = busy2(job2) || !!other;
     const state5 = (f4) => gone.has(f4) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when3 === "manual" ? "Tidied when you press Tidy up now" : when3 === "daily" ? "Tidied once a day, after 3 AM" : "Watched: tidied as things arrive";
     return /* @__PURE__ */ a3(Widget, { title: "Drop anything here", span: "all", kind: "tidyinbox", children: [
       /* @__PURE__ */ a3("fieldset", { class: "tidyinboxset", disabled: waits2, children: [
@@ -26363,7 +26392,7 @@ ${pays}
   function MusicSteps({ l: l3 }) {
     const at2 = Math.max(0, STAGES.indexOf(l3.stage));
     return /* @__PURE__ */ a3("ol", { class: "tidysteps tidytrack", "aria-label": "The clean-up, step by step", children: MUSIC_STEPS.map(([, action, label], i3) => {
-      const done = at2 > i3, now2 = at2 === i3, r3 = last(l3, action);
+      const done = at2 > i3, now2 = at2 === i3, r3 = last2(l3, action);
       return /* @__PURE__ */ a3("li", { class: done ? "done" : now2 ? "now" : "", children: [
         /* @__PURE__ */ a3("span", { class: "num", "aria-hidden": "true", children: done ? /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: "M20 6 9 17l-5-5" }) }) : i3 + 1 }),
         /* @__PURE__ */ a3("span", { class: "grow", children: [
@@ -26375,7 +26404,7 @@ ${pays}
   }
   function LibHero({ l: l3 }) {
     const c4 = l3.counts || {};
-    const many = l3.kind === "music" ? n3(last(l3, "run")?.result?.in_library) || n3(last(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n3(c4.lean) + n3(c4.bloated) + n3(c4.queued) + n3(l3.waiting) : l3.kind === "books" ? n3(last(l3, "review")?.result?.books) || n3(l3.loose) : 0;
+    const many = l3.kind === "music" ? n3(last2(l3, "run")?.result?.in_library) || n3(last2(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n3(c4.lean) + n3(c4.bloated) + n3(c4.queued) + n3(l3.waiting) : l3.kind === "books" ? n3(last2(l3, "review")?.result?.books) || n3(l3.loose) : 0;
     const m3 = meterOf(l3);
     const facts3 = [
       ...many ? [[lead(unit[l3.kind][1]), many.toLocaleString()]] : [],
@@ -26400,15 +26429,15 @@ ${pays}
   function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick }) {
     const l3 = lib(d3, kind);
     const todos = todosFor(l3, d3, act, review2, pick);
-    const scanned = !!last(l3, "scan") || !!last(l3, "review");
-    const again = kind === "books" ? last(l3, "review") && /* @__PURE__ */ a3(Go, { label: "Review again", job: job2, onClick: () => act.run("books", "review") }) : kind === "comics" ? l3.comicVineKey && scanned && !last(l3, "scan")?.result?.skipped ? /* @__PURE__ */ a3(Go, { label: "Check again", job: job2, onClick: () => act.run("comics", "scan") }) : null : kind !== "music" && scanned ? /* @__PURE__ */ a3(Go, { label: "Scan again", job: job2, onClick: () => act.run(kind, "scan") }) : null;
+    const scanned = !!last2(l3, "scan") || !!last2(l3, "review");
+    const again = kind === "books" ? last2(l3, "review") && /* @__PURE__ */ a3(Go, { label: "Review again", job: job2, onClick: () => act.run("books", "review") }) : kind === "comics" ? l3.comicVineKey && scanned && !last2(l3, "scan")?.result?.skipped ? /* @__PURE__ */ a3(Go, { label: "Check again", job: job2, onClick: () => act.run("comics", "scan") }) : null : kind !== "music" && scanned ? /* @__PURE__ */ a3(Go, { label: "Scan again", job: job2, onClick: () => act.run(kind, "scan") }) : null;
     const extra = [];
     if (kind === "music" && l3.found) {
-      const genres = last(l3, "genres");
+      const genres = last2(l3, "genres");
       if (!genres || n3(genres.result?.to_fix) > 0) extra.push({ kind: "music", title: n3(genres?.result?.to_fix) ? `${count(n3(genres.result.to_fix), "song")} outside your 14 genres` : "Fold every song into one of your 14 genres", sub: "", hint: "Looks first: you see the list before anything changes", go: { label: "Check genres", run: () => act.run("music", "genres"), quiet: true } });
-      if ((l3.stage === "swapped" || l3.stage === "verified" || l3.stage === "freed") && !last(l3, "navidrome-cleanup")?.ok) extra.push({ kind: "music", title: "Tidy Navidrome after the swap", sub: "", hint: "A full scan, and the old paths it still lists removed", go: { label: "Tidy Navidrome", run: () => act.run("music", "navidrome-cleanup"), quiet: true } });
-      if (!last(l3, "playlists")?.ok) extra.push({ kind: "music", title: "A smart playlist for each genre", sub: "", hint: "Navidrome fills them by itself as music is added", go: { label: "Make playlists", run: () => act.run("music", "playlists"), quiet: true } });
-      const lr = last(l3, "lyrics"), ly = lr?.result;
+      if ((l3.stage === "swapped" || l3.stage === "verified" || l3.stage === "freed") && !last2(l3, "navidrome-cleanup")?.ok) extra.push({ kind: "music", title: "Tidy Navidrome after the swap", sub: "", hint: "A full scan, and the old paths it still lists removed", go: { label: "Tidy Navidrome", run: () => act.run("music", "navidrome-cleanup"), quiet: true } });
+      if (!last2(l3, "playlists")?.ok) extra.push({ kind: "music", title: "A smart playlist for each genre", sub: "", hint: "Navidrome fills them by itself as music is added", go: { label: "Make playlists", run: () => act.run("music", "playlists"), quiet: true } });
+      const lr = last2(l3, "lyrics"), ly = lr?.result;
       if (lr && ly) {
         const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "without online lyrics yet"]].filter(([key8]) => n3(ly[key8]) > 0).map(([key8, words6], i3) => `${i3 ? n3(ly[key8]).toLocaleString() : count(n3(ly[key8]), "song")} ${words6}`);
         const found2 = n3(ly.to_clean) ? `${count(n3(ly.to_clean), "song")} with two languages on one line` : "none with two languages on one line";
@@ -26421,7 +26450,7 @@ ${pays}
         });
       }
     }
-    const scan = last(l3, "scan")?.result;
+    const scan = last2(l3, "scan")?.result;
     const gaps = kind === "tv" && l3.found ? n3(scan?.missing) : 0;
     if (gaps) {
       const list = scan?.missing_list || [];
@@ -26438,7 +26467,7 @@ ${pays}
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
     const reviewOpen = kind === "books" && !l3.noCalibre && !!review2;
-    const rows = [...tools, ...todos.filter((t3) => !t3.shrink).map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
+    const rows2 = [...tools, ...todos.filter((t3) => !t3.shrink).map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
     const changing = (review2 || []).filter((b) => !b.held && !skip2.has(b.id));
     const apply2 = () => act.ask({
       title: `Apply the changes to ${count(changing.length, "book")}?`,
@@ -26447,14 +26476,14 @@ ${pays}
       go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
     });
     const recent2 = d3.activity.some((a4) => ours(kind, a4.kind));
-    const allClear = l3.found && !rows.length && !recent2 && kind !== "books" && !todos.some((t3) => t3.shrink);
+    const allClear = l3.found && !rows2.length && !recent2 && kind !== "books" && !todos.some((t3) => t3.shrink);
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Gone, { l: l3, d: d3, act }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         l3.found && /* @__PURE__ */ a3(LibHero, { l: l3 }),
-        (l3.found || !!rows.length) && !(allClear && !rows.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
+        (l3.found || !!rows2.length) && !(allClear && !rows2.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows2.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows2, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
         kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }),
-        kind === "comics" && l3.found && last(l3, "scan") && !last(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
+        kind === "comics" && l3.found && last2(l3, "scan") && !last2(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
           "Series and issues from ",
           /* @__PURE__ */ a3("a", { href: "https://comicvine.gamespot.com", onClick: (e3) => {
             e3.preventDefault();
@@ -26469,11 +26498,11 @@ ${pays}
           ] }),
           /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: reloadReview, children: "Try again" }) })
         ] }),
-        kind === "books" && !l3.noCalibre && !review2 && !reviewError2 && last(l3, "review") && /* @__PURE__ */ a3(Widget, { title: "The review", span: "all", kind: "fx-renewing tidyreview", children: /* @__PURE__ */ a3(Empty, { children: "Reading the last review…" }) }),
+        kind === "books" && !l3.noCalibre && !review2 && !reviewError2 && last2(l3, "review") && /* @__PURE__ */ a3(Widget, { title: "The review", span: "all", kind: "fx-renewing tidyreview", children: /* @__PURE__ */ a3(Empty, { children: "Reading the last review…" }) }),
         kind === "books" && !l3.noCalibre && review2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReview", span: "all", kind: "fx-renewing tidyreview", actions: !!changing.length && !reviewApplied(l3) && /* @__PURE__ */ a3(Go, { primary: true, label: `Apply to ${count(changing.length, "book")}…`, job: job2, onClick: apply2 }), children: [
           reviewApplied(l3) ? /* @__PURE__ */ a3(Empty, { children: [
             "Applied ",
-            ago(last(l3, "apply").at),
+            ago(last2(l3, "apply").at),
             ": the books in it were changed. ",
             /* @__PURE__ */ a3("strong", { children: "Review again" }),
             " to see whether anything is left."
@@ -26535,7 +26564,7 @@ ${pays}
           "Into ",
           /* @__PURE__ */ a3("select", { value: lib2, onChange: (e3) => setLib(e3.target.value), children: [...ORGANIZED, "auto"].map((k3) => /* @__PURE__ */ a3("option", { value: k3, children: kindName3(k3) }, k3)) })
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "primary small", disabled: busy(job2) || !act.organize, onClick: () => act.organize(lib2, staged2.map((f4) => f4.id)), children: [
+        /* @__PURE__ */ a3("button", { type: "button", class: "primary small", disabled: busy2(job2) || !act.organize, onClick: () => act.organize(lib2, staged2.map((f4) => f4.id)), children: [
           "Organize ",
           count(n4, "file")
         ] })
@@ -27147,11 +27176,11 @@ ${pays}
     const apps2 = Object.values(statusById);
     if (!apps2.length) return list;
     const entry2 = (id2) => catalog?.apps.find((c4) => c4.id === id2);
-    const busy2 = appsBusyNow(), held2 = heldNow(), paused = batteryPausedNow();
+    const busy3 = appsBusyNow(), held2 = heldNow(), paused = batteryPausedNow();
     const container = (a4) => entry2(a4.id)?.kind !== "native";
     const startable = (a4) => a4.state === "stopped" && !a4.waitingFor && !paused.has(a4.id) && !held2[a4.id];
     const m3 = rowActions.menu;
-    if (!phone2 && !busy2) {
+    if (!phone2 && !busy3) {
       for (const g3 of catalog?.categories || []) {
         const mine = apps2.filter((a4) => entry2(a4.id)?.category === g3.id && container(a4));
         const running5 = mine.filter((a4) => a4.state === "running"), stopped2 = mine.filter(startable);
@@ -27173,7 +27202,7 @@ ${pays}
       const own2 = (verb, label, run2, danger) => add({ id: `app:${a4.id}:${verb}`, label, hint: g3, also, danger, run: run2, app: { id: a4.id, name: a4.name } });
       if (running5 && url) own2("open", `Open ${a4.name}`, () => m3.open(url));
       own2("page", `${a4.name}’s page`, () => pageOpener.open(a4.id));
-      if (container(a4) && !phone2 && !busy2) {
+      if (container(a4) && !phone2 && !busy3) {
         if (a4.state === "stopped") own2("start", `Start ${a4.name}`, onStatus(() => m3.act(a4, "start")));
         if (running5) own2("restart", `Restart ${a4.name}`, onStatus(() => m3.act(a4, "restart")));
         if (running5) own2("stop", `Stop ${a4.name}`, onStatus(() => m3.act(a4, "stop")), `stop ${a4.name}`);
@@ -28059,12 +28088,12 @@ ${pays}
     window.runtime.EventsOn("refresh", reloadScreen);
     if (onPhone()) history.replaceState({ homelab: 0 }, "");
     await loadAppearance();
-    const last2 = Promise.resolve().then(() => go().LastStatus()).catch(() => null);
+    const last3 = Promise.resolve().then(() => go().LastStatus()).catch(() => null);
     try {
       const info = await loadHost();
       if (!info.rootOK) return show2("setup");
       await loadCatalog();
-      await drawRemembered(last2);
+      await drawRemembered(last3);
       const steps = onPhone() ? null : stepsData.load();
       if (document.documentElement.classList.contains("kiosk")) return show2("status");
       const screen = await go().Screen();
@@ -28072,9 +28101,9 @@ ${pays}
       if (!steps) return show2("status");
       await steps;
       if (stepsData.error) throw stepsData.error;
-      if (!(await last2)?.status && !statusData.value) await statusData.fresh(minute).catch(() => {
+      if (!(await last3)?.status && !statusData.value) await statusData.fresh(minute).catch(() => {
       });
-      const firstTime = !((await last2)?.status?.apps?.length || statusData.value?.apps?.length);
+      const firstTime = !((await last3)?.status?.apps?.length || statusData.value?.apps?.length);
       if (progress(stepsData.value).left && !navigated && firstTime) await showWelcome();
     } catch (e3) {
       showError(e3);

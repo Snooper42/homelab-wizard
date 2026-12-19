@@ -43,6 +43,39 @@ export const homeUpdatesSmokes = [
     await page.click('#cliApps .cleanrows li button:text-is("Details")');
     if (!(await page.evaluate(() => document.getElementById('cliDetails').open))) throw new Error('Details did not open the log');
   } },
+  // The owner (Dec 19): Home "all jumpy too while it's updating in the background": each app restarts as it is updated,
+  // and its category grew a stopped line, an amber "3 of 4", a Fix pill, then took them back. An app the job is updating
+  // is Updating, not stopped; an app stopped outside the job still says so.
+  { name: 'Home holds still while a job updates apps; an app stopped outside it still shows', screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
+    const rows = () => page.$$eval('#statusPanelCard .ovli', (ls) => ls.map((l) => `${l.querySelector('.ovname strong').textContent}|${Math.round(l.getBoundingClientRect().height)}|${l.querySelector('.ovrow .pill').className}|${l.querySelector('.ovrow .pill').textContent}|${l.querySelector('.ovfix') ? 'fix' : ''}`));
+    const before = await rows();
+    const stop = (ids) => page.evaluate((ids) => {
+      const M = window.__MOCK;
+      M.status = { ...M.status, apps: M.status.apps.map((a) => (ids.includes(a.id) ? { ...a, state: 'stopped', health: '' } : a)) };
+      window.__emit('status:changed', { apps: ids, status: M.status });
+    }, ids);
+    // Navidrome and Vikunja being replaced by Update all, their containers stopped for the moment.
+    await page.evaluate(() => { for (const [app, name] of [['navidrome', 'Navidrome'], ['vikunja', 'Vikunja']]) window.__emit('job:app', { app, name, stage: 'replacing', words: 'Replacing', percent: -1, done: false }); });
+    await stop(['navidrome', 'vikunja']);
+    await page.waitForTimeout(800);
+    const during = await rows();
+    if (JSON.stringify(during) !== JSON.stringify(before)) throw new Error(`Home moved while apps updated:\n${during.join('\n')}\nwas\n${before.join('\n')}`);
+    // Navidrome's tile in its category says Updating, not Stopped.
+    await page.click('#statusPanelCard .ovrow[title*="Navidrome"]', { timeout: 5000 });
+    const line = page.locator('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline');
+    await line.waitFor({ timeout: 5000 });
+    if (!/Updating/.test(await line.textContent()) || /Stopped/.test(await line.textContent())) throw new Error(`Navidrome's tile: ${await line.textContent()}`);
+    // Mealie stopped by itself, no job near it: its category says so, amber.
+    await page.click('#statusSide :text("Overview")', { timeout: 5000 });
+    await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 5000 });
+    await stop(['mealie']);
+    await page.waitForFunction(() => [...document.querySelectorAll('#statusPanelCard .ovrow')].some((r) => /Mealie stopped/.test(r.textContent) && r.querySelector('.pill.warn')), null, { timeout: 5000 });
+    // The job's failure is no update: a failed app shows as it is.
+    await page.evaluate(() => window.__emit('job:app', { app: 'navidrome', name: 'Navidrome', stage: 'failed', words: 'Couldn’t start', percent: -1, done: true, failed: true }));
+    await stop(['navidrome']);
+    await page.waitForFunction(() => [...document.querySelectorAll('#statusPanelCard .ovrow')].some((r) => /Navidrome[^·]*stopped/.test(r.textContent)), null, { timeout: 5000 });
+  } },
   { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {
     await page.waitForSelector('#updateLine:not([hidden]) .head:text-is("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
     await page.click('#updateNow');
