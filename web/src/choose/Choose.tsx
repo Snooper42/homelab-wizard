@@ -184,7 +184,7 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   // Apps that run on the computer itself (Jellyfin): installed by hand, or there already.
   const outside = p.skips.filter((s) => /^(runs natively|is installed on)/.test(s.reason));
   const needs = p.skips.filter((s) => !running.includes(s) && !quiet.includes(s) && !outside.includes(s));
-  const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} they need` : '') : '';
+  const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} ${picked.length === 1 ? 'it needs' : 'they need'}` : '') : '';
   const details = [
     { title: 'Also started, as they need them', items: helpers.map((id) => `${appName(id)} (for ${appName(p.added[id])})`) },
     { title: 'Port changes', items: p.portChanges.map((c) => `${c.var}: ${c.from} → ${c.to} (${c.reason})`) },

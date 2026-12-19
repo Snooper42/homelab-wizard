@@ -3717,7 +3717,7 @@
     const quiet2 = p3.skips.filter((s3) => /^only needed by/.test(s3.reason));
     const outside = p3.skips.filter((s3) => /^(runs natively|is installed on)/.test(s3.reason));
     const needs = p3.skips.filter((s3) => !running5.includes(s3) && !quiet2.includes(s3) && !outside.includes(s3));
-    const lead2 = picked.length ? `Installs ${plural(picked.length, "app", "apps")}` + (helpers.length ? `, with ${plural(helpers.length, "more app", "more apps")} they need` : "") : "";
+    const lead2 = picked.length ? `Installs ${plural(picked.length, "app", "apps")}` + (helpers.length ? `, with ${plural(helpers.length, "more app", "more apps")} ${picked.length === 1 ? "it needs" : "they need"}` : "") : "";
     const details2 = [
       { title: "Also started, as they need them", items: helpers.map((id2) => `${appName3(id2)} (for ${appName3(p3.added[id2])})`) },
       { title: "Port changes", items: p3.portChanges.map((c4) => `${c4.var}: ${c4.from} → ${c4.to} (${c4.reason})`) },
@@ -4567,13 +4567,13 @@
         /* @__PURE__ */ a3("span", { class: "muted", children: " · " }),
         /* @__PURE__ */ a3("span", { id: d3 === needs[0] ? "storeDep" : void 0, class: states2[d3] === "running" ? "ok" : "muted", children: depState(states2[d3]) })
       ] })]);
-      for (const [id2, why] of goes) rows.push(["Goes with", /* @__PURE__ */ a3($2, { children: [
+      if (goes.length) rows.push(["Goes with", /* @__PURE__ */ a3($2, { children: goes.map(([id2, why]) => /* @__PURE__ */ a3("span", { class: "goes", "data-app": id2, title: why, children: [
         /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(id2), children: name(id2) }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: [
+        states2[id2] && states2[id2] !== "missing" && /* @__PURE__ */ a3("span", { class: states2[id2] === "running" ? "ok" : "muted", children: [
           " · ",
-          why
+          depState(states2[id2])
         ] })
-      ] })]);
+      ] }, id2)) })]);
       if (g3.updates) rows.push(["Updates", /* @__PURE__ */ a3(Rich, { text: g3.updates }), "guidefact"]);
       if (g3.memory) rows.push(["Memory", `About ${g3.memory >= 1e3 ? (g3.memory / 1e3).toFixed(1).replace(/\.0$/, "") + " GB" : g3.memory + " MB"} when busy`, "guidefact"]);
       notes.forEach((n4, i3) => rows.push([i3 ? "" : "To know", n4, "aboutnote"]));
@@ -4585,8 +4585,10 @@
     }
     const purpose = (g3.purpose || []).map((p3) => mine.length ? p3.replace(/\s*It replaces [^.]+\.\s*$/, "") : p3).filter(Boolean);
     const tip = (t3) => {
-      const m3 = t3.match(/^\*\*(.+?):?\*\*:?\s*(.*)$/);
-      return m3 ? { k: m3[1].replace(/:$/, ""), v: m3[2].charAt(0).toUpperCase() + m3[2].slice(1) } : { k: "", v: t3 };
+      const plain4 = t3.match(/^([^:*`(\[]{1,28}):\s+(.*)$/);
+      const m3 = t3.match(/^\*\*([^*]+?):\*\*\s*(.*)$/) || t3.match(/^\*\*([^*]+?)\*\*:\s*(.*)$/) || (plain4 && plain4[1].trim().split(/\s+/).length <= 4 ? plain4 : null);
+      if (!m3) return { k: "", v: t3 };
+      return { k: m3[1].trim(), v: m3[2].charAt(0).toUpperCase() + m3[2].slice(1) };
     };
     return /* @__PURE__ */ a3($2, { children: [
       purpose.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeabout", children: [
@@ -4864,8 +4866,7 @@
     }
     const notes = app ? [
       appNote(app.id, systemOf(osName, hostOS)),
-      ...sameJob(app, { catalog, status: statusById }).map(([o4, why]) => `You already run ${o4.name}: ${why}`),
-      ...suggested(app, { catalog, status: statusById }).map(([o4, why]) => `Goes with ${o4.name}, which you run: ${why}`)
+      ...sameJob(app, { catalog, status: statusById }).map(([o4, why]) => `You already run ${o4.name}: ${why}`)
     ].filter(Boolean) : [];
     if (app) askGuide(app.id);
     mountStore($("storeHead"), $("storeFacts"), $("storeNotes"), {

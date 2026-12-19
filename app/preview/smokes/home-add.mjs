@@ -240,7 +240,12 @@ export const homeAddSmokes = [
     if (goes.includes('navidrome')) throw new Error('an app you run is suggested');
     await page.click('#statusPart .cattiles:first-of-type > li[data-app="beets"] .catname');
     await page.waitForSelector('#status[data-part="add"] #storeHead h1:text-is("beets")', { timeout: 5000 });
-    await page.waitForSelector('#storeFacts .aboutnote:has-text("Goes with Navidrome, which you run: Tags and sorts the music")', { timeout: 5000 });
+    // What it goes with is one row: Navidrome marked as running, why on hover, and no note that says it again.
+    const nav = page.locator('#storeFacts .storefact:has(dt:text-is("Goes with")) .goes[data-app="navidrome"]');
+    await nav.locator('.ok:text-is("· Running")').waitFor({ timeout: 5000 });
+    if (!/^Tags and sorts the music/.test(await nav.getAttribute('title') || '')) throw new Error('why beets goes with Navidrome is not on hover');
+    if (await page.locator('#storeFacts .storefact dt:text-is("Goes with")').count() !== 1) throw new Error('Goes with said in more than one row');
+    if (await page.locator('#storeFacts .aboutnote', { hasText: 'which you run' }).count()) throw new Error('a note repeats what Goes with says');
     // beets alone: its Install by its name, no list of one under a Plan heading (the owner's picked mock-up, Dec 19).
     await page.waitForSelector('#storePlan #installBtn:not([disabled])', { timeout: 5000 });
     if (await page.isVisible('#storePlan .planLead') || await page.isVisible('#storePlan h2')) throw new Error('a Plan card for the page\'s one app');
@@ -250,10 +255,25 @@ export const homeAddSmokes = [
     let found = false;
     for (const id of ai) {
       await installSheet(page, id);
-      if (await page.locator('#storeFacts .aboutnote').filter({ hasText: 'Goes with Paperless-ngx, which you run: Titles, tags, and correspondents' }).count()) found = true;
+      const pl = page.locator('#storeFacts .goes[data-app="paperless"]');
+      if (await pl.count() && /^Titles, tags, and correspondents/.test(await pl.getAttribute('title') || '') && await pl.locator('.ok').count()) found = true;
       await closeSheet(page);
     }
     if (!found) throw new Error('no app says it goes with Paperless-ngx');
+  } },
+  // Day to day: a tip that names its subject, bold or a short plain "Phone app:", is a row with that name on the
+  // left; a tip that only starts in bold, or a long lead-in, stays one sentence across the whole row.
+  { name: 'An app to add: Day to day names each tip by its subject', screen: 'status', mock: { guides: { ...guides, kopia: { ...guides.kopia, everyday: [
+    '**Snapshots:** each one is a whole copy you can browse.',
+    'Phone app: none; the web page works on a phone.',
+    '**Policies** (on the left) say how long copies are kept.',
+    'When a snapshot fails to finish: open its log from the list.',
+  ] } } }, run: async (page) => {
+    await findApp(page, 'kopia');
+    await installSheet(page, 'kopia');
+    const tips = await page.$$eval('#storeNotes .storetips > div', (ds) => ds.map((d) => [d.querySelector('dt')?.textContent || '', d.querySelector('dd')?.textContent || d.textContent]));
+    const want = [['Snapshots', 'Each one is a whole copy you can browse.'], ['Phone app', 'None; the web page works on a phone.'], ['', 'Policies (on the left) say how long copies are kept.'], ['', 'When a snapshot fails to finish: open its log from the list.']];
+    if (JSON.stringify(tips.map(([k, v]) => [k, v.trim()])) !== JSON.stringify(want)) throw new Error('tips read ' + JSON.stringify(tips));
   } },
   // An app's page before it's installed reads its note: what it does, the day to day, what it works with (each opening
   // its own page), setting it up, and where to read more; and what it can replace, at its price, from Subscriptions.
@@ -855,7 +875,10 @@ export const homeAddSmokes = [
       await page.fill('#statusPart .catfind input', '');
       // Install: its sheet, with its page atop the plan.
       await page.click(`#statusPart .cattile.toadd[data-app="${first.id}"] button:has-text("Install")`);
-      await page.waitForSelector(`#storePlan #plan:has-text("${first.name}")`, { timeout: 5000 });
+      // Its own page, its Install by its name (Dec 19): the plan's list of one is hidden there, so the page is the app.
+      await page.waitForSelector(`#storeHead h1:text-is("${first.name}")`, { timeout: 5000 });
+      await page.waitForSelector('#storePlan #installBtn', { state: 'visible', timeout: 5000 });
+      await page.waitForSelector(`#storePlan #plan:has-text("${first.name}")`, { state: 'attached', timeout: 5000 });
       await closeSheet(page);
       await page.click('nav > button[data-screen="status"]');
     }

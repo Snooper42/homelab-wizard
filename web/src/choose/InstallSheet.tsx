@@ -121,7 +121,13 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
     const rows: [string, ComponentChildren, string?][] = [];
     if (app.warning) rows.push(['Before you install', app.warning, 'warn']);
     for (const d of needs) rows.push(['Needs', <>{name(d)}<span class="muted"> · </span><span id={d === needs[0] ? 'storeDep' : undefined} class={states[d] === 'running' ? 'ok' : 'muted'}>{depState(states[d])}</span></>]);
-    for (const [id, why] of goes) rows.push(['Goes with', <><button type="button" class="linkbtn" onClick={() => open(id)}>{name(id)}</button><span class="muted"> · {why}</span></>]);
+    // One row for every partner, the ones you run marked; why each goes with it is on hover, not said again in a note.
+    if (goes.length) rows.push(['Goes with', <>{goes.map(([id, why]) => (
+      <span key={id} class="goes" data-app={id} title={why}>
+        <button type="button" class="linkbtn" onClick={() => open(id)}>{name(id)}</button>
+        {states[id] && states[id] !== 'missing' && <span class={states[id] === 'running' ? 'ok' : 'muted'}> · {depState(states[id])}</span>}
+      </span>
+    ))}</>]);
     if (g.updates) rows.push(['Updates', <Rich text={g.updates} />, 'guidefact']);
     if (g.memory) rows.push(['Memory', `About ${g.memory >= 1000 ? (g.memory / 1000).toFixed(1).replace(/\.0$/, '') + ' GB' : g.memory + ' MB'} when busy`, 'guidefact']);
     notes.forEach((n, i) => rows.push([i ? '' : 'To know', n, 'aboutnote']));
@@ -136,8 +142,13 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
   const purpose = (g.purpose || []).map((p) => (mine.length ? p.replace(/\s*It replaces [^.]+\.\s*$/, '') : p)).filter(Boolean);
   // Day to day's tips as rows: "**Views:** each project has…" a name on the left, its words on the right.
   const tip = (t: string) => {
-    const m = t.match(/^\*\*(.+?):?\*\*:?\s*(.*)$/);
-    return m ? { k: m[1].replace(/:$/, ''), v: m[2].charAt(0).toUpperCase() + m[2].slice(1) } : { k: '', v: t };
+    // A tip names its subject first, "**Views:** …", "**Views**: …" or a short
+    // plain "Phone app: …"; a tip that only starts in bold stays one sentence.
+    const plain = t.match(/^([^:*`(\[]{1,28}):\s+(.*)$/);
+    const m = t.match(/^\*\*([^*]+?):\*\*\s*(.*)$/) || t.match(/^\*\*([^*]+?)\*\*:\s*(.*)$/)
+      || (plain && plain[1].trim().split(/\s+/).length <= 4 ? plain : null);
+    if (!m) return { k: '', v: t };
+    return { k: m[1].trim(), v: m[2].charAt(0).toUpperCase() + m[2].slice(1) };
   };
   return (
     <>

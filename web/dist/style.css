@@ -3824,6 +3824,8 @@ aside.plan .inputshead .pill { font-size:11px; }
 #inputs .setstate { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
 #inputs .setstate .icon { width:14px; height:14px; }
 .planRunning { color:var(--text); }
+/* In the narrow Plan card, an app with its state (Immich · Running) takes the row; a bare name keeps two to a row. */
+#storePlan .planRunning { grid-template-columns:minmax(0, 1fr); } #storePlan .planApps li { min-width:0; }
 
 /* An installed app's page (UI PR 3): Stop's ▾ (Stop for a while) joined to it, as one control. */
 .btngroup > .menuwrap > .btn.caret { border-radius:0 8px 8px 0; margin-left:-1px; padding-left:8px; padding-right:8px; }
@@ -4007,6 +4009,8 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
 .storehead .titlerow .pill.storecat { background:var(--sunken); color:var(--muted); }
 /* Just this app, nothing waiting and nothing to fill in: Install at the header's right, over its name's row, the Plan
  * card's words and its Details gone (what an install writes is the CLI's to show); the strip under the name stays whole. */
+/* No guide text: the plan and facts sit side by side instead of beside an empty column. */
+#statusStore:has(.storeapphead):has(#storeNotes:empty) { grid-template-rows:auto 1fr; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"head head" "plan facts"; max-width:900px; }
 #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) { grid-template-rows:auto 1fr; grid-template-areas:"head head" "notes facts"; }
 #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan { grid-area:head; justify-self:end; align-self:start; z-index:1; width:auto; margin:30px 0 0; background:none; border:0; box-shadow:none; padding:0; }
 #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan :is(h2, .planLead, .planApps, #plan details, #installDetails:not([open])) { display:none; }
@@ -4029,13 +4033,14 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
 .storetips dd { margin:0; color:var(--muted); }
 .storesection code, .storefactlist code { font:12.5px ui-monospace, "SF Mono", Menlo, monospace; background:var(--sunken); border:1px solid var(--line); padding:1px 6px; border-radius:6px; color:var(--text); }
 .storefactlist { margin:0; display:grid; gap:14px; font-size:14px; }
+.storefactlist .goes { display:block; }
 .storefact dt { font-size:13px; font-weight:600; color:var(--muted); margin-bottom:2px; }
 .storefact dd { margin:0; color:var(--text); overflow-wrap:anywhere; }
 .storefact.warn dd { color:var(--warn); }
 .storedocs details + details { margin-top:14px; }
 .storedocs summary h2 { display:inline; margin:0; }
 @container (max-width: 760px) {
-  #statusStore, #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) { grid-template-columns:minmax(0, 1fr); grid-template-areas:"head" "plan" "facts" "notes"; }
+  #statusStore, #statusStore:has(.storeapphead):has(#storeNotes:empty), #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) { grid-template-columns:minmax(0, 1fr); grid-template-areas:"head" "plan" "facts" "notes"; }
   #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan { grid-area:plan; justify-self:stretch; margin:0 0 22px; }
   #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) .storehead .who { padding-right:0; }
   #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan #installBtn { width:100%; margin:0; }
