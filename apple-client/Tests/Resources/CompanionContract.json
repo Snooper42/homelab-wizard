@@ -87,6 +87,7 @@
         "Uninstall",
         "UninstallPlan",
         "StartRuntime",
+        "InstallRuntime",
         "OpenNativeApp",
         "RevealReport",
         "EmailReport",

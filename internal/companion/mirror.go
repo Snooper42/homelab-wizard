@@ -39,7 +39,7 @@ var OnTheMirror = []string{
 // waits in that window to be organized.
 var OnlyOnHost = []string{
 	"ChooseFolder", "Move", "Uninstall", "UninstallPlan",
-	"StartRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
+	"StartRuntime", "InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "TryFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",

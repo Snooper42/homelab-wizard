@@ -6,6 +6,7 @@ package host
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -185,4 +186,36 @@ func (p Profile) Unreachable(err error) string {
 		return "this account may not use " + p.Runtime + " yet: " + p.RuntimeAccess
 	}
 	return p.Runtime + " is not running: " + p.StartRuntime
+}
+
+// Brew is Homebrew's brew on a Mac, "" without it: where its installer puts
+// it (Apple silicon, then Intel), else on the PATH. The tests answer for the
+// file system and the PATH.
+func Brew(goos string, lookPath func(string) (string, error), exists func(string) bool) string {
+	if goos != "darwin" {
+		return ""
+	}
+	for _, b := range []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"} {
+		if exists(b) {
+			return b
+		}
+	}
+	if b, err := lookPath("brew"); err == nil {
+		return b
+	}
+	return ""
+}
+
+// BrewHere is Brew for this machine.
+func BrewHere() string {
+	return Brew(runtime.GOOS, exec.LookPath, func(p string) bool { _, err := os.Stat(p); return err == nil })
+}
+
+// InstallRuntimeArgs is the brew command that installs the runtime on a Mac
+// (OrbStack, as a cask), nil elsewhere.
+func (p Profile) InstallRuntimeArgs(brew string) []string {
+	if p.OS != "darwin" || brew == "" {
+		return nil
+	}
+	return []string{brew, "install", "--cask", "orbstack"}
 }

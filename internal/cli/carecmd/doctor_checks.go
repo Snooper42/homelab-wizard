@@ -165,6 +165,10 @@ func (d *doctorRun) apps(ctx context.Context) {
 func (d *doctorRun) tailscale(ctx context.Context, report *detect.Report) {
 	h, u := d.h, d.u
 	ctr, ok := cli.RunningContainer(report, "tailscale")
+	if env := h.EnvMap(); !ok && env["HOMELAB_DOMAIN"] == "" && env[tailnet.ServeKey] == "host" {
+		u.OK("Home mode: Tailscale on %s serves the apps' addresses (%s)", h.Host.Machine, env["TAILSCALE_HOST"])
+		return
+	}
 	if !ok {
 		if h.EnvMap()["HOMELAB_DOMAIN"] == "" {
 			u.Info("Home mode (no domain): the apps get https addresses once Tailscale runs (Setup › Addresses on your tailnet)")
