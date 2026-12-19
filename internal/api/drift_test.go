@@ -77,3 +77,40 @@ func TestChangedWithoutCompose(t *testing.T) {
 		t.Errorf("a project Compose could not read: %v", got)
 	}
 }
+
+// A container of the project made again (Gluetun after an update, and the
+// apps in its network with it) asks Compose afresh: a service in another's
+// network is hashed with that container's ID, so hashes kept from before
+// said qBittorrent's settings had changed while `homelab fix`, asking
+// afresh, found nothing to fix (the owner's Mac, Dec 19).
+func TestChangedAsksAgainWhenAContainerIsMadeAgain(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	c, err := catalog.Load(filepath.Join(filepath.Dir(file), "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctr := func(id, svc, hash string) docker.Container {
+		return docker.Container{ID: id, Name: "homelab_security-" + svc + "-1", Image: "x", State: "running", Running: true, Labels: map[string]string{
+			"com.docker.compose.project": "homelab_security", "com.docker.compose.service": svc, docker.ConfigHashLabel: hash}}
+	}
+	env := filepath.Join(t.TempDir(), ".env")
+	f := &fakeHasher{bySvc: map[string]string{"ntfy": "with-old-id"}}
+	before := []docker.Container{ctr("a1", "ntfy", "with-old-id"), ctr("b1", "vaultwarden", "")}
+	if got := Changed(context.Background(), c, f, env, before); len(got) != 0 {
+		t.Fatalf("changed before = %v", got)
+	}
+	// Made again: new IDs, and Compose now gives the hash with the new one.
+	f.bySvc = map[string]string{"ntfy": "with-new-id"}
+	after := []docker.Container{ctr("a2", "ntfy", "with-new-id"), ctr("b2", "vaultwarden", "")}
+	if got := Changed(context.Background(), c, f, env, after); len(got) != 0 {
+		t.Errorf("changed after its containers were made again = %v: the hashes kept from before were used", got)
+	}
+	if f.asked != 2 {
+		t.Errorf("asked Compose %d times, want 2", f.asked)
+	}
+	// The same containers again: the kept hashes, Compose not asked.
+	Changed(context.Background(), c, f, env, after)
+	if f.asked != 2 {
+		t.Errorf("asked Compose again with nothing changed (%d)", f.asked)
+	}
+}
