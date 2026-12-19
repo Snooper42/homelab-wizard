@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
@@ -82,6 +83,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0075: Home steady while Update all runs, not yet watched on the real Mac
+
+The owner (Dec 19, 0.63.3): Home was jumpy while Update all ran in the background. Each app restarts as it is updated, so its category grew a stopped line, an amber *3 of 4* and a *Fix* pill, then took them back. Now an app the running job is building, replacing or starting (or started in the last two minutes, not failed) counts as running on Home and says *Updating* on its tile (`web/src/job/busy.ts`); an app stopped outside the job still shows stopped, amber, with *Fix*.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps* › *Update all*, hide the sheet, and watch Home's categories while it runs: no row grows a second line or turns amber, and an app being restarted says *Updating* in its category.
 
 ---
 
