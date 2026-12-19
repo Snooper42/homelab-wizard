@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { keptRestarting, stoppedByItself, stoppedWords } from './stopFor';
 import { busy } from '../job/busy';
+import { heavyWords } from './memory';
 import { type RowMenuActions } from './RowMenu';
 import { type Seen } from './changed';
 import { hostOnlyWords, mirrored } from '../mirror';
@@ -113,7 +114,10 @@ const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…
 /** The dot and the words a row shows: what its button is doing while it works, else its state. */
 const rowWords = (a: api.AppStatus, p: AppListProps): [string, string] => {
   const pend = p.pending[a.id];
-  return pend && !pend.failed ? ['warn', pend.note || doing[pend.action] || 'Working…'] : stateOf(a, p.batteryPaused, p.held);
+  if (pend && !pend.failed) return ['warn', pend.note || doing[pend.action] || 'Working…'];
+  const [cls, words] = stateOf(a, p.batteryPaused, p.held);
+  const heavy = cls === 'ok' ? heavyWords(a, p.memory, p.catalog) : '';
+  return heavy ? ['warn', heavy] : [cls, words];
 };
 
 /** The Shift key's name as each system says it: ⇧ on a Mac, Shift elsewhere. */

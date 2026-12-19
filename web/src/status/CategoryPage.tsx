@@ -4,6 +4,7 @@ import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
 import { type AppListProps, Actions, matches, stateOf } from './AppList';
 import { RowMenu } from './RowMenu';
+import { heavyWords } from './memory';
 
 export interface CategoryPageProps {
   /** Its name, as the menu has it. */
@@ -47,11 +48,14 @@ export function upFor(since: string, now = Date.now()): string {
 }
 
 /** A tile's dot and its one live line: what its button is doing, else its state (how long it's been up when well). */
-export function tileLine(a: api.AppStatus, p: Pick<AppListProps, 'pending' | 'batteryPaused' | 'held'>, now = Date.now()): [string, string] {
+export function tileLine(a: api.AppStatus, p: Pick<AppListProps, 'pending' | 'batteryPaused' | 'held'> & Partial<Pick<AppListProps, 'memory' | 'catalog'>>, now = Date.now()): [string, string] {
   const pend = p.pending[a.id];
   if (pend && !pend.failed) return ['warn', pend.note || doing[pend.action] || 'Working…'];
   const [cls, words] = stateOf(a, p.batteryPaused, p.held);
   if (pend?.failed) return ['bad', `Could not ${pend.action}`];
+  // Holding well over its usual memory: said in amber where its state is, Restart and Stop in its ⋯ menu.
+  const heavy = cls === 'ok' ? heavyWords(a, p.memory, p.catalog || null) : '';
+  if (heavy) return ['warn', heavy];
   if (cls === 'ok' && a.health === 'native' && !a.since) return [cls, 'Running']; // its start isn't known (Windows)
   return [cls, cls === 'ok' && a.since ? upFor(a.since, now) : words];
 }

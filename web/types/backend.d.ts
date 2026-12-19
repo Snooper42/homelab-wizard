@@ -27,6 +27,7 @@ declare namespace api {
     macApp?: boolean;
     phone?: string;
     replaces?: string[];
+    memory?: number;
   }
   interface AppStatus {
     id: string;
