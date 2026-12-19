@@ -1,6 +1,6 @@
 // Choose apps: the catalog, the picks, the plan, the install, and wiring
 // the apps together.
-import { catalogProblem, mountBundles, mountGroups, mountInputs, mountPlan, mountStarters, sameJob, suggested } from '../choose/Choose';
+import { catalogProblem, mountBundles, mountGroups, mountInputs, mountPlan, mountStarters, sameJob } from '../choose/Choose';
 import { questions } from '../choose/questions';
 import { appNote, systemOf } from '../differs';
 import { mountJobApps } from '../job/Apps';
@@ -78,7 +78,6 @@ export function showStore(key: string, trail: Crumb[]) {
   const notes = app ? [
     appNote(app.id, systemOf(osName, hostOS)),
     ...sameJob(app, { catalog, status: statusById }).map(([o, why]) => `You already run ${o.name}: ${why}`),
-    ...suggested(app, { catalog, status: statusById }).map(([o, why]) => `Goes with ${o.name}, which you run: ${why}`),
   ].filter(Boolean) as string[] : [];
   if (app) askGuide(app.id);
   mountStore($('storeHead'), $('storeFacts'), $('storeNotes'), {
