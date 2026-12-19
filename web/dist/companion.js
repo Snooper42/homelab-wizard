@@ -89,11 +89,13 @@
       if (method === 'StatusBoard') result.then((st) => { keep(method, st); away(''); }, () => {});
       return result;
     }
-    const body = await r.json().catch(() => ({}));
+    const raw = await r.text().catch(() => '');
+    let body = {};
+    try { body = JSON.parse(raw) || {}; } catch { /* not the homelab's own answer: refused says whose */ }
     (body.log || []).forEach((line) => emit('cli:log', line));
     if (r.status === 401) { forget(); return never; }
     if (!r.ok) {
-      const err = new Error(body.error || r.statusText);
+      const err = new Error(body.error || refused(r, raw));
       // Not served to phones (or not by this computer's version): the page
       // can tell that from a failure (core.ts's notOnPhone).
       if (r.status === 404) err.name = 'NotOnPhone';
@@ -101,6 +103,23 @@
     }
     if (KEPT.includes(method)) keep(method, body.result);
     return body.result;
+  }
+
+  // A refusal that is not the homelab's own answer, said plainly, never a
+  // bare "Forbidden" (DEV-20): the homelab's front door turning away what
+  // came from outside the home and the tailnet answers in plain text, and
+  // the proxy in front of it (Nginx Proxy Manager, CrowdSec) in a page of
+  // its own. The computer's mirror says the same (app/mirror.go's refusedWhy).
+  function refused(r, raw) {
+    const text = raw.trim();
+    const kind = r.headers.get('Content-Type') || '';
+    if (kind.startsWith('text/plain') && text && text.length <= 200 && !text.includes('<')) return text;
+    if (/crowdsec/i.test(text)) return "the homelab's proxy blocked it (CrowdSec)";
+    if (r.status === 413) return "too large for the homelab's proxy";
+    if ([502, 503, 504].includes(r.status)) return "Homelab Wizard isn't answering";
+    const server = (r.headers.get('Server') || '').toLowerCase();
+    if (/nginx|openresty|cloudflare/.test(server) || kind.startsWith('text/html')) return `the homelab's proxy turned it down (${r.status})`;
+    return `the homelab turned it down (${r.status})`;
   }
 
   // An answer in lines (StatusBoard): the result, and events before or

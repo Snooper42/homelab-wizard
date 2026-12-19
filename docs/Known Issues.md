@@ -69,6 +69,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
+| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
@@ -77,6 +78,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0068: Finances' eye on the web page: a bare *403 Forbidden*
+
+Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Transactions failed with a red *403 Forbidden*, on the Windows app connected to the Mac and on the web page at the homelab's own address from any device. The web page read only the homelab's own JSON answers; a refusal in plain text (the homelab turning away what came from outside the home and the tailnet) or a page from the proxy in front of it (CrowdSec, Nginx Proxy Manager) left it a bare *Forbidden*. It now says whose refusal it was, as the computer's mirror has since #1223. Proved against a stand-in only (`app/preview/companion.mjs`, which fails on the code before this fix). The refusal itself is not fixed here: which one it is shows in the new message, and in `./homelab compose crowdsec exec crowdsec cscli alerts list --limit 10` right after it happens.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on the web page at the homelab's address, open Finances › Transactions and click the eye. Either the amounts show, or the red message says who refused (for example *the homelab's proxy blocked it (CrowdSec)*); never a bare *Forbidden*. Paste that message and the `cscli alerts list` output back.
 
 ---
 
