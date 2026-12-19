@@ -1472,7 +1472,14 @@
     }, [open4]);
     d2(() => {
       if (!open4) return;
-      const away2 = () => hide();
+      const t3 = at2.current, from2 = t3?.getBoundingClientRect();
+      const moved = () => {
+        const r3 = t3?.getBoundingClientRect();
+        return !r3 || !from2 || Math.abs(r3.top - from2.top) > 2 || Math.abs(r3.left - from2.left) > 2;
+      };
+      const away2 = (e3) => {
+        if (e3.type !== "scroll" || moved()) hide();
+      };
       addEventListener("scroll", away2, true);
       addEventListener("blur", away2);
       return () => {
