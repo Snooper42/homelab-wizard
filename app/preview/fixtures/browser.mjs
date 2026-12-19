@@ -19,7 +19,7 @@ const phoneSize = { width: 390, height: 844 };
 
 // A page with the fake backend, the way the app opens it.
 async function open(browser, s, look = {}) {
-  const ctx = await browser.newContext({ viewport: s.phone ? phoneSize : { width: 1280, height: 800 }, colorScheme: look.scheme || 'light', contrast: look.contrast || 'no-preference', ...(s.locale ? { locale: s.locale } : {}) });
+  const ctx = await browser.newContext({ viewport: s.phone ? phoneSize : { width: 1280, height: 800 }, colorScheme: look.scheme || 'light', contrast: look.contrast || 'no-preference', ...(look.scale ? { deviceScaleFactor: look.scale } : {}), ...(s.locale ? { locale: s.locale } : {}) });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

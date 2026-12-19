@@ -1793,6 +1793,7 @@
     const l3 = logoId(id2);
     return l3 ? `applogos/${l3}.png` : "";
   };
+  var shippedSizes = (src) => src.replace(/^applogos\/(.+)$/, "applogos/96/$1 96w, applogos/192/$1 192w, applogos/$1 512w");
   function AppMark({ name, icon: own2, small, id: id2, quiet: quiet2 }) {
     const shipped = shippedLogo(id2), icon = shipped || own2;
     const [broken, setBroken] = s2("");
@@ -1811,6 +1812,7 @@
           alt: "",
           class: size2 === "small" ? "small" : "",
           onError: () => setBroken(icon),
+          ...shipped && icon === shipped ? { srcset: shippedSizes(shipped), sizes: small ? "34px" : "88px" } : {},
           onLoad: (e3) => measure(e3.currentTarget.naturalWidth)
         }
       ) })

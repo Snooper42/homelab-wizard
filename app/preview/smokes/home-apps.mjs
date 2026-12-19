@@ -1,10 +1,35 @@
 // Home's smokes: an app's tile and row: start, stop, restart, stopped apps, menus, pins and the command palette.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { actionLog, host, pageMock, protection, status, stoppedByItself, usage } from '../fixtures/home.mjs';
-import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
+import { backendCalls, diffCalls, open } from '../fixtures/browser.mjs';
 import { appTile, findApp, homeRows, openAppPage, tileWords, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAppsSmokes = [
+  // Leaner on memory (the owner, Dec 19): a logo is decoded no bigger than it's drawn. All apps shows every logo; at
+  // 1x each is the 96 px copy, on a Retina screen a tile's (64 pt) is the 192 px one and a small mark's the 96: never
+  // the 512 px original, a megabyte each once decoded.
+  { name: 'All apps decodes each logo no bigger than it draws it', screen: 'status', run: async (page) => {
+    const tally = (p) => p.$$eval('img[src^="applogos/"]', (is) => is.map((i) => ({ src: i.currentSrc.replace(/^.*\/applogos\//, ''), w: Math.round(i.getBoundingClientRect().width), set: !!i.srcset })));
+    const check = async (p, scale) => {
+      await toStatusPart(p, 'find');
+      await p.waitForSelector('#statusPart .cattile img[src^="applogos/"]', { timeout: 5000 });
+      await p.waitForFunction(() => [...document.querySelectorAll('img[src^="applogos/"]')].every((i) => i.complete), null, { timeout: 5000 });
+      const all = await tally(p);
+      if (all.length < 20) throw new Error(`only ${all.length} logos on All apps`);
+      const big = all.filter((l) => !/^(96|192)\//.test(l.src) || !l.set);
+      if (big.length) throw new Error(`${scale}x: decoded at full size: ${big.slice(0, 3).map((l) => l.src).join(', ')}`);
+      const blurry = all.filter((l) => l.w > 0 && parseInt(l.src) < l.w * scale);
+      if (blurry.length) throw new Error(`${scale}x: a logo drawn bigger than its copy: ${blurry.slice(0, 3).map((l) => `${l.src} at ${l.w}px`).join(', ')}`);
+      return all;
+    };
+    await check(page, 1);
+    const scheme = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    const two = await open(page.context().browser(), { screen: 'status' }, { scheme, scale: 2 });
+    try {
+      const all = await check(two.page, 2);
+      if (!all.some((l) => l.src.startsWith('192/'))) throw new Error('2x: no tile took the 192 px copy');
+    } finally { await two.ctx.close(); }
+  } },
   // The ⚙ on every app's page (on every Status row until the owner, Dec 4; the owner, Nov 19): Sonarr's own API key, from its config.xml, to paste into another app;
   // the bounce goes with Reduce Motion, the highlight stays.
   { name: 'The gear on Sonarr’s page copies its API key', screen: 'status',
@@ -300,10 +325,15 @@ export const homeAppsSmokes = [
     await page.waitForSelector('.palette .palfield', { timeout: 3000 });
     await page.keyboard.type('vault');
     await page.waitForFunction(() => [...document.querySelectorAll('.palette [role=option] .brandicon img')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 });
-    const marks = await page.$$eval('.palette [role=option] .brandicon', (bs) => bs.map((b) => {
+    // With a srcset, naturalWidth is scaled to the size the page asked for, so
+    // read the chosen file's own pixels.
+    const marks = await page.$$eval('.palette [role=option] .brandicon', (bs) => Promise.all(bs.map(async (b) => {
       const img = b.querySelector('img'), box = b.getBoundingClientRect();
-      return { src: img?.getAttribute('src') || '', natural: img?.naturalWidth || 0, shown: Math.round(box.width) };
-    }));
+      const file = new Image();
+      file.src = img?.currentSrc || img?.src || '';
+      await file.decode().catch(() => {});
+      return { src: img?.getAttribute('src') || '', natural: file.naturalWidth || 0, shown: Math.round(box.width) };
+    })));
     if (!marks.length) throw new Error('no logo beside the app');
     for (const x of marks) {
       if (/^https?:/.test(x.src)) throw new Error('a logo fetched from ' + x.src);

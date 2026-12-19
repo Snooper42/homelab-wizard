@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -102,5 +103,38 @@ func TestTheLogoListIsTheLogosShipped(t *testing.T) {
 	}
 	if !slices.Contains(shipped, "docker-socket-proxy") {
 		t.Error("docker-socket-proxy has no logo")
+	}
+}
+
+// Each logo has its smaller copies (web/logos.py's SMALLER), square and of their size, so AppMark's srcset finds
+// them: a page drawing a mark at 34 or 88 pt decodes a 96 or 192 px picture, not a 512 px one (a megabyte each).
+func TestEveryLogoHasItsSmallerCopies(t *testing.T) {
+	logos, err := fs.Glob(Files(), "applogos/*.png")
+	if err != nil || len(logos) < 70 {
+		t.Fatalf("logos: %d, %v", len(logos), err)
+	}
+	for _, name := range logos {
+		for _, size := range []int{96, 192} {
+			small := strings.Replace(name, "applogos/", "applogos/"+strconv.Itoa(size)+"/", 1)
+			f, err := Files().Open(small)
+			if err != nil {
+				t.Errorf("%s: no %d px copy (python3 web/logos.py --sizes)", name, size)
+				continue
+			}
+			c, err := png.DecodeConfig(f)
+			f.Close()
+			if err != nil || c.Width != size || c.Height != size {
+				t.Errorf("%s: %dx%d (%v), want %d px square", small, c.Width, c.Height, err, size)
+			}
+		}
+	}
+	// And no copy is left of a logo that's gone.
+	for _, size := range []string{"96", "192"} {
+		copies, _ := fs.Glob(Files(), "applogos/"+size+"/*.png")
+		for _, c := range copies {
+			if !slices.Contains(logos, strings.Replace(c, "applogos/"+size+"/", "applogos/", 1)) {
+				t.Errorf("%s: a copy of no logo", c)
+			}
+		}
 	}
 }
