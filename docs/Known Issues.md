@@ -64,7 +64,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
+| ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0056: Setup's three stages and Worth doing not yet seen on the real Mac's steps
+
+DEV-12 (Dec 19). Each Setup step carries its stage (`homelab setup --json` gains `stage` and `home`, both added; `TestStages`, `TestStagedDefault`): 1 readies this machine, 2 connects the phones (Tailscale or the home DNS on each device, the address kept), 3 is optional (the password manager account, two-step sign-in, the tunnel, photo links, backups, Duplicati, Kopia, the alerts, the heartbeat, Ollama). A step not named counts as stage 1, so a new step is never left out. Setup is done once stages 1 and 2 are: it leaves Settings' list, and Home's Worth doing lists the alerts, the password manager, and any backup step still not done after the first week. Checked against the preview's fake steps and the CLI's own `setup --json`, not the Mac's.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Setup: *Ready this Mac* or *Connect your phone* is the open part, with the rest folded. Once both are done, Setup is gone from Settings' list and Home shows Worth doing; *Set up* on a row opens Setup at Optional.
 
 ---
 

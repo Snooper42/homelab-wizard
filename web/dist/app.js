@@ -709,7 +709,8 @@
     ].filter(Boolean);
     return items.length ? /* @__PURE__ */ a3("div", { class: "actions", children: items }) : null;
   }
-  var waits = (s3) => !!s3.later && s3.state !== "done";
+  var stageOf = (s3) => s3.stage || 1;
+  var waits = (s3) => (!!s3.later || stageOf(s3) >= 3) && s3.state !== "done";
   function progress(steps) {
     const counted2 = steps.filter((s3) => !waits(s3));
     const done = counted2.filter((s3) => s3.state === "done").length;
@@ -725,8 +726,10 @@
       /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { id: id2, class: "linkbtn small", "aria-expanded": shown10, onClick: toggle2, children: shown10 ? "Hide" : "Show" }) })
     ] });
   }
-  function Checklist({ steps, showDone, showLater, running: running5, failed = {}, on: on2 }) {
+  var stageNames = (machine) => ["", `Ready ${machine}`, "Connect your phone"];
+  function Checklist({ steps, showDone, showLater, running: running5, failed = {}, on: on2, machine = "this machine" }) {
     const [opened3, setOpened] = s2({});
+    const [shownNext, setShownNext] = s2(false);
     const toggle2 = (id2) => setOpened({ ...opened3, [id2]: !opened3[id2] });
     const now2 = steps.filter((s3) => !waits(s3) && s3.state !== "done");
     const later2 = steps.filter(waits);
@@ -760,10 +763,19 @@
         showDone && done.map((s3, i3) => row(s3, i3 + 1))
       ] });
     }
+    const names5 = stageNames(machine);
+    const stages = [1, 2].map((n4) => ({ n: n4, left: now2.filter((s3) => stageOf(s3) === n4) })).filter((g3) => g3.left.length);
+    const [first2, next] = [stages[0], stages[1]];
     return /* @__PURE__ */ a3($2, { children: [
-      !!now2.length && /* @__PURE__ */ a3("li", { class: "grouphead", children: `To do · ${now2.length}` }),
-      now2.map((s3, i3) => row(s3, i3 + 1)),
-      !!later2.length && /* @__PURE__ */ a3(Fold, { id: "toggleLater", cls: "later", title: `Can wait · ${later2.length}`, names: later2.map((s3) => s3.title).join(", "), shown: showLater, toggle: on2.toggleLater }),
+      !now2.length && /* @__PURE__ */ a3("li", { class: "alldone setupready", children: [
+        /* @__PURE__ */ a3("span", { class: "mark", children: /* @__PURE__ */ a3(Icon, { name: "check" }) }),
+        /* @__PURE__ */ a3("div", { class: "body", children: /* @__PURE__ */ a3("strong", { class: "title", children: "Setup is done" }) })
+      ] }),
+      first2 && /* @__PURE__ */ a3("li", { class: "grouphead", "data-stage": first2.n, children: `${names5[first2.n]} · ${first2.left.length}` }),
+      first2 && first2.left.map((s3, i3) => row(s3, i3 + 1)),
+      next && /* @__PURE__ */ a3(Fold, { id: "toggleNextStage", cls: "later stagefold", title: `${names5[next.n]} · ${next.left.length}`, names: next.left.map((s3) => s3.title).join(", "), shown: shownNext, toggle: () => setShownNext(!shownNext) }),
+      next && shownNext && next.left.map((s3, i3) => row(s3, i3 + 1)),
+      !!later2.length && /* @__PURE__ */ a3(Fold, { id: "toggleLater", cls: "later", title: `Optional · ${later2.length}`, names: later2.map((s3) => s3.title).join(", "), shown: showLater, toggle: on2.toggleLater }),
       showLater && later2.map((s3, i3) => row(s3, now2.length + i3 + 1)),
       !!done.length && /* @__PURE__ */ a3(Fold, { id: "toggleDone", cls: "done", title: `Done · ${done.length}`, shown: showDone, toggle: on2.toggleDone }),
       showDone && done.map((s3, i3) => row(s3, i3 + 1))
@@ -1367,6 +1379,34 @@
     ] });
   }
   var mountSetupOnStatus = (el3, props) => J(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
+  var hiddenKey = "homelab.worthDoingHidden";
+  function WorthDoing({ steps, open: open4 }) {
+    const items = steps.filter((s3) => s3.home && s3.state !== "done");
+    const ids = items.map((s3) => s3.id).sort().join(",");
+    const [hidden3, setHidden2] = s2(() => {
+      try {
+        return localStorage.getItem(hiddenKey) || "";
+      } catch {
+        return "";
+      }
+    });
+    if (progress(steps).left || !items.length || hidden3 === ids) return null;
+    const hide = () => {
+      setHidden2(ids);
+      try {
+        localStorage.setItem(hiddenKey, ids);
+      } catch {
+      }
+    };
+    return /* @__PURE__ */ a3(Card, { kind: "worthdoing", id: "worthDoingCard", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Worth doing", children: /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": "Hide", title: "Hide until something new", onClick: hide, children: /* @__PURE__ */ a3(Icon, { name: "x" }) }) }),
+      /* @__PURE__ */ a3("ul", { class: "worthlist", children: items.map((s3) => /* @__PURE__ */ a3("li", { "data-step": s3.id, children: [
+        /* @__PURE__ */ a3("span", { class: "worthname", children: s3.title }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(s3.id), children: "Set up" })
+      ] }, s3.id)) })
+    ] });
+  }
+  var mountWorthDoing = (el3, props) => J(props.steps?.length ? /* @__PURE__ */ a3(WorthDoing, { steps: props.steps, open: props.open }) : null, el3);
 
   // web/src/parts/place.ts
   function putAt(el3, left, top) {
@@ -5736,7 +5776,7 @@
   var navGroups = [];
   function renderSettingsNav(pages2) {
     const installed2 = (name) => Object.values(statusById || {}).some((a4) => a4.name === name && a4.state !== "missing");
-    const general = [...pages2.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["General", "People", "Devices"] : [setupPage, ...extraPages]];
+    const general = [...pages2.filter((p3) => p3.kind === "general").map((p3) => p3.name), ...onPhone() ? ["General", "People", "Devices"] : [...setupListed || onSetup() ? [setupPage] : [], ...extraPages]];
     const apps2 = pages2.filter((p3) => p3.kind === "app");
     const known3 = Object.keys(statusById || {}).length > 0;
     const mine = known3 ? apps2.filter((p3) => installed2(p3.name) || p3.name === "Other apps") : apps2;
@@ -5755,6 +5795,13 @@
     ];
   }
   var setupPage = "Setup";
+  var setupListed = true;
+  function setSetupListed(on2) {
+    if (setupListed !== on2) {
+      setupListed = on2;
+      settingsNavChanged();
+    }
+  }
   var onSetup = () => !!$("setup")?.classList.contains("active");
   function pickSettingsPage(name) {
     if (name === setupPage) {
@@ -5982,6 +6029,7 @@
     for (const [id2, name] of [["thisMacCard", thisMachine], ["appearanceCard", "Appearance"], ["peopleCard", "People"], ["phonesCard", "Devices"], ["tailnetCard", "Devices"], ["alertHistoryCard", "Alerts"]]) $(id2).classList.toggle("offpage", searching || settingsPage !== name);
     loadAlertHistory();
     if ($("settingsNav").parentElement !== $("settingsSide")) $("settingsSide").appendChild($("settingsNav"));
+    renderSettingsNav(form.pages);
     const nav2 = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
     mountNav($("settingsNav"), nav2);
     mountPagePicker($("settingsPick"), nav2);
@@ -7006,7 +7054,7 @@
     const { done, total, left, wait } = progress(steps);
     const all = !left && !wait;
     $("checkTitle").textContent = all ? "Everything is set up" : "Finish setting up";
-    $("checkCount").textContent = all ? "" : `${done} of ${total} done` + (wait ? ` · ${wait} can wait` : "");
+    $("checkCount").textContent = all ? "" : `${done} of ${total} done` + (wait ? ` · ${wait} optional` : "");
     $("setupMeter").parentElement.hidden = all;
     $("setupMeter").style.width = total ? `${Math.round(100 * done / total)}%` : "0";
     setupBadge(noHomelab ? 0 : left);
@@ -7015,7 +7063,7 @@
     const ready2 = runnable(shown10);
     $("runAll").hidden = runningAll || ready2.length < 2;
     if (!runningAll) $("runAll").textContent = `Do the ${ready2.length} I can do for you`;
-    mountChecklist($("checklist"), { steps: shown10, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
+    mountChecklist($("checklist"), { steps: shown10, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions, machine: machineWords() });
     setupNav();
   }
   function setupNav() {
@@ -7023,6 +7071,7 @@
     if (!btn) return;
     btn.hidden = true;
     const p3 = lastSteps.length ? progress(lastSteps) : null;
+    setSetupListed(!p3 || p3.left > 0);
     drawSetupSide(p3?.left);
     settingsNavChanged();
   }
@@ -7094,6 +7143,11 @@
   stepsData.watch(() => {
     if (stepsData.error) return notOnPhone(stepsData.error) ? void 0 : showError(stepsData.error);
     if (onPhone()) mountSetupOnStatus($("setupOnStatus"), { steps: stepsData.value || null, open: () => navigate("setup") });
+    else mountWorthDoing($("worthDoing"), { steps: stepsData.value || null, open: () => {
+      showLaterSteps = true;
+      navigate("setup");
+      renderSetup(lastSteps);
+    } });
     renderSetup(stepsData.value);
     if (form) drawSettings(false, false);
   });
@@ -7108,7 +7162,7 @@
     lookForUpdates();
   };
   function runnable(steps) {
-    return steps.filter((s3) => s3.state === "todo" && s3.run?.length);
+    return steps.filter((s3) => s3.state === "todo" && s3.run?.length && !waits(s3));
   }
   var runningAll = false;
   $("runAll").onclick = async () => {

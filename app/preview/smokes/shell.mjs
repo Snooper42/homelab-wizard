@@ -87,10 +87,11 @@ export const shellSmokes = [
   } })),
   // Everything done but a step that can wait: the count says so, not just "18 of 18 done" under Finish setting up
   // (the owner's screenshot, Nov 12).
-  { name: 'Setup: all done but one that can wait says it can wait', screen: 'setup', mock: { setup: setup.map((s) => (s.id === 'backups' ? { ...s, state: 'todo', later: true } : { ...s, state: 'done' })) }, run: async (page) => {
+  // DEV-12: what can wait is the optional stage, said as such.
+  { name: 'Setup: all done but one optional step says it is optional', screen: 'setup', mock: { setup: setup.map((s) => (s.id === 'backups' ? { ...s, state: 'todo', later: true } : { ...s, state: 'done' })) }, run: async (page) => {
     await page.waitForSelector('#checkCount:not(:empty)', { timeout: 5000 });
     const count = (await page.textContent('#checkCount')).trim();
-    if (!/^\d+ of \d+ done · 1 can wait$/.test(count)) throw new Error(`the count: ${count}`);
+    if (!/^\d+ of \d+ done · 1 optional$/.test(count)) throw new Error(`the count: ${count}`);
   } },
   { name: 'Backups: pick where they go', screen: 'setup', mock: { setup: setup.map((s) => (s.id === 'backups' ? { ...s, state: 'todo', run: undefined, choices: [{ label: 'Use Proton Drive', run: [['duplicati', 'destination', '/p', '--apply']] }, { label: 'Use the Backup drive', run: [['duplicati', 'destination', '/Volumes/Backup/Homelab Backups', '--apply']] }] } : s)) }, run: async (page) => {
     // Backups leave this machine can wait: its choices show under Can wait › Show.
@@ -312,11 +313,62 @@ export const shellSmokes = [
       if (await page.getAttribute(`${card} .memline .antbar`, 'aria-valuenow') !== '34') throw new Error('the bar is not at 34%');
       if (/Up 23 days|daily at|Updates /.test(await page.textContent(card))) throw new Error(`the card says more than its figure: ${await page.textContent(card)}`);
     } })),
-  { name: 'Finish setting up: what can wait folds, and a step opens for the rest', screen: 'setup', mock: { setup: [
+  // DEV-12: Setup in three stages. The first with something left is open, the next folded to its name and count, the
+  // optional ones folded after; Do the N runs only the first two stages' steps (the alerts are no longer in it).
+  { name: 'Setup in three stages: one open at a time, the optional folded, Do the N for the first two only', screen: 'setup', mock: { setup: [
+    { id: 'jobs', title: 'Scheduled jobs', why: 'x', state: 'todo', stage: 1, run: [['schedule', 'install', '--apply']], runLabel: 'Install the jobs' },
+    { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'todo', stage: 2, manual: true },
+    { id: 'alerts', title: 'Alerts on the phone', why: 'x', state: 'todo', stage: 3, home: true, run: [['notify', 'setup', '--apply']], runLabel: 'Set up the alert token' },
+    { id: 'kopia', title: 'A second copy with Kopia', why: 'x', state: 'todo', stage: 3, run: [['kopia', 'setup']] },
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 }] }, run: async (page) => {
+    await page.waitForSelector('#checklist li.grouphead[data-stage="1"]:text-is("Ready this Mac · 1")', { timeout: 5000 });
+    if (await page.isVisible('#checklist li.todo:has(.title:text-is("Tailscale on phones and computers"))')) throw new Error('the second stage shows before its turn');
+    await page.waitForSelector('#checklist li.stagefold:has-text("Connect your phone · 1")');
+    for (const t of ['Alerts on the phone', 'A second copy with Kopia']) if (await page.isVisible(`#checklist li.todo:has(.title:text-is("${t}"))`)) throw new Error(`${t} shows before Optional is opened`);
+    await page.waitForSelector('#checklist li.fold.later:not(.stagefold):has-text("Optional · 2")');
+    if ((await page.textContent('#checkCount')).trim() !== '1 of 3 done · 2 optional') throw new Error('the count: ' + await page.textContent('#checkCount'));
+    // Do the N: none of the optional steps, so with one runnable step it is not offered (it shows from two).
+    if (await page.isVisible('#runAll')) throw new Error('Do the N offered for the first stage’s one step: ' + await page.textContent('#runAll'));
+    await page.click('#toggleNextStage');
+    await page.waitForSelector('#checklist li.todo:has(.title:text-is("Tailscale on phones and computers"))');
+    // Setup is in Settings' list while the first two stages have steps left.
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Setup"]', { state: 'attached', timeout: 5000 });
+  } },
+  // Once the first two stages are done, Setup leaves Settings' list and Home's Worth doing has what is worth it: the
+  // alerts and the password manager, each opening Setup with the optional steps shown; × hides the card.
+  { name: 'Setup done: it leaves Settings’ list, and Home’s Worth doing opens it at the optional steps', screen: 'status', mock: { statusOpen: '', setup: [
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 },
+    { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'done', stage: 2, manual: true },
+    { id: 'alerts', title: 'Alerts on the phone', why: 'x', state: 'todo', stage: 3, home: true },
+    { id: 'password-manager', title: '3 passwords aren’t in your password manager yet', why: 'x', state: 'todo', stage: 3, home: true },
+    { id: 'kopia', title: 'A second copy with Kopia', why: 'x', state: 'todo', stage: 3 }] }, run: async (page) => {
+    await page.waitForSelector('#worthDoingCard', { timeout: 8000 });
+    const rows = await page.$$eval('#worthDoingCard li', (ls) => ls.map((l) => l.dataset.step));
+    if (rows.join() !== 'alerts,password-manager') throw new Error('Worth doing lists ' + rows.join(', '));
+    if (await page.locator('#setupOnStatusCard').count()) throw new Error('Finish setting up on Home with Setup done');
+    await page.click('#statusSide button[data-key="overview"]').catch(() => {});
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 });
+    if (await page.locator('#settingsNav .pagebtn[data-page="Setup"]').count()) throw new Error('Setup is still in Settings’ list with its first two stages done');
+    await page.click('#statusSide button[data-key="overview"], nav button[data-screen="status"]').catch(() => {});
+    await page.click('nav button[data-screen="status"]').catch(() => {});
+    await page.click('#worthDoingCard li[data-step="alerts"] button:text-is("Set up")', { timeout: 5000 });
+    await page.waitForSelector('#setup.active #checklist li:has(.title:text-is("Alerts on the phone"))', { timeout: 5000 });
+    await page.waitForSelector('#setup.active #checklist li.alldone.setupready:has-text("Setup is done")');
+    // While it shows, Setup is in Settings' list, lit.
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="Setup"]', { state: 'attached', timeout: 5000 });
+    await page.click('nav button[data-screen="status"]');
+    await page.click('#worthDoingCard button[aria-label="Hide"]', { timeout: 5000 });
+    await page.waitForSelector('#worthDoingCard', { state: 'detached', timeout: 3000 });
+    const kept = await page.evaluate(() => localStorage.getItem('homelab.worthDoingHidden'));
+    if (kept !== 'alerts,password-manager') throw new Error('hidden as ' + kept);
+  } },
+  { name: 'Finish setting up: what is optional folds, and a step opens for the rest', screen: 'setup', mock: { setup: [
     { id: 'a', title: 'Step A', why: 'Why A matters, at some length so that it would not fit on one line beside its buttons at all.', detail: 'Right now: something to know about A.', state: 'todo', run: [['a']] },
     { id: 'b', title: 'Step B', why: 'x', state: 'todo', later: true },
     { id: 'c', title: 'Step C', why: 'x', state: 'done' }] }, run: async (page) => {
-    await page.waitForSelector('#checklist li.grouphead:text-is("To do · 1")', { timeout: 5000 });
+    // A step with no stage of its own counts as readying this machine (DEV-12).
+    await page.waitForSelector('#checklist li.grouphead[data-stage="1"]:text-is("Ready this Mac · 1")', { timeout: 5000 });
     if (await page.isVisible('#checklist li:has-text("Right now: something to know about A")')) throw new Error("a step's detail shows before it is opened");
     await page.click('#checklist li.todo .more');
     await page.waitForSelector('#checklist li.open .detail:has-text("Right now: something to know about A")');

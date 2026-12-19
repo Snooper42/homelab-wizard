@@ -1,4 +1,6 @@
 import { render } from 'preact';
+import { useState } from 'preact/hooks';
+import { Icon } from '../Icon';
 import { Card, CardHead } from '../parts/Card';
 import { progress, waits } from './Checklist';
 
@@ -18,3 +20,27 @@ export function SetupOnStatus({ steps, open }: { steps: setup.Step[]; open: () =
 /** Draws the card into el, or nothing (none left, or no steps: a wall screen, a member's phone). */
 export const mountSetupOnStatus = (el: Element, props: { steps: setup.Step[] | null; open: () => void }) =>
   render(props.steps?.length ? <SetupOnStatus steps={props.steps} open={props.open} /> : null, el);
+
+/** Home's optional card once Setup is done (DEV-12): what is worth doing still (the alerts, the password manager, a
+ * backup not done after the first week), each opening Setup; × hides it until something new joins it. */
+const hiddenKey = 'homelab.worthDoingHidden';
+export function WorthDoing({ steps, open }: { steps: setup.Step[]; open: (id: string) => void }) {
+  const items = steps.filter((s) => s.home && s.state !== 'done');
+  const ids = items.map((s) => s.id).sort().join(',');
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(hiddenKey) || ''; } catch { return ''; } });
+  if (progress(steps).left || !items.length || hidden === ids) return null;
+  const hide = () => { setHidden(ids); try { localStorage.setItem(hiddenKey, ids); } catch { /* for now only */ } };
+  return (
+    <Card kind="worthdoing" id="worthDoingCard">
+      <CardHead title="Worth doing"><button type="button" class="iconbtn" aria-label="Hide" title="Hide until something new" onClick={hide}><Icon name="x" /></button></CardHead>
+      <ul class="worthlist">{items.map((s) => (
+        <li key={s.id} data-step={s.id}><span class="worthname">{s.title}</span>
+          <button type="button" class="small" onClick={() => open(s.id)}>Set up</button></li>
+      ))}</ul>
+    </Card>
+  );
+}
+
+/** Draws Worth doing into el, or nothing. */
+export const mountWorthDoing = (el: Element, props: { steps: setup.Step[] | null; open: (id: string) => void }) =>
+  render(props.steps?.length ? <WorthDoing steps={props.steps} open={props.open} /> : null, el);

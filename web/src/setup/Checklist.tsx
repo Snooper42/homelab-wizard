@@ -26,6 +26,8 @@ export interface ChecklistProps {
   /** Steps whose last run failed: why, and the button that tries again. */
   failed?: Record<string, { why: string; again: string }>;
   on: ChecklistActions;
+  /** This machine as a stage's name says it, in the system's own word. */
+  machine?: string;
 }
 
 /** What a failed step says on its row, once the red bar has gone. */
@@ -47,9 +49,12 @@ function Actions({ s, running, on }: { s: setup.Step; running: boolean; on: Chec
   return items.length ? <div class="actions">{items}</div> : null;
 }
 
-/** Steps that can wait through the first week and are not done yet: not
- * counted as left to do, and listed after the rest. */
-export const waits = (s: setup.Step) => !!s.later && s.state !== 'done';
+/** A step's part of Setup: 1 readies this machine, 2 connects the phones, 3 is optional (internal/setup's stages). */
+export const stageOf = (s: setup.Step) => s.stage || 1;
+
+/** Steps that can wait (through the first week, or optional, stage 3) and are not done yet: not counted as left to
+ * do, and listed after the rest. Setup is done once the first two stages are. */
+export const waits = (s: setup.Step) => (!!s.later || stageOf(s) >= 3) && s.state !== 'done';
 
 /** What the progress counts: every step but those that can wait. */
 export function progress(steps: setup.Step[]) {
@@ -69,9 +74,14 @@ function Fold({ id, cls, title, names, shown, toggle }: { id: string; cls: strin
   );
 }
 
-export function Checklist({ steps, showDone, showLater, running, failed = {}, on }: ChecklistProps) {
+/** The first two stages' names, as Setup heads them; the third is the Optional fold. */
+const stageNames = (machine: string) => ['', `Ready ${machine}`, 'Connect your phone'];
+
+export function Checklist({ steps, showDone, showLater, running, failed = {}, on, machine = 'this machine' }: ChecklistProps) {
   // Which steps are open for the rest of what they say.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
+  // The stage after the one at hand, opened early by hand.
+  const [shownNext, setShownNext] = useState(false);
   const toggle = (id: string) => setOpened({ ...opened, [id]: !opened[id] });
   const now = steps.filter((s) => !waits(s) && s.state !== 'done');
   const later = steps.filter(waits);
@@ -114,11 +124,22 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
       </>
     );
   }
+  // The first two stages, the first with something left open and the one after it folded to its name and count until
+  // its turn (DEV-12: a newcomer sees one stage at a time); then what is optional, folded.
+  const names = stageNames(machine);
+  const stages = [1, 2].map((n) => ({ n, left: now.filter((s) => stageOf(s) === n) })).filter((g) => g.left.length);
+  const [first, next] = [stages[0], stages[1]];
   return (
     <>
-      {!!now.length && <li class="grouphead">{`To do · ${now.length}`}</li>}
-      {now.map((s, i) => row(s, i + 1))}
-      {!!later.length && <Fold id="toggleLater" cls="later" title={`Can wait · ${later.length}`} names={later.map((s) => s.title).join(', ')} shown={showLater} toggle={on.toggleLater} />}
+      {!now.length && <li class="alldone setupready">
+        <span class="mark"><Icon name="check" /></span>
+        <div class="body"><strong class="title">Setup is done</strong></div>
+      </li>}
+      {first && <li class="grouphead" data-stage={first.n}>{`${names[first.n]} · ${first.left.length}`}</li>}
+      {first && first.left.map((s, i) => row(s, i + 1))}
+      {next && <Fold id="toggleNextStage" cls="later stagefold" title={`${names[next.n]} · ${next.left.length}`} names={next.left.map((s) => s.title).join(', ')} shown={shownNext} toggle={() => setShownNext(!shownNext)} />}
+      {next && shownNext && next.left.map((s, i) => row(s, i + 1))}
+      {!!later.length && <Fold id="toggleLater" cls="later" title={`Optional · ${later.length}`} names={later.map((s) => s.title).join(', ')} shown={showLater} toggle={on.toggleLater} />}
       {showLater && later.map((s, i) => row(s, now.length + i + 1))}
       {!!done.length && <Fold id="toggleDone" cls="done" title={`Done · ${done.length}`} shown={showDone} toggle={on.toggleDone} />}
       {showDone && done.map((s, i) => row(s, i + 1))}

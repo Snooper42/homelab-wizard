@@ -1506,6 +1506,8 @@ declare namespace setup {
     open?: string;
     choices?: setup.Choice[];
     later?: boolean;
+    stage: number;
+    home?: boolean;
   }
 }
 
