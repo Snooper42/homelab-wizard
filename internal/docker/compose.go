@@ -124,9 +124,15 @@ func (c *Client) sharedNetworkHashes(ctx context.Context, p Project, hashes map[
 	if err != nil {
 		return
 	}
+	// The running container of each service: an old one of the same service
+	// left stopped (a recreate that stopped half-way) never stands in for
+	// it. Hashed with the dead one's ID, an app still in that dead network
+	// read as well, and `homelab fix` left Prowlarr answering 502 (the
+	// owner's Mac, Dec 19); hashed with the running one's, it reads as made
+	// from other settings, and Fix makes it again in the network that runs.
 	ids := map[string]string{}
 	for _, ct := range cs {
-		if ct.Project() == p.Name && ct.ID != "" {
+		if ct.Project() == p.Name && ct.ID != "" && ct.Running {
 			ids[ct.Service()] = ct.ID
 		}
 	}

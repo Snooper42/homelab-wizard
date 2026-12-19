@@ -64,8 +64,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
+| ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0058: Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac
+
+The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *Its settings changed: Fix applies them*, Prowlarr's address answered *502 Bad Gateway*, and Fix it said *nothing to fix* before and after **Fix these**. Two causes, both fixed against fakes: the app kept each project's hashes until its compose file or `.env` changed, so a Gluetun made again left hashes with its old ID (now kept only while the project's running containers are the same: `TestChangedAsksAgainWhenAContainerIsMadeAgain`); and the hash of an app in Gluetun's network could be taken with an old, stopped Gluetun's ID, so one left in that dead network read as well (now only the running container: `TestConfigHashesUseTheRunningContainersNetwork`). Not yet seen: that this is what the Mac had (the second cause is the likely one for a 502), and Fix it's recreate bringing Prowlarr back.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** before updating, `docker ps -a --filter name=gluetun --format '{{.ID}} {{.Names}} {{.Status}}'` and `docker inspect -f '{{.Name}} {{.HostConfig.NetworkMode}}' $(docker ps -q --filter name=prowlarr --filter name=qbittorrent)`. After it, Home › **Fix 2 apps** › **Fix these**: Prowlarr's address opens its page, and *Apply new settings* is gone from both.
 
 ---
 
