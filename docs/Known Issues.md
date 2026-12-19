@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
@@ -92,6 +93,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner's screenshot (Dec 19): *Clean up old containers* showed `homelab cleanup`'s terminal words. It now reads `homelab cleanup --json` (`cleanup-plan`, new and add-only; the web page reads it as `CleanupPlan`) and draws a row per container, *Volumes and folders stay* with the why behind ⓘ, *Remove N*; after, the plan is read again and each row says *Removed ✓* or *Not removed*. Volumes still go only from the CLI on the computer (`--volumes`).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab --json cleanup` and expect a line like `{"schema":1,"type":"cleanup-plan","data":{"containers":[{"name":"decypharr","image":"cy01/blackhole:latest","app":"decypharr","appName":"Decypharr"}]}}`. Then on Home open *More… › Clean up old containers*: Decypharr's row with its logo and `cy01/blackhole:latest`; *Remove 1* turns it to *Removed ✓*; opened again it says *Nothing to remove*.
+
+---
+
+## ISSUE-0074: The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac
+
+The owner's screenshots (Dec 19, 0.63.3): Settings drew the sidebar's three and the page title about 35px higher than Home › Backups, so every switch jumped. Chromium draws both alike, so the cause is read from the pictures: the sidebar's own box (overflow hidden, which script and focus can still scroll) and the page's root scrolled in WebKit. The window's frame now can't scroll at all (`overflow:clip` on the body and the sidebar, the root `hidden`, no overscroll bounce); only the page and the sidebar's list scroll. A smoke grows the sidebar past the window and asks it to scroll: it stays put.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** click Home, Library, Finances, Settings, then Settings › Storage and Setup: Home, Library and Finances in the sidebar, and the page's title, stay at the same height on every one.
 
 ---
 
