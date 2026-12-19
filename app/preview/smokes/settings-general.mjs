@@ -560,7 +560,7 @@ export const settingsGeneralSmokes = [
     if (await page.isVisible('#saveSettings')) throw new Error('Save still shows after saving');
     if ((await page.textContent('#settingsRestart')) !== 'Restart Duplicati') throw new Error('no Restart Duplicati: ' + await page.textContent('#settingsRestart'));
     // Saved and Restart end where the page's column ends.
-    const [bar, col] = await page.evaluate(() => [document.getElementById('settingsRestart').getBoundingClientRect().right, document.querySelector('#settingsForm .setbox').getBoundingClientRect().right]);
+    const [bar, col] = await page.evaluate(() => [document.getElementById('settingsRestart').getBoundingClientRect().right, [...document.querySelectorAll('#settingsForm .setbox')].find((b) => b.offsetParent).getBoundingClientRect().right]);
     if (Math.abs(bar - col) > 2) throw new Error(`Restart ends at ${bar}, the page at ${col}`);
     await page.click('#settingsRestart');
     await page.waitForFunction(() => (window.__MOCK.acted || []).some(([id, a]) => id === 'duplicati' && a === 'restart'), null, { timeout: 5000 });
