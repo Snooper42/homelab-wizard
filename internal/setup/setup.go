@@ -44,6 +44,50 @@ type Step struct {
 	// Later: it can wait through the first week (Grace), so it is not
 	// counted as left to do until then.
 	Later bool `json:"later,omitempty"`
+	// Stage is the part of Setup the step is in: 1 readies this machine,
+	// 2 connects the phones, 3 is optional hardening. Setup is done once
+	// stages 1 and 2 are.
+	Stage int `json:"stage"`
+	// Home: an optional step shown on Home's Worth doing card once Setup
+	// is done, rather than in Setup's first run (the alerts, the password
+	// manager, and a backup still not done after the first week).
+	Home bool `json:"home,omitempty"`
+}
+
+// Stage names, as Setup heads each part.
+const (
+	StageMachine = 1 // Ready this Mac
+	StagePhone   = 2 // Connect your phone
+	StageMore    = 3 // Optional
+)
+
+// stages puts each step in its part of Setup. A step not named here is
+// readying this machine: a new step counts until it is placed.
+var stages = map[string]int{
+	"devices": StagePhone, "adblock": StagePhone, "address": StagePhone,
+	"vaultwarden": StageMore, "password-manager": StageMore, "twofactor": StageMore, "tunnel": StageMore,
+	"photo-links": StageMore, "backups": StageMore, "duplicati": StageMore, "kopia": StageMore,
+	"alerts": StageMore, "heartbeat": StageMore, "ollama": StageMore,
+}
+
+// homeSteps go on Home's optional card instead of Setup's first run.
+var homeSteps = map[string]bool{"alerts": true, "password-manager": true}
+
+// backupSteps join Home's card once the first week is over and they are
+// still not done: the nudge, after Setup has left the sidebar.
+var backupSteps = map[string]bool{"backups": true, "duplicati": true, "kopia": true}
+
+// staged gives each step its stage, and marks the ones for Home's card.
+func staged(steps []Step, later bool) []Step {
+	for i := range steps {
+		s := &steps[i]
+		s.Stage = StageMachine
+		if n, ok := stages[s.ID]; ok {
+			s.Stage = n
+		}
+		s.Home = homeSteps[s.ID] || (backupSteps[s.ID] && !later && s.State != "done")
+	}
+	return steps
 }
 
 // Grace is how long after the homelab's first Setup the steps that can
@@ -225,7 +269,7 @@ func Steps(ctx context.Context, in Inputs) []Step {
 	b.media()
 	b.upkeep(awakeRefused, later)
 	b.devices(ip, dom)
-	return b.steps
+	return staged(b.steps, later)
 }
 
 // stepList is the steps found so far, and which are done, as Steps adds them.

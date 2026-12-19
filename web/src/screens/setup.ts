@@ -3,15 +3,15 @@ import { jobFinished, jobStarted } from '../job/done';
 import { noAccentNote, systemOf } from '../differs';
 import { applyAppearance, applyMotion } from '../appearance';
 import { type HostActions, type HostProps, mountHost, mountNewHomelab, mountRuntime } from '../setup/Host';
-import { type ChecklistActions, mountChecklist, progress } from '../setup/Checklist';
-import { mountSetupOnStatus } from '../setup/OnStatus';
+import { type ChecklistActions, mountChecklist, progress, waits } from '../setup/Checklist';
+import { mountSetupOnStatus, mountWorthDoing } from '../setup/OnStatus';
 import { machineLine, mountHealthTiles } from '../setup/Health';
 import { setMachine } from '../status/machine';
 import { store } from '../store';
 import { type FootProps, mountFoot } from '../parts/Foot';
 import { mountReportActions } from '../parts/Notes';
 import { cliFlow, pickStatusPart, statusData } from './status';
-import { drawSettings, form, settingsNavChanged, showSettings } from './settings';
+import { drawSettings, form, setSetupListed, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
 import { showWelcome } from './welcome';
 import { endJob, startJob } from '../jobs';
@@ -277,7 +277,7 @@ function renderSetup(steps: setup.Step[]) {
   const { done, total, left, wait } = progress(steps);
   const all = !left && !wait;
   $('checkTitle').textContent = all ? 'Everything is set up' : 'Finish setting up';
-  $('checkCount').textContent = all ? '' : `${done} of ${total} done` + (wait ? ` · ${wait} can wait` : '');
+  $('checkCount').textContent = all ? '' : `${done} of ${total} done` + (wait ? ` · ${wait} optional` : '');
   $('setupMeter').parentElement!.hidden = all;
   $('setupMeter').style.width = total ? `${Math.round((100 * done) / total)}%` : '0';
   setupBadge(noHomelab ? 0 : left);
@@ -288,7 +288,7 @@ function renderSetup(steps: setup.Step[]) {
   const ready = runnable(shown);
   $('runAll').hidden = runningAll || ready.length < 2;
   if (!runningAll) $('runAll').textContent = `Do the ${ready.length} I can do for you`;
-  mountChecklist($('checklist'), { steps: shown, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
+  mountChecklist($('checklist'), { steps: shown, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions, machine: machineWords() });
   setupNav();
 }
 
@@ -298,6 +298,8 @@ export function setupNav() {
   // A page of Settings now (settingsNavChanged): never a button in the sidebar's strip.
   btn.hidden = true;
   const p = lastSteps.length ? progress(lastSteps) : null;
+  // Setup leaves Settings' list once its first two stages are done (DEV-12); Home's Worth doing opens it after that.
+  setSetupListed(!p || p.left > 0);
   drawSetupSide(p?.left);
   settingsNavChanged();
 }
@@ -348,6 +350,9 @@ export const stepsData = store(() => go().Setup());
 stepsData.watch(() => {
   if (stepsData.error) return notOnPhone(stepsData.error) ? undefined : showError(stepsData.error);
   if (onPhone()) mountSetupOnStatus($('setupOnStatus'), { steps: stepsData.value || null, open: () => navigate('setup') });
+  // Once the first two stages are done, Home's Worth doing lists what is optional and worth it (the computer's: Setup
+  // runs here), each opening Setup with the optional steps shown.
+  else mountWorthDoing($('worthDoing'), { steps: stepsData.value || null, open: () => { showLaterSteps = true; navigate('setup'); renderSetup(lastSteps); } });
   renderSetup(stepsData.value!);
   if (form) drawSettings(false, false); // each setting's step, marked under it
 });
@@ -358,8 +363,10 @@ export async function loadSetup() {
 $('recheck').onclick = () => { loadSetup(); healthData.load(); loadHost(); lookForUpdates(); };
 
 // The steps whose button can run now, without a setting or a choice.
+// What Do the N runs: the first two stages' steps only (DEV-12); the optional ones, the alerts among them, are done
+// one at a time, from Setup or Home's Worth doing.
 function runnable(steps) {
-  return steps.filter((s) => s.state === 'todo' && s.run?.length);
+  return steps.filter((s) => s.state === 'todo' && s.run?.length && !waits(s));
 }
 
 // Do the steps I can: each ready step in turn, re-checked after each, until

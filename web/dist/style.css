@@ -4072,3 +4072,13 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
 /* Fix it's buttons at the right, as the mock-up; its log under Show details only once something ran. */
 #cliPanel:has(.fixrows, .fixclear) #cliActions { justify-content:flex-end; }
 #cliPanel:has(.fixrows:not(.ran), .fixclear) #cliDetails { display:none; }
+/* Setup in three stages (DEV-12): Home's Worth doing once it is done, a row a step with its Set up. */
+#worthDoing .worthdoing { margin:0 0 14px; padding:16px 20px; }
+#worthDoing .worthdoing h2 { margin:0; font-size:15px; text-transform:none; letter-spacing:0; color:var(--text); }
+#worthDoing .worthdoing .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#worthDoing .worthlist { list-style:none; margin:4px 0 0; padding:0; }
+#worthDoing .worthlist li { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; border-top:1px solid var(--line); }
+#worthDoing .worthlist li:first-child { border-top:0; }
+#worthDoing .worthname { min-width:0; overflow-wrap:anywhere; }
+#worthDoing .worthlist button { flex:none; }
+#checklist li.alldone.setupready .title { font-weight:600; }

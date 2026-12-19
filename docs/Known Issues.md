@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
 | ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
+| ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
@@ -128,6 +129,14 @@ The owner's Mac (Dec 19): Analytics, Home and Settings said *47 GB free* and *Ge
 The owner's mock-up (Dec 19). Fix it's sheet now reads `homelab fix --json` (new, versioned, read-only: `TestFixJSONSaysThePlanAndChangesNothing`) for a row per app, and reads it again after **Fix N apps**: an app still in it says *Didn’t work* with its Logs, the rest *Fixed* (smokes `Fix it shows a row per app, then Fixed`, `Fix it says which app it couldn't fix, with its logs`, `Fix it with nothing to fix says so, Close alone`). Not yet seen: on the Mac, how long the plan takes to read with 36 apps, and the rows against what Home's Fix button counts.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** with an app showing *Its settings changed*, click **Fix 1 app** on Home: a row for it says *Settings changed · Restart with new settings*; **Fix 1 app** in the sheet ends with *Fixed ✓*. `homelab --json fix` in Terminal prints the same plan and changes nothing.
+
+---
+
+## ISSUE-0056: Setup's three stages and Worth doing not yet seen on the real Mac's steps
+
+DEV-12 (Dec 19). Each Setup step carries its stage (`homelab setup --json` gains `stage` and `home`, both added; `TestStages`, `TestStagedDefault`): 1 readies this machine, 2 connects the phones (Tailscale or the home DNS on each device, the address kept), 3 is optional (the password manager account, two-step sign-in, the tunnel, photo links, backups, Duplicati, Kopia, the alerts, the heartbeat, Ollama). A step not named counts as stage 1, so a new step is never left out. Setup is done once stages 1 and 2 are: it leaves Settings' list, and Home's Worth doing lists the alerts, the password manager, and any backup step still not done after the first week. Checked against the preview's fake steps and the CLI's own `setup --json`, not the Mac's.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Setup: *Ready this Mac* or *Connect your phone* is the open part, with the rest folded. Once both are done, Setup is gone from Settings' list and Home shows Worth doing; *Set up* on a row opens Setup at Optional.
 
 ---
 
